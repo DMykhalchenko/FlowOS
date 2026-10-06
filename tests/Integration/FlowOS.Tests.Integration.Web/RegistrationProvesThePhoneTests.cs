@@ -64,7 +64,7 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
 
         Assert.Equal(HttpStatusCode.Redirect, confirm.StatusCode);
         Assert.DoesNotContain("error=", confirm.Headers.Location!.OriginalString);
-        Assert.Contains("/me/settings/profile", confirm.Headers.Location!.OriginalString);
+        Assert.Contains("gate=new-account", confirm.Headers.Location!.OriginalString);
 
         var user = await FindByPhoneAsync(key);
         Assert.NotNull(user);
@@ -94,7 +94,7 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
 
         // Signed in, and NOT sent to the new-account gate — this account is not new.
         Assert.Equal(HttpStatusCode.Redirect, confirm.StatusCode);
-        Assert.DoesNotContain("/me/settings/profile", confirm.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("gate=new-account", confirm.Headers.Location!.OriginalString);
         Assert.DoesNotContain("error=", confirm.Headers.Location!.OriginalString);
         Assert.NotNull(confirm.Headers.GetValues("Set-Cookie")
             .FirstOrDefault(c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal)));

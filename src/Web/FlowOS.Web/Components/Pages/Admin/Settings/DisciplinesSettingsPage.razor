@@ -10,5 +10,5 @@
 @inject NavigationManager Nav
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("/admin/settings?active=disciplines");
+    protected override void OnInitialized() => Nav.NavigateTo("/settings?active=space-disciplines", replace: true);
 }

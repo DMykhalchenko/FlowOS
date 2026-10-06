@@ -1,0 +1,168 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Учень → Дисципліни (які вивчаю) — the student's discipline preferences, extracted from the retired
+   /me/settings page when the three per-facet rings became one tree (#6951, docs/ui/pages/settings/spec.md).
+   Outside the hard gate it saves itself inline like every other settings row (page-canon §5a, #5611); under
+   the first-run gate (`GateActive`) the single page-level «Зберегти й активувати» key is the only manual
+   action, because it activates the account and navigates away. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Student
+@inject ShellGateState ShellGate
+@inject IStudentClient StudentClient
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject StudentOnboardingState OnboardingState
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (GateActive)
+{
+    <div class="guide">
+        <span class="gl">@GuideGlyph @Shared["Common.Guide"]</span>
+        <p>@Localizer["Disciplines.GuideText"]</p>
+    </div>
+}
+else if (_error is not null)
+{
+    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+}
+else if (_savedMessage is not null)
+{
+    <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
+}
+<DisciplineMultiSelect Entries="_all" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
+                       Mode="DisciplineMultiSelectMode.Inline"
+                       MaxSelected="DisciplineSelectionLimit.Max"
+                       Label="@Localizer["Disciplines.SectionDisciplines"]"
+                       Error="@(GateActive ? _error : null)" />
+@if (GateActive)
+{
+    <div class="settings-save-row">
+        <FlowButton Style="FlowButtonStyle.Primary"
+                    Disabled="@(_selected.Count == 0 || _saving)"
+                    Text="@Localizer["Disciplines.SaveAndActivate"]"
+                    Click="SubmitGateAsync" />
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter] public bool GateActive { get; set; }
+
+    // The page draws the ring's ✓ from this, so it can show «filled» without owning the selection.
+    [Parameter] public EventCallback<int> OnSelectedCountChanged { get; set; }
+
+    private static readonly MarkupString GuideGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
+        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
+
+    private bool _saving;
+    private string? _error;
+    private string? _savedMessage;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is not null)
+        {
+            var profile = await StudentClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            if (profile is not null)
+                foreach (var d in profile.DisciplinePreferences)
+                    _selected.Add(d);
+        }
+
+        _all = TaxonomyReader.GetAll()
+            .OrderBy(e => e.Element)
+            .ThenBy(e => e.Name)
+            .ToList();
+
+        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
+    }
+
+    private async Task Toggle(string name)
+    {
+        if (_selected.Contains(name))
+            _selected.Remove(name);
+        else if (_selected.Count < DisciplineSelectionLimit.Max)
+            _selected.Add(name);
+        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
+
+        if (!GateActive)
+            await SaveInlineAsync();
+    }
+
+    private async Task ToggleAll(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _all)
+                _selected.Add(entry.Name);
+        else
+            _selected.Clear();
+        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
+
+        if (!GateActive)
+            await SaveInlineAsync();
+    }
+
+    // The hard-gate save: activates the account and navigates on to the surface the gate exists to unlock.
+    private async Task SubmitGateAsync()
+    {
+        if (_saving || _selected.Count == 0) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, await GetDisplayNameAsync(), [.. _selected], CancellationToken.None);
+            OnboardingState.MarkComplete();
+            ShellGate.SetHardGate(false);
+            Nav.NavigateTo("/me/feed");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    // The ordinary-settings save (page-canon §5a): commits immediately, stays on the page, and reports a
+    // quiet confirmation instead of activating anything or navigating away (#5611).
+    private async Task SaveInlineAsync()
+    {
+        _error = null;
+        _savedMessage = null;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, await GetDisplayNameAsync(), [.. _selected], CancellationToken.None);
+            _savedMessage = Localizer["Disciplines.Saved"].Value;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    // #3229 — the display name used only if the StudentProfile has to be provisioned defensively here.
+    private async Task<string> GetDisplayNameAsync()
+    {
+        if (AuthenticationStateTask is null) return "Student";
+        var state = await AuthenticationStateTask;
+        var name = state.User.Identity?.Name;
+        return string.IsNullOrWhiteSpace(name) ? "Student" : name;
+    }
+}

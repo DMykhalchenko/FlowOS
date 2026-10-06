@@ -3,7 +3,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Pages.Settings;
+using FlowOS.Web.Settings;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -14,10 +15,10 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Component;
 
-// #2231 — the Student /me/settings page had the same literal `Error="_error"` binding bug the
+// #2231 — the Student settings surface (now the unified /settings tree, #6951) had the same literal `Error="_error"` binding bug the
 // Practitioner page already carried a guard for (#1890). A literal binding always renders the text
 // "_error" as a role=alert instead of the field's value. This guard mirrors that regression test.
-public sealed class StudentSettingsPageTests : FlowOSTestContext
+public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
 {
     [Fact]
     public void DisciplinesChips_BindsErrorAsExpression_NotLiteralString()
@@ -25,11 +26,12 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
         // #5611 — conditional on the hard gate now (outside it, a rejection surfaces via the row's own
         // flow-inline-message instead of DisciplineMultiSelect's Error prop) — see PractitionerSettingsPageTests'
         // twin of this guard for the same shape.
+        // The picker moved into its own body when the three per-facet pages became one tree (#6951).
         var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Settings", "StudentDisciplinesSettingsBody.razor"));
 
         Assert.DoesNotContain("Error=\"_error\"", markup);
-        Assert.Contains("Error=\"@(ShellGate.HardGateActive ? _error : null)\"", markup);
+        Assert.Contains("Error=\"@(GateActive ? _error : null)\"", markup);
     }
 
     // #2571 — «Оплата» IS NOT GATED ON ALREADY HAVING A CARD, and must never be again.
@@ -50,11 +52,14 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
     public void PaymentsCategory_IsNotGatedOnAlreadyHavingACard()
     {
         var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Settings", "SettingsPage.razor"));
 
         Assert.DoesNotContain("_hasStoredPaymentMethods", markup);
-        Assert.Contains("case \"payments\":", markup);
-        Assert.Contains("ids.Add((\"payments\"", markup);
+        Assert.Contains("case SettingsTree.PaymentMethods:", markup);
+
+        // And the tree itself lists it for a student unconditionally — no visibility rule can hide it.
+        var node = SettingsTree.Find(SettingsTree.PaymentMethods)!;
+        Assert.True(SettingsTree.IsVisible(node, new SettingsTreeContext(AppFacet.Student)));
     }
 
     // #3379 — /me/settings?active=disciplines opened with a stale tab active instead of Дисципліни.
@@ -74,7 +79,7 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
     public void ActiveTab_IsResolvedFromQueryInOnParametersSet_SoASameInstanceNavigationIsNotStuckOnAStaleTab()
     {
         var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Settings", "SettingsPage.razor"));
 
         var onParametersSetIdx = markup.IndexOf("protected override void OnParametersSet()", StringComparison.Ordinal);
         Assert.True(onParametersSetIdx >= 0,
@@ -87,8 +92,12 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
         var onInitializedBody = markup[onInitializedIdx..onParametersSetIdx];
         Assert.DoesNotContain("RequestedActive", onInitializedBody);
 
-        var onParametersSetBody = markup[onParametersSetIdx..];
-        Assert.Contains("RequestedActive", onParametersSetBody[..onParametersSetBody.IndexOf("protected override async Task OnInitializedAsync()", StringComparison.Ordinal)]);
+        // OnParametersSet re-derives the active category (`Apply`) on every navigation, and `Apply` is what
+        // reads the query — so a query-only navigation can never leave the previous tab active.
+        var onParametersSetBody = markup[onParametersSetIdx..markup.IndexOf("private int _resolveGeneration", StringComparison.Ordinal)];
+        Assert.Contains("Apply();", onParametersSetBody);
+        var applyBody = markup[markup.IndexOf("private void Apply()", StringComparison.Ordinal)..];
+        Assert.Contains("RequestedActive", applyBody[..applyBody.IndexOf("private void RefreshCategories()", StringComparison.Ordinal)]);
     }
 
     // #5611 — outside the hard gate, the disciplines category autosaves like every other settings
@@ -110,8 +119,11 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
+        // The unified page decides its sections by the ACTIVE facet (a student, here).
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/me/settings?active=disciplines");
+        nav.NavigateTo("/settings?active=disciplines");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
@@ -134,10 +146,8 @@ public sealed class StudentSettingsPageTests : FlowOSTestContext
     [Fact]
     public void DisciplinesTab_UsesLearnWording_NotTheGenericSharedKey()
     {
-        var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
-
-        Assert.Contains("ids.Add((\"disciplines\", Localizer[\"Disciplines.SectionDisciplines.Learn\"]));", markup);
+        Assert.Equal("Disciplines.SectionDisciplines.Learn", SettingsTree.Find(SettingsTree.Disciplines)!.LabelKey);
+        Assert.Equal("Disciplines.SectionDisciplines.Teach", SettingsTree.Find(SettingsTree.TeachDisciplines)!.LabelKey);
     }
 
     // #5611 — one real entry so the outside-gate autosave test has a row to toggle.

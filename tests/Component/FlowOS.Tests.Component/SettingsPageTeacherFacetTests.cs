@@ -9,6 +9,8 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Components.Pages.Settings;
+using FlowOS.Web.Settings;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -20,14 +22,15 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #1890 — /practitioner/settings (new route) hosts the shared SettingsDrum (base + Дисципліни +
-// Практика). Covers category rendering/switching and the retired sub-route redirects.
-public sealed class PractitionerSettingsPageTests : FlowOSTestContext
+// #1890 — the practitioner settings surface (base + Дисципліни + Практика …), now the Teacher sections of the
+// unified /settings tree (#6951). Covers category rendering/switching and the retired sub-route redirects.
+public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 {
     private readonly Task<AuthenticationState> _authState;
 
-    public PractitionerSettingsPageTests()
+    public SettingsPageTeacherFacetTests()
     {
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
@@ -76,7 +79,7 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
     [Fact]
     public void DeepLink_ActiveDisciplines_OpensDisciplinesCategory()
     {
-        var cut = RenderPage(activeQuery: "disciplines");
+        var cut = RenderPage(activeQuery: "teach-disciplines");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-panel")));
     }
 
@@ -91,7 +94,7 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IPractitionerClient>(practitionerClient);
         var nav = Services.GetRequiredService<NavigationManager>();
 
-        var cut = RenderPage(activeQuery: "disciplines");
+        var cut = RenderPage(activeQuery: "teach-disciplines");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
 
         Assert.Empty(cut.FindAll(".settings-save-row"));
@@ -102,29 +105,30 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         Assert.False(practitionerClient.ActivateProfileCalled);
         Assert.Contains("flow-inline-message-success", cut.Markup);
         // Still on the disciplines category — an inline save never navigates away.
-        Assert.Contains("active=disciplines", nav.Uri);
+        Assert.Contains("active=teach-disciplines", nav.Uri);
     }
 
-    // #2184 — Платіжна система/Підписка are gated to independent practitioners.
+    // #2184 — Платіжна система/Підписка are gated to independent practitioners; the unified tree folds them into
+    // one «Біллінг» category (teacher-billing).
     [Fact]
-    public void Independent_ShowsPaymentsAndSubscriptionCategories()
+    public void Independent_ShowsTheBillingCategory()
     {
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Contains("Payments", cut.Markup));
-        Assert.Contains("Subscription", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("Billing", cut.Markup));
+        Assert.Contains("Public calendar feed", cut.Markup);
     }
 
     [Fact]
-    public void StudioEmployed_HidesPaymentsAndSubscriptionCategories()
+    public void StudioEmployed_HidesBillingAndPublicFeedCategories()
     {
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient(isIndependent: false));
 
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
-        Assert.DoesNotContain("Payments", cut.Markup);
-        Assert.DoesNotContain("Subscription", cut.Markup);
+        Assert.DoesNotContain("Billing", cut.Markup);
+        Assert.DoesNotContain("Public calendar feed", cut.Markup);
     }
 
     [Fact]
@@ -134,50 +138,22 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         // literal text "_error" instead of the field's value) — caught during #1890 review.
         // #5611 — the binding is now conditional on the hard gate (outside it, a rejection surfaces
         // via the row's own flow-inline-message instead of DisciplineMultiSelect's Error prop), so the
-        // expression is `@(ShellGate.HardGateActive ? _error : null)` rather than the bare `@_error`.
+        // expression is `@(GateActive ? _error : null)` rather than the bare `@_error`. #6951 — the picker lives in
+        // its own body now that the three per-facet pages became one tree.
         var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Settings", "TeacherDisciplinesSettingsBody.razor"));
         Assert.DoesNotContain("Error=\"_error\"", markup);
-        Assert.Contains("Error=\"@(ShellGate.HardGateActive ? _error : null)\"", markup);
+        Assert.Contains("Error=\"@(GateActive ? _error : null)\"", markup);
     }
 
     // #5601 — the disciplines TAB (the ring entry, not the picker's own field label) must say the
     // practitioner picks disciplines to TEACH, not the generic «Дисципліни» every role used to share —
-    // see StudentSettingsPageTests' twin asserting the LEARN wording.
+    // see SettingsPageStudentFacetTests' twin asserting the LEARN wording. (The query-driven active category,
+    // #3379, is guarded once, on the unified page, in that same file.)
     [Fact]
     public void DisciplinesTab_UsesTeachWording_NotTheGenericSharedKey()
     {
-        var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
-
-        Assert.Contains("(\"disciplines\", Localizer[\"Disciplines.SectionDisciplines.Teach\"]),", markup);
-    }
-
-    // #3379 — the same query-driven-tab-activation lifecycle bug fixed on Student/SettingsPage.razor:
-    // OnInitialized runs exactly once per component instance, but the router reuses this instance
-    // across a query-string-only navigation, so resolving `_active` from `?active=` there left a
-    // previously-clicked tab stuck active. OnParametersSet runs on every navigation, including the
-    // first, so the resolution must live there. See StudentSettingsPageTests for the full rationale and
-    // the live-CDP reproduction this guards.
-    [Fact]
-    public void ActiveTab_IsResolvedFromQueryInOnParametersSet_SoASameInstanceNavigationIsNotStuckOnAStaleTab()
-    {
-        var markup = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
-
-        var onParametersSetIdx = markup.IndexOf("protected override void OnParametersSet()", StringComparison.Ordinal);
-        Assert.True(onParametersSetIdx >= 0,
-            "OnParametersSet must exist — it runs on every navigation (including the first), unlike " +
-            "OnInitialized which runs only once per component instance.");
-
-        var onInitializedIdx = markup.IndexOf("protected override void OnInitialized()", StringComparison.Ordinal);
-        Assert.True(onInitializedIdx >= 0 && onInitializedIdx < onParametersSetIdx);
-
-        var onInitializedBody = markup[onInitializedIdx..onParametersSetIdx];
-        Assert.DoesNotContain("RequestedActive", onInitializedBody);
-
-        var onParametersSetBody = markup[onParametersSetIdx..];
-        Assert.Contains("RequestedActive", onParametersSetBody[..onParametersSetBody.IndexOf("protected override async Task OnInitializedAsync()", StringComparison.Ordinal)]);
+        Assert.Equal("Disciplines.SectionDisciplines.Teach", SettingsTree.Find(SettingsTree.TeachDisciplines)!.LabelKey);
     }
 
     [Fact]
@@ -188,7 +164,7 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, _authState)
             .AddChildContent<DisciplinesSettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/settings?active=disciplines", nav.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=teach-disciplines", nav.Uri));
     }
 
     [Fact]
@@ -199,14 +175,17 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, _authState)
             .AddChildContent<PracticeSettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/settings?active=practice", nav.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=practice", nav.Uri));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
     {
+        // The unified page shows the sections of the ACTIVE facet; this suite is the Teacher one. Set at render
+        // time, because reading a service locks the provider against the registrations the tests add.
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
         var nav = Services.GetRequiredService<NavigationManager>();
         if (activeQuery is not null)
-            nav.NavigateTo($"/practitioner/settings?active={activeQuery}");
+            nav.NavigateTo($"/settings?active={activeQuery}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, _authState)
@@ -417,32 +396,5 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CollaborationParty grantedBy, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-    }
-
-    private sealed class FixedAuthStateProvider(Task<AuthenticationState> state) : AuthenticationStateProvider
-    {
-        public override Task<AuthenticationState> GetAuthenticationStateAsync() => state;
-    }
-
-    // Minimal UserManager double — GetUserAsync short-circuits to null so the store is never touched.
-    private sealed class FakeUserManager() : UserManager<FlowOSUser>(
-        new NullUserStore(), null!, null!, [], [], null!, null!, null!, null!)
-    {
-        public override Task<FlowOSUser?> GetUserAsync(ClaimsPrincipal principal) => Task.FromResult<FlowOSUser?>(null);
-    }
-
-    private sealed class NullUserStore : IUserStore<FlowOSUser>
-    {
-        public void Dispose() { }
-        public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetUserNameAsync(FlowOSUser user, string? userName, CancellationToken ct) => throw new NotSupportedException();
-        public Task<string?> GetNormalizedUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task SetNormalizedUserNameAsync(FlowOSUser user, string? normalizedName, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> CreateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> UpdateAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IdentityResult> DeleteAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
-        public Task<FlowOSUser?> FindByIdAsync(string userId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<FlowOSUser?> FindByNameAsync(string normalizedUserName, CancellationToken ct) => throw new NotSupportedException();
     }
 }

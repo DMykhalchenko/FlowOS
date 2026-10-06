@@ -1,0 +1,90 @@
+using Xunit;
+using FlowOS.Web.Components;
+using FlowOS.Web.Settings;
+
+namespace FlowOS.Tests.Unit.Web.Account;
+
+public sealed class SettingsTreeTests
+{
+    private static SettingsTreeContext Student => new(AppFacet.Student);
+    private static SettingsTreeContext Teacher(bool independent = false) => new(AppFacet.Teacher, independent);
+    private static SettingsTreeContext Host => new(AppFacet.Host, HasSpace: true);
+
+    [Fact]
+    public void EveryId_IsGloballyUnique()
+    {
+        var ids = SettingsTree.Every.Select(n => n.Id).ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void Student_SeesOnlyAccountAndStudentSections()
+    {
+        var sections = SettingsTree.VisibleFor(Student).Select(n => n.Section).Distinct().ToList();
+
+        Assert.Equal([SettingsSection.Account, SettingsSection.Student], sections);
+    }
+
+    [Fact]
+    public void Teacher_GetsTheTeacherSection_AndNotTheSpaceOne()
+    {
+        var visible = SettingsTree.VisibleFor(Teacher()).ToList();
+
+        Assert.Contains(visible, n => n.Id == SettingsTree.TeachDisciplines);
+        Assert.DoesNotContain(visible, n => n.Section == SettingsSection.Space);
+    }
+
+    [Fact]
+    public void Teacher_BillingAndPublicFeed_NeedIndependence()
+    {
+        Assert.DoesNotContain(SettingsTree.VisibleFor(Teacher()), n => n.Id is SettingsTree.TeacherBilling or SettingsTree.PublicFeed);
+        Assert.Contains(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.TeacherBilling);
+        Assert.Contains(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.PublicFeed);
+    }
+
+    [Fact]
+    public void Host_GetsTheSpaceSection_OnlyWithASpace()
+    {
+        Assert.Contains(SettingsTree.VisibleFor(Host), n => n.Id == SettingsTree.SpaceProfile);
+        Assert.DoesNotContain(
+            SettingsTree.VisibleFor(new SettingsTreeContext(AppFacet.Host, HasSpace: false)),
+            n => n.Section == SettingsSection.Space);
+    }
+
+    // Visibility is the ACTIVE facet, not the held roles: no facet other than the active one contributes a section.
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void OnlyTheActiveFacet_ContributesASection(AppFacet facet)
+    {
+        var visible = SettingsTree.VisibleFor(new SettingsTreeContext(facet, true, true));
+
+        Assert.Equal(facet == AppFacet.Teacher, visible.Any(n => n.Section == SettingsSection.Teacher));
+        Assert.Equal(facet == AppFacet.Host, visible.Any(n => n.Section == SettingsSection.Space));
+    }
+
+    [Theory]
+    [InlineData(AppFacet.Student, SettingsTree.Disciplines)]
+    [InlineData(AppFacet.Teacher, SettingsTree.TeachDisciplines)]
+    [InlineData(AppFacet.Host, SettingsTree.SpaceDisciplines)]
+    public void DisciplinesGate_OpensTheActiveFacetsOwnCategory(AppFacet facet, string expected)
+    {
+        var context = new SettingsTreeContext(facet, true, true);
+
+        Assert.Equal(expected, SettingsTree.DisciplinesFor(facet));
+        Assert.Contains(SettingsTree.VisibleFor(context), n => n.Id == expected);
+    }
+
+    [Fact]
+    public void Resolve_FallsBackToTheFirstVisibleCategory_ForAnUnknownOrInvisibleId()
+    {
+        var first = SettingsTree.VisibleFor(Student).First().Id;
+
+        Assert.Equal(first, SettingsTree.Resolve(null, Student));
+        Assert.Equal(first, SettingsTree.Resolve("no-such-category", Student));
+        Assert.Equal(first, SettingsTree.Resolve(SettingsTree.SpaceProfile, Student));
+        Assert.Equal(SettingsTree.Notifications, SettingsTree.Resolve("Notifications", Student));
+    }
+}

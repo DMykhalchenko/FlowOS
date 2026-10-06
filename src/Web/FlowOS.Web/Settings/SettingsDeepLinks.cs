@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: Apache-2.0
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Primitives;
+
+namespace FlowOS.Web.Settings;
+
+// The three legacy settings routes (`/me/settings`, `/practitioner/settings`, `/admin/settings`) survive as
+// redirects to the unified `/settings`, so bookmarks and the many emitters of `?active=<old-id>` keep working
+// (epic AC «усі deep-link ?active= працюють у новому дереві»; closes #1890). The ids CHANGED, so each legacy
+// route carries its own map — the same old id means different things on different routes (`disciplines` is
+// the student's own on `/me/settings` and the studio's on `/admin/settings`).
+//
+// Nothing here may 404: an id with no entry resolves to `null`, and `/settings` falls back to the first visible
+// category. The table is mirrored, row for row, in docs/ui/pages/settings/spec.md → «Старі `?active=` → нові».
+public static class SettingsDeepLinks
+{
+    public const string Route = "/settings";
+
+    public enum LegacyRoute
+    {
+        Student,
+        Practitioner,
+        Admin,
+    }
+
+    private static readonly Dictionary<string, string> Student = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["security"] = SettingsTree.Security,
+        ["personalInfo"] = SettingsTree.Profile,
+        ["disciplines"] = SettingsTree.Disciplines,
+        ["payments"] = SettingsTree.PaymentMethods,
+        ["followers"] = SettingsTree.Followers,
+        ["teacherChannel"] = SettingsTree.TeacherChannel,
+        ["notifications"] = SettingsTree.Notifications,
+        ["appearance"] = SettingsTree.Appearance,
+        ["privacy"] = SettingsTree.Security,
+    };
+
+    private static readonly Dictionary<string, string> Practitioner = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["security"] = SettingsTree.Security,
+        ["personalInfo"] = SettingsTree.Profile,
+        ["disciplines"] = SettingsTree.TeachDisciplines,
+        ["practice"] = SettingsTree.Practice,
+        ["trust"] = SettingsTree.Trust,
+        ["clients"] = SettingsTree.Clients,
+        ["followers"] = SettingsTree.Followers,
+        ["bookings"] = SettingsTree.TeacherBookings,
+        ["googleCalendar"] = SettingsTree.GoogleCalendar,
+        ["payments"] = SettingsTree.TeacherBilling,
+        ["subscription"] = SettingsTree.TeacherBilling,
+        ["publicFeed"] = SettingsTree.PublicFeed,
+        ["notifications"] = SettingsTree.Notifications,
+        ["appearance"] = SettingsTree.Appearance,
+        ["privacy"] = SettingsTree.Security,
+    };
+
+    private static readonly Dictionary<string, string> Admin = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["security"] = SettingsTree.Security,
+        ["personalInfo"] = SettingsTree.Profile,
+        ["appearance"] = SettingsTree.Appearance,
+        ["privacy"] = SettingsTree.Security,
+        ["studio"] = SettingsTree.SpaceProfile,
+        ["spaces"] = SettingsTree.Rooms,
+        ["instructors"] = SettingsTree.Facilitators,
+        ["disciplines"] = SettingsTree.SpaceDisciplines,
+        ["telegram"] = SettingsTree.Telegram,
+        ["messenger"] = SettingsTree.Messenger,
+        ["payments"] = SettingsTree.SpaceBilling,
+        ["subscription"] = SettingsTree.SpaceBilling,
+        ["integrations"] = SettingsTree.Integrations,
+        // The old host «Сповіщення» stacked the studio defaults ABOVE the personal preferences; the personal
+        // half is Акаунт → Сповіщення and the defaults are their own category (H14).
+        ["notifications"] = SettingsTree.Notifications,
+    };
+
+    public static IReadOnlyDictionary<string, string> MapFor(LegacyRoute route) => route switch
+    {
+        LegacyRoute.Student => Student,
+        LegacyRoute.Practitioner => Practitioner,
+        _ => Admin,
+    };
+
+    // The new id for an old `?active=` value, or null when the old value is absent or unknown.
+    public static string? Translate(LegacyRoute route, string? legacyId) =>
+        legacyId is not null && MapFor(route).TryGetValue(legacyId, out var id) ? id : null;
+
+    // The destination a legacy route redirects to: the translated id, and every OTHER query parameter carried
+    // over untouched (`messenger=` and `google=` connect outcomes, `gate=`), so a round-trip that lands on an old
+    // route loses nothing on the way.
+    public static string RedirectTarget(LegacyRoute route, string? query)
+    {
+        var parameters = string.IsNullOrEmpty(query)
+            ? new Dictionary<string, StringValues>()
+            : QueryHelpers.ParseQuery(query);
+
+        var legacy = parameters.TryGetValue("active", out var value) ? value.ToString() : null;
+        parameters.Remove("active");
+
+        var target = Translate(route, legacy);
+        var rebuilt = new List<KeyValuePair<string, string?>>();
+        if (target is not null)
+            rebuilt.Add(new("active", target));
+        foreach (var (key, values) in parameters)
+            foreach (var item in values)
+                rebuilt.Add(new(key, item));
+
+        return rebuilt.Count == 0 ? Route : QueryHelpers.AddQueryString(Route, rebuilt);
+    }
+}

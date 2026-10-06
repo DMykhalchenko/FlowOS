@@ -51,7 +51,7 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
         });
     }
 
-    // /me/settings — account settings surface; baseline for #1706 (navigation-toward rows gap)
+    // /settings — account settings surface (was /me/settings before the unified tree, #6951); baseline for #1706 (navigation-toward rows gap)
     // Canonical reference: brand-assets/pages/settings.html
     [SkippableTheory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
@@ -71,7 +71,7 @@ public sealed class BrandAlignmentBaselineTests : IClassFixture<PlaywrightFixtur
         await TraceHelper.RunAsync(context, "brand-account-settings", profile, async () =>
         {
             var page = await context.NewPageAsync();
-            await page.GotoAsync($"{_pw.BaseUrl}/me/settings");
+            await page.GotoAsync($"{_pw.BaseUrl}/settings");
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
             await VisualRegressionHelper.AssertMatchesBaselineAsync(page, "brand-account-settings", profile, theme);

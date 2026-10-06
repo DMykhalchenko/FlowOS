@@ -71,6 +71,16 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     [InlineData("practitioner/rent-charges", null)]
     [InlineData("practitioner/spaces", null)]
     [InlineData("practitioner/settings", AppFacet.Teacher)]
+    // #6951 — the unified /settings tree is shared by every facet, so the ROUTE implies none; a deep link whose
+    // `?active=` names a category one facet owns opens on that facet, and one that every facet shows does not.
+    [InlineData("settings", null)]
+    [InlineData("settings?active=profile", null)]
+    [InlineData("settings?active=disciplines", null)]
+    [InlineData("settings?active=nonsense", null)]
+    [InlineData("settings?active=google-calendar", AppFacet.Teacher)]
+    [InlineData("settings?active=teach-disciplines", AppFacet.Teacher)]
+    [InlineData("settings?active=space-profile", AppFacet.Host)]
+    [InlineData("settings?messenger=connected&active=messenger", AppFacet.Host)]
     [InlineData("practitioner/schedule", AppFacet.Teacher)]
     [InlineData("admin/crm", AppFacet.Host)]
     [InlineData("calendar", null)]

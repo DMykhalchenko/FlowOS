@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/settings"
+@page "/practitioner/settings"
+@page "/admin/settings"
+@layout MainLayout
+@attribute [Authorize]
+@using FlowOS.Web.Settings
+@inject NavigationManager Nav
+
+@* The three retired per-facet settings rings. They survive as redirects to the unified /settings tree (#6951,
+   epic #6941; closes #1890's route-unification tracker) so bookmarks, notification links and every emitter of
+   `?active=<old-id>` keep working. The ids CHANGED, so each route translates through its own map
+   (SettingsDeepLinks) and every other query parameter — `messenger=`, `google=`, `gate=` — rides along. *@
+
+@code {
+    protected override void OnInitialized()
+    {
+        var uri = new Uri(Nav.Uri);
+        var route = uri.AbsolutePath.TrimEnd('/') switch
+        {
+            "/practitioner/settings" => SettingsDeepLinks.LegacyRoute.Practitioner,
+            "/admin/settings" => SettingsDeepLinks.LegacyRoute.Admin,
+            _ => SettingsDeepLinks.LegacyRoute.Student,
+        };
+
+        Nav.NavigateTo(SettingsDeepLinks.RedirectTarget(route, uri.Query), replace: true);
+    }
+}

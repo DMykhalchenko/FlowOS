@@ -289,6 +289,14 @@ public abstract class FlowOSTestContext : BunitContext
         // an unconfigured substitute returns a null profile, i.e. "no profile → plain empty message". A test
         // needing a real profile registers its own after base setup (last registration wins).
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>());
+        // The unified settings page (#6951) resolves ALL THREE facets' hard gates, so it injects all three gate
+        // states and both clients. They are scoped per circuit in the app; a test that needs a specific client
+        // registers its own after this and wins.
+        Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
+        Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
+        Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.

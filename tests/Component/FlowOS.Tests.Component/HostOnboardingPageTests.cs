@@ -51,7 +51,7 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
 
         var cancel = cut.Find("a.adk");
-        Assert.Equal("/me/settings", cancel.GetAttribute("href"));
+        Assert.Equal("/settings", cancel.GetAttribute("href"));
         Assert.Contains("Cancel", cancel.TextContent);
     }
 

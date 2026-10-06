@@ -23,14 +23,8 @@ public static class FacetRoutes
         _ => "/me/profile",
     };
 
-    // The settings-ring destination for a facet (#2908) — the account menu's single «Налаштування»
-    // entry routes here by the ACTIVE facet, so a host lands on their studio ring (personal + studio
-    // categories, owner-grouped) and a student/teacher on their personal ring. The three routes survive
-    // as deep-link targets; only the menu entry unifies (not #1890 route unification).
-    public static string Settings(AppFacet facet) => facet switch
-    {
-        AppFacet.Host => "/admin/settings",
-        AppFacet.Teacher => "/practitioner/settings",
-        _ => "/me/settings",
-    };
+    // The ONE settings surface (#6951, epic #6941): the three per-facet rings (/me|/practitioner|/admin/settings)
+    // are redirects into it, and which sections it shows is decided by the ACTIVE facet inside the page, not by
+    // the route. The account menu's single «Налаштування» entry and the account-key gate both point here.
+    public const string Settings = "/settings";
 }

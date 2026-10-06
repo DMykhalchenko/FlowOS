@@ -73,53 +73,32 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Equal("true", cut.Find(".fam-trigger").GetAttribute("aria-expanded"));
         var panel = cut.Find(".fam-panel");
         Assert.Equal("menu", panel.GetAttribute("role"));
-        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href")!.Contains("/me/settings"));
+        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/settings");
         Assert.Contains("Sign out", cut.Find("form.fam-signout-form button").TextContent);
     }
 
-    // #2908 — ONE «Налаштування» entry, routed by the ACTIVE facet. A host-active user lands on the studio
-    // ring (/admin/settings, personal + studio categories owner-grouped); there is no second «Налаштування
-    // студії» entry (#2842's split by audience is retired — the owner boundary lives inside the ring now).
-    [Fact]
-    public void HostActive_SettingsEntry_RoutesToStudioRing_AndThereIsOnlyOne()
+    // #2908 — ONE «Налаштування» entry. Since #6951 (epic #6941) its destination is the unified /settings tree for
+    // EVERY facet: the three per-facet rings are redirects, and the tree shows the sections of the ACTIVE facet
+    // itself — so the entry no longer routes by facet, and there is still no second «Налаштування студії» entry
+    // (#2842's split by audience is retired; the owner boundary lives inside the tree as sections).
+    [Theory]
+    [InlineData(AppFacet.Student)]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    public void SettingsEntry_IsTheOneUnifiedRoute_ForEveryActiveFacet(AppFacet active)
     {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Student, "Student"), new(AppFacet.Host, "Host")],
-            activeFacet: AppFacet.Host);
+        var held = new List<FacetOption>
+        {
+            new(AppFacet.Student, "Student"), new(AppFacet.Teacher, "Teacher"), new(AppFacet.Host, "Host"),
+        };
+        var cut = RenderMenu(heldFacets: held, activeFacet: active);
 
         cut.Find(".fam-trigger").Click();
 
         var settingsLinks = cut.FindAll("a.fam-item").Where(a => a.GetAttribute("href")!.Contains("settings")).ToList();
         Assert.Single(settingsLinks);                                   // one entry, not two
-        Assert.Equal("/admin/settings", settingsLinks[0].GetAttribute("href"));
-    }
-
-    // #2908 — the same single entry routes a student/teacher-active user to their personal ring; a Host
-    // holder who is STUDENT-active still goes to /me/settings (routed by the ACTIVE facet, page-canon §5a).
-    [Fact]
-    public void StudentActive_SettingsEntry_RoutesToPersonalRing_EvenForAHostHolder()
-    {
-        var held = new List<FacetOption> { new(AppFacet.Student, "Student"), new(AppFacet.Host, "Host") };
-        var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student);
-
-        cut.Find(".fam-trigger").Click();
-
-        var settingsLinks = cut.FindAll("a.fam-item").Where(a => a.GetAttribute("href")!.Contains("settings")).ToList();
-        Assert.Single(settingsLinks);
-        Assert.Equal("/me/settings", settingsLinks[0].GetAttribute("href"));
-        Assert.DoesNotContain(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/admin/settings");
-    }
-
-    [Fact]
-    public void TeacherActive_SettingsEntry_RoutesToPractitionerRing()
-    {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Student, "Student"), new(AppFacet.Teacher, "Teacher")],
-            activeFacet: AppFacet.Teacher);
-
-        cut.Find(".fam-trigger").Click();
-
-        var settingsLinks = cut.FindAll("a.fam-item").Where(a => a.GetAttribute("href")!.Contains("settings")).ToList();
-        Assert.Single(settingsLinks);
-        Assert.Equal("/practitioner/settings", settingsLinks[0].GetAttribute("href"));
+        Assert.Equal("/settings", settingsLinks[0].GetAttribute("href"));
+        Assert.DoesNotContain(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") is "/admin/settings" or "/me/settings" or "/practitioner/settings");
     }
 
     // #5404 — the «Зворотній зв'язок» row: present unconditionally, linking to /me/feedback, after

@@ -33,7 +33,7 @@ public sealed class AccountMenuProfileRowTests : FlowOSTestContext
         cut.Find(".fam-trigger").Click();
 
         var hrefs = cut.FindAll("a.fam-item").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(hrefs.IndexOf("/me/profile") + 1, hrefs.IndexOf(FacetRoutes.Settings(AppFacet.Student)));
+        Assert.Equal(hrefs.IndexOf("/me/profile") + 1, hrefs.IndexOf(FacetRoutes.Settings));
     }
 
     private IRenderedComponent<FlowAccountMenu> RenderMenu(AppFacet active) => Render<FlowAccountMenu>(p => p

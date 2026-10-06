@@ -109,7 +109,7 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
         // optionally a recovery email), and #2636's one-shot ?fos_evt=signup_complete still rides along
         // for the conversion event. Disciplines come after it.
         Assert.Equal(
-            "/me/settings/profile?gate=new-account&fos_evt=signup_complete",
+            "/settings?active=profile&gate=new-account&fos_evt=signup_complete",
             response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();

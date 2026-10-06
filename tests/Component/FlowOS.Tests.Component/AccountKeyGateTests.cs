@@ -19,7 +19,7 @@ namespace FlowOS.Tests.Component;
 // and the one no user would be able to work around.
 public sealed class AccountKeyGateTests : FlowOSTestContext
 {
-    private const string SettingsWithSecurity = "/me/settings?active=security";
+    private const string SettingsWithSecurity = "/settings?active=security";
 
     [Fact]
     public void PhoneUnconfirmed_IsHeldAndSentToTheSurfaceThatCanReleaseIt()
@@ -68,12 +68,12 @@ public sealed class AccountKeyGateTests : FlowOSTestContext
     public void AlreadyOnTheSettingsSurface_StillHeld_ButNotNavigatedAgain()
     {
         UseBot(true);
-        Nav.NavigateTo("/me/settings");
+        Nav.NavigateTo("/settings");
 
         RenderShell(phoneConfirmed: false);
 
         Assert.True(Services.GetRequiredService<ShellGateState>().HardGateActive);
-        Assert.EndsWith("/me/settings", Nav.Uri, StringComparison.Ordinal);
+        Assert.EndsWith("/settings", Nav.Uri, StringComparison.Ordinal);
         Assert.DoesNotContain("active=security", Nav.Uri, StringComparison.Ordinal);
     }
 

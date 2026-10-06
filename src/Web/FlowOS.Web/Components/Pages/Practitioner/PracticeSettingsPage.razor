@@ -9,5 +9,5 @@
    deep-link fallback, not a second rendering surface. *@
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("/practitioner/settings?active=practice");
+    protected override void OnInitialized() => Nav.NavigateTo("/settings?active=practice", replace: true);
 }

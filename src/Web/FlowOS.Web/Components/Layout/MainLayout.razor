@@ -20,6 +20,7 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Security
+@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
@@ -286,6 +287,10 @@
     // is an implicit switch into that space.
     internal static AppFacet? ResolveFacetFromRoute(string path) => path switch
     {
+        // #6951 — the unified settings tree is shared by every facet, so the ROUTE implies none; but a deep link whose
+        // `?active=` names a category one facet owns (teacher-owned «Google Календар», the host's «Простір») opens on
+        // that facet, like a bookmark to /practitioner/schedule does. One-time, on initial mount only (#4793).
+        _ when path.StartsWith("settings", StringComparison.OrdinalIgnoreCase) => FacetOwningSettingsCategory(path),
         _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
         // #5404 — this prefix ALSO covers "me/feedback" ("me/feed" is a literal prefix of it), which is
         // deliberate rather than accidental: FlowAccountMenu's «Зворотній зв'язок» row is reached from
@@ -318,6 +323,18 @@
             || path.StartsWith("discover", StringComparison.OrdinalIgnoreCase) => AppFacet.Student,
         _ => null,
     };
+
+    private static AppFacet? FacetOwningSettingsCategory(string path)
+    {
+        var query = path.IndexOf('?');
+        if (query < 0)
+            return null;
+
+        var requested = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(path[query..]).TryGetValue("active", out var value)
+            ? value.ToString()
+            : null;
+        return SettingsTree.Find(requested) is { } node ? SettingsTree.OwningFacet(node) : null;
+    }
 
     private async Task MarkReadAsync()
     {
@@ -369,7 +386,7 @@
         // Safe to cache for the circuit's whole life: the claim is fixed for this cookie, and the only
         // way to satisfy the gate is /account/refresh-claims, which is a full page load and therefore a
         // NEW circuit. A stale value here cannot outlive the thing it describes.
-        _keyGateRoute = SettingsRouteFor(_activeFacet);
+        _keyGateRoute = FacetRoutes.Settings;
 
         HoldToKeyGate(Nav.Uri);
     }
@@ -397,13 +414,6 @@
 
         Nav.NavigateTo($"{settings}?active=security", replace: true);
     }
-
-    private static string SettingsRouteFor(AppFacet facet) => facet switch
-    {
-        AppFacet.Teacher => "/practitioner/settings",
-        AppFacet.Host => "/admin/settings",
-        _ => "/me/settings",
-    };
 
     private async Task<ClaimsPrincipal> GetUserAsync()
     {

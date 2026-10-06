@@ -1,0 +1,420 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/settings"
+@layout MainLayout
+@attribute [Authorize]
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Settings
+@using FlowOS.Web.Student
+@inject ShellGateState ShellGate
+@inject ActiveFacetState ActiveFacet
+@inject ActiveFacetRoles FacetRoles
+@inject ICollaborationClient CollaborationClient
+@inject IStudioSettingsClient StudioSettings
+@inject IStudentClient StudentClient
+@inject IPractitionerClient PractitionerClient
+@inject StudentOnboardingState StudentGate
+@inject PractitionerGateState TeacherGate
+@inject AdminDisciplineGateState SpaceGate
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
+@implements IDisposable
+
+@* The ONE settings surface (docs/ui/pages/settings/spec.md, epic #6941; #6951) — it replaced the three per-facet
+   rings (/me/settings, /practitioner/settings, /admin/settings), which are redirects now. Four owner-boundary
+   sections — Акаунт · Учень · Викладач · Простір — over the shared SettingsShell, the visible ones decided by the
+   ACTIVE facet, not by held roles. Each body is unchanged and still resolves its own platform- or tenant-scoped
+   client; only the entry and the visual surface merged.
+
+   The three hard gates (page-canon §5) now open their category INSIDE this tree: the account-key gate on
+   «Безпека», the new-account name gate on «Профіль» (`?gate=new-account`), the disciplines gate on the active
+   facet's own «Дисципліни». While one holds, every other category and the nav-dock are locked.
+
+   The gate resolve MUST complete before any category body mounts (#2453): the gate checks and the bodies'
+   own loads share the circuit-scoped DbContext, and EF refuses two concurrent operations on one instance.
+   Holding the shell back until _initialized serialises them by construction. *@
+
+<PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
+
+@if (!_initialized)
+{
+    <div class="stg-loading" aria-busy="true">
+        <FlowSkeleton Lines="5" />
+    </div>
+}
+else
+{
+    @if (_outcome is not null)
+    {
+        @* #3978 — a connect round-trip's outcome, stated at page level because the category that would have
+           stated it never opened (a hard gate locks everything but its own category). *@
+        <p class="stg-outcome flow-inline-message @(_outcomeIsError ? "flow-inline-message-error" : "flow-inline-message-success")"
+           role="@(_outcomeIsError ? "alert" : "status")">@_outcome</p>
+    }
+    <div class="settings-surface">
+        <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
+            @switch (_active)
+            {
+                case SettingsTree.Profile:
+                    @if (_active == _gateCategory && _gateKind == GateKind.NewAccount)
+                    {
+                        <NewAccountGateBody Error="@Error" />
+                    }
+                    else
+                    {
+                        @* #4789 — SocialMediaLink is client/student-only (owner ruling). *@
+                        <PersonalInfoSettingsBody ShowSocialMediaLink="@(_facet == AppFacet.Student)" />
+                    }
+                    break;
+                case SettingsTree.Security:
+                    @* Interim: «Приватність» is folded into Безпека as its own accordion section by #6952; until
+                       then it follows the security body in the same category. *@
+                    <SecuritySettingsBody />
+                    <PrivacySettingsBody />
+                    break;
+                case SettingsTree.Notifications:
+                    <NotificationsSettingsBody />
+                    break;
+                case SettingsTree.Appearance:
+                    <AppearanceSettingsBody />
+                    break;
+
+                case SettingsTree.Disciplines:
+                    <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
+                                                    OnSelectedCountChanged="OnStudentCount" />
+                    break;
+                case SettingsTree.PaymentMethods:
+                    <StoredPaymentMethodsBody />
+                    break;
+                case SettingsTree.Followers:
+                    <FollowersSettingsBody />
+                    break;
+                case SettingsTree.TeacherChannel:
+                    <TeacherChannelSettingsBody />
+                    break;
+
+                case SettingsTree.TeachDisciplines:
+                    <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
+                                                    OnSelectedCountChanged="OnTeacherCount" />
+                    break;
+                case SettingsTree.Practice:
+                    <PracticeSettingsBody />
+                    break;
+                case SettingsTree.Trust:
+                    <TrustLedgerSettingsBody />
+                    break;
+                case SettingsTree.Clients:
+                    <ClientRelationshipsSettingsBody />
+                    break;
+                case SettingsTree.GoogleCalendar:
+                    <GoogleCalendarSettingsBody />
+                    break;
+                case SettingsTree.TeacherBookings:
+                    <BookingSettingsBody />
+                    break;
+                case SettingsTree.PublicFeed:
+                    <PublicCalendarFeedSettingsBody />
+                    break;
+                case SettingsTree.TeacherBilling:
+                    @* Interim: підписка + платежі are one category by the tree, merged properly by #6953. *@
+                    <SubscriptionSettingsBody />
+                    <PaymentsSettingsBody />
+                    break;
+
+                case SettingsTree.SpaceProfile:
+                    <StudioSettingsBody />
+                    break;
+                case SettingsTree.SpaceDisciplines:
+                    <AdminDisciplinesSettingsBody />
+                    break;
+                case SettingsTree.Rooms:
+                    <SpacesSettingsBody />
+                    break;
+                case SettingsTree.Facilitators:
+                    <InstructorsSettingsBody />
+                    break;
+                case SettingsTree.Telegram:
+                    <TelegramSettingsBody />
+                    break;
+                case SettingsTree.Messenger:
+                    <MessengerSettingsBody />
+                    break;
+                case SettingsTree.Integrations:
+                    <IntegrationsSettingsBody />
+                    break;
+                case SettingsTree.SpaceBilling:
+                    <SubscriptionSettingsBody Tenant="_tenantId" />
+                    <PaymentsSettingsBody Tenant="_tenantId" />
+                    break;
+                case SettingsTree.SpaceNotificationDefaults:
+                    @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or
+                       teacher never reaches the tenant-defaults body. *@
+                    <TenantNotificationDefaultsBody />
+                    break;
+            }
+        </SettingsShell>
+    </div>
+}
+
+@code {
+    private enum GateKind
+    {
+        None,
+        AccountKey,
+        NewAccount,
+        Disciplines,
+    }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "active")]
+    public string? RequestedActive { get; set; }
+
+    // `?gate=new-account` — the profile gate (DEC-121); AccountEndpoints sends a phone-registered account here.
+    [SupplyParameterFromQuery(Name = "gate")]
+    public string? Gate { get; set; }
+
+    // The new-account gate's own refusal code (`?error=`), handed to the body that draws it.
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    // #3978 — the Messenger connect round-trip's own result. MessengerSettingsBody reads the same param and is
+    // the right owner WHEN IT MOUNTS; this page states it only when it does not.
+    [SupplyParameterFromQuery(Name = "messenger")]
+    public string? MessengerResult { get; set; }
+
+    private bool _initialized;
+    private AppFacet _facet = AppFacet.Student;
+    private SettingsTreeContext _context = new(AppFacet.Student);
+    private TenantId? _tenantId;
+    private string? _spaceName;
+    private string _active = SettingsTree.Profile;
+    private IReadOnlyList<SettingsCategory> _categories = [];
+
+    private GateKind _gateKind;
+    private string? _gateCategory;
+    // True only when THIS page raised ShellGateState, so leaving it never clears a gate MainLayout holds.
+    private bool _ownsShellGate;
+
+    private int _studentSelected;
+    private int _teacherSelected;
+
+    private string? _outcome;
+    private bool _outcomeIsError;
+    private bool _outcomeConsumed;
+
+    protected override void OnInitialized() => ActiveFacet.Changed += OnFacetChanged;
+
+    // The active facet may still be unresolved when this page first initialises: MainLayout resolves it in its
+    // own async initialiser, and the page can start before that finishes. Re-resolve when it lands (or changes).
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await ResolveAsync();
+        StateHasChanged();
+    });
+
+    protected override async Task OnInitializedAsync() => await ResolveAsync();
+
+    // #3379 — OnInitialized runs once per instance, but the router reuses it across a query-only navigation, so
+    // anything keyed on the query (the active category) is derived here on every navigation.
+    protected override void OnParametersSet()
+    {
+        if (_initialized)
+            Apply();
+    }
+
+    private int _resolveGeneration;
+
+    private async Task ResolveAsync()
+    {
+        var generation = ++_resolveGeneration;
+        if (ActiveFacet.Active is not { } facet || AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+
+        var tenantId = ResolveTenantId(user);
+
+        // The gate resolves FIRST and alone: it and every body's own load go through the same circuit-scoped
+        // client, so nothing else may be in flight while it is (#2453).
+        var gate = await ResolveGateAsync(user, facet, tenantId);
+
+        var independent = false;
+        string? spaceName = null;
+        if (facet == AppFacet.Teacher && ResolveActorId(user) is { } teacherId)
+            independent = await CollaborationClient.IsIndependentAsync(teacherId, CancellationToken.None);
+        // The «Простір: {name}» heading is loaded here, serialized before the shell mounts (#2908).
+        if (facet == AppFacet.Host && tenantId is { } tid)
+            spaceName = (await StudioSettings.GetAsync(tid, CancellationToken.None))?.Name;
+
+        // A newer resolve (the facet resolving while this one was still awaiting) has already committed.
+        if (generation != _resolveGeneration)
+            return;
+
+        _facet = facet;
+        _tenantId = tenantId;
+        _spaceName = spaceName;
+        _context = new SettingsTreeContext(facet, independent, HasSpace: tenantId is not null);
+        (_gateKind, _gateCategory) = gate;
+        RaiseShellGate();
+        _initialized = true;
+        Apply();
+        ResolveMessengerOutcome();
+    }
+
+    // The gates, in the order MainLayout applies them: the account key first (it names itself through
+    // ShellGateState), then the new-account name, then disciplines for the ACTIVE facet.
+    private async Task<(GateKind Kind, string? Category)> ResolveGateAsync(ClaimsPrincipal user, AppFacet facet, TenantId? tenantId)
+    {
+        if (ShellGate.HardGateActive && ShellGate.HardGateCategory == SettingsTree.Security)
+            return (GateKind.AccountKey, SettingsTree.Security);
+
+        if (string.Equals(Gate, "new-account", StringComparison.OrdinalIgnoreCase))
+            return (GateKind.NewAccount, SettingsTree.Profile);
+
+        var disciplines = SettingsTree.DisciplinesFor(facet);
+        var unmet = facet switch
+        {
+            AppFacet.Teacher => ResolveActorId(user) is { } teacher
+                && await TeacherGate.IsGateActiveAsync(teacher, PractitionerClient, CancellationToken.None),
+            AppFacet.Host => tenantId is { } tid
+                && await SpaceGate.IsGateActiveAsync(tid, StudioSettings, CancellationToken.None),
+            // A Teacher or Host has already told the app who they are through another aggregate (#2687), so the
+            // student gate is for a blank person only — the same exemption StudentMeLayout applies.
+            _ => ResolveActorId(user) is { } student
+                && !await FacetRoles.HoldsAsync(user, AppFacet.Teacher)
+                && !await FacetRoles.HoldsAsync(user, AppFacet.Host)
+                && !await StudentGate.GetIsCompleteAsync(student, StudentClient, CancellationToken.None),
+        };
+        return unmet ? (GateKind.Disciplines, disciplines) : (GateKind.None, null);
+    }
+
+    // Lock the nav-dock for a gate this page detected. The space gate is raised by AdminDisciplinesSettingsBody
+    // itself (it wires its own dock), and the account key by MainLayout — only student/teacher/profile are ours.
+    private void RaiseShellGate()
+    {
+        var ours = _gateKind switch
+        {
+            GateKind.NewAccount => SettingsTree.Profile,
+            GateKind.Disciplines when _facet != AppFacet.Host => _gateCategory,
+            _ => null,
+        };
+
+        if (ours is not null)
+        {
+            ShellGate.SetHardGate(true, ours);
+            _ownsShellGate = true;
+        }
+    }
+
+    private void Apply()
+    {
+        _active = _gateCategory ?? SettingsTree.Resolve(RequestedActive, _context);
+        RefreshCategories();
+    }
+
+    private void RefreshCategories()
+    {
+        var account = Localizer["Settings.SectionAccount"].Value;
+        var student = Localizer["Settings.SectionStudent"].Value;
+        var teacher = Localizer["Settings.SectionTeacher"].Value;
+        var space = string.IsNullOrWhiteSpace(_spaceName)
+            ? Localizer["Settings.SectionStudio"].Value
+            : Localizer["Settings.SectionStudioNamed", _spaceName].Value;
+
+        _categories = [.. SettingsTree.VisibleFor(_context).Select(node => new SettingsCategory(
+            node.Id,
+            node.LabelSource == SettingsLabelSource.Admin ? Admin[node.LabelKey].Value : Localizer[node.LabelKey].Value,
+            Filled: node.Id switch
+            {
+                SettingsTree.Disciplines => _studentSelected > 0,
+                SettingsTree.TeachDisciplines => _teacherSelected > 0,
+                _ => false,
+            },
+            Locked: _gateCategory is not null && node.Id != _gateCategory,
+            Section: node.Section switch
+            {
+                SettingsSection.Account => account,
+                SettingsSection.Student => student,
+                SettingsSection.Teacher => teacher,
+                _ => space,
+            }))];
+    }
+
+    private void SelectCategory(string id)
+    {
+        if (_gateCategory is not null && id != _gateCategory)
+            return;
+        _active = id;
+    }
+
+    private void OnStudentCount(int count)
+    {
+        _studentSelected = count;
+        RefreshCategories();
+    }
+
+    private void OnTeacherCount(int count)
+    {
+        _teacherSelected = count;
+        RefreshCategories();
+    }
+
+    // The rule is "whoever renders it, states it once" — keyed on the RESOLVED category, not on the gate. When
+    // «messenger» actually opens, MessengerSettingsBody owns the param and this stays silent; whenever the page
+    // resolves anywhere else (the hard gate forcing «Дисципліни», or any other divergence from what `active=`
+    // asked for), the outcome would otherwise be dropped, so it is stated here instead.
+    private void ResolveMessengerOutcome()
+    {
+        if (_active == SettingsTree.Messenger || string.IsNullOrEmpty(MessengerResult))
+            return;
+
+        (_outcome, _outcomeIsError) = MessengerResult switch
+        {
+            "connected" => (Admin["Settings.MessengerOutcome.Connected"].Value, false),
+            "error" => (Admin["Settings.MessengerOutcome.Failed"].Value, true),
+            "unconfigured" => (Admin["MessengerSettings.NotConfigured"].Value, true),
+            _ => (null, false),
+        };
+    }
+
+    // Consumed, not merely read — nothing else strips it, so the URL would keep announcing the same outcome on
+    // every re-entry. OnAfterRender does not run during prerender, so this cannot hit a redirect-throw.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_outcome is null || _outcomeConsumed)
+            return;
+
+        _outcomeConsumed = true;
+        Nav.NavigateTo(
+            Nav.GetUriWithQueryParameter("messenger", (string?)null),
+            forceLoad: false,
+            replace: true);
+    }
+
+    private static PlatformActorId? ResolveActorId(ClaimsPrincipal user)
+    {
+        var value = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private static TenantId? ResolveTenantId(ClaimsPrincipal user)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new TenantId(guid) : null;
+    }
+
+    public void Dispose()
+    {
+        ActiveFacet.Changed -= OnFacetChanged;
+        if (_ownsShellGate)
+            ShellGate.SetHardGate(false);
+    }
+}

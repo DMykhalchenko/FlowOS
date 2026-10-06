@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The unified settings surface (#6951) — the shell's own layout, carried over from the three per-facet pages
+   it replaced. */
+
+.settings-surface {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+/* The body scrolls and its last rows rest ABOVE the dock fade: it reserves --dock-fade-h, the pill's footprint
+   PLUS the fade's roll-off ramp (#3315). SettingsShell.razor.css's own .ss-body supplies the side inset
+   (var(--space-4)) — overriding with a 3-value shorthand would zero it and put every control flush against the
+   viewport on mobile (#2707). Scrollbar styling is the ONE global rule in app.css (component-canon §4). */
+.settings-surface ::deep .ss-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
+}
+
+/* The page-level skeleton while the gate resolve is in flight (page-canon §8): the same max-width and rhythm as
+   the settings body, so nothing shifts when the real shell arrives. */
+.stg-loading {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4);
+}
+
+/* A connect round-trip's outcome (#3978), above the ring. The inset is MARGIN, not padding: a padding would land
+   inside the box and leave it flush against the viewport edge. `width` rather than `margin-inline`, because the
+   auto margins still have to centre it inside the 560px measure the shell's body uses. */
+.stg-outcome {
+    max-width: 560px;
+    width: calc(100% - var(--space-4) * 2);
+    margin: var(--space-3) auto 0;
+}

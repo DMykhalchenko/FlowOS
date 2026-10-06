@@ -89,7 +89,7 @@ public sealed class RegistrationIntentPhoneDoorTests(RegisterFacetWebFactory fac
         var registered = await WalkTheDoorAsync(client);
         // The name gate still comes first (DEC-121); the intent rides the conversion event beside it.
         Assert.Equal(
-            "/me/settings/profile?gate=new-account&fos_evt=signup_complete&fos_ep_intent=host",
+            "/settings?active=profile&gate=new-account&fos_evt=signup_complete&fos_ep_intent=host",
             registered.Headers.Location?.OriginalString);
 
         var gate = await PassTheNameGateAsync(client);

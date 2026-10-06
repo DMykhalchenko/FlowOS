@@ -2,24 +2,21 @@ namespace FlowOS.Tests.Component;
 
 // Guard for #1778 follow-on: DisciplineGate.Error is a string parameter, so binding it as
 // `Error="_error"` passes the literal text "_error" (which the gate then renders in its rose error
-// <p> on every load) instead of the field value. The expression form `Error="@_error"` is required.
+// <p> on every load) instead of the field value. The binding must be a Razor expression (leading `@`).
 // This guards the disciplines settings surfaces against re-regressing to the literal form.
-// #1890: Admin's instance moved from a standalone @page route into the settings-drum body
-// component under Components/Shared/Settings/. Practitioner's moved into its facet-drum page
-// (Pages/Practitioner/SettingsPage.razor, disciplines category — DisciplineChips, not DisciplineGate).
-// #5611: Admin's and Practitioner's Error binding is now conditional on hard-gate state (only the
-// gate submit path surfaces a rejection inline via DisciplineMultiSelect's own Error prop — outside
-// the gate a rejection shows as the settings row's own flow-inline-message instead), so their
-// expected form is `@(<gate> ? _error : null)` rather than the bare `@_error` the standalone gate
-// route (Student/DisciplinesSettingsPage.razor) still uses. Either way it MUST be a Razor expression
-// (leading `@`), never the literal string "_error".
+// #1890: Admin's instance moved from a standalone @page route into the settings-drum body component under
+// Components/Shared/Settings/. #6951: Student's and Practitioner's moved there too, into their own bodies,
+// when the three per-facet settings pages became the one unified /settings tree.
+// #5611: every one of the three is conditional on hard-gate state (only the gate submit path surfaces a
+// rejection inline via DisciplineMultiSelect's own Error prop — outside the gate a rejection shows as the
+// settings row's own flow-inline-message instead), so the expected form is `@(<gate> ? _error : null)`.
 public sealed class DisciplineGateErrorBindingGuardTests
 {
     public static TheoryData<string, string> Cases => new()
     {
         { "Shared/Settings/AdminDisciplinesSettingsBody.razor", "Error=\"@(_hardGateActive ? _error : null)\"" },
-        { "Pages/Practitioner/SettingsPage.razor", "Error=\"@(ShellGate.HardGateActive ? _error : null)\"" },
-        { "Pages/Student/DisciplinesSettingsPage.razor", "Error=\"@_error\"" },
+        { "Shared/Settings/TeacherDisciplinesSettingsBody.razor", "Error=\"@(GateActive ? _error : null)\"" },
+        { "Shared/Settings/StudentDisciplinesSettingsBody.razor", "Error=\"@(GateActive ? _error : null)\"" },
     };
 
     [Theory]

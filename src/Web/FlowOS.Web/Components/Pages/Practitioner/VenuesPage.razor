@@ -20,12 +20,10 @@
        this names the actual parent (the Settings ring's «Простори» entry point), the same
        leading-arrow + name shape PublicContentPage's tenant-name eyebrow already established (#3720).
        This route is reachable by BOTH facets (PractitionerOrHost, folder default) — a space is
-       authored by a studio host or by a teacher hosting their own place (spec.md "Purpose") — but
-       `/admin/settings` (Host-only) and `/practitioner/settings` (Teacher-only) each 403 the OTHER
-       facet, and MainLayout's own facet restore runs asynchronously, so there is a real third state
-       (neither yet resolved) with no role-specific route confirmed. The href therefore mirrors
-       `MainLayout.SettingsRouteFor`'s three-way switch, falling back to `/me/settings` ([Authorize],
-       anyone) rather than guessing Teacher or Host for that window. *@
+       authored by a studio host or by a teacher hosting their own place (spec.md "Purpose"). Since the
+       unified settings tree (#6951) every facet shares one `/settings`, so the href no longer depends on
+       which facet has resolved: a Host lands on «Простори» (`?active=rooms`), anyone else on the tree's
+       first category. *@
     <a class="ven-eyebrow" href="@_settingsHref">← @Localizer["Settings.Title"]</a>
     <header class="ven-hero">
         <div class="ven-hero-txt">
@@ -218,7 +216,7 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private Guid? _tenantId;
-    private string _settingsHref = "/me/settings";
+    private string _settingsHref = "/settings";
     private readonly List<HallView> _halls = [];
     private bool _loading = true;
     private bool _busy;
@@ -255,20 +253,11 @@
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
 
-        // #5596 (review round 2, Zenbook) — a two-way Host/Teacher switch is wrong in the THIRD state:
-        // MainLayout restores the stored facet asynchronously (#2583), so this can run with Active still
-        // null, and neither IsActiveAsync call is true yet. A default of "/practitioner/settings" for
-        // that case (the previous fix) reads as safe only if every viewer holds Teacher — but a Host-only
-        // account (AccountEndpoints.cs onboarding grants Host without Teacher) then sees a CLICKABLE 403
-        // on first render, which live verification never caught because the demo account holds both
-        // facets. `MainLayout.SettingsRouteFor` already solves this with a three-way switch — mirrored
-        // here, with `/me/settings` ([Authorize], anyone) as the unresolved-or-neither fallback instead of
-        // guessing a role-specific route no policy has confirmed yet.
-        var isTeacher = await FacetRoles.IsActiveAsync(user, AppFacet.Teacher);
-        var isHost = !isTeacher && await FacetRoles.IsActiveAsync(user, AppFacet.Host);
-        _settingsHref = isTeacher ? "/practitioner/settings"
-            : isHost ? "/admin/settings?active=spaces"
-            : "/me/settings";
+        // #6951 — one settings route for every facet. Only the Host has a «Простори» category to land on; for
+        // anyone else (a Teacher hosting their own place, or the window before the facet resolves) the tree's
+        // own first category is the honest fallback — no role-specific route to 403 on.
+        var isHost = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
+        _settingsHref = isHost ? "/settings?active=rooms" : "/settings";
     }
 
     private void OnFacetChanged() => _ = InvokeAsync(async () =>

@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The hard-gate guide panel, the inline gate-save row and the loading line, moved with the body out of the
+   retired per-facet SettingsPage files (#6951) — scoped CSS does not reach a child component. */
+
+.settings-save-row {
+    padding: 16px 4px 8px;
+    display: flex;
+    justify-content: flex-start;
+}
+
+.settings-muted {
+    padding: 24px 22px;
+    color: var(--sumi-3);
+    font-size: 0.875rem;
+}
+
+.guide {
+    flex-shrink: 0;
+    background: var(--paper-2);
+    padding: 11px 22px 13px;
+}
+
+.guide p {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    line-height: 1.55;
+}

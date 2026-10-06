@@ -46,6 +46,6 @@
         var actorId = new PlatformActorId(guid);
         _allowed = await Gate.GetIsCompleteAsync(actorId, StudentClient, CancellationToken.None);
         if (!_allowed)
-            Nav.NavigateTo("/me/settings/disciplines", replace: true);
+            Nav.NavigateTo("/settings?active=disciplines", replace: true);
     }
 }
