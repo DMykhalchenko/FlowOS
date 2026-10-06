@@ -29,7 +29,7 @@ than master-detail; each row already carries its full record and there is no det
 
 ## Component inventory
 
-- **Hero** — serif title «Інструктори» + one-line subtitle, with a single primary «Додати» pill (top-right on
+- **Hero** — serif title «Ведучі» + one-line subtitle, with a single primary «Додати» pill (top-right on
   desktop, thumb-reachable on mobile) → `/practitioner/instructors/new`.
 - **List** — one hairline-free plate row per instructor: the display name, and a leading avatar image when
   `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. There is still **no rename**
@@ -117,7 +117,7 @@ than master-detail; each row already carries its full record and there is no det
   `CreateSlotPage`'s `.cs-mismatch` (an icon + a quiet remark, `--sumi-3`, never a colored badge): it states
   what the row does not reach and that inviting the person to collaborate is what changes it. A **linked**
   row carries no note — the mechanism is working as intended and needs no caption.
-- **Empty state** — message + an «Додати інструктора» CTA.
+- **Empty state** — message + an «Додати ведучого» CTA.
 - **Loading** — two skeleton rows matching final row height (zero layout shift).
 
 ## Create form (`/practitioner/instructors/new`)
@@ -162,7 +162,7 @@ and useful thing to create (assignable to a slot today) even before anyone is li
 | State | Rendering |
 |-------|-----------|
 | Loading | two `.ins-skel` pulse rows |
-| Empty | centred message + «Додати інструктора» CTA |
+| Empty | centred message + «Додати ведучого» CTA |
 | Populated | `.ins-list` of `.ins-card` name rows |
 | No tenant | empty state (no crash, no raw GUID) |
 | Ending (#5505) | confirm `<dialog>`; destructive key disabled while no reason is chosen and while the call is in flight (label → «Завершення…»); refusal renders inline in the dialog, success closes it and leaves the `role="status"` notice on the roster |
