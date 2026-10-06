@@ -256,7 +256,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetSocialLinksAsync(PlatformActorId actorId, IReadOnlyDictionary<SocialNetwork, string?> links, CancellationToken ct) => throw new NotSupportedException();
 
 
-
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
@@ -272,9 +271,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<PracticeQualitiesDto?>(new PracticeQualitiesDto([]));
     }
 
     // #5611 — a real taxonomy entry to toggle, and records whether SetDisciplinesAsync/
@@ -342,9 +338,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult<PracticeQualitiesDto?>(new PracticeQualitiesDto([]));
     }
 
     // #2184

@@ -24,7 +24,7 @@ It continues to implement the three **hard onboarding gates** (page-canon §5), 
 - **Безпека** is an accordion: ключі · телефон · email · пароль · привʼязки · **Приватність** (cookie · копія даних · видалення). **Сповіщення** = incoming only.
 - **Біллінг** = підписка + платежі in one category; the pricing/plan-comparison page stays a separate route, linked from Біллінг.
 - Hard-gates open the needed category *inside* settings. The disciplines gate stays; a future feed-discipline-filter will replace it (#6959, backlog).
-- **«Практика» is removed** (the PracticeQualities calculation stays and feeds the aura — #6946/#6947). **«Довіра» → a private feed cell** (#6948).
+- **«Практика» is removed** (the PracticeQualities calculation is removed with it — #6946/#6947, DEC-164; the aura is fed by `DisciplineMastery`, DEC-077). **«Довіра» → a private feed cell** (#6948).
 - **Principle: a catalog of what a role OFFERS lives in settings; an event/record lives in the feed.** Migrating into settings: learning plans, membership kinds («Види»), pages, product shop (Pro-gate kept). Staying in the feed: enrollments, issued memberships, orders, achievements.
 - **«Люди»:** one list across roles with filters (clients · students · subscribers), indicators and an actions menu (block, visibility). Student «Мої вчителі»/«Мої студії» stay. «Канал вчителя» → «Люди». Active membership is an indicator (#6949/#6950).
 - **Cancellation window** is separate for teacher and space (venue-less class → teacher window; in-studio → studio window).
@@ -88,7 +88,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Профіль простору** — logo · чек-лист · адреса (вулиця · Приміщення-vocab · телефон · часовий пояс) з атрибуціями Google/OSM · **GBP URL (field)** · про простір · соцмережі · галерея · дисципліни простору · соціальний вхід · публічний фід | `space-profile` | `StudioSettingsBody` (cancellation-window row moves to «Заняття») | — | Host |
 | **Дисципліни** | `space-disciplines` | `AdminDisciplinesSettingsBody` | **disciplines gate** (`AdminDisciplineGateState`) | Host |
 | **Приміщення** (was «Простори»/venues; «Кімнати» #6943 → «Приміщення» #7052) | `rooms` | `RoomsSettingsBody` — «Додати» row (→ `/practitioner/venues/new`) + a **card grid** of halls (photo · name · `N ос.` · equipment; page-canon §8 #4970), each card → `/practitioner/venues?edit={id}`; editor stays its own route (#7063) | — | Host |
-| **Викладачі** (was «Інструктори»; «Ведучі» #6943 → «Викладачі» #7052 — disambiguated from the «Викладач» section by its «Простір» nesting, see Vocabulary) | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
+| **Викладачі** (was «Інструктори»; «Ведучі» #6943 → «Викладачі» #7052 — disambiguated from the «Викладач» section by its «Простір» nesting, see Vocabulary) | `facilitators` | **card-grid catalog** ([`InstructorsSettingsBody`](../../components/InstructorsSettingsBody/spec.md), #7061): «Додати» → `/practitioner/instructors/new`, one read-only card per instructor (без профілю / колаборація), «Керувати» → `/practitioner/instructors` | — | Host |
 | **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | `SpaceBookingSettingsBody` — cancellation window (moved out of `StudioSettingsBody`) + час оплати + пробне (moved out of `PaymentsSettingsBody`) since #6957; online waits for #6978 | — | Host |
 | **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
 | **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
@@ -120,7 +120,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 - Narrow (<880px): ring + body only. Wide (≥880px): master-detail — left master list grouped under the four `.ss-section` headings, right pane the active body, **and no ring** (the ring and the master list are the same category nav; on wide only the master list carries it — page-canon §5b rule 5).
 - **Layout discipline (page-canon §5b):** no repeated label (heading ≠ field label ≠ placeholder); no optional help caption under a field (the control is its own explanation — the only prominent prose is the gate banner, §5); the trailing control stays on the row and is never full-width (`AssistRow.Trailing`, component-canon §6); one inline commit per row, grouped atomic fields sharing one commit, never a page-level «Зберегти» outside a held gate.
 - Hard-gate hold: while a gate is unmet the shell forces its category and locks every other ring item and the nav-dock (`ShellGateState.HardGateCategory`), with an imperative banner (why + what releases it).
-- Link-out categories (Викладачі) render a single `AssistRow` to the managing route. «Приміщення» is a **card-grid catalog** since #7063 (`RoomsSettingsBody`), not a link-out.
+- «Приміщення» (#7063, `RoomsSettingsBody`) and «Викладачі» (#7061, `InstructorsSettingsBody`) are **card-grid catalogs**, not link-outs: each reads the offering and routes to the surface that changes it. No category renders a bare link-out `AssistRow` any more.
 - Catalog categories render a line-row list with an add-row and a drill-in to the editor form; retired feed-cell ids resolve to a `/settings?active=` redirect (see §6 / sitemap).
 
 ## Старі `?active=` → нові (redirects)
@@ -224,7 +224,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | T1 | security | Акаунт → Безпека | dedupe |
 | T2 | personalInfo | Акаунт → Профіль | dedupe |
 | T3 | disciplines (teach) | Викладач → Дисципліни (gate) | moved |
-| T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc stays and feeds the aura (#6947) | deleted |
+| T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc removed (#6947, DEC-164) — the aura reads `DisciplineMastery` | deleted |
 | T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell «Довіра» in the Teacher ring (#6948 — `pages/me/feed/spec.md`); `?active=trust` redirects to `/me/feed?group=trust` | deleted-as-category |
 | T6 | clients | «Люди» → `teacher-people` (done #6950) | people |
 | T7 | googleCalendar | Викладач → Google Календар | moved |
@@ -258,7 +258,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 |---|---|---|---|
 | H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття (done #6957); disciplines → Простір → Дисципліни | moved + GBP field |
 | H6 | spaces (link venues) | Простір → Приміщення (Зал→Приміщення, #7052 supersedes #6943's Кімната) | moved + vocab |
-| H7 | instructors (link) | Простір → Викладачі (Інструктор→Викладач, #7052 supersedes #6943's Ведучий) | moved + vocab |
+| H7 | instructors (link) | Простір → Викладачі (Інструктор→Викладач, #7052 supersedes #6943's Ведучий) — card grid since #7061 | moved + vocab |
 | H8 | disciplines (studio gate) | Простір → Дисципліни (gate) | moved |
 | H9 | telegram | Простір → Telegram | moved |
 | H10 | messenger | Простір → Messenger | moved |

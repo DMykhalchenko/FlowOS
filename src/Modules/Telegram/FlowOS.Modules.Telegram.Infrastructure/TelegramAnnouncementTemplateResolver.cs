@@ -44,12 +44,28 @@ internal sealed class TelegramAnnouncementTemplateResolver : ITelegramAnnounceme
         },
     };
 
+    // #6978 / DEC-163 rule 4 — an announcement about an ONLINE class says so, and nothing else about the room:
+    // the link never travels into a Telegram group. Carried as an `Online` parameter (the caller knows the
+    // slot's format, this module does not reference Scheduling) and appended to the time, so every template
+    // above stays one sentence and an in-person announcement is untouched.
+    internal const string OnlineParameter = "Online";
+
+    private static readonly Dictionary<string, string> OnlineWord = new()
+    {
+        ["en"] = "online",
+        ["uk"] = "онлайн",
+        ["uk-UA"] = "онлайн",
+    };
+
     public string Resolve(
         TelegramAnnouncementTemplateKey templateKey,
         string locale,
         IReadOnlyDictionary<string, string>? parameters = null)
     {
         var text = ResolveLocaleText(Templates[templateKey], locale);
+
+        if (parameters is not null && parameters.ContainsKey(OnlineParameter))
+            text = text.Replace("{When}", "{When} · " + ResolveLocaleText(OnlineWord, locale), StringComparison.Ordinal);
 
         if (parameters is not null)
             foreach (var (key, value) in parameters)

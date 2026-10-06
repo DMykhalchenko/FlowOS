@@ -209,9 +209,6 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
         public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-
         public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
     }
 }

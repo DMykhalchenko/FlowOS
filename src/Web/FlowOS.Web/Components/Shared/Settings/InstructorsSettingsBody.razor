@@ -1,17 +1,113 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Instructors category body (page-canon §5a; #4764). A single AssistRow
-   linking to a dedicated management route (/practitioner/instructors), not an inline list — the roster carries
-   per-row delete / end-collaboration / Порука dialogs that do not fit the ring's flat line-row law
-   (component-canon §6a). It exists so instructors have their own entry point instead of being reached through
-   the venue flow (docs/ui/pages/admin/settings/spec.md). *@
+@* «Викладачі» category body (docs/ui/components/InstructorsSettingsBody/spec.md; epic #6941, #7061) — the space's
+   instructors as a card grid with one «Додати» action. It replaces the single link-out row of #4764 and follows the
+   same shape as RoomsSettingsBody (#7063): page-canon §8 (#4970) names InstructorsPage in the card-grid family.
 
-@inject IStringLocalizer<AdminResource> Localizer
+   Delete, end-collaboration, vouch and the pending-requests block stay on /practitioner/instructors — they are
+   confirm-dialog actions that do not fit the flat line-row law (component-canon §6a) — so this body only reads and
+   links, and the cards are not links: the roster has no per-instructor detail to open.
+
+   Reads through IStudioInstructorClient, which resolves its handler from an IServiceScopeFactory child scope
+   (ADR-0014), so this body never races a sibling body on the circuit's DbContext (#2453). *@
+
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Scheduling
+@inject IStudioInstructorClient Instructors
+@inject IStringLocalizer<AdminResource> Admin
 
 <div class="instructors-settings-body">
-    <AssistRow Icon="profile"
-               Title="@Localizer["Settings.InstructorsLabel"]"
-               Detail="@Localizer["Settings.InstructorsLinkDetail"]"
-               Href="/practitioner/instructors" />
+    <AssistRow Icon="plus"
+               Title="@Admin["Instructors.Add"]"
+               Href="/practitioner/instructors/new" />
 
-    <p class="in-note">@Localizer["Settings.InstructorsEntryNote"]</p>
+    @if (_loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Admin["Settings.Instructors.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_instructors.Count == 0)
+    {
+        <p class="in-empty">@Admin["Settings.Instructors.Empty"]</p>
+    }
+    else
+    {
+        <div class="in-grid" role="list" aria-label="@Admin["Instructors.Title"]">
+            @foreach (var instructor in _instructors)
+            {
+                <article class="in-card" role="listitem">
+                    @if (instructor.AvatarUrl is not null)
+                    {
+                        <img class="in-avatar" src="@instructor.AvatarUrl" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="in-avatar in-avatar--placeholder" aria-hidden="true">
+                            <FlowIcon Name="profile" Size="22" />
+                        </span>
+                    }
+                    <span class="in-body">
+                        <span class="in-caption">@Caption(instructor)</span>
+                        <span class="in-name">@instructor.DisplayName</span>
+                    </span>
+                </article>
+            }
+        </div>
+    }
+
+    @if (!_loading && !_failed)
+    {
+        <AssistRow Icon="profile"
+                   Title="@Admin["Settings.Instructors.Manage"]"
+                   Href="/practitioner/instructors" />
+    }
 </div>
+
+@code {
+    // Null only for a person with no studio — the section is invisible to them (SettingsTree.IsVisible), so the
+    // body is never mounted without one; the guard keeps a stray mount from querying with no tenant.
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private IReadOnlyList<StudioInstructorDto> _instructors = [];
+    private bool _loading = true;
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (Tenant is not { } tenant)
+        {
+            _loading = false;
+            return;
+        }
+
+        _loading = true;
+        _failed = false;
+        try
+        {
+            var instructors = await Instructors.GetInstructorsAsync(tenant, CancellationToken.None);
+            _instructors = [.. instructors.OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // LinkedActorId is what a live collaboration put there and ending one takes away (DEC-031/DEC-032).
+    private string Caption(StudioInstructorDto instructor) =>
+        instructor.LinkedActorId is null
+            ? Admin["Settings.Instructors.Unlinked"]
+            : Admin["Settings.Instructors.Linked"];
+}

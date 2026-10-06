@@ -2152,11 +2152,20 @@
   <data name="Settings.InstructorsLabel" xml:space="preserve">
     <value>Instructors</value>
   </data>
-  <data name="Settings.InstructorsLinkDetail" xml:space="preserve">
-    <value>Add and remove your studio's instructors — they are picked when a class is created</value>
+  <data name="Settings.Instructors.LoadError" xml:space="preserve">
+    <value>Could not load instructors</value>
   </data>
-  <data name="Settings.InstructorsEntryNote" xml:space="preserve">
-    <value>Your instructors live on the instructors management page. Open the row above to see them.</value>
+  <data name="Settings.Instructors.Empty" xml:space="preserve">
+    <value>No instructors yet.</value>
+  </data>
+  <data name="Settings.Instructors.Linked" xml:space="preserve">
+    <value>Collaboration</value>
+  </data>
+  <data name="Settings.Instructors.Unlinked" xml:space="preserve">
+    <value>No profile</value>
+  </data>
+  <data name="Settings.Instructors.Manage" xml:space="preserve">
+    <value>Manage instructors</value>
   </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
@@ -3165,24 +3174,6 @@
   </data>
   <data name="MediaLibrary.PhotoAlt" xml:space="preserve">
     <value>Portfolio photo {0}</value>
-  </data>
-  <data name="Profile.PracticeQualities" xml:space="preserve">
-    <value>Practice qualities</value>
-  </data>
-  <data name="Profile.PracticeQualitiesNoneTitle" xml:space="preserve">
-    <value>No practice data yet</value>
-  </data>
-  <data name="Profile.PracticeQualitiesNone" xml:space="preserve">
-    <value>Practice depth builds up as you teach classes across your disciplines.</value>
-  </data>
-  <data name="Profile.PracticeQualitiesDepth" xml:space="preserve">
-    <value>Depth</value>
-  </data>
-  <data name="Profile.PracticeQualitiesPractice" xml:space="preserve">
-    <value>Practice</value>
-  </data>
-  <data name="Profile.PracticeQualitiesMeter" xml:space="preserve">
-    <value>{0}: {1} of {2}</value>
   </data>
   <data name="Payments.Title" xml:space="preserve">
     <value>Payments</value>

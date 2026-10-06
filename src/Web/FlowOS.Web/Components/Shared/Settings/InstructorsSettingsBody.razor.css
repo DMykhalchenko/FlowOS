@@ -1,13 +1,71 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Instructors settings body (#4764) — an entry-point category, not a list (#2944): the detail IS the
-   explanation of the category, so the row law's nowrap/ellipsis is overridden for THIS body only. ::deep because the rule targets a child component. */
-.instructors-settings-body ::deep .asr-detail {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
+/* «Викладачі» catalogue body (#7061) — a card grid of the space's instructors under one add row (page-canon §8,
+   #4970). One column on a phone, auto-fill from 260px up; the cards are not links, so they carry no hover or focus
+   state — the two AssistRows keep their own. */
+
+.instructors-settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 12px);
 }
 
-.in-note {
+.in-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-3, 12px);
+}
+
+.in-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    background: var(--paper-1);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+}
+
+.in-avatar {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.in-avatar--placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper-2, var(--paper));
+    color: var(--sumi-3);
+}
+
+.in-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.in-caption {
+    font-size: 12px;
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.in-name {
+    font: 600 15px/1.2 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.in-empty {
     margin: 0;
     padding: 14px 0 0;
     border-top: 1px solid var(--line);
