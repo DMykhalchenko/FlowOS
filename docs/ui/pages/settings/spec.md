@@ -1,0 +1,229 @@
+# Unified settings tree (`/settings`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/settings` (new). Deep-link `/settings?active=<id>`. Supersedes the three rings `/me/settings`, `/practitioner/settings`, `/admin/settings`, which become redirects (closes the #1890 route-unification tracker). |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Settings/SettingsPage.razor` — **not yet built** (#6951). |
+| **Layout** | **MainLayout** — explicit `@layout MainLayout` override, same as the three legacy settings pages (page-canon §8 layout matrix). |
+| **Auth** | auth (base `[Authorize]`, no policy). Per-section visibility is gated on the **active facet** (§ Visibility below), not on held roles. |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
+| **Mockup** | `./mockup.html` |
+| **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001 |
+| **Status** | pending — spec-first; ratifies the owner design registry of **2026-10-04**. Implementation is split across the epic #6941 children (shell #6951, navdock #6944, vocabulary #6943, security accordion #6952, billing #6953, catalogs #6954/#6955/#6956, classes #6957, teacher profile #6958, people #6949/#6950). |
+
+## Purpose
+
+One settings surface for the whole person, replacing the three independent per-facet rings. It is reached from the header **account menu → Налаштування** (page-canon §1; Профіль and Налаштування moved off the nav-dock, reversing #6368). A single `SettingsShell` renders four owner-boundary sections — **Акаунт · Учень · Викладач · Простір: {name}** — using the `.ss-section` heading mechanism (#2908). The ring is a flat sequence of every *visible* category; the section headings live only in the wide master list.
+
+It continues to implement the three **hard onboarding gates** (page-canon §5), now all inside one tree: the key gate (телефон) lands on **Акаунт → Безпека**; the new-account name gate lands on **Акаунт → Профіль** (`?gate=new-account`); the disciplines gate lands on the active facet's **Дисципліни** category.
+
+### Ratified decision registry (owner, 2026-10-04)
+
+- **Tree:** Акаунт (Профіль · Безпека · Сповіщення · Вигляд) → Учень → Викладач → «Простір: {name}». One space per host; the section heading leaves room for a future switcher.
+- **Профіль** = імʼя, фото, локація, соцмережі (the label «Публічний профіль» is dropped). Absorbs `/practitioner/profile/edit` main+social (#6958).
+- **Безпека** is an accordion: ключі · телефон · email · пароль · привʼязки · **Приватність** (cookie · копія даних · видалення). **Сповіщення** = incoming only.
+- **Біллінг** = підписка + платежі in one category; the pricing/plan-comparison page stays a separate route, linked from Біллінг.
+- Hard-gates open the needed category *inside* settings. The disciplines gate stays; a future feed-discipline-filter will replace it (#6959, backlog).
+- **«Практика» is removed** (the PracticeQualities calculation stays and feeds the aura — #6946/#6947). **«Довіра» → a private feed cell** (#6948).
+- **Principle: a catalog of what a role OFFERS lives in settings; an event/record lives in the feed.** Migrating into settings: learning plans, membership kinds («Види»), pages, product shop (Pro-gate kept). Staying in the feed: enrollments, issued memberships, orders, achievements.
+- **«Люди»:** one list across roles with filters (clients · students · subscribers), indicators and an actions menu (block, visibility). Student «Мої вчителі»/«Мої студії» stay. «Канал вчителя» → «Люди». Active membership is an indicator (#6949/#6950).
+- **Cancellation window** is separate for teacher and space (venue-less class → teacher window; in-studio → studio window).
+- **Online:** format + link, under Pro-gate; the rest goes to plans.
+- **GBP** is a field inside «Профіль простору». Cookie stays under Безпека → Приватність.
+- **Vocabulary:** Студія → Простір, Зал → Кімната, Інструктор → Ведучий; feed «Простори» → «Вільні кімнати» (#6943, interface layer only — no domain-type rename).
+- Pricing-page copy is updated by one final task (#6960).
+
+### Team-decided defaults for owner-open points (2026-10-05, vetoable)
+
+These gaps were not covered by the registry; the epic delegates them to the team (raise in chat, adopt the optimal option). Recorded here as working decisions:
+
+1. **Achievements / gamification placement.** `achievements` stays a feed cell (hidden by #6945); gamification is **not** moved into the settings tree. The DEC-154/#6573 (feed, beside «Записи») vs 2026-10-04 (near learning plans) contradiction is resolved by the model in **#6274**, per #6942 itself.
+2. **Saved payment cards (S4).** Акаунт is fixed to exactly four categories, so cards go under **Учень → Оплата** (the buyer role), unconditional (#2571).
+3. **Google Calendar (T7)** → **Викладач → Google Календар** (a teacher's working tool), though the connection is platform-scoped.
+4. **Booking-time / trial (from H11)** → **Простір → Заняття** (policy); credentials/payouts/fiscal stay under **Біллінг**.
+5. **Online «решта».** Format + link live under «Заняття» (Pro); the remainder is owned by #6957/#6978.
+6. **Membership «Види»** catalog → **Простір** only (matches today's `/admin/memberships`); no independent-teacher mirror until that case is confirmed.
+7. **Studio notification defaults (H14)** → new **Простір → Сповіщення студії** category; personal notifications → Акаунт → Сповіщення.
+8. **Coverage test.** Propose `SettingsCategoryCoverageTests` (asserts every `*Body` under `Shared/Settings/` and every emitted `?active=` id has a row in this spec's «було→стало» registry) — mirrors `TenantOwnershipCoverageTests`. Not built here; left for ratification.
+9. **Route.** One `/settings` route with the three legacy routes as redirects (not deletions), preserving bookmarks and deep-links — closes #1890.
+
+## The unified tree
+
+`active-Teacher` / `Host` = gated on the **active facet** (page-canon §1 `ActiveFacetRoles`, not `HoldsAsync`); `independent-teacher` = `ICollaborationClient.IsIndependentAsync`; `Pro` = `IProEntitlementQuery`.
+
+### Блок «Акаунт» — about the human (platform-scoped, always)
+
+| Category | `?active=` | Body | Hard-gate | Visibility |
+|---|---|---|---|---|
+| **Профіль** — імʼя · фото · локація · соцмережі | `profile` | `PersonalInfoSettingsBody` extended with photo+location+social; absorbs profile-edit main/social (#6958) | **profile gate** via `?active=profile&gate=new-account` | always |
+| **Безпека** (accordion) — ключі · телефон · email · пароль · привʼязки · **Приватність** (cookie · копія даних · видалення) | `security` | `SecuritySettingsBody` + folds `PrivacySettingsBody` as the Приватність section (#6952) | **key gate** (телефон) — forced category, all else locked (page-canon §5) | always |
+| **Сповіщення** — incoming only: Telegram channel (bot code) · FB/IG channel · Email/Telegram · тихі години · дайджест · per-type toggles | `notifications` | `NotificationsSettingsBody` (personal) | — | always |
+| **Вигляд** — тема · мова | `appearance` | `AppearanceSettingsBody` | — | always |
+
+### Блок «Учень» — base facet (always)
+
+| Category | `?active=` | Body | Hard-gate | Visibility |
+|---|---|---|---|---|
+| **Дисципліни** (які вивчаю) | `disciplines` | `DisciplineMultiSelect` (student) | **disciplines gate** for a blank Student (first-run) | always |
+| **Оплата** — saved cards, revoke | `payment-methods` | `StoredPaymentMethodsBody` | — | always |
+
+### Блок «Викладач» — active-Teacher
+
+| Category | `?active=` | Body | Hard-gate | Visibility |
+|---|---|---|---|---|
+| **Дисципліни** (які викладаю) | `teach-disciplines` | `DisciplineMultiSelect` (teach) | **disciplines gate** on Teacher activation | active-Teacher |
+| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` + online block (#6957) | — | active-Teacher (online Pro-gated) |
+| **Плани навчання** (catalog) | `learning-paths` | catalog of the teacher's plans; editor stays `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
+| **Сторінки** (content catalog) | `pages` | list of the teacher's platform pages; editor stays `/practitioner/content/*` | — | active-Teacher |
+| **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
+| **Публічний фід** | `public-feed` | `PublicCalendarFeedSettingsBody` | — | independent-teacher |
+| **Біллінг** — підписка + платежі | `teacher-billing` | `SubscriptionSettingsBody` + `PaymentsSettingsBody` (practitioner subject); link to `/pricing` | — | independent-teacher |
+
+### Блок «Простір: {name}» — Host
+
+| Category | `?active=` | Body | Hard-gate | Visibility |
+|---|---|---|---|---|
+| **Профіль простору** — logo · чек-лист · адреса (вулиця · Кімната-vocab · телефон · часовий пояс) з атрибуціями Google/OSM · **GBP URL (field)** · про простір · соцмережі · галерея · дисципліни простору · соціальний вхід · публічний фід | `space-profile` | `StudioSettingsBody` (cancellation-window row moves to «Заняття») | — | Host |
+| **Дисципліни** | `space-disciplines` | `AdminDisciplinesSettingsBody` | **disciplines gate** (`AdminDisciplineGateState`) | Host |
+| **Кімнати** (was «Простори»/venues) | `rooms` | link-out → `/practitioner/venues` (+`/new`) | — | Host |
+| **Ведучі** (was «Інструктори») | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
+| **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | split from `StudioSettingsBody`/`PaymentsSettingsBody` | — | Host |
+| **Абонементи** (Види catalog) | `membership-plans` | catalog; editor stays `/admin/memberships/plans/new\|{id}` | — | Host |
+| **Магазин** (каталог товарів) | `shop` | catalog (Pro-gate kept); editor stays `/admin/shop/products/*` | — | Host + Pro |
+| **Сторінки студії** | `space-pages` | catalog; editor stays `/admin/content/*` | — | Host |
+| **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
+| **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
+| **Інтеграції** | `integrations` | `IntegrationsSettingsBody` | — | Host |
+| **Біллінг** — підписка · online providers (Pro) · термінали · виплати · email для чеків (фіскал) · особа що підписує + КЕП · історія рахунків | `space-billing` | `SubscriptionSettingsBody` + `PaymentsSettingsBody` + fiscal group (tenant subject); link to `/admin/settings/billing/plans` | — | Host |
+| **Сповіщення студії** — типові налаштування студії | `space-notification-defaults` | `TenantNotificationDefaultsBody` | — | Host |
+
+«Магазин», «Абонементи», «Плани навчання», «Сторінки» are the four catalogs migrating out of the feed (principle below). The pricing/plan-comparison page stays its own route, linked from Біллінг.
+
+## Component inventory
+
+- **Header** (account menu hosts Профіль + Налаштування, §1)
+- **Settings** (`SettingsShell` — ring + master-detail + the `*SettingsBody` bodies)
+- **Editor/Form** (link-out to the plan / membership / content / product editors, unchanged)
+- No DrumFeed/Feed/Calendar on this page.
+
+## Required states
+
+`loading` · `empty` · `ready` · `error` · `permission-denied` · **gate-hold** (hard-gate: forced category, all other ring items locked, prominent gate banner) — see page-canon §5 / §8.
+
+## Behaviour
+
+- One route; the active category is driven by `?active=<id>` and persisted per visit. Unknown/role-invisible ids fall back to the first visible category of the active facet.
+- **Every `?active=<id>` is globally unique across all four sections** — a deep-link resolves to exactly one category regardless of which facets the person holds. Where a concern recurs per facet it carries a facet-prefixed id: `disciplines`/`teach-disciplines`/`space-disciplines`, `teacher-bookings`/`space-bookings`, `pages`/`space-pages`, `teacher-billing`/`space-billing`. #6951 need not disambiguate by active facet — the id already does.
+- Each line-row saves itself inline; there is no page-level Save/Guide/Close dock.
+- Narrow (<880px): ring + body only. Wide (≥880px): master-detail — left master list grouped under the four `.ss-section` headings, right pane the active body.
+- Hard-gate hold: while a gate is unmet the shell forces its category and locks every other ring item and the nav-dock (`ShellGateState.HardGateCategory`), with an imperative banner (why + what releases it).
+- Link-out categories (Кімнати, Ведучі) render a single `AssistRow` to the managing route.
+- Catalog categories render a line-row list with an add-row and a drill-in to the editor form; retired feed-cell ids resolve to a `/settings?active=` redirect (see §6 / sitemap).
+
+## «Було → стало» — complete inventory mapping
+
+No empty cells: every row has a new home or an explicit "removed because…". Principles: **dedupe** = one of the five cross-ring duplicates collapsed into Акаунт; **moved**; **catalog** = offering→settings; **feed** = occurrence stays a feed cell; **people** = unified «Люди» (#6949); **profile-absorb** = profile-edit absorbed (#6958); **link** = stays its own route, linked; **deleted**.
+
+### Учень (`/me/settings`)
+
+| # | Було | Стало | Principle |
+|---|---|---|---|
+| S1 | security | Акаунт → Безпека (телефон = key gate) | dedupe |
+| S2 | personalInfo (імʼя, соцмережа, місто) | Акаунт → Профіль | dedupe |
+| S3 | disciplines (learn) + `/me/settings/disciplines` | Учень → Дисципліни (disciplines gate) | moved |
+| S4 | payments «Способи оплати» | Учень → Оплата | moved |
+| S5 | followers (block/unblock) | «Люди» (#6949) | people |
+| S6 | teacherChannel | «Люди» («Канал вчителя» → «Люди») | people |
+| S7 | notifications | Акаунт → Сповіщення | dedupe |
+| S8 | appearance | Акаунт → Вигляд | dedupe |
+| S9 | privacy (cookie, копія, видалення) | Акаунт → Безпека → Приватність | dedupe |
+| S0 | `/me/settings/profile` (імʼя нового акаунта) | Акаунт → Профіль via `?active=profile&gate=new-account` | moved (profile gate) |
+
+### Викладач (`/practitioner/settings`)
+
+| # | Було | Стало | Principle |
+|---|---|---|---|
+| T1 | security | Акаунт → Безпека | dedupe |
+| T2 | personalInfo | Акаунт → Профіль | dedupe |
+| T3 | disciplines (teach) | Викладач → Дисципліни (gate) | moved |
+| T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc stays and feeds the aura (#6947) | deleted |
+| T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell (#6948) | deleted-as-category |
+| T6 | clients | «Люди» (#6949) | people |
+| T7 | googleCalendar | Викладач → Google Календар | moved |
+| T8 | followers | «Люди» (#6949) | people |
+| T9 | bookings (строк скасування) | Викладач → Заняття (venue-less window) | moved |
+| T10 | payments (independent) | Викладач → Біллінг | moved |
+| T11 | subscription (independent) | Викладач → Біллінг | moved |
+| T12 | publicFeed (independent) | Викладач → Публічний фід | moved |
+| T13–T15 | notifications, appearance, privacy | Акаунт → Сповіщення / Вигляд / Безпека→Приватність | dedupe |
+
+### Редагування профілю (`/practitioner/profile/edit`)
+
+| # | Було | Стало | Principle |
+|---|---|---|---|
+| E1 | main (про себе, slug з попередженням, «Практикую з (рік)») | Акаунт → Профіль (slug + year preserved) | profile-absorb (#6958) |
+| E2 | social | Акаунт → Профіль (соцмережі) | profile-absorb |
+| E3 | gallery (до 12, «зробити головним») | **Stays a Profile concern** (own-mode gallery on the hero, §5a #2324); аватар still edited on the profile page | profile-absorb (stays on Profile) |
+
+### Хост — «Ваш акаунт» (`/admin/settings`)
+
+| # | Було | Стало | Principle |
+|---|---|---|---|
+| H1 | security | Акаунт → Безпека | dedupe |
+| H2 | personalInfo | Акаунт → Профіль | dedupe |
+| H3 | appearance | Акаунт → Вигляд | dedupe |
+| H4 | privacy | Акаунт → Безпека → Приватність | dedupe |
+
+### Хост — «Студія: …»
+
+| # | Було | Стало | Principle |
+|---|---|---|---|
+| H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття; disciplines → Простір → Дисципліни | moved + GBP field |
+| H6 | spaces (link venues) | Простір → Кімнати (Зал→Кімната) | moved + vocab |
+| H7 | instructors (link) | Простір → Ведучі (Інструктор→Ведучий) | moved + vocab |
+| H8 | disciplines (studio gate) | Простір → Дисципліни (gate) | moved |
+| H9 | telegram | Простір → Telegram | moved |
+| H10 | messenger | Простір → Messenger | moved |
+| H11 | payments (email чеків, час оплати, пробне, online providers Pro, виплати) | Простір → Біллінг (providers, термінали, виплати, email чеків); час оплати + пробне → Простір → Заняття | moved + billing-merge |
+| H12 | integrations | Простір → Інтеграції | moved |
+| H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Біллінг (merged with payments) | moved + billing-merge |
+| H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення; типові → Простір → Сповіщення студії | dedupe + split |
+
+### Поза кільцями
+
+| # | Було | Стало | Principle |
+|---|---|---|---|
+| L1 | cell `learning-paths` | Викладач → Плани навчання (catalog) | catalog |
+| L2 | editor `/*/learning-paths/new\|{id}` | **Stays a form** (reached from the catalog's create trigger + `LearningPathDetail` «Редагувати») | form |
+| L3 | `LearningPathDetail` | **Stays** — drill-in detail of a plan | detail |
+| L4 | `enrollments` | **Stays in feed** (records of enrollment are events) | feed |
+| M1 | «Видані» (issued memberships) | **Stays in feed** (`/me/feed?group=memberships`) | feed |
+| M1′ | «Види» (membership-plan catalog, #6267) | Простір → Абонементи (catalog) | catalog (reverses #6267) |
+| M2 | forms `/admin/memberships/new\|{id}/edit` | **Stays forms** | form |
+| C1 | «Контент» студії (`/admin/content*`, public `/pages/{TenantSlug}/{Slug}`) | Простір → Сторінки студії (catalog); public render + editor stay | catalog (reverses #2510) |
+| C2 | «Сторінки» вчителя (`/practitioner/content*`, `/p/{ActorSlug}/pages/{PageSlug}`) | Викладач → Сторінки (catalog); public render + editor stay | catalog |
+| P1 | `products` + `/admin/shop/products*` | Простір → Магазин (catalog, Pro-gate kept); editor stays | catalog |
+| P2 | `orders` | **Stays in feed** (`/me/feed?group=orders`) | feed |
+| A1 | `achievements` | **Stays in feed, hidden by #6945** (model in #6274) — see decision 1 | feed (hidden) |
+| O1 | `/admin/settings/billing/plans` | **Stays own route**, linked from Простір → Біллінг | link |
+| O2 | `/practitioner/venues*` | **Stays own route**, linked from Простір → Кімнати | link |
+| O3 | `/practitioner/instructors*` | **Stays own route**, linked from Простір → Ведучі | link |
+| O4 | `/practitioner/collaborations*` | **Stays own route** — lifecycle mgmt; linked from Простір / «Люди» | link |
+| O5 | `/practitioner/students/invite` | **Stays own route**, linked from «Люди» | link |
+| O6 | `/activate`, `/onboarding/host` | **Stays** — facet activation/onboarding (account menu, §1) | unchanged |
+| O7 | абонементи учня — factrow in `StudentProfilePage` (#2903) | **Stays on profile** as an indicator | unchanged |
+| O8 | header menu (активація · налаштування · Pro · платформа · відгук) | **Stays header account menu**; now also hosts **Профіль** (moved off dock) and «Налаштування» → `/settings` | unchanged + profile added |
+
+## Hard-gate deep-links (epic AC)
+
+1. key gate (телефон) → `/settings?active=security`
+2. new-account name gate → `/settings?active=profile&gate=new-account`
+3. disciplines gate → `/settings?active=disciplines` (student) · `?active=teach-disciplines` (teacher) · `?active=space-disciplines` (host)
+
+## Discrepancies / backlog
+
+- #1890 — route unification; this spec closes it (one `/settings`, three redirects).
+- #6274 — gamification model decides the achievements placement (decision 1); until then A1 stays a hidden feed cell (#6945).
+- #6959 — discipline filters in feeds will later replace the disciplines hard-gate (backlog).
+- #6957 / #6978 — online «решта» configuration (decision 5).
+- Open owner confirmations recorded as team defaults 2–9 above; `SettingsCategoryCoverageTests` (decision 8) awaits ratification.
