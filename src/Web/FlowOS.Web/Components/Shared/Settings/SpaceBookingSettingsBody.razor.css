@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* SpaceBookingSettingsBody (#6957) — one instant-apply line-row, no bespoke visual beyond page-canon §5a's
+   settings row-law (same shape as BookingSettingsBody's .bks-rows). */
+
+.sbk-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}

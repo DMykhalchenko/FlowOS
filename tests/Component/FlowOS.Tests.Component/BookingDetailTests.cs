@@ -195,6 +195,24 @@ public sealed class BookingDetailTests : FlowOSTestContext
         Assert.False(HasCancelKey());
     }
 
+    // #6957 — the precedence rule, stated once (docs/ui/pages/settings/spec.md → «Заняття»): a class held in a studio
+    // answers to the STUDIO's window, a class with no studio answers to its TEACHER's. Both windows are in play for the
+    // same class start (12h out) and only the booking's shape differs: the studio's 24h window has closed, the
+    // teacher's 2h one has not, so the key appearing or not says which window won.
+    [Theory]
+    [InlineData(false, false)] // in a studio → the studio's 24h window → closed
+    [InlineData(true, true)]   // no studio → the teacher's 2h window → still open
+    public void WhichWindowApplies_FollowsWhetherTheClassHasAStudio(bool venueless, bool expectKey)
+    {
+        var owner = PlatformActorId.New();
+        _client.SlotOwner = owner;
+        _client.VenuelessWindow = TimeSpan.FromHours(2);
+
+        RenderDetail(DateTimeOffset.UtcNow.AddHours(12), venueless: venueless, viewer: owner);
+
+        Assert.Equal(expectKey, HasCancelKey());
+    }
+
     // #6294 — a Teacher-facet row names its own studio, which may not be the caller's. The window (and the
     // cancel) belong to THAT studio.
     [Fact]

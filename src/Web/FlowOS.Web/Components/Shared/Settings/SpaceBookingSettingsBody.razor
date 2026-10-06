@@ -1,0 +1,99 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Простір → Заняття» category body (docs/ui/pages/settings/spec.md → Host block; epic #6941, #6957) — the
+   studio's own booking-cancellation window, which until now was a row inside «Профіль простору»
+   (StudioSettingsBody, #5621). It is the Host-side twin of the teacher's «Заняття» row (BookingSettingsBody,
+   #6311): a class held in a studio answers to the studio's window, a venue-less class to its teacher's.
+   One instant-apply line-row, no dock, no Save button (page-canon §5a).
+
+   Booking-payment time and the trial class belong here by the spec too, but they are written by
+   PaymentsSettingsBody, which «Біллінг» (#6953) is reshaping — they move in the change that finishes that merge. *@
+
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Errors
+@inject IStudioSettingsClient SettingsClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="sbk-rows">
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    <FlowLineField @key="_revision"
+                   Label="@Localizer["StudioSettings.CancellationWindowLabel"]"
+                   Hint="@Localizer["StudioSettings.CancellationWindowIntro"]"
+                   Name="cancellation-window-hours" Type="text" inputmode="numeric"
+                   Disabled="@(_loading || Tenant is null)"
+                   Value="@_hours"
+                   OnValueChange="OnHoursChangedAsync" />
+</div>
+
+@code {
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    // Fully qualified: the `Tenant` parameter above shadows the aggregate's type name inside this component.
+    private string _hours = FlowOS.Modules.Platform.Domain.Tenants.Tenant.DefaultCancellationWindowHours.ToString();
+    private bool _loading = true;
+    private bool _isError;
+    private string? _message;
+    // Bumped when a refused write must make the box visibly revert to the stored value (the #5793 shape).
+    private int _revision;
+
+    private TenantId? _loadedFor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Tenant is not { } tenant)
+        {
+            _loading = false;
+            return;
+        }
+
+        // The parent re-renders for unrelated reasons; the stored value is re-read only when the tenant changes.
+        if (_loadedFor == tenant)
+            return;
+        _loadedFor = tenant;
+
+        var settings = await SettingsClient.GetAsync(tenant, CancellationToken.None);
+        if (settings is not null)
+            _hours = settings.CancellationWindowHours.ToString();
+        _loading = false;
+    }
+
+    private async Task OnHoursChangedAsync(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString() ?? string.Empty;
+        _message = null;
+
+        if (Tenant is not { } tenant) return;
+
+        if (!int.TryParse(text, out var hours))
+        {
+            Reject(Localizer["StudioSettings.CancellationWindowInvalidNumber"].Value);
+            return;
+        }
+
+        var rejection = await DomainAction.TryAsync(
+            () => SettingsClient.SetCancellationWindowHoursAsync(tenant, hours, CancellationToken.None));
+
+        if (rejection is null)
+        {
+            _hours = hours.ToString();
+            _isError = false;
+            _message = Localizer["StudioSettings.Saved"].Value;
+        }
+        else
+        {
+            Reject(rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value);
+        }
+    }
+
+    private void Reject(string message)
+    {
+        _revision++;
+        _isError = true;
+        _message = message;
+    }
+}
