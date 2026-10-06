@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Settings;
 
 namespace FlowOS.Web.Feed;
 
@@ -31,6 +32,9 @@ public static class FeedGroupPolicy
     // deep link falls back to the ring's default instead of failing. Accrual for Pro tenants is untouched.
     public const string AchievementsId = "achievements";
     public const string ContentId = "content";
+    // Retired as a cell by #6956 (epic #6941, page-canon §6 rule C: a catalogue of what a role OFFERS lives in
+    // SETTINGS). The «Товари» catalogue moved to the `shop` settings category; the id stays only as the redirect
+    // alias key below (RetiredCatalogSettingsRedirects → TryResolveCatalogSettingsRedirect).
     public const string ProductsId = "products";
     public const string NotificationsId = "notifications";
     // Retired as a cell by #6268 — now the «Черга» sub-view of «Бронювання». Kept only as an alias key.
@@ -65,7 +69,7 @@ public static class FeedGroupPolicy
     // here, once, so a `?group=` deep link that names one of THESE (rather than an arbitrary unknown id)
     // can tell "gated" from "garbage" and fall back to the #3183 «Розблокувати Pro» cell instead of the
     // ring's default (#4325) — the next fold of a Pro-gated cell inherits the fallback by adding its id here.
-    public static readonly IReadOnlySet<string> ProGatedIds = new HashSet<string> { ProductsId, OrdersId };
+    public static readonly IReadOnlySet<string> ProGatedIds = new HashSet<string> { OrdersId };
 
     // ---- §6a-subview (#6263 Principle B) -------------------------------------------------------
 
@@ -114,6 +118,34 @@ public static class FeedGroupPolicy
     // The preferred cell and sub-view a requested ?group=/?view= pair names.
     public static (string GroupId, string? ViewId) ResolveAlias(string groupId, string? viewId) =>
         ResolveAliasCandidates(groupId, viewId)[0];
+
+    // ---- Catalogue → settings redirect (#6956, epic #6941) -------------------------------------
+    //
+    // page-canon §6 rule C: "a catalogue of what a role OFFERS lives in SETTINGS; an occurrence stays a feed
+    // cell". When a catalogue cell is retired, its old `?group=<id>` deep link resolves to a `/settings?active=<id>`
+    // redirect — the exact mirror of SettingsDeepLinks' RetiredTrustId/TrustCellRoute (#6948), which moved a
+    // settings category the OTHER way, into the feed. #6956 is the first catalogue migration («Товари» → `shop`);
+    // a later one adds its row here. PERMANENT: old links and bookmarks outlive the move, so an entry is never
+    // removed. The id itself stays a const above only as this map's key.
+    private static readonly Dictionary<string, string> RetiredCatalogSettingsRedirects = new()
+    {
+        [ProductsId] = SettingsTree.Shop,
+    };
+
+    // The settings `?active=` id a retired catalogue feed-group id redirects to, or false when the id is not a
+    // retired catalogue. FeedPage calls this before it resolves the ring, so a `/me/feed?group=products` URL lands
+    // on `/settings?active=shop` instead of falling through to «Актуальне».
+    public static bool TryResolveCatalogSettingsRedirect(string? groupId, out string activeId)
+    {
+        if (groupId is not null && RetiredCatalogSettingsRedirects.TryGetValue(groupId, out var id))
+        {
+            activeId = id;
+            return true;
+        }
+
+        activeId = string.Empty;
+        return false;
+    }
 
     // The «Відкриті» and «Усі» sub-view descriptors both «Розклад» cells carry, whatever sits between them
     // (§6a-subview) — shared so the two arrays below cannot drift on the Open/All shape independently.
@@ -176,7 +208,6 @@ public static class FeedGroupPolicy
         [PaymentsId] = SectionMoney,
         [OrdersId] = SectionMoney,
         [MembershipsId] = SectionMoney,
-        [ProductsId] = SectionMoney,
 
         [ClientsId] = SectionPeople,
         [NewStudentsId] = SectionPeople,
@@ -381,12 +412,11 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(LearningPathsId, "Feed.GroupLearningPaths", AllowsCreate: false, FeedRole.LearningPaths));
 
-        // «Товари» — the studio's shop catalogue (#2512), replacing the retired /admin/shop/products screen.
-        // AllowsCreate stays FALSE for the same reason as «Сторінки»: the cell's own create trigger routes to
-        // the product FORM, not to the CreateMenu's event-creation sheet. HOST ONLY since #6299, with
-        // «Замовлення», «Абонементи» and «Клієнти»: see the #6299 note on «Клієнти» below.
-        if (roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(ProductsId, "Feed.GroupProducts", AllowsCreate: false, FeedRole.Products));
+        // «Товари» — RETIRED as a feed cell by #6956 (epic #6941, page-canon §6 rule C): the shop catalogue of
+        // what the studio OFFERS now lives in the `shop` settings category, not a feed cell. No descriptor is
+        // emitted; a stale `?group=products` deep link is redirected to `/settings?active=shop`
+        // (TryResolveCatalogSettingsRedirect, honoured by FeedPage before the ring resolves). «Замовлення» below
+        // STAYS a feed cell — an order is an occurrence, not a catalogue.
 
         // «Повідомлення» — the studio's notification requests (#2514; renamed from «Сповіщення» #6266, so
         // it stops sharing a word and a bell glyph with the header bell while naming the opposite
@@ -543,7 +573,7 @@ public static class FeedGroupPolicy
     private static readonly string[] HostRankOrder =
     [
         ActualId, PaymentsId, ClientsId, StudioId, BookingsId,
-        OrdersId, ProductsId, MembershipsId, ContentId,
+        OrdersId, MembershipsId, ContentId,
         // #5243 — inserted directly after «Сторінки», its nearest neighbour by subject (both a
         // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
         // authors curricula reads this on the same occasion it reads its content pages.
@@ -665,7 +695,7 @@ public static class FeedGroupPolicy
         Business:
         [
             StudioId, PractitionersId, ClientsId, BookingsId,
-            PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
+            PaymentsId, MembershipsId, HostLeasesId, OrdersId, NotificationsId,
         ],
         Last: [ContentId, LearningPathsId]);
 

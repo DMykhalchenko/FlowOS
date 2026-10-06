@@ -26,6 +26,16 @@ else if (Tenant is null)
 {
     <p class="shop-empty">@Localizer["Shop.Settings.NoSpace"]</p>
 }
+else if (_error is not null)
+{
+    @* A load FAILURE is its own state, never the locked one — rendering the Pro-gate here would tell a
+       studio it is not Pro when the read merely threw. An error line with retry, never a raw status
+       (spec «Error» row, #6956). The retry re-runs the body's own load. *@
+    <div class="shop-settings-body">
+        @* `?? ""` only to satisfy FlowOsStrictWarnings' flow analysis — this branch is `_error is not null`. *@
+        <FlowErrorState Title="@(_error ?? string.Empty)" OnRetry="RetryAsync" />
+    </div>
+}
 else if (!_isPro)
 {
     <div class="shop-settings-body shop-locked">
@@ -38,11 +48,6 @@ else if (!_isPro)
 else
 {
     <div class="shop-settings-body">
-        @if (!string.IsNullOrWhiteSpace(_error))
-        {
-            <p class="shop-message shop-message--error" role="alert">@_error</p>
-        }
-
         <AssistRow Icon="plus"
                    Title="@Localizer["Shop.Settings.NewProduct"]"
                    Href="/admin/shop/products/new" />
@@ -74,13 +79,17 @@ else
     private bool _isPro;
     private bool _loading = true;
     private string? _error;
+    private bool _loaded;
     private TenantId? _loadedFor;
 
     // Load once per tenant, in OnParametersSet so a Tenant arriving after first render is not missed and a
     // bare re-render never re-fetches (blazor-hydration: an OnInitialized-only load can read a stale param).
+    // The `_loaded` flag is distinct from `_loadedFor == Tenant` so a first render with a null Tenant still
+    // runs (null == null would otherwise match and leave the skeleton up forever).
     protected override async Task OnParametersSetAsync()
     {
-        if (_loadedFor == Tenant) return;
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
         _loadedFor = Tenant;
 
         if (Tenant is null) { _loading = false; return; }
@@ -102,6 +111,14 @@ else
         {
             _loading = false;
         }
+    }
+
+    // Re-run the load after a failure (the «Error» state's retry). Clearing `_loaded` makes
+    // OnParametersSetAsync fetch again for the same Tenant instead of short-circuiting.
+    private async Task RetryAsync()
+    {
+        _loaded = false;
+        await OnParametersSetAsync();
     }
 
     // Attention first — withdrawn / out-of-stock is what the operator must deal with, so it sorts above

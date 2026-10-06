@@ -185,8 +185,8 @@ it into the **«Магазин» settings category** (`/settings?active=shop`, `
 law it first taught (`IFeedItem.HasTime` false; component-canon → *FlowFeedItem*) is kept for any future
 timeless feed item; `ProductFeedItem` is retired with the cell. Shop **orders** («Замовлення») stay a feed
 cell — an order is an occurrence. Pro-gate moved to the settings tree (Host + Pro). See
-[`../../components/ShopSettingsBody/spec.md`](../../components/ShopSettingsBody/spec.md) and
-[`../admin/shop/products/spec.md`](../admin/shop/products/spec.md).
+[`../../../components/ShopSettingsBody/spec.md`](../../../components/ShopSettingsBody/spec.md) and
+[`../../admin/shop/products/spec.md`](../../admin/shop/products/spec.md).
 
 **«Повідомлення»** (shipped #2514, epic #2473 — the fifth `/admin/*` fold, **HOST facet only**; renamed from «Сповіщення» #6266) — the studio's notification requests. **Renamed because it shared both a word and a glyph with the header bell** (page-canon §1) while naming the opposite direction: this cell is the studio's OUTBOUND log (what the studio told a client), the bell is INCOMING (what the studio is told). One screen showing «the same thing» twice with opposite meanings was the defect (owner ruling 2026-09-25). The glyph changed too — `WorkspaceTileIcons.NotificationsId` moved off the bell path to `lucide: mail`, same #5381 verbatim-Lucide convention; the header bell's own glyph and word are untouched. Notifications *are* time-shaped, so unlike «Товари»/«Сторінки» this cell gets a real axis and a real window — the «Оплати» pattern exactly:
 

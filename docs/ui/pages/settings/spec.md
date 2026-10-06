@@ -89,7 +89,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Ведучі** (was «Інструктори») | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
 | **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | split from `StudioSettingsBody`/`PaymentsSettingsBody` | — | Host |
 | **Абонементи** (Види catalog) | `membership-plans` | catalog; editor stays `/admin/memberships/plans/new\|{id}` | — | Host |
-| **Магазин** (каталог товарів) | `shop` | catalog (Pro-gate kept); editor stays `/admin/shop/products/*` | — | Host + Pro |
+| **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
 | **Сторінки студії** | `space-pages` | catalog; editor stays `/admin/content/*` | — | Host |
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |

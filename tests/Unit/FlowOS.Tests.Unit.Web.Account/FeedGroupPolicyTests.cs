@@ -1,5 +1,6 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Settings;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
@@ -329,12 +330,13 @@ public sealed class FeedGroupPolicyTests
         // #6268 −1 «Черга» (folded into «Бронювання» as a sub-view, §6a-subview), 15 → 14.
         // #6490 −1 «pro-upgrade» (retired as a ring cell, moved to FlowAccountMenu), 14 → 13.
         // #6945 −1 «Досягнення» (hidden until #6274), 13 → 12.
-        Assert.Equal(12, groups.Count);
+        // #6956 −1 «Товари» (retired as a feed cell — shop catalogue moved to the `shop` settings category), 12 → 11.
+        Assert.Equal(11, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
                 FeedGroupPolicy.LearningPathsId, FeedGroupPolicy.HostLeasesId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId,
                 FeedGroupPolicy.PractitionersId,
@@ -390,7 +392,8 @@ public sealed class FeedGroupPolicyTests
         // «Досягнення» is hidden until #6274 (#6945) — no facet resolves it.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ContentId);
-        Assert.Single(groups, g => g.Id == FeedGroupPolicy.ProductsId);
+        // #6956 — «Товари» is no longer a feed cell: the shop catalogue moved to the `shop` settings category.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.ProductsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.OrdersId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.MembershipsId);
         // #6269 — «Заняття» is no longer a cell: its statuses are sub-views of «Розклад» on both facets.
@@ -401,12 +404,12 @@ public sealed class FeedGroupPolicyTests
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.BookingsId);
     }
 
-    // #6299 — studio business, not a teacher's job (the #6273 ruling). The four leave the Teacher facet
-    // and stay exactly as they were on Host, so no cell becomes unreachable for the account that had it.
+    // #6299 — studio business, not a teacher's job (the #6273 ruling). These leave the Teacher facet and
+    // stay exactly as they were on Host, so no cell becomes unreachable for the account that had it.
+    // (#6956 retired the fourth, «Товари», as a feed cell entirely — now the `shop` settings category.)
     [Theory]
     [InlineData(FeedGroupPolicy.ClientsId)]
     [InlineData(FeedGroupPolicy.MembershipsId)]
-    [InlineData(FeedGroupPolicy.ProductsId)]
     [InlineData(FeedGroupPolicy.OrdersId)]
     public void Resolve_StudioBusinessCell_IsHostOnly(string id)
     {
@@ -445,8 +448,9 @@ public sealed class FeedGroupPolicyTests
         // #6490 retires «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 19 → 18.
         // #6945 hides «Досягнення» until #6274, 18 → 17.
         // #6948 +1 «Довіра» (Teacher only), 17 → 18.
-        Assert.Equal(18, ids.Count);
-        Assert.Equal(18, ids.Distinct().Count());
+        // #6956 −1 «Товари» (retired as a feed cell — shop catalogue → the `shop` settings category), 18 → 17.
+        Assert.Equal(17, ids.Count);
+        Assert.Equal(17, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
@@ -463,7 +467,7 @@ public sealed class FeedGroupPolicyTests
         var money = ids.Where(id => groups.First(g => g.Id == id).SectionId == FeedGroupPolicy.SectionMoney);
         Assert.Equal(
             [
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.MembershipsId,
             ],
             money);
@@ -673,5 +677,26 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(
             (FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ViewLeases),
             FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.LeasedHallsId, null));
+    }
+
+    // #6956 (epic #6941, page-canon §6 rule C) — a retired CATALOGUE feed-group id resolves to a
+    // `/settings?active=<id>` redirect so old `?group=<id>` deep links and bookmarks keep working. «Товари»
+    // → the `shop` settings category is the first such migration.
+    [Fact]
+    public void TryResolveCatalogSettingsRedirect_Products_NamesTheShopSettingsCategory()
+    {
+        Assert.True(FeedGroupPolicy.TryResolveCatalogSettingsRedirect(FeedGroupPolicy.ProductsId, out var activeId));
+        Assert.Equal(SettingsTree.Shop, activeId);
+    }
+
+    [Theory]
+    [InlineData(FeedGroupPolicy.OrdersId)]       // an occurrence cell stays in the feed — not a catalogue
+    [InlineData(FeedGroupPolicy.BookingsId)]
+    [InlineData("not-a-group")]
+    [InlineData(null)]
+    public void TryResolveCatalogSettingsRedirect_NonRetiredCatalogue_IsFalse_AndEmpty(string? groupId)
+    {
+        Assert.False(FeedGroupPolicy.TryResolveCatalogSettingsRedirect(groupId, out var activeId));
+        Assert.Equal(string.Empty, activeId);
     }
 }

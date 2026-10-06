@@ -31,7 +31,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly LearningPathsFeedSource _learningPaths;
     private readonly PlatformLearningPathsFeedSource _platformLearningPaths;
     private readonly EnrollmentsFeedSource _enrollments;
-    private readonly ProductsFeedSource _products;
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
@@ -82,7 +81,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         LearningPathsFeedSource learningPaths,
         PlatformLearningPathsFeedSource platformLearningPaths,
         EnrollmentsFeedSource enrollments,
-        ProductsFeedSource products,
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
@@ -124,7 +122,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _learningPaths = learningPaths;
         _platformLearningPaths = platformLearningPaths;
         _enrollments = enrollments;
-        _products = products;
         _notifications = notifications;
         _waitlist = waitlist;
         _orders = orders;
@@ -362,14 +359,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Enrollments:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("enrollments", () => _enrollments.GetAsync(actorId, CancellationToken.None))));
                     break;
-                // Window params unused — a product has no time at all, so the catalogue itself bounds this
-                // cell rather than a date range (#2512, page-canon §6).
-                // #3181 — Shop is a Pro capability: the «Товари» cell (and its nav tab) is absent for a
-                // non-Pro studio, so the case only matches when isProSubject. The endpoint 403 is the real
-                // security; this removes the surface.
-                case FeedRole.Products when tenantId.HasValue && isProSubject:
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("products", () => _products.GetAsync(tenantId.Value, CancellationToken.None))));
-                    break;
+                // «Товари» (FeedRole.Products) RETIRED as a feed cell by #6956 — no descriptor is emitted and the
+                // catalogue lives in the `shop` settings category now (FeedGroupPolicy.TryResolveCatalogSettingsRedirect).
+                // «Замовлення» below STAYS a Pro-gated feed cell.
                 // A real window here (#2514): a notification IS an event — it was requested at an instant —
                 // so unlike products this cell has a clock to bound it by.
                 case FeedRole.Notifications when tenantId.HasValue:

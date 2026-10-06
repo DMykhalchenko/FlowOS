@@ -9,7 +9,8 @@ namespace FlowOS.Web.Memberships;
 
 // Adapts a MembershipPlan to IEventFeedItem for FlowCard rendering in the «Види абонементів» cell (#3731).
 //
-// Same shape as ProductFeedItem (#2512) — a plan carries no timestamp anywhere (Name, VisitCount,
+// Same shape as the retired «Товари» catalogue (#2512; retired as a feed cell by #6956) — a plan carries
+// no timestamp anywhere (Name, VisitCount,
 // IsUnlimited, ValidityDays, PriceKopecks, IsActive), so HasTime is false and FlowCard renders no clock.
 // The time members below still have to return SOMETHING (the interface demands it); nothing sorts or
 // renders by them.
@@ -37,7 +38,7 @@ public sealed record MembershipPlanFeedItem(MembershipPlanDto Plan, string Statu
     string? IEventFeedItem.InstructorPhotoUrl => null;
 
     // Context = the sale status (blank when on sale — an active plan needs no label); detail = what the
-    // plan actually offers, mirroring how ProductFeedItem reads "price · availability".
+    // plan actually offers, mirroring how the retired «Товари» rows read "price · availability".
     string IEventFeedItem.StudioName => Plan.IsActive ? string.Empty : StatusLabel;
 
     // #4046 / DEC-081 — StatusLabel is a STATE («Знято з продажу»), not the plan's name; the accent
