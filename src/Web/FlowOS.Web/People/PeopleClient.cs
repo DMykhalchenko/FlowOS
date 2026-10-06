@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Practitioner;
@@ -10,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.People;
 
-// «Люди» (#6950) — the teacher and student lenses. Each is keyed only by the acting person's PlatformActorId
-// (PEOPLE-001); the Space lens joins this interface when it is built.
+// «Люди» (#6950) — the teacher, student and space lenses. The first two are keyed only by the acting person's
+// PlatformActorId, the Space lens only by the active TenantId (PEOPLE-001): no response mixes the two sides.
 public interface IPeopleClient
 {
     Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken);
@@ -26,6 +31,12 @@ public interface IPeopleClient
     Task ExecuteTeacherActionAsync(PlatformActorId teacherId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken);
 
     Task ExecuteStudentActionAsync(PlatformActorId studentId, PlatformActorId personId, PersonAction action, CancellationToken cancellationToken);
+
+    // The space lens: the studio's CRM clients (paged) and how many people follow it. Followers are a count only —
+    // whether the studio may see WHO follows it is #7024 — so that filter returns no rows.
+    Task<PeoplePageDto> GetSpacePeopleAsync(TenantId tenantId, PeopleQuery query, CancellationToken cancellationToken);
+
+    Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken);
 }
 
 // SCOPE ISOLATION (ADR-0014, #2453) — every operation resolves its handlers from a fresh DI child scope, like
@@ -122,6 +133,99 @@ public sealed class PeopleClient : IPeopleClient
                 throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
         }
     }
+
+    // CRM pages are numbered and capped at PageRequest.MaxPageSize, while the list asks for "skip N, take M" (and,
+    // after an action, re-reads as many rows as are on screen). So read fixed chunks from the chunk the window
+    // starts in and trim — never a silent truncation at the cap.
+    private const int SpaceChunk = 20;
+
+    public async Task<PeoplePageDto> GetSpacePeopleAsync(TenantId tenantId, PeopleQuery query, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var search = sp.GetRequiredService<SearchClientsQueryHandler>();
+
+        var followers = await sp.GetRequiredService<CountStudioFollowersHandler>()
+            .HandleAsync(new CountStudioFollowersQuery(tenantId), cancellationToken).ConfigureAwait(false);
+
+        var skip = Math.Max(0, query.Skip);
+        var take = Math.Max(1, query.Take);
+        if (query.Relation != PeopleRelationFilter.Clients)
+        {
+            var any = await search.HandleAsync(new SearchClientsQuery(tenantId, null, PageRequest.Of(1, 1)), cancellationToken).ConfigureAwait(false);
+            return new PeoplePageDto([], followers, new PeopleCountsDto(any.TotalCount, 0, followers, 0, 0));
+        }
+
+        var firstChunk = skip / SpaceChunk;
+        var chunks = (skip - firstChunk * SpaceChunk + take + SpaceChunk - 1) / SpaceChunk;
+        var clients = new List<ClientDto>();
+        var total = 0;
+        for (var i = 0; i < chunks; i++)
+        {
+            var page = await search.HandleAsync(new SearchClientsQuery(tenantId, null, PageRequest.Of(firstChunk + i + 1, SpaceChunk)), cancellationToken).ConfigureAwait(false);
+            total = page.TotalCount;
+            clients.AddRange(page.Items);
+            if (page.Items.Count < SpaceChunk) break;
+        }
+
+        var rows = ComposeSpace(clients.Skip(skip - firstChunk * SpaceChunk).Take(take).ToList());
+        return new PeoplePageDto(rows, total, new PeopleCountsDto(total, 0, followers, 0, 0));
+    }
+
+    public async Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // Same rule as the person lenses: the menu is a snapshot, so what this client allows is re-derived now.
+        var current = await sp.GetRequiredService<GetClientQueryHandler>()
+            .HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+        if (current is null || !SpaceActions(current).Contains(action))
+            throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
+
+        switch (action)
+        {
+            case PersonAction.Deactivate:
+                await sp.GetRequiredService<InactivateClientHandler>()
+                    .HandleAsync(new InactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+                break;
+            case PersonAction.Activate:
+                await sp.GetRequiredService<ReactivateClientHandler>()
+                    .HandleAsync(new ReactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+                break;
+            default:
+                throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
+        }
+    }
+
+    // A blocked client has no action: the domain gives a block no way back (Client.Block has no inverse), so the
+    // row says «Заблоковано» and offers nothing rather than a door that closes behind the host.
+    private static IReadOnlyList<PersonAction> SpaceActions(ClientDto c) => c.IsErased
+        ? []
+        : c.Status switch
+        {
+            nameof(ClientStatus.Active) => [PersonAction.Deactivate],
+            nameof(ClientStatus.Inactive) => [PersonAction.Activate],
+            _ => [],
+        };
+
+    // PEOPLE-002: no contact data in a row — name and the relationship's own facts only.
+    internal static IReadOnlyList<PersonRowDto> ComposeSpace(IReadOnlyList<ClientDto> clients) =>
+        [.. clients.Select(c => new PersonRowDto(
+            c.LinkedActorId is { } actor ? new PlatformActorId(actor) : default,
+            c.IsErased ? string.Empty : $"{c.FirstName} {c.LastName}".Trim(),
+            AvatarUrl: null,
+            PersonRelation.Client,
+            IsHidden: false,
+            IsBlocked: c.Status == nameof(ClientStatus.Blocked),
+            ChannelOpen: false,
+            c.RelationshipStartedAt == default ? null : c.RelationshipStartedAt,
+            LastActAt: null,
+            ActCount: 0,
+            SpaceActions(c),
+            c.Id,
+            IsInactive: c.Status == nameof(ClientStatus.Inactive),
+            IsUnlinked: c.LinkedActorId is null))];
 
     // The student lens: teachers who still hold channel-right on the viewer's edge, and whoever follows the
     // viewer (with the viewer's own blocks). PEOPLE-003: a teacher takes the Practitioner profile's name.

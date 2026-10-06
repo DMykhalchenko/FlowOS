@@ -33,6 +33,9 @@ public interface IEdgeRepository
     // #2650 — the studio leg, now the same table (ADR-0016). No block filter: a studio has no will and cannot
     // block. That is the model, not a gap.
     Task<IReadOnlyList<TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken cancellationToken);
+    // «Люди» (#6950, space lens) — how many people follow this studio. A COUNT, not a list: until #7024 decides
+    // whether a studio may see who follows it, the space lens shows only this number (DEC-162 ruling 3).
+    Task<int> CountStudioFollowersAsync(TenantId studio, CancellationToken cancellationToken);
     Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
     Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
 

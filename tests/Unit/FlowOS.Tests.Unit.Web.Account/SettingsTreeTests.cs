@@ -47,6 +47,7 @@ public sealed class SettingsTreeTests
     public void Host_GetsTheSpaceSection_OnlyWithASpace()
     {
         Assert.Contains(SettingsTree.VisibleFor(Host), n => n.Id == SettingsTree.SpaceProfile);
+        Assert.Contains(SettingsTree.VisibleFor(Host), n => n.Id == SettingsTree.SpacePeople);
         Assert.DoesNotContain(
             SettingsTree.VisibleFor(new SettingsTreeContext(AppFacet.Host, HasSpace: false)),
             n => n.Section == SettingsSection.Space);
