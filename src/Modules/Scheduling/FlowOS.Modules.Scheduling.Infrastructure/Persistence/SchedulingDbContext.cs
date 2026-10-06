@@ -32,7 +32,14 @@ public sealed class SchedulingDbContext : DbContext
 
         builder.Entity<ScheduleSlot>(b =>
         {
-            b.ToTable("schedule_slots", "scheduling");
+            // #6978 — defence in depth under INV-SCH-008/009/010: the aggregate already refuses these shapes,
+            // the constraints keep a hand-written UPDATE from producing a link-less online class or an
+            // online class with a hall.
+            b.ToTable("schedule_slots", "scheduling", t =>
+            {
+                t.HasCheckConstraint("ck_schedule_slots_online_link", "(format = 'Online') = (meeting_link IS NOT NULL)");
+                t.HasCheckConstraint("ck_schedule_slots_online_no_hall", "format <> 'Online' OR hall_id IS NULL");
+            });
             b.HasKey(s => s.Id);
             b.Property(s => s.Id)
              .HasConversion(id => id.Value, raw => new ScheduleSlotId(raw))
@@ -84,6 +91,18 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.EventType).HasColumnName("event_type").HasConversion<string>().HasMaxLength(32);
             b.Property(s => s.IncludeInPublicFeed).HasColumnName("include_in_public_feed").HasDefaultValue(true);
             b.Property(s => s.ByInvitation).HasColumnName("by_invitation").HasDefaultValue(false);
+            // #6978 / DEC-163 — a STRING, not ordinal, so the column has no renumbering trap (the OUTBOX
+            // still serialises the enum by ordinal; ClassFormat pins its numbers for that). Existing rows
+            // are all in-person, which is the default the migration backfills.
+            b.Property(s => s.Format).HasColumnName("format").HasConversion<string>().HasMaxLength(16)
+             .HasDefaultValue(ClassFormat.InPerson);
+            b.Property(s => s.MeetingLink)
+             .HasConversion(
+                 v => v.HasValue ? v.Value.Value : null,
+                 s => string.IsNullOrEmpty(s) ? default(MeetingLink?) : MeetingLink.Create(s))
+             .HasColumnName("meeting_link")
+             .HasMaxLength(MeetingLink.MaxLength)
+             .IsRequired(false);
             // TRC-ICAL-FEED-001 (#4405) — LAST-MODIFIED/SEQUENCE source for the public iCal feed.
             b.Property(s => s.UpdatedAt).HasColumnName("updated_at");
             b.Property(s => s.Sequence).HasColumnName("sequence").HasDefaultValue(0);

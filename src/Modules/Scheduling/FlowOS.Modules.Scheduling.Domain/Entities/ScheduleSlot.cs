@@ -73,11 +73,23 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // without it is an ordinary open one-seat slot. Who the person is lives with their booking — Scheduling
     // holds no reference to them.
     public bool ByInvitation { get; private set; }
+    // #6978 / DEC-163 — where the class is held. Fixed at creation (INV-SCH-011): changing it on a class
+    // that may already have bookings changes what clients signed up for, so a host cancels and recreates.
+    public ClassFormat Format { get; private set; }
+    // #6978 — present iff Format is Online (INV-SCH-008/009). Never travels in an event, a shared DTO or a
+    // log line; the only readers are the host's edit read and the guarded join-link query.
+    public MeetingLink? MeetingLink { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
     public DateTimeOffset UpdatedAt { get; private set; }
     public int Sequence { get; private set; }
+
+    // #6978 — a confirmed participant sees the link from UnlockLead before the start until Grace after the
+    // end. Named constants rather than settings: the owner ratified the values (DEC-163), and a value read
+    // from configuration would make "when does the link open" differ between hosts.
+    public static readonly TimeSpan MeetingLinkUnlockLead = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan MeetingLinkGrace = TimeSpan.FromHours(2);
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -104,7 +116,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         ScheduleEventType eventType,
         GeoCoordinates? geoLocation,
         string? location,
-        bool byInvitation)
+        bool byInvitation,
+        ClassFormat format,
+        MeetingLink? meetingLink)
     {
         Id = id;
         TenantId = tenantId;
@@ -125,6 +139,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         EventType = eventType;
         IncludeInPublicFeed = true;
         ByInvitation = byInvitation;
+        Format = format;
+        MeetingLink = meetingLink;
         UpdatedAt = DateTimeOffset.UtcNow;
         Sequence = 0;
     }
@@ -182,12 +198,15 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // DEC-109/#4952 — the optional GPS point for a venue-less slot. Independent of `location` (the
         // display string) — see the GeoLocation property comment.
         GeoCoordinates? geoLocation = null,
-        bool byInvitation = false)
+        bool byInvitation = false,
+        // #6978 — Online needs a link and no venue; the Pro gate is the Application handler's, not ours.
+        ClassFormat format = ClassFormat.InPerson,
+        string? meetingLink = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation, format, meetingLink);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -212,7 +231,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? location = null,
         SlotOwner? ownedBy = null,
         GeoCoordinates? geoLocation = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation: false);
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation: false, ClassFormat.InPerson, meetingLink: null);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,
@@ -231,7 +250,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? location,
         SlotOwner? ownedBy,
         GeoCoordinates? geoLocation,
-        bool byInvitation)
+        bool byInvitation,
+        ClassFormat format,
+        string? meetingLink)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -269,6 +290,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // INV-SCH-007
         if (byInvitation && eventType != ScheduleEventType.Individual)
             throw new InvalidOperationException("schedule.by_invitation_requires_individual");
+
+        var link = ResolveMeetingLink(format, meetingLink, hallId, location, geoLocation);
 
         var normalizedDiscipline = discipline.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
@@ -308,9 +331,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation);
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link);
         slot.AddDomainEvent(new ScheduleCreated(
-            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner));
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format));
 
         if (instructorId.HasValue)
             slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
@@ -404,7 +427,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (moved)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, nowUtc, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner));
+                TenantId, Id, nowUtc, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner, Format));
         }
     }
 
@@ -435,6 +458,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // a venue-less slot's own title/capacity/price/description too, not only a hall assignment.
         if (hallId.HasValue && !TenantId.HasValue)
             throw new InvalidOperationException("schedule.hall_requires_tenant");
+
+        // INV-SCH-013 — editing must not be a back door into a venue for an online class.
+        if (Format == ClassFormat.Online && hallId.HasValue)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
 
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -486,7 +513,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (changed)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner));
+                TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner, Format));
         }
     }
 
@@ -494,6 +521,80 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // location, matching ScheduleCreated's contract for the same downstream consumer.
     private static string ResolveLocation(string? location) =>
         string.IsNullOrWhiteSpace(location) ? "Online" : location.Trim();
+
+    // INV-SCH-008/009/010 — the shape of an online class, enforced on the one path every slot passes
+    // through. The room link IS the venue: no hall, no typed address, no GPS point. TenantId may stay set
+    // (a studio's own online class), which DEC-109 already allows.
+    private static MeetingLink? ResolveMeetingLink(
+        ClassFormat format, string? meetingLink, HallId? hallId, string? location, GeoCoordinates? geoLocation)
+    {
+        if (format == ClassFormat.InPerson)
+        {
+            if (!string.IsNullOrWhiteSpace(meetingLink))
+                throw new InvalidOperationException("schedule.meeting_link_requires_online");
+
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(meetingLink))
+            throw new InvalidOperationException("schedule.online_link_required");
+
+        if (hallId.HasValue || geoLocation is not null || !string.IsNullOrWhiteSpace(location))
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        return ValueObjects.MeetingLink.Create(meetingLink);
+    }
+
+    // INV-SCH-011 — the format is not editable. The Application layer hands over what the edit form posted
+    // so a differing value is refused with a typed key instead of being silently ignored.
+    public void EnsureFormatUnchanged(ClassFormat requested)
+    {
+        if (requested != Format)
+            throw new InvalidOperationException("schedule.format_locked");
+    }
+
+    // INV-SCH-012 — the link stays repairable until the class ENDS, not until it starts (UpdateTimeRange's
+    // freeze): a dead Zoom room mid-class must be fixable, and no other aggregate points at the link. Not
+    // Pro-gated — a lapsed host can still repair a class that exists (DEC-163). `nowUtc` is passed, not read.
+    public void SetMeetingLink(string? meetingLink, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Format != ClassFormat.Online)
+            throw new InvalidOperationException("schedule.meeting_link_requires_online");
+
+        if (nowUtc >= TimeRange.EndUtc)
+            throw new InvalidOperationException("schedule.slot_already_ended");
+
+        var link = ValueObjects.MeetingLink.Create(meetingLink);
+
+        if (MeetingLink == link)
+            return;
+
+        MeetingLink = link;
+        Touch(nowUtc);
+        AddDomainEvent(new SlotMeetingLinkChanged(TenantId, Id, nowUtc));
+    }
+
+    // #6978 — the join window as a pure rule. Says only whether the link MAY be shown now; whether this
+    // viewer is a confirmed participant is Booking's fact and is composed in the Web layer (Scheduling
+    // cannot reference Booking). The host and instructor read the link through the edit read instead,
+    // which has no window.
+    public bool TryRevealMeetingLink(DateTimeOffset nowUtc, out MeetingLink link)
+    {
+        if (Format == ClassFormat.Online
+            && MeetingLink is { } current
+            && Status != ScheduleSlotStatus.Cancelled
+            && nowUtc >= TimeRange.StartUtc - MeetingLinkUnlockLead
+            && nowUtc < TimeRange.EndUtc + MeetingLinkGrace)
+        {
+            link = current;
+            return true;
+        }
+
+        link = default;
+        return false;
+    }
 
     // #3330 — edit-mode retype: Class ↔ Masterclass is a relabelling (both are single-occurrence slots),
     // but Series is not a choice this method can grant or revoke — it requires N sibling slots sharing a

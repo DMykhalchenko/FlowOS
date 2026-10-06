@@ -435,6 +435,14 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("event_type");
 
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("InPerson")
+                        .HasColumnName("format");
+
                     b.Property<string>("GeoLocation")
                         .HasColumnType("jsonb")
                         .HasColumnName("geo_location");
@@ -457,6 +465,11 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("location");
+
+                    b.Property<string>("MeetingLink")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("meeting_link");
 
                     b.Property<long?>("PriceKopecks")
                         .HasColumnType("bigint")
@@ -523,7 +536,12 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_schedule_slots_tenant_id");
 
-                    b.ToTable("schedule_slots", "scheduling");
+                    b.ToTable("schedule_slots", "scheduling", t =>
+                        {
+                            t.HasCheckConstraint("ck_schedule_slots_online_link", "(format = 'Online') = (meeting_link IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_schedule_slots_online_no_hall", "format <> 'Online' OR hall_id IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor", b =>
