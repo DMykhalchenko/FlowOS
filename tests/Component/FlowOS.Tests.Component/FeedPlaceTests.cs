@@ -41,4 +41,14 @@ public sealed class FeedPlaceTests
         Assert.Null(FeedSlotMapper.Place(hallId: null, Halls, city: null));
         Assert.Null(FeedSlotMapper.Place(hallId: null, Halls, city: "   "));
     }
+
+    // #6978 — an online class has no hall, so without this the row fell through to the studio's city and
+    // told a reader an online class could be reached on foot. No place is the honest answer, with or without
+    // a city, and even if a stale hall id were somehow still attached.
+    [Fact]
+    public void AnOnlineClass_HasNoPlace_NotTheStudiosCity()
+    {
+        Assert.Null(FeedSlotMapper.Place(hallId: null, Halls, city: "Київ", isOnline: true));
+        Assert.Null(FeedSlotMapper.Place(HallId, Halls, city: "Київ", isOnline: true));
+    }
 }

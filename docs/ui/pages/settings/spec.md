@@ -6,9 +6,9 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Settings/SettingsPage.razor` (built, #6951); the three retired routes are served by `Settings/LegacySettingsRoutes.razor`. |
 | **Layout** | **MainLayout** — explicit `@layout MainLayout` override, same as the three legacy settings pages (page-canon §8 layout matrix). |
 | **Auth** | auth (base `[Authorize]`, no policy). Per-section visibility is gated on the **active facet** (§ Visibility below), not on held roles. |
-| **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (layout discipline = **page-canon §5b**): on narrow, a full-width ring (component-canon §6a) over the active category's inline body; on wide (≥880px) a master-detail (`FlowMasterDetail`, §6b) whose left master list is the only navigation — **the ring is suppressed on wide** (§5b rule 5). No Save/Guide/Close dock — each row saves itself inline (§5b rule 4). |
 | **Mockup** | `./mockup.html` |
-| **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001 |
+| **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001. Layout discipline: page-canon **§5b** (five settings-layout rules); structure: §5a. |
 | **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952 **done**, billing #6953 **done**, catalogs: #6955 «Абонементи» + #6956 «Магазин» **done**, #6954 «Сторінки/Плани» in progress, classes #6957, teacher profile #6958 **done** — handle/«про себе»/practice-since/соцмережі absorbed into «Профіль», gallery stays on `/practitioner/profile/edit`, people #6949/#6950); until the rest do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
 
 ## Purpose
@@ -30,7 +30,9 @@ It continues to implement the three **hard onboarding gates** (page-canon §5), 
 - **Cancellation window** is separate for teacher and space (venue-less class → teacher window; in-studio → studio window).
 - **Online:** format + link, under Pro-gate; the rest goes to plans.
 - **GBP** is a field inside «Профіль простору». Cookie stays under Безпека → Приватність.
-- **Vocabulary:** Студія → Простір, Зал → Кімната, Інструктор → Ведучий; feed «Простори» → «Вільні кімнати» (#6943, interface layer only — no domain-type rename).
+- **Vocabulary:** Студія → Простір, Зал → **Приміщення**, Інструктор → **Викладач** (interface layer only — no domain-type rename; `Studio`/`Hall`/`Tenant`/`Instructor` are unchanged). **This supersedes the lexical part of #6943** (owner 2026-10-06, review of the whole settings tree, #7052 — [#6943](https://github.com/DMykhalchenko/FlowOS/issues/6943)): #6943 had set Зал → Кімната and Інструктор → Ведучий; those UI words are now **Приміщення** and **Викладач/Викладачі**. «Студія → Простір» and the resx-key / case-gender mechanics #6943 shipped are untouched — only the two words change.
+  - **Name-collision ruling (owner 2026-10-06, #7052):** the «Простір» section's facilitators category is «Викладачі» (plural) and the owner-boundary **section** «Викладач» (the teacher-role facet, § Блок «Викладач») both read a «Викладач»-rooted word. They are **not** merged and **not** renamed apart: «Викладачі» stays the facilitators label, **disambiguated by its nesting under «Простір: {name}»** (the section heading is the discriminator — option 1), whereas «Викладач» is a top-level owner-boundary section. The settings ring and the wide master list both carry the section nesting, so the two never read as the same category. This is the **one legitimate exception** to «no repeated label» (page-canon §5b rule 1, which lands with #7050 — a shared word that two *different-section* categories must each carry, told apart by their section, not a tautology within one row).
+  - **Feed «Вільні кімнати» (#6943) — moot, recorded explicitly (#7052):** #6943 renamed the feed cell «Простори» → «Вільні кімнати», but **#6295** (owner 2026-09-26) has since folded it into the **«Вільні» sub-view of «Розклад»** (`pages/me/feed/spec.md`), which carries no «кімнати»/«приміщення» word at all. So there is nothing to rename there — «Вільні кімнати» no longer exists as a label; the sub-view is «Вільні». No feed change in this task.
 - Pricing-page copy is updated by one final task (#6960).
 
 ### Team-decided defaults for owner-open points (2026-10-05, vetoable)
@@ -83,10 +85,10 @@ These gaps were not covered by the registry; the epic delegates them to the team
 
 | Category | `?active=` | Body | Hard-gate | Visibility |
 |---|---|---|---|---|
-| **Профіль простору** — logo · чек-лист · адреса (вулиця · Кімната-vocab · телефон · часовий пояс) з атрибуціями Google/OSM · **GBP URL (field)** · про простір · соцмережі · галерея · дисципліни простору · соціальний вхід · публічний фід | `space-profile` | `StudioSettingsBody` (cancellation-window row moves to «Заняття») | — | Host |
+| **Профіль простору** — logo · чек-лист · адреса (вулиця · Приміщення-vocab · телефон · часовий пояс) з атрибуціями Google/OSM · **GBP URL (field)** · про простір · соцмережі · галерея · дисципліни простору · соціальний вхід · публічний фід | `space-profile` | `StudioSettingsBody` (cancellation-window row moves to «Заняття») | — | Host |
 | **Дисципліни** | `space-disciplines` | `AdminDisciplinesSettingsBody` | **disciplines gate** (`AdminDisciplineGateState`) | Host |
-| **Кімнати** (was «Простори»/venues) | `rooms` | link-out → `/practitioner/venues` (+`/new`) | — | Host |
-| **Ведучі** (was «Інструктори») | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
+| **Приміщення** (was «Простори»/venues; «Кімнати» #6943 → «Приміщення» #7052) | `rooms` | link-out → `/practitioner/venues` (+`/new`) | — | Host |
+| **Викладачі** (was «Інструктори»; «Ведучі» #6943 → «Викладачі» #7052 — disambiguated from the «Викладач» section by its «Простір» nesting, see Vocabulary) | `facilitators` | link-out → `/practitioner/instructors` (+`/new`) | — | Host |
 | **Заняття** — studio cancellation window · час оплати бронювання · пробне заняття · online format/link (Pro) | `space-bookings` | `SpaceBookingSettingsBody` — cancellation window (moved out of `StudioSettingsBody`) + час оплати + пробне (moved out of `PaymentsSettingsBody`) since #6957; online waits for #6978 | — | Host |
 | **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
 | **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
@@ -115,9 +117,10 @@ These gaps were not covered by the registry; the epic delegates them to the team
 - One route; the active category is driven by `?active=<id>` and persisted per visit. Unknown/role-invisible ids fall back to the first visible category of the active facet.
 - **Every `?active=<id>` is globally unique across all four sections** — a deep-link resolves to exactly one category regardless of which facets the person holds. Where a concern recurs per facet it carries a facet-prefixed id: `disciplines`/`teach-disciplines`/`space-disciplines`, `teacher-bookings`/`space-bookings`, `pages`/`space-pages`, `teacher-billing`/`space-billing`. #6951 need not disambiguate by active facet — the id already does.
 - Each line-row saves itself inline; there is no page-level Save/Guide/Close dock.
-- Narrow (<880px): ring + body only. Wide (≥880px): master-detail — left master list grouped under the four `.ss-section` headings, right pane the active body.
+- Narrow (<880px): ring + body only. Wide (≥880px): master-detail — left master list grouped under the four `.ss-section` headings, right pane the active body, **and no ring** (the ring and the master list are the same category nav; on wide only the master list carries it — page-canon §5b rule 5).
+- **Layout discipline (page-canon §5b):** no repeated label (heading ≠ field label ≠ placeholder); no optional help caption under a field (the control is its own explanation — the only prominent prose is the gate banner, §5); the trailing control stays on the row and is never full-width (`AssistRow.Trailing`, component-canon §6); one inline commit per row, grouped atomic fields sharing one commit, never a page-level «Зберегти» outside a held gate.
 - Hard-gate hold: while a gate is unmet the shell forces its category and locks every other ring item and the nav-dock (`ShellGateState.HardGateCategory`), with an imperative banner (why + what releases it).
-- Link-out categories (Кімнати, Ведучі) render a single `AssistRow` to the managing route.
+- Link-out categories (Приміщення, Викладачі) render a single `AssistRow` to the managing route.
 - Catalog categories render a line-row list with an add-row and a drill-in to the editor form; retired feed-cell ids resolve to a `/settings?active=` redirect (see §6 / sitemap).
 
 ## Старі `?active=` → нові (redirects)
@@ -254,8 +257,8 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | # | Було | Стало | Principle |
 |---|---|---|---|
 | H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття (done #6957); disciplines → Простір → Дисципліни | moved + GBP field |
-| H6 | spaces (link venues) | Простір → Кімнати (Зал→Кімната) | moved + vocab |
-| H7 | instructors (link) | Простір → Ведучі (Інструктор→Ведучий) | moved + vocab |
+| H6 | spaces (link venues) | Простір → Приміщення (Зал→Приміщення, #7052 supersedes #6943's Кімната) | moved + vocab |
+| H7 | instructors (link) | Простір → Викладачі (Інструктор→Викладач, #7052 supersedes #6943's Ведучий) | moved + vocab |
 | H8 | disciplines (studio gate) | Простір → Дисципліни (gate) | moved |
 | H9 | telegram | Простір → Telegram | moved |
 | H10 | messenger | Простір → Messenger | moved |
@@ -281,8 +284,8 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | P2 | `orders` | **Stays in feed** (`/me/feed?group=orders`) | feed |
 | A1 | `achievements` | **Stays in feed, hidden by #6945** (model in #6274) — see decision 1 | feed (hidden) |
 | O1 | `/admin/settings/billing/plans` | **Stays own route**, linked from Простір → Біллінг | link |
-| O2 | `/practitioner/venues*` | **Stays own route**, linked from Простір → Кімнати | link |
-| O3 | `/practitioner/instructors*` | **Stays own route**, linked from Простір → Ведучі | link |
+| O2 | `/practitioner/venues*` | **Stays own route**, linked from Простір → Приміщення | link |
+| O3 | `/practitioner/instructors*` | **Stays own route**, linked from Простір → Викладачі | link |
 | O4 | `/practitioner/collaborations*` | **Stays own route** — lifecycle mgmt; linked from Простір / «Люди» | link |
 | O5 | `/practitioner/students/invite` | **Stays own route**, linked from «Люди» | link |
 | O6 | `/activate`, `/onboarding/host` | **Stays** — facet activation/onboarding (account menu, §1) | unchanged |

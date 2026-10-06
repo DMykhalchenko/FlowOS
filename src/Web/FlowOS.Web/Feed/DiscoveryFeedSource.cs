@@ -160,7 +160,7 @@ internal sealed class DiscoveryFeedSource
                     accentElement,
                     instructorElement,
                     avatarRef,
-                    FeedSlotMapper.Place(s.HallId, hallNames, city),
+                    FeedSlotMapper.Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online)),
                     isGuest,
                     InstructorActorId: s.InstructorActorId,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));

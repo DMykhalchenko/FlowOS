@@ -89,7 +89,7 @@ Space · Підписники is **read-only** — a studio has no will and cann
 
 ## Vocabulary
 
-«Абонемент» = Membership (the indicator), never «підписка» (platform billing). «Підписник» = `FollowEdge` follower. «Учень» = `TeacherStudentEdge` target, not a Client. Interface words follow #6943 (Простір, Ведучий); no domain-type rename.
+«Абонемент» = Membership (the indicator), never «підписка» (platform billing). «Підписник» = `FollowEdge` follower. «Учень» = `TeacherStudentEdge` target, not a Client. Interface words follow #6943 as amended by #7052 (Простір, Викладач — #7052 superseded #6943's Ведучий); no domain-type rename.
 
 ## Delivery order (inside #6950)
 

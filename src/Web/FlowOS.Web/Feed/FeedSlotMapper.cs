@@ -85,7 +85,7 @@ internal static class FeedSlotMapper
                     // A bare media ref, not a URL — FlowCard builds /media/{ref} itself, and the field
                     // name is the contract: a *Ref is a key, only a *Url carries the prefix (#3328).
                     InstructorPhotoUrl: face,
-                    Location: Place(s.HallId, hallNames, city),
+                    Location: Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online)),
                     AttendedCount: attended,
                     DisciplineElement: element,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
@@ -123,8 +123,13 @@ internal static class FeedSlotMapper
     // who is reading: in your own studio's feed the hall is what you need (you know the studio); in a feed
     // of studios you have never visited, the city is what tells you whether you can get there. The hall is
     // the more specific of the two, so it wins when both are known.
-    internal static string? Place(Guid? hallId, IReadOnlyDictionary<Guid, string> hallNames, string? city)
+    // #6978 — an ONLINE class happens nowhere a map could show: it has no hall, and the studio's city would
+    // tell a reader it can be reached on foot. No place is the honest answer.
+    internal static string? Place(Guid? hallId, IReadOnlyDictionary<Guid, string> hallNames, string? city, bool isOnline = false)
     {
+        if (isOnline)
+            return null;
+
         if (hallId is { } id && hallNames.TryGetValue(id, out var hall) && !string.IsNullOrWhiteSpace(hall))
             return hall;
 

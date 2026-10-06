@@ -843,6 +843,10 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   Online branch (`Format = Online`): no space is resolved, a named `HallId` is refused
   (`schedule.online_class_has_no_venue`), the owner is the studio (a host lease is hall-scoped), and only a named
   instructor can still double-book (`schedule.instructor_unavailable`).
+- `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same gate, asked ONCE for the whole series
+  and FIRST, on the series' owner; an online series names no hall (`schedule.online_class_has_no_venue`), every
+  occurrence is an online `Series` slot carrying the one link, and only a named instructor is checked for a clash. The
+  recurring TEMPLATE (`CreateRecurringSchedule` / `MaterialiseRecurringSlots`) has no format yet.
 - `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
   `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
 

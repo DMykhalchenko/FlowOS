@@ -84,7 +84,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.HallId?.Value,
                     s.PriceKopecks,
                     s.Owner.Kind == Domain.ValueObjects.SlotOwnerKind.Practitioner ? s.Owner.Id : null,
-                    s.EventType.ToString());
+                    s.EventType.ToString(),
+                    s.Format.ToString());
             })
             .ToList();
     }
@@ -112,4 +113,6 @@ public sealed record PublicSlotDto(
     Guid? OwnerActorId = null,
     // #6767 — ScheduleEventType name, so a public/discovery row can say «Індивідуальне» instead of drawing a meter
     // for one seat. Trailing and defaulted: every existing construction site keeps compiling.
-    string EventType = "Class");
+    string EventType = "Class",
+    // #6978 — ClassFormat name, so a feed row never advertises the studio's city for an online class.
+    string Format = "InPerson");

@@ -72,6 +72,7 @@
                    the booking card and EventDetail); the place line follows it. *@
                 <FlowEventFacts StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc" Booked="@_model.Booked" Capacity="@_model.Capacity"
                                 Address="@PlaceText" AddressUrl="@FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(PlaceText)"
+                                Online="@_model.IsOnline"
                                 PriceFree="@(_model.PriceKopecks == 0)" Price="@FactPrice" />
             </div>
 
@@ -98,7 +99,9 @@
 
 @code {
     // #6888 — the typed address (#6538), else the hall name when that is all there is: the «Адреса» fact row's value.
-    private string? PlaceText => !string.IsNullOrWhiteSpace(_model?.Location) ? _model!.Location
+    // #6978 — an online class has no address and no map link: the fact row says «Онлайн» (FlowEventFacts) instead.
+    private string? PlaceText => _model?.IsOnline == true ? null
+        : !string.IsNullOrWhiteSpace(_model?.Location) ? _model!.Location
         : !string.IsNullOrWhiteSpace(_model?.HallName) ? _model!.HallName : null;
 
     [Parameter]

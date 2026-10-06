@@ -316,4 +316,114 @@ public sealed class OnlineClassHandlerTests
 
         Assert.Equal("schedule.slot_already_ended", ex.Message);
     }
+
+    // ---- online series (DEC-163 slice 5) --------------------------------------------------------------
+
+    private static CreateSlotSeriesHandler CreateSeries(FakeScheduleSlotRepository repo, FakeProEntitlementQuery? pro) =>
+        new(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository(), pro);
+
+    private static CreateSlotSeriesCommand OnlineSeries(
+        TenantId? tenant = null, PlatformActorId? actor = null, HallId? hall = null, string? link = Room) =>
+        new(tenant, "Yoga online", Start, End, 12, RecurrenceFrequency.Weekly, "Hatha",
+            OccurrenceCount: 3, HallId: hall, CreatedByActorId: actor,
+            Format: ClassFormat.Online, MeetingLink: link);
+
+    [Fact]
+    public async Task CreateOnlineSeries_ForProStudio_EveryOccurrenceIsOnlineWithTheLinkAndNoSpace()
+    {
+        var repo = new FakeScheduleSlotRepository();
+
+        // No hall is seeded: an in-person series would throw schedule.studio_has_no_space.
+        var dtos = await CreateSeries(repo, new FakeProEntitlementQuery(studioIsPro: true))
+            .HandleAsync(OnlineSeries(Studio), CancellationToken.None);
+
+        Assert.Equal(3, dtos.Count);
+        Assert.All(dtos, d =>
+        {
+            Assert.Equal("Online", d.Format);
+            Assert.Null(d.HallId);
+        });
+        foreach (var dto in dtos)
+        {
+            var stored = await repo.FindAsync(new ScheduleSlotId(dto.Id), Studio, CancellationToken.None);
+            Assert.Equal(Room, stored!.MeetingLink!.Value.Value);
+            Assert.Equal(SlotOwner.Studio(Studio), stored.Owner);
+        }
+    }
+
+    [Fact]
+    public async Task CreateOnlineSeries_ForStudioWithoutPro_IsRefusedAndNothingIsPersisted()
+    {
+        var repo = new FakeScheduleSlotRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateSeries(repo, new FakeProEntitlementQuery(studioIsPro: false))
+                .HandleAsync(OnlineSeries(Studio), CancellationToken.None));
+
+        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Empty(await repo.GetByTenantAsync(Studio, 0, 10, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateOnlineSeries_WithNoEntitlementQuery_FailsClosed()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateSeries(new FakeScheduleSlotRepository(), pro: null)
+                .HandleAsync(OnlineSeries(Studio), CancellationToken.None));
+
+        Assert.Equal("platform.pro_required", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateOnlineSeries_GateSubjectIsTheOwner_NotTheCaller()
+    {
+        var actor = PlatformActorId.New();
+        var pro = new FakeProEntitlementQuery(studioIsPro: true, actorIsPro: false);
+
+        // A venue-less series is the practitioner's own: the studio's Pro does not stand in for theirs.
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateSeries(new FakeScheduleSlotRepository(), pro)
+                .HandleAsync(OnlineSeries(tenant: null, actor: actor), CancellationToken.None));
+
+        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Equal([actor], pro.ActorsAsked);
+        Assert.Empty(pro.StudiosAsked);
+    }
+
+    [Fact]
+    public async Task CreateOnlineSeries_NamingAHall_IsRefusedNotSilentlyDropped()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateSeries(new FakeScheduleSlotRepository(), new FakeProEntitlementQuery(studioIsPro: true))
+                .HandleAsync(OnlineSeries(Studio, hall: HallId.New()), CancellationToken.None));
+
+        Assert.Equal("schedule.online_class_has_no_venue", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateOnlineSeries_WithoutALink_IsRefusedByTheDomain()
+    {
+        var repo = new FakeScheduleSlotRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateSeries(repo, new FakeProEntitlementQuery(studioIsPro: true))
+                .HandleAsync(OnlineSeries(Studio, link: null), CancellationToken.None));
+
+        Assert.Equal("schedule.online_link_required", ex.Message);
+        Assert.Empty(await repo.GetByTenantAsync(Studio, 0, 10, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateInPersonSeries_NeverConsultsTheEntitlementQuery()
+    {
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(Hall.Create(Studio, "Main", 20), CancellationToken.None);
+        var pro = new FakeProEntitlementQuery();
+
+        await new CreateSlotSeriesHandler(new FakeScheduleSlotRepository(), halls, new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository(), pro)
+            .HandleAsync(new CreateSlotSeriesCommand(Studio, "Yoga", Start, End, 12, RecurrenceFrequency.Weekly, "Hatha", OccurrenceCount: 2), CancellationToken.None);
+
+        Assert.Empty(pro.StudiosAsked);
+        Assert.Empty(pro.ActorsAsked);
+    }
 }
