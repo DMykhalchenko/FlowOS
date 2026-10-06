@@ -9,6 +9,7 @@ const base = process.argv[3];
 const email = process.argv[4];
 const pw = process.argv[5];
 const out = process.argv[6] || '.tmp/probe-6978';
+const series = process.argv[7] === 'series';   // pass `series` to create an online SERIES instead of one class
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -50,6 +51,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   console.log('login:', await fillAndSubmitLogin(send, email, pw));
   await nav(send, `${base}/admin/schedule/new`, 3500);
 
+  if (series) {
+    const ok = await evaluate(send, "(() => { const f = [...document.querySelectorAll('.op-field')].find(f => f.querySelector('.op-label')?.textContent.includes('Тип події')); const c = [...(f?.querySelectorAll('.opt-chip') ?? [])].find(c => c.innerText.trim() === 'Серія занять'); if (!c) return false; c.setAttribute('data-probe', '1'); return true; })()");
+    check('series type chip found', ok, '');
+    await clickSelector(send, '[data-probe]'); await evaluate(send, "document.querySelector('[data-probe]')?.removeAttribute('data-probe')"); await sleep(800);
+  }
   // Positive half first: both format segments exist before anything is asserted absent.
   check('format segment has Очно and Онлайн',
     await evaluate(send, "[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Очно') && [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Онлайн')"), '');

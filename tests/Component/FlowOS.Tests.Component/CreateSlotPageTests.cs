@@ -1333,6 +1333,26 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(1)).GetAwaiter().GetResult();
     }
 
+
+    // #6978 / DEC-163 slice 5 — a series carries the format too: one link for every occurrence, no hall.
+    [Fact]
+    public void OnlineSeries_CreatesWithOneLinkAndNoHall()
+    {
+        var cut = RenderPageWithActor(Guid.NewGuid(), type: "series");
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/series-room");
+        cut.Find("[name='slot-capacity-online']").Change("25");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.SeriesCreated);
+        Assert.Equal(ClassFormat.Online, _scheduleClient.LastSeriesFormat);
+        Assert.Equal("https://meet.example.com/series-room", _scheduleClient.LastSeriesMeetingLink);
+        Assert.Null(_scheduleClient.LastSeriesHallId);
+    }
+
     [Fact]
     public void Edit_PreFills_PriceUah_FromKopecks()
     {
@@ -2446,6 +2466,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public bool LastByInvitation { get; private set; }
         public ClassFormat LastFormat { get; private set; }
+        public ClassFormat LastSeriesFormat { get; private set; }
+        public string? LastSeriesMeetingLink { get; private set; }
+        public Guid? LastSeriesHallId { get; private set; }
         public string? LastMeetingLink { get; private set; }
         public string? CreateErrorKey { get; set; }
         public Guid? LastHallId { get; private set; }
@@ -2496,9 +2519,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null)
         {
             SeriesCreated = true;
+            LastSeriesFormat = format;
+            LastSeriesMeetingLink = meetingLink;
+            LastSeriesHallId = hallId;
             LastInstructorId = instructorId;
             LastSeriesFrequency = frequency;
             LastSeriesCount = occurrenceCount;
