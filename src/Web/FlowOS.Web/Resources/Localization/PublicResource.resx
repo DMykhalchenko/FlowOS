@@ -4393,9 +4393,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.CancelPhoneChange" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="SecuritySettings.ChangePhoneNumberWhy" xml:space="preserve">
-    <value>Telegram above confirms it's really you. Changing the number itself needs a code by SMS.</value>
-  </data>
   <data name="SecuritySettings.NewPhoneNumber" xml:space="preserve">
     <value>New phone number</value>
   </data>

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Seeding;
@@ -15,23 +16,9 @@ namespace FlowOS.Tests.Component;
 // action. No chevron-nav rows, no .flow-panel card.
 public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 {
-    // #6952 — «Безпека» is now a FlowAccordion stack with every section collapsed by default (the one an
-    // arriving redirect or the account-key gate concerns opens — see the component spec), so a section's
-    // markup is off-screen until it is expanded. These tests assert across the always-present sections, so
-    // the shared render helper opens those four up front; the conditional «Ключі доступу» (passkeys) and
-    // «Приватність» sections stay closed — no test here reaches into them. Drives the headers the same way
-    // CreateSlotPageTests drives its own FlowAccordions. (The three key-gate tests below assert only on
-    // `.sec-gate`, which sits OUTSIDE the stack, so opening/closing sections does not affect them.)
-    private IRenderedComponent<SecuritySettingsBody> RenderBody()
-    {
-        var cut = Render<SecuritySettingsBody>();
-        foreach (var label in new[] { "Phone number", "Email address", "Linked accounts", "Password" })
-        {
-            var header = cut.FindAll("button.fac-head").FirstOrDefault(b => b.TextContent.Contains(label));
-            header?.Click();
-        }
-        return cut;
-    }
+    // #7054 — a visit with no deep-link lands with every section expanded, so the shared helper is a plain
+    // render; the deep-link tests at the bottom assert the other half (only the target section opens).
+    private IRenderedComponent<SecuritySettingsBody> RenderBody() => Render<SecuritySettingsBody>();
 
     [Fact]
     public void RendersProviderRows_AsAssistRows_WithLinkUnlinkTrailingForms()
@@ -575,6 +562,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins, userStore ?? new NullUserStore()));
         Services.AddSingleton<IAuthenticationSchemeProvider>(
             new FakeAuthenticationSchemeProvider(configuredProviders));
+        // #7054 — a visit with no deep-link expands «Приватність» too, which mounts PrivacySettingsBody.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Privacy.IPrivacyRequestClient>());
     }
 
     // #4718 — the phone-number row now calls UserManager.SetPhoneNumberAsync directly (no HTTP redirect to
@@ -733,5 +722,59 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         Assert.Empty(cut.FindAll(".sec-gate"));
+    }
+
+    private static bool IsExpanded(IRenderedComponent<SecuritySettingsBody> cut, string label) =>
+        cut.FindAll("button.fac-head").First(b => b.TextContent.Contains(label)).GetAttribute("aria-expanded") == "true";
+
+    // #7054 — no deep-link: nothing narrows the arrival, so the person sees the whole body.
+    [Fact]
+    public void WithNoDeepLink_EverySectionIsExpanded()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            foreach (var label in new[] { "Phone number", "Email address", "Linked accounts", "Password" })
+                Assert.True(IsExpanded(cut, label), label);
+        });
+    }
+
+    // #7054 — a deep-link opens ONLY the section it concerns. Positive half (Password open) and negative
+    // half (Email closed) in the same render, so "the others are closed" cannot pass on a render that
+    // simply opened nothing.
+    [Fact]
+    public void WithADeepLinkToPassword_OnlyThePasswordSectionIsExpanded()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(IsExpanded(cut, "Password"));
+            Assert.False(IsExpanded(cut, "Phone number"));
+            Assert.False(IsExpanded(cut, "Email address"));
+            Assert.False(IsExpanded(cut, "Linked accounts"));
+        });
+    }
+
+    // #7054 — the phone-change help sentence is gone; the form's own fields are the explanation.
+    [Fact]
+    public void ChangeNumberForm_CarriesNoHelpSentence()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&error=phone_number_invalid");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("input[name='NewPhoneNumber']"));
+            Assert.Empty(cut.FindAll(".sec-phone-why"));
+        });
     }
 }
