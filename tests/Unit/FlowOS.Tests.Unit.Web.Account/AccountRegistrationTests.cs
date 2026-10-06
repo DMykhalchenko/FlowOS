@@ -49,15 +49,15 @@ public sealed class AccountRegistrationTests
     [Theory]
     [InlineData("en", "Jane Doe", "Jane Doe's Studio")]
     [InlineData("en", "  Jane  ", "Jane's Studio")]
-    [InlineData("uk", "Марта", "Студія «Марта»")]
+    [InlineData("uk", "Марта", "Простір «Марта»")]
     public void BuildStudioName_Derives_Studio_From_Full_Name(string culture, string fullName, string expected)
         => WithCulture(culture, () => Assert.Equal(expected, AccountEndpoints.BuildStudioName(fullName, Localizer)));
 
     [Theory]
     [InlineData("en", "", "My Studio")]
     [InlineData("en", "   ", "My Studio")]
-    [InlineData("uk", "", "Моя студія")]
-    [InlineData("uk", "   ", "Моя студія")]
+    [InlineData("uk", "", "Мій простір")]
+    [InlineData("uk", "   ", "Мій простір")]
     public void BuildStudioName_Defaults_When_Full_Name_Blank(string culture, string fullName, string expected)
         => WithCulture(culture, () => Assert.Equal(expected, AccountEndpoints.BuildStudioName(fullName, Localizer)));
 

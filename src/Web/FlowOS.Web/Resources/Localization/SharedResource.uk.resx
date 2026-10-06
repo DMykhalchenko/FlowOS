@@ -227,10 +227,10 @@
     <value>Користувачі</value>
   </data>
   <data name="Nav.StudioSettings" xml:space="preserve">
-    <value>Налаштування студії</value>
+    <value>Налаштування простору</value>
   </data>
     <data name="Header.Studio" xml:space="preserve">
-    <value>Студія</value>
+    <value>Простір</value>
   </data>
   <data name="Header.SignOut" xml:space="preserve">
     <value>Вийти</value>
@@ -269,10 +269,10 @@
     <value>Спочатку завершіть налаштування</value>
   </data>
   <data name="Header.NoStudio" xml:space="preserve">
-    <value>Студію не вибрано</value>
+    <value>Простір не вибрано</value>
   </data>
   <data name="Header.StudioClaimMissing" xml:space="preserve">
-    <value>Дані студії відсутні</value>
+    <value>Дані простору відсутні</value>
   </data>
   <data name="Header.SignedOut" xml:space="preserve">
     <value>Не авторизовано</value>
@@ -422,19 +422,19 @@
     <value>Перейти до профілю практика</value>
   </data>
   <data name="Activate.Studio.Title" xml:space="preserve">
-    <value>Студія / Хост</value>
+    <value>Простір / Хост</value>
   </data>
   <data name="Activate.Studio.Desc" xml:space="preserve">
     <value>Надайте простір для занять і запросіть викладачів.</value>
   </data>
   <data name="Activate.Studio.Action" xml:space="preserve">
-    <value>Налаштувати студію</value>
+    <value>Налаштувати простір</value>
   </data>
   <data name="Activate.Studio.AlreadyActiveDesc" xml:space="preserve">
-    <value>Ви вже маєте активну студію.</value>
+    <value>Ви вже маєте активний простір.</value>
   </data>
   <data name="Activate.Studio.AlreadyActive" xml:space="preserve">
-    <value>Перейти до студії</value>
+    <value>Перейти до простору</value>
   </data>
   <data name="Activate.AllSet" xml:space="preserve">
     <value>Ви активували всі доступні ролі.</value>
@@ -449,7 +449,7 @@
     <value>Вчитель</value>
   </data>
   <data name="Space.Studio" xml:space="preserve">
-    <value>Студія</value>
+    <value>Простір</value>
   </data>
   <data name="Space.Active" xml:space="preserve">
     <value>Поточний простір</value>
@@ -464,7 +464,7 @@
     <value>Стати викладачем</value>
   </data>
   <data name="Facet.Activate.Host" xml:space="preserve">
-    <value>Відкрити студію</value>
+    <value>Відкрити простір</value>
   </data>
   <data name="Roles.ActiveRole.Title" xml:space="preserve">
     <value>Активна роль</value>
@@ -473,7 +473,7 @@
     <value>Колаборації</value>
   </data>
   <data name="Roles.Collaborations.Detail" xml:space="preserve">
-    <value>Керуйте запрошеннями та співпрацею зі студіями</value>
+    <value>Керуйте запрошеннями та співпрацею з просторами</value>
   </data>
   <data name="Facet.Host" xml:space="preserve">
     <value>Хост</value>
@@ -575,10 +575,10 @@
     <value>Час оплати</value>
   </data>
   <data name="PaymentsSettings.TimingOff" xml:space="preserve">
-    <value>Оплата в студії (без онлайн-оплати)</value>
+    <value>Оплата в просторі (без онлайн-оплати)</value>
   </data>
   <data name="PaymentsSettings.TimingOptional" xml:space="preserve">
-    <value>Учень обирає: онлайн або в студії</value>
+    <value>Учень обирає: онлайн або в просторі</value>
   </data>
   <data name="PaymentsSettings.TimingRequired" xml:space="preserve">
     <value>Обов’язкова онлайн-передоплата</value>
@@ -761,7 +761,7 @@
     <value>Онлайн-оплати</value>
   </data>
   <data name="PaymentsSettings.OnlineIntro" xml:space="preserve">
-    <value>Приймайте оплату картками онлайн — під час бронювання, без візиту в студію.</value>
+    <value>Приймайте оплату картками онлайн — під час бронювання, без візиту в простір.</value>
   </data>
   <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
     <value>Розблокувати Pro</value>
@@ -815,7 +815,7 @@
     <value>Ми підготуємо копію ваших персональних даних і напишемо на email, коли вона буде готова.</value>
   </data>
   <data name="PrivacySettings.ConfirmDeletionBody" xml:space="preserve">
-    <value>Буде видалено весь ваш акаунт — не лише цю студію. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</value>
+    <value>Буде видалено весь ваш акаунт — не лише цей простір. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</value>
   </data>
   <data name="PrivacySettings.ErrAlreadyPending" xml:space="preserve">
     <value>У вас уже є такий запит, що очікує обробки.</value>
@@ -851,10 +851,10 @@
     <value>Підключено — сповіщення про бронювання та чергу приходять сюди.</value>
   </data>
   <data name="Notifications.Telegram.NotConnected" xml:space="preserve">
-    <value>Не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
+    <value>Не підключено. «Підключити» відкриває власного Telegram-бота простору — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
   </data>
   <data name="Notifications.Telegram.NotConnectedPlatformVerified" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але для цієї студії його ще не підключено. «Підключити» відкриває власного Telegram-бота студії — того самого, через якого записуються на заняття, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
+    <value>Ваш Telegram підтверджено, але для цього простору його ще не підключено. «Підключити» відкриває власного Telegram-бота простору — того самого, через якого записуються на заняття, — і його потрібно запустити, щоб сповіщення почали надходити.</value>
   </data>
   <data name="Notifications.Telegram.ConnectedStaff" xml:space="preserve">
     <value>Підключено — сповіщення про ваші власні заняття (бронювання, скасування, оплати) приходять сюди.</value>
@@ -866,16 +866,16 @@
     <value>Ваш Telegram підтверджено, але тут його ще не підключено. «Підключити» відкриває бот, який сповіщатиме вас про ваші власні заняття (бронювання, скасування, оплати), щойно ви його запустите.</value>
   </data>
   <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
-    <value>Ця студія ще не налаштувала Telegram-бота.</value>
+    <value>Цей простір ще не налаштував Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailablePlatformVerified" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але ця студія ще не налаштувала Telegram-бота.</value>
+    <value>Ваш Telegram підтверджено, але цей простір ще не налаштував Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableNamed" xml:space="preserve">
-    <value>Студія «{0}» ще не налаштувала Telegram-бота.</value>
+    <value>Простір «{0}» ще не налаштував Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableNamedPlatformVerified" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але студія «{0}» ще не налаштувала Telegram-бота.</value>
+    <value>Ваш Telegram підтверджено, але простір «{0}» ще не налаштував Telegram-бота.</value>
   </data>
   <data name="Notifications.Telegram.UnavailableStaff" xml:space="preserve">
     <value>Telegram-бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
@@ -884,10 +884,10 @@
     <value>Ваш Telegram підтверджено, але бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
   </data>
   <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
-    <value>Поки немає студії, куди надсилати сповіщення.</value>
+    <value>Поки немає простору, куди надсилати сповіщення.</value>
   </data>
   <data name="Notifications.Telegram.PlatformConnectedNoStudio" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але поки немає студії, куди надсилати сповіщення про бронювання.</value>
+    <value>Ваш Telegram підтверджено, але поки немає простору, куди надсилати сповіщення про бронювання.</value>
   </data>
   <data name="Notifications.Telegram.Connect" xml:space="preserve">
     <value>Підключити</value>
@@ -920,13 +920,13 @@
     <value>Не підключено.</value>
   </data>
   <data name="Notifications.Messenger.Unavailable" xml:space="preserve">
-    <value>Ця студія ще не підключила сторінку Facebook/Instagram.</value>
+    <value>Цей простір ще не підключив сторінку Facebook/Instagram.</value>
   </data>
   <data name="Notifications.Messenger.UnavailableNamed" xml:space="preserve">
-    <value>Студія «{0}» ще не підключила сторінку Facebook/Instagram.</value>
+    <value>Простір «{0}» ще не підключив сторінку Facebook/Instagram.</value>
   </data>
   <data name="Notifications.Messenger.NoStudio" xml:space="preserve">
-    <value>Поки немає студії, куди надсилати сповіщення.</value>
+    <value>Поки немає простору, куди надсилати сповіщення.</value>
   </data>
   <data name="Notifications.Messenger.Connect" xml:space="preserve">
     <value>Підключити Facebook/Instagram</value>
@@ -1124,7 +1124,7 @@
     <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Налаштування з’являться тут, коли типів сповіщень стане більше.</value>
   </data>
   <data name="Notifications.MultiStudioNote" xml:space="preserve">
-    <value>Показано сповіщення для {0}. Ви також клієнт інших студій (ще {1}) — їхні налаштування тут поки не показано.</value>
+    <value>Показано сповіщення для {0}. Ви також клієнт інших просторів (ще {1}) — їхні налаштування тут поки не показано.</value>
   </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
     <value>Транзакційні</value>
@@ -1178,7 +1178,7 @@
     <value>Отримувач</value>
   </data>
   <data name="Notifications.TenantDefaults.Title" xml:space="preserve">
-    <value>Типові налаштування студії</value>
+    <value>Типові налаштування простору</value>
   </data>
   <data name="Notifications.TenantDefaults.Operational" xml:space="preserve">
     <value>Операційні сповіщення увімкнені за замовчуванням</value>
@@ -1214,16 +1214,16 @@
     <value>Вас запросили до співпраці</value>
   </data>
   <data name="Email.collaboration.invited.Body" xml:space="preserve">
-    <value>Студія запросила вас викладати в неї через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити запрошення.</value>
+    <value>Простір запросив вас викладати в ньому через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити запрошення.</value>
   </data>
   <data name="Email.lease.proposed.Subject" xml:space="preserve">
     <value>Вам пропонують приміщення</value>
   </data>
   <data name="Email.lease.proposed.Body" xml:space="preserve">
-    <value>Студія пропонує вам приміщення для ваших занять через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+    <value>Простір пропонує вам приміщення для ваших занять через FlowOS. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
   </data>
   <data name="Email.lease.proposed.Body.Templated" xml:space="preserve">
-    <value>Студія «{Name}» пропонує вам приміщення на період {Window}. Оренда: {Price}. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
+    <value>Простір «{Name}» пропонує вам приміщення на період {Window}. Оренда: {Price}. Відкрийте FlowOS, щоб прийняти чи відхилити пропозицію.</value>
   </data>
   <data name="Email.interest.requested.Subject" xml:space="preserve">
     <value>Вас просять про заняття</value>
@@ -1319,7 +1319,7 @@
     <value>Замовлення оплачено двічі</value>
   </data>
   <data name="Email.payment.host_over_settled.Body" xml:space="preserve">
-    <value>Одне із замовлень вашої студії оплачено двічі — клієнт має переплату, яку ще не врегульовано. Деталі — у FlowOS.</value>
+    <value>Одне із замовлень вашого простору оплачено двічі — клієнт має переплату, яку ще не врегульовано. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>Замовлення оплачено двічі — клієнт має переплату {Price}, яку ще не врегульовано. Клієнт: {Name}. Деталі — у FlowOS.</value>
@@ -1328,7 +1328,7 @@
     <value>Потрібно повернути кошти платникові</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
-    <value>Оплату у вашій студії потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
+    <value>Оплату у вашому просторі потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.</value>
@@ -1909,7 +1909,7 @@ Email: {Email}
     <value>Будь ласка, введіть повідомлення.</value>
   </data>
   <data name="Nav.Platform.Studios" xml:space="preserve">
-    <value>Студії</value>
+    <value>Простори</value>
   </data>
   <data name="Nav.Platform.Audit" xml:space="preserve">
     <value>Журнал аудиту</value>
@@ -1933,10 +1933,10 @@ Email: {Email}
     <value>Де проходить подія?</value>
   </data>
   <data name="EventMode.Studio" xml:space="preserve">
-    <value>У студії</value>
+    <value>У просторі</value>
   </data>
   <data name="EventMode.Solo" xml:space="preserve">
-    <value>Без студії</value>
+    <value>Без простору</value>
   </data>
   <data name="EventMode.SoloLocked" xml:space="preserve">
     <value>лише заняття</value>
@@ -1996,7 +1996,7 @@ Email: {Email}
     <value>Коли</value>
   </data>
   <data name="Picker.ColHall" xml:space="preserve">
-    <value>Зал</value>
+    <value>Кімната</value>
   </data>
   <data name="Picker.ColOrder" xml:space="preserve">
     <value>Замовлення</value>
@@ -2032,7 +2032,7 @@ Email: {Email}
     <value>Практикам</value>
   </data>
   <data name="WhatsNew.FilterStudio" xml:space="preserve">
-    <value>Студіям</value>
+    <value>Просторам</value>
   </data>
   <data name="WhatsNew.FilterClient" xml:space="preserve">
     <value>Клієнтам</value>

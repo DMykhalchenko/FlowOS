@@ -5,6 +5,20 @@ Trace ID: TRC-UBIQUITOUS-LANGUAGE-001
 
 Purpose: define shared terminology for FlowOS and avoid semantic drift between modules.
 
+## Interface Vocabulary (Ukrainian UI layer)
+
+The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, `Instructor`, `Conductor`, routes like `/s/{slug}`). This section fixes the **Ukrainian words the UI shows a user**, so a space that is not a yoga studio — a room, a single facilitator, a rented hall — is not mis-named (epic #6941, owner 2026-10-04, #6943). The split is deliberate: the aggregate stays `Studio`; the label a practitioner reads is «Простір».
+
+| Domain concept (unchanged) | Old UI word | New UI word | Notes |
+|---|---|---|---|
+| `Studio` (a tenant's business/space) | Студія | **Простір** | heading «Студія: {name}» → «Простір: {name}». The tenant/aggregate and `/s/{slug}` are untouched. |
+| `Hall` / venue (a room inside a space) | Зал | **Кімната** | match «зал» only at a **word boundary** — never as a substring, or it corrupts «за**л**ишити», «за**л**ежить», «**зал**ежно». |
+| `Instructor` (person running a class, in UI) | Інструктор | **Ведучий** | a neutral term for whoever leads — not every space has «instructors». Domain `Instructor`/`Conductor` are unchanged. |
+| feed cell «Простори» (available venues) | Простори | **Вільні кімнати** | the cell listing unclaimed rooms/slots; distinct from «Простір» the space-heading above. |
+| settings category «Простори» | Простори | **Кімнати** | the host's room-management category. |
+
+**Gender of «Ведучий/Ведуча» (decision, #6943).** The **default, generic role term is masculine «Ведучий»** (plural «Ведучі»), matching standard Ukrainian role-noun convention and the masculine default the replaced «Інструктор» already carried. Use the feminine «Ведуча» **only** where the UI refers to one specifically-identified woman in the singular (e.g. a named person's own profile where her gender is known from her account). Generic labels, list headers, filters, counts and role chips stay masculine «Ведучий»/«Ведучі». Where a singular string cannot know the person's gender, keep «Ведучий» rather than inventing a slashed «Ведучий/-а» form.
+
 ## Platform
 - Meaning: the FlowOS product as a whole (software, operational policies, billing model).
 - Context: Platform / Tenancy.

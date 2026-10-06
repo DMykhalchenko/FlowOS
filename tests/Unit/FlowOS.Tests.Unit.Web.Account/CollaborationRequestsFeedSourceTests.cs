@@ -94,7 +94,7 @@ public sealed class CollaborationRequestsFeedSourceTests
             .GetAsync(Actor, CancellationToken.None);
 
         var row = Assert.Single(items);
-        Assert.Equal("Студія", row.Title);
+        Assert.Equal("Простір", row.Title);
         Assert.DoesNotContain(row.Id.ToString(), row.Title);
     }
 
