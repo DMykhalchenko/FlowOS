@@ -41,6 +41,19 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
         Assert.Equal(duplicate.Id, entry.SubjectId);
     }
 
+    // #7009 — a release has no survivor to move the empty duplicate's external logins to, so it deletes
+    // them; otherwise an orphaned AspNetUserLogins row keeps the real account from linking the same
+    // Google/Facebook identity. (The real delete against the unique index is the integration test's job.)
+    [Fact]
+    public async Task HandleAsync_DeletesTheDuplicatesExternalLogins()
+    {
+        var (handler, store, _, duplicate) = Build();
+
+        await handler.HandleAsync(Release(duplicate.Id), CancellationToken.None);
+
+        Assert.Equal(duplicate.Id, Assert.Single(store.DeletedLogins));
+    }
+
     [Fact]
     public async Task HandleAsync_WhenTheDuplicateHoldsARole_RefusesAndChangesNothing()
     {
@@ -54,6 +67,7 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
         Assert.False(duplicate.IsKeysReleased);
         Assert.Equal("+380501234567", duplicate.PhoneNumber);
         Assert.Empty(audit.Entries);
+        Assert.Empty(store.DeletedLogins);
         Assert.Equal(0, store.SaveCount);
     }
 

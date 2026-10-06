@@ -6948,6 +6948,16 @@ broken one (#4788).
      only retire-without-merge case; an account with data still merges, and an emptiness of «Невідомо»
      still refuses. A merge's retired row now frees its keys the same way — the table row «the retired
      account row itself … keys freed» was true of the text and false of the code until #7005.
+  10. **[owner, 2026-10-06, #7009] A release DELETES the empty duplicate's external logins; it does not
+     move them.** §4 moves a retired account's `AspNetUserLogins` rows to the survivor, but a release has
+     no survivor, and emptiness is about a person's own records — it does not count external logins, so a
+     proven-empty duplicate can still hold a Google/Facebook login. Left in place, that row keeps its
+     `(LoginProvider, ProviderKey)` occupied and the real account cannot link the same identity (the
+     primary key rejects it). So the release deletes the duplicate's login rows in the same transaction as
+     the key release and the audit entry (ADR-0022). The **platform Telegram binding needs no handling on
+     release**: `TelegramBindingEmptinessProbe` counts any binding row — active *or* revoked — as data, so
+     an account holding one never proves «Порожній» and the release path never runs on it; adding a
+     revoke-on-release step would be unreachable code and is deliberately omitted.
 - Impacted Docs: `docs/ui/pages/platform/users/spec.md` (*Repair actions*: retire becomes merge, confirmation
   states irreversibility; #6011 is the current spec PR; the release-keys action of §9 needs its own spec
   section before any UI — not written, tracked on #7005); `docs/domain/decision-log.md`.

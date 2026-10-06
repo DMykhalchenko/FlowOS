@@ -12,6 +12,7 @@ internal sealed class FakeAccountMergeStore : IAccountMergeStore
     public List<AccountMerge> Merges { get; } = [];
     public HashSet<Guid> PrivilegedRoleHolders { get; } = [];
     public List<(Guid Survivor, Guid Retired)> MovedLogins { get; } = [];
+    public List<Guid> DeletedLogins { get; } = [];
     public int SaveCount { get; private set; }
 
     public FakeAccountMergeStore(params FlowOSUser[] users) => _users = users.ToDictionary(u => u.Id);
@@ -37,6 +38,12 @@ internal sealed class FakeAccountMergeStore : IAccountMergeStore
     public Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
     {
         MovedLogins.Add((survivorAccountId, retiredAccountId));
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteExternalLoginsAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        DeletedLogins.Add(accountId);
         return Task.CompletedTask;
     }
 

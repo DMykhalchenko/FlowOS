@@ -58,6 +58,14 @@ public sealed class ReleaseEmptyDuplicateHandler
         var releaseId = Guid.NewGuid();
         duplicate.ReleaseKeys(releaseId);
 
+        // #7009 — a merge MOVES the retired account's external logins to the survivor; a release has no
+        // survivor, so it DELETES them. ReleaseKeys frees the phone key, but an AspNetUserLogins row left
+        // pointing at this tombstone keeps its (LoginProvider, ProviderKey) occupied, so the real account
+        // cannot link the same Google/Facebook identity (unique index). The platform Telegram binding needs
+        // no handling here: TelegramBindingEmptinessProbe counts ANY binding row (active or revoked) as
+        // data, so an account that holds one never proves «Порожній» and this handler never runs on it.
+        await _store.DeleteExternalLoginsAsync(command.DuplicateAccountId, cancellationToken).ConfigureAwait(false);
+
         _audit.StageChange(
             command.Operator, OperatorAuditActions.UsersReleaseKeys, OperatorAuditSubjectKind.User,
             command.DuplicateAccountId, null, $"{reason} (release: {releaseId})");

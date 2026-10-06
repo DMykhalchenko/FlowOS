@@ -33,6 +33,14 @@ public interface IAccountMergeStore
     /// the survivor — DEC-137 §4, unconditional move.</summary>
     Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken);
 
+    /// <summary>Deletes every external-login row (<c>AspNetUserLogins</c>) belonging to the released
+    /// empty duplicate — #7009 / DEC-137 §9. Unlike a merge there is no survivor to move them to, so a
+    /// release drops them: the row is a permanent tombstone nobody can sign in with, and leaving its
+    /// <c>(LoginProvider, ProviderKey)</c> occupied would keep the real account from linking the same
+    /// Google/Facebook identity. Staged into the same unit of work as <see cref="SaveChangesAsync"/> so
+    /// the delete, the key release and the audit entry commit together or not at all (ADR-0022).</summary>
+    Task DeleteExternalLoginsAsync(Guid accountId, CancellationToken cancellationToken);
+
     void Add(AccountMerge merge);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

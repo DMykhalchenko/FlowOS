@@ -271,4 +271,59 @@ public sealed class AccountMergeStorePersistenceTests(SharedPostgresContainer po
         Assert.Null(released.PhoneNumber);
         Assert.Equal(OperatorAuditActions.UsersReleaseKeys, (await verify.Set<OperatorAuditEntry>().SingleAsync()).Action);
     }
+
+    // #7009 / DEC-137 §9 — against the REAL primary key on AspNetUserLogins (LoginProvider, ProviderKey):
+    // a merge moves the retired account's external logins to the survivor, but a release has no survivor,
+    // so it must DELETE them, or the orphaned row keeps the real account from linking the same Google
+    // identity. The unit test cannot show this — the in-memory provider enforces no key on AspNetUserLogins.
+    [Fact]
+    public async Task ReleaseEmptyDuplicate_DeletesExternalLogins_SoAnotherAccountCanLinkThem()
+    {
+        const string provider = "Google";
+        const string providerKey = "google-subject-7009";
+        var duplicate = NewUser("+380501234590");
+        duplicate.PhoneNumber = "+380501234590";
+        var real = NewUser("real-owner-7009@example.com", "real-owner-7009@example.com");
+
+        await using (var db = Db())
+        {
+            db.Set<FlowOSUser>().AddRange(duplicate, real);
+            db.Set<IdentityUserLogin<Guid>>().Add(new IdentityUserLogin<Guid>
+            {
+                LoginProvider = provider,
+                ProviderKey = providerKey,
+                ProviderDisplayName = "Google",
+                UserId = duplicate.Id,
+            });
+            await db.SaveChangesAsync(default);
+        }
+
+        await using (var db = Db())
+        {
+            await new ReleaseEmptyDuplicateHandler(
+                    new AccountMergeStore(db), new OperatorAuditTrail(new OperatorAuditRepository(db)))
+                .HandleAsync(new ReleaseEmptyDuplicateCommand(
+                    Operator, duplicate.Id, "empty duplicate with an orphaned Google login, #7009", EmptinessProven: true), default);
+        }
+
+        await using (var db = Db())
+        {
+            // The real account links the same (provider, key) the duplicate used to hold. The primary key
+            // on AspNetUserLogins would reject this with a duplicate-key violation had the release not
+            // deleted the duplicate's row — so a successful SaveChanges IS the assertion.
+            db.Set<IdentityUserLogin<Guid>>().Add(new IdentityUserLogin<Guid>
+            {
+                LoginProvider = provider,
+                ProviderKey = providerKey,
+                ProviderDisplayName = "Google",
+                UserId = real.Id,
+            });
+            await db.SaveChangesAsync(default);
+        }
+
+        await using var verify = Db();
+        var login = await verify.Set<IdentityUserLogin<Guid>>().SingleAsync(l => l.ProviderKey == providerKey);
+        Assert.Equal(real.Id, login.UserId);
+        Assert.True((await verify.Set<FlowOSUser>().SingleAsync(u => u.Id == duplicate.Id)).IsKeysReleased);
+    }
 }
