@@ -1428,6 +1428,15 @@
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Публічний календар</value>
   </data>
+  <data name="Settings.Section.SpacePages" xml:space="preserve">
+    <value>Сторінки студії</value>
+  </data>
+  <data name="Settings.Pages.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити сторінки.</value>
+  </data>
+  <data name="Settings.LearningPaths.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити плани навчання.</value>
+  </data>
   <data name="Settings.Section.GoogleCalendar" xml:space="preserve">
     <value>Google Календар</value>
   </data>

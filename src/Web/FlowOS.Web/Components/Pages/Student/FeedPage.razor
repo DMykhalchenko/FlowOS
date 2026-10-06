@@ -83,7 +83,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedLearningPath is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -113,7 +113,7 @@
         {
             <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.LearningPaths or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.MembershipPlans or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -629,113 +629,9 @@
                     </div>
                 }
             }
-            else if (_active?.Role == FeedRole.Content)
-            {
-                @* «Сторінки» (#2510, epic #2473) — the folded content index; whose pages, and whose editor,
-                   follows the worn facet (#5013 — see ContentEditorBase). Unlike «Досягнення»,
-                   this row DOES open something, so it keeps its chevron and its click — but it NAVIGATES
-                   to the block editor rather than opening a detail sheet: the editor is a create/edit
-                   surface and page-canon §6 keeps those as forms. A sheet here would only repeat the row
-                   and offer a button to leave it.
-                   The create trigger lives above the drum (not an item next-move — no page exists to open
-                   until it is created) and must survive an empty cell, which is why this branch carries
-                   its own empty message instead of falling into the generic assist-barrel path. *@
-                <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.ContentCreate"]"
-                               Href="@($"{ContentEditorBase}/new")" />
-                    @{ var rows = Visible.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && PeriodNarrowed)
-                    {
-                        @* #6239 — UpdatedAt is a past creation timestamp, not a future occurrence; a
-                           narrower period can empty this cell exactly like any other backward-looking one. *@
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
-                        </div>
-                    }
-                    else if (_items.Count == 0)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.ContentEmpty"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupContent"]" @ref="_drum">
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (ContentPageFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
-                                    @* #3760 / #5597 — EndUtc is the page's UpdatedAt, always in the past, so the
-                                       «Відбулося» class/slot past-mark would read on every row and say nothing.
-                                       Since #5597 the mark is declined at the SUBJECT — ContentPageFeedItem
-                                       leaves IEventFeedItem.SubjectIsEventInTime at its false default, a page
-                                       being no occurrence — which makes Stream here REDUNDANT rather than
-                                       load-bearing. Kept because §6c names Stream as the living-stream facet's
-                                       own mechanism, and it is the only thing that could still suppress the mark
-                                       on a row whose subject IS an event. The status pill (StudioName) carries
-                                       the real state either way. *@
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" Stream="true" />
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-            else if (_active?.Role == FeedRole.LearningPaths)
-            {
-                @* «Шляхи» (#5241/#5243, epic #4900) — the studio's authored curricula, new (the domain
-                   shipped with zero surface). Unlike «Сторінки», the row's next-move is a DETAIL SHEET
-                   (LearningPathDetail), not straight to the editor — a curriculum carries something worth
-                   reviewing before you edit it (who is enrolled, how far they have gotten).
-                   The create trigger lives above the drum, same shape as «Сторінки»/«Товари». *@
-                <div class="fd-ct">
-                    <AssistRow Icon="plus"
-                               Title="@Localizer["Feed.LearningPathsCreate"]"
-                               Href="@(_actualFacet == FeedRole.Teacher ? "/practitioner/learning-paths/new" : "/admin/learning-paths/new")" />
-                    @{ var rows = Visible.OfType<LearningPathFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && PeriodNarrowed)
-                    {
-                        @* #6239 — UpdatedAt is a past creation timestamp, not a future occurrence; a
-                           narrower period can empty this cell exactly like any other backward-looking one. *@
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <button type="button" class="fd-empty-action" @onclick="@(() => OnPeriodChanged(FeedPeriod.All))">
-                                @Localizer["Feed.PeriodAll"]
-                            </button>
-                        </div>
-                    }
-                    else if (_items.Count == 0)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.LearningPathsEmpty"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupLearningPaths"]" @ref="_drum">
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (LearningPathFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Path.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenLearningPath(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            }
+            @* «Сторінки» and «Шляхи» cell blocks removed (#6954, epic #6941): both catalogues moved to the
+               settings tree (Викладач → Сторінки/Плани навчання, Простір → Сторінки студії). Their editors
+               and public pages are untouched; enrolments (below) stay in the feed. *@
             else if (_active?.Role == FeedRole.Enrollments)
             {
                 @* «Навчання» (#5241/#5246, epic #4900) — the student's own enrollments, cross-tenant. No
@@ -1642,14 +1538,8 @@
                                        OnOpenSession="OpenClassFromDetail"
                                        OnClose="ClearSelection" />
             }
-            else if (_selectedLearningPath is { } learningPath)
-            {
-                @* #5241/#5243 — no OnResolved: this sheet makes no mutation of its own (canon docs/ui/
-                   components/LearningPathDetail/spec.md). Publish/Unpublish/Archive live on the editor. *@
-                <LearningPathDetail Path="learningPath" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                                    OwnerKind="@(_actualFacet == FeedRole.Teacher ? FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwnerKind.Practitioner : FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwnerKind.Studio)"
-                                    OnClose="ClearSelection" />
-            }
+            @* The «Шляхи» detail sheet moved with its catalogue to the settings tree (#6954): the plan row
+               now opens LearningPathDetail inside LearningPathsSettingsBody, not here. *@
             else if (_selectedEnrollment is { } enrollment)
             {
                 @* #5246 — cross-tenant unlike every sibling above: the sheet reads Enrollment.Summary.PlanOwner
@@ -1909,11 +1799,8 @@
     private LeasedHallFeedItem? _selectedLeasedHall;
     private CollaborationRequestFeedItem? _selectedCollaborationRequest;
     private SessionInterestFeedItem? _selectedSessionInterest;
-    // #5241/#5243 — «Шляхи» rows open a detail sheet (LearningPathDetail), not straight to the editor:
-    // a curriculum carries something worth reviewing (who is enrolled) before you touch it.
-    private LearningPathFeedItem? _selectedLearningPath;
     // #5241/#5246 — «Навчання» rows open a detail sheet (EnrollmentDetail), the student's own working
-    // surface (MarkStepComplete/Withdraw), the opposite subject from LearningPathDetail above.
+    // surface (MarkStepComplete/Withdraw). The «Шляхи» plan sheet moved to LearningPathsSettingsBody (#6954).
     private EnrollmentFeedItem? _selectedEnrollment;
     private string _query = string.Empty;
 
@@ -2472,19 +2359,9 @@
                     // a payment created last week and still unaccepted is *not* in the past: it is the
                     // thing you have yet to do.
                     ? [.. items.OrderByDescending(i => IsPending(i)).ThenByDescending(i => i.FeedTime)]
-                    // Content (#2510): STATUS plays the part «future» plays in Актуальне, exactly as it does
-                    // for payments — a DRAFT is what the operator has yet to do (publish it), so it sits
-                    // above «зараз»; published and archived pages are the settled half below. Within each
-                    // half, newest-updated first. The row's own time is meaningless as an axis here: a page
-                    // is a document, not an event.
-                    : _active.Role == FeedRole.Content
-                        ? [.. items.OrderByDescending(i => i is ContentPageFeedItem { IsDraft: true }).ThenByDescending(i => i.FeedTime)]
-                    // Learning paths (#5243): the same axis as Content, identically — a Draft curriculum
-                    // is what the operator has yet to finish (above «зараз»); Published/Archived are the
-                    // settled half below, newest-updated first (docs/ui/pages/me/feed/spec.md → «Шляхи»).
-                    : _active.Role == FeedRole.LearningPaths
-                        ? [.. items.OrderByDescending(i => i is LearningPathFeedItem { IsDraft: true }).ThenByDescending(i => i.FeedTime)]
-                    // Enrollments (#5246): the same axis again, from the student's own side — an Active
+                    // «Сторінки»/«Шляхи» no longer order here — both catalogues left the feed for settings
+                    // (#6954). Enrollments keeps the same status-as-axis shape they used.
+                    // Enrollments (#5246): the same axis, from the student's own side — an Active
                     // enrollment is unfinished business the student has yet to complete (above «зараз»);
                     // Completed/Withdrawn are the settled half below, newest-updated first (FeedTime is
                     // CompletedAt for the former, EnrolledAt for both the latter and any still-Active row —
@@ -2621,10 +2498,7 @@
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
                 // directly rather than let NearestNow scan for a boundary that cannot exist (#2506).
                 FeedRole.Achievements => _items.FirstOrDefault()?.Id,
-                // The boundary row: the first NON-draft page — the top of the settled half (#2510).
-                FeedRole.Content => _items.FirstOrDefault(i => i is not ContentPageFeedItem { IsDraft: true })?.Id,
-                // The boundary row: the first NON-draft path — the top of the settled half (#5243).
-                FeedRole.LearningPaths => _items.FirstOrDefault(i => i is not LearningPathFeedItem { IsDraft: true })?.Id,
+                // «Сторінки»/«Шляхи» removed — both catalogues left the feed for settings (#6954).
                 // The boundary row: the first non-Active enrollment — the top of the settled half (#5246).
                 FeedRole.Enrollments => _items.FirstOrDefault(i => i is not EnrollmentFeedItem { IsActive: true })?.Id,
                 // The boundary row: the first HEALTHY product — the top of the "nothing to do here" half.
@@ -3056,10 +2930,7 @@
         ClearSelection();
     }
 
-    // #5243 — «Шляхи» rows open the sheet, never navigate straight to the editor (see the file header).
-    private void OpenLearningPath(LearningPathFeedItem item) => _selectedLearningPath = item;
-
-    // #5246 — «Навчання» rows open the sheet, same reasoning as «Шляхи» above.
+    // #5246 — «Навчання» rows open the sheet. («Шляхи» plan rows moved to LearningPathsSettingsBody, #6954.)
     private void OpenEnrollment(EnrollmentFeedItem item) => _selectedEnrollment = item;
 
     // A step tap does not close the sheet (unlike Withdraw, #5245's scope) — only the underlying data
@@ -3202,26 +3073,8 @@
     // the drum tells the truth rather than the state it was opened with.
     private Task ClientChanged() => LoadActiveAsync();
 
-    // #2510 — Сторінки rows NAVIGATE to the block editor rather than opening a detail sheet: the editor is
-    // a create/edit surface, and page-canon §6 keeps those as forms. A sheet would only repeat the row and
-    // offer a button to leave it.
-    // #5013 — WHOSE editor the «Сторінки» cell leads to follows the worn facet, exactly as the cell's own
-    // content does (DefaultActiveFeedStore's FeedRole.Content branches). Host edits the studio's tenant
-    // pages at /admin/content; Teacher edits the actor's own pages at /practitioner/content — the
-    // Practitioner Content Hub, which had no entry point at all until this.
-    //
-    // ONE property, read by both the create link and the row: two hardcoded paths would be a working
-    // list whose rows open somebody else's editor, and that failure looks like a permissions bug rather
-    // than a routing one.
-    //
-    // Keyed on TEACHER, not on "not Host": those differ for any third facet, and the difference is a row
-    // that opens somebody else's editor. Only the teacher facet edits actor-owned pages; everything else
-    // that can hold this cell is editing the studio's.
-    private string ContentEditorBase =>
-        _actualFacet == FeedRole.Teacher ? "/practitioner/content" : "/admin/content";
-
-    private void OpenContentPage(ContentPageFeedItem item) =>
-        Nav.NavigateTo($"{ContentEditorBase}/{item.Page.Id}");
+    // «Сторінки» rows and their facet-keyed editor base moved to ContentPagesSettingsBody (#6954): the
+    // page catalogue is a settings category now, so the feed no longer routes to the content editor.
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
@@ -3375,7 +3228,6 @@
         _selectedLeasedHall = null;
         _selectedCollaborationRequest = null;
         _selectedSessionInterest = null;
-        _selectedLearningPath = null;
         _selectedEnrollment = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open

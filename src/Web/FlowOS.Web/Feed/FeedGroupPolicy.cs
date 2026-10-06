@@ -30,6 +30,8 @@ public static class FeedGroupPolicy
     // emits it and it is in no rank list, but the id stays as an alias key so a stale `?group=achievements`
     // deep link falls back to the ring's default instead of failing. Accrual for Pro tenants is untouched.
     public const string AchievementsId = "achievements";
+    // Retired as a cell by #6954 — the «Сторінки» catalogue moved to the settings tree. Kept only as an
+    // alias key so a stale `?group=content` deep link falls back to the ring default instead of failing.
     public const string ContentId = "content";
     public const string ProductsId = "products";
     public const string NotificationsId = "notifications";
@@ -54,6 +56,8 @@ public static class FeedGroupPolicy
     // Абонементи's same-subject one (component-canon §6a-subview).
     public const string StudioRelationsId = "studio-relations";
     public const string ProUpgradeId = "pro-upgrade";
+    // Retired as a cell by #6954 — the «Плани навчання» catalogue moved to the settings tree. Kept only as
+    // an alias key so a stale `?group=learning-paths` deep link falls back to the ring default.
     public const string LearningPathsId = "learning-paths";
     public const string EnrollmentsId = "enrollments";
     // «Довіра» (#6948, epic #6941) — the owner's private trust ledger. Teacher only; was the settings
@@ -195,18 +199,14 @@ public static class FeedGroupPolicy
         [ScheduleId] = SectionClasses,
         [BookingsId] = SectionClasses,
         [HostLeasesId] = SectionClasses,
-        // #5243 — a curriculum of steps a client works through is closer kin to a class than to a
-        // content page or a payment: it files beside «Заняття»/«Розклад», not in «Спільнота» with
-        // «Сторінки» (which SectionById below leaves in SectionCommunity as a document/content concern).
-        [LearningPathsId] = SectionClasses,
-        // #5246 — the student's own mirror of «Шляхи» directly above: same reasoning, same section. In
-        // practice the student facet's cell count never crosses GroupingThreshold, so this entry is inert
-        // today; recorded for the day it does rather than left to be guessed at then.
+        // #5246 — the student's enrolments cell. In practice the student facet's cell count never crosses
+        // GroupingThreshold, so this entry is inert today; recorded for the day it does rather than left to
+        // be guessed at then. («Шляхи» no longer files here — it left the feed for settings, #6954.)
         [EnrollmentsId] = SectionClasses,
 
         [DiscoverId] = SectionCommunity,
         [FavoritesId] = SectionCommunity,
-        [ContentId] = SectionCommunity,
+        // «Сторінки» left SectionCommunity with its feed cell (#6954) — it is a settings catalogue now.
     };
 
     // The section's own label key, resolved by the ring adapter through the same localizer the cells use.
@@ -361,25 +361,10 @@ public static class FeedGroupPolicy
 
         // «Досягнення» is hidden until the gamification model of #6274 (#6945): no descriptor is emitted.
 
-        // «Сторінки» — Content-Hub pages (#2510), replacing the retired /admin/content index. WHOSE pages
-        // is the worn facet's question since #5013: Host → the studio's tenant pages, Teacher → the
-        // actor's own platform pages (the Practitioner Content Hub, whose only entry point this is). The
-        // descriptor is the same either way — the subject is chosen in DefaultActiveFeedStore, so this
-        // OR conditional is unchanged and is no longer "tenant-scoped like the two above". AllowsCreate
-        // stays FALSE: the cell has its own create trigger routing to the editor FORM, rather than the
-        // CreateMenu's event-creation sheet (page-canon §6 — a create surface is not folded).
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content));
-
-        // «Шляхи» (#5241/#5243) — the studio's authored learning paths, new (epic #4900 shipped the
-        // domain with zero surface). Since #6270/DEC-146 this is a dual-source cell like «Сторінки»
-        // (#5013): Host reads studio-owned plans by tenant, Teacher reads the teacher's OWN plans by
-        // actorId — the subject is chosen in DefaultActiveFeedStore, so this descriptor and its OR
-        // conditional stay unchanged, same as «Сторінки»'s own comment notes. AllowsCreate stays FALSE
-        // for the same reason «Сторінки»/«Товари»/«Види абонементів» keep it false — the cell's own
-        // create trigger routes to the editor FORM, not the CreateMenu's event-creation sheet.
-        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(LearningPathsId, "Feed.GroupLearningPaths", AllowsCreate: false, FeedRole.LearningPaths));
+        // «Сторінки» and «Шляхи» emit no descriptor: both catalogues moved OUT of the feed into the settings
+        // tree (#6954, epic #6941 — a catalogue of what a role offers lives in settings, an event stays in
+        // the feed). Викладач → Сторінки/Плани навчання and Простір → Сторінки студії own them now; a stale
+        // `?group=content`/`?group=learning-paths` falls back to the ring default via the kept alias ids.
 
         // «Товари» — the studio's shop catalogue (#2512), replacing the retired /admin/shop/products screen.
         // AllowsCreate stays FALSE for the same reason as «Сторінки»: the cell's own create trigger routes to
@@ -543,11 +528,8 @@ public static class FeedGroupPolicy
     private static readonly string[] HostRankOrder =
     [
         ActualId, PaymentsId, ClientsId, StudioId, BookingsId,
-        OrdersId, ProductsId, MembershipsId, ContentId,
-        // #5243 — inserted directly after «Сторінки», its nearest neighbour by subject (both a
-        // document-with-status cell, page-canon §6), rather than appended at the back: a studio that
-        // authors curricula reads this on the same occasion it reads its content pages.
-        LearningPathsId,
+        OrdersId, ProductsId, MembershipsId,
+        // «Сторінки»/«Шляхи» left this rank list with their feed cells (#6954 — now settings catalogues).
         // #5246 ranked «Навчання» here; #6136 reverses #5246 and Resolve no longer emits EnrollmentsId (or
         // DiscoverId, below) for a Host facet at all, so both ids are removed from this rank list rather
         // than left as dead entries — see FeedGroupPolicy.Resolve's #6136 comment for the rationale.
@@ -571,9 +553,8 @@ public static class FeedGroupPolicy
         ActualId, ScheduleId, NewStudentsId, PaymentsId,
         // #6299 removed «Клієнти», «Замовлення», «Товари» and «Абонементи» (Host only now); every cell
         // behind them moves up, and no new cell takes a vacated rank.
-        BookingsId, ContentId,
-        // #5243 — same insertion, same reasoning as HostRankOrder above.
-        LearningPathsId,
+        BookingsId,
+        // «Сторінки»/«Шляхи» left this rank list with their feed cells (#6954 — now settings catalogues).
         // #5246 ranked «Навчання» here too; #6136 removes EnrollmentsId/DiscoverId from this list for the
         // same reason as HostRankOrder above — see FeedGroupPolicy.Resolve's #6136 comment.
         FavoritesId,
@@ -667,7 +648,8 @@ public static class FeedGroupPolicy
             StudioId, PractitionersId, ClientsId, BookingsId,
             PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
         ],
-        Last: [ContentId, LearningPathsId]);
+        // «Сторінки»/«Шляхи» left the grid with their feed cells (#6954 — now settings catalogues).
+        Last: []);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда приміщень» into
@@ -681,7 +663,8 @@ public static class FeedGroupPolicy
     // «Актуальне» out of the grid (a dock key now) and merged both runs into one flow: seven tiles.
     private static readonly GridOrder TeacherGridOrder = new(
         Business: [ScheduleId, BookingsId, NewStudentsId, StudioRelationsId],
-        Last: [ContentId, LearningPathsId, PaymentsId]);
+        // «Сторінки»/«Шляхи» left the grid with their feed cells (#6954 — now settings catalogues).
+        Last: [PaymentsId]);
 
     // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), and #6944 took
     // «Актуальне» out too (a dock key), so the three tiles are one line at every width. No business cluster: Student was

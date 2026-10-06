@@ -1,0 +1,128 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Плани навчання» category body (docs/ui/pages/settings/spec.md → rows L1/L2/L3; epic #6941, #6954) — the
+   teacher's own learning-path catalogue, moved out of the «Шляхи» feed cell (#5243/#6270) into settings per the
+   epic principle: a catalogue of what a role offers lives in settings.
+
+   Unlike the page catalogues, a learning-path row opens the LearningPathDetail SHEET rather than navigating
+   straight to the editor (settings spec rows L2/L3, me/feed spec §322): a curriculum carries something worth
+   reviewing before you edit it — who is enrolled and how far they have gotten. The EDITOR is one «Редагувати»
+   dock key away inside that sheet (/practitioner/learning-paths/{id}); the create trigger goes straight to
+   /practitioner/learning-paths/new (there is nothing to review before a plan exists).
+
+   Teacher facet only (the tree places «Плани навчання» under Викладач): reads the actor's OWN plans via
+   ILearningPathClient.GetOwnedPathsAsync(PlanOwner.Practitioner) — the same source PlatformLearningPathsFeedSource
+   used. The client is IServiceScopeFactory-scoped (ADR-0014), so this body never races a sibling on the circuit's
+   DbContext (#2453). The catalogue loads whole — a curriculum is a document, not an event, so no date window
+   (page-canon §6). *@
+
+@using FlowOS.BuildingBlocks.Application.Pagination
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Profile
+@inject ILearningPathClient LearningPaths
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="learning-paths-settings-body">
+    <AssistRow Icon="plus"
+               Title="@Localizer["Feed.LearningPathsCreate"]"
+               Href="/practitioner/learning-paths/new" />
+
+    @if (_loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["Settings.LearningPaths.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_paths.Count == 0)
+    {
+        <p class="lps-empty">@Localizer["Feed.LearningPathsEmpty"]</p>
+    }
+    else
+    {
+        <div class="lps-list" role="list" aria-label="@Localizer["Feed.GroupLearningPaths"]">
+            @foreach (var path in _paths)
+            {
+                <div role="listitem">
+                    <AssistRow Icon="milestone-step"
+                               Title="@path.Path.Title"
+                               Context="@path.StatusLabel"
+                               Detail="@path.StepCountLabel"
+                               OnClick="@(() => _selected = path)" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@if (_selected is { } selected)
+{
+    @* No OnResolved: the sheet makes no mutation of its own — Publish/Unpublish/Archive and step edits live on
+       the editor the sheet's «Редагувати» key opens (docs/ui/components/LearningPathDetail/spec.md). TenantId is
+       Guid.Empty: a teacher plan is actor-owned (PlanOwnerKind.Practitioner), never tenant-owned. *@
+    <LearningPathDetail Path="selected" TenantId="Guid.Empty"
+                        OwnerKind="PlanOwnerKind.Practitioner"
+                        OnClose="@(() => _selected = null)" />
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<LearningPathFeedItem> _paths = [];
+    private LearningPathFeedItem? _selected;
+    private bool _loading = true;
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            if (await GetActorIdAsync() is not { } actor)
+            {
+                _paths = [];
+                return;
+            }
+
+            var page = await LearningPaths.GetOwnedPathsAsync(
+                PlanOwner.Practitioner(actor), statusFilter: null, PageRequest.Of(1, 500), CancellationToken.None);
+
+            _paths = [.. page.Items.Select(p => new LearningPathFeedItem(
+                p,
+                LocalizeStatus(p.Status),
+                ProfileMetaFormatter.Plural(Localizer, "LearningPath.StepCount", p.StepCount)))];
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // LearningPathListItemDto.Status is a raw enum name; localize or fall back to the name rather than an empty
+    // row — the same leak-guard PlatformLearningPathsFeedSource used.
+    private string LocalizeStatus(string status)
+    {
+        var localized = Localizer[$"LearningPath.{status}"];
+        return localized.ResourceNotFound ? status : localized.Value;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

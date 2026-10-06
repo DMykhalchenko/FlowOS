@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Сторінки» / «Сторінки студії» catalogue body (#6954) — rows only, on the shared row law; no boxed card
+   (component-canon §0/§2). */
+
+.cps-empty {
+    margin: 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    line-height: 1.5;
+    color: var(--sumi-3, #897e6c);
+}
