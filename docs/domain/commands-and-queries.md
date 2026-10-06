@@ -836,6 +836,9 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   tenant-less slot's owner must be `Practitioner`, never `Studio`),
   `schedule.individual_capacity_must_be_one` (INV-SCH-006 — an `Individual` slot has one seat),
   `schedule.by_invitation_requires_individual` (INV-SCH-007 — `ByInvitation` is only for an `Individual` slot)
+  `schedule.online_link_required` / `schedule.meeting_link_requires_online` / `schedule.online_class_has_no_venue` /
+  `schedule.meeting_link_invalid` / `schedule.meeting_link_too_long` (INV-SCH-008..010 — online classes, #6978; the
+  Application handler for the online branch and its Pro gate land in a later slice of #6978, DEC-163)
 
 ### RequestBooking
 - Owning Context: Booking

@@ -362,6 +362,41 @@ This is a source of truth for:
 - Severity: High (privacy — that two named people meet is not public)
 - Error Code: `schedule.by_invitation_requires_individual`
 
+### INV-SCH-008
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6978 / DEC-163 — an `Online` slot has a `MeetingLink`; an `InPerson` slot has none.
+- Severity: High
+- Error Code: `schedule.online_link_required`, `schedule.meeting_link_requires_online`
+
+### INV-SCH-009
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6978 — a `MeetingLink` is an https URL on a public DNS host: no credentials, no non-default port, no IP literal in any encoding, no single-label host, no `localhost`/`*.local`/`*.internal`/`*.lan`/`*.intranet`/`*.home.arpa`, at most 2048 characters. FlowOS never fetches the link.
+- Severity: High (security — a stored internal address must never be reachable through a server-side fetch)
+- Error Code: `schedule.meeting_link_invalid`, `schedule.meeting_link_too_long`
+
+### INV-SCH-010
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6978 — an `Online` slot has no `HallId`, no typed address and no GPS point; the link is the venue. `TenantId` may stay set (DEC-109). `UpdateDetails` refuses a hall on an online class (the edit path is not a back door).
+- Severity: Medium
+- Error Code: `schedule.online_class_has_no_venue`
+
+### INV-SCH-011
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6978 — `Format` is fixed at creation; a host cancels and recreates. Changing it on a class that may already have bookings changes what clients signed up for.
+- Severity: Medium
+- Error Code: `schedule.format_locked`
+
+### INV-SCH-012
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #6978 — the link is repairable until the class ENDS (unlike the time, which freezes at the start, #3067), and never on a cancelled class. A participant sees it only from 30 minutes before the start until 2 hours after the end; the host reads it with no window. The link is in no event, shared DTO, public feed or log line.
+- Severity: High (privacy)
+- Error Code: `schedule.slot_already_ended`, `schedule.class_cancelled`
+
 ---
 
 ## Booking

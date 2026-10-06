@@ -47,6 +47,14 @@ public static class DomainErrorCodes
         public const string SlotStartInPast = "schedule.slot_start_in_past";
         public const string CapacityInvalid = "schedule.capacity_invalid";
         public const string ClassCancelled = "schedule.class_cancelled";
+        // #6978 / DEC-163 — online classes (a room link instead of a hall).
+        public const string OnlineLinkRequired = "schedule.online_link_required";
+        public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
+        public const string OnlineClassHasNoVenue = "schedule.online_class_has_no_venue";
+        public const string FormatLocked = "schedule.format_locked";
+        public const string SlotAlreadyEnded = "schedule.slot_already_ended";
+        public const string MeetingLinkInvalid = "schedule.meeting_link_invalid";
+        public const string MeetingLinkTooLong = "schedule.meeting_link_too_long";
         public const string SlotNotFound = "schedule.slot_not_found";
         public const string SlotNotOpenForClaim = "schedule.slot_not_open_for_claim";
         public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
