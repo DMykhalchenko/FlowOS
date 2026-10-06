@@ -369,6 +369,33 @@ breakpoint decision above):
      spec states the size change as "shrinks the existing tile", not "from 312×175", to avoid asserting
      a premise this page never had.
 
+## Online format — «Формат: Очно | Онлайн» (#6978, DEC-163)
+
+A class whose venue is a link. The create form answers «де» one of two ways, so the choice sits
+directly above the «Викладач | Простір» pair it re-answers.
+
+- **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Очно | Онлайн», «Очно»
+  selected. It renders only when the form is a **create** of a **single class or master class**
+  (`CanChooseFormat`): never in edit (INV-SCH-011 fixes the format at creation — a host cancels and
+  recreates), never for a series (online series and recurring templates are a later slice of DEC-163),
+  never for an Individual session.
+- **Online swaps the room for a link.** Простір (and its mismatch hint) is replaced by one required
+  `FlowLineField` «Посилання на кімнату» (`name="slot-meeting-link"`, `type="url"`) in the same
+  `op-row` slot. The link is validated by the aggregate (https, public DNS host — INV-SCH-008/009), so
+  the form only checks it is present; a refused link comes back as the localised `schedule.meeting_link_*`
+  message in the status line. No hall photo stands in for the cover while online (`InheritedHallPhoto`
+  needs a hall).
+- **Capacity is typed.** With no hall there is no hall ceiling (DEC-163 rule 7): Місткість becomes a
+  number `FlowLineField` (`name="slot-capacity-online"`, default 10) instead of the hall-bound stepper.
+- **Pro gate.** Creating an online class is Pro-gated on the slot's **owner** (DEC-163 rule 5), in the
+  handler. A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link in
+  the status line — `/admin/settings/billing/plans` for a studio, `/pricing` without a tenant (the same
+  destination rule as `PaymentsSettingsBody.UpgradeHref`). It never disables the dock key; the host sees
+  the refusal and decides.
+- **Not here.** Repairing a dead link on an existing class, the default format/link in settings (#6957)
+  and the series/recurring path are separate slices; the segment is not drawn in `./mockup.html`, which
+  is already known stale (see the drift note above).
+
 ## Individual session — «Індивідуальне» (#6766)
 
 Second slice of #6763. The existing **Тип події** `OptionPicker` gains a fourth option, **«Індивідуальне»** (`PublicResource` `Feed.EventTypeIndividual`, the same vocabulary as the other three), value `individual`, mapped to `ScheduleEventType.Individual` (#6765). No new component.
