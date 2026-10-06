@@ -375,10 +375,10 @@ A class whose venue is a link. The create form answers «де» one of two ways,
 directly above the «Викладач | Простір» pair it re-answers.
 
 - **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Очно | Онлайн», «Очно»
-  selected. It renders only when the form is a **create** of a **single class or master class**
+  selected. It renders only when the form is a **create** of a **class, master class or series**
   (`CanChooseFormat`): never in edit (INV-SCH-011 fixes the format at creation — a host cancels and
-  recreates), never for a series (online series and recurring templates are a later slice of DEC-163),
-  never for an Individual session.
+  recreates), never for an Individual session. A **series** carries the format too (DEC-163 slice 5): one
+  link for every occurrence, no hall, the Pro gate asked once for the whole series.
 - **Online swaps the room for a link.** Простір (and its mismatch hint) is replaced by one required
   `FlowLineField` «Посилання на кімнату» (`name="slot-meeting-link"`, `type="url"`) in the same
   `op-row` slot. The link is validated by the aggregate (https, public DNS host — INV-SCH-008/009), so
@@ -392,8 +392,9 @@ directly above the «Викладач | Простір» pair it re-answers.
   the status line — `/admin/settings/billing/plans` for a studio, `/pricing` without a tenant (the same
   destination rule as `PaymentsSettingsBody.UpgradeHref`). It never disables the dock key; the host sees
   the refusal and decides.
-- **Not here.** Repairing a dead link on an existing class, the default format/link in settings (#6957)
-  and the series/recurring path are separate slices; the segment is not drawn in `./mockup.html`, which
+- **Not here.** Repairing a dead link on an existing class (for a series, one occurrence at a time until a
+  series-wide repair exists), the default format/link in settings (#6957) and the recurring *template*
+  (`RecurringSchedule` — no screen creates one, and its format would need persisting) are separate slices; the segment is not drawn in `./mockup.html`, which
   is already known stale (see the drift note above).
 
 ## Individual session — «Індивідуальне» (#6766)

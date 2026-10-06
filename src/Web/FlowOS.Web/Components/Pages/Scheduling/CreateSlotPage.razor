@@ -314,8 +314,8 @@
                    separate mobile-native fallback is needed any more, so the old .cs-add-instructor note
                    below is retired along with it. *@
                 @* #6978 / DEC-163 — Формат: where the class happens is either a room or a link. Create-only
-                   (INV-SCH-011 fixes the format at creation) and single classes only; a series or recurring
-                   online class is a later slice. The segment sits directly above the «хто · де» pair it
+                   (INV-SCH-011 fixes the format at creation); a series carries it too (DEC-163 slice 5: one
+                   link for every occurrence), a recurring TEMPLATE does not. The segment sits directly above the «хто · де» pair it
                    re-answers: online swaps Простір for the link. *@
                 @if (CanChooseFormat)
                 {
@@ -649,7 +649,7 @@
     private string? _onlineCapacity = "10";
     private bool _proRequired;
 
-    private bool CanChooseFormat => !IsEdit && !IsSeries && !IsIndividual;
+    private bool CanChooseFormat => !IsEdit && !IsIndividual;
     private bool IsOnline => CanChooseFormat && _formatIndex == 1;
     private string UpgradeHref => _tenantId is null ? "/pricing" : "/admin/settings/billing/plans";
 
@@ -1795,7 +1795,9 @@
 
                 await ScheduleClient.CreateSlotSeriesAsync(
                     _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                    openForBooking: openForBooking, createdByActorId: createdByActorId);
+                    openForBooking: openForBooking, createdByActorId: createdByActorId,
+                    format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
+                    meetingLink: IsOnline ? _meetingLink!.Trim() : null);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
