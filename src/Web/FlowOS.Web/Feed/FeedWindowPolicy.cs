@@ -20,6 +20,10 @@ public static class FeedWindowPolicy
     // it is a span, not a page counter. Older relationships are outside the span you asked for.
     public const int ClientsWindowDays = 365;
 
+    // «Довіра» → «Історія актів» (#6948) — a year back, for «Клієнти»'s reason: the acts are a history, and a
+    // span (not a page counter) is what keeps it honest. Older acts are outside the span asked for, not lost.
+    public const int TrustHistoryWindowDays = 365;
+
     public const int ActualForwardDays = 7;
 
     // «Актуальне»'s loader is shared with the calendar, which asks it for ANY span — past months included —
@@ -50,6 +54,9 @@ public static class FeedWindowPolicy
             // «Клієнти» (#2540) is BACKWARD-only, and strictly so: a relationship BEGAN — nobody joins in
             // the future, so a forward window would query a span in which no client can ever appear.
             FeedRole.Clients => (now.AddDays(-ClientsWindowDays), now),
+            // «Історія актів» (#6948) is BACKWARD-only: an act has already happened. The default window below
+            // is forward-looking and would have excluded every act the ledger holds.
+            FeedRole.TrustHistory => (now.AddDays(-TrustHistoryWindowDays), now),
             // Both halves: «Бронювання» (#2536) — what is coming and what was run; «Заняття» (#2532) —
             // scheduled ahead, looked back at; «Абонементи» (#2529) — a membership RUNS OUT in the future;
             // «Черга» (#2517) — people queue for classes that have not happened yet, and a backward-only

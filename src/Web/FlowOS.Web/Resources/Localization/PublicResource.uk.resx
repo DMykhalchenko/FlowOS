@@ -4967,7 +4967,7 @@
     <value>Відкрити реєстр довіри</value>
   </data>
   <data name="Feed.TrustOpenDetail" xml:space="preserve">
-    <value>Тут з’являтимуться акти, що рухають вашу довіру. Нікому більше їх не видно.</value>
+    <value>Тут з’являтимуться акти вашої довіри.</value>
   </data>
   <data name="Feed.TrustOpening" xml:space="preserve">
     <value>Відкриваємо…</value>

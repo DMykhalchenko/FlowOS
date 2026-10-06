@@ -199,6 +199,22 @@ public sealed class FeedTrustCellPolicyTests
         Assert.All(cell.SubViews!, v => Assert.False(v.AllowsCreate));
     }
 
+    // The default window looks FORWARD from «зараз»; an act has already happened, so without its own entry
+    // «Історія актів» loaded an empty span while the ledger held acts (found live, #6948).
+    [Fact]
+    public void History_Window_Looks_Backward_Not_Forward()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var history = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]).Single(g => g.Id == FeedGroupPolicy.TrustId).SubViews!
+            .Single(v => v.Role == FeedRole.TrustHistory);
+
+        var (from, to) = FeedWindowPolicy.For(
+            new FeedGroup(history.Id, history.LabelKey, false, history.Role, (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])), now);
+
+        Assert.True(from < now.AddDays(-300));
+        Assert.True(to <= now);
+    }
+
     [Theory]
     [InlineData(FlowOSRoles.Host)]
     [InlineData(FlowOSRoles.Student)]

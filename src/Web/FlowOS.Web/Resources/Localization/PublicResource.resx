@@ -4964,7 +4964,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Open the trust ledger</value>
   </data>
   <data name="Feed.TrustOpenDetail" xml:space="preserve">
-    <value>The acts that move your trust will appear here. No one else can see them.</value>
+    <value>The acts that move your trust will appear here.</value>
   </data>
   <data name="Feed.TrustOpening" xml:space="preserve">
     <value>Opening…</value>
