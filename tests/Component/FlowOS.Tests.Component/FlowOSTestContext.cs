@@ -888,11 +888,7 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<PlatformActorId>>([]);
 
-        public Task<IReadOnlyList<FlowOS.Web.Relationships.TeacherChannelRowDto>> GetOpenChannelTeachersAsync(PlatformActorId studentId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<FlowOS.Web.Relationships.TeacherChannelRowDto>>([]);
 
-        public Task RevokeChannelAsync(PlatformActorId studentId, PlatformActorId teacherId, CancellationToken cancellationToken)
-            => Task.CompletedTask;
 
         public Task<bool> HasOpenChannelAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
             => Task.FromResult(true);
@@ -1111,8 +1107,6 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<IReadOnlyList<FlowOS.Web.Student.FollowerRowDto>> GetFollowersAsync(PlatformActorId owner, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FlowOS.Web.Student.FollowerRowDto>>([]);
-        public Task SetFollowerBlockedAsync(PlatformActorId owner, PlatformActorId follower, bool blocked, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     // #2874 — the providers PaymentsSettingsBody used to hardcode. #6406 — the monobank terminal is OFF, as it

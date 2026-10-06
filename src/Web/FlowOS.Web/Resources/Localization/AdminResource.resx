@@ -4837,39 +4837,6 @@
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>The action could not be completed.</value>
   </data>
-  <data name="Followers.Loading" xml:space="preserve">
-    <value>Loading your followers…</value>
-  </data>
-  <data name="Followers.EmptyTitle" xml:space="preserve">
-    <value>Nobody follows you yet</value>
-  </data>
-  <data name="Followers.EmptyHint" xml:space="preserve">
-    <value>Followers appear here as soon as someone follows you.</value>
-  </data>
-  <data name="Followers.Block" xml:space="preserve">
-    <value>Block</value>
-  </data>
-  <data name="Followers.Unblock" xml:space="preserve">
-    <value>Unblock</value>
-  </data>
-  <data name="Followers.UnknownActor" xml:space="preserve">
-    <value>Unknown</value>
-  </data>
-  <data name="TeacherChannel.Loading" xml:space="preserve">
-    <value>Loading teachers who can reach you…</value>
-  </data>
-  <data name="TeacherChannel.EmptyTitle" xml:space="preserve">
-    <value>No teacher currently has channel-right</value>
-  </data>
-  <data name="TeacherChannel.EmptyHint" xml:space="preserve">
-    <value>Teachers appear here once they gain the right to message you.</value>
-  </data>
-  <data name="TeacherChannel.Revoke" xml:space="preserve">
-    <value>Revoke</value>
-  </data>
-  <data name="TeacherChannel.UnknownActor" xml:space="preserve">
-    <value>Unknown</value>
-  </data>
   <data name="TeacherChannel.ContactAria" xml:space="preserve">
     <value>Contact for teachers</value>
   </data>
@@ -7506,5 +7473,32 @@
   </data>
   <data name="People.Link.Collaborations" xml:space="preserve">
     <value>Collaborations</value>
+  </data>
+  <data name="People.Filter.Teachers" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="People.Relation.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="People.Empty.Teachers.Title" xml:space="preserve">
+    <value>No teachers have channel access</value>
+  </data>
+  <data name="People.Empty.Teachers.Hint" xml:space="preserve">
+    <value>A teacher appears here while they hold channel access with you. You can close it from the teacher's menu.</value>
+  </data>
+  <data name="People.Action.RevokeChannel" xml:space="preserve">
+    <value>Close channel</value>
+  </data>
+  <data name="People.Action.RevokeChannel.Hint" xml:space="preserve">
+    <value>This teacher can no longer reach you through the channel. This cannot be undone.</value>
+  </data>
+  <data name="People.Confirm.RevokeChannel.Title" xml:space="preserve">
+    <value>Close this channel?</value>
+  </data>
+  <data name="People.Confirm.RevokeChannel.Body" xml:space="preserve">
+    <value>{0} will lose channel access with you for good — there is no way to reopen it from here.</value>
+  </data>
+  <data name="People.Error.Action" xml:space="preserve">
+    <value>The action could not be completed. Try again.</value>
   </data>
 </root>
