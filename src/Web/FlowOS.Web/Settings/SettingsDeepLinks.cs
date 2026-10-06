@@ -22,6 +22,9 @@ public static class SettingsDeepLinks
     public const string RetiredTrustId = "trust";
     public const string TrustCellRoute = "/me/feed?group=trust";
 
+    // «Практика» is no longer a settings category either (#6946): the practice qualities are a derived figure that
+    // feeds the aura, not something you change. `?active=practice` has no entry on purpose — it resolves to null,
+    // so the old link opens `/settings` on its first visible category instead of 404ing.
     public enum LegacyRoute
     {
         Student,
@@ -47,7 +50,6 @@ public static class SettingsDeepLinks
         ["security"] = SettingsTree.Security,
         ["personalInfo"] = SettingsTree.Profile,
         ["disciplines"] = SettingsTree.TeachDisciplines,
-        ["practice"] = SettingsTree.Practice,
         ["clients"] = SettingsTree.Clients,
         ["followers"] = SettingsTree.Followers,
         ["bookings"] = SettingsTree.TeacherBookings,

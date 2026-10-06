@@ -138,7 +138,6 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/practitioner/settings` | `security` | `security` |
 | `/practitioner/settings` | `personalInfo` | `profile` |
 | `/practitioner/settings` | `disciplines` | `teach-disciplines` |
-| `/practitioner/settings` | `practice` | `practice` |
 | `/practitioner/settings` | `clients` | `clients` |
 | `/practitioner/settings` | `followers` | `followers` |
 | `/practitioner/settings` | `bookings` | `teacher-bookings` |
@@ -166,12 +165,14 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 
 `disciplines` is the student's own on `/me/settings` and the studio's on `/admin/settings`; `payments` and `subscription` (independent teacher, host) both land on the one billing category of their section; `privacy` is folded into «Безпека» (the accordion section proper is #6952).
 
+Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practitioner/settings?active=practice` resolves to plain `/settings` and opens the first visible category; `trust` redirects to its feed cell (#6948, row T5 below).
+
 ## Interim categories
 
 The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
 
 - `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
-- `practice`, `trust`, `clients` (Викладач) — «Практика» is removed (#6946), «Довіра» becomes a private feed cell (#6948), «Клієнти» becomes «Люди» (#6949).
+- `clients` (Викладач) — «Клієнти» becomes «Люди» (#6949). «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) stacks the subscription body and the payments body in one category; the merge into one body is #6953.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings` exists; `space-bookings` does not yet) — the studio's cancellation window stays inside «Профіль простору» until #6957 splits it.

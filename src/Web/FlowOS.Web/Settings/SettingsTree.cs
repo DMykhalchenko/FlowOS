@@ -50,8 +50,7 @@ public static class SettingsTree
     public const string GoogleCalendar = "google-calendar";
     public const string PublicFeed = "public-feed";
     public const string TeacherBilling = "teacher-billing";
-    // Interim, until #6946 / #6949 remove or move them. «Довіра» left the tree in #6948 — see SettingsDeepLinks.
-    public const string Practice = "practice";
+    // Interim, until #6949 moves it. «Довіра» left the tree in #6948 and «Практика» in #6946 — see SettingsDeepLinks.
     public const string Clients = "clients";
 
     public const string SpaceProfile = "space-profile";
@@ -79,7 +78,6 @@ public static class SettingsTree
         new(TeacherChannel, SettingsSection.Student, "Settings.Section.TeacherChannel"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
-        new(Practice, SettingsSection.Teacher, "Disciplines.SectionPractice"),
         new(Clients, SettingsSection.Teacher, "Settings.Section.Clients"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),

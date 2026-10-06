@@ -64,19 +64,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SwitchingToPractice_RendersPracticeQualitiesBody()
-    {
-        var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
-
-        var practiceButton = cut.FindAll("button, a").FirstOrDefault(b => b.TextContent.Contains("Practice"));
-        Assert.NotNull(practiceButton);
-        practiceButton!.Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("flow-state-panel", cut.Markup));
-    }
-
-    [Fact]
     public void DeepLink_ActiveDisciplines_OpensDisciplinesCategory()
     {
         var cut = RenderPage(activeQuery: "teach-disciplines");
@@ -165,17 +152,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
             .AddChildContent<DisciplinesSettingsPage>());
 
         cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=teach-disciplines", nav.Uri));
-    }
-
-    [Fact]
-    public void OldPracticeRoute_RedirectsToDrumWithActivePractice()
-    {
-        var nav = Services.GetRequiredService<NavigationManager>();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, _authState)
-            .AddChildContent<PracticeSettingsPage>());
-
-        cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=practice", nav.Uri));
     }
 
     // #6948 — «Довіра» left the settings tree for a private feed cell; the unified route sends an old

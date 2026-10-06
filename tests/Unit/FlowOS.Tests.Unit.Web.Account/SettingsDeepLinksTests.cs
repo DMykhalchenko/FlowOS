@@ -15,7 +15,7 @@ public sealed class SettingsDeepLinksTests
         var data = new TheoryData<LegacyRoute, string>();
         foreach (var id in new[] { "security", "personalInfo", "disciplines", "payments", "followers", "teacherChannel", "notifications", "appearance", "privacy" })
             data.Add(LegacyRoute.Student, id);
-        foreach (var id in new[] { "security", "personalInfo", "disciplines", "practice", "clients", "googleCalendar", "followers", "bookings", "payments", "subscription", "publicFeed", "notifications", "appearance", "privacy" })
+        foreach (var id in new[] { "security", "personalInfo", "disciplines", "clients", "googleCalendar", "followers", "bookings", "payments", "subscription", "publicFeed", "notifications", "appearance", "privacy" })
             data.Add(LegacyRoute.Practitioner, id);
         foreach (var id in new[] { "security", "personalInfo", "appearance", "privacy", "studio", "spaces", "instructors", "disciplines", "telegram", "messenger", "payments", "integrations", "subscription", "notifications" })
             data.Add(LegacyRoute.Admin, id);
@@ -31,6 +31,13 @@ public sealed class SettingsDeepLinksTests
     {
         Assert.Null(Translate(LegacyRoute.Practitioner, "trust"));
         Assert.Equal(TrustCellRoute, RedirectTarget(LegacyRoute.Practitioner, query));
+    }
+
+    [Fact]
+    public void RetiredPracticeLink_OpensSettingsOnTheFirstCategoryInsteadOfFailing()
+    {
+        Assert.Null(Translate(LegacyRoute.Practitioner, "practice"));
+        Assert.Equal(Route, RedirectTarget(LegacyRoute.Practitioner, "?active=practice"));
     }
 
     [Fact]
