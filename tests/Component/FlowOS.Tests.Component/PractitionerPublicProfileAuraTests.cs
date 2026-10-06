@@ -70,20 +70,6 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pub-aura")));
     }
 
-    [Fact]
-    public void PracticeQualitiesBlock_NotRendered_OnPublicPage()
-    {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
-
-        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(cut.FindAll(".pub-aura--wood"));
-            Assert.Empty(cut.FindAll(".pq-row"));
-        });
-    }
-
     // #2189: the Follow toggle is auth-gated — an anonymous viewer (no AuthState) never sees it.
     [Fact]
     public void FollowButton_Absent_WhenAnonymous()
@@ -676,8 +662,6 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken ct)
-            => Task.FromResult<PracticeQualitiesDto?>(null);
     }
 
     // #4858 — the share card, and the ORDER is what these two guard. A person sharing their profile

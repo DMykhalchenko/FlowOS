@@ -71,19 +71,6 @@ internal static class PractitionerEndpoints
             return Results.Ok(profile);
         });
 
-        // DEC-037 — saturation/glow are self-only; PlatformActorId comes from claims, never a parameter.
-        group.MapGet("/practice-qualities", async (
-            ClaimsPrincipal user,
-            GetPracticeQualitiesHandler handler,
-            CancellationToken ct) =>
-        {
-            if (!TryGetActorId(user, out var actorId))
-                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
-
-            var dto = await handler.HandleAsync(new GetPracticeQualitiesQuery(actorId), ct);
-            return dto is null ? Results.NotFound() : Results.Ok(dto);
-        });
-
         // Upload an avatar: store the bytes under a platform-scoped key (DEC-032 — ownership
         // mirrors the owner) with on-upload variants, then point the PERSON at it. The avatar is
         // served via GET /media/{ref} (ADR-0011 through-app; CSP img-src 'self' unchanged).

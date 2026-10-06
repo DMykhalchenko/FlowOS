@@ -232,8 +232,6 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
     }
 
     private sealed class FakeScheduleAdminClient : IScheduleAdminClient

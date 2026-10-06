@@ -2400,7 +2400,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
 
-
         public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(
             TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ScheduleSlotDto>([], 0, page, pageSize));
@@ -2651,7 +2650,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostCreditView>>([]);
 
-
         public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
         {
             if (ThrowOnRecord is not null) throw ThrowOnRecord;
@@ -2726,7 +2724,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<FlowOS.Web.Booking.VenuelessCancelEligibility> GetVenuelessCancelEligibilityAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task CancelVenuelessBookingAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, Guid bookingId, Guid slotId, string reasonCode, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
-
 
         public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
             TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
@@ -2831,8 +2828,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 
@@ -2978,7 +2973,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>> GetClassesAsync(FlowOS.Web.Leasing.HostLeaseDto lease, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>>([]);
-
 
 
         public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForStudioAsync(TenantId studioTenantId, CancellationToken cancellationToken)

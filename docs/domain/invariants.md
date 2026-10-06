@@ -1051,8 +1051,8 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
   `SignedSum` is the unfloored total, self-only (inv 7) and **enforced as `decimal?` that is null on
   every DTO not built for the ledger's own owner** — the reflection flow reads a *subject's* ledger
   from the *signaller's* circuit, so self-only had to be a property of the type rather than of the
-  callers. The two self-only lenses over the entry stream (`GetTrustByRoleQuery`,
-  `PracticeQualitiesDeriver`) likewise sum **signed**, without a clamp of their own. Clamping them was the visibility half of #4030: `DirectionOf` cannot return
+  callers. The two self-only lenses over the entry stream (`GetTrustByRoleQuery`, and
+  the since-removed `PracticeQualitiesDeriver` — DEC-164) likewise sum **signed**, without a clamp of their own. Clamping them was the visibility half of #4030: `DirectionOf` cannot return
   Weakened for an input already clamped to 0, so a ledger carrying debt rendered "Neutral" while
   every kept act moved nothing and no surface could say why. Per-group sums therefore do **not**
   reconcile to `Balance`, by design — `Balance` floors once, over the whole ledger, after the

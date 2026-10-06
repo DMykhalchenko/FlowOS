@@ -24,7 +24,7 @@ It continues to implement the three **hard onboarding gates** (page-canon §5), 
 - **Безпека** is an accordion: ключі · телефон · email · пароль · привʼязки · **Приватність** (cookie · копія даних · видалення). **Сповіщення** = incoming only.
 - **Біллінг** = підписка + платежі in one category; the pricing/plan-comparison page stays a separate route, linked from Біллінг.
 - Hard-gates open the needed category *inside* settings. The disciplines gate stays; a future feed-discipline-filter will replace it (#6959, backlog).
-- **«Практика» is removed** (the PracticeQualities calculation stays and feeds the aura — #6946/#6947). **«Довіра» → a private feed cell** (#6948).
+- **«Практика» is removed** (the PracticeQualities calculation is removed with it — #6946/#6947, DEC-164; the aura is fed by `DisciplineMastery`, DEC-077). **«Довіра» → a private feed cell** (#6948).
 - **Principle: a catalog of what a role OFFERS lives in settings; an event/record lives in the feed.** Migrating into settings: learning plans, membership kinds («Види»), pages, product shop (Pro-gate kept). Staying in the feed: enrollments, issued memberships, orders, achievements.
 - **«Люди»:** one list across roles with filters (clients · students · subscribers), indicators and an actions menu (block, visibility). Student «Мої вчителі»/«Мої студії» stay. «Канал вчителя» → «Люди». Active membership is an indicator (#6949/#6950).
 - **Cancellation window** is separate for teacher and space (venue-less class → teacher window; in-studio → studio window).
@@ -224,7 +224,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | T1 | security | Акаунт → Безпека | dedupe |
 | T2 | personalInfo | Акаунт → Профіль | dedupe |
 | T3 | disciplines (teach) | Викладач → Дисципліни (gate) | moved |
-| T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc stays and feeds the aura (#6947) | deleted |
+| T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc removed (#6947, DEC-164) — the aura reads `DisciplineMastery` | deleted |
 | T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell «Довіра» in the Teacher ring (#6948 — `pages/me/feed/spec.md`); `?active=trust` redirects to `/me/feed?group=trust` | deleted-as-category |
 | T6 | clients | «Люди» → `teacher-people` (done #6950) | people |
 | T7 | googleCalendar | Викладач → Google Календар | moved |
