@@ -423,8 +423,6 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetDisplayNameAsync(PlatformActorId id, string displayName, CancellationToken ct) =>
             throw new NotSupportedException();
-        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId id, CancellationToken ct) =>
-            throw new NotSupportedException();
     }
 
     // #2933 — the gallery's upload is now two acts, not one: pick, then confirm the crop. A test that

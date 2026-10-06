@@ -46,7 +46,6 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
     // #3310 — a null itemRef un-designates the default photo (the drum falls back to its middle tile).
     Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken);
-    Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
@@ -200,12 +199,5 @@ public sealed class PractitionerClient : IPractitionerClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetDefaultGalleryItemHandler>();
         return await handler.HandleAsync(new SetDefaultGalleryItemCommand(actorId, itemRef), cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<GetPracticeQualitiesHandler>();
-        return await handler.HandleAsync(new GetPracticeQualitiesQuery(actorId), cancellationToken).ConfigureAwait(false);
     }
 }
