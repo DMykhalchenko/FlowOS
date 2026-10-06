@@ -123,6 +123,9 @@ Nothing is dropped; the deleted ones are the three category ids, with redirects.
 - **Action allow-list is re-derived at execute time.** The menu is drawn from a snapshot; `ExecuteTeacherActionAsync` recomputes what the person allows now and refuses anything outside it with `people.action_not_available` (a stale menu, or a call no menu offered).
 - **A legacy `?active=followers` link opens on «Клієнти».** Both practitioner ids (`clients`, `followers`) land on the one category, and the category carries no sub-filter in the URL. Nothing in the repo emits a practitioner `followers` link today; if one appears, the filter belongs in a query parameter, not a second category.
 
+- **«Усі» includes hidden clients and blocked followers**, each carrying its «Приховано» / «Заблоковано» indicator; the state filters narrow to them. Hiding is a teacher's private view (DEC-097), not a removal, so the person stays findable and reversible in the list they are already looking at.
+- **The consent control keeps its original index-to-kind cast and blur-save behaviour** — it moved unchanged out of `TeacherChannelSettingsBody` (#6560); any change to it belongs to its own issue.
+
 ## Not built here
 
 Search over people, bulk actions, export, and the account-merge UI. A `TeacherClientProfile` is **not** provisioned at edge creation (ruling 8).

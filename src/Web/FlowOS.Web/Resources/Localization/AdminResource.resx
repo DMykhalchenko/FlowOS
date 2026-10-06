@@ -7498,4 +7498,7 @@
   <data name="People.Confirm.RevokeChannel.Body" xml:space="preserve">
     <value>{0} will lose channel access with you for good — there is no way to reopen it from here.</value>
   </data>
+  <data name="People.Error.Action" xml:space="preserve">
+    <value>The action could not be completed. Try again.</value>
+  </data>
 </root>

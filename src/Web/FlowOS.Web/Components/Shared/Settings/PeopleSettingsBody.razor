@@ -193,7 +193,7 @@
     // not replace the list with an error that reads as if the action had failed.
     private async Task LoadAsync(int take, bool append, bool keepRowsOnFailure = false)
     {
-        if (_teacherId is null) return;
+        if (_teacherId is null) { _loading = false; return; }
         var ticket = ++_loadTicket;
         try
         {
@@ -293,9 +293,11 @@
             // counts, the filter membership and the allowed actions all come from the server's own answer.
             await LoadAsync(Math.Max(PageSize, _rows.Count), append: false, keepRowsOnFailure: true);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _actionError = Localize(ex);
+            // A typed domain error is said in words; anything else (a timeout, a concurrency failure) must not
+            // escape a Blazor event handler and take the circuit down with it.
+            _actionError = ex is InvalidOperationException ioe ? Localize(ioe) : Localizer["People.Error.Action"];
         }
         finally { _busy.Remove(p.ActorId); }
     }

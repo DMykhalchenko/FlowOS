@@ -7498,4 +7498,7 @@
   <data name="People.Confirm.RevokeChannel.Body" xml:space="preserve">
     <value>{0} назавжди втратить доступ до каналу з вами — відкрити його знову звідси не можна.</value>
   </data>
+  <data name="People.Error.Action" xml:space="preserve">
+    <value>Не вдалося виконати дію. Спробуйте ще раз.</value>
+  </data>
 </root>
