@@ -142,6 +142,10 @@ else
                 case SettingsTree.SpaceBookings:
                     <SpaceBookingSettingsBody Tenant="_tenantId" />
                     break;
+                case SettingsTree.SpacePeople:
+                    @* #6950 — «Люди», the space lens: the studio's CRM clients · a follower count. *@
+                    <PeopleSettingsBody Lens="PeopleLens.Space" Tenant="_tenantId" />
+                    break;
                 case SettingsTree.MembershipPlans:
                     <MembershipPlansSettingsBody Tenant="_tenantId" />
                     break;

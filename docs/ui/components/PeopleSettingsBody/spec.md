@@ -11,14 +11,14 @@
 | **Primitives** | `AssistRow` · `FlowSegmented` · `FlowIcon` · `FlowAvatar` · `FlowEmptyState` / `FlowErrorState` · `FlowSkeleton` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #6950 · parent epic #6941 · domain design #6949 · spec table #6942 |
-| **Status** | **teacher and student lenses built (#6950)**; the Space lens follows — see *Delivery order*. |
+| **Status** | **all three lenses built (#6950)**; two Space items are deferred — see *Delivery order* step 3. |
 
 ## Purpose
 
 **One list of the people who stand in a relationship to me, seen from my own seat** (blueprint, *Organising principle*), with filters, indicators and a per-row actions menu. It replaces three
 categories that each showed one slice of it: «Клієнти» (teacher), «Підписники» (teacher and student) and «Канал вчителя» (student).
 
-Reached at `/settings?active=<id>` — a separate category **inside each role section** (owner ruling 1, DEC-162): Викладач → Люди, Простір → Люди, Учень → Люди. Never in «Акаунт». The tree's ids are unique across sections, so the three carry the facet prefix: **`teacher-people`** and **`student-people`** (built), `space-people` (not yet). One component, `Lens="Teacher|Student"`. The old `?active=people` shorthand never existed in code.
+Reached at `/settings?active=<id>` — a separate category **inside each role section** (owner ruling 1, DEC-162): Викладач → Люди, Простір → Люди, Учень → Люди. Never in «Акаунт». The tree's ids are unique across sections, so the three carry the facet prefix: **`teacher-people`** and **`student-people`** (built), **`space-people`** (built). One component, `Lens="Teacher|Student|Space"`; the Space lens takes the active `Tenant` as a parameter, like the other Space bodies. The old `?active=people` shorthand never existed in code.
 «Мої вчителі» / «Мої студії» (outbound follows) stay where they are; they are *who I follow*, this is *who relates to me*.
 
 ## Archetype call — Settings category, not a feed cell
@@ -95,7 +95,10 @@ Space · Підписники is **read-only** — a studio has no will and cann
 
 1. **Teacher lens — built.** Клієнти · Учні · Підписники · Приховані · Заблоковані; retired `ClientRelationshipsSettingsBody` (and `IClientRelationshipsClient`). The practitioner `followers` id now lands here; the *student's* `followers` category stays until step 2. «Учні» needed no new query: `GetNewStudentsForTeacherHandler` already returns edge facts (`EstablishedAt`, `IsChannelOpen`), called with an unbounded take because this is a management list, not a feed window. Names are resolved for the visible page only, never the whole list.
 2. **Student lens — built.** Teachers with an open channel · Followers (+ «Усі · Заблоковані»), the consent above the list as `TeacherContactConsent`; retired `FollowersSettingsBody` and `TeacherChannelSettingsBody` (and `FollowerRowDto`, `TeacherChannelRowDto`, and the client methods that served only them). A student has nothing to hide — hiding is a teacher's private view of a client — so «Приховані» is not offered. The student list has no «від» date: the open-channel query returns ids only, and the edge's `EstablishedAt` is not read. «Закрити канал» is one-way and confirms inside the sheet.
-3. **Space lens** — CRM clients + membership indicator + follower count. Blocked on verifying a paged unwindowed CRM client list exists (blueprint, *Not verified*) — if it does not, that is its own issue, not a silent N+1.
+3. **Space lens — built, in part.** CRM clients (`SearchClientsQuery` is paged, counted and tenant-scoped, so the *Not verified* item of the blueprint is answered: no new list query was needed) · a follower **count** (`CountStudioFollowersQuery`). The relation filter is Клієнти · Підписники; there is **no state filter** (a studio hides nobody). «Підписники» renders the count and nothing else — no rows, no menu (ruling 3/4, #7024). Actions: «Деактивувати» / «Активувати» (both reversible, no confirm), re-derived server-side at execute time like the person lenses. Rows are keyed by the CRM client's own id (`PersonRowDto.ClientId`), because a walk-in has no platform actor; indicators «Неактивний», «Не привʼязано до акаунта», «Заблоковано».
+   **Deferred, deliberately:**
+   - **«Заблокувати клієнта».** `Client.Block()` has no inverse and raises no event, and `Inactivate`/`Reactivate` refuse a blocked client — so a block from this menu would be a one-way door that no screen could undo. It needs its own domain slice (unblock + event) first; until then a blocked client shows «Заблоковано» and offers no action.
+   - **The «Абонемент ⟨план⟩ до ⟨дата⟩» indicator.** No tenant-wide batch read of memberships exists, and a per-row lookup would be the N+1 this step forbids. It needs a Memberships read contract of its own.
 
 Each step removes the category it replaces in the same change and updates `SettingsTree`, `SettingsDeepLinks` (`followers`, `teacher-channel`, `clients` → `people`) and the settings spec table (rows S5, S6, T6, T8) — so nothing is unreachable in between.
 

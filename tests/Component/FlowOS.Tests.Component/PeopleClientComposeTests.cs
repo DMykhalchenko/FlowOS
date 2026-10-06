@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.People;
 
@@ -116,5 +117,47 @@ public sealed class PeopleClientComposeTests
         var rows = PeopleClient.Compose([Client(NewId()), Client(NewId())], [new RecentStudentEdge(NewId(), T1, false)], [NewId()], []);
 
         Assert.Equal(4, rows.Count);
+    }
+
+    private static ClientDto Crm(string status = "Active", Guid? actor = null, bool erased = false) =>
+        new(Guid.NewGuid(), "Тетяна", "Бойко", "t@example.test", "+380500000000", status, true, erased,
+            LinkedActorId: actor, RelationshipStartedAt: T1);
+
+    [Fact]
+    public void SpaceClient_IsKeyedByItsOwnId_AndCarriesNoContactData()
+    {
+        var dto = Crm();
+
+        var row = Assert.Single(PeopleClient.ComposeSpace([dto]));
+
+        Assert.Equal(dto.Id, row.Key);
+        Assert.Equal("Тетяна Бойко", row.DisplayName);
+        Assert.True(row.IsUnlinked);
+        Assert.Equal(T1, row.Since);
+        Assert.DoesNotContain("example.test", row.DisplayName);
+    }
+
+    [Fact]
+    public void SpaceClient_OffersDeactivateOrActivate_FromItsStatus()
+    {
+        var active = Assert.Single(PeopleClient.ComposeSpace([Crm("Active", Guid.NewGuid())]));
+        var inactive = Assert.Single(PeopleClient.ComposeSpace([Crm("Inactive")]));
+
+        Assert.Equal([PersonAction.Deactivate], active.Actions);
+        Assert.False(active.IsUnlinked);
+        Assert.Equal([PersonAction.Activate], inactive.Actions);
+        Assert.True(inactive.IsInactive);
+    }
+
+    [Fact]
+    public void BlockedOrErasedSpaceClient_OffersNothing()
+    {
+        var blocked = Assert.Single(PeopleClient.ComposeSpace([Crm("Blocked")]));
+        var erased = Assert.Single(PeopleClient.ComposeSpace([Crm(erased: true)]));
+
+        Assert.True(blocked.IsBlocked);
+        Assert.Empty(blocked.Actions);
+        Assert.Empty(erased.Actions);
+        Assert.Equal(string.Empty, erased.DisplayName);
     }
 }
