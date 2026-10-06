@@ -233,7 +233,9 @@ public sealed class FeedGroupOrderTests
                 FeedGroupPolicy.ContentId, FeedGroupPolicy.FavoritesId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.PractitionersId,
                 FeedGroupPolicy.ActualId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.ProductsId,
+                // #6956 — «Товари» retired as a feed cell (shop catalogue → the `shop` settings category),
+                // so «Фінанси» is «Оплати» → «Замовлення» → «Абонементи».
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
                 FeedGroupPolicy.MembershipsId,
                 // #5243 — «Шляхи» ranked directly after «Сторінки» in HostRankOrder (its nearest neighbour
                 // by subject), which is a WORSE rank than Slots/Studio/Bookings (all ranked before
@@ -266,7 +268,8 @@ public sealed class FeedGroupOrderTests
         // #6269 folded «slots» into «Розклад» (18 → 17); #6268 folded «waitlist» into «Бронювання» (17 → 16);
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 16 → 15.
         // #6945 hid «Досягнення» until #6274, 15 → 14.
-        Assert.Equal(14, host.Count);
+        // #6956 retired «Товари» as a feed cell (shop catalogue → the `shop` settings category), 14 → 13.
+        Assert.Equal(13, host.Count);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, host);
         Assert.Contains(FeedGroupPolicy.HostLeasesId, host);
         Assert.Contains(FeedGroupPolicy.LearningPathsId, host);

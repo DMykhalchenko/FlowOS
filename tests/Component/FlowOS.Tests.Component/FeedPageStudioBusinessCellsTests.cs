@@ -36,7 +36,6 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     [Theory]
     [InlineData(FeedGroupPolicy.ClientsId)]
     [InlineData(FeedGroupPolicy.MembershipsId)]
-    [InlineData(FeedGroupPolicy.ProductsId)]
     [InlineData(FeedGroupPolicy.OrdersId)]
     public void RequestedStudioBusinessCell_OnTheTeacherFacet_SwitchesToHost(string groupId)
     {

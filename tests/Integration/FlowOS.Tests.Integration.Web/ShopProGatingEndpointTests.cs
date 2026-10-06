@@ -112,11 +112,16 @@ public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : I
         Assert.Contains("tenant.context_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
-    // The feed cell + nav door (DoD): a Shop cell reaches its data through a loader delegate bound by
+    // The feed cell + nav door (DoD): «Замовлення» reaches its data through a loader delegate bound by
     // DefaultActiveFeedStore, NOT through the HTTP endpoint above — so if the store's `&& isProSubject`
-    // guard were ever dropped, a non-Pro studio would see the «Товари»/«Замовлення» cell (and thus its nav
-    // tab) and its data, with the endpoint filter none the wiser. These two tests resolve the REAL store and
+    // guard were ever dropped, a non-Pro studio would see the «Замовлення» cell (and thus its nav tab)
+    // and its data, with the endpoint filter none the wiser. These two tests resolve the REAL store and
     // assert the cell's presence tracks entitlement. GetGroupsAsync only BINDS loaders, so no DB is queried.
+    //
+    // #6956 — «Товари» is NO LONGER a feed cell at all: the shop catalogue moved to the `shop` settings
+    // category (page-canon §6 rule C), so no entitlement makes it appear in the ring. The Pro-gate that
+    // used to live here for «Товари» moved to the settings tree's visibility; the `/products` endpoint
+    // above stays Pro-gated (the real security). «Замовлення» stays the one Pro-gated shop feed cell.
     [Fact]
     public async Task NonProStudio_HasNeitherShopCellInTheRing_SoNoShopNavTab()
     {
@@ -132,7 +137,7 @@ public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : I
     }
 
     [Fact]
-    public async Task ProStudio_HasBothShopCells_TheSameRingTheNonProOneLacks()
+    public async Task ProStudio_HasTheOrdersCell_ButNotTheRetiredProductsCell()
     {
         _factory.Entitlement.IsPro = true;
         using var scope = _factory.Services.CreateScope();
@@ -141,7 +146,8 @@ public sealed class ShopProGatingEndpointTests(ShopGatingWebFactory factory) : I
         var groups = await store.GetGroupsAsync(
             new PlatformActorId(Guid.NewGuid()), new TenantId(Tenant), [FlowOSRoles.Host]);
 
-        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.ProductsId);
+        // «Товари» retired as a feed cell (#6956) — absent even for a Pro studio; «Замовлення» stays.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.ProductsId);
         Assert.Contains(groups, g => g.Id == FeedGroupPolicy.OrdersId);
     }
 

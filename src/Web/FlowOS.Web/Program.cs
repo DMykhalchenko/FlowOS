@@ -1028,7 +1028,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.LearningPathsFeedSource>();
 // #6270/DEC-146 — the same cell wearing the Teacher facet: the actor's own learning plans.
 builder.Services.AddScoped<FlowOS.Web.Feed.PlatformLearningPathsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.ProductsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();

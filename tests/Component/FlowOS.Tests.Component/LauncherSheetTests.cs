@@ -93,7 +93,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu): 16 → 15.
         // «Обране» left the Host grid (owner, 2026-09-30): 15 → 14.
-        Assert.Equal(12, hrefs.Count);
+        // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11 rendered tiles.
+        Assert.Equal(11, hrefs.Count);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
@@ -142,15 +143,16 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // #6944 — one flat row: the business cells, then the consumer lenses trailing them.
         var row = Assert.Single(rows);
         // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu): 11 named -> 10.
+        // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 10 named -> 9.
         Assert.Equal(
             [FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
              FeedGroupPolicy.BookingsId,
-             FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.ProductsId,
+             FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
              FeedGroupPolicy.OrdersId, FeedGroupPolicy.NotificationsId],
-            row[..10]);
+            row[..9]);
         Assert.Equal(
             [FeedGroupPolicy.ContentId, FeedGroupPolicy.LearningPathsId],
-            row[10..]);
+            row[9..]);
     }
 
     // A cell the row order does not name (one still waiting for its fold) is appended to the END of the
@@ -167,7 +169,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // now. #6269 folded «Заняття» into «Розклад»: 18 → 17. #6268 folded «Черга» into «Бронювання»:
         // 17 → 16. #6490 retired «pro-upgrade» as a ring cell entirely: 16 → 15.
         // Then «Обране» left the Host launcher grid (owner, 2026-09-30): 15 → 14.
-        Assert.Equal(12, rows.Sum(r => r.Length));
+        // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11.
+        Assert.Equal(11, rows.Sum(r => r.Length));
         Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
         // #6616 — «Навч. плани» closes the flow, after «Сторінки», not among the business cells.
         var row = Assert.Single(rows);
