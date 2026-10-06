@@ -39,13 +39,10 @@ public static class WorkspaceTileIcons
         [FeedGroupPolicy.BookingsId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>",
         [FeedGroupPolicy.OrdersId] = "<path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/>",
         [FeedGroupPolicy.MembershipsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M3.5 10.5h17\"/><circle cx=\"7.5\" cy=\"14.5\" r=\"1\"/>",
-        // lucide: file-text
-        [FeedGroupPolicy.ContentId] = "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
-        // lucide: route — Teacher/Host-facing «Шляхи», right after «Сторінки» matching FeedGroupPolicy's
-        // Teacher/HostRankOrder placement (#5243).
-        [FeedGroupPolicy.LearningPathsId] = "<circle cx=\"6\" cy=\"19\" r=\"3\"/><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"5\" r=\"3\"/>",
-        // lucide: book-open — Student-facing «Навчання», right after «Шляхи» matching FeedGroupPolicy's
-        // rank placement (#5246); also the Student ring's own rank, right after «Актуальне».
+        // «Сторінки»/«Шляхи» icons removed with their feed cells (#6954) — the catalogues moved into the
+        // settings tree, whose rows carry their own FlowIcon (content / milestone-step).
+        // lucide: book-open — Student-facing «Навчання», matching FeedGroupPolicy's rank placement (#5246);
+        // also the Student ring's own rank, right after «Актуальне».
         [FeedGroupPolicy.EnrollmentsId] = "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>",
         // lucide: mail — #6266: non-bell on purpose, since the header bell already owns the bell shape
         // for the INCOMING signal; this cell is the studio's OUTBOUND log («Повідомлення»).

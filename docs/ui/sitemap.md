@@ -154,7 +154,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/practitioner/profile/edit` | `Practitioner/EditProfilePage.razor` | `edit-target` | auth — own-mode only, the Profile §4a edit-form drum (#2324 ships its Галерея category; Фото/Основне/Дисципліни remain unbuilt — avatar already has inline hero editing, Дисципліни already lives in `/practitioner/settings`). Reached from Profile's own-mode gallery section, not a nav-dock addition |
 | `/practitioner/settings` | `Settings/LegacySettingsRoutes.razor` | `redirect` | auth — redirect into the unified `/settings` tree (#6951); T-rows of `pages/settings/spec.md`. A first-load deep link here still opens on the Teacher facet (`MainLayout.ResolveFacetFromRoute`). |
 | `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | `redirect` | auth (overrides to `MainLayout`) — a deep-link fallback redirecting into `/settings?active=teach-disciplines` (#6951). |
-| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | `page` | auth — reached from the **«Сторінки» feed cell while the Teacher facet is worn** (FlowOS#5013); the editor route follows the same facet. This cell used to read "canon-documented (page-canon.md §5a: «Контент-хаб» reached via gear → settings), not a nav-dock addition" — but §5a says the opposite (it removed Контент-хаб from settings), so the row cited as its authority the very line that refutes it, and certified a genuine orphan as intentional. That certification is why the #2311/#2315 orphan audit passed over this route: **an orphan row must name the surface that reaches it, never a rule that forbids one** |
+| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | redirect | → `/settings?active=pages` — **folded into the settings tree by #6954 (epic #6941): the teacher's page catalogue is «Викладач → Сторінки» (`ContentPagesSettingsBody`)**. Declared in `FoldedRoutes`. The editor routes below are unchanged (a form is not folded) |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | `drill-in` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | `drill-in` | auth |
 | `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | `redirect` | auth — **corrected, was mislabeled here**: NOT the dock destination (`FlowDock.razor`'s Календар key is hardcoded to `/calendar` for every facet, no branching). Was a genuinely orphaned duplicate, missed by the #2311 audit; **resolved live (#2321)** as a deep-link fallback redirecting to `/calendar`, which already includes this page's data as a subset |
@@ -231,7 +231,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | redirect | → `/me/feed?group=orders` — **folded into the «Замовлення» cell (#2520, epic #2473)** |
 | `/admin/shop/orders/new` | `Admin/Shop/PlaceOrderPage.razor` | `drill-in` | gate / auth |
-| `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/me/feed?group=content` — **folded into the «Контент» cell (#2510, epic #2473)**. **Re-homed to settings by §6 rule C (#6941): this catalogue moves to «Простір → Сторінки студії» → `/settings?active=space-pages`; reverses #2510. Public render routes `/pages/{TenantSlug}/{Slug}` unchanged. Redirect flips once #6954 ships** |
+| `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/settings?active=space-pages` — **the studio page catalogue is «Простір → Сторінки студії» (`ContentPagesSettingsBody`), #6954 (epic #6941); reverses #2510/#2473's fold-to-feed**. Public render routes `/pages/{TenantSlug}/{Slug}` unchanged |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from the «Плани навчання» cell's create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
@@ -303,8 +303,8 @@ with «Актуальне» (`actual`) at the centre in all three:
 
 | Facet | Cells, in rank order |
 |---|---|
-| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `memberships` · `content` · `learning-paths` · `notifications` · `practitioners` · `favorites` · `host-leases` |
-| Teacher | `actual` · `schedule` · `new-students` · `payments` · `bookings` · `content` · `learning-paths` · `favorites` · `studio-relations` |
+| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `memberships` · `notifications` · `practitioners` · `favorites` · `host-leases` |
+| Teacher | `actual` · `schedule` · `new-students` · `payments` · `bookings` · `favorites` · `studio-relations` |
 | Student | `actual` · `enrollments` · `favorites` · `discover` |
 
 A cell's rank is not its presence: `Resolve` decides per actor which cells are emitted (Pro-gated id
