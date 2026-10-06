@@ -32,7 +32,13 @@ public sealed record UserAccountView(
     int ActiveTelegramBindings,
     DateTimeOffset? TelegramBoundAtUtc,
     EmptinessState Emptiness,
-    bool IsLastUsablePlatformOwner = false);
+    bool IsLastUsablePlatformOwner = false,
+    // #7008 — a platform-privileged role or the Host tenant-owner facet (DEC-137 §5's conflict set), as a
+    // per-account HINT carried only on duplicate-phone rows: it tells the page whether a merge would be
+    // role-conflict-refused (so the merge key disables with its reason) and whether a release (action C)
+    // is the available repair. Default false, and false wherever it was not computed; the handler re-proves
+    // it on the account it acts on, so a wrong hint can only mis-enable a key that then refuses, never act.
+    bool HoldsPrivilegedRole = false);
 
 public sealed record UserLookupView(
     PlatformAdminLookupKind Kind,
@@ -102,11 +108,22 @@ public interface IUsersAdminClient
     // live report, not from what the page happened to render.
     Task<UsersResult<MergeAccountsOutcomeView>> MergeAsync(
         OperatorContext @operator, Guid accountIdA, Guid accountIdB, string reason, CancellationToken cancellationToken);
+
+    // #7008, action C / DEC-137 §9 — the release-without-survivor case a merge cannot run (the other account
+    // holds the Host role, this empty phone-keyed duplicate gives up the number instead). The caller names the
+    // phone-keyed duplicate; emptiness is re-proved HERE and passed as the handler's EmptinessProven bool only
+    // when it is «Порожній» — never a flag the page passes through.
+    Task<UsersResult<ReleaseKeysOutcomeView>> ReleaseEmptyDuplicateAsync(
+        OperatorContext @operator, Guid phoneKeyedAccountId, string reason, CancellationToken cancellationToken);
 }
 
 // #6113 — no TelegramBindingTransferred field: the transfer runs asynchronously behind the outbox now
 // (see MergeAsync), so this method can no longer report whether it happened by the time it returns.
 public sealed record MergeAccountsOutcomeView(Guid MergeId, Guid SurvivorAccountId, Guid RetiredAccountId);
+
+// #7008 — a release has no survivor and moves nothing, so the outcome carries only the account whose keys
+// were freed; the page re-reads the duplicates report for the resulting state.
+public sealed record ReleaseKeysOutcomeView(Guid ReleasedAccountId);
 
 // Every step resolves what it needs from its OWN fresh DI child scope (#2453, ADR-0014): the identity
 // reader, the Telegram reader and the audit writer live on different DbContexts, and one circuit-scoped
@@ -216,11 +233,18 @@ public sealed class UsersAdminClient : IUsersAdminClient
                 .ToList();
             var emptiness = await ComputeEmptinessAsync(duplicateAccountIds, operatorId, cancellationToken);
 
+            // #7008 — the privileged-role hint, computed only for phone-duplicate accounts (the groups where
+            // merge/release apply). Asked per account like the IsLastUsablePlatformOwner hint in FindAsync,
+            // and silent on failure for the same reason: it is a hint, the handler re-proves it, so a hint that
+            // could not be computed must not fail a report that otherwise succeeded.
+            var privilegedRoleHolders = await ComputePrivilegedRoleHoldersAsync(phoneActorIds, cancellationToken);
+
             phones = [.. duplicatePhones.Select(d => new UserDuplicateGroup(
                 d.PhoneMasked,
                 [.. d.Accounts.Select(a => ToView(a, phoneBindings) with
                 {
                     Emptiness = emptiness.GetValueOrDefault(a.AccountId, EmptinessState.Unknown),
+                    HoldsPrivilegedRole = privilegedRoleHolders.Contains(a.AccountId),
                 })]))];
             telegram = [.. duplicateTelegram.Select(d => new UserDuplicateGroup(
                 PhoneMask.TelegramId(d.TelegramUserId),
@@ -358,6 +382,51 @@ public sealed class UsersAdminClient : IUsersAdminClient
         }
     }
 
+    public async Task<UsersResult<ReleaseKeysOutcomeView>> ReleaseEmptyDuplicateAsync(
+        OperatorContext @operator, Guid phoneKeyedAccountId, string reason, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Re-resolve the pair from the LIVE duplicate report, same as MergeAsync — never from what the
+            // page rendered earlier (spec → Repair actions → "server-side re-proof").
+            var duplicatePhones = await WithScope(
+                (sp, ct) => sp.GetRequiredService<IPersonAccountReader>().ListDuplicatePhonesAsync(ct), cancellationToken);
+            var group = duplicatePhones.FirstOrDefault(g =>
+                g.Accounts.Count == 2 && g.Accounts.Any(a => a.AccountId == phoneKeyedAccountId));
+            if (group is null)
+                return UsersResult<ReleaseKeysOutcomeView>.Fail("identity_repair.not_a_pair");
+
+            var target = group.Accounts.FirstOrDefault(a => a.AccountId == phoneKeyedAccountId);
+            if (target is null || target.KeyShape != AccountKeyShape.Phone)
+                return UsersResult<ReleaseKeysOutcomeView>.Fail("identity_repair.no_phone_keyed_survivor");
+
+            // Emptiness is the cross-module read composed HERE (ADR-0014); the handler attests it via the
+            // EmptinessProven bool but cannot re-prove it. «Невідомо» refuses client-side before the call, so
+            // the handler's emptiness_not_proven guard is only ever a defensive backstop.
+            var emptiness = await ComputeEmptinessAsync([phoneKeyedAccountId], @operator.Actor.Value.ToString(), cancellationToken);
+            var state = emptiness.GetValueOrDefault(phoneKeyedAccountId, EmptinessState.Unknown);
+            if (state == EmptinessState.Unknown)
+                return UsersResult<ReleaseKeysOutcomeView>.Fail("identity_repair.emptiness_unknown");
+
+            await WithScope(async (sp, ct) =>
+            {
+                await sp.GetRequiredService<ReleaseEmptyDuplicateHandler>().HandleAsync(
+                    new ReleaseEmptyDuplicateCommand(@operator, phoneKeyedAccountId, reason, state == EmptinessState.Empty), ct);
+                return true;
+            }, cancellationToken);
+
+            return UsersResult<ReleaseKeysOutcomeView>.Success(new ReleaseKeysOutcomeView(phoneKeyedAccountId));
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return UsersResult<ReleaseKeysOutcomeView>.Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return UsersResult<ReleaseKeysOutcomeView>.Fail(ErrorControlFailed);
+        }
+    }
+
     // The handler, the account store and the audit trail share ONE scope here on purpose — the change and its
     // audit entry commit in one transaction — so this is the single place an action resolves them.
     private async Task<UsersResult<AccountControlResult>> ControlAsync(
@@ -410,6 +479,31 @@ public sealed class UsersAdminClient : IUsersAdminClient
         {
             return ids.ToDictionary(id => id, _ => EmptinessState.Unknown);
         }
+    }
+
+    // #7008 — the privileged-role hint for the duplicate-phone report. Like the lastOwners loop in FindAsync,
+    // each probe failure is silent: the hint only governs which key a row shows, and the handler re-proves the
+    // check on the account it acts on, so a hint that could not be computed must not fail the whole report.
+    private async Task<HashSet<Guid>> ComputePrivilegedRoleHoldersAsync(
+        IReadOnlyList<Guid> accountIds, CancellationToken cancellationToken)
+    {
+        var holders = new HashSet<Guid>();
+        foreach (var id in accountIds)
+        {
+            try
+            {
+                if (await WithScope(
+                        (sp, ct) => sp.GetRequiredService<IAccountMergeStore>().HasPrivilegedRoleAsync(id, ct),
+                        cancellationToken))
+                    holders.Add(id);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Deliberately silent: see above. The authoritative check runs when the release handler does.
+            }
+        }
+
+        return holders;
     }
 
     private async Task<bool> TryAuditAsync(

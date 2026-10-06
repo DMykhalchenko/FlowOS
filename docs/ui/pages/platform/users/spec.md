@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Desktop — a lookup and a report, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../privacy-requests/spec.md`](../privacy-requests/spec.md)) |
-| **Status** | spec-done — read-only slice (#5879), **repair actions** (#5975, parent #5878) per DEC-136/**DEC-137**, and **account controls** (#5976) per DEC-141; see *Repair actions* and *Account controls*. Re-specced 2026-09-23: DEC-137 (same day as DEC-136) withdrew retire-only and ratified a merge — this revision is that re-spec, DEC-137's own *Next Action* |
+| **Status** | spec-done — read-only slice (#5879), **repair actions** (#5975, parent #5878) per DEC-136/**DEC-137**, and **account controls** (#5976) per DEC-141; see *Repair actions* and *Account controls*. Re-specced 2026-09-23: DEC-137 (same day as DEC-136) withdrew retire-only and ratified a merge. Extended 2026-10-06 (#7008): **repair action C «Звільнити ключі»** per DEC-137 §9/§10 — the release-without-survivor case the #7005 handler added with no caller; this revision gives it its spec, mockup and the `UsersAdminClient` caller |
 
 ## Purpose
 
@@ -171,27 +171,102 @@ Offered on each **account** row under a «Telegram у кількох акаун�
 account. Not offered for a binding that is the **only** active one for its Telegram user — that is a
 working sign-in, not a defect, and a lone-binding revoke is out of this slice.
 
-### Confirmation — one surface, both actions
+### C. «Звільнити ключі» — free an empty phone-keyed duplicate without a survivor
+
+Offered on the **phone-keyed account** row under a «Номери в кількох акаунтах» value with **exactly two
+accounts**, in the one case action A cannot run: **the merge is refused for `role_conflict`** (the other
+account holds the `Host` role or a tenant-owner membership, which §5 never moves automatically) **and the
+phone-keyed account is provably empty**. This is **DEC-137 §9**, the owner's 2026-10-05 exception to §1/§3
+(#7005) — the only retire-*without-merge* case. It is the flowos-ops#1984 shape with a twist the merge
+cannot handle: the real account (email-keyed, holds the data and the `Host` role) already carries the
+number, phone sign-in resolves to the **empty** phone-keyed account, and §1 would make that empty account
+the survivor — so a merge is both refused (role conflict) and the wrong direction. Freeing the empty
+account's keys lets the real account take the number through change-phone, and phone sign-in then resolves
+to it.
+
+- **No survivor.** Nothing is moved. The phone-keyed account is retired on its own: its
+  `UserName`/`NormalizedUserName` become a per-row tombstone (`released-<id>`), its `PhoneNumber` is
+  cleared, the row is disabled and marked in its own column (`keys_released_by_action_id` — the audit
+  entry's id, **not** `retired_by_merge_id`: a release is not a merge). The other account is **not
+  touched** — it keeps its role, its data and its number; the operator resolves nothing on its side here.
+- **The duplicate's external logins are DELETED, not moved** (DEC-137 §10, ADR-0022). A release has no
+  survivor to move an `AspNetUserLogins` row to, and emptiness does not count external logins — a
+  proven-empty account can still hold a Google/Facebook login whose `(LoginProvider, ProviderKey)` would
+  otherwise stay occupied and block the real account from linking the same identity. The rows are deleted
+  **in the same transaction** as the key release and the audit entry. (No Telegram handling on release:
+  `TelegramBindingEmptinessProbe` counts any binding — active or revoked — as data, so an account holding
+  one never proves «Порожній» and this path never runs on it.)
+- **Cannot be undone** (DEC-137 §9 → §2), like a merge. The confirmation sheet states this in words. On
+  production a `pg_dump` is mandatory first (AGENTS.md → *Production*) — an operational precondition, not a
+  UI state.
+- **Where C appears instead of A — and A does not appear enabled beside it.** In the two-account phone
+  group, the client computes the same `role_conflict` the merge handler would (DEC-137 §5: either account
+  holds a platform role or a `Host` tenant-owner membership). This is a **new per-account signal the
+  duplicates report must carry** — `HoldsPrivilegedRole`, from `IAccountMergeStore.HasPrivilegedRoleAsync`
+  — because today the conflict is known only server-side, surfaced *after* the operator clicks «Об'єднати»
+  (`UsersPage.MergeRefusalReason` knows only `no_phone_keyed_survivor` and `emptiness_unknown`
+  client-side). With that signal:
+  - **No role conflict** → the group is an ordinary merge (A). C is not offered.
+  - **Role conflict** → the merge key is **disabled with its reason in words** («Конфлікт ролей —
+    об'єднання вручну»), exactly as canon requires a refused action to be (never hidden, never an enabled
+    key that will fail server-side). *Then*, and only then, if the **phone-keyed** account is «Порожній»
+    and holds no privileged role itself, the «Звільнити ключі» key is offered **on that phone-keyed row**
+    as the available repair.
+- **Eligibility — the C key is enabled only when all hold**, and otherwise the row states which one fails
+  rather than hiding it. These are strictly narrower than A — a release is offered only where a merge is
+  both impossible (role conflict) and the wrong direction:
+
+| Condition | Not met → row says |
+|---|---|
+| exactly two accounts, one phone-keyed | (cannot occur from the report; refused server-side anyway) |
+| the merge is role-conflict-refused | *(no conflict → A is the action, C is not shown)* |
+| the phone-keyed account is **proven** «Порожній» | «Невідомо» → «Порожність не підтверджено: {причина}. Звільнення ключів без цього не виконуємо» |
+| the phone-keyed account itself holds **no** platform role and **no** `Host` facet | holds one → «Цей акаунт має роль або фасет — звільнення ключів недоступне, розберіть вручну» |
+
+  **Never offered on a guess**, exactly as A: «Невідомо» disables the key with the reason, never a warning
+  on an enabled one, and there is no "release anyway". The emptiness re-proof is the *same* `Порожній`-only
+  rule the merge uses (*The emptiness indicator* below).
+- **Server-side re-proof, and what the handler attests vs. computes.** The Web client re-resolves the pair
+  from the live report, re-proves the phone-keyed account's emptiness with `IEmptinessCalculator`
+  (`Порожній` only), and passes the handler's `EmptinessProven` **bool** `true` only then — the handler
+  **cannot** re-prove emptiness itself (no cross-module reads) and refuses with `emptiness_not_proven` if
+  the bool is false. The handler *does* re-prove, on the duplicate account, that it holds no privileged
+  role (`HasPrivilegedRoleAsync` → `role_conflict`) and that it is a live, un-merged, un-released member of
+  the pair. If the state moved since the page rendered, the action is refused and the page re-reads.
+- **Audit and events** (DEC-137 §9): one operator audit entry, `platform.users.release_keys`
+  (`OperatorAuditActions.UsersReleaseKeys`) — operator, time, reason, the duplicate account id, and the
+  deleted external-login rows (§10); **no raw phone, email or Telegram id.** A release is not a merge, so
+  it raises **no** `PlatformAccountsMerged` event.
+
+### Confirmation — one surface, all actions
 
 Phone: a **bottom sheet** (canon: sheets, not dialogs, on a phone); ≥ tablet: a centred dialog ≤ 640px.
 Contents, in order: the action's name · **both accounts** as the same account row with their emptiness
-indicators · a plain statement of what will move and what will not, and **for A, that it cannot be undone**
-(DEC-137 §2 — stated in words here, not only in this spec) · **Reason** (a §4a line-field, required, ≥ 10
-characters, stored in the audit entry) · one primary key, «Об'єднати» / «Відкликати», disabled until a
-reason is typed · «Скасувати». The primary is destructive: it is never pre-focused and never the Enter
-default of the reason field.
+indicators · a plain statement of what will happen and what will not, and **for A and C, that it cannot be
+undone** (DEC-137 §2/§9 — stated in words here, not only in this spec) · **Reason** (a §4a line-field,
+required, ≥ 10 characters, stored in the audit entry) · one primary key, «Об'єднати» / «Відкликати» /
+«Звільнити ключі», disabled until a reason is typed · «Скасувати». The primary is destructive: it is never
+pre-focused and never the Enter default of the reason field.
+
+For **C** the sheet names the **phone-keyed account being cleared** first and the role-holding account as
+the one that keeps everything, and its statement of effect is release-shaped, not merge-shaped: *the number
+and sign-in keys of the empty account are freed and the account is disabled; its external sign-ins are
+removed; nothing is moved; the other account keeps its role and data and can then take the number.* It does
+**not** read as a merge — there is no "will move to" clause, because nothing moves.
 
 ### After the action
 
 The sheet closes onto the page with a one-line result — for A, «Акаунти об'єднано. Вхід через email тепер
 веде на акаунт з телефоном.» while the merge completed synchronously, or «Об'єднання триває.» if a step is
-still running behind the outbox (*Orchestrated…* above); for B, the binding-revoked line. The duplicates
+still running behind the outbox (*Orchestrated…* above); for B, the binding-revoked line; for C, «Ключі
+звільнено. Номер вільний — акаунт з даними може його забрати.» The duplicates
 report **re-runs**; a completed A merge means the pair is gone, an in-progress one shows the row's own
-in-progress state (DoD of #5975 covers the completed case). If a completed merge did not actually clear the
-pair, the page says so rather than showing success. The audit entry records the operator, time, action,
-both account ids, the reason, and — for A — **per-module moved-row counts and ids** (DEC-137 §7), not only
-which sign-in methods moved; **no raw phone, email or Telegram id** (the *Audit* rule for terms applies to
-anything typed or shown).
+in-progress state (DoD of #5975 covers the completed case); a completed C clears the pair too — the freed
+account no longer holds the number, so the value has one holder and drops out of the report. If a completed
+action did not actually clear the pair, the page says so rather than showing success. The audit entry
+records the operator, time, action, both account ids, the reason, and — for A — **per-module moved-row
+counts and ids** (DEC-137 §7), for C the count/ids of the deleted external-login rows (§9/§10); **no raw
+phone, email or Telegram id** (the *Audit* rule for terms applies to anything typed or shown).
 
 ### Refusals (typed, each has a domain test)
 
@@ -207,6 +282,11 @@ anything typed or shown).
 | `identity_repair.not_a_pair` | the value no longer has exactly two accounts |
 | `identity_repair.binding_not_active` | B: the binding was already revoked |
 | `identity_repair.binding_is_only_active` | B: it is the sole active binding for that Telegram user |
+| `identity_repair.emptiness_unknown` | C: the Web client's emptiness re-proof returned «Невідомо» — refused client-side before the handler is called (shared with A) |
+| `identity_repair.emptiness_not_proven` | C: the handler's own guard — `EmptinessProven` was `false`. A defensive backstop; the client never passes `false`, it refuses on «Невідомо» first |
+| `identity_repair.role_conflict` | C: the **duplicate (phone-keyed) account itself** holds a platform role or `Host` facet — §9 forbids releasing it (same key as A, different side: for A either account, for C the released one) |
+| `identity_repair.already_released` | C: the account's keys were already released — re-run, not a second release |
+| `identity_repair.already_merged` | C: the account was already retired by a merge |
 
 `identity_repair.account_has_data` (the withdrawn retire-only refusal) is **removed** — DEC-137 makes
 «Має дані» a thing the merge moves, not a refusal. The keys are a proposal for the implementation to
@@ -392,7 +472,7 @@ column). Until then the indicator cannot honestly say «Порожній» for a
 
 ## Behaviour
 
-- **Data** — two queries and, from #5975, two commands (`MergeDuplicateAccountsCommand`, `RevokePlatformTelegramBindingByOperatorCommand`; names for the implementation to confirm, `MergeDuplicateAccountsCommand` renamed from the withdrawn `RetireEmptyDuplicateAccountCommand`). The queries: `FindPersonAccountsQuery(term)` and `ListDuplicateIdentitiesQuery`.
+- **Data** — two queries and three commands: from #5975 `MergeDuplicateAccountsCommand` and `RevokePlatformTelegramBindingByOperatorCommand` (`MergeDuplicateAccountsCommand` renamed from the withdrawn `RetireEmptyDuplicateAccountCommand`), and from #7005/#7008 the release-keys command handled by `ReleaseEmptyDuplicateHandler` (names for the implementation to confirm against the shipped handler). The queries: `FindPersonAccountsQuery(term)` and `ListDuplicateIdentitiesQuery`. The release command carries an `EmptinessProven` **bool** the Web client sets `true` only after an in-request `Порожній`-only re-proof with `IEmptinessCalculator` — never a flag the page passes through; the handler refuses with `emptiness_not_proven` if it is `false`.
   Neither query writes person data. The duplicates query runs on page load; the lookup runs on submit.
 - **Client** — `IUsersAdminClient`, a Web-layer client resolving its handlers per call from a fresh
   `IServiceScopeFactory` child scope (ADR-0014, `WebClientScopeIsolationGuardTests`), separate from any

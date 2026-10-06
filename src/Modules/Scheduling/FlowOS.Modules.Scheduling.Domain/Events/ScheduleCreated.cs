@@ -28,4 +28,7 @@ public sealed record ScheduleCreated(
     Guid? HallId,
     // DEC-094 rule 1 (#4543) — the party that owns the event, carried so a consumer never has to infer
     // the earner from TenantId. Under hoteling the venue and the owner are different parties.
-    SlotOwner Owner);
+    SlotOwner Owner,
+    // #6978 — the format only, NEVER the link (see SlotMeetingLinkChanged). Trailing with a default so outbox
+    // JSON written before this field existed still deserialises as InPerson.
+    ClassFormat Format = ClassFormat.InPerson);

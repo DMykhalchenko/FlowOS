@@ -45,18 +45,20 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private static readonly DateTimeOffset Upcoming = DateTimeOffset.UtcNow.AddDays(7);
 
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
+    private FakeEventDetailClient? _fake;
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
-        bool membershipNotCovering = false)
+        bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
+        Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             TrialDiscountedPriceKopecks = trialDiscountedPriceKopecks,
             PaymentState = paymentState,
             HoldsNonCoveringMembership = membershipNotCovering,
+            OnlineJoin = onlineJoin ?? FlowOS.Web.Booking.OnlineJoinResult.NotAvailable,
         });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
@@ -2764,6 +2766,100 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("ev-skel--facts", cut.Markup);
     }
 
+
+    // ── #6978 / DEC-163 — an online class: «Місце» · «Онлайн», «Приєднатись», and the line before the window ──
+
+    private const string OnlineRoom = "https://zoom.us/j/123456789?room=main";
+
+    private static EventDetailViewModel OnlineModel(Guid id, string format = "Online") =>
+        new(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
+            Format: format);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudent(Guid slotId) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, slotId)));
+
+    [Fact]
+    public void OnlineClass_InsideTheJoinWindow_OffersJoinOnTheDock_AndOpensTheRoomThroughAHiddenLink()
+    {
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.Modules.Scheduling.Domain.ValueObjects.MeetingLink.Create(OnlineRoom)));
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Join"));
+        var link = cut.Find("a.ev-join-link");
+        Assert.Equal(OnlineRoom, link.GetAttribute("href"));
+        Assert.Equal("_blank", link.GetAttribute("target"));
+        Assert.Equal("noopener noreferrer", link.GetAttribute("rel"));
+        Assert.Equal("true", link.GetAttribute("aria-hidden"));
+        // The link is an attribute of the hidden anchor and appears as TEXT nowhere.
+        Assert.DoesNotContain(OnlineRoom, cut.Markup.Replace($"href=\"{OnlineRoom}\"", string.Empty));
+        Assert.Contains(cut.FindAll(".fef-row"), r => r.TextContent.Contains("Place") && r.TextContent.Contains("Online"));
+    }
+
+    [Fact]
+    public void OnlineClass_BeforeTheJoinWindow_HasNoJoinKey_ButSaysWhenTheLinkOpens()
+    {
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(FlowOS.Web.Booking.OnlineJoinState.NotYetOpen, OpensAtUtc: Upcoming.AddMinutes(-30)));
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join");
+        Assert.Empty(cut.FindAll("a.ev-join-link"));
+        Assert.Contains(cut.FindAll("p.ev-terms"), p => p.TextContent.Contains("The link opens at"));
+    }
+
+    [Fact]
+    public void OnlineClass_WhenTheReadSaysNotAvailable_DrawsNeitherKeyNorLine()
+    {
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id), myBooking: Guid.NewGuid());
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join");
+        Assert.Empty(cut.FindAll("a.ev-join-link"));
+        Assert.DoesNotContain("The link opens at", cut.Markup);
+    }
+
+    [Fact]
+    public void InPersonClass_NeverAsksTheJoinRead_AndDrawsNoPlaceRow()
+    {
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id, format: "InPerson"), myBooking: Guid.NewGuid());
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Equal(0, _fake!.OnlineJoinCalls);
+        Assert.DoesNotContain(cut.FindAll(".fef-row"), r => r.TextContent.Contains("Online"));
+    }
+
+    [Fact]
+    public void OnlineClass_AStrangerWithNoBooking_IsNeverAskedTheJoinRead()
+    {
+        var id = Guid.NewGuid();
+        UseClient(OnlineModel(id));
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Equal(0, _fake!.OnlineJoinCalls);
+    }
+
     private sealed class DelayedEventDetailClient : IEventDetailClient
     {
         // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
@@ -2835,6 +2931,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Scheduling.MyParticipantView? MyParticipant { get; set; }
         public Task<FlowOS.Web.Scheduling.MyParticipantView?> GetMyParticipantAsync(PlatformActorId actor, CancellationToken ct) => Task.FromResult(MyParticipant);
         public bool Registered { get; private set; }
+        // #6978 — what the guarded join-link read answers, and how often it was asked.
+        public FlowOS.Web.Booking.OnlineJoinResult OnlineJoin { get; set; } = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
+        public int OnlineJoinCalls { get; private set; }
+        public Task<FlowOS.Web.Booking.OnlineJoinResult> GetOnlineJoinAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
+        {
+            OnlineJoinCalls++;
+            return Task.FromResult(OnlineJoin);
+        }
         // #5569 — what RegisterAsync answers, and what the step passed it. `Booked` is the default because
         // it is what every test written before this issue assumed; a test about the pay-now path sets
         // BookedPaymentDue and then asserts the pay step opened.

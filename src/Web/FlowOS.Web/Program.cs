@@ -336,6 +336,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorO
     options => options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
+builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();

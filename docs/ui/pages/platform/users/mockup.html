@@ -434,6 +434,56 @@
     </div>
   </div>
 
+  <!-- Action C (DEC-137 §9): merge is ROLE-CONFLICT-blocked and the phone-keyed side is «Порожній». The merge
+       key is disabled WITH its reason (never hidden); «Звільнити ключі» is offered on the empty phone-keyed row
+       as the available repair. The email-keyed account (role + data) is not touched. -->
+  <div>
+    <p class="frame-note">Звільнити ключі · конфлікт ролей + порожній телефонний · light · 720px</p>
+    <div class="frame wide" data-theme="light">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <p class="us-group">Дублікати · Номери в кількох акаунтах</p>
+      <div class="dv">
+        <span class="dv-val">+380 •• ••• 45 21<span class="dv-meta">2 акаунти</span></span>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: email</span><span class="ac-id">olena@example.com</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+          <div class="act"><button class="act-key" disabled>Об'єднати акаунти</button><span class="act-why">Конфлікт ролей — об'єднання вручну.</span></div>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+          <span class="pill"><i class="dot empty"></i>Порожній</span>
+          <div class="act"><button class="act-key">Звільнити ключі</button><span class="act-why">Акаунт порожній і без ролі. Звільнити номер, щоб акаунт із даними міг його забрати.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Release confirmation: the cleared account named first; effect is release-shaped (nothing moves), irreversible. -->
+  <div>
+    <p class="frame-note">Підтвердження · звільнити ключі · light · 390px (bottom sheet)</p>
+    <div class="frame sheeted" data-theme="light" style="min-height:860px">
+      <h1 class="us-title">Користувачі</h1>
+      <p class="us-sub">1 номер у кількох акаунтах</p>
+      <div class="sheet">
+        <h2>Звільнити ключі</h2>
+        <p class="lead">Номер і ключі входу порожнього акаунта буде звільнено, акаунт вимкнено. Нічого не переноситься. Дію не можна скасувати.</p>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Звільняємо · ключ: телефон</span><span class="ac-id">+380 •• ••• 45 21</span></div>
+          <span class="pill"><i class="dot empty"></i>Порожній</span>
+        </div>
+        <div class="ac">
+          <div class="ac-head"><span class="ac-key">Без змін · ключ: email</span><span class="ac-id">olena@example.com</span></div>
+          <span class="pill"><i class="dot has"></i>Має дані</span>
+        </div>
+        <p class="moves"><b>Що станеться:</b> номер звільниться, зовнішні входи порожнього акаунта буде видалено, сам акаунт вимкнено. <i>Акаунт із даними збереже роль і дані та зможе забрати номер.</i></p>
+        <p class="warn">Дію не можна скасувати. На проді спершу зробіть резервну копію.</p>
+        <label class="fld"><input class="fld-in" placeholder="Причина (обовʼязково)" aria-label="Причина"></label>
+        <div class="sheet-keys"><button class="act-key">Скасувати</button><button class="act-key primary" disabled>Звільнити ключі</button></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== Account controls (#5976, DEC-141) — keys live on the LOOKUP row, never on a duplicate row. ===== -->
 
   <!-- Lookup result with controls: row one is a normal account (lock, sessions, internal); row two is

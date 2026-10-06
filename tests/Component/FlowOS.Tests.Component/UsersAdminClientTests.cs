@@ -2,8 +2,10 @@ using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.Modules.Platform.Application.Merges;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Merges;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +27,8 @@ public sealed class UsersAdminClientTests
     private readonly FakeControlStore _store = new();
     private readonly FakeOperatorAudit _operatorAudit = new();
     private readonly FakeNotifier _notifier = new();
+    private readonly FakeMergeStore _mergeStore = new();
+    private readonly FakeEmptinessCalculator _emptiness = new();
 
     private static readonly OperatorContext Operator = new(PlatformActorId.From(Guid.NewGuid()), "corr");
 
@@ -40,8 +44,10 @@ public sealed class UsersAdminClientTests
         services.AddSingleton<IPlatformTelegramBindingAdminReader>(new FakeTelegramReader());
         services.AddSingleton<IPlatformAdminLookupAuditRepository>(_audit);
         services.AddScoped<RecordPlatformAdminLookupHandler>();
+        services.AddSingleton<IAccountMergeStore>(_mergeStore);
+        services.AddScoped<ReleaseEmptyDuplicateHandler>();
         _client = new UsersAdminClient(
-            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FakeEmptinessCalculator());
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), _emptiness);
     }
 
     [Fact]
@@ -237,6 +243,88 @@ public sealed class UsersAdminClientTests
         Assert.Equal(2, row.MatchCount);
     }
 
+    // ===== #7008 — action C (release empty duplicate's keys), through the client =====
+
+    private (FlowOSUser PhoneUser, PersonAccount PhoneAcc, PersonAccount EmailAcc) SeedReleasePair()
+    {
+        var phoneUser = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671234521"));
+        var phoneAcc = new PersonAccount(phoneUser.Id, AccountKeyShape.Phone, null, "+380 •• ••• 45 21", true, false);
+        var emailAcc = new PersonAccount(Guid.NewGuid(), AccountKeyShape.Email, "olena@example.com", "+380 •• ••• 45 21", true, true);
+        _reader.Duplicates = [new DuplicatePhone("+380 •• ••• 45 21", [emailAcc, phoneAcc])];
+        _mergeStore.Users[phoneUser.Id] = phoneUser;
+        return (phoneUser, phoneAcc, emailAcc);
+    }
+
+    [Fact]
+    public async Task Release_FreesTheEmptyPhoneKeyedDuplicate_WhenTheOtherHoldsARole()
+    {
+        var (phoneUser, _, emailAcc) = SeedReleasePair();
+        _mergeStore.PrivilegedRoleHolders.Add(emailAcc.AccountId); // the OTHER account is why a merge cannot run
+        _emptiness.States[phoneUser.Id] = EmptinessState.Empty;    // re-proved «Порожній» for the released side
+
+        var result = await _client.ReleaseEmptyDuplicateAsync(
+            Operator, phoneUser.Id, "real account should own the number, flowos-ops#1984", CancellationToken.None);
+
+        Assert.True(result.Ok);
+        Assert.Equal(phoneUser.Id, result.Value!.ReleasedAccountId);
+        Assert.True(phoneUser.IsKeysReleased);
+        Assert.Contains(phoneUser.Id, _mergeStore.DeletedLogins); // §10 — the duplicate's external logins are deleted
+        Assert.Equal(OperatorAuditActions.UsersReleaseKeys, Assert.Single(_operatorAudit.Entries).Action);
+    }
+
+    // The emptiness re-proof is composed in the client; «Невідомо» refuses BEFORE the handler runs, so the
+    // account is never touched and nothing is audited (spec → Repair actions → C, server-side re-proof).
+    [Fact]
+    public async Task Release_RefusesUnknownEmptiness_WithoutTouchingTheAccount()
+    {
+        var (phoneUser, _, emailAcc) = SeedReleasePair();
+        _mergeStore.PrivilegedRoleHolders.Add(emailAcc.AccountId);
+        // emptiness left at its Unknown default
+
+        var result = await _client.ReleaseEmptyDuplicateAsync(
+            Operator, phoneUser.Id, "a reason long enough to pass", CancellationToken.None);
+
+        Assert.False(result.Ok);
+        Assert.Equal("identity_repair.emptiness_unknown", result.Error);
+        Assert.False(phoneUser.IsKeysReleased);
+        Assert.Empty(_operatorAudit.Entries);
+    }
+
+    // §9 forbids releasing an account that itself holds a role — the handler re-proves this and refuses;
+    // the key is never released.
+    [Fact]
+    public async Task Release_RefusesWhenTheEmptyAccountItselfHoldsARole()
+    {
+        var (phoneUser, _, _) = SeedReleasePair();
+        _mergeStore.PrivilegedRoleHolders.Add(phoneUser.Id); // the TARGET holds a role
+        _emptiness.States[phoneUser.Id] = EmptinessState.Empty;
+
+        var result = await _client.ReleaseEmptyDuplicateAsync(
+            Operator, phoneUser.Id, "a reason long enough to pass", CancellationToken.None);
+
+        Assert.False(result.Ok);
+        Assert.Equal("identity_repair.role_conflict", result.Error);
+        Assert.False(phoneUser.IsKeysReleased);
+    }
+
+    // The duplicates report must carry the privileged-role hint per account, or the page cannot tell when a
+    // merge is role-conflict-refused (and so when action C is the available repair).
+    [Fact]
+    public async Task DuplicatesReport_CarriesThePrivilegedRoleHint_PerAccount()
+    {
+        var emailAcc = new PersonAccount(Guid.NewGuid(), AccountKeyShape.Email, "olena@example.com", "+380 •• ••• 45 21", true, true);
+        var phoneAcc = new PersonAccount(Guid.NewGuid(), AccountKeyShape.Phone, null, "+380 •• ••• 45 21", true, false);
+        _reader.Duplicates = [new DuplicatePhone("+380 •• ••• 45 21", [emailAcc, phoneAcc])];
+        _mergeStore.PrivilegedRoleHolders.Add(emailAcc.AccountId);
+
+        var result = await _client.GetDuplicatesAsync("operator-1", CancellationToken.None);
+
+        Assert.True(result.Ok);
+        var group = Assert.Single(result.Value!.Phones);
+        Assert.True(group.Accounts.Single(a => a.Account.AccountId == emailAcc.AccountId).HoldsPrivilegedRole);
+        Assert.False(group.Accounts.Single(a => a.Account.AccountId == phoneAcc.AccountId).HoldsPrivilegedRole);
+    }
+
     private sealed class FakeReader : IPersonAccountReader
     {
         public PersonLookupResult Result { get; set; } = new(PlatformAdminLookupKind.Email, [], 0);
@@ -263,18 +351,55 @@ public sealed class UsersAdminClientTests
             => Task.FromResult<IReadOnlyList<DuplicateTelegramUser>>([]);
     }
 
-    // #5879 second slice — every scenario here passes an operator id ("operator-1") that fails
-    // Guid.TryParse, so UsersAdminClient.ComputeEmptinessAsync never actually calls this: it is a stub
-    // to satisfy the constructor, not exercised by any assertion in this file.
+    // #5879 second slice — lookup/duplicate scenarios pass an operator id ("operator-1") that fails
+    // Guid.TryParse, so ComputeEmptinessAsync short-circuits to Unknown without calling this. The release
+    // scenarios pass a parseable operator (the Operator guid), so they DO reach it: States lets them stage
+    // «Порожній» per account; anything unstaged stays Unknown, the honest default.
     private sealed class FakeEmptinessCalculator : IEmptinessCalculator
     {
+        public Dictionary<Guid, EmptinessState> States { get; } = [];
+
         public Task<EmptinessState> ComputeAsync(Guid accountId, Guid operatorAccountId, CancellationToken cancellationToken)
-            => Task.FromResult(EmptinessState.Unknown);
+            => Task.FromResult(States.GetValueOrDefault(accountId, EmptinessState.Unknown));
 
         public Task<IReadOnlyDictionary<Guid, EmptinessState>> ComputeManyAsync(
             IReadOnlyCollection<Guid> accountIds, Guid operatorAccountId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyDictionary<Guid, EmptinessState>>(
-                accountIds.ToDictionary(id => id, _ => EmptinessState.Unknown));
+                accountIds.ToDictionary(id => id, id => States.GetValueOrDefault(id, EmptinessState.Unknown)));
+    }
+
+    // #7008 — the Platform-module data the release handler and the duplicates report's role hint read.
+    private sealed class FakeMergeStore : IAccountMergeStore
+    {
+        public Dictionary<Guid, FlowOSUser> Users { get; } = [];
+        public HashSet<Guid> PrivilegedRoleHolders { get; } = [];
+        public List<Guid> DeletedLogins { get; } = [];
+        public bool Throw { get; set; }
+
+        public Task<FlowOSUser?> FindAsync(Guid accountId, CancellationToken cancellationToken)
+            => Task.FromResult(Users.GetValueOrDefault(accountId));
+
+        public Task<bool> HasMergeInProgressAsync(Guid accountIdA, Guid accountIdB, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
+        public Task<bool> HasPrivilegedRoleConflictAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
+            => Task.FromResult(PrivilegedRoleHolders.Contains(survivorAccountId) || PrivilegedRoleHolders.Contains(retiredAccountId));
+
+        public Task<bool> HasPrivilegedRoleAsync(Guid accountId, CancellationToken cancellationToken)
+            => Throw ? throw new InvalidOperationException("merge store down") : Task.FromResult(PrivilegedRoleHolders.Contains(accountId));
+
+        public Task MoveExternalLoginsAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task DeleteExternalLoginsAsync(Guid accountId, CancellationToken cancellationToken)
+        {
+            DeletedLogins.Add(accountId);
+            return Task.CompletedTask;
+        }
+
+        public void Add(AccountMerge merge) { }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeAuditRepository : IPlatformAdminLookupAuditRepository

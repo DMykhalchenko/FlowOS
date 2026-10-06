@@ -836,6 +836,35 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   tenant-less slot's owner must be `Practitioner`, never `Studio`),
   `schedule.individual_capacity_must_be_one` (INV-SCH-006 — an `Individual` slot has one seat),
   `schedule.by_invitation_requires_individual` (INV-SCH-007 — `ByInvitation` is only for an `Individual` slot)
+  `schedule.online_link_required` / `schedule.meeting_link_requires_online` / `schedule.online_class_has_no_venue` /
+  `schedule.meeting_link_invalid` / `schedule.meeting_link_too_long` (INV-SCH-008..010 — online classes, #6978, DEC-163),
+  `platform.pro_required` (an online create is gated FIRST, on the slot's OWNER — the studio's Pro when a tenant is
+  named, the practitioner's otherwise, never the caller's; no entitlement query wired fails closed).
+  Online branch (`Format = Online`): no space is resolved, a named `HallId` is refused
+  (`schedule.online_class_has_no_venue`), the owner is the studio (a host lease is hall-scoped), and only a named
+  instructor can still double-book (`schedule.instructor_unavailable`).
+- `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
+  `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
+
+### GetOnlineJoinLink
+- Owning Context: Web composition (`OnlineJoinClient`, `FlowOS.Web.Booking`) over Scheduling and Booking/CRM — #6978, DEC-163, slice 4.
+- Purpose: the ONE guarded read through which an online class's meeting link leaves the system.
+- Why in Web: "is this person enrolled" is Booking's fact and the class is Scheduling's; neither may reference the other, so the host composes them per operation in a fresh scope (ADR-0014).
+- Answers (`OnlineJoinResult`): `Revealed` (+ link) · `NotYetOpen` (+ when it opens) · `Closed` · `NotAvailable`. `NotAvailable` is ONE answer for no such class, not online, not your class and not enrolled — a distinct answer per reason would tell a stranger which ids are online and who is enrolled.
+- Who sees the link: a CONFIRMED participant (a CRM client linked to the actor, across tenants, or a venue-less booking keyed by the actor) from 30 minutes before the start until 2 hours after the end; the practitioner owner and the slot's instructor with no window. Never on a cancelled class. A cancelled booking revokes access on the next read (state is read, not cached).
+- Not Pro-gated: a host whose Pro lapsed still serves classes that exist (DEC-163).
+- Guard: `MeetingLinkLeakGuardTests` allowlists `OnlineJoinResult` as the only reader shape that carries the link.
+
+### SetSlotMeetingLink
+- Owning Context: Scheduling
+- Aggregate: ScheduleSlot
+- Purpose: repair an online class's room link (#6978, DEC-163) until the class ends (INV-SCH-012).
+- Preconditions: slot is online and not cancelled; a tenant-scoped caller is authorised upstream, a venue-less
+  slot's caller must be its practitioner owner (anything else answers `schedule.slot_not_found`).
+- Pro: NOT gated — a host whose Pro lapsed can still repair a class that exists; only creating new ones is gated.
+- Events Produced: `SlotMeetingLinkChanged` (no link in it); silent when the link is unchanged.
+- Error Codes: `schedule.slot_not_found`, `schedule.meeting_link_requires_online`, `schedule.meeting_link_invalid`,
+  `schedule.meeting_link_too_long`, `schedule.slot_already_ended`, `schedule.class_cancelled`
 
 ### RequestBooking
 - Owning Context: Booking
