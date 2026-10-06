@@ -8276,3 +8276,25 @@ broken one (#4788).
   owner: the existing Email/InApp admin path reaches someone only if the platform-admin role roster is non-empty on
   prod — unverifiable from a read-only host, so raised for the owner, not fixed here. If a guaranteed,
   environment-independent delivery is later required, revisit (b).
+
+## DEC-162
+- Title: «Люди» is a viewer-seat read model composed in `FlowOS.Web` — no new aggregate, module, table or domain event
+- Status: **RATIFIED BY THE OWNER 2026-10-06** (decisions 1, 2, 4–9 of the #6949 design confirmed in session; decision 3,
+  studio-follower exposure, deliberately NOT decided — carried by #7024).
+- Owner: Danylo
+- Related: #6949, #6950, #6941 (epic), #7024, DEC-011, DEC-032, DEC-097, DEC-105, DEC-153, ADR-0014,
+  `docs/architecture/domain/people-read-model-blueprint.md`
+- Context: the settings epic (#6941) wants one list of people for every role. The data sits in three contexts with
+  different scopes — Relationships (`IPlatformOwned`), CRM and Memberships (`ITenantOwned`) — and DEC-097 already
+  rejected merging them into one aggregate.
+- Decision:
+  1. The list is a query-time read model composed in `FlowOS.Web` (the only node referencing all three modules), keyed
+     by the viewer's seat: a Teacher, Space (Host only) and Student lens, never merged into one row. No persisted
+     projection in v1 (erasure and account-merge cannot scrub a stored copy).
+  2. Every row action delegates to the handler of the owning aggregate; the list never mutates acts, edges or CRM rows.
+     Three distinct blocks stay distinct: block follower, block client, close channel.
+  3. `FollowBlock` and DEC-097 are unchanged; «Канал вчителя» is a student-side surface. Placement: a `people` category
+     in the role sections; the Host feed cell «Клієнти» (#2540) stays a feed.
+  4. A studio cannot block a follower, so the Space «Підписники» filter is read-only; whether the Host sees follower
+     identities is open and carried by #7024 (count only until then).
+- Open conditions: #7024 (studio-follower exposure).

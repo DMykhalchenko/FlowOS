@@ -1,7 +1,7 @@
 # «Люди» — Unified People List Blueprint
 
 Parent epic: #6941 (settings reorganisation). Issue: #6949. Consumer: #6950 (UI).
-Status: Design proposed; open questions below need an owner ruling before #6950 starts.
+Status: Design ratified by the owner 2026-10-06 (DEC-162), except question 3, which is carried by #7024.
 Related:
 - `docs/architecture/domain/practitioner-client-relationship-blueprint.md` — §4–7, §13 (edges, acts, privacy)
 - `docs/domain/decision-log.md` — DEC-011, DEC-097, DEC-105, DEC-153
@@ -147,27 +147,23 @@ control), `ClientRelationshipsSettingsBody`. Kept: «Мої вчителі», «
 `TeacherStudentEdge` target, not a Client. Interface vocabulary of #6943 applies (Студія →
 Простір, Інструктор → Ведучий); no domain-type rename.
 
-## Open questions (owner ruling needed before #6950)
+## Owner rulings (2026-10-06, DEC-162)
 
-1. **Placement.** The settings spec has no `people` row or `?active=` id; Акаунт is fixed at
-   four categories. Proposed: a `people` category in the role section(s); #6951 and the spec
-   must follow the ruling.
-2. **Host feed cell «Клієнти» (#2540).** Not covered by the «було → стало» table. Recommended:
-   keep it as a time-axis feed; «Люди» is the management list. It has an «Активні | Усі»
-   sub-view (#6596) that «Люди» must match.
-3. **Studio-follower exposure.** Does the Host see which actors follow the studio (DEC-105
-   audience)? New exposure; needs a reverse query that does not exist.
-4. **Can a Host act on a studio follower?** Model says a studio cannot block → read-only.
-5. **Student's contact-disclosure consent control.** Recommended: header block of the
-   student's «Люди»; alternative Безпека → Приватність.
-6. **Membership indicator for a studio-less teacher** is always absent (Membership is
-   tenant-scoped; team default 6 has no independent-teacher mirror). Accept?
-7. **One person, both Client and Student of the same teacher:** name from
-   `StudentProfile.DisplayName`, else the chain label. Confirm acceptable in the teacher's
-   private view.
-8. **Hide for edge-only students:** keep chain-only, or provision a `TeacherClientProfile` at
-   edge creation (a domain change; regenerate the Relationships diagram if chosen).
-9. **A DEC** recording the composition-in-Web decision and the Q1–Q3 answers of #6949.
+1. **Placement** — a separate `people` category (`?active=people`) inside the role sections
+   (Викладач / Простір / Учень); not in Акаунт. #6951/#6950 and the settings spec follow.
+2. **Host feed cell «Клієнти» (#2540)** — stays a time-axis feed; «Люди» is the management
+   list. «Люди» matches its «Активні | Усі» sub-view (#6596).
+3. **Studio-follower exposure** — NOT decided here; carried by #7024. Until it is decided the
+   Space «Підписники» filter shows a count only, no identities.
+4. **Host action on a studio follower** — none; a studio has no will and cannot block, so the
+   Space «Підписники» filter is read-only.
+5. **Student's contact-disclosure consent control** — a header block of the student's «Люди».
+6. **Membership indicator for a studio-less teacher** — absent, stated in the spec.
+7. **One person both Client and Student of the same teacher** — name from
+   `StudentProfile.DisplayName`, else the chain label; teacher's private view only.
+8. **Hide for edge-only students** — chain clients only; an edge-only student is removed with
+   `SeverTeacherEdge`. No `TeacherClientProfile` is provisioned at edge creation.
+9. **DEC** — recorded as DEC-162.
 
 ## Not verified (carry into #6950)
 
