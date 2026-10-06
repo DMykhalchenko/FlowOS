@@ -1383,6 +1383,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Section.Profile" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="Settings.Section.MembershipPlans" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="Settings.MembershipPlans.LoadError" xml:space="preserve">
+    <value>Could not load the membership plans.</value>
+  </data>
   <data name="Settings.Section.Billing" xml:space="preserve">
     <value>Billing</value>
   </data>
@@ -1715,9 +1721,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Product.InStock" xml:space="preserve">
     <value>{0} in stock</value>
-  </data>
-  <data name="Feed.GroupMembershipPlans" xml:space="preserve">
-    <value>Plans</value>
   </data>
   <data name="Feed.MembershipPlansEmpty" xml:space="preserve">
     <value>No plans yet.</value>
@@ -4587,9 +4590,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.ViewClassesSpaces" xml:space="preserve">
     <value>Available</value>
-  </data>
-  <data name="Feed.ViewMembershipPlans" xml:space="preserve">
-    <value>Plans</value>
   </data>
   <data name="Feed.ViewStudioRelationsLeases" xml:space="preserve">
     <value>Space leases</value>

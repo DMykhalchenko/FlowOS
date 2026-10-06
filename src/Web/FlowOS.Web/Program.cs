@@ -1033,7 +1033,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.MembershipPlansFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostLeasesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.CollaborationRequestsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SessionInterestFeedSource>();

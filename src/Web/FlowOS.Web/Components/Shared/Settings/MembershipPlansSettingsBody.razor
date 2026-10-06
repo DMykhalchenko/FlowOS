@@ -1,0 +1,106 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Абонементи» category body (docs/ui/pages/settings/spec.md → Host block; epic #6941, #6955) — the studio's sellable
+   MembershipPlan catalogue, which until now was the «Види» sub-view of the «Абонементи» feed cell (#6267, #3731).
+   Principle of the epic: a catalogue of what a role OFFERS lives in settings; an event or record stays in the feed —
+   so «Видані» (issued memberships) stays in the cell and the catalogue moved here.
+
+   A catalogue category: an add-row on top, then one drill-in row per plan. The plan FORMS stay their own route
+   (/admin/memberships/plans/new, /{id}/edit — a create/edit surface is a form, page-canon §6); this body only lists
+   and links, so nothing here saves anything.
+
+   The catalogue loads whole (a plan carries no timestamp, so there is no window to page by) and withdrawn plans are
+   included — activeOnly: false — so a withdrawn plan can be re-activated from its form. Active plans list first, then
+   the withdrawn ones, alphabetical within each half. Reads through IMembershipAdminClient, which is
+   IServiceScopeFactory-scoped (ADR-0014), so this body never races a sibling body on the circuit's DbContext (#2453). *@
+
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@inject IMembershipAdminClient Memberships
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
+
+<div class="membership-plans-settings-body">
+    <AssistRow Icon="plus"
+               Title="@Localizer["Feed.MembershipPlansCreate"]"
+               Href="/admin/memberships/plans/new" />
+
+    @if (_loading)
+    {
+        <div aria-busy="true">
+            <FlowSkeleton Lines="3" />
+        </div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["Settings.MembershipPlans.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else if (_plans.Count == 0)
+    {
+        <p class="mp-empty">@Localizer["Feed.MembershipPlansEmpty"]</p>
+    }
+    else
+    {
+        <div class="mp-list" role="list" aria-label="@Localizer["Settings.Section.MembershipPlans"]">
+            @foreach (var plan in _plans)
+            {
+                <div role="listitem">
+                    <AssistRow Icon="membership"
+                               Context="@(plan.IsActive ? null : Localizer["MembershipPlan.Withdrawn"].Value)"
+                               Title="@plan.Name"
+                               Detail="@Describe(plan)"
+                               Href="@($"/admin/memberships/plans/{plan.Id}/edit")" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // Null only for a person with no studio — the section is invisible to them (SettingsTree.IsVisible), so the
+    // body is never mounted without one; the guard keeps a stray mount from querying with no tenant.
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private IReadOnlyList<MembershipPlanDto> _plans = [];
+    private bool _loading = true;
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (Tenant is not { } tenant)
+        {
+            _loading = false;
+            return;
+        }
+
+        _loading = true;
+        _failed = false;
+        try
+        {
+            var plans = await Memberships.GetPlansAsync(tenant, activeOnly: false, CancellationToken.None);
+            _plans = [.. plans
+                .OrderBy(p => !p.IsActive)
+                .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // The price is written the way the storefront writes it («2400 ₴», #4023): a plan renders on both sides of the
+    // wall, so two spellings of one number would read as two prices.
+    private string Describe(MembershipPlanDto plan) =>
+        $"{(plan.IsUnlimited ? "∞" : plan.VisitCount.ToString(CultureInfo.CurrentCulture))} · "
+        + $"{string.Format(CultureInfo.CurrentCulture, Admin["MembershipPlan.ValidityDays"].Value, plan.ValidityDays)} · "
+        + PublicPriceDisplay.Format(plan.PriceKopecks);
+}

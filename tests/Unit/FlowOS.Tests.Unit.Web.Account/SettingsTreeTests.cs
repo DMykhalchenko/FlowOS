@@ -87,4 +87,25 @@ public sealed class SettingsTreeTests
         Assert.Equal(first, SettingsTree.Resolve(SettingsTree.SpaceProfile, Student));
         Assert.Equal(SettingsTree.Notifications, SettingsTree.Resolve("Notifications", Student));
     }
+
+    // #6955 — «Абонементи» (the plan catalogue) is a Host-only category of the «Простір» section; no other facet,
+    // and no Host without a space, ever sees it.
+    [Fact]
+    public void MembershipPlans_IsASpaceCategory_OnlyAHostWithASpaceSees()
+    {
+        var node = SettingsTree.Find(SettingsTree.MembershipPlans);
+
+        Assert.NotNull(node);
+        Assert.Equal(SettingsSection.Space, node.Section);
+        Assert.Contains(SettingsTree.VisibleFor(Host), n => n.Id == SettingsTree.MembershipPlans);
+        Assert.DoesNotContain(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.MembershipPlans);
+        Assert.DoesNotContain(SettingsTree.VisibleFor(Student), n => n.Id == SettingsTree.MembershipPlans);
+        Assert.DoesNotContain(
+            SettingsTree.VisibleFor(new SettingsTreeContext(AppFacet.Host, HasSpace: false)),
+            n => n.Id == SettingsTree.MembershipPlans);
+    }
+
+    [Fact]
+    public void MembershipPlansRoute_IsTheDeepLinkToItsCategory() =>
+        Assert.Equal("/settings?active=membership-plans", SettingsDeepLinks.MembershipPlansRoute);
 }
