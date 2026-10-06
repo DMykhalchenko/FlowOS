@@ -105,6 +105,29 @@ public sealed class SettingsTreeTests
             n => n.Id == SettingsTree.MembershipPlans);
     }
 
+    // #6957 — «Заняття» exists once per owner boundary: the teacher's (venue-less classes) and the space's (classes held in
+    // the studio). Each is visible only to its own facet, and both share one label key.
+    [Fact]
+    public void Bookings_IsOneCategoryPerOwnerBoundary_EachVisibleOnlyToItsOwnFacet()
+    {
+        var teacher = SettingsTree.Find(SettingsTree.TeacherBookings);
+        var space = SettingsTree.Find(SettingsTree.SpaceBookings);
+
+        Assert.NotNull(teacher);
+        Assert.NotNull(space);
+        Assert.Equal(SettingsSection.Teacher, teacher.Section);
+        Assert.Equal(SettingsSection.Space, space.Section);
+        Assert.Equal(teacher.LabelKey, space.LabelKey);
+
+        Assert.Contains(SettingsTree.VisibleFor(Host), n => n.Id == SettingsTree.SpaceBookings);
+        Assert.DoesNotContain(SettingsTree.VisibleFor(Host), n => n.Id == SettingsTree.TeacherBookings);
+        Assert.Contains(SettingsTree.VisibleFor(Teacher()), n => n.Id == SettingsTree.TeacherBookings);
+        Assert.DoesNotContain(SettingsTree.VisibleFor(Teacher()), n => n.Id == SettingsTree.SpaceBookings);
+        Assert.DoesNotContain(
+            SettingsTree.VisibleFor(new SettingsTreeContext(AppFacet.Host, HasSpace: false)),
+            n => n.Id == SettingsTree.SpaceBookings);
+    }
+
     [Fact]
     public void MembershipPlansRoute_IsTheDeepLinkToItsCategory() =>
         Assert.Equal("/settings?active=membership-plans", SettingsDeepLinks.MembershipPlansRoute);
