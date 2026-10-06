@@ -46,7 +46,7 @@ category they now live in.
 | Section | Label key | Body | Persona |
 |---|---|---|---|
 | Підписка | `Billing.Section.Subscription` | `<SubscriptionSettingsBody Tenant=… />` | both (null = independent teacher, set = studio) |
-| Платіжна система | `Billing.Section.Payments` | `<PaymentsSettingsBody Tenant=… />` | both; the studio-only fiscal / timing / trial groups render only when `Tenant` is set |
+| Платіжна система | `Billing.Section.Payments` | `<PaymentsSettingsBody Tenant=… />` | both; the studio-only fiscal-email group renders only when `Tenant` is set |
 
 Followed by a persistent `AssistRow` to the tariffs route (*Tariffs link*).
 
@@ -66,8 +66,8 @@ The single `TenantId? Tenant` parameter — forwarded verbatim to both child bod
 discriminate on exactly it:
 
 - **null → independent teacher** (practitioner subject). `SubscriptionSettingsBody` resolves the actor
-  from auth; `PaymentsSettingsBody` renders only the provider rails (no fiscal-email / час оплати /
-  пробне groups — those are `@if (Tenant is not null)`). Tariffs link → public `/pricing`.
+  from auth; `PaymentsSettingsBody` renders only the provider rails (no fiscal-email group — it is
+  `@if (Tenant is not null)`). Tariffs link → public `/pricing`.
 - **set → studio** (tenant subject + fiscal group). Both bodies take the tenant subject; the studio-only
   groups render. Tariffs link → `/admin/settings/billing/plans` (Host-only `StudioStaff`).
 
@@ -85,24 +85,12 @@ asks for a link that is always present, so it lives here, not only inside the su
 Href: studio → `/admin/settings/billing/plans`, independent teacher → `/pricing` (the plan page is
 `StudioStaff`-gated and a practitioner cannot reach it).
 
-## «час оплати» / «пробне» (interim) — #6953 → #6957
+## «час оплати» / «пробне» — moved to «Заняття» (#6957)
 
-The ratified end-state moves **«час оплати»** (payment-timing policy) and **«пробне заняття»** (trial
-policy) OUT of «Білінг» into a «Заняття» (`space-bookings`) category — `docs/ui/pages/settings/spec.md`
-row H11 ("час оплати + пробне → Простір → Заняття") and the `space-billing` contents list, which omits
-them. **But `space-bookings` does not exist yet — it is #6957, unbuilt.**
-
-Per the spec's own interim discipline ("existing categories are carried… as they are — each one's
-removal or move belongs to another child of the epic, and dropping them here would have made the feature
-they serve unreachable in between"; the cancellation window likewise "stays inside Профіль простору
-until #6957 splits it"), these two policy groups **stay in «Білінг» until #6957 splits them out**. They
-render here via `PaymentsSettingsBody` (studio-only, unchanged). Removing them now would lose two live
-studio controls, violating #6953's "nothing lost" bar.
-
-**Handoff to #6957:** when «Заняття» (`space-bookings`) is built, move the `payment-timing` and
-`trial-class` groups out of `PaymentsSettingsBody` into it; «Білінг» keeps providers, terminals,
-payouts, fiscal-email, and the whole subscription section. Flagged for owner veto — the interim
-placement is canon-grounded, not a new decision, but it is called out so a reviewer can object.
+These two studio policy groups rendered here, via `PaymentsSettingsBody`, while «Заняття» (`space-bookings`) did
+not exist (#6953 carried them as they were, so the merge lost nothing). #6957 built that category and moved
+them: `docs/ui/pages/settings/spec.md` row H11 ("час оплати + пробне → Простір → Заняття") is now true, and
+«Білінг» keeps providers, terminals, payouts, fiscal-email and the whole subscription section.
 
 ## «Нічого не загублено» — the acceptance inventory
 
@@ -121,9 +109,6 @@ container adds none of its own — it is structure (two accordions + a link), no
 
 ## Discrepancies / backlog
 
-- **#6957 / #6978** — «Заняття» (`space-bookings`): час оплати + пробне move there; see *«час оплати» /
-  «пробне» (interim)* above.
 - **No mockup** — see Status. The merge composes already-ratified, already-mocked bodies; a parallel
   mockup scoped to a composition change would be exactly what the canon-check hard gate warns against.
-- The accordion default-open choice and the interim placement of час оплати/пробне are flagged above for
-  owner confirmation or veto.
+- The accordion default-open choice is flagged above for owner confirmation or veto.
