@@ -4817,7 +4817,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Free</value>
   </data>
   <data name="Settings.Section.Bookings" xml:space="preserve">
-    <value>Bookings</value>
+    <value>Classes</value>
   </data>
   <data name="BookingSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Cancellation window, hours</value>
