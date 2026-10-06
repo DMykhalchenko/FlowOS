@@ -32,6 +32,10 @@ public static class FoldedRoutes
         // the redirect, and a content assertion would report the shell's name.
         new("/account/register", "/account/sign-in?mode=register", "TRC-UI-AUTH-001"),
         new("/practitioner/calendar", "/calendar", "#2473"),
+
+        // #6951 — the three per-facet settings rings became one unified tree (epic #6941); the old routes are
+        // redirects into it, and each translates its own `?active=` ids.
+        new("/me/settings", "/settings", "#6951"),
     ];
 
     /// <summary>The surface a content assertion should target for a folded route.</summary>

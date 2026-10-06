@@ -8,6 +8,7 @@
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Nav
 @inject FlowOS.Web.Components.ShellGateState ShellGate
+@inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 
 @if (_allowed)
 {
@@ -32,6 +33,12 @@
         _allowed = !active;
         ShellGate.SetHardGate(active);
         if (active)
-            Nav.NavigateTo("/practitioner/settings/disciplines", replace: true);
+        {
+            // The unified settings page shows the ACTIVE facet's sections (#6951), and this layout wraps the
+            // teacher's own surfaces — so the gate that bounces you out of them lands you on the teacher's
+            // category, not on whichever hat happened to be on.
+            ActiveFacet.SetFacet(FlowOS.Web.Components.AppFacet.Teacher);
+            Nav.NavigateTo("/settings?active=teach-disciplines", replace: true);
+        }
     }
 }

@@ -1,0 +1,163 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Викладач → Дисципліни (які викладаю) — the practitioner's disciplines, extracted from the retired
+   /practitioner/settings page when the three per-facet rings became one tree (#6951). Same two modes as the
+   student's: inline-saving outside the hard gate (#5611), a single «Зберегти й активувати» key under it,
+   which also activates the profile and releases the nav-dock. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Practitioner
+@inject ShellGateState ShellGate
+@inject IPractitionerClient PractitionerClient
+@inject PractitionerGateState Gate
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_loading)
+{
+    <p class="settings-muted" aria-busy="true">@Localizer["Onboarding.Loading"]</p>
+}
+else
+{
+    @if (GateActive)
+    {
+        <div class="guide">
+            <p>@Localizer["Disciplines.GuideText"]</p>
+        </div>
+    }
+    else if (_error is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+    }
+    else if (_savedMessage is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
+    }
+    <DisciplineMultiSelect Entries="_taxonomy" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
+                           Mode="DisciplineMultiSelectMode.Inline"
+                           MaxSelected="DisciplineSelectionLimit.Max"
+                           Label="@Localizer["Disciplines.SectionDisciplines"]"
+                           Error="@(GateActive ? _error : null)" />
+    @if (GateActive)
+    {
+        <div class="settings-save-row">
+            <FlowButton Style="FlowButtonStyle.Primary"
+                        Disabled="@(_selected.Count == 0 || _saving)"
+                        Text="@Localizer["Disciplines.SaveAndActivate"]"
+                        Click="SubmitGateAsync" />
+        </div>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter] public bool GateActive { get; set; }
+
+    [Parameter] public EventCallback<int> OnSelectedCountChanged { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+    private string? _savedMessage;
+    private PractitionerProfileId? _profileId;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is null) { Nav.NavigateTo("/"); return; }
+
+        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        if (profile is null) { Nav.NavigateTo("/activate"); return; }
+
+        _profileId = new PractitionerProfileId(profile.Id);
+        foreach (var d in profile.Disciplines)
+            _selected.Add(d.Name);
+
+        _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        _loading = false;
+        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
+    }
+
+    private async Task Toggle(string name)
+    {
+        if (_selected.Contains(name))
+            _selected.Remove(name);
+        else if (_selected.Count < DisciplineSelectionLimit.Max)
+            _selected.Add(name);
+        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
+
+        if (!GateActive)
+            await SaveInlineAsync();
+    }
+
+    private async Task ToggleAll(bool selectAll)
+    {
+        if (selectAll)
+            foreach (var entry in _taxonomy)
+                _selected.Add(entry.Name);
+        else
+            _selected.Clear();
+        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
+
+        if (!GateActive)
+            await SaveInlineAsync();
+    }
+
+    private IReadOnlyList<(string Name, string Category)> SelectedDisciplineEntries() =>
+        _selected
+            .Select(name => _taxonomy.FirstOrDefault(e => e.Name == name))
+            .OfType<DisciplineTaxonomyEntry>()
+            .Select(e => (e.Name, Category: e.Element))
+            .ToList();
+
+    // The hard-gate save: activates the profile and navigates on to the surface the gate exists to unlock.
+    private async Task SubmitGateAsync()
+    {
+        if (_saving || _selected.Count == 0 || _profileId is null) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, SelectedDisciplineEntries(), CancellationToken.None);
+            await PractitionerClient.ActivateProfileAsync(_profileId.Value, CancellationToken.None);
+            Gate.MarkCleared();
+            ShellGate.SetHardGate(false);
+            Nav.NavigateTo("/practitioner/profile");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    // The ordinary-settings save (page-canon §5a): commits immediately, stays on the page, and reports a
+    // quiet confirmation instead of activating anything or navigating away (#5611).
+    private async Task SaveInlineAsync()
+    {
+        if (_profileId is null) return;
+        _error = null;
+        _savedMessage = null;
+        try
+        {
+            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, SelectedDisciplineEntries(), CancellationToken.None);
+            _savedMessage = Localizer["Disciplines.Saved"].Value;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthState is null) return null;
+        var state = await AuthState;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

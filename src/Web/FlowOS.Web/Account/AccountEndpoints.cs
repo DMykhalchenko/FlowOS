@@ -668,7 +668,7 @@ public static class AccountEndpoints
         var signupEvent = pending.InviteToken is null && RegistrationIntentCookie.Read(ctx) is { } intent
             ? $"&fos_ep_intent={RegistrationIntentCookie.ToQueryValue(intent)}"
             : string.Empty;
-        return Results.Redirect($"/me/settings/profile?gate=new-account&fos_evt=signup_complete{signupEvent}");
+        return Results.Redirect($"/settings?active=profile&gate=new-account&fos_evt=signup_complete{signupEvent}");
     }
 
     /// <summary>
@@ -705,7 +705,7 @@ public static class AccountEndpoints
         // this gate exists to route by, including on a refusal the person will retry.
         RegistrationIntentCookie.MarkNewAccount(ctx);
 
-        const string Gate = "/me/settings/profile?gate=new-account";
+        const string Gate = "/settings?active=profile&gate=new-account";
 
         if (string.IsNullOrWhiteSpace(request.DisplayName))
             return Results.Redirect($"{Gate}&error=display_name_required");

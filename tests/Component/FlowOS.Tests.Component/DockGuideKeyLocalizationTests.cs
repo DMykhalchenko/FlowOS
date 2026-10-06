@@ -3,6 +3,7 @@ using Bunit;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
@@ -49,19 +50,16 @@ public sealed class DockGuideKeyLocalizationTests : FlowOSTestContext
         });
     }
 
+    // The first-run disciplines gate's guide panel. It lived on the standalone DisciplineGate component until the
+    // gate moved inside the unified settings tree (#6951); the student's own category body draws it now.
     [Fact]
     public void TheGateGuidePanelHeading_IsLocalized()
     {
         InCulture("uk", () =>
         {
-            var dock = Services.GetRequiredService<ShellDockState>();
-            var rendered = Render<DisciplineGate>(parameters => parameters
-                .Add(p => p.Entries, [new DisciplineTaxonomyEntry("Hatha", "water")])
-                .Add(p => p.Selected, new HashSet<string>())
-                .Add(p => p.OnSave, () => Task.CompletedTask));
-
-            dock.ToggleGuide();
-            rendered.Render();
+            Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
+            var rendered = Render<StudentDisciplinesSettingsBody>(parameters => parameters
+                .Add(p => p.GateActive, true));
 
             var heading = rendered.Find(".guide .gl").TextContent;
             Assert.Contains(GuideUk, heading, StringComparison.Ordinal);

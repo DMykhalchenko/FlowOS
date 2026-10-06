@@ -12,8 +12,11 @@ using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Settings;
+using FlowOS.Web.Components.Pages.Settings;
 using FlowOS.Web.Components.Pages.Admin.Settings.Telegram;
 using FlowOS.Web.Messenger;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -25,9 +28,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #1890 — /admin/settings migrated onto the shared SettingsDrum (base + Студія + Дисципліни +
-// Сповіщення). Covers category rendering/switching and the retired sub-route redirects.
-public sealed class AdminSettingsPageTests : FlowOSTestContext
+// #1890 — the host settings surface (base + Студія + Дисципліни + Сповіщення …), now the «Простір» section of the
+// unified /settings tree (#6951). Covers category rendering/switching and the retired sub-route redirects.
+public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 {
     // A LIVENESS BOUND, NOT A PERFORMANCE ASSERTION (#2588).
     //
@@ -48,8 +51,9 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     private readonly TenantId _tenantId = TenantId.New();
     private readonly FakeIntegrationsAdminClient _integrations = new();
 
-    public AdminSettingsPageTests()
+    public SettingsPageHostFacetTests()
     {
+
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
         Services.AddSingleton<IStudioSettingsClient>(new FakeStudioSettingsClient());
         Services.AddSingleton<IMessengerAdminClient>(new FakeMessengerAdminClient());
@@ -64,12 +68,12 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NoActiveHardGate_DefaultsToStudio_AppearanceCategoryRemoved()
+    public void NoActiveHardGate_OpensTheRequestedCategory_AppearanceBodyIsNotRendered()
     {
-        var cut = RenderPage();
+        var cut = RenderPage(activeQuery: "space-profile");
 
-        // #2064 — the redundant «Вигляд» (theme+language) category was removed (those controls live in
-        // the header), so the drum defaults to studio and no appearance body renders.
+        // #2064 — the redundant «Вигляд» (theme+language) category was removed from the host ring at the time
+        // and is back under Акаунт in the unified tree; it renders only when chosen, never alongside another.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
         Assert.Contains("fr-active-label", cut.Markup);
         Assert.DoesNotContain("appearance-settings-body", cut.Markup);
@@ -87,7 +91,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     [Fact]
     public void DeepLink_ActiveStudio_OpensStudioCategory()
     {
-        var cut = RenderPage(activeQuery: "studio");
+        var cut = RenderPage(activeQuery: "space-profile");
         cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup), Liveness);
     }
 
@@ -96,7 +100,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     [Fact]
     public void DeepLink_ActiveSpaces_RendersLinkToVenues()
     {
-        var cut = RenderPage(activeQuery: "spaces");
+        var cut = RenderPage(activeQuery: "rooms");
         cut.WaitForAssertion(
             () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/venues"),
             Liveness);
@@ -106,7 +110,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     [Fact]
     public void DeepLink_ActiveInstructors_RendersLinkToTheRoster()
     {
-        var cut = RenderPage(activeQuery: "instructors");
+        var cut = RenderPage(activeQuery: "facilitators");
         cut.WaitForAssertion(
             () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/instructors"),
             Liveness);
@@ -118,7 +122,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // #2019 — AdminDisciplinesSettingsBody used to embed the full <DisciplineGate> (which owns
         // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
         // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
-        var cut = RenderPage(activeQuery: "disciplines");
+        var cut = RenderPage(activeQuery: "space-disciplines");
         cut.WaitForAssertion(() => Assert.Contains("fr-active-label", cut.Markup), Liveness);
 
         Assert.Single(cut.FindAll("[role=tablist]"));
@@ -138,7 +142,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         Services.RemoveAll<IDisciplineTaxonomyReader>();
         Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
 
-        var cut = RenderPage(activeQuery: "disciplines");
+        var cut = RenderPage(activeQuery: "space-disciplines");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")), Liveness);
 
         // Not gated (disciplines already welcomed) — the shell dock must not be wired for this category.
@@ -189,7 +193,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, MakeAuthState())
             .AddChildContent<StudioSettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=studio", nav.Uri), Liveness);
+        cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=space-profile", nav.Uri), Liveness);
     }
 
     [Fact]
@@ -200,7 +204,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, MakeAuthState())
             .AddChildContent<TelegramSettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=telegram", nav.Uri), Liveness);
+        cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=telegram", nav.Uri), Liveness);
     }
 
     // #2453 — the crash this guards: the page resolves the discipline hard-gate in OnInitializedAsync via
@@ -217,7 +221,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         Services.RemoveAll<IStudioSettingsClient>();
         Services.AddSingleton<IStudioSettingsClient>(gate);
 
-        var cut = RenderPage();
+        var cut = RenderPage(activeQuery: "space-profile");
 
         // Gate query is awaiting: the shell (and with it every body) must not be on screen yet, and the
         // body's own GetAsync must not have been called — that call IS the concurrent operation.
@@ -231,7 +235,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // fitting, for a test about a race).
         await cut.InvokeAsync(gate.ReleaseGate);
 
-        // Once the gate has resolved, the shell renders and the studio body loads — sequentially. Two
+        // Once the gate has resolved, the shell renders and the space body loads — sequentially. Two
         // GetAsync calls now, both AFTER the gate (so the in-flight GetCalls==0 invariant above is
         // untouched): #2908's studio-name fetch for the «Студія: {name}» owner-section heading (awaited in
         // OnInitializedAsync before the shell mounts), then the studio body's own load. Both go through the
@@ -246,7 +250,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     [Fact]
     public void HostRing_GroupsCategoriesIntoOwnerSections()
     {
-        var cut = RenderPage();
+        var cut = RenderPage(activeQuery: "space-profile");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
 
         var sections = cut.FindAll(".ss-section").Select(s => s.TextContent).ToList();
@@ -266,7 +270,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     {
         UseHardGatedTenant();
 
-        var cut = RenderPage(uri: $"/admin/settings?active=messenger&messenger={result}");
+        var cut = RenderPage(uri: $"/settings?active=messenger&messenger={result}");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".stg-outcome")), Liveness);
         Assert.Contains(expected, cut.Find(".stg-outcome").TextContent, StringComparison.OrdinalIgnoreCase);
@@ -284,7 +288,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         UseHardGatedTenant();
         var nav = Services.GetRequiredService<NavigationManager>();
 
-        var cut = RenderPage(uri: "/admin/settings?active=messenger&messenger=connected");
+        var cut = RenderPage(uri: "/settings?active=messenger&messenger=connected");
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("messenger=connected", nav.Uri), Liveness);
         Assert.Contains("active=messenger", nav.Uri);
@@ -295,7 +299,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     [Fact]
     public void NotGated_MessengerCategoryOpens_PageDoesNotDuplicateTheOutcome()
     {
-        var cut = RenderPage(uri: "/admin/settings?active=messenger&messenger=error");
+        var cut = RenderPage(uri: "/settings?active=messenger&messenger=error");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
         Assert.Empty(cut.FindAll(".stg-outcome"));
@@ -310,11 +314,14 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
         string? activeQuery = null, string? uri = null)
     {
+        // The unified page shows the sections of the ACTIVE facet; this suite is the Host one. Set at render
+        // time, because reading a service locks the provider against the registrations the tests add.
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
         var nav = Services.GetRequiredService<NavigationManager>();
         if (uri is not null)
             nav.NavigateTo(uri);
         else if (activeQuery is not null)
-            nav.NavigateTo($"/admin/settings?active={activeQuery}");
+            nav.NavigateTo($"/settings?active={activeQuery}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, MakeAuthState())

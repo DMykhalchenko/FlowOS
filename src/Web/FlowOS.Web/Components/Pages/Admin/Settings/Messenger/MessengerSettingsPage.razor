@@ -6,5 +6,5 @@
 @inject NavigationManager Nav
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("/admin/settings?active=messenger");
+    protected override void OnInitialized() => Nav.NavigateTo("/settings?active=messenger", replace: true);
 }

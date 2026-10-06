@@ -136,17 +136,17 @@ public class PractitionerFolderAuthorizationTests
     // account after the folder default widened. If this ever starts passing, the folder-wide loosening
     // in _Imports.razor stopped being folder-wide-and-overridden and started being folder-wide-and-unguarded.
     [Fact]
-    public async Task SettingsPage_StillRefusesAHostOnlyAccount_UnlikeTheWidenedPages()
+    public async Task PracticeSettingsPage_StillRefusesAHostOnlyAccount_UnlikeTheWidenedPages()
     {
-        var result = await AuthorizeComponentAsync(typeof(SettingsPage), SignedInAs(FlowOSRoles.Host));
+        var result = await AuthorizeComponentAsync(typeof(PracticeSettingsPage), SignedInAs(FlowOSRoles.Host));
 
         Assert.False(result.Succeeded);
     }
 
     [Fact]
-    public async Task SettingsPage_StillAdmitsATeacherOnlyAccount()
+    public async Task PracticeSettingsPage_StillAdmitsATeacherOnlyAccount()
     {
-        var result = await AuthorizeComponentAsync(typeof(SettingsPage), SignedInAs(FlowOSRoles.Teacher));
+        var result = await AuthorizeComponentAsync(typeof(PracticeSettingsPage), SignedInAs(FlowOSRoles.Teacher));
 
         Assert.True(result.Succeeded);
     }

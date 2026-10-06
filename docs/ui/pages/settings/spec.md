@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/settings` (new). Deep-link `/settings?active=<id>`. Supersedes the three rings `/me/settings`, `/practitioner/settings`, `/admin/settings`, which become redirects (closes the #1890 route-unification tracker). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Settings/SettingsPage.razor` — **not yet built** (#6951). |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Settings/SettingsPage.razor` (built, #6951); the three retired routes are served by `Settings/LegacySettingsRoutes.razor`. |
 | **Layout** | **MainLayout** — explicit `@layout MainLayout` override, same as the three legacy settings pages (page-canon §8 layout matrix). |
 | **Auth** | auth (base `[Authorize]`, no policy). Per-section visibility is gated on the **active facet** (§ Visibility below), not on held roles. |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001 |
-| **Status** | pending — spec-first; ratifies the owner design registry of **2026-10-04**. Implementation is split across the epic #6941 children (shell #6951, navdock #6944, vocabulary #6943, security accordion #6952, billing #6953, catalogs #6954/#6955/#6956, classes #6957, teacher profile #6958, people #6949/#6950). |
+| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952, billing #6953, catalogs #6954/#6955/#6956, classes #6957, teacher profile #6958, people #6949/#6950); until they do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
 
 ## Purpose
 
@@ -119,6 +119,69 @@ These gaps were not covered by the registry; the epic delegates them to the team
 - Hard-gate hold: while a gate is unmet the shell forces its category and locks every other ring item and the nav-dock (`ShellGateState.HardGateCategory`), with an imperative banner (why + what releases it).
 - Link-out categories (Кімнати, Ведучі) render a single `AssistRow` to the managing route.
 - Catalog categories render a line-row list with an add-row and a drill-in to the editor form; retired feed-cell ids resolve to a `/settings?active=` redirect (see §6 / sitemap).
+
+## Старі `?active=` → нові (redirects)
+
+The three legacy routes redirect into `/settings`, so every emitter of an old id — notifications, e-mail letters, OAuth/connect return paths, bookmarks — keeps working (epic AC «усі deep-link `?active=` працюють у новому дереві»). The ids changed, and the same old id means different things on different routes, so each route has its own map (`SettingsDeepLinks`). Every OTHER query parameter (`messenger=`, `google=`, `gate=`, …) is carried over untouched; an unknown old id is dropped and `/settings` opens its first visible category — nothing 404s. `SettingsDeepLinksTests` asserts this table against the code, row for row.
+
+| Старий маршрут | Старий `?active=` | Новий `?active=` |
+|---|---|---|
+| `/me/settings` | `security` | `security` |
+| `/me/settings` | `personalInfo` | `profile` |
+| `/me/settings` | `disciplines` | `disciplines` |
+| `/me/settings` | `payments` | `payment-methods` |
+| `/me/settings` | `followers` | `followers` |
+| `/me/settings` | `teacherChannel` | `teacher-channel` |
+| `/me/settings` | `notifications` | `notifications` |
+| `/me/settings` | `appearance` | `appearance` |
+| `/me/settings` | `privacy` | `security` |
+| `/practitioner/settings` | `security` | `security` |
+| `/practitioner/settings` | `personalInfo` | `profile` |
+| `/practitioner/settings` | `disciplines` | `teach-disciplines` |
+| `/practitioner/settings` | `practice` | `practice` |
+| `/practitioner/settings` | `trust` | `trust` |
+| `/practitioner/settings` | `clients` | `clients` |
+| `/practitioner/settings` | `followers` | `followers` |
+| `/practitioner/settings` | `bookings` | `teacher-bookings` |
+| `/practitioner/settings` | `googleCalendar` | `google-calendar` |
+| `/practitioner/settings` | `payments` | `teacher-billing` |
+| `/practitioner/settings` | `subscription` | `teacher-billing` |
+| `/practitioner/settings` | `publicFeed` | `public-feed` |
+| `/practitioner/settings` | `notifications` | `notifications` |
+| `/practitioner/settings` | `appearance` | `appearance` |
+| `/practitioner/settings` | `privacy` | `security` |
+| `/admin/settings` | `security` | `security` |
+| `/admin/settings` | `personalInfo` | `profile` |
+| `/admin/settings` | `appearance` | `appearance` |
+| `/admin/settings` | `privacy` | `security` |
+| `/admin/settings` | `studio` | `space-profile` |
+| `/admin/settings` | `spaces` | `rooms` |
+| `/admin/settings` | `instructors` | `facilitators` |
+| `/admin/settings` | `disciplines` | `space-disciplines` |
+| `/admin/settings` | `telegram` | `telegram` |
+| `/admin/settings` | `messenger` | `messenger` |
+| `/admin/settings` | `payments` | `space-billing` |
+| `/admin/settings` | `subscription` | `space-billing` |
+| `/admin/settings` | `integrations` | `integrations` |
+| `/admin/settings` | `notifications` | `notifications` |
+
+`disciplines` is the student's own on `/me/settings` and the studio's on `/admin/settings`; `payments` and `subscription` (independent teacher, host) both land on the one billing category of their section; `privacy` is folded into «Безпека» (the accordion section proper is #6952).
+
+## Interim categories
+
+The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
+
+- `followers`, `teacher-channel` (Учень) — the block/unblock safety valve and «Канал вчителя»; both become «Люди» (#6949/#6950).
+- `practice`, `trust`, `clients` (Викладач) — «Практика» is removed (#6946), «Довіра» becomes a private feed cell (#6948), «Клієнти» becomes «Люди» (#6949).
+- «Біллінг» (`teacher-billing`, `space-billing`) stacks the subscription body and the payments body in one category; the merge into one body is #6953.
+- «Безпека» stacks the privacy body under the security body; the accordion is #6952.
+- «Заняття» (`teacher-bookings` exists; `space-bookings` does not yet) — the studio's cancellation window stays inside «Профіль простору» until #6957 splits it.
+
+## Hard gates inside the tree
+
+`SettingsPage` resolves the gates before any category mounts (the gate checks and the bodies' own loads share one circuit-scoped DbContext, #2453), in the order MainLayout applies them: **account key** (`ShellGateState` category `security`) → **new-account name** (`?gate=new-account`, category `profile`, the form is `NewAccountGateBody`) → **disciplines** for the ACTIVE facet (`StudentOnboardingState` / `PractitionerGateState` / `AdminDisciplineGateState`; a Teacher or Host is exempt from the student gate, #2687). While a gate holds, every other category is `Locked` and the nav-dock is locked (`ShellGateState`), and a connect-round-trip outcome that the forced category cannot show is stated above the ring (#3978). The first visible category, when nothing is requested, is «Профіль».
+
+A first-load deep link whose `?active=` names a category one facet owns opens on that facet (`MainLayout.ResolveFacetFromRoute`, one-time, #4793); the teacher and host gate layouts switch to their own facet before bouncing into the tree.
 
 ## «Було → стало» — complete inventory mapping
 

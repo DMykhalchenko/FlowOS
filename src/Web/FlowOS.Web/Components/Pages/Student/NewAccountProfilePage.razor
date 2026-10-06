@@ -2,109 +2,18 @@
 @page "/me/settings/profile"
 @layout MainLayout
 @attribute [Authorize]
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Web.Components
-@using FlowOS.Web.Localization
-@inject ShellGateState ShellGate
-@inject ShellDockState Dock
-@inject IStringLocalizer<PublicResource> Localizer
-@inject IStringLocalizer<SharedResource> Shared
-@inject IJSRuntime Js
-@implements IDisposable
+@inject NavigationManager Nav
 
-@* #5236 / DEC-121 — the gate the door stopped asking for. A phone-registered account arrives here with
-   a verified number and nothing else, so this asks for the two things worth asking once: the name
-   (required — until it is given the person is named after their own phone number) and an email for
-   recovery (optional — a reserve authenticator is worth offering at the one moment it is cheap to give
-   and never worth blocking on). Then the disciplines gate, as before. *@
-
-<PageTitle>@Localizer["NewAccount.PageTitle"] — FlowOS</PageTitle>
-
-<div class="gate-view">
-    <h1 class="gate-title">@Localizer["NewAccount.Title"]</h1>
-    <p class="gate-lede">@Localizer["NewAccount.Lede"]</p>
-
-    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
-    {
-        <div class="gate-error" role="alert">@ErrorMessage</div>
-    }
-
-    <form id="np" method="post" action="/account/complete-profile" class="gate-fields">
-        <FlowLineField Label="@Localizer["Register.FullName"]"
-                       Name="DisplayName"
-                       Type="text"
-                       Autocomplete="name"
-                       Required="true"
-                       autofocus="autofocus"
-                       MaxLength="@ProfileDisplayName.MaxLength" />
-
-        <FlowLineField Label="@Localizer["NewAccount.RecoveryEmail"]"
-                       Name="Email"
-                       Type="email"
-                       Autocomplete="email" />
-
-        <p class="gate-hint">@Localizer["NewAccount.RecoveryEmailHint"]</p>
-    </form>
-
-    @* The confirm key is NOT drawn here. It is entered into the shell dock (ShellDockState), which is
-       the same dock the disciplines gate uses — drawing a second fixed dock puts it on top of the nav
-       dock's own pixels, which is exactly what the first version of this page did. *@
-</div>
+@* The new-account name gate (#5236 / DEC-121) is the «Профіль» category of the unified /settings tree now
+   (#6951): `?gate=new-account` raises the hard gate there. This route survives as the redirect older links and
+   in-flight registrations point at; every query parameter it was given (`gate`, `error`, `fos_evt`, …) is carried
+   over untouched so the conversion event and a refusal code still reach the page that renders them. *@
 
 @code {
-    private int _dockToken;
-    [SupplyParameterFromQuery]
-    public string? Error { get; set; }
-
-    [SupplyParameterFromQuery(Name = "gate")]
-    public string? Gate { get; set; }
-
-    // Held, the same way the disciplines gate holds: FlowDock reads ShellGateState and locks, so the
-    // nav dock neither covers this screen's one key nor offers a way past a name that has not been
-    // given. Without it a person walks out of the gate by tapping «Стрічка» and stays named after their
-    // own phone number — and MainLayout's own key gate (#5137) cannot catch that, since the number IS
-    // confirmed here.
-    //
-    // Only under ?gate=new-account: reached from settings later, this is an ordinary page.
-    private bool IsGate => string.Equals(Gate, "new-account", StringComparison.OrdinalIgnoreCase);
-
     protected override void OnInitialized()
     {
-        if (IsGate)
-            ShellGate.SetHardGate(true, "profile");
-
-        // Save submits the real form. A native POST is what this page wants — the endpoint redirects to
-        // the disciplines gate — so the key clicks the form's own submit rather than posting over an
-        // interop call that would leave the browser on this page.
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Factory.Create(this, SubmitAsync),
-            SaveLabel: Shared["Common.Next"],
-            // No way out of a gate: the account has no name yet, and every surface that renders one
-            // would render a phone number instead.
-            OnClose: () => { },
-            CloseLabel: string.Empty,
-            CloseEnabled: false));
-        Dock.SetCanSave(true);
+        var query = new Uri(Nav.Uri).Query;
+        var separator = string.IsNullOrEmpty(query) ? "?" : "&";
+        Nav.NavigateTo($"/settings{(string.IsNullOrEmpty(query) ? "" : query)}{separator}active=profile", replace: true);
     }
-
-    private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", "np");
-
-    public void Dispose()
-    {
-        ShellGate.SetHardGate(false);
-        Dock.Exit(_dockToken);
-    }
-
-    // Only the codes this gate's own endpoint can produce. No echo arm — the same rule the sign-in
-    // banner follows since #5201: this surface renders only strings the product authored.
-    private string? ErrorMessage => Error switch
-    {
-        "display_name_required"         => Localizer["NewAccount.Error.NameRequired"].Value,
-        "display_name_too_long"         => Localizer["SignIn.Error.DisplayNameTooLong"].Value,
-        "display_name_looks_like_email" => Localizer["SignIn.Error.DisplayNameLooksLikeEmail"].Value,
-        "email_taken"                   => Localizer["SignIn.Error.EmailTaken"].Value,
-        "email_invalid"                 => Localizer["SignIn.Error.EmailInvalid"].Value,
-        "no_profile"                    => Localizer["NewAccount.Error.NoProfile"].Value,
-        _                               => null,
-    };
 }

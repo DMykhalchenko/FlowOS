@@ -27,8 +27,6 @@ public sealed class DockLifetimeGuardTests
     // rendered INSIDE another surface are the ones that must clean up after themselves.
     private static readonly HashSet<string> PagesThatOwnTheirDockForTheirWholeLife = new(StringComparer.Ordinal)
     {
-        // The disciplines hard-gate: it is the surface, it cannot be dismissed, and leaving it is a navigation.
-        "DisciplineGate.razor",
     };
 
     [Fact]

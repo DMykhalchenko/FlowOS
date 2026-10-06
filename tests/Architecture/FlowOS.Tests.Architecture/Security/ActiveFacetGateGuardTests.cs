@@ -64,10 +64,6 @@ public sealed class ActiveFacetGateGuardTests
         // un-onboarded student, whichever hat they are wearing — so membership is the right question.
         ["FlowOS.Web/Components/Layout/StudentMeLayout.razor"] = "route gate: does this person hold any creator facet at all",
 
-        // Prefers ActiveFacetState and reads membership ONLY for the pre-resolve window, to pick a fallback
-        // profile href. Tolerated because the active facet already wins whenever it is known (#1928).
-        ["FlowOS.Web/Components/Shared/FlowDock.razor"] = "fallback profile href for the pre-resolve window only",
-
         // A route gate, not a surface gate: "has this person already completed the studio-setup wizard",
         // same shape as StudentMeLayout above. #4743 — a Teacher collaborating in another tenant carries a
         // tenant_id claim but not the Host role, and must still reach the wizard; a person who already holds

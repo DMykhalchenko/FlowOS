@@ -1377,6 +1377,18 @@
   <data name="Settings.SectionStudioNamed" xml:space="preserve">
     <value>Студія: {0}</value>
   </data>
+  <data name="Settings.Section.Billing" xml:space="preserve">
+    <value>Біллінг</value>
+  </data>
+  <data name="Settings.Section.StudioNotificationDefaults" xml:space="preserve">
+    <value>Сповіщення студії</value>
+  </data>
+  <data name="Settings.SectionStudent" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Settings.SectionTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
   <data name="Settings.SectionStudio" xml:space="preserve">
     <value>Студія</value>
   </data>

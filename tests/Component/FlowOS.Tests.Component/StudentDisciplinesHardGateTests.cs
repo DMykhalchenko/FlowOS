@@ -4,7 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Pages.Settings;
 using FlowOS.Web.Security;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
@@ -22,6 +22,9 @@ namespace FlowOS.Tests.Component;
 //
 // This asserts the STATE the dock reads, not the markup that reads it: a text guard would have passed
 // throughout the defect, since the page's markup was never wrong.
+//
+// #6951 — the gate is detected by the unified /settings page now (it used to be the standalone
+// /me/settings/disciplines gate page): «Учень → Дисципліни» raises it for a blank student.
 public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
 {
     [Fact]
@@ -30,6 +33,7 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
         var gate = RenderGateFor([]);
 
         Assert.True(gate.HardGateActive);
+        Assert.Equal("disciplines", gate.HardGateCategory);
     }
 
     [Fact]
@@ -45,7 +49,7 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
     {
         var gate = ShellGateFor([]);
         var rendered = RenderPage();
-        Assert.True(gate.HardGateActive);
+        rendered.WaitForAssertion(() => Assert.True(gate.HardGateActive));
 
         rendered.Instance.Dispose();
 
@@ -55,7 +59,9 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
     private ShellGateState RenderGateFor(IReadOnlyList<string> disciplines)
     {
         var gate = ShellGateFor(disciplines);
-        RenderPage();
+        var rendered = RenderPage();
+        // The gate is resolved before any category mounts, so a mounted category is the signal it has settled.
+        rendered.WaitForAssertion(() => Assert.NotEmpty(rendered.FindAll(".ss")));
         return gate;
     }
 
@@ -70,18 +76,32 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
             .GetType("FlowOS.Web.Student.StudentOnboardingState")!;
         Services.AddScoped(onboardingState);
 
+        // The shared test context allows every policy, which would make this student look like a Teacher/Host —
+        // and a Teacher/Host is exempt from the student gate (#2687). Only a person who holds neither is the
+        // one the gate exists for.
+        Services.AddScoped<IClientPermissionCheck>(_ => new HoldsNothing());
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        Navigation.NavigateTo("/settings?active=disciplines");
+
         return Services.GetRequiredService<ShellGateState>();
     }
 
-    private IRenderedComponent<DisciplinesSettingsPage> RenderPage()
+    private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
+
+    private IRenderedComponent<SettingsPage> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-                .AddChildContent<DisciplinesSettingsPage>())
-            .FindComponent<DisciplinesSettingsPage>();
+                .AddChildContent<SettingsPage>())
+            .FindComponent<SettingsPage>();
+    }
+
+    private sealed class HoldsNothing : IClientPermissionCheck
+    {
+        public Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, string policyName) => Task.FromResult(false);
     }
 
     private sealed class StubStudentClient(IReadOnlyList<string> disciplines) : IStudentClient

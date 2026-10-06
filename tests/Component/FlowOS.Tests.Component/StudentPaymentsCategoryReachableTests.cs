@@ -4,7 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Pages.Settings;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components;
@@ -43,7 +43,8 @@ public sealed class StudentPaymentsCategoryReachableTests : FlowOSTestContext
     [Fact]
     public void WithNoStoredCard_ThePaymentsCategoryStillOpens_AndSaysWhatBelongsThere()
     {
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=payments");
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=payment-methods");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
