@@ -32,7 +32,6 @@
 
     <FlowLineField @key="_revision"
                    Label="@Localizer["StudioSettings.CancellationWindowLabel"]"
-                   Hint="@Localizer["StudioSettings.CancellationWindowIntro"]"
                    Name="cancellation-window-hours" Type="text" inputmode="numeric"
                    Disabled="@(_loading || Tenant is null)"
                    Value="@_hours"
@@ -43,8 +42,6 @@
 {
     @* #2949 — studio-wide booking payment-timing policy (required/optional/off). *@
     <section class="sbk-grp" aria-label="@Shared["PaymentsSettings.TimingHeading"]">
-        <div class="sbk-grp-head"><span class="lbl">@Shared["PaymentsSettings.TimingHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-        <p class="sbk-intro">@Shared["PaymentsSettings.TimingIntro"]</p>
         @if (!string.IsNullOrWhiteSpace(_timingMessage))
         {
             <p class="flow-inline-message flow-inline-message-success" role="status">@_timingMessage</p>
@@ -61,8 +58,6 @@
     @* #3262/#3643 — provider trial toggle for newcomers. Off/Free/Discounted; Discounted reveals a
        price field (Feature B). *@
     <section class="sbk-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
-        <div class="sbk-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-        <p class="sbk-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
         @if (!string.IsNullOrWhiteSpace(_trialMessage))
         {
             <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>

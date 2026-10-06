@@ -4828,9 +4828,6 @@
   <data name="BookingSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Строк скасування, годин</value>
   </data>
-  <data name="BookingSettings.CancellationWindowHint" xml:space="preserve">
-    <value>За скільки годин до початку бронювання на вашому занятті без кімнати ще можна скасувати. За замовчуванням: 4.</value>
-  </data>
   <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Вкажіть кількість годин числом, наприклад 4.</value>
   </data>

@@ -568,9 +568,6 @@
   <data name="PaymentsSettings.TimingHeading" xml:space="preserve">
     <value>Booking payment</value>
   </data>
-  <data name="PaymentsSettings.TimingIntro" xml:space="preserve">
-    <value>When a student books a paid class, how is payment handled?</value>
-  </data>
   <data name="PaymentsSettings.TimingLabel" xml:space="preserve">
     <value>Payment timing</value>
   </data>
@@ -606,9 +603,6 @@
   </data>
   <data name="PaymentsSettings.TrialHeading" xml:space="preserve">
     <value>Trial class for newcomers</value>
-  </data>
-  <data name="PaymentsSettings.TrialIntro" xml:space="preserve">
-    <value>Let a newcomer take one trial class, free or at a discount, in a discipline they haven't attended before.</value>
   </data>
   <data name="PaymentsSettings.TrialLabel" xml:space="preserve">
     <value>Trial for newcomers</value>
