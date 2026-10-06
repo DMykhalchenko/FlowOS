@@ -28,7 +28,7 @@ with no generator is a second source of truth that only ever gets less true.
 | Kind | Meaning |
 |---|---|
 | `page` | A standalone rendering page — the default; unmarked rows below are `page` unless another value is verified and noted. |
-| `dock` | One of the shell's 3 fixed nav-dock destinations (Стрічка · Календар · Профіль) or their per-facet resolution. |
+| `dock` | One of the shell's 3 fixed nav-dock keys — Актуальне · Меню · Календар (#6944; «Меню» raises the launcher sheet and is no destination) — or their per-facet resolution. |
 | `redirect` | A deep-link-fallback that renders nothing and immediately navigates elsewhere (#1890/#2312/#2321 pattern) — verify the actual redirect target in code, not just that a route "looks like" a fallback. |
 | `drill-in` | Reachable only from inside another surface (a picker, a list-row action, a nested create-menu) — not itself a nav target. |
 | `assist` | Reached via a feed's empty-state/end-of-feed assist card (`RoleBasedFeedAssistProvider`), not a nav item. |
@@ -132,8 +132,8 @@ with no generator is a second source of truth that only ever gets less true.
 
 | Route | Page | Kind | Auth |
 |---|---|---|---|
-| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | `dock` | auth — dock destination itself (§5a), not an addition |
-| `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | `dock` | auth |
+| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | `page` | auth — reached from the header account menu's «Профіль» item (§5a, #6944); it was a dock destination until the dock became Актуальне · Меню · Календар |
+| `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | `page` | auth — the student's «Профіль» account-menu target (#6944); the membership fact-row (#2903) lives here |
 | `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | `page` | auth — **ratified, kept distinct (#2321 → #2329)**: shows every booking-open session at every collaborating studio regardless of instructor — a third distinct dataset not covered by `/calendar` or `#2322`'s «Простори». An earlier pass planned to retire this as a `/calendar` redirect; caught and reverted before shipping (would have silently dropped data). Stays its own dedicated route, canon-fixed (`FlowCalendar`/`Segment`, real studio names, retry handling) |
 | `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | `redirect` | auth — **resolved live (#2322)**: retired as a deep-link fallback to `/me/feed?group=spaces`, the new «Простори» feed group (each unclaimed open slot across active collaborations, «Зайняти» as its next-move action) |
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | `assist` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |

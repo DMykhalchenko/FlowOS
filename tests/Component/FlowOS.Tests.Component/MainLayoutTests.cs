@@ -77,12 +77,26 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Null(menu.GetAttribute("aria-current"));
     }
 
-    // Актуальне is home again (#6368) but still not a dock key: standing on it lights no key.
+    // #6944 — «Актуальне» is a dock key again (it was a launcher tile from #6368): standing on the bare feed
+    // lights it, and only it.
     [Fact]
-    public void DockNav_No_Item_Is_Active_On_The_Feed()
+    public void DockNav_Actual_Is_Lit_On_The_Feed()
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("me/feed");
+
+        var cut = RenderShell();
+
+        var lit = Assert.Single(cut.FindAll(".dk-key.is-on"));
+        Assert.Equal("/me/feed", lit.GetAttribute("href"));
+    }
+
+    // `?group=<id>` is a tile the launcher sheet opened — that is another destination, so no key is lit.
+    [Fact]
+    public void DockNav_No_Item_Is_Active_On_Another_Feed_Cell()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("me/feed?group=discover");
 
         var cut = RenderShell();
 
@@ -97,7 +111,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
         var dock = cut.Find("nav.dock-wrap");
         Assert.NotNull(dock);
 
-        // Two links (Календар, Профіль) and one button («Меню», #6368).
+        // Two links (Актуальне, Календар) and one button («Меню», #6368).
         Assert.Equal(3, cut.FindAll(".dk-key").Count);
         Assert.Equal(2, cut.FindAll("a.dk-key").Count);
     }

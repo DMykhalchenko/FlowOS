@@ -253,6 +253,9 @@
   <data name="Nav.Feed" xml:space="preserve">
     <value>Feed</value>
   </data>
+  <data name="Nav.Actual" xml:space="preserve">
+    <value>Latest</value>
+  </data>
   <data name="Nav.Menu" xml:space="preserve">
     <value>Menu</value>
   </data>

@@ -73,7 +73,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Equal("true", cut.Find(".fam-trigger").GetAttribute("aria-expanded"));
         var panel = cut.Find(".fam-panel");
         Assert.Equal("menu", panel.GetAttribute("role"));
-        Assert.Contains("/me/settings", cut.Find("a.fam-item").GetAttribute("href"));
+        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href")!.Contains("/me/settings"));
         Assert.Contains("Sign out", cut.Find("form.fam-signout-form button").TextContent);
     }
 

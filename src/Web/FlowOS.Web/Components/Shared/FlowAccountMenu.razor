@@ -94,6 +94,12 @@
                SettingsShell ring, already shared by all three routes) sliced into parallel entries. The
                owner boundary now lives INSIDE the ring as sections, not as two menu items. The routes
                survive as deep-link targets (not #1890 route unification). *@
+            @* #6944 — «Профіль» moved here from the nav-dock (epic #6941): the active facet's own profile,
+               the same destination the dock key resolved to, directly above «Налаштування». *@
+            <a class="fam-item" role="menuitem" href="@FacetRoutes.Profile(ActiveFacetValue)" @onclick="Close">
+                <span class="s-crest"><FlowIcon Name="profile" Size="18" /></span>
+                <span>@ProfileLabel</span>
+            </a>
             <a class="fam-item" role="menuitem" href="@FacetRoutes.Settings(ActiveFacetValue)" @onclick="Close">
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
@@ -153,6 +159,8 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
+    // #6944 — the own-profile row's label (the dock's «Профіль» key moved into this menu).
+    [Parameter, EditorRequired] public string ProfileLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
     // #5404 — the «Зворотній зв'язок» row's label, same required-parameter shape as SettingsLabel.
     [Parameter, EditorRequired] public string FeedbackLabel { get; set; } = string.Empty;

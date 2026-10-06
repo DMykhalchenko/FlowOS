@@ -215,11 +215,13 @@
         var roles = await FacetRoles.EffectiveRolesAsync(user);
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
 
+        // #6944 — «Актуальне» is a dock key, not a tile (FeedGroupPolicy.GridOmits drops it from the rows too).
         var tiles = groups
+            .Where(g => g.Id != FeedGroupPolicy.ActualId)
             .Select(g => new Tile(
                 g.Id,
                 Localizer[g.LabelKey].Value,
-                g.Id == FeedGroupPolicy.ActualId ? "/me/feed" : $"/me/feed?group={g.Id}"))
+                $"/me/feed?group={g.Id}"))
             .ToList();
 
         // Student is the only sparse role (3 feed cells) — its own genuinely-unsurfaced page

@@ -594,9 +594,9 @@ public static class FeedGroupPolicy
     // the facet's order does not name is appended to the END of the business flow, never dropped — where
     // a cell still waiting for its fold (#6267/#6270/#6274) stays reachable until the fold removes it.
     // The one exception is an id the facet OMITS on purpose (GridOmitsFor): it stays a ring cell, not a
-    // tile. The fixed last row (the consumer lenses) is never part of this flow and never resequenced —
-    // merging it in risks splitting it across two lines depending on remainder math, which would break
-    // "Актуальне is bottom-left for every facet" (*Rows* below). «Pro» stays retired as a ring/grid cell
+    // tile. The consumer lenses (`Last`) are never resequenced, but since #6944 they TRAIL the business
+    // flow in the same single row instead of forming a fixed last row: that row only existed to keep
+    // «Актуальне» bottom-left, and the tile is a dock key now. «Pro» stays retired as a ring/grid cell
     // (PR #6514) — that half of the correction was unrelated to row math and is not reverted here; it
     // lives in FlowAccountMenu.
     public static IReadOnlyList<IReadOnlyList<string>> GridRowsFor(
@@ -612,12 +612,17 @@ public static class FeedGroupPolicy
         var named = order.Business.Concat(order.Last).ToHashSet();
         business.AddRange(ids.Where(id => !named.Contains(id) && !omitted.Contains(id)).Distinct());
 
-        return [.. new[] { (IReadOnlyList<string>)business, last }.Where(row => row.Count > 0)];
+        // #6944 — ONE flat flow, the consumer lenses trailing the business cells. The separate fixed last row
+        // existed to keep «Актуальне» bottom-left under the thumb; that tile is a dock key now, so there is
+        // nothing left for a row boundary to protect, and keeping one only left short lines (Host on a phone
+        // was 4+4+2+2). `.ws-row`'s flex-wrap packs the single list to the tier's column count.
+        List<string> flow = [.. business, .. last];
+        return flow.Count > 0 ? [flow] : [];
     }
 
     // One facet's grid order: `Business` is every owner-sketch cluster concatenated (member order within
     // a cluster, and cluster order, both untouched — only the rendered ROW BOUNDARY between clusters is
-    // gone, #6490); `Last` is the fixed, always-full consumer-lens row that never merges with it.
+    // gone, #6490); `Last` is the consumer-lens run that trails it in the same single row (#6944).
     private readonly record struct GridOrder(string[] Business, string[] Last);
 
     // #6616 — «Навч. плани» closes the LAST row for Host and Teacher (owner: «перенеси учебные планы ...
@@ -637,7 +642,7 @@ public static class FeedGroupPolicy
             StudioId, PractitionersId, ClientsId, BookingsId,
             PaymentsId, MembershipsId, HostLeasesId, ProductsId, OrdersId, NotificationsId,
         ],
-        Last: [ActualId, ContentId, LearningPathsId]);
+        Last: [ContentId, LearningPathsId]);
 
     // By the same rule as Host. #6299 took the studio-business cells out (the #6273 ruling); #6295 folded
     // «Простори» into «Розклад» as its «Вільні» sub-view, and #6296 merged «Запити»/«Оренда приміщень» into
@@ -647,24 +652,28 @@ public static class FeedGroupPolicy
     //
     // The owner asked for TWO rows on a phone once «Обране» left the grid: with five business tiles and
     // three lenses that is 4+1 then 3, three lines. «Оплати» therefore closes the last row, after the
-    // lenses, so the eight tiles are two full lines of four and «Актуальне» stays bottom-left.
+    // lenses, so the eight tiles were two full lines of four with «Актуальне» bottom-left. #6944 took
+    // «Актуальне» out of the grid (a dock key now) and merged both runs into one flow: seven tiles.
     private static readonly GridOrder TeacherGridOrder = new(
         Business: [ScheduleId, BookingsId, NewStudentsId, StudioRelationsId],
-        Last: [ActualId, ContentId, LearningPathsId, PaymentsId]);
+        Last: [ContentId, LearningPathsId, PaymentsId]);
 
-    // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), so the four
-    // tiles are one line at every width, «Актуальне» next to the dock. No business cluster: Student was
+    // #6351 — one sequence in the owner's order. #6368 took «Обране» out of it (below), and #6944 took
+    // «Актуальне» out too (a dock key), so the three tiles are one line at every width. No business cluster: Student was
     // already the one-flat-row shape #6490 generalises to Host/Teacher.
     private static readonly GridOrder StudentGridOrder = new(
         Business: [],
-        Last: [ActualId, DiscoverId, PublicPractitionersTileId, EnrollmentsId]);
+        Last: [DiscoverId, PublicPractitionersTileId, EnrollmentsId]);
 
     // Cells a facet's launcher grid leaves out on purpose — they stay ring cells, one swipe from
     // «Актуальне», and GridRowsFor does not append them back as unnamed. #6368 (owner, 2026-09-27): a
     // Student's «Обране» сат alone on a second line on a phone («одинокая кнопка "избранное" никуда не
     // годится, можно ее просто убрать, у студента не так много фидов»).
     // Teacher and Host follow (owner, 2026-09-30: «убираем избранное» from the mobile launcher).
-    private static readonly HashSet<string> GridOmits = [FavoritesId];
+    //
+    // #6944 (epic #6941, owner 2026-10-04): «Актуальне» leaves the grid too — it is a dock key now (FlowDock
+    // spec), so the sheet no longer carries it as a tile. It stays the ring's centre cell; only the tile is gone.
+    private static readonly HashSet<string> GridOmits = [FavoritesId, ActualId];
 
     private static IReadOnlySet<string> GridOmitsFor(IReadOnlyCollection<string> roles) => GridOmits;
 
