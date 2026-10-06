@@ -15,12 +15,27 @@ public sealed class SettingsDeepLinksTests
         var data = new TheoryData<LegacyRoute, string>();
         foreach (var id in new[] { "security", "personalInfo", "disciplines", "payments", "followers", "teacherChannel", "notifications", "appearance", "privacy" })
             data.Add(LegacyRoute.Student, id);
-        foreach (var id in new[] { "security", "personalInfo", "disciplines", "practice", "trust", "clients", "googleCalendar", "followers", "bookings", "payments", "subscription", "publicFeed", "notifications", "appearance", "privacy" })
+        foreach (var id in new[] { "security", "personalInfo", "disciplines", "practice", "clients", "googleCalendar", "followers", "bookings", "payments", "subscription", "publicFeed", "notifications", "appearance", "privacy" })
             data.Add(LegacyRoute.Practitioner, id);
         foreach (var id in new[] { "security", "personalInfo", "appearance", "privacy", "studio", "spaces", "instructors", "disciplines", "telegram", "messenger", "payments", "integrations", "subscription", "notifications" })
             data.Add(LegacyRoute.Admin, id);
         return data;
     }
+
+    // #6948 — «Довіра» is no longer a category, so it has no tree id; the legacy practitioner link lands on the
+    // private feed cell instead, carrying nothing else (the cell has no query parameters of its own).
+    [Theory]
+    [InlineData("?active=trust")]
+    [InlineData("?active=Trust&gate=x")]
+    public void LegacyPractitionerTrustLink_RedirectsToTheFeedCell(string query)
+    {
+        Assert.Null(Translate(LegacyRoute.Practitioner, "trust"));
+        Assert.Equal(TrustCellRoute, RedirectTarget(LegacyRoute.Practitioner, query));
+    }
+
+    [Fact]
+    public void TrustLink_OnAnotherLegacyRoute_IsNotRedirectedToTheCell() =>
+        Assert.Equal(Route, RedirectTarget(LegacyRoute.Student, "?active=trust"));
 
     [Theory]
     [MemberData(nameof(LegacyIds))]

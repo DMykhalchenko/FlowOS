@@ -139,7 +139,6 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/practitioner/settings` | `personalInfo` | `profile` |
 | `/practitioner/settings` | `disciplines` | `teach-disciplines` |
 | `/practitioner/settings` | `practice` | `practice` |
-| `/practitioner/settings` | `trust` | `trust` |
 | `/practitioner/settings` | `clients` | `clients` |
 | `/practitioner/settings` | `followers` | `followers` |
 | `/practitioner/settings` | `bookings` | `teacher-bookings` |

@@ -178,6 +178,17 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.EndsWith("/settings?active=practice", nav.Uri));
     }
 
+    // #6948 — «Довіра» left the settings tree for a private feed cell; the unified route sends an old
+    // `?active=trust` link there instead of falling back to the first category.
+    [Fact]
+    public void RetiredTrustCategory_RedirectsToThePrivateFeedCell()
+    {
+        RenderPage("trust");
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.EndsWith("/me/feed?group=trust", nav.Uri);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
     {
         // The unified page shows the sections of the ACTIVE facet; this suite is the Teacher one. Set at render
