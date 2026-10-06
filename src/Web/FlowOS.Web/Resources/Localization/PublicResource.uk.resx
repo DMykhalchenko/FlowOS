@@ -1383,6 +1383,9 @@
   <data name="Settings.Section.Profile" xml:space="preserve">
     <value>Профіль</value>
   </data>
+  <data name="Settings.Status.ProfileSaved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
   <data name="Settings.Section.MembershipPlans" xml:space="preserve">
     <value>Абонементи</value>
   </data>

@@ -14,14 +14,18 @@
    field the owner's report was actually about, and the one most recently added, closes the row. *@
 
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Account
 @using FlowOS.Web.Errors
 @inject IPersonalInfoIdentityClient PersonalInfoIdentity
 @inject AuthenticationStateProvider AuthState
 @inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerClient
 @inject FlowOS.Web.Student.IStudentClient StudentClient
+@inject NavigationManager Nav
+@inject ILogger<PersonalInfoSettingsBody> Logger
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="pinf-rows">
@@ -63,6 +67,83 @@
                        Name="Location"
                        Value="@(_location ?? string.Empty)"
                        ValueChanged="OnLocationChangedAsync" />
+
+    @* #6958 — the practitioner profile block, absorbed from /practitioner/profile/edit «Основне»+«Соцмережі».
+       Presence-gated on a practitioner profile existing (facet-independent — the profile is the human's,
+       same as the display-name/city rows above), NOT on the active facet. Each row saves itself (§5a),
+       so the batch-dock ordering the drum needed is gone: the handle's external-consequence warning now
+       lands as the commit's result rather than before a Save. Gallery + avatar stay on the profile page
+       (E3) — they are deliberately NOT here. *@
+    @if (_hasPractitionerProfile)
+    {
+        @* #5129 — public handle behind /p/{slug}. First of the block: the profile's address. Checked on
+           commit (blur/Enter), and — because §5a has no Save to precede — a valid changed handle is
+           written on the same commit. *@
+        <FlowLineField Label="@Localizer["ProfileBioEdit.SlugLabel"]"
+                       Name="practitioner-slug"
+                       MaxLength="60"
+                       Hint="@SlugHint"
+                       Value="@_slug"
+                       ValueChanged="OnSlugChangedAsync" />
+
+        @if (_slugState is SlugCheck.Checking)
+        {
+            <p class="pinf-hint" aria-live="polite">@Localizer["ProfileBioEdit.SlugChecking"]</p>
+        }
+        else if (_slugState is SlugCheck.Taken)
+        {
+            <p class="pinf-slug-taken" aria-live="polite">@DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugAlreadyTaken)</p>
+        }
+        else if (_slugState is SlugCheck.Invalid)
+        {
+            <p class="pinf-slug-invalid" aria-live="polite">@_slugInvalidMessage</p>
+        }
+
+        @if (_slugChangedFromUrl is not null)
+        {
+            @* The whole mitigation for a broken link: there is no redirect from the old slug. A field
+               status, not a modal — stated at the moment the change took effect. *@
+            <p class="pinf-slug-warning" role="status">@Localizer["ProfileBioEdit.SlugChangeWarning", _slugChangedFromUrl]</p>
+        }
+
+        @* #2818 — the year the practitioner began practising; empty clears. Type=number → numeric keypad. *@
+        <FlowLineField Label="@Localizer["ProfileBioEdit.PracticeSinceLabel"]"
+                       Name="practitioner-practice-since"
+                       Type="number"
+                       Value="@_practiceSince"
+                       ValueChanged="OnPracticeSinceChangedAsync" />
+        <p class="pinf-hint">@Localizer["ProfileBioEdit.PracticeSinceHint"]</p>
+
+        @* #2773 — «про себе». Empty clears. *@
+        <FlowTextarea Label="@Localizer["ProfileBioEdit.Label"]"
+                      Name="practitioner-bio"
+                      Rows="6"
+                      Value="@_bio"
+                      OnValueChange="OnBioChangedAsync" />
+        <p class="pinf-hint">@Localizer["ProfileBioEdit.Hint", PractitionerBio.MaxLength]</p>
+
+        @* #5514 — Соцмережі, one row per network in the enum's canon order. Each row commits on its own,
+           sending the whole merged set so SetSocialLinksAsync clears an absent/blank network. *@
+        @foreach (var network in SocialNetworks)
+        {
+            var current = network;
+            <FlowLineField Label="@Localizer[$"SocialNetwork.{current}"]"
+                           Name="@($"practitioner-social-{current.ToString().ToLowerInvariant()}")"
+                           Type="url"
+                           Required="false"
+                           MaxLength="2048"
+                           Value="@_socialValues[current]"
+                           ValueChanged="@(v => OnSocialChangedAsync(current, v))" />
+
+            @if (_socialInvalid.Contains(current))
+            {
+                <p class="flow-inline-message flow-inline-message-error pinf-social-error" role="alert">
+                    @Localizer["ProfileSocialEdit.Invalid", Localizer[$"SocialNetwork.{current}"]]
+                </p>
+            }
+        }
+        <p class="pinf-hint">@Localizer["ProfileSocialEdit.Hint"]</p>
+    }
 </div>
 
 @code {
@@ -77,6 +158,35 @@
     private bool _hasStudentProfile;
     private string? _message;
     private bool _isError;
+
+    // #6958 — practitioner profile block, loaded alongside the profiles in OnInitializedAsync. All
+    // presence-gated on _hasPractitionerProfile; none render for a pure student.
+    private PractitionerProfileId? _profileId;
+    private string? _slug;
+    private string? _originalSlug;
+    private SlugCheck _slugState = SlugCheck.Idle;
+    private string? _slugInvalidMessage;
+    // Set when a commit actually changed the handle: the now-dead old /p/{slug} URL, shown as a warning
+    // line (the whole mitigation — no redirect from the old slug exists, #5129).
+    private string? _slugChangedFromUrl;
+    private string? _practiceSince;
+    private string? _bio;
+    private readonly Dictionary<SocialNetwork, string?> _socialValues =
+        Enum.GetValues<SocialNetwork>().ToDictionary(n => n, _ => (string?)null);
+    private readonly HashSet<SocialNetwork> _socialInvalid = [];
+
+    // The canon render order IS the enum's declaration order — the same order the public page shows.
+    private static readonly SocialNetwork[] SocialNetworks = Enum.GetValues<SocialNetwork>();
+
+    // No `Free` state: §5a has no Save to precede, so an available handle is written on the same commit
+    // (the warning + «Збережено» are the result), never left in a "free, not yet saved" limbo.
+    private enum SlugCheck { Idle, Checking, Taken, Invalid }
+
+    // Compared in the NORMALIZED form the write uses, so re-typing the same handle in a different case is
+    // not a change.
+    private string NormalizedSlug => _slug?.Trim().ToLowerInvariant() ?? string.Empty;
+    private string SlugHint => Localizer["ProfileBioEdit.SlugHint", PublicUrlFor(NormalizedSlug)];
+    private string PublicUrlFor(string? slug) => $"{new Uri(Nav.BaseUri).Authority}/p/{slug?.Trim() ?? string.Empty}";
 
     // #4789 — client/student-only per owner ruling; set by the host page.
     [Parameter] public bool ShowSocialMediaLink { get; set; }
@@ -109,6 +219,21 @@
         _hasPractitionerProfile = practitionerProfile is not null;
         _hasStudentProfile = studentProfile is not null;
         _location = practitionerProfile?.Location ?? studentProfile?.Location;
+
+        // #6958 — the practitioner profile block pre-fills from the same fetch (no extra circuit load).
+        if (practitionerProfile is not null)
+        {
+            _profileId = new PractitionerProfileId(practitionerProfile.Id);
+            _slug = practitionerProfile.Slug;
+            _originalSlug = practitionerProfile.Slug;
+            _practiceSince = practitionerProfile.PracticeSinceYear?.ToString();
+            _bio = practitionerProfile.Bio;
+            foreach (var link in practitionerProfile.SocialLinks ?? [])
+            {
+                if (Enum.TryParse<SocialNetwork>(link.Network, out var network))
+                    _socialValues[network] = link.Url;
+            }
+        }
     }
 
     // #4718 — instant-apply, mirroring StudioSettingsBody's OnField/SaveInfoAsync shape: commit on the
@@ -245,6 +370,163 @@
         }
 
         _message = Localizer["SecuritySettings.Status.LocationChanged"].Value;
+        _isError = false;
+    }
+
+    // #6958 / #5129 — commit (blur/Enter), never per keystroke. Advisory availability states, then —
+    // because §5a has no Save to precede — the write itself when the handle is free and changed. The
+    // write is the authority; a handle taken between the check and it still fails loudly here.
+    private async Task OnSlugChangedAsync(string? value)
+    {
+        _slug = value;
+        _slugState = SlugCheck.Idle;
+        _slugInvalidMessage = null;
+        _slugChangedFromUrl = null;
+        _message = null;
+
+        if (_profileId is null)
+            return;
+
+        var candidate = NormalizedSlug;
+
+        // A cleared handle is a change the domain refuses (required) — said in place, nothing written.
+        if (candidate.Length == 0)
+        {
+            _slugState = SlugCheck.Invalid;
+            _slugInvalidMessage = DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugRequired);
+            return;
+        }
+
+        if (string.Equals(candidate, _originalSlug, StringComparison.Ordinal))
+            return;
+
+        _slugState = SlugCheck.Checking;
+        bool free;
+        try
+        {
+            free = await PractitionerClient.IsSlugAvailableAsync(_profileId.Value, candidate, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A shape the value object refuses (too short, a space, an edge hyphen). Distinct from taken:
+            // it is not someone else's handle, it is not a handle.
+            _slugState = SlugCheck.Invalid;
+            _slugInvalidMessage = DomainErrorLocalizer.Localize(ex.Message);
+            return;
+        }
+        catch (Exception ex)
+        {
+            // A failed CHECK is not a failed write — say nothing rather than claim free or taken.
+            Logger.LogError(ex, "Slug availability check failed for {ProfileId}", _profileId);
+            _slugState = SlugCheck.Idle;
+            return;
+        }
+
+        if (!free)
+        {
+            _slugState = SlugCheck.Taken;
+            return;
+        }
+
+        // Free → write now. The old /p/{slug} dies the moment this lands; the warning naming it is the
+        // whole mitigation (there is no redirect). SetSlugAsync is keyed by ProfileId.
+        var oldUrl = PublicUrlFor(_originalSlug);
+        var rejection = await DomainAction.TryAsync(() =>
+            PractitionerClient.SetSlugAsync(_profileId.Value, candidate, CancellationToken.None));
+
+        if (rejection is not null)
+        {
+            _slugState = SlugCheck.Taken;
+            if (rejection.IsKnown)
+                _slugInvalidMessage = rejection.Message;
+            return;
+        }
+
+        _originalSlug = candidate;
+        _slug = candidate;
+        _slugState = SlugCheck.Idle;
+        _slugChangedFromUrl = oldUrl;
+        _message = Localizer["Settings.Status.ProfileSaved"].Value;
+        _isError = false;
+    }
+
+    // #2818 — blank clears; a non-numeric value is a local input error caught before any write. Range
+    // guards (too-early / in-future) are the domain's, surfaced inline.
+    private async Task OnPracticeSinceChangedAsync(string? value)
+    {
+        _practiceSince = value;
+        _message = null;
+
+        int? year = null;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            if (!int.TryParse(value.Trim(), out var parsed))
+            {
+                _message = DomainErrorLocalizer.Localize("practitioner.practice_since_invalid");
+                _isError = true;
+                return;
+            }
+            year = parsed;
+        }
+
+        var rejection = await DomainAction.TryAsync(async () =>
+            { await PractitionerClient.SetPracticeSinceAsync(PlatformActorId.From(_userId), year, CancellationToken.None); });
+        ApplyProfileSaveFeedback(rejection);
+    }
+
+    // #2773 — «про себе»; blank clears.
+    private async Task OnBioChangedAsync(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString();
+        _bio = raw;
+        _message = null;
+
+        var rejection = await DomainAction.TryAsync(async () =>
+            { await PractitionerClient.SetBioAsync(PlatformActorId.From(_userId), string.IsNullOrWhiteSpace(raw) ? null : raw, CancellationToken.None); });
+        ApplyProfileSaveFeedback(rejection);
+    }
+
+    // #5514 — each network row commits on its own; the whole merged set is sent so an absent-or-blank
+    // network is cleared. An unparsable value is refused on its own row (per-row psl error) and nothing
+    // is written.
+    private async Task OnSocialChangedAsync(SocialNetwork network, string? value)
+    {
+        _socialValues[network] = value;
+        _message = null;
+
+        if (string.IsNullOrWhiteSpace(value) || SocialLink.TryCreate(network, value, out _))
+            _socialInvalid.Remove(network);
+        else
+            _socialInvalid.Add(network);
+
+        // The write sends the WHOLE set, so a single invalid row anywhere makes the domain refuse ALL of
+        // it — writing now would silently drop a valid edit on THIS row (and misreport it as a generic
+        // error). Hold the write until every row is valid: the valid value stays in _socialValues and is
+        // committed on the commit that clears the last invalid row. Per-row errors show on the bad rows;
+        // the group message says a row needs fixing. (The deleted ProfileSocialLinksEditBody re-validated
+        // the whole set before its batch Save for the same reason.)
+        if (_socialInvalid.Count > 0)
+        {
+            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SocialLinkInvalid);
+            _isError = true;
+            return;
+        }
+
+        var rejection = await DomainAction.TryAsync(async () =>
+            { await PractitionerClient.SetSocialLinksAsync(PlatformActorId.From(_userId), _socialValues, CancellationToken.None); });
+        ApplyProfileSaveFeedback(rejection);
+    }
+
+    private void ApplyProfileSaveFeedback(DomainRejection? rejection)
+    {
+        if (rejection is not null)
+        {
+            _message = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.SaveError"].Value;
+            _isError = true;
+            return;
+        }
+
+        _message = Localizer["Settings.Status.ProfileSaved"].Value;
         _isError = false;
     }
 }

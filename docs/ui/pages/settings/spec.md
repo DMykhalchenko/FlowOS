@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5), TRC-SHELL-001 |
-| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952, billing #6953, catalogs #6954/#6956 (**#6955 «Абонементи» done**), classes #6957, teacher profile #6958, people #6949/#6950); until they do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
+| **Status** | shell built (#6951) — one `/settings` route, four sections, the three hard gates inside it; ratifies the owner design registry of **2026-10-04**. The rest of the tree lands with the other epic #6941 children (security accordion #6952 **done**, billing #6953 **done**, catalogs: #6955 «Абонементи» + #6956 «Магазин» **done**, #6954 «Сторінки/Плани» in progress, classes #6957, teacher profile #6958 **done** — handle/«про себе»/practice-since/соцмережі absorbed into «Профіль», gallery stays on `/practitioner/profile/edit`, people #6949/#6950); until the rest do, **interim categories** carry what exists today so nothing is lost in the move (see «Interim categories»). |
 
 ## Purpose
 
