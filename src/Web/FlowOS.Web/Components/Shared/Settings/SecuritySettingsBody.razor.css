@@ -4,26 +4,8 @@
    label and the trailing link/unlink action button (RenderFragment content lives in this component's
    scope, so it is styled here, not in AssistRow's scoped CSS). */
 
-.sec-head {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 16px 0 8px;
-}
-
-.sec-head .lbl {
-    font-family: var(--serif);
-    font-size: 13px;
-    color: var(--sumi-2);
-    letter-spacing: .02em;
-    white-space: nowrap;
-}
-
-.sec-head .rule {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
-}
+/* #6952 — section headers are now FlowAccordion's own `.fac-head` (component-canon §4a); the former
+   `.sec-head`/`.lbl`/`.rule` sub-section header is gone, so its rules were removed rather than left dead. */
 
 .sec-loading {
     padding: 14px 16px;

@@ -8,6 +8,59 @@
 
 Settings-drum CONTENT (linked accounts, phone, email, password) — page-canon §5a's settings row-law.
 
+## Accordion structure (#6952)
+
+The body is a stack of **`FlowAccordion`** sections (`docs/ui/components/FlowAccordion/spec.md`,
+component-canon §4a), ratified by the owner's 2026-10-04 settings-reorg registry
+(`docs/ui/pages/settings/spec.md`): **«Безпека» is an accordion** that also folds «Приватність» in as
+its own section. This is the **first use of `FlowAccordion` on a §5a settings category** — the
+primitive was introduced for §4a create/edit forms (#5844). It is a *named extension*, not a
+retraction of §5a's inline-save row-law: every row inside a section still saves itself (or POSTs), and
+no section carries a dock. The accordion only groups what was a single long flat body into labelled,
+collapsible clusters — the same crowding argument #5844 made for a form section, applied to a settings
+category that had grown six distinct concerns.
+
+**Sections** (each a `FlowAccordion`; the label reuses the existing key):
+
+| Section | Label key | Body |
+|---|---|---|
+| телефон | `SecuritySettings.PhoneNumber` | phone field · key-gate verify notes · Telegram binding · «Change number» form |
+| email | `SecuritySettings.Email` | email field · resend-confirmation · «Change email» form |
+| привʼязки | `SecuritySettings.LinkedAccounts` | Google / Facebook provider rows |
+| ключі | `SecuritySettings.Passkeys` | passkeys list + add (only while `_passkeysSupported`; absent section otherwise) |
+| пароль | `SecuritySettings.Password` | change/set-password form |
+| Приватність | `SecuritySettings.SectionPrivacy` | `<PrivacySettingsBody />` — cookie · data export · account deletion |
+
+The **key-gate banner** (#5153) and the **status-banner** line stay ABOVE the accordion, as direct
+children of the body root — the banner is the first thing read on arrival (its own rationale below), and
+the status message reports a round-trip outcome the person needs whichever section it concerned.
+
+**Default-open is caller-computed** (FlowAccordion's `Expanded` is a plain two-way parameter, never the
+component's own guess — §4a). Every section is **collapsed by default**; exactly the one an arriving
+redirect or a held gate concerns opens, so the person lands on the field the outcome is about:
+
+| Section opens when |
+|---|
+| **телефон** — the account-key hard gate holds this category (`ShellGateState.HardGateActive && HardGateCategory == "security"`), OR `_phoneChangeEditing` (its existing `phase=code` / `phone_*` / `otp_*` auto-open), OR `ok=phone_number_changed` |
+| **email** — `ok=email` · `confirmation_sent`, OR `error=email_*` · `password_incorrect` (the email row's own re-auth) |
+| **пароль** — `ok=password`, OR `error=account_locked_out` |
+| **привʼязки** — any `success=`/`error=`/`info=` link/unlink code |
+
+Sections are **independent** (multi-open), matching `CreateSlotPage`'s precedent — opening one never
+closes another, so a phone-error open and an email-error open can coexist. There is **no within-body
+locking** during the key gate: the ring and nav-dock lock (`ShellGateState`) already confines the
+person to this category, and locking the accordion sections too would add a second enforcement with no
+new guarantee.
+
+**Ordering note (for owner/reviewer veto).** The registry enumerates the sections «ключі · телефон ·
+email · пароль · привʼязки · Приватність», which reads passkeys FIRST — above the phone, even though
+the phone is the account key and the sole key-gate target. Implemented instead in the component's
+existing DOM order (**телефон · email · привʼязки · ключі · пароль · Приватність**): it is phone-first
+(right for the key gate), and wrapping each cluster in place avoids relocating blocks inside this
+unusually invariant-dense body. The sections are now cleanly delimited `FlowAccordion`s, so adopting
+the registry's literal order — or any other — is a trivial reorder. Flagged for the owner to confirm
+or veto.
+
 ## What split out, and why (#5323)
 
 Display name and the student-only social media link moved to

@@ -38,12 +38,19 @@
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
 
-@* #5323 — no header/section wrapper here: this block used to be "Особисті дані" (aria-label
-   SecuritySettings.PersonalInfo), which now names the SEPARATE PersonalInfoSettingsBody category
-   (display name, social media link) that split out of it. Phone and Email are authenticators/credential
-   mechanics, not identity metadata — they stay in Безпека — but reusing the old "Personal info" label
-   for them would be exactly the meaning-vs-proximity mistake this split exists to fix. See
+@* #6952 — «Безпека» is a FlowAccordion stack; sections are collapsed by default and the one an arriving
+   redirect or the account-key gate concerns opens (docs/ui/components/SecuritySettingsBody/spec.md →
+   Accordion structure). Implemented order: телефон · email · привʼязки · ключі · пароль · Приватність
+   (ordering note in that spec). The key-gate banner and the status line above stay OUTSIDE the stack. *@
+
+@* ── телефон ──────────────────────────────────────────────────────────────────────────────── *@
+@* #5323 — Phone and Email stay in Безпека as authenticators / credential mechanics, NOT in the SEPARATE
+   PersonalInfoSettingsBody category (display name, social media link) that split out of this body:
+   reusing the old "Особисті дані" / SecuritySettings.PersonalInfo label for them would be exactly the
+   meaning-vs-proximity mistake that split exists to fix. The FlowAccordion header labels this section
+   «Номер телефону» — its own concern — not the old personal-info name. See
    docs/ui/components/SecuritySettingsBody/spec.md. *@
+<FlowAccordion Label="@Localizer["SecuritySettings.PhoneNumber"]" @bind-Expanded="_phoneOpen">
 
 @* #5138 (DEC-116/DEC-117, reversed) — READ-ONLY. FlowOSUser.PhoneNumber mirrors the account KEY
        (UserName) now; a typed value here that differs from UserName would leave the account lying
@@ -217,7 +224,10 @@
             </form>
         }
     }
+</FlowAccordion>
 
+@* ── email ────────────────────────────────────────────────────────────────────────────────── *@
+<FlowAccordion Label="@Localizer["SecuritySettings.Email"]" @bind-Expanded="_emailOpen">
     @* #5015 — a live support case: a host registered with a mistyped address and there was no way for her,
        or for anyone, to correct it — the letter was delivered correctly to an address she does not read.
 
@@ -304,12 +314,10 @@
             <button type="submit" class="sec-edit sec-email-submit">@Localizer["SecuritySettings.ConfirmEmailChange"]</button>
         }
     </form>
+</FlowAccordion>
 
-<section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
-    <div class="sec-head">
-        <span class="lbl">@Localizer["SecuritySettings.LinkedAccounts"]</span>
-        <span class="rule" aria-hidden="true"></span>
-    </div>
+@* ── привʼязки ────────────────────────────────────────────────────────────────────────────── *@
+<FlowAccordion Label="@Localizer["SecuritySettings.LinkedAccounts"]" @bind-Expanded="_providersOpen">
 
     @if (_logins is null)
     {
@@ -360,8 +368,9 @@
             </AssistRow>
         </div>
     }
-</section>
+</FlowAccordion>
 
+@* ── ключі ────────────────────────────────────────────────────────────────────────────────── *@
 @* #5325 — passkeys (Face ID / Touch ID / Windows Hello). REGISTRATION LIVES HERE AND NOWHERE ELSE, and
    that is a security boundary rather than a placement preference: registering a passkey says «this
    authenticator speaks for THIS account», and the sign-in door has no account to point at yet. The door
@@ -379,11 +388,7 @@
    thing the server cannot see. *@
 @if (_passkeysSupported)
 {
-<section aria-label="@Localizer["SecuritySettings.Passkeys"]">
-    <div class="sec-head">
-        <span class="lbl">@Localizer["SecuritySettings.Passkeys"]</span>
-        <span class="rule" aria-hidden="true"></span>
-    </div>
+<FlowAccordion Label="@Localizer["SecuritySettings.Passkeys"]" @bind-Expanded="_passkeysOpen">
 
     <p class="sec-passkey-why">@Localizer["SecuritySettings.PasskeysWhy"]</p>
 
@@ -420,9 +425,10 @@
             data-passkey-optional data-passkey="register" data-passkey-name="@_passkeyDefaultName">
         @Localizer["SecuritySettings.PasskeyAdd"]
     </button>
-</section>
+</FlowAccordion>
 }
 
+@* ── пароль ───────────────────────────────────────────────────────────────────────────────── *@
 @* #2649 — THE ONE THING A SECURITY PAGE EXISTS FOR WAS NOT ON IT.
    «Безпека» offered exactly two rows, both about linking Google and Facebook. There was no way to change a
    password anywhere in the product — no UI, and no endpoint behind it either.
@@ -437,12 +443,7 @@
    session's cookie valid), and that cookie write is an HTTP-response-level operation a Blazor Server
    circuit cannot reliably perform once past the initial handshake. This is a stated, reasoned exception to
    the settings row-law, not an unexamined holdover — see docs/ui/components/SecuritySettingsBody/spec.md. *@
-<section aria-label="@Localizer["SecuritySettings.Password"]">
-    <div class="sec-head">
-        <span class="lbl">@Localizer["SecuritySettings.Password"]</span>
-        <span class="rule" aria-hidden="true"></span>
-    </div>
-
+<FlowAccordion Label="@Localizer["SecuritySettings.Password"]" @bind-Expanded="_passwordOpen">
     <form method="post" action="/account/change-password" class="sec-pw">
         @if (_hasPassword)
         {
@@ -469,7 +470,17 @@
             @Localizer[_hasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.SetPassword"]
         </button>
     </form>
-</section>
+</FlowAccordion>
+
+@* ── Приватність ──────────────────────────────────────────────────────────────────────────── *@
+@* #6952 — the privacy body folds in here as «Безпека»'s last accordion section (cookie · copy of my
+   data · account deletion), replacing the interim stacked <PrivacySettingsBody /> that SettingsPage
+   rendered after this body. Its cookie button (data-cc-open) binds via consent.js's delegated listener,
+   so it works when this section is expanded lazily; its export/deletion rows load on first expand
+   (FlowAccordion renders no body while collapsed). *@
+<FlowAccordion Label="@Localizer["SecuritySettings.SectionPrivacy"]" @bind-Expanded="_privacyOpen">
+    <PrivacySettingsBody />
+</FlowAccordion>
 
 @code {
     private IList<UserLoginInfo>? _logins;
@@ -503,6 +514,16 @@
     // trigger is the only thing next to the field until someone actually asks to change it; the resend
     // note above stays visible regardless, since it is a fact about the row, not part of the edit action.
     private bool _emailEditing;
+
+    // #6952 — FlowAccordion section open-state, caller-computed in OnInitializedAsync (collapsed by
+    // default; the one section an arriving redirect or the account-key gate concerns opens). Independent
+    // (multi-open), matching CreateSlotPage's precedent — opening one never closes another.
+    private bool _phoneOpen;
+    private bool _emailOpen;
+    private bool _providersOpen;
+    private bool _passkeysOpen;
+    private bool _passwordOpen;
+    private bool _privacyOpen;
 
     private void ToggleEmailEditing() => _emailEditing = !_emailEditing;
 
@@ -671,6 +692,18 @@
             (ErrorCode?.StartsWith("phone_", StringComparison.Ordinal) ?? false) ||
             ErrorCode is "otp_code_required" or "otp_incorrect" or "otp_expired" or "otp_already_used"
                 or "otp_attempts_exceeded" or "otp_not_found" or "otp_unavailable" or "otp_send_failed";
+
+        // #6952 — open exactly the accordion section the arrival concerns; every other stays collapsed.
+        var keyGate = ShellGate.HardGateActive && ShellGate.HardGateCategory == "security";
+        _phoneOpen = keyGate || _phoneChangeEditing || Ok is "phone_number_changed";
+        _emailOpen = Ok is "email" or "confirmation_sent"
+            || ErrorCode is "email_required" or "email_invalid" or "email_taken" or "email_unchanged"
+                or "confirmation_send_failed" or "password_incorrect";
+        _passwordOpen = Ok is "password" || ErrorCode is "account_locked_out";
+        _providersOpen = Success is "unlinked" or "facebook_unlinked" or "linked" or "facebook_linked"
+            || ErrorCode is "last_credential" or "link_failed" or "facebook_link_failed"
+                or "link_unavailable" or "facebook_link_unavailable"
+            || Info is "already_linked" or "not_linked" or "facebook_already_linked" or "facebook_not_linked";
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);

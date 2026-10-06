@@ -15,6 +15,24 @@ namespace FlowOS.Tests.Component;
 // action. No chevron-nav rows, no .flow-panel card.
 public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 {
+    // #6952 — «Безпека» is now a FlowAccordion stack with every section collapsed by default (the one an
+    // arriving redirect or the account-key gate concerns opens — see the component spec), so a section's
+    // markup is off-screen until it is expanded. These tests assert across the always-present sections, so
+    // the shared render helper opens those four up front; the conditional «Ключі доступу» (passkeys) and
+    // «Приватність» sections stay closed — no test here reaches into them. Drives the headers the same way
+    // CreateSlotPageTests drives its own FlowAccordions. (The three key-gate tests below assert only on
+    // `.sec-gate`, which sits OUTSIDE the stack, so opening/closing sections does not affect them.)
+    private IRenderedComponent<SecuritySettingsBody> RenderBody()
+    {
+        var cut = Render<SecuritySettingsBody>();
+        foreach (var label in new[] { "Phone number", "Email address", "Linked accounts", "Password" })
+        {
+            var header = cut.FindAll("button.fac-head").FirstOrDefault(b => b.TextContent.Contains(label));
+            header?.Click();
+        }
+        return cut;
+    }
+
     [Fact]
     public void RendersProviderRows_AsAssistRows_WithLinkUnlinkTrailingForms()
     {
@@ -24,7 +42,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             [new UserLoginInfo("Google", "g-123", "Google")],
             "Google", "Facebook");
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -48,7 +66,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         // GetUserAsync returns null → logins stay null → loading state, no rows.
         WireUp(user: null, logins: null);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         Assert.Single(cut.FindAll(".sec-loading"));
         Assert.Empty(cut.FindAll(".sec-list .asr"));
@@ -63,7 +81,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         // Neither scheme registered — exactly staging's state (Auth:Social:* unset).
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -88,7 +106,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [], "Google");
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -111,7 +129,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
             [new UserLoginInfo("Google", "g-123", "Google")]);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -132,7 +150,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -158,7 +176,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -191,7 +209,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), [],
             userStore: new PhoneCapableUserStore());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         // #5378 — the password step is gated behind the same reveal as the submit button above.
         cut.Find(".sec-email-toggle").Click();
@@ -219,7 +237,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("social@studio.test"), "social@studio.test"), [],
             userStore: new NoPasswordUserStore());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -239,7 +257,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         user.EmailConfirmed = false;
         WireUp(user, []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -262,7 +280,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         user.EmailConfirmed = true;
         WireUp(user, []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -285,7 +303,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var store = new PhoneCapableUserStore();
         WireUp(user, [], userStore: store);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='PhoneNumber']")));
 
         var input = cut.Find("input[name='PhoneNumber']");
@@ -311,7 +329,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sec-phone-verify")));
         Assert.DoesNotContain("sec-edit", cut.Find(".sec-phone-verify").InnerHtml);
@@ -331,7 +349,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -355,7 +373,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient(hasActiveBinding: true));
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -375,7 +393,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient(hasActiveBinding: false));
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-head .ctxbadge")));
         Assert.Empty(cut.FindAll(".sec-phone-verify"));
@@ -391,7 +409,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var client = new AvailablePhoneVerificationClient(hasActiveBinding: true);
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(_ => client);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-phone-verify button.sec-edit")));
 
         cut.Find(".sec-phone-verify button.sec-edit").Click();
@@ -420,7 +438,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -437,7 +455,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         user.EmailConfirmed = true;
         WireUp(user, []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -459,7 +477,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         var primary = cut.Find(".sec-phone-verify:not(.flow-muted)");
         var button = primary.QuerySelector("button.sec-edit")!;
@@ -483,7 +501,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() =>
         {
@@ -506,7 +524,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
             _ => new AvailablePhoneVerificationClient());
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sec-phone-verify").Count));
     }
@@ -666,9 +684,28 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
         Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         Assert.NotEmpty(cut.FindAll(".sec-gate"));
+    }
+
+    // #6952 — the key gate's ONE required action is confirming the phone, so its accordion section must
+    // open without a click: a collapsed «Номер телефону» would leave the gate's only exit one tap behind a
+    // «+». Raw Render (not RenderBody) — the gate is what must auto-open it, not the test's own clicks.
+    [Fact]
+    public void WhileTheKeyGateHolds_ThePhoneSectionOpensItself_SoTheNumberIsReachable()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
+        Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
+
+        var cut = Render<SecuritySettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            // «Номер телефону» is the first section; it is expanded, and its field is on screen with no click.
+            Assert.Equal("true", cut.FindAll("button.fac-head")[0].GetAttribute("aria-expanded"));
+            Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
+        });
     }
 
     // The control, and it is the half that matters more here: a banner that shows ALWAYS would pass the
@@ -680,7 +717,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         Assert.Empty(cut.FindAll(".sec-gate"));
     }
@@ -693,7 +730,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
         Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "disciplines");
 
-        var cut = Render<SecuritySettingsBody>();
+        var cut = RenderBody();
 
         Assert.Empty(cut.FindAll(".sec-gate"));
     }

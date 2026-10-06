@@ -399,6 +399,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
     <value>Linked accounts</value>
   </data>
+  <data name="SecuritySettings.SectionPrivacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
   <data name="SecuritySettings.Linked" xml:space="preserve">
     <value>Linked</value>
   </data>

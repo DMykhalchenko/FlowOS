@@ -57,6 +57,14 @@ it (native button semantics — no custom key handling needed). Focus-visible fo
 `:focus-visible` outline every other interactive control in this system uses; `FlowAccordion` adds no
 override of its own.
 
+## Consumers
+
+- `CreateSlotPage` (`docs/ui/pages/admin/schedule/new/spec.md`, #5844) — first consumer; §4a create/edit form.
+- `SecuritySettingsBody` (`../SecuritySettingsBody/spec.md`, #6952) — first §5a **settings-category**
+  consumer: «Безпека» groups six concerns into sections, default-open caller-computed from the
+  account-key gate and arriving redirect codes. Extends the primitive beyond §4a forms without changing
+  its own law (component-canon §4a).
+
 ## Discrepancies
 
-None yet — first consumer is `CreateSlotPage` (`docs/ui/pages/admin/schedule/new/spec.md`, #5844).
+None.
