@@ -48,4 +48,41 @@ public class TelegramAnnouncementTemplateResolverPluralTests
 
         Assert.Contains(expectedPhrase, text, StringComparison.Ordinal);
     }
+
+    // #6978 / DEC-163 rule 4 — an announcement about an online class says so, in the group's language, and
+    // an in-person one is untouched.
+    [Theory]
+    [InlineData("en", "Yoga on 10 September · online.")]
+    [InlineData("uk", "Йога, 10 вересня · онлайн.")]
+    public void Resolve_OnlineClassAnnouncement_AppendsTheLocalizedWordToTheTime(string locale, string expectedTail)
+    {
+        var (name, when) = locale == "en" ? ("Yoga", "10 September") : ("Йога", "10 вересня");
+        var parameters = new Dictionary<string, string> { ["ClassName"] = name, ["When"] = when, ["Online"] = "1" };
+
+        var text = _resolver.Resolve(TelegramAnnouncementTemplateKey.ClassScheduled, locale, parameters);
+
+        Assert.EndsWith(expectedTail, text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(TelegramAnnouncementTemplateKey.ClassScheduled)]
+    [InlineData(TelegramAnnouncementTemplateKey.SeriesScheduled)]
+    public void Resolve_InPersonAnnouncement_NeverMentionsOnline(TelegramAnnouncementTemplateKey key)
+    {
+        var parameters = new Dictionary<string, string> { ["ClassName"] = "Yoga", ["When"] = "10 September", ["Count"] = "3" };
+
+        var text = _resolver.Resolve(key, "en", parameters);
+
+        Assert.DoesNotContain("online", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Resolve_OnlineSeriesAnnouncement_AppendsTheWordAfterTheFirstOccurrenceTime()
+    {
+        var parameters = new Dictionary<string, string> { ["ClassName"] = "Yoga", ["When"] = "10 September", ["Count"] = "3", ["Online"] = "1" };
+
+        var text = _resolver.Resolve(TelegramAnnouncementTemplateKey.SeriesScheduled, "en", parameters);
+
+        Assert.Contains("starting 10 September · online.", text, StringComparison.Ordinal);
+    }
 }
