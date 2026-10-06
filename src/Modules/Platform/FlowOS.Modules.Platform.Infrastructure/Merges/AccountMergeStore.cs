@@ -74,6 +74,17 @@ internal sealed class AccountMergeStore : IAccountMergeStore
             login.UserId = survivorAccountId;
     }
 
+    public async Task DeleteExternalLoginsAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        // Load-then-RemoveRange rather than ExecuteDelete: the delete must be part of the handler's own
+        // SaveChangesAsync transaction (ADR-0022), not a separate immediate statement that would commit
+        // even if the release itself rolled back.
+        var logins = await _db.UserLogins
+            .Where(l => l.UserId == accountId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        _db.UserLogins.RemoveRange(logins);
+    }
+
     public void Add(AccountMerge merge) => _db.AccountMerges.Add(merge);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
