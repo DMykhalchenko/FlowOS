@@ -131,7 +131,13 @@
     {
         @if (!string.IsNullOrWhiteSpace(_message))
         {
-            <p class="@MessageClass" role="status">@_message</p>
+            <p class="@MessageClass" role="status">
+                @_message&nbsp;
+                @if (_proRequired)
+                {
+                    <a class="flow-btn-link" href="@UpgradeHref">@Localizer["CreateSlot.UpgradeToPro"]</a>
+                }
+            </p>
         }
 
         @* Cancel-event confirmation (#2173) — the dock danger key «Скасувати подію» opens this two-step
@@ -307,6 +313,15 @@
                    which (unlike TrailingAction) works identically in both Inline and Sheet mode — no
                    separate mobile-native fallback is needed any more, so the old .cs-add-instructor note
                    below is retired along with it. *@
+                @* #6978 / DEC-163 — Формат: where the class happens is either a room or a link. Create-only
+                   (INV-SCH-011 fixes the format at creation) and single classes only; a series or recurring
+                   online class is a later slice. The segment sits directly above the «хто · де» pair it
+                   re-answers: online swaps Простір for the link. *@
+                @if (CanChooseFormat)
+                {
+                    <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex" />
+                }
+
                 <div class="op-row">
                     <OptionPicker TValue="string"
                                   Label="@Localizer["CreateSlot.Instructor"]"
@@ -324,14 +339,25 @@
                        way to is not a class. Every studio has a space by default, so this never dead-ends a
                        first-run host — and that "always at least one hall" is exactly what makes Простір
                        OptionPicker's Static mode the common case (TS-001's own worked example). *@
-                    <OptionPicker TValue="string"
-                                  Label="@Localizer["CreateSlot.Hall"]"
-                                  Name="slot-hall"
-                                  Options="_hallOptions"
-                                  Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
-                                  Required="true"
-                                  @bind-Value="_selectedHallId"
-                                  @bind-Value:after="OnHallChanged" />
+                    @if (IsOnline)
+                    {
+                        <FlowLineField Label="@Localizer["CreateSlot.MeetingLink"]"
+                                       Name="slot-meeting-link"
+                                       Type="url"
+                                       Required="true"
+                                       @bind-Value="_meetingLink" />
+                    }
+                    else
+                    {
+                        <OptionPicker TValue="string"
+                                      Label="@Localizer["CreateSlot.Hall"]"
+                                      Name="slot-hall"
+                                      Options="_hallOptions"
+                                      Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
+                                      Required="true"
+                                      @bind-Value="_selectedHallId"
+                                      @bind-Value:after="OnHallChanged" />
+                    }
                 </div>
 
                 @* The mismatch HINT (page-canon §6c C). The space declares which practices belong in it;
@@ -339,7 +365,7 @@
                    mismatches; humans decide". Deliberately the opposite of the student's own hard filter
                    (§6c A): your own choice filters FOR you; a host's declaration only INFORMS another
                    human. It is a note, not an error: it never disables save. *@
-                @if (SpaceMismatch is { } mismatch)
+                @if (!IsOnline && SpaceMismatch is { } mismatch)
                 {
                     <p class="cs-mismatch">
                         <FlowIcon Name="info" Size="14" />
@@ -359,6 +385,16 @@
                        buttons move _capacityOverride by 1 within [1, SelectedHallCapacity]. It carries
                        ".flow-field" only for FlowFieldRow's own two-up divider/flex rule (§4a —
                        recognises ".flow-field"/".lf"/".dtf" and nothing else). *@
+                    @if (IsOnline)
+                    {
+                        @* DEC-163 rule 7 — no hall, so no hall ceiling: the capacity is the host's own room. *@
+                        <FlowLineField Label="@Localizer["CreateSlot.Capacity"]"
+                                       Name="slot-capacity-online"
+                                       Type="number"
+                                       @bind-Value="_onlineCapacity" />
+                    }
+                    else
+                    {
                     <div class="cs-stepper flow-field">
                         <span class="cs-stepper-label">@Localizer["CreateSlot.Capacity"]</span>
                         <div class="cs-stepper-row">
@@ -369,6 +405,7 @@
                                     disabled="@(IsIndividual || EffectiveCapacity >= SelectedHallCapacity)" @onclick="IncrementCapacity">+</button>
                         </div>
                     </div>
+                    }
                     @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154).
                        #5844 — OnPriceTouched marks the field touched so the merged warning below (blur-
                        gated, not shown on every render) can appear. Kept as FlowLineField (underline),
@@ -604,11 +641,24 @@
     // "override" is opened; EffectiveCapacity/SelectedHallCapacity keep the same clamp shape either way.
     private string? _capacityOverride;
 
+    // #6978 / DEC-163 — online format. Index 0 = in person, 1 = online (the FlowSegmented's own shape).
+    // _proRequired lets the message carry the upgrade link; it is set only by the Pro refusal below.
+    private string[] _formatLabels = [];
+    private int _formatIndex;
+    private string? _meetingLink;
+    private string? _onlineCapacity = "10";
+    private bool _proRequired;
+
+    private bool CanChooseFormat => !IsEdit && !IsSeries && !IsIndividual;
+    private bool IsOnline => CanChooseFormat && _formatIndex == 1;
+    private string UpgradeHref => _tenantId is null ? "/pricing" : "/admin/settings/billing/plans";
+
     private int? SelectedHallCapacity =>
         Guid.TryParse(_selectedHallId, out var id) ? _halls.FirstOrDefault(h => h.Id == id)?.Capacity : null;
 
     private int? EffectiveCapacity =>
         IsIndividual ? 1 :
+        IsOnline ? (int.TryParse(_onlineCapacity, out var onlineCapacity) && onlineCapacity > 0 ? onlineCapacity : null) :
         int.TryParse(_capacityOverride, out var over) && over > 0
             ? Math.Min(over, SelectedHallCapacity ?? over)
             : SelectedHallCapacity;
@@ -949,6 +999,7 @@
     {
         _editContext = new EditContext(_model);
         _freqLabels = [Localizer["CreateSlot.FreqWeekly"], Localizer["CreateSlot.FreqMonthly"]];
+        _formatLabels = [Localizer["CreateSlot.FormatInPerson"], Localizer["CreateSlot.FormatOnline"]];
         _endModeLabels = [Localizer["CreateSlot.EndByCount"], Localizer["CreateSlot.EndByDate"]];
         _typeOptions =
         [
@@ -1624,7 +1675,16 @@
         // that does not welcome the practice still saves (§6c C).
         // #5606 — Hall is checked BEFORE Capacity now: capacity is derived from the selected hall, so
         // there is nothing to derive it from until a hall is confirmed chosen.
-        if (string.IsNullOrWhiteSpace(_selectedHallId))
+        if (IsOnline)
+        {
+            if (string.IsNullOrWhiteSpace(_meetingLink))
+            {
+                _isSuccess = false;
+                _message = Localizer["CreateSlot.MeetingLinkRequired"];
+                return;
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(_selectedHallId))
         {
             _isSuccess = false;
             _message = Localizer["CreateSlot.SpaceRequired"];
@@ -1671,10 +1731,11 @@
 
         _isLoading = true;
         _message = null;
+        _proRequired = false;
 
         try
         {
-            Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
+            Guid? hallId = !IsOnline && Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             Guid? instructorId = Guid.TryParse(_selectedInstructorId, out var parsedInstructor) ? parsedInstructor : null;
             var discipline = _selectedDiscipline.Trim();
             var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
@@ -1742,7 +1803,9 @@
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
                 eventType: ToEventType(EffectiveType), openForBooking: openForBooking, createdByActorId: createdByActorId,
-                byInvitation: IsIndividual && _participants.Count == 1);
+                byInvitation: IsIndividual && _participants.Count == 1,
+                format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
+                meetingLink: IsOnline ? _meetingLink!.Trim() : null);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we
@@ -1767,6 +1830,7 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
+            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
