@@ -34,6 +34,8 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(MeetingLink).FullName!,
         typeof(CreateScheduleSlotCommand).FullName!,
         typeof(UpdateScheduleSlotCommand).FullName!,
+        // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
+        typeof(CreateSlotSeriesCommand).FullName!,
         typeof(SetSlotMeetingLinkCommand).FullName!,
         // #6978 slice 4 — the guarded join-link read's result: the one shape a link leaves OnlineJoinClient in, and
         // only for a confirmed participant inside the join window or for the class's host staff.
