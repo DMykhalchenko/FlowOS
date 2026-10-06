@@ -96,7 +96,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .gitem .gline{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);height:var(--lh,1px);width:var(--lw,80%);background:var(--line)}
 .gitem.f .gline{background:var(--take);box-shadow:0 0 6px var(--take-glow)}
 
-/* #5447 — Про студію. The studio's own words, between the CTA and everything that follows. Body text,
+/* #5447 — Про простір. The studio's own words, between the CTA and everything that follows. Body text,
    not a row: it is a paragraph a person wrote, so it gets reading measure and line breaks rather than the
    §6d row grammar the regions below use. Absent entirely when the studio has written nothing. */
 .about{padding:4px 20px 2px;font-size:14px;line-height:1.62;color:var(--sumi-2);white-space:pre-line}
@@ -206,7 +206,7 @@ function studioBody(logo){return studioHero(logo)+
   linkRow('people','Олег Кравець','Ashtanga · Mysore')+
   renterRow('Ірина Мельник')+`</div>`+
   `<div class="eb">Сторінки</div>`+
-  linkRow('doc','Про студію','')+
+  linkRow('doc','Про простір','')+
   linkRow('doc','Правила та ціни','');}
 
 // #5690 — named-destination link back to the directory (page-canon §3)
@@ -222,7 +222,7 @@ const STUDIO_MARK='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" st
 function studioMark(logo){return logo
   ? `<div class="avw"><div class="disc studio mark">${STUDIO_MARK}</div></div>`
   : `<div class="avw"><div class="disc studio">M</div></div>`;}
-function about(){return `<div class="eb">Про студію</div><div class="about">Простір для щоденної практики на Подолі: два зали, ранкові та вечірні класи, вчителі, які лишаються після заняття поговорити.
+function about(){return `<div class="eb">Про простір</div><div class="about">Простір для щоденної практики на Подолі: два зали, ранкові та вечірні класи, вчителі, які лишаються після заняття поговорити.
 
 Ми відкрились у 2019-му і досі ведемо групи не більші за дванадцять людей — щоб кожного було видно.</div>`;}
 function studioHero(logo){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div>${studioMark(logo)}`+
@@ -230,7 +230,7 @@ function studioHero(logo){return `<div class="hero"><div class="nebula" style="b
   `<div class="meta"><span>${I.pin}Поділ, Київ</span></div>`+
   `<div class="soc1"><span class="k">${I.ig}Instagram</span></div></div>`+
   `<div class="acts"><span class="k">${I.pin}Мапа</span><span class="k">${I.phone}Зателефонувати</span><span class="k cta-k">${I.cal}Записатися на заняття</span></div>`+about()+gallery();}
-function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}${schedRow('І','--water','Yin · Ірина Мельник','зал 1 · 5 вільних','пт 18:00')}${plans()}<div class="eb">Викладачі</div><div class="pl-window" role="region" tabindex="0" aria-label="Викладачі">${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}${renterRow('Ірина Мельник')}</div><div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
+function web(theme,label,logo){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body">${eyebrow()}<div class="lcol">${studioHero(logo)}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','кімната 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','кімната 2 · 3 вільних','зв 19:30')}${schedRow('І','--water','Yin · Ірина Мельник','кімната 1 · 5 вільних','пт 18:00')}${plans()}<div class="eb">Викладачі</div><div class="pl-window" role="region" tabindex="0" aria-label="Викладачі">${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}${renterRow('Ірина Мельник')}</div><div class="eb">Сторінки</div>${linkRow('doc','Про простір','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
   mob('light','和紙 · студія з логотипом, мобільний','studio',true) +

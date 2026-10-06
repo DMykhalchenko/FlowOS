@@ -500,7 +500,7 @@ The inventory covers every always-visible authored sentence on the practitioner 
 | empty-cell assist eyebrow | `FeedAssist.Ctx.Upgrade` | Pro | **Keep**: a tier marker, i.e. state |
 | empty-cell assist | `FeedAssist.Create.Detail` | Тип, час, дні — учні зможуть бронювати. | **Delete.** Moved to the create form head by #6272, then deleted there too (#6313): the form's fields are the type, time and days |
 | empty-cell assist | `FeedAssist.Host.InviteDetail` | Додайте до команди зареєстрованого або позаштатного викладача. | **Keep**: «позаштатного» is non-obvious |
-| empty-cell assist | `FeedAssist.Practitioner.JoinDetail` | Прийняти запрошення або знайти простір як інструктор. | **Keep**: two paths behind one row |
+| empty-cell assist | `FeedAssist.Practitioner.JoinDetail` | Прийняти запрошення або знайти простір як ведучий. | **Keep**: two paths behind one row |
 | empty «Викладачі» | `FeedAssist.Practitioners.EmptyDetail` | Тут видно лише викладачів тих дисциплін… | **Keep**: it explains an empty cell (a filter state) |
 
 Tally over the 25 rows: 10 delete (the eyebrow row covers three keys), 2 retitle, 6 move, 7 keep.
