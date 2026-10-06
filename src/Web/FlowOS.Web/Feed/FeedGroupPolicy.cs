@@ -56,6 +56,9 @@ public static class FeedGroupPolicy
     public const string ProUpgradeId = "pro-upgrade";
     public const string LearningPathsId = "learning-paths";
     public const string EnrollmentsId = "enrollments";
+    // «Довіра» (#6948, epic #6941) — the owner's private trust ledger. Teacher only; was the settings
+    // category `trust` (#2323) until the unified settings tree (page-canon §5a) dropped it.
+    public const string TrustId = "trust";
 
     // The Pro-gated cell ids (#3181/#3182) — DefaultActiveFeedStore.GetGroupsAsync only binds these when
     // the tenant isProSubject, so on a non-Pro tenant they are simply absent from the resolved ring. Named
@@ -78,6 +81,8 @@ public static class FeedGroupPolicy
     public const string ViewSent = "sent";
     public const string ViewInterest = "interest";
     public const string ViewFollows = "follows";
+    public const string ViewSummary = "summary";
+    public const string ViewHistory = "history";
 
     // A retired cell id → the parent cell(s) and sub-view that absorbed it. PERMANENT: old links, bookmarks
     // and redirect pages outlive the fold, so an entry is never removed (component-canon §6a-subview).
@@ -182,6 +187,9 @@ public static class FeedGroupPolicy
         // work with), so the merged cell belongs beside it rather than in «Заняття»: even the lease
         // sub-view is about a relationship, not (yet) a class or a named hall to file it under.
         [StudioRelationsId] = SectionPeople,
+        // #6948 — a mirror of the practitioner's own standing with the people they work with, so it files
+        // beside «Студії» and «Учні» rather than in a section of its own.
+        [TrustId] = SectionPeople,
 
         [StudioId] = SectionClasses,
         [ScheduleId] = SectionClasses,
@@ -314,6 +322,20 @@ public static class FeedGroupPolicy
                 [
                     new(StudioRelationsId, "Feed.ViewStudioRelationsLeases", AllowsCreate: false, FeedRole.LeasedHalls, ViewId: ViewLeases),
                     new(StudioRelationsId, "Feed.ViewStudioRelationsSent", AllowsCreate: false, FeedRole.CollaborationRequests, ViewId: ViewSent),
+                ]));
+
+            // «Довіра» (#6948, epic #6941; spec `pages/me/feed/spec.md` → «Довіра») — the owner's private ledger,
+            // read here instead of configured in settings (#2323 reversed). TEACHER only and ACTOR-scoped with no
+            // tenant guard: a dependent teacher with no studio has a ledger too. A same-SUBJECT sub-view split —
+            // one ledger, read as its summary and as the acts behind it — and two roles rather than one because
+            // «Підсумок» is timeless (no period key, no day markers) while «Історія актів» is dated, and that
+            // gate is decided by role. AllowsCreate is false on both: the rows are facts, and opening the
+            // ledger is the empty state's own assist row, not a create trigger.
+            groups.Add(new FeedGroupDescriptor(TrustId, "Feed.GroupTrust", AllowsCreate: false, FeedRole.Trust,
+                SubViews:
+                [
+                    new(TrustId, "Feed.ViewTrustSummary", AllowsCreate: false, FeedRole.Trust, ViewId: ViewSummary),
+                    new(TrustId, "Feed.ViewTrustHistory", AllowsCreate: false, FeedRole.TrustHistory, ViewId: ViewHistory),
                 ]));
         }
 
@@ -562,6 +584,9 @@ public static class FeedGroupPolicy
         // worst-ranked inside «Люди» also leaves that section's own best rank — «Учні» at rank 2 —
         // untouched, so the top ring is byte-for-byte what FeedGroupOrderTests already pins.
         StudioRelationsId,
+        // #6948 — appended for the same reason: last, so every existing cell keeps its position relative to
+        // «Актуальне». It is a mirror, not a job, and the least often opened.
+        TrustId,
     ];
 
     // Student was three cells (ring == dock, #2903): Актуальне centred, Обране and Досліджуй one swipe each
@@ -673,7 +698,11 @@ public static class FeedGroupPolicy
     //
     // #6944 (epic #6941, owner 2026-10-04): «Актуальне» leaves the grid too — it is a dock key now (FlowDock
     // spec), so the sheet no longer carries it as a tile. It stays the ring's centre cell; only the tile is gone.
-    private static readonly HashSet<string> GridOmits = [FavoritesId, ActualId];
+    //
+    // #6948: «Довіра» stays a ring cell only. The owner shaped the Teacher grid (two lines, seven tiles), and a
+    // private mirror the practitioner opens rarely is not worth an eighth tile; it is one swipe from «Актуальне»
+    // and reachable by the old `/practitioner/trust` link.
+    private static readonly HashSet<string> GridOmits = [FavoritesId, ActualId, TrustId];
 
     private static IReadOnlySet<string> GridOmitsFor(IReadOnlyCollection<string> roles) => GridOmits;
 

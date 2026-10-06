@@ -139,7 +139,6 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/practitioner/settings` | `personalInfo` | `profile` |
 | `/practitioner/settings` | `disciplines` | `teach-disciplines` |
 | `/practitioner/settings` | `practice` | `practice` |
-| `/practitioner/settings` | `trust` | `trust` |
 | `/practitioner/settings` | `clients` | `clients` |
 | `/practitioner/settings` | `followers` | `followers` |
 | `/practitioner/settings` | `bookings` | `teacher-bookings` |
@@ -210,7 +209,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | T2 | personalInfo | Акаунт → Профіль | dedupe |
 | T3 | disciplines (teach) | Викладач → Дисципліни (gate) | moved |
 | T4 | practice (read-only) | **ВИДАЛЕНО** — category removed (#6946); PracticeQualities calc stays and feeds the aura (#6947) | deleted |
-| T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell (#6948) | deleted-as-category |
+| T5 | trust | **ВИДАЛЕНО з налаштувань** → private feed cell «Довіра» in the Teacher ring (#6948 — `pages/me/feed/spec.md`); `?active=trust` redirects to `/me/feed?group=trust` | deleted-as-category |
 | T6 | clients | «Люди» (#6949) | people |
 | T7 | googleCalendar | Викладач → Google Календар | moved |
 | T8 | followers | «Люди» (#6949) | people |

@@ -30,7 +30,10 @@ internal static class FeedDayMarkerRule
          FeedRole.MembershipPlans,
          // #6237 — a student's own requests, every status, ordered by when they were SENT: a mix of past and
          // future windows with no «зараз» to place them against, so no day dividers and no period picker.
-         FeedRole.StudentInterest];
+         FeedRole.StudentInterest,
+         // #6948 — «Довіра» → «Підсумок»: a direction per role, not events on a clock. «Історія актів» (the
+         // acts themselves, each with an instant) is deliberately NOT here and keeps both.
+         FeedRole.Trust];
 
     // #6190 — FlowFeedToolbar's period scope («Сьогодні · Тиждень · Усе») used a separate, narrower
     // 3-role allowlist (`HasTimelineAxis`) for the same question this class already answers: does the

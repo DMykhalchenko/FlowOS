@@ -183,7 +183,8 @@ public sealed class FeedGroupPolicyTests
 
         var rows = FeedGroupPolicy.GridRowsFor(bound, roles);
 
-        Assert.Equal(9, bound.Length);
+        // #6948 +1 «Довіра» (Teacher only, ring-only — not a launcher tile), 9 → 10.
+        Assert.Equal(10, bound.Length);
         Assert.Equal(
             [
                 FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.NewStudentsId,
@@ -201,7 +202,8 @@ public sealed class FeedGroupPolicyTests
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         var groups = FeedGroupPolicy.Resolve(roles);
 
-        Assert.Equal(9, groups.Count);
+        // #6948 +1 «Довіра», 9 → 10.
+        Assert.Equal(10, groups.Count);
         Assert.True(groups.Count > FeedGroupPolicy.GroupingThreshold);
         Assert.Contains(groups, g => g.SectionId is not null);
     }
@@ -253,16 +255,19 @@ public sealed class FeedGroupPolicyTests
         // on this fold — both sub-views ask "who might I work with").
         // #6945 −1 «Досягнення» (hidden until #6274), 8 → 7: that is no longer past GroupingThreshold, so
         // the Teacher ring is the flat fan (no sections) about «Розклад» — «Розклад» still sits dead centre.
-        Assert.Equal(7, groups.Count);
+        // #6948 +1 «Довіра», 7 → 8: past GroupingThreshold again, so the Teacher ring is two-level (§6a-group,
+        // owner ruling on #7028) and «Довіра» files under «Люди» beside «Студії» and «Учні».
+        Assert.Equal(8, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.ContentId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId,
-                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.LearningPathsId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId, FeedGroupPolicy.TrustId,
+                FeedGroupPolicy.ContentId,
             ],
             ids);
-        Assert.All(groups, g => Assert.Null(g.SectionId));
-        Assert.Equal(FeedGroupPolicy.ScheduleId, TopRingCentre(groups));
+        Assert.Equal(FeedGroupPolicy.SectionPeople, groups.Single(g => g.Id == FeedGroupPolicy.TrustId).SectionId);
+        // Two-level now: the top-ring centre is the «Графік» section holding «Розклад», not a cell.
+        Assert.Equal(FeedGroupPolicy.SectionClasses, TopRingCentre(groups));
 
         // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
@@ -439,8 +444,9 @@ public sealed class FeedGroupPolicyTests
         // above) into one «Студії» descriptor, 20 → 19.
         // #6490 retires «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu), 19 → 18.
         // #6945 hides «Досягнення» until #6274, 18 → 17.
-        Assert.Equal(17, ids.Count);
-        Assert.Equal(17, ids.Distinct().Count());
+        // #6948 +1 «Довіра» (Teacher only), 17 → 18.
+        Assert.Equal(18, ids.Count);
+        Assert.Equal(18, ids.Distinct().Count());
         Assert.DoesNotContain(FeedGroupPolicy.EnrollmentsId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);

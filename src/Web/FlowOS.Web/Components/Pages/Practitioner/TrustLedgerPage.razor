@@ -2,12 +2,13 @@
 @page "/practitioner/trust"
 @layout MainLayout
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Nav
 
-@* TrustLedgerSettingsBody now lives only inside /practitioner/settings (#2323, mirrors #1890's
-   PracticeSettingsBody precedent) — this route is a deep-link fallback, not a second rendering surface. *@
+@* The ledger is a private cell of the Teacher feed ring (#6948, reversing #2323's fold into settings) —
+   this route is a permanent redirect to it, not a rendering surface. *@
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("/practitioner/settings?active=trust");
+    protected override void OnInitialized() => Nav.NavigateTo(SettingsDeepLinks.TrustCellRoute, replace: true);
 }

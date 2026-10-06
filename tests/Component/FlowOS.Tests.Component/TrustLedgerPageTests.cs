@@ -4,17 +4,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// #2323 — /practitioner/trust folds into the practitioner Settings ring as a new «Довіра» category
-// (TrustLedgerSettingsBody), mirroring the #1890 PracticeSettingsBody precedent. This route survives
-// only as a deep-link fallback into the settings ring.
+// #6948 (reversing #2323) — the ledger is a private cell of the Teacher feed ring, not a settings
+// category. /practitioner/trust survives only as a permanent redirect to that cell.
 public sealed class TrustLedgerPageTests : FlowOSTestContext
 {
     [Fact]
-    public void TrustLedgerPage_RedirectsToSettingsTrustCategory()
+    public void TrustLedgerPage_RedirectsToThePrivateTrustCell()
     {
         var cut = Render<TrustLedgerPage>();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith("/practitioner/settings?active=trust", nav.Uri);
+        Assert.EndsWith("/me/feed?group=trust", nav.Uri);
     }
 }

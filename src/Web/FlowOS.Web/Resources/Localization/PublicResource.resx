@@ -4948,4 +4948,34 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.SeatTaken" xml:space="preserve">
     <value>Taken</value>
   </data>
+  <data name="Feed.GroupTrust" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="Feed.ViewTrustSummary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="Feed.ViewTrustHistory" xml:space="preserve">
+    <value>Act history</value>
+  </data>
+  <data name="Feed.TrustPrivate" xml:space="preserve">
+    <value>Only you can see this</value>
+  </data>
+  <data name="Feed.TrustOpenTitle" xml:space="preserve">
+    <value>Open the trust ledger</value>
+  </data>
+  <data name="Feed.TrustOpenDetail" xml:space="preserve">
+    <value>The acts that move your trust will appear here.</value>
+  </data>
+  <data name="Feed.TrustOpening" xml:space="preserve">
+    <value>Opening…</value>
+  </data>
+  <data name="Feed.TrustOpenFailed" xml:space="preserve">
+    <value>Could not open the ledger. Try again.</value>
+  </data>
+  <data name="Feed.TrustEarnedHint" xml:space="preserve">
+    <value>Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</value>
+  </data>
+  <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
+    <value>Your trust rests at its floor. Recent acts weakened it further than it can show — the acts you keep from here restore that first, before the direction moves again.</value>
+  </data>
 </root>

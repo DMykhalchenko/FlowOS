@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
 | **Mockup** | *(the prior mockup described the retired standalone-page UI; not superseded with a new one — the target surface is the practitioner Settings ring, per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | page-canon §8a "Post-act trust decision", TRC-TRUST-LEDGER-001 |
-| **Status** | retired (#2323) — this route is now a deep-link fallback redirecting to `/practitioner/settings?active=trust`, not a rendering surface |
+| **Status** | retired (#2323), re-targeted (#6948) — this route is a permanent redirect to `/me/feed?group=trust`, the private «Довіра» cell (`../../me/feed/spec.md` → «Довіра», mockup `../../me/feed/trust-cell.mockup.html`). The settings-body sections below describe the behaviour the cell inherits; the settings category itself no longer exists |
 
 ## Purpose
 

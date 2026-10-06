@@ -16,6 +16,12 @@ public static class SettingsDeepLinks
 {
     public const string Route = "/settings";
 
+    // «Довіра» is no longer a settings category (#6948, reversing #2323): a settings tree holds things you
+    // change, and the ledger is something you read, so it is a private cell of the Teacher feed ring. Both the
+    // old `/practitioner/settings?active=trust` and `/settings?active=trust` land there, permanently.
+    public const string RetiredTrustId = "trust";
+    public const string TrustCellRoute = "/me/feed?group=trust";
+
     public enum LegacyRoute
     {
         Student,
@@ -42,7 +48,6 @@ public static class SettingsDeepLinks
         ["personalInfo"] = SettingsTree.Profile,
         ["disciplines"] = SettingsTree.TeachDisciplines,
         ["practice"] = SettingsTree.Practice,
-        ["trust"] = SettingsTree.Trust,
         ["clients"] = SettingsTree.Clients,
         ["followers"] = SettingsTree.Followers,
         ["bookings"] = SettingsTree.TeacherBookings,
@@ -97,6 +102,9 @@ public static class SettingsDeepLinks
 
         var legacy = parameters.TryGetValue("active", out var value) ? value.ToString() : null;
         parameters.Remove("active");
+
+        if (route == LegacyRoute.Practitioner && string.Equals(legacy, RetiredTrustId, StringComparison.OrdinalIgnoreCase))
+            return TrustCellRoute;
 
         var target = Translate(route, legacy);
         var rebuilt = new List<KeyValuePair<string, string?>>();

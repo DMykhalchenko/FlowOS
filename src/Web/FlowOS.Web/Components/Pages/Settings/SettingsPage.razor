@@ -104,9 +104,6 @@ else
                 case SettingsTree.Practice:
                     <PracticeSettingsBody />
                     break;
-                case SettingsTree.Trust:
-                    <TrustLedgerSettingsBody />
-                    break;
                 case SettingsTree.Clients:
                     <ClientRelationshipsSettingsBody />
                     break;
@@ -314,6 +311,12 @@ else
 
     private void Apply()
     {
+        if (string.Equals(RequestedActive, SettingsDeepLinks.RetiredTrustId, StringComparison.OrdinalIgnoreCase))
+        {
+            Nav.NavigateTo(SettingsDeepLinks.TrustCellRoute, replace: true);
+            return;
+        }
+
         _active = _gateCategory ?? SettingsTree.Resolve(RequestedActive, _context);
         RefreshCategories();
     }
