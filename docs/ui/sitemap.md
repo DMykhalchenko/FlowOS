@@ -227,7 +227,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
 | `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | redirect | → `/me/feed?group=notifications` — **folded into the «Повідомлення» cell (#2514, epic #2473; renamed from «Сповіщення» #6266)** |
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | redirect | → `/me/feed?group=achievements` — **⏸ the cell is hidden, waiting on #6274 (#6945): the redirect falls back to the default cell**; folded into the «Досягнення» cell (#2506, epic #2473)**. The ⚠ this row used to carry ("verify vs deprecated Щаблі/numeric-leaderboard decisions") is **resolved**: RES-007 removed the *trust* tiers, not client achievements, and this screen never rendered a leaderboard — see `pages/admin/gamification/spec.md`. |
-| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/me/feed?group=products` — **folded into the «Товари» cell (#2512, epic #2473)**. **Re-homed to settings by §6 rule C (#6941): this catalogue moves to «Простір → Магазин» → `/settings?active=shop` (Pro-gate kept); orders stay a feed cell. Redirect flips once #6956 ships** |
+| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/settings?active=shop` — **the product catalogue is the «Простір → Магазин» settings category (`ShopSettingsBody`, #6956, epic #6941)**, reversing the #2512 «Товари» feed-cell fold per §6 rule C (Pro-gate kept; orders stay a feed cell) |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | redirect | → `/me/feed?group=orders` — **folded into the «Замовлення» cell (#2520, epic #2473)** |
@@ -304,12 +304,12 @@ with «Актуальне» (`actual`) at the centre in all three:
 
 | Facet | Cells, in rank order |
 |---|---|
-| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `products` · `memberships` · `content` · `learning-paths` · `notifications` · `practitioners` · `favorites` · `host-leases` |
+| Host (studio) | `actual` · `payments` · `clients` · `studio` · `bookings` · `orders` · `memberships` · `content` · `learning-paths` · `notifications` · `practitioners` · `favorites` · `host-leases` |
 | Teacher | `actual` · `schedule` · `new-students` · `payments` · `bookings` · `content` · `learning-paths` · `favorites` · `studio-relations` |
 | Student | `actual` · `enrollments` · `favorites` · `discover` |
 
-A cell's rank is not its presence: `Resolve` decides per actor which cells are emitted (Pro-gated ids
-`products`, `orders` are absent on a non-Pro studio; `achievements` is hidden for everyone until #6274 (#6945); `host-leases` and `discover` carry
+A cell's rank is not its presence: `Resolve` decides per actor which cells are emitted (Pro-gated id
+`orders` is absent on a non-Pro studio (the `products` catalogue left the feed for «Магазин» settings, #6956); `achievements` is hidden for everyone until #6274 (#6945); `host-leases` and `discover` carry
 their own conditions), so read a rank list as an order, never as an entitlement.
 
 **Retired cell ids are permanent aliases**, resolved by `FeedGroupPolicy.ResolveAlias` before the facet

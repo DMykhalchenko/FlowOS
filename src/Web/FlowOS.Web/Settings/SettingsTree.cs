@@ -61,6 +61,9 @@ public static class SettingsTree
     public const string Telegram = "telegram";
     public const string Messenger = "messenger";
     public const string Integrations = "integrations";
+    // «Магазин» — the product catalogue (#6956, §6 rule C). Visible for any Host+Space; the Pro-gate is
+    // rendered in the body as a locked state, so the capability stays discoverable off-plan.
+    public const string Shop = "shop";
     public const string SpaceBilling = "space-billing";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
 
@@ -90,6 +93,7 @@ public static class SettingsTree
         new(SpaceDisciplines, SettingsSection.Space, "Disciplines.SectionDisciplines"),
         new(Rooms, SettingsSection.Space, "Settings.SpacesLabel", SettingsLabelSource.Admin),
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
+        new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),

@@ -143,6 +143,11 @@ else
                 case SettingsTree.Integrations:
                     <IntegrationsSettingsBody />
                     break;
+
+                case SettingsTree.Shop:
+                    @* #6956 — product catalogue, moved out of the «Товари» feed cell into settings (§6 rule C). *@
+                    <ShopSettingsBody Tenant="_tenantId" />
+                    break;
                 case SettingsTree.SpaceBilling:
                     <SubscriptionSettingsBody Tenant="_tenantId" />
                     <PaymentsSettingsBody Tenant="_tenantId" />
