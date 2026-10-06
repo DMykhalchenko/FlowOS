@@ -4837,9 +4837,6 @@
   <data name="SubscriptionDetail.Sheet.ErrGeneric" xml:space="preserve">
     <value>The action could not be completed.</value>
   </data>
-  <data name="ClientRelationships.Loading" xml:space="preserve">
-    <value>Loading your clients…</value>
-  </data>
   <data name="Followers.Loading" xml:space="preserve">
     <value>Loading your followers…</value>
   </data>
@@ -4894,15 +4891,6 @@
   <data name="TeacherChannel.ContactHint" xml:space="preserve">
     <value>Shown only to teachers who currently hold channel-right.</value>
   </data>
-  <data name="ClientRelationships.EmptyTitle" xml:space="preserve">
-    <value>No client relationships yet</value>
-  </data>
-  <data name="ClientRelationships.EmptyHint" xml:space="preserve">
-    <value>A relationship appears here after your first class together, wherever it happens.</value>
-  </data>
-  <data name="ClientRelationships.VisibleToggleTitle" xml:space="preserve">
-    <value>Show in your client list</value>
-  </data>
   <data name="ClientRelationships.ContactsSinceFallback.One" xml:space="preserve">
     <value>{0} contact since {1}</value>
   </data>
@@ -4911,15 +4899,6 @@
   </data>
   <data name="ClientRelationships.ContactsSinceFallback.Many" xml:space="preserve">
     <value>{0} contacts since {1}</value>
-  </data>
-  <data name="ClientRelationships.Detail.One" xml:space="preserve">
-    <value>Since {1} · last {2} · {0} act</value>
-  </data>
-  <data name="ClientRelationships.Detail.Few" xml:space="preserve">
-    <value>Since {1} · last {2} · {0} acts</value>
-  </data>
-  <data name="ClientRelationships.Detail.Many" xml:space="preserve">
-    <value>Since {1} · last {2} · {0} acts</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
     <value>Price</value>
@@ -7380,5 +7359,152 @@
   </data>
   <data name="InviteStudent.QrCaption" xml:space="preserve">
     <value>Or let the person point a camera at it — the code opens the same invitation.</value>
+  </data>
+  <data name="People.Loading" xml:space="preserve">
+    <value>Loading people…</value>
+  </data>
+  <data name="People.Aria.Relation" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="People.Aria.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="People.Filter.Clients" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="People.Filter.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="People.Filter.Followers" xml:space="preserve">
+    <value>Followers</value>
+  </data>
+  <data name="People.State.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="People.State.Hidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="People.State.Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="People.Empty.Clients.Title" xml:space="preserve">
+    <value>No clients yet</value>
+  </data>
+  <data name="People.Empty.Clients.Hint" xml:space="preserve">
+    <value>A client appears after your first class together.</value>
+  </data>
+  <data name="People.Empty.Students.Title" xml:space="preserve">
+    <value>No students yet</value>
+  </data>
+  <data name="People.Empty.Students.Hint" xml:space="preserve">
+    <value>A student appears once you invite them and they accept.</value>
+  </data>
+  <data name="People.Empty.Followers.Title" xml:space="preserve">
+    <value>Nobody follows you yet</value>
+  </data>
+  <data name="People.Empty.Followers.Hint" xml:space="preserve">
+    <value>Followers appear here as soon as someone follows you.</value>
+  </data>
+  <data name="People.Empty.Hidden.Title" xml:space="preserve">
+    <value>No hidden clients</value>
+  </data>
+  <data name="People.Empty.Hidden.Hint" xml:space="preserve">
+    <value>Hide a client from their menu to keep your list tidy.</value>
+  </data>
+  <data name="People.Empty.Blocked.Title" xml:space="preserve">
+    <value>No blocked followers</value>
+  </data>
+  <data name="People.Empty.Blocked.Hint" xml:space="preserve">
+    <value>Someone you block stops seeing your events and is listed here.</value>
+  </data>
+  <data name="People.Error.Title" xml:space="preserve">
+    <value>Could not load people</value>
+  </data>
+  <data name="People.Error.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="People.ShowMore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="People.MenuAria" xml:space="preserve">
+    <value>Actions for {0}</value>
+  </data>
+  <data name="People.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="People.Relation.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="People.Relation.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="People.Relation.Follower" xml:space="preserve">
+    <value>Follower</value>
+  </data>
+  <data name="People.Detail.Since" xml:space="preserve">
+    <value>{0} · since {1}</value>
+  </data>
+  <data name="People.Detail.SinceLast" xml:space="preserve">
+    <value>{0} · since {1} · last {2}</value>
+  </data>
+  <data name="People.Ind.ChannelOpen" xml:space="preserve">
+    <value>Channel open</value>
+  </data>
+  <data name="People.Ind.Hidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="People.Ind.Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="People.Action.Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="People.Action.Hide.Hint" xml:space="preserve">
+    <value>Remove from your client list. You can show them again from «Hidden».</value>
+  </data>
+  <data name="People.Action.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="People.Action.Show.Hint" xml:space="preserve">
+    <value>Show in your client list again.</value>
+  </data>
+  <data name="People.Action.BlockFollower" xml:space="preserve">
+    <value>Block follower</value>
+  </data>
+  <data name="People.Action.BlockFollower.Hint" xml:space="preserve">
+    <value>They stop seeing your events. This does not close a channel or affect clients.</value>
+  </data>
+  <data name="People.Action.UnblockFollower" xml:space="preserve">
+    <value>Unblock</value>
+  </data>
+  <data name="People.Action.UnblockFollower.Hint" xml:space="preserve">
+    <value>They can see your events again.</value>
+  </data>
+  <data name="People.Action.SeverStudent" xml:space="preserve">
+    <value>Remove from students</value>
+  </data>
+  <data name="People.Action.SeverStudent.Hint" xml:space="preserve">
+    <value>Removes the link with this student. Class history stays.</value>
+  </data>
+  <data name="People.Confirm.BlockFollower.Title" xml:space="preserve">
+    <value>Block this follower?</value>
+  </data>
+  <data name="People.Confirm.BlockFollower.Body" xml:space="preserve">
+    <value>{0} will stop seeing your events. You can unblock from «Blocked».</value>
+  </data>
+  <data name="People.Confirm.SeverStudent.Title" xml:space="preserve">
+    <value>Remove from students?</value>
+  </data>
+  <data name="People.Confirm.SeverStudent.Body" xml:space="preserve">
+    <value>{0} will no longer be your student. This cannot be undone from here.</value>
+  </data>
+  <data name="People.Confirm.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="People.Link.InviteStudent" xml:space="preserve">
+    <value>Invite a student</value>
+  </data>
+  <data name="People.Link.Collaborations" xml:space="preserve">
+    <value>Collaborations</value>
   </data>
 </root>

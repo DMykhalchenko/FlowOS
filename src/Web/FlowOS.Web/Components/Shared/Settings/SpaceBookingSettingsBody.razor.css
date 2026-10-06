@@ -1,9 +1,53 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* SpaceBookingSettingsBody (#6957) — one instant-apply line-row, no bespoke visual beyond page-canon §5a's
-   settings row-law (same shape as BookingSettingsBody's .bks-rows). */
+/* SpaceBookingSettingsBody (#6957) — the cancellation row is one instant-apply line-row with no bespoke visual
+   (page-canon §5a, same shape as BookingSettingsBody's .bks-rows); the two policy groups are the tonal-hairline
+   group shape they had inside PaymentsSettingsBody (.ps-grp), moved with their markup. */
 
 .sbk-rows {
     display: flex;
     flex-direction: column;
     gap: 18px;
+}
+
+.sbk-grp {
+    padding: 6px 0;
+}
+
+.sbk-rows + .sbk-grp,
+.sbk-grp + .sbk-grp {
+    border-top: 1px solid var(--line-1);
+    margin-top: 4px;
+}
+
+.sbk-grp-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 0 8px;
+}
+
+.sbk-grp-head .lbl {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.sbk-grp-head .rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
+}
+
+.sbk-intro {
+    margin: 4px 0 8px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    line-height: 1.5;
+}
+
+.sbk-actions {
+    display: flex;
+    padding: 14px 0 4px;
 }

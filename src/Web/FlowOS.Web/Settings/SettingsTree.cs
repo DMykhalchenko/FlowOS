@@ -54,8 +54,10 @@ public static class SettingsTree
     public const string GoogleCalendar = "google-calendar";
     public const string PublicFeed = "public-feed";
     public const string TeacherBilling = "teacher-billing";
-    // Interim, until #6949 moves it. «Довіра» left the tree in #6948 and «Практика» in #6946 — see SettingsDeepLinks.
-    public const string Clients = "clients";
+    // «Люди» (#6950) — the teacher lens: clients · students · followers in one list. «Довіра» left the tree in
+    // #6948 and «Практика» in #6946 — see SettingsDeepLinks. The prefix is the tree's own rule (ids are unique
+    // across sections); the Space and Student lenses get `space-people` / `student-people` as they land.
+    public const string TeacherPeople = "teacher-people";
 
     public const string SpaceProfile = "space-profile";
     public const string SpaceDisciplines = "space-disciplines";
@@ -89,7 +91,7 @@ public static class SettingsTree
         new(TeacherChannel, SettingsSection.Student, "Settings.Section.TeacherChannel"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
-        new(Clients, SettingsSection.Teacher, "Settings.Section.Clients"),
+        new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.People"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
         new(LearningPaths, SettingsSection.Teacher, "Feed.GroupLearningPaths"),

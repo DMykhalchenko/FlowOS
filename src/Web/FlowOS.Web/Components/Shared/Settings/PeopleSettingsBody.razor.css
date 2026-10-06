@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Люди» (#6950). Rows are the shared AssistRow (component-canon §6a, its own .asr* styling); the filters are
+   FlowSegmented. Only the wrapper text, the ⋯ trigger and the sheet body are styled here. */
+
+.ppl-empty {
+    margin: 0;
+    padding: 14px 4px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi-3, #897e6c);
+}
+
+.ppl-empty-state {
+    padding: 24px 4px;
+    text-align: center;
+}
+
+.ppl-muted {
+    margin: 0 0 4px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3, #897e6c);
+    line-height: 1.5;
+}
+
+.ppl-empty-hint {
+    margin: 0 auto;
+    max-width: 34ch;
+}
+
+.ppl-message {
+    margin: 8px 0;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+}
+
+.ppl-message--error {
+    background: var(--rose-lo, rgba(184, 116, 112, .08));
+    color: var(--ouchre, #b87470);
+}
+
+/* The ⋯ trigger: a 44px hit area (the row's trailing slot is the row's own height, so it does not grow it). */
+.ppl-more {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--sumi-2, #574f43);
+    cursor: pointer;
+}
+
+.ppl-more:hover,
+.ppl-more:focus-visible {
+    background: var(--key-press, rgba(42, 38, 32, .06));
+    color: var(--sumi, #2a2620);
+}
+
+.ppl-more:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: -2px;
+}
+
+.ppl-more:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.ppl-show-more {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-top: 1px solid var(--line-1, rgba(42, 38, 32, .18));
+    background: none;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--take-ink, #4a6432);
+    cursor: pointer;
+}
+
+.ppl-show-more:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.ppl-links {
+    margin-top: 12px;
+}
+
+.ppl-sheet-title {
+    margin: 4px 0 8px;
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+.ppl-danger ::deep .asr-title {
+    color: var(--ouchre, #b87470);
+}
+
+.ppl-confirm-title {
+    margin: 0 0 6px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 16px;
+    color: var(--sumi, #2a2620);
+}
+
+.ppl-confirm-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.ppl-confirm-row ::deep > * {
+    flex: 1 1 0;
+}

@@ -101,8 +101,9 @@ else
                     <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
                                                     OnSelectedCountChanged="OnTeacherCount" />
                     break;
-                case SettingsTree.Clients:
-                    <ClientRelationshipsSettingsBody />
+                case SettingsTree.TeacherPeople:
+                    @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
+                    <PeopleSettingsBody />
                     break;
                 case SettingsTree.GoogleCalendar:
                     <GoogleCalendarSettingsBody />

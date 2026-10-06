@@ -8,3 +8,38 @@
     flex-direction: column;
     gap: 18px;
 }
+
+/* #6958 — the practitioner block's advisory lines, carried over from ProfileBioEditBody/
+   ProfileSocialLinksEditBody (deleted). Text tone only, no boxes: component-canon §2's line-field law
+   governs the fields above them, and a bordered status card under a line-field is the shape it forbids.
+   The *-ink twins, not the raw hues: --take/--rose/--ouchre fail WCAG AA as normal text (#3393/#3590). */
+.pinf-hint {
+    margin-top: -12px; /* pull the hint up against the field it annotates, inside the 18px row gap */
+    color: var(--sumi-3);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+/* Two rejections, one treatment, TWO hooks — deliberately. Same fact (the handle cannot be saved),
+   different corrections (someone else's / not a handle); a single class made that distinction
+   unassertable in tests (#5129). */
+.pinf-slug-taken,
+.pinf-slug-invalid {
+    margin-top: -12px;
+    color: var(--rose-ink);
+    font-size: 0.8rem;
+}
+
+.pinf-slug-warning {
+    margin-top: -12px;
+    color: var(--ouchre-ink);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+/* #5514 — per-row social refusal. psl-row-error's successor token: the app-wide SignalR reconnect
+   banners also carry .flow-inline-message-error, so a selector meaning "this row was refused" needs a
+   token only this row has, else a dropped circuit is indistinguishable from a rejected value. */
+.pinf-social-error {
+    margin-top: -12px;
+}
