@@ -32,7 +32,10 @@ public sealed record ScheduleSlotDto(
     // #6314 — the class's stated price, so the «Бронювання» detail sheet can show what the booking is for
     // without a second slot read. Null = no price set, 0 = free (ScheduleSlot.PriceKopecks' own meaning).
     long? PriceKopecks = null,
-    bool ByInvitation = false)
+    bool ByInvitation = false,
+    // #6978 — the FORMAT only. The meeting link is deliberately not a member of this shared DTO: every public
+    // reader maps through it, and a link added here would reach all of them (DEC-163).
+    string Format = "InPerson")
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -49,5 +52,6 @@ public sealed record ScheduleSlotDto(
         slot.Sequence,
         slot.IncludeInPublicFeed,
         PriceKopecks: slot.PriceKopecks,
-        ByInvitation: slot.ByInvitation);
+        ByInvitation: slot.ByInvitation,
+        Format: slot.Format.ToString());
 }
