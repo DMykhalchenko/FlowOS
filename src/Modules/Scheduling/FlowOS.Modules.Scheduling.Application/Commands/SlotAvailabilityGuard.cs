@@ -35,7 +35,14 @@ internal static class SlotAvailabilityGuard
         if (overlapping.Count == 0)
             return;
 
-        if (overlapping.Any(s => s.HallId == hallId))
+        // #6978 — an online class has no hall, so "same (null) hall" is no conflict: a named instructor is the
+        // only resource it can clash on. A slot with NEITHER hall nor instructor keeps the old reading (the
+        // repository's third arm matched it on that signal alone) so an off-site pair still refuses as before.
+        var hallConflict = hallId is not null
+            ? overlapping.Any(s => s.HallId == hallId)
+            : instructorId is null;
+
+        if (hallConflict)
             throw new InvalidOperationException(DomainErrorCodes.Schedule.HallUnavailable);
 
         throw new InvalidOperationException(DomainErrorCodes.Schedule.InstructorUnavailable);

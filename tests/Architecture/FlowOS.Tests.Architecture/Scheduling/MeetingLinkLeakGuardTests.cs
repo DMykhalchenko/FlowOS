@@ -1,0 +1,111 @@
+using System.Reflection;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Tests.Architecture.Scheduling;
+
+/// <summary>
+/// #6978 / DEC-163 — an online class's meeting link is shown only to a confirmed participant (inside the join
+/// window) and to the class's host staff. It must reach no public page, feed, calendar, announcement, event or
+/// log, and the way it would leak is not a bad query: it is a NEW public member that happens to carry it, on a DTO
+/// or event some reader already maps through (INV-SCH-007 shows readers are application-enforced, which is a known
+/// fragility). So the rule is structural: no public member of a Scheduling Application, Scheduling Domain or Web
+/// type may be a <see cref="MeetingLink"/> or be named for one, except the aggregate that owns it and the commands
+/// that carry it IN.
+///
+/// <para>A later slice that adds a deliberate reader (the guarded join-link query's DTO, the host's edit read) adds
+/// that type to <see cref="Allowed"/> in the same change — which is the review prompt this test exists to cause.</para>
+/// </summary>
+public sealed class MeetingLinkLeakGuardTests
+{
+    private static readonly Assembly[] Scanned =
+    [
+        typeof(ScheduleSlotDto).Assembly,
+        typeof(ScheduleSlot).Assembly,
+        typeof(FlowOS.Web.Feed.FeedGroupPolicy).Assembly,
+    ];
+
+    // The owner of the value, and the inputs that carry it IN. Anything else needs a deliberate entry here.
+    private static readonly HashSet<string> Allowed =
+    [
+        typeof(ScheduleSlot).FullName!,
+        typeof(MeetingLink).FullName!,
+        typeof(CreateScheduleSlotCommand).FullName!,
+        typeof(UpdateScheduleSlotCommand).FullName!,
+        typeof(SetSlotMeetingLinkCommand).FullName!,
+    ];
+
+    private static bool IsLinkBearing(Type type, string name) =>
+        Unwrap(type) == typeof(MeetingLink)
+        || name.Contains("MeetingLink", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("JoinLink", StringComparison.OrdinalIgnoreCase);
+
+    private static Type Unwrap(Type type) => Nullable.GetUnderlyingType(type) ?? type;
+
+    private static IEnumerable<string> Carriers() =>
+        Scanned
+            .SelectMany(SafeTypes)
+            .Where(t => t.IsPublic || t.IsNestedPublic)
+            .SelectMany(t => PublicMembers(t).Where(m => IsLinkBearing(m.Type, m.Name)).Select(_ => t.FullName!))
+            .Distinct();
+
+    [Fact]
+    public void NoPublicReaderShapeCarriesTheMeetingLink()
+    {
+        var offenders = Carriers().Where(t => !Allowed.Contains(t)).OrderBy(t => t).ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "These public types carry a MeetingLink (or a member named for one) and are not on the allowlist. " +
+            "The link is for confirmed participants and host staff only (DEC-163) — a shared DTO, event, page model " +
+            "or feed row must never hold it. If a type is a deliberate, guarded reader, add it to Allowed in the same " +
+            "change:\n" + string.Join("\n", offenders));
+    }
+
+    // The scan above would pass vacuously if the reflection shape stopped matching anything (a rename, a different
+    // member kind). Pin that it still FINDS the known carriers, so "no offenders" means something.
+    [Fact]
+    public void TheScanStillFindsTheKnownCarriers()
+    {
+        var found = Carriers().ToHashSet();
+
+        foreach (var known in Allowed.Where(a => a != typeof(MeetingLink).FullName))
+            Assert.Contains(known, found);
+    }
+
+    [Fact]
+    public void TheSharedSlotDto_CarriesTheFormatButNeverTheLink()
+    {
+        var members = PublicMembers(typeof(ScheduleSlotDto)).Select(m => m.Name).ToList();
+
+        Assert.Contains("Format", members);
+        Assert.DoesNotContain(members, n => n.Contains("Link", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IEnumerable<(string Name, Type Type)> PublicMembers(Type type)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+        foreach (var p in type.GetProperties(flags))
+            yield return (p.Name, p.PropertyType);
+        foreach (var f in type.GetFields(flags))
+            yield return (f.Name, f.FieldType);
+        foreach (var c in type.GetConstructors())
+            foreach (var parameter in c.GetParameters())
+                yield return (parameter.Name ?? string.Empty, parameter.ParameterType);
+    }
+
+    private static IEnumerable<Type> SafeTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException e)
+        {
+            return e.Types.Where(t => t is not null)!;
+        }
+    }
+}
