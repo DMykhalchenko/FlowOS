@@ -13,6 +13,10 @@ internal sealed class FakePlatformBindingRepository : IPlatformMessengerBindingR
 {
     public List<PlatformMessengerBinding> Rows { get; } = [];
     public int SaveCount { get; private set; }
+    public int DiscardCount { get; private set; }
+
+    /// <summary>Makes the next save throw, as a lost unique-index race would.</summary>
+    public bool FailNextSave { get; set; }
 
     public Task<PlatformMessengerBinding?> FindByCodeAsync(string code, CancellationToken cancellationToken) =>
         Task.FromResult(Rows.FirstOrDefault(b => b.Code == code));
@@ -46,7 +50,15 @@ internal sealed class FakePlatformBindingRepository : IPlatformMessengerBindingR
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
+        if (FailNextSave)
+        {
+            FailNextSave = false;
+            throw new InvalidOperationException("simulated concurrent update");
+        }
+
         SaveCount++;
         return Task.CompletedTask;
     }
+
+    public void DiscardUnsavedChanges() => DiscardCount++;
 }

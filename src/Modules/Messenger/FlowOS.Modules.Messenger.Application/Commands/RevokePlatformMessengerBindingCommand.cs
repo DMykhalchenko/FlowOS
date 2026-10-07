@@ -10,7 +10,9 @@ public sealed record RevokePlatformMessengerBindingCommand(
 
 // #7121 — «Відключити». Revokes every live row the person has on that surface (the active one, a failed one
 // and any pending code), so a link they minted earlier cannot reconnect them behind their back.
-// FlowOS-side only: Meta offers no call to unsubscribe a PSID.
+// FlowOS-side only: Meta offers no call to unsubscribe a PSID. Idempotent, like the aggregate's own Revoke:
+// a double click or a retry after a timeout finds nothing live and succeeds rather than showing an error for
+// work that already happened.
 public sealed class RevokePlatformMessengerBindingHandler
 {
     private readonly IPlatformMessengerBindingRepository _bindings;
@@ -30,7 +32,7 @@ public sealed class RevokePlatformMessengerBindingHandler
             .ToList();
 
         if (live.Count == 0)
-            throw new InvalidOperationException("messenger.platform_binding.not_found");
+            return;
 
         foreach (var binding in live)
             binding.Revoke(command.Reason, now);

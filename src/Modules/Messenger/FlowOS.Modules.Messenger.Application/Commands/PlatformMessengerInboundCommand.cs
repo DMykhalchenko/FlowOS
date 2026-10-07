@@ -42,17 +42,26 @@ public sealed class PlatformMessengerInboundHandler
         if (command.RefCode is not { Length: > 0 } code)
             return await RecordMessageAsync(command, now, cancellationToken).ConfigureAwait(false);
 
+        // A ref FlowOS did not issue (a studio code, a stale or unrelated campaign ref) says nothing about
+        // WHO is writing: if they are already bound, the message still counts like any other.
         var binding = await _bindings.FindByCodeAsync(code, cancellationToken).ConfigureAwait(false);
         if (binding is null || binding.Surface != command.Surface)
-            return PlatformMessengerInboundResult.Ignored;
+            return await RecordMessageAsync(command, now, cancellationToken).ConfigureAwait(false);
 
-        // Meta redelivers: the same code from the same PSID after it was used is the same event again.
+        // Meta redelivers: the same code from the same PSID after it was used is the same event again — and
+        // a Failed binding whose person tapped the link again is a person who is writing, so it recovers.
         if (binding.Status != PlatformMessengerBindingStatus.Pending)
         {
-            return binding.IsActive && binding.PageScopedUserId == command.PageScopedUserId
-                ? await RecordMessageAsync(command, now, cancellationToken).ConfigureAwait(false)
-                : PlatformMessengerInboundResult.Rejected;
+            return binding.Status is PlatformMessengerBindingStatus.Active or PlatformMessengerBindingStatus.Failed
+                && binding.PageScopedUserId == command.PageScopedUserId
+                    ? await RecordMessageAsync(command, now, cancellationToken).ConfigureAwait(false)
+                    : PlatformMessengerInboundResult.Rejected;
         }
+
+        // Checked BEFORE anything is superseded: Activate would refuse these too, but only after the
+        // person's working binding had been revoked and saved — a dead link must not disconnect anybody.
+        if (!binding.IsAwaitingMessage(now) || binding.PageId != command.PageId)
+            return PlatformMessengerInboundResult.Rejected;
 
         // One person cannot take another's PSID. A code proves its holder minted it, not that the
         // Facebook/Instagram account that used it is theirs to give away; the person with the OLD
@@ -88,6 +97,9 @@ public sealed class PlatformMessengerInboundHandler
         await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return PlatformMessengerInboundResult.Activated;
     }
+
+    /// <summary>Called by the caller after a failed save, so one bad event cannot poison the next.</summary>
+    public void DiscardUnsavedChanges() => _bindings.DiscardUnsavedChanges();
 
     private async Task<PlatformMessengerInboundResult> RecordMessageAsync(
         PlatformMessengerInboundCommand command, DateTimeOffset now, CancellationToken cancellationToken)

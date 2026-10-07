@@ -80,8 +80,16 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
 
             // The FlowOS-operated platform account is tried FIRST (#7121, DEC-167): it has no tenant, so it
             // must never reach the cross-tenant studio lookup below.
-            if (_platformOptions.OwnsAccount(surface.Value, entry.Id))
+            if (_platformOptions.IsPlatformAccountId(surface.Value, entry.Id))
             {
+                if (!_platformOptions.IsConfigured(surface.Value))
+                {
+                    _logger.LogError(
+                        "Messenger webhook: {Surface} account {PageId} is the platform account but its configuration "
+                        + "is incomplete; the entry was dropped, NOT routed to the studio path.", surface, entry.Id);
+                    continue;
+                }
+
                 await ProcessPlatformEntryAsync(entry, pageId, surface.Value, cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -165,12 +173,17 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
                         "Messenger platform webhook: inbound on {Surface} was rejected; nothing was bound.", surface);
                 }
             }
-            catch (DbUpdateException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // A redelivered webhook racing the first one loses the xmin row match or the unique index —
-                // the first delivery already did the work, so the event is dropped, not retried.
+                // PER EVENT, never per batch: one bad event must not fail the whole payload, because Meta then
+                // redelivers all of it and every other person's event is blocked behind this one. The commonest
+                // cause is a redelivery racing the first delivery (xmin row match, unique index) — the first
+                // already did the work, so dropping is right. The failed entities are discarded so the next
+                // event's save does not retry them.
+                _platformInbound.DiscardUnsavedChanges();
                 _logger.LogWarning(ex,
-                    "Messenger platform webhook: concurrent update on {Surface}; event dropped.", surface);
+                    "Messenger platform webhook: an inbound event on {Surface} failed ({Kind}); event dropped.",
+                    surface, ex is DbUpdateException ? "concurrent update" : ex.GetType().Name);
             }
         }
     }

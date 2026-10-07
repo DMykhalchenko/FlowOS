@@ -66,10 +66,31 @@ public sealed class PlatformMessengerBindingHandlerTests
     [Fact]
     public void Options_OwnOnlyTheirOwnAccount()
     {
-        Assert.True(_options.OwnsAccount(MessengerSurface.Facebook, "fb-platform"));
-        Assert.False(_options.OwnsAccount(MessengerSurface.Facebook, "studio-page"));
-        Assert.False(_options.OwnsAccount(MessengerSurface.Facebook, "ig-platform"));
-        Assert.False(new PlatformMessengerOptions().OwnsAccount(MessengerSurface.Facebook, "fb-platform"));
+        Assert.True(_options.IsPlatformAccountId(MessengerSurface.Facebook, "fb-platform"));
+        Assert.False(_options.IsPlatformAccountId(MessengerSurface.Facebook, "studio-page"));
+        Assert.False(_options.IsPlatformAccountId(MessengerSurface.Facebook, "ig-platform"));
+        Assert.False(new PlatformMessengerOptions().IsPlatformAccountId(MessengerSurface.Facebook, "fb-platform"));
+    }
+
+    // The id alone decides — a missing token must not turn a platform entry into an "unknown studio Page".
+    [Fact]
+    public void Options_RecogniseThePlatformAccountByIdEvenWhenTheTokenIsMissing()
+    {
+        _options.PageAccessToken = null;
+
+        Assert.True(_options.IsPlatformAccountId(MessengerSurface.Facebook, "fb-platform"));
+        Assert.False(_options.IsConfigured(MessengerSurface.Facebook));
+    }
+
+    [Fact]
+    public void Options_TolerateStraySpacesAndAnAtSign_InConfiguration()
+    {
+        _options.FacebookPageId = "  fb-platform ";
+        _options.InstagramUsername = " @flowos.in.ua ";
+
+        Assert.True(_options.IsPlatformAccountId(MessengerSurface.Facebook, "fb-platform"));
+        Assert.Equal("https://m.me/fb-platform?ref=abc", _options.DeepLink(MessengerSurface.Facebook, "abc"));
+        Assert.Equal("https://ig.me/m/flowos.in.ua?ref=abc", _options.DeepLink(MessengerSurface.Instagram, "abc"));
     }
 
     // ── issue ────────────────────────────────────────────────────────────────────────────────────────
@@ -237,6 +258,64 @@ public sealed class PlatformMessengerBindingHandlerTests
         Assert.Equal(2, _repo.SaveCount - savesBefore);
     }
 
+    // A dead link must not disconnect anybody: the older binding is touched only once the new code is known good.
+    [Fact]
+    public async Task Inbound_AnExpiredCode_DoesNotDisconnectTheConnectedPerson()
+    {
+        var actor = PlatformActorId.New();
+        var connected = await Connect(actor, MessengerSurface.Facebook, "psid-1");
+        var stale = await Issue().HandleAsync(new IssuePlatformMessengerBindingCommand(actor, MessengerSurface.Facebook), default);
+        _clock.Now = _clock.Now.Add(PlatformMessengerBinding.Lifetime).AddMinutes(1);
+
+        var result = await Inbound().HandleAsync(Message(MessengerSurface.Facebook, "psid-1", stale.Code), default);
+
+        Assert.Equal(PlatformMessengerInboundResult.Rejected, result);
+        Assert.True(connected.IsActive);
+    }
+
+    [Fact]
+    public async Task Inbound_ACodeMintedForAnotherPage_DoesNotDisconnectTheConnectedPerson()
+    {
+        var actor = PlatformActorId.New();
+        var connected = await Connect(actor, MessengerSurface.Facebook, "psid-1");
+        var link = await Issue().HandleAsync(new IssuePlatformMessengerBindingCommand(actor, MessengerSurface.Facebook), default);
+
+        var wrongPage = new PlatformMessengerInboundCommand(
+            MessengerSurface.Facebook, new MetaPageId("some-other-page"), "psid-2", link.Code, IsMessage: true);
+        var result = await Inbound().HandleAsync(wrongPage, default);
+
+        Assert.Equal(PlatformMessengerInboundResult.Rejected, result);
+        Assert.True(connected.IsActive);
+    }
+
+    // A ref FlowOS did not issue says nothing about WHO is writing.
+    [Fact]
+    public async Task Inbound_AMessageWithAnUnknownRef_StillCountsForAnAlreadyBoundPerson()
+    {
+        var binding = await Connect(PlatformActorId.New(), MessengerSurface.Facebook, "psid-1");
+        _clock.Now = _clock.Now.AddHours(30);
+
+        var result = await Inbound().HandleAsync(Message(MessengerSurface.Facebook, "psid-1", "some-campaign-ref"), default);
+
+        Assert.Equal(PlatformMessengerInboundResult.MessageRecorded, result);
+        Assert.True(binding.IsWithinMessagingWindow(_clock.Now.AddMinutes(1)));
+    }
+
+    [Fact]
+    public async Task Inbound_TheSameLinkTappedAgain_RecoversAFailedBinding()
+    {
+        var actor = PlatformActorId.New();
+        var link = await Issue().HandleAsync(new IssuePlatformMessengerBindingCommand(actor, MessengerSurface.Facebook), default);
+        await Inbound().HandleAsync(Message(MessengerSurface.Facebook, "psid-1", link.Code), default);
+        var binding = _repo.Rows.Single();
+        binding.MarkFailed("recipient_blocked", _clock.Now);
+
+        var result = await Inbound().HandleAsync(Message(MessengerSurface.Facebook, "psid-1", link.Code), default);
+
+        Assert.Equal(PlatformMessengerInboundResult.MessageRecorded, result);
+        Assert.True(binding.IsActive);
+    }
+
     [Fact]
     public async Task Inbound_ARevokedPerson_WritingAgain_IsNotReconnected()
     {
@@ -293,14 +372,27 @@ public sealed class PlatformMessengerBindingHandlerTests
         Assert.True(instagram.IsActive);
     }
 
+    // A double click or a retry after a timeout finds nothing live: it succeeds, it does not error.
     [Fact]
-    public async Task Revoke_WithNothingToRevoke_SaysSo()
+    public async Task Revoke_IsIdempotent()
     {
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RevokePlatformMessengerBindingHandler(_repo, _clock)
-                .HandleAsync(new RevokePlatformMessengerBindingCommand(PlatformActorId.New(), MessengerSurface.Facebook, "user"), default));
+        var binding = await Connect(PlatformActorId.New(), MessengerSurface.Facebook, "psid-1");
+        var handler = new RevokePlatformMessengerBindingHandler(_repo, _clock);
+        var command = new RevokePlatformMessengerBindingCommand(binding.ActorId, MessengerSurface.Facebook, "user");
 
-        Assert.Equal("messenger.platform_binding.not_found", ex.Message);
+        await handler.HandleAsync(command, default);
+        await handler.HandleAsync(command, default);
+
+        Assert.Equal(PlatformMessengerBindingStatus.Revoked, binding.Status);
+    }
+
+    [Fact]
+    public async Task Revoke_WithNothingToRevoke_IsANoOp()
+    {
+        await new RevokePlatformMessengerBindingHandler(_repo, _clock)
+            .HandleAsync(new RevokePlatformMessengerBindingCommand(PlatformActorId.New(), MessengerSurface.Facebook, "user"), default);
+
+        Assert.Empty(_repo.Rows);
     }
 
     // ── state (the badges) ───────────────────────────────────────────────────────────────────────────

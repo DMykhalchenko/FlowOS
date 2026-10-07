@@ -32,4 +32,8 @@ public interface IPlatformMessengerBindingRepository
     // on the unique index. Callers revoke and SaveChangesAsync FIRST, then activate and save again.
     Task AddAsync(PlatformMessengerBinding binding, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // Drops every pending, unsaved change after a failed save: the failed entities stay tracked in the
+    // scoped context, and the next SaveChanges would retry them (and the outbox rows riding with them).
+    void DiscardUnsavedChanges();
 }

@@ -49,4 +49,6 @@ internal sealed class PlatformMessengerBindingRepository : IPlatformMessengerBin
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) =>
         _context.SaveChangesAsync(cancellationToken);
+
+    public void DiscardUnsavedChanges() => _context.ChangeTracker.Clear();
 }
