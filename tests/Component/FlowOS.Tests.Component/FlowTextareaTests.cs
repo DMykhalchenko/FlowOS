@@ -34,6 +34,22 @@ public sealed class FlowTextareaTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".lfa-msg"));
     }
 
+    // #7141 — a caller-supplied Placeholder reaches the textarea; none (or whitespace) keeps the " " sentinel the
+    // floating label depends on, so :placeholder-shown still floats it.
+    [Theory]
+    [InlineData(null, " ")]
+    [InlineData("   ", " ")]
+    [InlineData("До 1000 символів", "До 1000 символів")]
+    public void Placeholder_DefaultsToTheFloatingLabelSentinel_ElseRendersTheCallersText(string? placeholder, string expected)
+    {
+        var cut = Render<FlowTextarea>(p => p
+            .Add(x => x.Label, "Body")
+            .Add(x => x.Value, string.Empty)
+            .Add(x => x.Placeholder, placeholder));
+
+        Assert.Equal(expected, cut.Find("textarea.lfa-input").GetAttribute("placeholder"));
+    }
+
     [Fact]
     public void InsideEditForm_InvalidRequiredField_ShowsInlineValidationOnSubmit()
     {

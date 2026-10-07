@@ -19,7 +19,7 @@
               rows="@Rows"
               required="@Required"
               disabled="@Disabled"
-              placeholder="@(string.IsNullOrEmpty(Placeholder) ? " " : Placeholder)"
+              placeholder="@(string.IsNullOrWhiteSpace(Placeholder) ? " " : Placeholder)"
               class="lfa-input @CssClass"
               @onchange="OnChange"
               @attributes="AdditionalAttributes">@CurrentValue</textarea>
