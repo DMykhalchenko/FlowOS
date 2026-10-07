@@ -86,6 +86,173 @@ Mirror `TelegramIdentityBinding` / `TelegramLinkCode` exactly:
 4. This entire channel remains gated on Meta App Review, which was not granted as of 2026-08-10 (#3680's
    own checkpoint date) — the corrected design does not change that external dependency.
 
+## Person-level binding on the platform Page (#7121) — proposed, DEC-167
+
+Owner ruling (#7117, restated in #7121): a Messenger binding belongs to the **person**, for everyone who has a
+messenger, with no studio in the flow. Everything above this section is the *studio-Page* binding and stays
+as shipped; this section adds the platform-scoped one beside it.
+
+### Why it needs a platform Page
+
+A PSID/IGSID is page-scoped: it is valid only for sends from the **same** Page/IG account that received the
+person's first message. A binding with no studio can therefore only be minted against a **FlowOS-operated
+platform Page and Instagram professional account** — never a studio's. Studio-originated notifications then
+leave through that platform account, exactly as they leave through the platform bot for Telegram
+(`telegram-identity-binding.md`, DEC-101/ADR-0005). The sending identity is FlowOS's, not the studio's.
+
+State on 2026-10-07 (measured in Meta Business Suite): the Facebook Page "Flowos" exists and an Instagram
+profile is attached to it. Not yet done: a Messenger/Instagram-messaging use case on the Meta app
+(`flowos.in.ua` has Facebook Login only), webhook subscription of the Page, the messaging permissions, and
+App Review. Until App Review passes, the flow works only for app roles in development mode.
+
+### Model — parallel aggregates, no re-keying
+
+| Type | Scope marker | Purpose |
+|---|---|---|
+| `PlatformMessengerBinding` | `IPlatformOwned` (`PlatformActorId`, no `TenantId`) | One person on one surface. Holds the single-use link code **and** the binding in one aggregate, like `PlatformTelegramBinding`: the actor is known when the code is minted, so a separate code aggregate adds nothing. |
+| `PlatformMessengerPageConnection` | `IPlatformGlobal` | The platform Page / IG account, its encrypted token and Connected/Degraded/Disconnected health. At most one live row per surface. |
+
+**Alternative considered — configuration instead of an aggregate.** The platform Telegram bot is *not* a
+database aggregate: it is `PlatformTelegramBotOptions` (configuration) with health read by
+`PlatformTelegramWebhookHealthCheck`. Every existing `IPlatformGlobal` type is a non-secret
+(`LegalDocument`, `PhoneVerificationCode`, `ConversionLead`, …); a credential-holding one has no precedent.
+The proposal still prefers the aggregate, for three reasons: the token must be rotatable by an operator
+without a redeploy; the Connected/Degraded/Disconnected lifecycle of #5024 is reused as-is by the dispatch
+worker; and "at most one live row per surface" is a database constraint that configuration cannot give.
+The cost is the missing precedent, which is why DEC-167 asks for ratification of this point separately —
+if the owner prefers configuration, the binding aggregate is unaffected and only the Page connection changes.
+(`PlatformGlobalScopeTests` allows the aggregate mechanically: no `TenantId`, no `PlatformActorId`, no
+sibling marker.)
+
+**Token encryption.** `ICredentialEncryptionService` is tenant-keyed — its protector purpose is
+`FlowOS.Messenger.Credentials.{tenantId}` — so a tenant-free token needs a **platform purpose** of its own
+(a separate overload or a fixed purpose string). A sentinel `TenantId` is not acceptable: it would defeat the
+isolation the tenant purpose exists for, and no architecture test catches an empty tenant passed at the call
+site.
+
+`MessengerIdentityBinding`, `MessengerLinkCode`, `MessengerPageConnection` and their migrations are **not
+touched**. Widening the tenant binding would put a null in the `TenantId` its uniqueness and every query
+depend on — the reason DEC-101 gave for Telegram. Existing studio bindings stay valid.
+
+`PlatformMessengerBinding` fields: `ActorId`, `Surface`, `Code` (single use, short lived, width constant
+enforced in the domain — #5411), `PageId`, `PageScopedUserId?`, `DisplayName?`, `LocaleCode?`,
+`LastMessageAtUtc?`, `FailureCode?`, `CreatedAtUtc`, `ExpiresAtUtc`, `ActivatedAtUtc?`, `RevokedAtUtc?`,
+`RevocationReason?`.
+
+**Status is persisted as a string** (owner, 2026-10-07): `Pending`, `Active`, `Revoked`, `Failed`. A string
+carries no ordinal-renumbering hazard. **Do not read the new `Pending` as the old one**: the studio binding's
+`Pending = 3` means *a PSID is known, the person is not*; this one means *the person is known, the PSID is
+not*. Separate type, separate enum, separate name.
+
+### Invariants
+
+- At most one `Active` binding per `(ActorId, Surface)`; a new activation revokes the older one. Facebook and
+  Instagram are independent bindings.
+- A `PageScopedUserId` is unique per `(PageId, Surface)` among active bindings — one person cannot take
+  another's PSID. A partial unique index backs both rules.
+- `Activate` needs `Pending` and an unexpired code; `Revoke` is idempotent; an expired or revoked binding is
+  replaced by a **new** code, never reused.
+- **A revoked person who messages the Page again is not silently re-activated** — only a fresh code does it.
+- Notifications are delivered only to an `Active` binding, and only through a Connected or Degraded platform
+  Page connection.
+
+Typed errors: `messenger.platform_binding.{already_active,revoked,code_expired,code_invalid,code_too_long}`,
+`messenger.platform_page.{not_connected,already_connected}`.
+
+Events (`sealed record`s): `PlatformMessengerBindingIssued` / `Activated` / `Revoked` / `Failed` carry the
+`PlatformActorId`; `PlatformMessengerPageConnected` / `Degraded` / `Disconnected` carry **no actor and no
+tenant** — a platform-global aggregate has none, and `MarkDegraded` is called by a worker with no actor. An
+operator attribution on connect/disconnect would be a nullable audit field and falls under DEC-142's
+exception list, so it is not added here. The outbox stamps every event of an aggregate that is neither
+`ITenantOwned` nor `INullableTenantOwned` with a null tenant
+(`DomainEventOutboxInterceptor.cs`, the `TenantId? tenant = entry.Entity switch` block, `_ => null`).
+
+### Entry point, studios, surfaces
+
+- **Entry point:** the Facebook and Instagram actions in the «Сповіщення» row menu, beside Telegram. «Підключити»
+  mints a code for that surface and opens `m.me/<platform-page>?ref=<code>` or `ig.me/m/<username>?ref=<code>`.
+  A code is minted on the explicit action only — never on a read, because every mint revokes the previous one.
+- **Several studios:** the question disappears. One binding serves every studio the person belongs to; the
+  notification's tenant decides content, not routing, and the recipient-is-a-client-of-that-tenant check stays
+  at recipient resolution.
+- **Facebook / Instagram:** two rows keyed `(ActorId, Surface)`, each with its own code, status and badge.
+
+### Badges (projection, not a stored field)
+
+| Badge | Domain state |
+|---|---|
+| не підключено | no row for `(ActorId, Surface)`, or only an expired `Pending` |
+| очікуємо повідомлення | `Pending`, not expired |
+| підключено | `Active` |
+| відкликано | `Revoked` |
+| помилка | `Failed`, **or** the platform Page connection is `Degraded`/`Disconnected` (owner: both) |
+
+`Failed` is set only by a **terminal** send failure on that PSID (recipient blocked, PSID invalid). A
+retryable one (`meta_429`, `meta_503`) never sets it.
+
+### Webhook processor
+
+`entry.Id` is resolved in two steps: first the platform Page connection (platform-global, no tenant), then the
+existing `FindByPageIdAcrossTenantsAsync` studio path, unchanged. On the platform path: read `ref`, find the
+`Pending` binding by code, `Activate` with the PSID; a message with no code from an unknown PSID creates
+nothing (no tenant, no person); a message from a known PSID updates `LastMessageAtUtc`. HMAC verification
+(DEC-065) is unchanged.
+
+### Delivery
+
+`NotificationRecipientReach` gains an actor-keyed lookup (no tenant filter) for active platform bindings, and
+`MessengerNotificationDispatchWorker` sends with the **platform** Page token. Where a person has both, the
+platform binding wins; the studio-Page flow is hidden from settings but not deleted (owner: ок). The 24 h
+window and tag logic stay per binding via `LastMessageAtUtc`. Concretely, these ports change or appear:
+
+- `IMessengerSender.SendAsync` takes a `TenantId` and `MetaGraphMessengerSender` loads that tenant's page
+  token — a **platform send path** is needed (an overload or a second port) that resolves the platform
+  connection and decrypts with the platform purpose.
+- Health marking (#5024): `MarkMessengerPageDegraded/HealthyCommand` are keyed `(TenantId, PageId, Surface)`;
+  the platform path needs its own handlers keyed by `Surface`, called from the worker's existing two sites.
+- `NotificationRecipientReach.ActiveMessengerBindingsAsync` is tenant-keyed; an **actor-keyed, tenant-free**
+  lookup is new. `HostChannelReachability` calls the same functions and changes in the same PR.
+- The worker's order is: active platform binding first; if the person has none, fall through to the studio
+  binding exactly as today. The `PageNotConnected` / `RecipientHasNoAddress` branches are re-examined for the
+  new path. `ProcessOneAsync` is unit-tested, so its signature change carries a test cost.
+- State transitions (`Activate`, `Revoke`, `MarkFailed`) stay inside the aggregates; the static reach code only
+  chooses a recipient.
+
+### Web layer
+
+An actor-only client (working name `IPlatformMessengerConnectClient`: `GetAsync(actorId)`,
+`ConnectAsync(actorId, surface)`, `DisconnectAsync(actorId, surface)`) resolving each operation from a fresh
+`IServiceScopeFactory` scope (ADR-0014) — compliant from day one, so it needs **no** allowlist entry. It
+replaces the first-connected-surface-wins loop of `MessengerConnectClient` for the person-level path, and it
+deliberately corrects that client's behaviour of minting a fresh code on every `GetAsync` view. The studio
+`IMessengerConnectClient` and its handlers stay registered but unreferenced from settings; check
+`OrphanedHandlerGuardTests` when the UI stops calling them.
+
+### Build-time consequences
+
+- `PlatformMessengerBinding` has a `PlatformActorId`, so `EmptinessProbeRegistryCoverageTests` requires it in
+  `Covered` or `Excluded`, and `PlatformScopeInvariantTests` picks it up — both expected.
+- Error keys go into `DomainErrorCodes.Messenger` as constants.
+- The partial unique indexes filter on the string status `'Active'`.
+
+### Meta policy — what is and is not established
+
+- Established: an `m.me?ref=` / `ig.me?ref=` flow satisfies "the person opened the conversation"; promotional
+  content is allowed only inside the 24 h window; out-of-window sends need an approved tag or a one-time
+  notification the person explicitly requested; the One-Time Notification API is not available on Instagram.
+- **Not established** (checked 2026-10-07, Meta's policy overview does not address it): whether *transactional
+  notifications about a third-party studio's bookings*, sent from FlowOS's own Page, fit an approved tag. Treat
+  this as an App Review risk and settle it with the review submission, not by assumption.
+- Revocation is FlowOS-side only; Meta offers no call to unsubscribe a PSID.
+
+### Open
+
+1. Which message tag, if any, covers out-of-window booking notifications from the platform Page (App Review).
+2. Whether an unrecognised, code-less inbound message gets an auto-reply pointing to Settings.
+3. UI work waits for #7117 (it reworks the same FB/IG row into one channel row with an action menu and brand
+   icons); the badge/menu spec change belongs in `docs/ui/components/NotificationsSettingsBody/spec.md` after it
+   merges.
+
 ## `MessengerPageConnection` health — Degraded/Healthy (#5024)
 
 Out of scope for the binding design above, but the closest existing home for it: `MessengerPageConnection`
