@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Account;
 using FlowOS.Web.Components.Shared;
@@ -325,6 +326,26 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
         Assert.Empty(cut.FindAll("[data-testid='profile-url']"));
         Assert.Empty(cut.FindAll("textarea[name='practitioner-bio']"));
+        Assert.Empty(cut.FindAll("hr.pinf-divider"));
+    }
+
+    // #7141 — the length limit is the bio's placeholder, not a paragraph; the practice block opens with a divider
+    // and no helper paragraph survives under either field.
+    [Fact]
+    public void PractitionerBlock_OpensWithADivider_LimitIsThePlaceholder_AndNoHintParagraphsRemain()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria", bio: null, practiceSince: 2015) };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("hr.pinf-divider"));
+            var placeholder = cut.Find("textarea[name='practitioner-bio']").GetAttribute("placeholder");
+            Assert.Contains(PractitionerBio.MaxLength.ToString(), placeholder);
+            Assert.Empty(cut.FindAll("p.pinf-hint"));
+        });
     }
 
     [Fact]

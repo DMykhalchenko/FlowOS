@@ -1326,8 +1326,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileBioEdit.Label" xml:space="preserve">
     <value>About me and my practice</value>
   </data>
-  <data name="ProfileBioEdit.Hint" xml:space="preserve">
-    <value>Up to {0} characters. Leave empty to remove.</value>
+  <data name="ProfileBioEdit.Placeholder" xml:space="preserve">
+    <value>Up to {0} characters</value>
   </data>
   <data name="ProfileBioEdit.Save" xml:space="preserve">
     <value>Save</value>
@@ -3573,9 +3573,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
     <value>Practising since (year)</value>
-  </data>
-  <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
-    <value>The year you began your practice — shown as “N years of practice” on your Discover card.</value>
   </data>
   <data name="Consent.RegionLabel" xml:space="preserve">
     <value>Cookie consent</value>

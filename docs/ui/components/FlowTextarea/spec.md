@@ -19,6 +19,7 @@ It extends `InputBase<string?>`, so it is a **real form field**: inside an `Edit
 | parameter | type | notes |
 |---|---|---|
 | `Label` | `string` *(required)* | The floating label. |
+| `Placeholder` | `string?` | Optional hint, visible only while the field is empty and focused (the resting label holds the line until then). Null keeps the plain floating label (#7141). |
 | `Name` | `string?` | Form field name. |
 | `Rows` | `int` = `4` | Visible rows. |
 | `Required` / `Disabled` | `bool` | Standard control states. |

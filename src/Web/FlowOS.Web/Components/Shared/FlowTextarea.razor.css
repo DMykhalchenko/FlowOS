@@ -29,6 +29,11 @@
 .lfa-input::-webkit-input-placeholder { color: transparent; }
 .lfa-input::placeholder               { color: transparent; }
 
+/* A caller-supplied Placeholder (#7141) shows once the field is focused and still empty — until then the resting
+   label occupies the same line. The ` ` default stays invisible either way. */
+.lfa-input:focus::-webkit-input-placeholder { color: var(--sumi-3); }
+.lfa-input:focus::placeholder               { color: var(--sumi-3); }
+
 /* Floating label */
 .lfa-label {
     position: absolute;
