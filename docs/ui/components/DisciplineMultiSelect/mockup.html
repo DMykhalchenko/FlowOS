@@ -55,14 +55,14 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .dms-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .dms-row.on{font-weight:600;color:var(--sumi)}
 
-/* ── Cloud mode (#7150) — teacher/student settings. Tags follow the §2 Chips law: unselected = plain text
-   + element dot, no box; selected = element-toned plane + -ink label + check glyph. >=44px hit area. ── */
+/* ── Cloud mode (#7150) — teacher/student settings. Tags follow the §2 Chips law, EXCEPT that the unselected
+   tag has a thin --line border (trial, owner 2026-10-07); selected = element-toned plane + -ink label + check glyph. >=44px hit area. ── */
 .dms-cloud{display:flex;flex-wrap:wrap;gap:6px 4px;padding:6px 0}
-.dms-tag{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:none;border-radius:100px;background:transparent;font-family:inherit;font-size:14.5px;color:var(--sumi-2);cursor:pointer;text-align:left;max-width:100%}
+.dms-tag{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:100px;background:transparent;font-family:inherit;font-size:14.5px;color:var(--sumi-2);cursor:pointer;text-align:left;max-width:100%}
 .dms-tag .dms-name{flex:0 1 auto}
 .dms-tag:hover{background:var(--paper-2)}
 .dms-tag:focus-visible{outline:2px solid var(--take);outline-offset:1px}
-.dms-tag.on{font-weight:600}
+.dms-tag.on{font-weight:600;border-color:transparent}
 .dms-tag.on.wood{color:var(--wood-ink);background:color-mix(in srgb,var(--wood) 14%,transparent)}
 .dms-tag.on.fire{color:var(--fire-ink);background:color-mix(in srgb,var(--fire) 14%,transparent)}
 .dms-tag.on.earth{color:var(--earth-ink);background:color-mix(in srgb,var(--earth) 14%,transparent)}
@@ -133,7 +133,7 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 
 <div class="col">
   <h1>DisciplineMultiSelect — Cloud (teacher / student settings, #7150)</h1>
-  <p class="sub">Tags wrap instead of one row per discipline — the compactness the checkbox list lacked. Unselected = plain text + element dot (no box, §2 Chips law); selected = element-toned plane + <code>-ink</code> label + check glyph, so selection is not colour-only. Search stays; no select-all (the page sets a cap, so a count replaces it).</p>
+  <p class="sub">Tags wrap instead of one row per discipline — the compactness the checkbox list lacked. Unselected = element dot + text inside a thin <code>--line</code> border (a TRIAL deviation from §0/§2, see the spec); selected = element-toned plane + <code>-ink</code> label + check glyph, so selection is not colour-only. Search stays; no select-all (the page sets a cap, so a count replaces it).</p>
   <div class="dms-panel" style="border-radius:0;background:transparent;max-height:none">
     <div class="dms-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Пошук дисципліни"></div>
     <div class="dms-count">3 / 5</div>
