@@ -35,48 +35,14 @@
     }
 }
 
-/* #2691 — the trigger itself is now the active facet's role icon (was a neutral FlowAvatar).
-   #4839 — 24px, not the avatar's old 32px. That number was inherited from the retired FlowAvatar
-   ("same footprint so the header layout doesn't shift"), never chosen optically, and it is what the
-   owner saw as "an invisible border of a few pixels" on the role icons: the bell beside it is a 24px
-   svg in a 24x24 box with ~16px of ink, i.e. 4px of breathing room a side, while the crest was a
-   20px svg centred in a 32x32 box — the same ~16.7px of ink with ~7.6px a side. Measured live, not
-   estimated; the ink sizes already agreed within 4%, so the box was the whole difference.
-   The footprint #2691 was protecting is preserved by .fam-trigger's padding above, which took the
-   8px back. */
+/* #4839 — a 24px box, matching the bell beside it. #7053 — neutral again (`--sumi-2`, no glow): the role is
+   named by FlowRoleBadge next to it, so this trigger no longer repeats it (reverses #2691/#6340 here). */
 .fam-trigger-crest {
     display: grid;
     place-items: center;
     width: 24px;
     height: 24px;
-    color: var(--take-ink);
-}
-
-/* #6340 — reconciles with FlowRing's active-cell glow (.fr-active .fr-check ::deep svg): an SVG
-   has no text-shadow, so the glow travels as a drop-shadow filter instead. */
-.fam-trigger-crest ::deep svg {
-    filter: drop-shadow(0 0 4px var(--take-glow));
-}
-
-/* Identity row at the top of the popover — role icon + active facet label, the header the rest of
-   the menu now hangs under (#2691). Not a button: same non-interactive shape as the retired
-   .fam-item--current row it replaces. */
-.fam-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 12px 10px;
-    color: var(--take-ink);
-}
-
-.fam-header ::deep svg {
-    filter: drop-shadow(0 0 4px var(--take-glow));
-}
-
-.fam-header-label {
-    font-size: 14px;
-    font-weight: 600;
-    text-shadow: 0 0 8px var(--take-glow);
+    color: var(--sumi-2);
 }
 
 .fam-catch {
@@ -124,22 +90,6 @@
 @media (hover: hover) {
     .fam-item:hover {
         color: var(--sumi);
-        background: var(--key-press);
-    }
-}
-
-/* #3015 — activation is a change of state, not a switch between hats you already wear. The take accent
-   is what separates the two sections visually; without it the only difference was a hairline that looks
-   exactly like the ones around Налаштування and Вийти. */
-.fam-item--activate {
-    color: var(--take-ink);
-}
-
-/* `.fam-item:hover` sets the plain row colour and outranks the modifier above by specificity, so
-   without this the accent vanishes on hover — the one moment the person is actually looking at it. */
-@media (hover: hover) {
-    .fam-item--activate:hover {
-        color: var(--take-ink);
         background: var(--key-press);
     }
 }

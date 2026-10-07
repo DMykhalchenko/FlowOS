@@ -238,25 +238,24 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedAccountMenuHeader()
+    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedRoleBadge()
     {
-        // #1994 — the facet switch (now inside FlowAccountMenu, #2611) can be driven directly via
+        // #1994 — the facet switch (inside FlowRoleBadge since #7053) can be driven directly via
         // ActiveFacetState.SetFacet(), with no route navigation. MainLayout/FlowAccountMenu must
         // resync the rendered active-facet header from that event alone, not only from the next
         // Nav.LocationChanged (#1937's fix, covered by the tests above). The active facet renders
-        // as the popover's identity header now (#2691), not a .fam-item--current row.
+        // as the role badge's own label (#7053), visible with nothing opened.
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("me/feed");
 
         var cut = RenderShell(FlowOSRoles.Teacher);
         Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
 
-        cut.Find(".fam-trigger").Click();
-        Assert.Contains("Student", cut.Find(".fam-header").TextContent);
+        Assert.Contains("Student", cut.Find(".frb-trigger").TextContent);
 
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
-        Assert.Contains("Teacher", cut.Find(".fam-header").TextContent);
+        Assert.Contains("Teacher", cut.Find(".frb-trigger").TextContent);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(params string[] roles)

@@ -1,91 +1,23 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* FlowAccountMenu — the header's single account trigger (#2609; page-canon §1 — supersedes the
-   flat logout/language/gear/theme row #2132 put here).
-   #2691 (owner ruling, live on staging 2026-07-13) — reverses #2609/#2611's "neutral avatar, no
-   aura" trigger: the trigger now renders the ACTIVE FACET's role icon (§2653's family), so the
-   header itself signals which role you're in, not just the popover contents. The popover opens
-   with a header row (role icon + active facet label — an identity row up top, switch options
-   below, the shape a familiar account-switcher menu takes) instead of burying the active facet as
-   one indicator row among the switchable ones. Multi-facet users see the OTHER held facets below a
-   hairline (still #2057's rule: you can't "switch to" the role you're already in — it's the header
-   now, not a row); a single-facet user sees no switch section at all, just the header. Then
-   Налаштування, a hairline, the platform-admin rows (#5612 — PlatformLinks, empty for every other
-   account), a hairline, «Зворотній зв'язок» (#5404), a hairline, then Вийти. No JS interop, same idiom as `CreateMenu`'s own toggle
-   (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an item,
-   Escape, or an invisible full-viewport catch-click behind the panel. *@
+@* FlowAccountMenu — the header's account trigger (#2609; page-canon §1).
+   #7053 (epic #6941) narrowed it to the ACCOUNT: the facet switch and activation rows (#2611/#2890) went
+   to FlowRoleBadge, the role-icon trigger/identity header (#2691) with them, and «Профіль»/«Зворотній
+   зв'язок» to the launcher sheet. What is left: Налаштування, «Розблокувати Pro» (#6490, gated), the
+   platform-admin door (#5612/#5972, PlatformAdmin only), a hairline, Вийти. No JS interop, same idiom as
+   `CreateMenu`'s own toggle (component-canon §6b): a bool flips on trigger click. Closing: the trigger
+   again, an item, Escape, or an invisible full-viewport catch-click behind the panel. *@
 @using FlowOS.Web.Components
-@using FlowOS.Web.Errors
-@using System.Security.Claims
-@inject ActiveFacetState ActiveFacet
-@inject IActiveFacetClient FacetPreference
-@inject NavigationManager Nav
 
 <div class="fam">
     <button type="button" class="fam-trigger" aria-haspopup="menu"
             aria-expanded="@(_open ? "true" : "false")" aria-label="@AriaLabel" @onclick="Toggle">
-        <span class="fam-trigger-crest"><FlowIcon Name="@FacetIcon(ActiveFacetValue)" Size="20" /></span>
+        <span class="fam-trigger-crest"><FlowIcon Name="profile" Size="20" /></span>
     </button>
 
     @if (_open)
     {
         <div class="fam-catch" @onclick="Close" aria-hidden="true"></div>
         <div class="fam-panel" role="menu" aria-label="@AriaLabel" @onkeydown="OnKeyDown">
-            <div class="fam-header">
-                <span class="s-crest"><FlowIcon Name="@FacetIcon(ActiveFacetValue)" Size="22" /></span>
-                <span class="fam-header-label">@ActiveFacetLabel</span>
-            </div>
-            @if (HeldFacets.Count > 1)
-            {
-                <span class="fam-sep" aria-hidden="true"></span>
-                @* The active facet is now the header above — only the OTHER held facets are rows
-                   here (#2057's rule: you can't "switch to" the role you're already in). *@
-                @foreach (var option in HeldFacets)
-                {
-                    var facet = option;
-                    @if (facet.Facet != ActiveFacetValue)
-                    {
-                        <button type="button" class="fam-item" role="menuitem"
-                                @onclick="@(() => SwitchToAsync(facet.Facet))">
-                            <span class="s-crest"><FlowIcon Name="@FacetIcon(facet.Facet)" Size="18" /></span>
-                            <span>@facet.Label</span>
-                        </button>
-                    }
-                }
-            }
-            @* #2890 — activation of facets the user does NOT hold yet (moved here from the retired
-               «Роль і студії» settings category). Teacher activation is a full-page POST (it refreshes the
-               auth cookie server-side — a circuit callback cannot), same idiom as the sign-out form below;
-               Host is a plain nav link. Nothing renders when the account holds every facet. *@
-            @if (ActivatableFacets.Count > 0)
-            {
-                <span class="fam-sep" aria-hidden="true"></span>
-                @foreach (var option in ActivatableFacets)
-                {
-                    var activation = option;
-                    @* #3015 — an activation row must not read as a switch row. Canon gives it a PLUS
-                       crest instead of the role icon and the take accent: the role icon says "this role",
-                       the plus says "you do not have it yet". Before this they were pixel-identical, so a
-                       student saw «Викладач» (a hat you own) above «Вчитель / Практик» (a role you do
-                       not) with nothing but a hairline between them. *@
-                    @if (activation.IsPost)
-                    {
-                        <form method="post" action="@activation.Target" class="fam-signout-form">
-                            <button type="submit" class="fam-item fam-item--form fam-item--activate" role="menuitem">
-                                <span class="s-crest"><FlowIcon Name="plus" Size="18" /></span>
-                                <span>@activation.Label</span>
-                            </button>
-                        </form>
-                    }
-                    else
-                    {
-                        <a class="fam-item fam-item--activate" role="menuitem" href="@activation.Target" @onclick="Close">
-                            <span class="s-crest"><FlowIcon Name="plus" Size="18" /></span>
-                            <span>@activation.Label</span>
-                        </a>
-                    }
-                }
-            }
-            <span class="fam-sep" aria-hidden="true"></span>
             @* ONE «Налаштування» entry (#2908), routed by the ACTIVE facet — a host-active user lands on
                their studio ring (personal + studio categories, owner-grouped under «Ваш акаунт» / «Студія:
                {name}»), a student/teacher on their personal ring. This retires the second «Налаштування
@@ -94,12 +26,6 @@
                SettingsShell ring, already shared by all three routes) sliced into parallel entries. The
                owner boundary now lives INSIDE the ring as sections, not as two menu items. The routes
                survive as deep-link targets (not #1890 route unification). *@
-            @* #6944 — «Профіль» moved here from the nav-dock (epic #6941): the active facet's own profile,
-               the same destination the dock key resolved to, directly above «Налаштування». *@
-            <a class="fam-item" role="menuitem" href="@FacetRoutes.Profile(ActiveFacetValue)" @onclick="Close">
-                <span class="s-crest"><FlowIcon Name="profile" Size="18" /></span>
-                <span>@ProfileLabel</span>
-            </a>
             <a class="fam-item" role="menuitem" href="@FacetRoutes.Settings" @onclick="Close">
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
@@ -136,14 +62,6 @@
                 }
             }
             <span class="fam-sep" aria-hidden="true"></span>
-            @* #5404 — «Зворотній зв'язок», after Налаштування and before the terminal Sign-out
-               hairline. Renders unconditionally: every authenticated user, in every facet, can leave
-               feedback. See FlowAccountMenu/spec.md. *@
-            <a class="fam-item" role="menuitem" href="/me/feedback" @onclick="Close">
-                <span class="s-crest"><FlowIcon Name="feedback" Size="18" /></span>
-                <span>@FeedbackLabel</span>
-            </a>
-            <span class="fam-sep" aria-hidden="true"></span>
             <form method="post" action="/account/logout" class="fam-signout-form">
                 <button type="submit" class="fam-item fam-item--form" role="menuitem">
                     <span class="s-crest"><FlowIcon Name="exit_to_app" Size="18" /></span>
@@ -155,35 +73,18 @@
 </div>
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthState { get; set; }
-
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
-    // #6944 — the own-profile row's label (the dock's «Профіль» key moved into this menu).
-    [Parameter, EditorRequired] public string ProfileLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
-    // #5404 — the «Зворотній зв'язок» row's label, same required-parameter shape as SettingsLabel.
-    [Parameter, EditorRequired] public string FeedbackLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
-    // #2890 — facets the user does NOT hold yet, offered for activation (moved here from «Роль і студії»).
-    [Parameter] public IReadOnlyList<FacetActivation> ActivatableFacets { get; set; } = [];
     // #5612 — the /platform/* routes, resolved by MainLayout (AuthorizationPolicies.PlatformAdmin) and
-    // empty for every non-platform-admin account, same "caller resolves, component just renders" shape
-    // as HeldFacets/ActivatableFacets above.
+    // empty for every non-platform-admin account, same "caller resolves, component just renders" shape.
     [Parameter] public IReadOnlyList<PlatformLink> PlatformLinks { get; set; } = [];
     // #6490 — null hides the row (a Pro tenant, a non-Host facet, or no tenant at all); MainLayout
-    // resolves it, same "caller resolves, component just renders" shape as the parameters above.
+    // resolves it, same "caller resolves, component just renders" shape as the parameter above.
     [Parameter] public string? ProUpgradeHref { get; set; }
     [Parameter, EditorRequired] public string ProUpgradeLabel { get; set; } = string.Empty;
-    [Parameter] public AppFacet ActiveFacetValue { get; set; }
 
     private bool _open;
-
-    // The caller's HeldFacets already carries the active facet's own label (it always includes it
-    // — pre-#2691 code rendered the active facet's row straight from this same list).
-    private string ActiveFacetLabel =>
-        HeldFacets.FirstOrDefault(f => f.Facet == ActiveFacetValue)?.Label ?? string.Empty;
 
     private void Toggle() => _open = !_open;
     private void Close() => _open = false;
@@ -193,57 +94,4 @@
         if (e.Key == "Escape")
             Close();
     }
-
-    // Moved verbatim from RolesSettingsBody's own switch (#2611) — the explicit switch (owner ruling
-    // 2026-07-08, the choice stands until the next one). Persist BEFORE navigating: Nav.NavigateTo
-    // does a full page load, which tears the circuit down and takes ActiveFacetState with it (#2583).
-    //
-    // #2715 — THE HEADER IS ON EVERY PAGE, so a rejection escaping here does not kill one surface: it kills
-    // the shell, everywhere. Nothing was catching one.
-    //
-    // The store is written FIRST and the circuit's facet only advances once it accepted — reversing the old
-    // order, which set the in-circuit facet, then persisted, and would have left the header showing a role the
-    // next page load contradicts. There is nowhere in a trigger menu to phrase an error, and nothing to phrase:
-    // the only code this path can raise is `user.invalid_facet`, which fires when a facet maps to a role that
-    // is not a facet role — a Web-layer mapping bug, not a refusal a person can act on. So the switch simply
-    // does not take, and the page they are on survives.
-    private async Task SwitchToAsync(AppFacet facet)
-    {
-        if (AuthState is not null)
-        {
-            var auth = await AuthState;
-            var value = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (Guid.TryParse(value, out var userId))
-            {
-                var rejection = await DomainAction.TryAsync(
-                    () => FacetPreference.SetAsync(userId, facet, CancellationToken.None));
-
-                if (rejection is not null)
-                {
-                    Close();
-                    return;
-                }
-            }
-        }
-
-        ActiveFacet.SetFacet(facet);
-        Close();
-
-        // #4794 — always the new facet's home, never back to the page the user was on. Ratified in
-        // page-canon.md §1: returning to the previous page would need a route→policy check before
-        // navigating (would the NEW facet even see that page), the same classifier shape #4793 removed
-        // from MainLayout for drifting into an ever-growing exception list. Landing on the facet's own
-        // home is always permitted for that facet, so there is no page-not-permitted case to fall back from.
-        Nav.NavigateTo(FacetRoutes.Home(facet));
-    }
-
-    // #2653 — the shared lightbulb motif (hand/bust/building, each lit) gives every facet row a
-    // distinct, recognizable glyph instead of the previous borrowed icons (teacher-profile /
-    // studio-collaboration), which read as generic profile/org icons unrelated to the role itself.
-    private static string FacetIcon(AppFacet facet) => facet switch
-    {
-        AppFacet.Teacher => "role-teacher",
-        AppFacet.Host => "role-host",
-        _ => "role-student"
-    };
 }

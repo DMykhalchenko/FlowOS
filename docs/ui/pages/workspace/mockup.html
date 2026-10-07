@@ -222,7 +222,11 @@ const ICONS = {
 // because the merged cell defaults to «Оренда приміщень».
 ICONS['studio-relations'] = ICONS.leases;
 ICONS['public-practitioners'] = ICONS.practitioners; // #6696 — the Student's tile to the public directory
+// #7053 — «Профіль» and «Зворотній звʼязок» are the last two tiles of the flow for every facet (they left the account menu).
+ICONS.profile = '<circle cx="12" cy="7.5" r="4"/><path d="M4 21C4 17 7.6 14 12 14s8 3 8 7"/>';
+ICONS.feedback = '<path d="M4 5C4 3.9 4.9 3 6 3h12c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H8.5L4 21z"/><path d="M8 8h8"/><path d="M8 11.5h5"/>';
 const LABEL = {
+  profile:'Профіль', feedback:'Зворотній звʼязок',
   actual:'Актуальне', favorites:'Обране', discover:'Досліджуй', schedule:'Розклад',
   studio:'Розклад', payments:'Оплати', clients:'Клієнти', 'new-students':'Учні', slots:'Записи', bookings:'Бронювання',
   waitlist:'Черга', orders:'Замовлення', products:'Товари', memberships:'Абонементи', plans:'Види абонементів',
@@ -241,11 +245,11 @@ const LABEL = {
 // (#6296) for the same reason. «Pro» (#3183) is gone entirely — moved to FlowAccountMenu, #6490 (kept
 // by #6518).
 const ROWS = {
-  student: [['actual','discover','public-practitioners','enrollments']], // #6368 — no «Обране» (a ring cell only); #6696 — «Викладачі» (→ /practitioners) replaces «Дисципліни»; one line at every width
+  student: [['actual','discover','public-practitioners','enrollments','profile','feedback']], // #6368 — no «Обране» (a ring cell only); #6696 — «Викладачі» (→ /practitioners) replaces «Дисципліни»; one line at every width
   teacher: [['schedule','bookings','learning-paths','new-students','studio-relations','payments'],
-            ['actual','favorites','content']],
+            ['actual','favorites','content','profile','feedback']],
   host:    [['studio','practitioners','clients','bookings','payments','memberships','leases','products','orders','notifications'],
-            ['actual','favorites','content']],
+            ['actual','favorites','content','profile','feedback']],
 };
 // No generic filler (Календар/Профіль/Налаштування already live on the dock/account menu —
 // repeating them here was the exact duplication the owner flagged and rejected). Student is the
