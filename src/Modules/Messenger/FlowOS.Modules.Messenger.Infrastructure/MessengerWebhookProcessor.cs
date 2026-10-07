@@ -7,6 +7,7 @@ using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Domain.ValueObjects;
 using FlowOS.Modules.Messenger.Infrastructure.Webhook;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Messenger.Infrastructure;
@@ -23,6 +24,8 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
     private readonly IMessengerIdentityBindingRepository _bindings;
     private readonly ConsumeMessengerLinkCodeHandler _consumeLinkCode;
     private readonly BindMessengerIdentityHandler _bind;
+    private readonly PlatformMessengerInboundHandler _platformInbound;
+    private readonly PlatformMessengerOptions _platformOptions;
     private readonly ILogger<MessengerWebhookProcessor> _logger;
 
     public MessengerWebhookProcessor(
@@ -30,12 +33,16 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
         IMessengerIdentityBindingRepository bindings,
         ConsumeMessengerLinkCodeHandler consumeLinkCode,
         BindMessengerIdentityHandler bind,
+        PlatformMessengerInboundHandler platformInbound,
+        PlatformMessengerOptions platformOptions,
         ILogger<MessengerWebhookProcessor> logger)
     {
         _pages = pages;
         _bindings = bindings;
         _consumeLinkCode = consumeLinkCode;
         _bind = bind;
+        _platformInbound = platformInbound;
+        _platformOptions = platformOptions;
         _logger = logger;
     }
 
@@ -70,6 +77,22 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
                 continue;
 
             var pageId = new MetaPageId(entry.Id);
+
+            // The FlowOS-operated platform account is tried FIRST (#7121, DEC-167): it has no tenant, so it
+            // must never reach the cross-tenant studio lookup below.
+            if (_platformOptions.IsPlatformAccountId(surface.Value, entry.Id))
+            {
+                if (!_platformOptions.IsConfigured(surface.Value))
+                {
+                    _logger.LogError(
+                        "Messenger webhook: {Surface} account {PageId} is the platform account but its configuration "
+                        + "is incomplete; the entry was dropped, NOT routed to the studio path.", surface, entry.Id);
+                    continue;
+                }
+
+                await ProcessPlatformEntryAsync(entry, pageId, surface.Value, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
 
             // Tenant is resolved HERE, from the entry's own Page/IG account id — see
             // IMessengerPageConnectionRepository.FindByPageIdAcrossTenantsAsync for why this is the one
@@ -124,6 +147,43 @@ internal sealed class MessengerWebhookProcessor : IMessengerWebhookProcessor
                     binding.UpdateLastMessageSeen();
                     await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 }
+            }
+        }
+    }
+
+    private async Task ProcessPlatformEntryAsync(
+        MetaMessengerWebhookEntry entry, MetaPageId pageId, MessengerSurface surface, CancellationToken cancellationToken)
+    {
+        foreach (var messaging in entry.Messaging!)
+        {
+            if (messaging.Sender?.Id is not { Length: > 0 } pageScopedUserId)
+                continue;
+
+            var command = new PlatformMessengerInboundCommand(
+                surface, pageId, pageScopedUserId,
+                messaging.Referral?.Ref ?? messaging.Postback?.Referral?.Ref,
+                IsMessage: messaging.Message is not null);
+
+            try
+            {
+                var result = await _platformInbound.HandleAsync(command, cancellationToken).ConfigureAwait(false);
+                if (result == PlatformMessengerInboundResult.Rejected)
+                {
+                    _logger.LogWarning(
+                        "Messenger platform webhook: inbound on {Surface} was rejected; nothing was bound.", surface);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // PER EVENT, never per batch: one bad event must not fail the whole payload, because Meta then
+                // redelivers all of it and every other person's event is blocked behind this one. The commonest
+                // cause is a redelivery racing the first delivery (xmin row match, unique index) — the first
+                // already did the work, so dropping is right. The failed entities are discarded so the next
+                // event's save does not retry them.
+                _platformInbound.DiscardUnsavedChanges();
+                _logger.LogWarning(ex,
+                    "Messenger platform webhook: an inbound event on {Surface} failed ({Kind}); event dropped.",
+                    surface, ex is DbUpdateException ? "concurrent update" : ex.GetType().Name);
             }
         }
     }

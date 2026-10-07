@@ -59,6 +59,15 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<BindMessengerIdentityHandler>();
         services.AddScoped<IMessengerWebhookProcessor, MessengerWebhookProcessor>();
 
+        // #7121 / DEC-167 — the person-level binding on the platform Page. The Page itself is configuration
+        // plus a secret (owner ruling), bound once and read as a plain object by the handlers.
+        services.Configure<PlatformMessengerOptions>(configuration.GetSection(PlatformMessengerOptions.SectionName));
+        services.AddScoped(sp => sp.GetRequiredService<IOptions<PlatformMessengerOptions>>().Value);
+        services.AddScoped<IssuePlatformMessengerBindingHandler>();
+        services.AddScoped<RevokePlatformMessengerBindingHandler>();
+        services.AddScoped<GetPlatformMessengerStateHandler>();
+        services.AddScoped<PlatformMessengerInboundHandler>();
+
         // #3707 — the Meta Graph API adapter. DEC-064: one shared FlowOS Meta App, so credentials and
         // the template catalogue are both platform-level configuration, never per-tenant.
         services.Configure<MetaAppOptions>(configuration.GetSection("Meta"));
