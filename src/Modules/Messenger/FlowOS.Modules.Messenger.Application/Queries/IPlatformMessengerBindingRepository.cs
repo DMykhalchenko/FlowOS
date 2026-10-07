@@ -23,9 +23,17 @@ public interface IPlatformMessengerBindingRepository
     Task<IReadOnlyList<PlatformMessengerBinding>> FindLiveForActorAsync(
         PlatformActorId actorId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    // Every row the person has, including revoked and expired ones — the badge projection needs «відкликано».
+    Task<IReadOnlyList<PlatformMessengerBinding>> FindAllForActorAsync(
+        PlatformActorId actorId, CancellationToken cancellationToken);
+
     // SUPERSEDING: the partial unique indexes are checked per statement and EF does not order the UPDATEs of
     // one SaveChanges, so revoking the old Active row and activating the new one in the SAME save can fail
     // on the unique index. Callers revoke and SaveChangesAsync FIRST, then activate and save again.
     Task AddAsync(PlatformMessengerBinding binding, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // Drops every pending, unsaved change after a failed save: the failed entities stay tracked in the
+    // scoped context, and the next SaveChanges would retry them (and the outbox rows riding with them).
+    void DiscardUnsavedChanges();
 }

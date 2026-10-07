@@ -219,6 +219,18 @@ window and tag logic stay per binding via `LastMessageAtUtc`. Concretely, these 
 - State transitions (`Activate`, `Revoke`, `MarkFailed`) stay inside the aggregates; the static reach code only
   chooses a recipient.
 
+### Application layer (shipped, #7121)
+
+`PlatformMessengerOptions` (section `Messenger:Platform`: `FacebookPageId`, `InstagramAccountId`,
+`InstagramUsername`, `PageAccessToken`) — a surface is configured only when **every** part it needs is present.
+`IssuePlatformMessengerBindingHandler` (explicit «Підключити»: revokes that surface's older pending code, mints a
+new one, returns the deep link; an already active binding is left alone until a message actually supersedes it),
+`RevokePlatformMessengerBindingHandler`, `GetPlatformMessengerStateHandler` (the badge projection, with
+precedence Active > Failed > awaiting message > revoked > not connected, plus an `Available` flag for an
+unconfigured surface) and `PlatformMessengerInboundHandler`, which `MessengerWebhookProcessor` calls **first**,
+for an entry whose account id is the configured platform one. A code whose PSID is already active for a
+**different** person is rejected, never stolen.
+
 ### Web layer
 
 An actor-only client (working name `IPlatformMessengerConnectClient`: `GetAsync(actorId)`,
