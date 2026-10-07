@@ -659,7 +659,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: true, additionalStudioCount: 2, openChannelMenu: false);
 
         Assert.Equal(3, cut.FindAll(".ns-more[data-channel-menu]").Count);
-        Assert.Contains("Notifications from learning spaces", cut.Markup);
+        Assert.Contains("Connect to notifications about learning-space events", cut.Markup);
         Assert.Empty(cut.FindAll("p.ns-note"));
         Assert.DoesNotContain("other studio", cut.Markup);
     }
@@ -830,8 +830,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("booking and waitlist updates arrive here", cut.Markup);
     }
 
-    // #5603 — the first category eyebrow ("Ваші сповіщення") carries the no-top-padding modifier the
-    // mockup has always shown; every subsequent eyebrow (Transactional, Operational, …) does not.
+    // #5603 — the first category eyebrow carries the no-top-padding modifier the mockup has always shown;
+    // every subsequent eyebrow does not. Since #7149 the first one is «Quiet hours».
     [Fact]
     public void FirstCategoryEyebrow_CarriesTheNoTopPaddingModifier()
     {
@@ -841,6 +841,97 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.True(eyebrows.Count > 1);
         Assert.Contains("ns-cat-first", eyebrows[0].GetAttribute("class"));
         Assert.All(eyebrows.Skip(1), e => Assert.DoesNotContain("ns-cat-first", e.GetAttribute("class")));
+    }
+
+    // ── #7149: notifications settings rework ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Account_QuietHoursAndDigestComeFirst_AndThereIsNoScopeHeader()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        var eyebrows = cut.FindAll(".ns-cat").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal("Quiet hours", eyebrows[0]);
+        Assert.Equal("Digest", eyebrows[1]);
+        Assert.DoesNotContain("Your notifications", cut.Markup);
+    }
+
+    [Fact]
+    public void QuietHoursHint_IsTheShortUrgentOnlyPhrase()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        Assert.Contains("Urgent notifications only", cut.Find(".ns-quiet-hours").TextContent);
+    }
+
+    [Fact]
+    public void SpaceRow_ShowsTheStudioLogo_WhenItHasOne_AndTheIconOtherwise()
+    {
+        _client.StudioLogos[FakeCrm.TenantIdValue] = "logo-key";
+        var cut = RenderFor(teacher: false, isClient: true, additionalStudioCount: 1, openChannelMenu: false);
+
+        var avatars = cut.FindAll(".ns-list .asr-av").Where(a => a.ParentElement!.TextContent.Contains("Studio")).ToList();
+        Assert.Equal("/media/logo-key", avatars[0].QuerySelector("img.asr-av-img")!.GetAttribute("src"));
+        Assert.Null(avatars[1].QuerySelector("img"));
+    }
+
+    [Fact]
+    public void SpaceRowIndicator_DrawsTelegram_WhenConnected()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: true, openChannelMenu: false);
+
+        Assert.Single(cut.Find(".ns-chans-end").QuerySelectorAll(".ns-ch"));
+        Assert.Contains("Telegram", cut.Find(".ns-chans-end").TextContent);
+    }
+
+    [Fact]
+    public void SpaceRowIndicator_DrawsNothing_WhenTelegramIsNotConnected_AndPrintsNoStateSuffix()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll(".ns-chans-end .ns-ch"));
+        Assert.DoesNotContain("not connected", cut.Find(".ns-chans-end").ParentElement!.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TypeRowIndicator_PutsEmailRightmost()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        var confirmed = cut.FindAll(".asr").First(r => r.TextContent.Contains("Booking confirmed", StringComparison.OrdinalIgnoreCase)
+            || r.TextContent.Contains("confirmed", StringComparison.OrdinalIgnoreCase));
+        var channels = confirmed.QuerySelectorAll(".ns-ch").Select(c => c.TextContent).ToList();
+        Assert.Contains("Email", channels[^1]);
+    }
+
+    [Fact]
+    public void QuietHours_AreShownAndEditedInTheViewersZone_WhileStayingStoredInTheirOwn()
+    {
+        JSInterop.Setup<string>("flowosResolvedTimeZone").SetResult("Asia/Tokyo");
+        _client.QuietHours = new QuietHoursDto(true, new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        cut.WaitForAssertion(() =>
+        {
+            var fields = cut.FindComponents<FlowOS.Web.Components.Shared.FlowTimeField>();
+            Assert.Equal("07:00", fields[0].Instance.Value);
+            Assert.Equal("16:00", fields[1].Instance.Value);
+            Assert.Contains("Asia/Tokyo", cut.Find(".ns-quiet-hours .ns-gate-hint").TextContent);
+        });
+
+        var from = cut.FindComponents<FlowOS.Web.Components.Shared.FlowTimeField>()[0];
+        cut.InvokeAsync(() => from.Instance.ValueChanged.InvokeAsync("08:00"));
+
+        cut.WaitForAssertion(() => Assert.Equal(new TimeOnly(23, 0), _client.LastQuietHoursStart));
+    }
+
+    [Fact]
+    public void EnableAll_IsDisabled_WhenNoChannelOfTheRowIsConnected()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
+
+        OpenMenu(cut, "A seat freed up for you");
+        Assert.True(cut.Find(".ns-menu-item[data-all]").HasAttribute("disabled"));
     }
 
     private sealed class FakeTelegramDto(FlowOS.Web.Telegram.TelegramConnectionDto dto, bool platformConnected = false)
@@ -1451,6 +1542,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
+
+        public Dictionary<Guid, string> StudioLogos { get; } = [];
+
+        public Task<IReadOnlyDictionary<Guid, string>> GetStudioLogoRefsAsync(IReadOnlyCollection<Guid> tenantIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                tenantIds.Where(StudioLogos.ContainsKey).ToDictionary(id => id, id => StudioLogos[id]));
 
         public TenantNotificationDefaultsDto TenantDefaults { get; set; } = TenantNotificationDefaultsDto.Default;
 

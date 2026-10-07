@@ -33,14 +33,57 @@
 }
 else
 {
-    @* #3867 — this body renders directly below TenantNotificationDefaultsBody on the admin settings page,
-       with no boundary between them: a host reading top-to-bottom saw two Telegram mentions stacked and read
-       them as one control, when they govern two different things (the studio's default for clients who
-       haven't chosen, versus the reader's own delivery below). This header names the scope change instead
-       of leaving it implied — the personal-scope twin of TenantDefaults.Title ("Studio defaults") above.
-       #5603 — the mockup has always shown this, the FIRST category eyebrow, with no top padding. *@
-    @* Under the Space scope this body stacks below TenantNotificationDefaultsBody, so its eyebrow keeps its top gap. *@
-    <div class="ns-cat @(Scope == NotificationsScope.Space ? string.Empty : "ns-cat-first")">@Shared["Notifications.Personal.Title"]</div>
+    @* #7149 — person-wide settings come first: Quiet hours, then Digest (Account scope only). The scope header
+       «Ваші сповіщення» (#3867) is gone — see the spec. *@
+    @if (ShowsAccountExtras)
+    {
+        @* #2861 — quiet hours: during this window non-urgent notifications are held and delivered after it;
+           urgent ones still come through, and the in-app list is unaffected (timing only). Inline-save, like the
+           rest of the settings surface. *@
+        <div class="ns-cat ns-cat-first">@Shared["Notifications.QuietHours.Title"]</div>
+        <div class="ns-list ns-quiet-hours">
+            <AssistRow Icon="bell"
+                       Title="@Shared["Notifications.QuietHours.Enable"].Value"
+                       Detail="@Shared["Notifications.QuietHours.Hint"].Value">
+                <Trailing>
+                    <FlowCheckbox Value="@_quietHours.IsEnabled"
+                                  Disabled="@_qhSaving"
+                                  ValueChanged="@OnQuietHoursEnabledAsync" />
+                </Trailing>
+            </AssistRow>
+            @if (_quietHours.IsEnabled)
+            {
+                <div class="ns-qh-window">
+                    <FlowTimeField Label="@Shared["Notifications.QuietHours.From"].Value"
+                                   Value="@ToViewer(_quietHours.Start).ToString("HH\\:mm")"
+                                   ValueChanged="OnQuietHoursStartAsync"
+                                   MinuteStep="5"
+                                   Disabled="@_qhSaving" />
+                    <FlowTimeField Label="@Shared["Notifications.QuietHours.To"].Value"
+                                   Value="@ToViewer(_quietHours.End).ToString("HH\\:mm")"
+                                   ValueChanged="OnQuietHoursEndAsync"
+                                   MinuteStep="5"
+                                   Disabled="@_qhSaving" />
+                </div>
+                <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @ShownTimeZoneId</p>
+            }
+        </div>
+
+        @* #2862 — digest: batch low-priority updates into one daily email instead of separate messages.
+           Inline-save toggle (off / daily). *@
+        <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
+        <div class="ns-list ns-digest">
+            <AssistRow Icon="mail"
+                       Title="@Shared["Notifications.Digest.Enable"].Value"
+                       Detail="@Shared["Notifications.Digest.Hint"].Value">
+                <Trailing>
+                    <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
+                                  Disabled="@_digestSaving"
+                                  ValueChanged="@OnDigestToggleAsync" />
+                </Trailing>
+            </AssistRow>
+        </div>
+    }
 
     @* #7117 — WHERE a notification goes, above WHICH notifications you get (#2570), and now ONE block shape
        for every audience: a row per space the person learns at (Account) or a single row for the reader's
@@ -138,12 +181,18 @@ else
             @foreach (var row in _channelRows)
             {
                 var open = _channelMenu == row.Key;
-                <AssistRow Icon="bell" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
+                @* #7149 — the studio's logo in the avatar disc (the bell is the fallback); the indicator is icon +
+                   label only and draws a channel only once it is connected — a not-connected Telegram is told in
+                   the «⋯» menu. *@
+                <AssistRow Icon="bell" ImageSrc="@row.LogoUrl" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
                     <DetailContent>
-                        <span class="ns-chans">
-                            <span class="ns-ch @ConnectionClass(row.Telegram?.IsConnected, row.Telegram?.DeepLink)">
-                                <FlowIcon Name="telegram" Size="14" Decorative="true" />@Shared["Notifications.Channel.Telegram"]@ConnectionSuffix(row.Telegram?.IsConnected, row.Telegram?.DeepLink)
-                            </span>
+                        <span class="ns-chans ns-chans-end">
+                            @if (row.Telegram?.IsConnected == true)
+                            {
+                                <span class="ns-ch ns-ch-plain">
+                                    <FlowIcon Name="telegram" Size="14" Decorative="true" />@Shared["Notifications.Channel.Telegram"]
+                                </span>
+                            }
                         </span>
                     </DetailContent>
                     <Trailing>
@@ -259,7 +308,7 @@ else
                 <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value">
                     <DetailContent>
                         <span class="ns-chans">
-                            @foreach (var channel in ChannelsOf(type))
+                            @foreach (var channel in ChannelsOf(type).OrderBy(c => c == NotificationChannel.Email))
                             {
                                 <span class="ns-ch @ChannelStateClass(type, channel)"><FlowIcon Name="@ChannelIcon(channel)" Size="14" Decorative="true" />@ChannelName(channel)@ChannelStateText(type, channel)</span>
                             }
@@ -294,8 +343,9 @@ else
                             </button>
                         }
                         @{ var anyOn = ChannelsOf(type).Any(c => IsActive(type, c)); }
+                        @* #7149 — «Увімкнути все» is live only when there is a connected channel to enable. *@
                         <button type="button" class="ns-menu-item" role="menuitem" data-all
-                                disabled="@(_saving.Contains(type.Key))"
+                                disabled="@(_saving.Contains(type.Key) || (!anyOn && !ChannelsOf(type).Any(IsChannelConnected)))"
                                 @onclick="() => OnAllChannelsAsync(type, !anyOn)">
                             <span>@Shared[anyOn ? "Notifications.Menu.DisableAll" : "Notifications.Menu.EnableAll"]</span>
                         </button>
@@ -305,55 +355,6 @@ else
         </div>
     }
 
-    @if (ShowsAccountExtras)
-    {
-        @* #2861 — quiet hours: during this window non-urgent notifications are held and delivered after it;
-           urgent ones still come through, and the in-app list is unaffected (timing only). Inline-save, like the
-           rest of the settings surface. *@
-        <div class="ns-cat">@Shared["Notifications.QuietHours.Title"]</div>
-        <div class="ns-list ns-quiet-hours">
-            <AssistRow Icon="bell"
-                       Title="@Shared["Notifications.QuietHours.Enable"].Value"
-                       Detail="@Shared["Notifications.QuietHours.Hint"].Value">
-                <Trailing>
-                    <FlowCheckbox Value="@_quietHours.IsEnabled"
-                                  Disabled="@_qhSaving"
-                                  ValueChanged="@OnQuietHoursEnabledAsync" />
-                </Trailing>
-            </AssistRow>
-            @if (_quietHours.IsEnabled)
-            {
-                <div class="ns-qh-window">
-                    <FlowTimeField Label="@Shared["Notifications.QuietHours.From"].Value"
-                                   Value="@_quietHours.Start.ToString("HH\\:mm")"
-                                   ValueChanged="OnQuietHoursStartAsync"
-                                   MinuteStep="5"
-                                   Disabled="@_qhSaving" />
-                    <FlowTimeField Label="@Shared["Notifications.QuietHours.To"].Value"
-                                   Value="@_quietHours.End.ToString("HH\\:mm")"
-                                   ValueChanged="OnQuietHoursEndAsync"
-                                   MinuteStep="5"
-                                   Disabled="@_qhSaving" />
-                </div>
-                <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_quietHours.TimeZoneId</p>
-            }
-        </div>
-
-        @* #2862 — digest: batch low-priority updates into one daily email instead of separate messages.
-           Inline-save toggle (off / daily). *@
-        <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
-        <div class="ns-list ns-digest">
-            <AssistRow Icon="mail"
-                       Title="@Shared["Notifications.Digest.Enable"].Value"
-                       Detail="@Shared["Notifications.Digest.Hint"].Value">
-                <Trailing>
-                    <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
-                                  Disabled="@_digestSaving"
-                                  ValueChanged="@OnDigestToggleAsync" />
-                </Trailing>
-            </AssistRow>
-        </div>
-    }
 }
 
 @code {
@@ -395,6 +396,10 @@ else
     private bool _qhSaving;
     private bool _quietHoursTimeZoneResolved;
 
+    // #7149 — the browser's own zone. The window is stored (and dispatched) in `_quietHours.TimeZoneId`; the
+    // fields show and edit it in this one. Null until the first render has asked the browser.
+    private string? _viewerTimeZoneId;
+
     // #2862 — the person's digest cadence (Off / Daily).
     private DigestCadence _digestCadence = DigestCadence.Off;
     private bool _digestSaving;
@@ -424,16 +429,6 @@ else
                 ? Shared["Notifications.Telegram.Unavailable"].Value
                 : Shared["Notifications.Telegram.UnavailableNamed", row.Name].Value),
     };
-
-    // A connection's surface state — a dot PLUS text so it is never colour alone: connected (active),
-    // connectable but not yet connected (off), nothing to connect to (dimmed + "not connected").
-    private static string ConnectionClass(bool? connected, string? deepLink) =>
-        connected == true ? "ns-ch-active" : deepLink is not null ? "ns-ch-off" : "ns-ch-unavail";
-
-    private string ConnectionSuffix(bool? connected, string? deepLink) =>
-        connected == true ? string.Empty
-        : deepLink is not null ? Shared["Notifications.Channel.OffSuffix"].Value
-        : Shared["Notifications.Channel.NotConnectedSuffix"].Value;
 
     private void ToggleChannelMenu(ChannelRow row) => ToggleChannelMenu(row.Key);
 
@@ -619,6 +614,7 @@ else
         public string Key { get; } = key;
         public string? Name { get; } = name;
         public Guid TenantId { get; } = tenantId;
+        public string? LogoUrl { get; set; }
         public TelegramConnectionDto? Telegram { get; set; }
         public bool TelegramDisconnecting { get; set; }
         public bool EnteringTelegramCode { get; set; }
@@ -683,9 +679,14 @@ else
         {
             await TryRefreshPlatformMessengerAsync();
 
+            var logos = await NotificationsClient.GetStudioLogoRefsAsync(
+                studios.Select(x => x.TenantId.Value).ToList(), CancellationToken.None);
             foreach (var (tenant, _, name) in studios)
             {
-                var row = new ChannelRow(tenant.Value.ToString(), name, tenant.Value);
+                var row = new ChannelRow(tenant.Value.ToString(), name, tenant.Value)
+                {
+                    LogoUrl = logos.TryGetValue(tenant.Value, out var logoRef) ? $"/media/{logoRef}" : null,
+                };
                 row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
                 _channelRows.Add(row);
             }
@@ -767,11 +768,13 @@ else
         _quietHoursTimeZoneResolved = true;
 
         var tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
-        if (!string.IsNullOrWhiteSpace(tz) && !_quietHours.IsEnabled && _quietHours.TimeZoneId != tz)
-        {
+        if (string.IsNullOrWhiteSpace(tz))
+            return;
+
+        _viewerTimeZoneId = tz;
+        if (!_quietHours.IsEnabled && _quietHours.TimeZoneId != tz)
             _quietHours = _quietHours with { TimeZoneId = tz };
-            StateHasChanged();
-        }
+        StateHasChanged();
     }
 
     // The studio-addressed types a client receives (#2659/#3671/#5724). booking.reminder.upcoming is
@@ -962,6 +965,15 @@ else
             ? NotificationsClient.SetPlatformPreferenceAsync(_actorId, type.Key, channel, isEnabled, CancellationToken.None)
             : NotificationsClient.SetPreferenceAsync(_tenantId, _recipientId, type.Key, channel, isEnabled, CancellationToken.None);
 
+    // #7149 — stored window <-> what the viewer sees and types. Storage and dispatch keep the stored zone.
+    private string ShownTimeZoneId => _viewerTimeZoneId ?? _quietHours.TimeZoneId;
+
+    private TimeOnly ToViewer(TimeOnly stored) =>
+        QuietHoursClock.Convert(stored, _quietHours.TimeZoneId, ShownTimeZoneId, DateTimeOffset.UtcNow);
+
+    private TimeOnly ToStored(TimeOnly shown) =>
+        QuietHoursClock.Convert(shown, ShownTimeZoneId, _quietHours.TimeZoneId, DateTimeOffset.UtcNow);
+
     // #2861 — quiet-hours inline save. Each control writes the whole window (the domain upserts it); an
     // invalid window (empty, bad zone) comes back as a localized message rather than a silent no-op.
     private Task OnQuietHoursEnabledAsync(bool isEnabled)
@@ -972,12 +984,12 @@ else
     // component's own 24-hour format, not something the ambient culture gets a say in.
     private Task OnQuietHoursStartAsync(string? value)
         => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
-            ? SaveQuietHoursAsync(_quietHours.IsEnabled, start, _quietHours.End)
+            ? SaveQuietHoursAsync(_quietHours.IsEnabled, ToStored(start), _quietHours.End)
             : Task.CompletedTask;
 
     private Task OnQuietHoursEndAsync(string? value)
         => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
-            ? SaveQuietHoursAsync(_quietHours.IsEnabled, _quietHours.Start, end)
+            ? SaveQuietHoursAsync(_quietHours.IsEnabled, _quietHours.Start, ToStored(end))
             : Task.CompletedTask;
 
     private async Task SaveQuietHoursAsync(bool isEnabled, TimeOnly start, TimeOnly end)

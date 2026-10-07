@@ -53,6 +53,9 @@ else
     [Parameter, EditorRequired] public string Icon { get; set; } = "plus";
     /// Take-colour action title.
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    /// Optional picture (a studio logo, #7149) drawn in the avatar disc in place of <see cref="Icon"/>. The caller
+    /// passes null when there is no picture, so the icon is the fallback.
+    [Parameter] public string? ImageSrc { get; set; }
     /// Optional eyebrow (context) above the title.
     [Parameter] public string? Context { get; set; }
     /// Optional detail line under the title.
@@ -80,7 +83,16 @@ else
     [Parameter] public bool Static { get; set; }
 
     private RenderFragment Inner() =>@<text>
-        <span class="asr-av"><FlowIcon Name="@Icon" Size="19" /></span>
+        <span class="asr-av">
+            @if (!string.IsNullOrEmpty(ImageSrc))
+            {
+                <img class="asr-av-img" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <FlowIcon Name="@Icon" Size="19" />
+            }
+        </span>
         <span class="asr-body">
             @if (!string.IsNullOrEmpty(Context))
             {

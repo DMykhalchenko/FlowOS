@@ -24,22 +24,16 @@ same intent is **category-grouped rows, each carrying its own delivery channel**
 per-row channel label until a type becomes deliverable on more than one channel, at which point the row
 grows real per-channel cells without changing this structure.
 
-**Scope header — "your own" framing (#3867).** On the admin settings page, this body renders directly
-below `TenantNotificationDefaultsBody` (a **tenant-wide** default a studio sets for its clients — e.g.
-"Telegram on by default"), with no visual boundary between them. A host reading top-to-bottom saw two
-Telegram mentions stacked with no framing and read them as one confusing control, when they govern two
-different things: the studio's default for people who haven't chosen, versus the reader's own delivery.
-The body now opens with an eyebrow header, `Notifications.Personal.Title` ("Your notifications" /
-«Ваші сповіщення»), rendered before the delivery rows — the personal-scope twin of `TenantDefaults.Title`
-("Studio defaults") above it, so the scope change is named, not merely implied. This header renders for
-every audience (student, practitioner, host), not only when `TenantNotificationDefaultsBody` is present,
-since the body's own scope is worth naming regardless of what precedes it.
+**Scope header — removed (#7149, owner review 2026-10-07).** The eyebrow `Notifications.Personal.Title`
+(«Ваші сповіщення», #3867) is gone: the body now opens straight on its first block. It existed to name the scope
+change beneath `TenantNotificationDefaultsBody` on the Space page; there the block's own eyebrows («Підключення…»,
+the topic groups) already carry the scope, and on the Account page it headed a list that needed no heading.
 
 Order, top to bottom:
 
-0. **Scope header** — `Notifications.Personal.Title`, an `.ns-cat` eyebrow (see above).
+0. **Quiet hours, then Digest** (Account scope) — the first two blocks (#7149; see *Quiet hours* and *Digest*).
    **Multi-studio (#5826 → #7117).** The `MultiStudioNote` ("showing X, you are also a client of N more") is
-   **deleted**: the «Сповіщення від просторів для навчання» block below carries one row per space the person is a
+   **deleted**: the «Підключення до сповіщень про події навчальних просторів» block below carries one row per space the person is a
    client of. Type-row *preferences* still resolve against `studios[0]` (the "one studio for now" limitation of
    `OnInitializedAsync`) — the channel rows are what now cover every space.
 1. **Delivery rows** (render first — *where*, above *which*, #2570). **Since #7117 these two rows are no longer
@@ -241,7 +235,7 @@ is worn.
 
 | Category (settings tree) | Scope | Lists |
 |---|---|---|
-| Акаунт → Сповіщення | `Account` | the learner's notifications (`booking.confirmed`, waitlist, reminder, checkout ×2) when the reader is a client of ≥1 space; the «Сповіщення від просторів для навчання» block; **Quiet hours** and **Digest** (person-wide, stay here — owner ruling 2026-10-07) |
+| Акаунт → Сповіщення | `Account` | the learner's notifications (`booking.confirmed`, waitlist, reminder, checkout ×2) when the reader is a client of ≥1 space; **Quiet hours** and **Digest** first (person-wide, stay here — owner ruling 2026-10-07; first on the page since #7149); the «Підключення до сповіщень про події навчальних просторів» block |
 | Викладач → Сповіщення (`teacher-notifications`) | `Teacher` | `collaboration.invited`; teacher-flavoured host-side types (`booking.host_*` ×3, `attendance.occurrence_needs_closing`); the host-flavoured ones too when the reader teaches but does not host; one channel row for their own practice |
 | Простір → Сповіщення студії (`space-notification-defaults`) | `Space` | below `TenantNotificationDefaultsBody`: host-flavoured types (`payment.host_received`, `attendance.occurrence_needs_closing_escalation`); the teacher-flavoured ones too when the reader hosts but does not teach; one channel row |
 
@@ -249,7 +243,7 @@ Every type is listed **once**, in the role it is mostly about. A student-only pe
 teacher role adds the «Викладач» category; a host role adds the rows to the space category. No segment filter,
 no «Усі · Учень · Викладач · Господар».
 
-**Block «Сповіщення від просторів для навчання»** replaces `Notifications.MultiStudioNote` and the two delivery
+**Block «Підключення до сповіщень про події навчальних просторів»** (renamed from «Сповіщення від просторів для навчання», #7149) replaces `Notifications.MultiStudioNote` and the two delivery
 rows. Same shape as every other block: an eyebrow, then one `AssistRow` per space the person is a client of —
 **all** of them, not the first — title = the space name, the detail line = channel indicators, trailing = the
 same «⋯» (44px) that opens the inline strip under the row. The menu carries the honest-state line for the
@@ -270,13 +264,73 @@ Telegram only.
   `FlowIcon` (`telegram`, `facebook`, `instagram`, `mail`) — simplified silhouettes drawn on the icon grid and
   `currentColor`, **not** the official trademarked marks, so no logo licence applies (the icon comment in
   `FlowIcon.razor` forbids swapping in the official assets). Status is **dot + text + glyph**, never colour:
-  active (filled dot) · connectable but off (hollow dot, «· вимкнено») · not connected (dimmed, struck through,
-  «· не під’єднано»). Type rows show the same indicators per deliverable channel.
+  active (filled dot) on type rows. In the spaces block the indicator is icon + label only (#7149) — no dot, no state suffix, and a channel that is not connected is not drawn. Type rows show the same indicators per deliverable channel.
+
+## Spaces block rework — logos, icon-only indicator, menu hint (#7149, epic #6941)
+
+Owner review 2026-10-07. Governed by page-canon §5b (rule 2: no help caption under a self-evident control).
+
+- **Studio mark in the row.** The leading icon of a space row is the space's logo (`Tenant.LogoRef`, an opaque
+  media key served at `/media/{ref}`) when it has one, the `bell` icon otherwise. Teacher / Space scopes (one row for
+  the reader's own practice, no name) keep the bell.
+- **Indicator is icon + label only.** The `ConnectionSuffix` text («· вимкнено» / «· не під’єднано») is deleted. A
+  channel appears in the indicator **only when it is connected**: a not-connected Telegram is simply not drawn, and
+  its state is told in the «⋯» menu (below). A row with no connected channel shows an empty indicator and the menu.
+  Channel icons are **right-aligned in the detail line, email rightmost** (Telegram, then Facebook/Instagram when a
+  type row has them, then email last). On the type rows the dot + text + glyph state of #7055 is unchanged.
+- **Menu explanation.** The strip opens with the honest-state line; when Telegram is **not connected** it is a
+  short sentence saying what Connect does (`TelegramDetail`, already per-state). «Увімкнути все» /
+  «Вимкнути все» on a **type row** is enabled only when enabling is possible — i.e. at least one deliverable
+  channel is connected; otherwise it is `disabled`.
+- **Order of the page (Account).** Quiet hours → Digest → Messengers → spaces block → type-row topic groups.
+
+## Quiet hours (#2861, #7149)
+
+A **Quiet hours** block (its own `.ns-cat` eyebrow) lets a person pause non-urgent notifications during a nightly
+window. **It is the first block of the Account page, followed by Digest (#7149)** — person-wide settings come before
+the per-space and per-type ones.
+
+- An **enable** toggle (inline-save). Its hint is the single phrase **«Тільки термінові сповіщення»** /
+  "Urgent notifications only" (`Notifications.QuietHours.Hint`, #7149 — was a three-sentence explanation).
+  When on, two [`FlowTimeField`](../FlowTimeField/spec.md)s (**From** / **To**) reveal, each saving on change,
+  plus a muted line naming the zone the times are shown in. `MinuteStep="5"`.
+  - **These were native `<input type="time">` until #3421, and the swap is a correctness fix, not a
+    restyle.** A native time input takes its 12h/24h presentation from the **browser's UI locale**, which
+    the application cannot set — verified live in #3301 against `uk-UA`, `uk`, `en-GB` and `de`, none of
+    which changed it. So this row rendered «10:00 PM» in a product that is 24-hour everywhere else, and a
+    window misread by twelve hours shows up only as notifications arriving at the wrong time, days later.
+    `FlowTimeField` is a sheet picker (hour grid → minute grid, #6827) whose cell **text is ours**, which is what guarantees 24h.
+  - The control's own chrome lives inside the component; the studio-wide twin, `TenantNotificationDefaultsBody`,
+    carries the identical control.
+- **The times are shown in the viewer's own time zone (#7149).** The window is **stored** as wall-clock times plus
+  an IANA `TimeZoneId`, and the dispatcher keeps reading it **in the stored zone** — storage and dispatch are
+  unchanged. The body converts at the edge: it shows the stored window converted into the browser's zone
+  (`Intl…timeZone`, captured via JS after first render; `QuietHoursClock.ToViewer`) and converts an edit back into the
+  stored zone before saving (`QuietHoursClock.ToStored`), so a window means the same instant to the person and to
+  the dispatcher whichever zone the device is in. The line under the fields names the **viewer's** zone, not the
+  stored one (which printed «UTC» for anyone whose first save happened without a resolved zone). A never-set person
+  defaults to *off*, 22:00–07:00, in their browser zone; until the browser zone is known the stored times are
+  shown as they are.
+- Effect: a **Normal/Low** notification requested inside the window is created immediately (the in-app
+  list is unaffected — timing only) but its **channel dispatch** is held until the window ends; **Critical**
+  bypasses. Deferral is by taxonomy **Priority** (#2859), not category.
+
+**Scope limitation (documented follow-up):** deferral is applied at request time for **actor-addressed**
+notifications (the person is named directly). A **client-addressed** notification (the studio's Telegram
+booking/waitlist path, `client:<guid>`) resolves to the person only through CRM, which the Notifications
+module must not reference — so those are not yet deferred (they deliver, never suppressed). Resolving them
+belongs in the Web composition layer and is a follow-up.
+
+## Digest (#2862, #7149)
+
+Right after quiet hours — the second block of the Account page (#7149) — a **Digest** section with a single
+inline-save toggle (**Daily digest**, off/daily). When on, a person's *digest-eligible* notifications are held to a
+daily boundary and **batched into one email** instead of arriving individually.
 
 ## Person-level Messenger block (#7121, DEC-167)
 
 **Who & where.** Any person who has a Facebook or Instagram account, on a phone first. Lives **only** in
-*Акаунт → Сповіщення* (`Scope = Account`), as the first block under the scope header and above «Сповіщення від
+*Акаунт → Сповіщення* (`Scope = Account`), as the block under Quiet hours and Digest and above «Сповіщення від
 просторів для навчання». It is person-wide, like Quiet hours and Digest, so Teacher and Space scopes do not
 carry it. **Primary action:** «Підключити». There is no page-level primary action — settings rows are
 self-contained (page-canon §5a).
@@ -490,43 +544,6 @@ decision they can reverse; an absent binding means there was never anywhere to w
   Transactional rows (they render no toggle, so this method is never reached for them). The browser itself
   will not re-prompt once a person has granted or denied it. No subscription is created and no push send
   pipeline exists yet — declining leaves delivery on every other channel exactly as configured.
-
-## Quiet hours (#2861)
-
-Below the preference sections, a **Quiet hours** section (its own `.ns-cat` eyebrow) lets a person pause
-non-urgent notifications during a nightly window:
-
-- An **enable** toggle (inline-save). When on, two [`FlowTimeField`](../FlowTimeField/spec.md)s
-  (**From** / **To**) reveal, each saving on change, plus a muted line naming the timezone the window is
-  read in. `MinuteStep="5"` — a quiet-hours boundary is not a to-the-minute decision.
-  - **These were native `<input type="time">` until #3421, and the swap is a correctness fix, not a
-    restyle.** A native time input takes its 12h/24h presentation from the **browser's UI locale**, which
-    the application cannot set — verified live in #3301 against `uk-UA`, `uk`, `en-GB` and `de`, none of
-    which changed it. So this row rendered «10:00 PM» in a product that is 24-hour everywhere else, and a
-    window misread by twelve hours shows up only as notifications arriving at the wrong time, days later.
-    `FlowTimeField` is a sheet picker (hour grid → minute grid, #6827) whose cell **text is ours**, which is what guarantees 24h.
-  - The control's own chrome lives inside the component; the per-input rules that used to sit in
-    `.ns-qh-field` are deleted rather than left dead.
-  - The studio-wide twin of this row, `TenantNotificationDefaultsBody`, carries the identical control.
-- **Timezone** is the browser's own IANA zone (`Intl…timeZone`, captured via JS after first render), so a
-  window means the same wall-clock time to the person who set it. A never-set person defaults to *off*,
-  22:00–07:00, in their browser zone.
-- Effect: a **Normal/Low** notification requested inside the window is created immediately (the in-app
-  list is unaffected — timing only) but its **channel dispatch** is held until the window ends; **Critical**
-  bypasses. Deferral is by taxonomy **Priority** (#2859), not category.
-
-**Scope limitation (documented follow-up):** deferral is applied at request time for **actor-addressed**
-notifications (the person is named directly). A **client-addressed** notification (the studio's Telegram
-booking/waitlist path, `client:<guid>`) resolves to the person only through CRM, which the Notifications
-module must not reference — so those are not yet deferred (they deliver, never suppressed). Resolving them
-belongs in the Web composition layer and is a follow-up; the window, policy, storage, and dispatch filter
-are all channel-agnostic and ready for it.
-
-## Digest (#2862)
-
-Below quiet hours, a **Digest** section with a single inline-save toggle (**Daily digest**, off/daily). When
-on, a person's *digest-eligible* notifications are held to a daily boundary and **batched into one email**
-instead of arriving individually.
 
 - **Eligibility is by taxonomy**: only **Low-priority Operational** types are batchable (blueprint §Digest).
   Critical/Transactional and Normal always deliver individually. Enforced by `DigestPolicy.IsEligible`.
