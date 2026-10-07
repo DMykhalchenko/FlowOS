@@ -184,8 +184,6 @@
        SMS OTP and moves the account key to it. *@
     @if (_phoneChangeEditing)
     {
-        <p class="flow-muted sec-phone-why">@Localizer["SecuritySettings.ChangePhoneNumberWhy"]</p>
-
         @if (PhoneChangePhase == "code")
         {
             @* Step two — code entry. The number rides the pending cookie server-side; PendingPhoneNumber
@@ -693,17 +691,27 @@
             ErrorCode is "otp_code_required" or "otp_incorrect" or "otp_expired" or "otp_already_used"
                 or "otp_attempts_exceeded" or "otp_not_found" or "otp_unavailable" or "otp_send_failed";
 
-        // #6952 — open exactly the accordion section the arrival concerns; every other stays collapsed.
+        // #6952/#7054 — no deep-link: every section open; a deep-link: only the section it concerns.
         var keyGate = ShellGate.HardGateActive && ShellGate.HardGateCategory == "security";
-        _phoneOpen = keyGate || _phoneChangeEditing || Ok is "phone_number_changed";
-        _emailOpen = Ok is "email" or "confirmation_sent"
+        var phoneTarget = keyGate || _phoneChangeEditing || Ok is "phone_number_changed";
+        var emailTarget = Ok is "email" or "confirmation_sent"
             || ErrorCode is "email_required" or "email_invalid" or "email_taken" or "email_unchanged"
                 or "confirmation_send_failed" or "password_incorrect";
-        _passwordOpen = Ok is "password" || ErrorCode is "account_locked_out";
-        _providersOpen = Success is "unlinked" or "facebook_unlinked" or "linked" or "facebook_linked"
+        var passwordTarget = Ok is "password" || ErrorCode is "account_locked_out";
+        var providersTarget = Success is "unlinked" or "facebook_unlinked" or "linked" or "facebook_linked"
             || ErrorCode is "last_credential" or "link_failed" or "facebook_link_failed"
                 or "link_unavailable" or "facebook_link_unavailable"
             || Info is "already_linked" or "not_linked" or "facebook_already_linked" or "facebook_not_linked";
+
+        // #7054 — a visit with no deep-link lands with every section expanded; one that carries a target
+        // opens only that section, so the person sees what the redirect was about and nothing else.
+        var arrivedAtTarget = phoneTarget || emailTarget || passwordTarget || providersTarget;
+        _phoneOpen = !arrivedAtTarget || phoneTarget;
+        _emailOpen = !arrivedAtTarget || emailTarget;
+        _providersOpen = !arrivedAtTarget || providersTarget;
+        _passkeysOpen = !arrivedAtTarget;
+        _passwordOpen = !arrivedAtTarget || passwordTarget;
+        _privacyOpen = !arrivedAtTarget;
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
