@@ -1294,7 +1294,7 @@
     <value>Змінити фото</value>
   </data>
   <data name="ProfileSocial.RemoveAvatar" xml:space="preserve">
-    <value>Прибрати фото</value>
+    <value>Прибрати</value>
   </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
     <value>Зображення має бути не більшим за 5 МБ.</value>
@@ -4456,20 +4456,8 @@
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Контакти</value>
   </data>
-  <data name="ProfileBioEdit.SlugLabel" xml:space="preserve">
-    <value>Посилання на профіль</value>
-  </data>
-  <data name="ProfileBioEdit.SlugHint" xml:space="preserve">
-    <value>Ваша сторінка: {0}</value>
-  </data>
-  <data name="ProfileBioEdit.SlugChecking" xml:space="preserve">
-    <value>Перевіряємо доступність…</value>
-  </data>
   <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
     <value>Це посилання вільне.</value>
-  </data>
-  <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
-    <value>Стара адреса {0} перестане працювати — закладки, QR-коди та вже надіслані посилання на неї не відкриються. Переадресації немає.</value>
   </data>
   <data name="TelegramWaiting.Title" xml:space="preserve">
     <value>Підтвердження в Telegram</value>
@@ -5019,5 +5007,14 @@
   </data>
   <data name="SocialLinks.Clear" xml:space="preserve">
     <value>Прибрати посилання</value>
+  </data>
+  <data name="PersonalInfo.SocialsLabel" xml:space="preserve">
+    <value>Мої соцмережі</value>
+  </data>
+  <data name="PersonalInfo.YourPage" xml:space="preserve">
+    <value>Ваша сторінка</value>
+  </data>
+  <data name="PersonalInfo.BioLabel" xml:space="preserve">
+    <value>Про себе й свою практику</value>
   </data>
 </root>

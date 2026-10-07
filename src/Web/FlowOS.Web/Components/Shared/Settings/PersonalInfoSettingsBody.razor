@@ -13,7 +13,9 @@
    student-only social link (#4789, already sat here before city arrived), then city last — the
    field the owner's report was actually about, and the one most recently added, closes the row.
    #7059 — the avatar is the FIRST row (person-level, every role) and the practitioner's handle gains its
-   full public URL with a copy key; spec: docs/ui/components/PersonalInfoSettingsBody/spec.md. *@
+   full public URL with a copy key; spec: docs/ui/components/PersonalInfoSettingsBody/spec.md.
+   #7115 — top re-composed as an identity block (2x avatar left; name · city · «Мої соцмережі» in a column
+   beside it); the handle field is gone, the slug is shown read-only as «Ваша сторінка». *@
 
 @using FlowOS.Web.Settings
 @using System.Security.Claims
@@ -47,54 +49,73 @@
        of #2324). Person-level (FlowOSUser.AvatarRef), so it renders for every role. The trigger IS the photo —
        StudioSettingsBody's logo / Profile's avatar pattern (#2933/#4086), not a new control shape. The
        gallery is deliberately absent: it stays on /practitioner/profile/edit. *@
-    <div class="pinf-avatar">
-        <FlowUpload Label="@Localizer["ProfileSocial.EditAvatar"]"
-                    TriggerClass="pinf-avatar-trigger"
-                    Disabled="_avatarBusy"
-                    CropShape="CropShape.Square"
-                    OnCropped="OnAvatarCroppedAsync"
-                    OnTooLarge="OnAvatarTooLarge"
-                    OnUnsupported="OnAvatarUnsupported">
-            <TriggerContent>
-                <span class="pinf-avatar-mark" aria-hidden="true">
-                    @if (AvatarUrl is { } avatarUrl)
+    <div class="pinf-top">
+        <div class="pinf-avatar">
+            <FlowUpload Label="@Localizer["ProfileSocial.EditAvatar"]"
+                        TriggerClass="pinf-avatar-trigger"
+                        Disabled="_avatarBusy"
+                        CropShape="CropShape.Square"
+                        OnCropped="OnAvatarCroppedAsync"
+                        OnTooLarge="OnAvatarTooLarge"
+                        OnUnsupported="OnAvatarUnsupported">
+                <TriggerContent>
+                    <span class="pinf-avatar-mark" aria-hidden="true">
+                        @if (AvatarUrl is { } avatarUrl)
+                        {
+                            <img class="pinf-avatar-img" src="@avatarUrl" alt="" />
+                        }
+                        else
+                        {
+                            <span class="pinf-avatar-initial">@AvatarInitial</span>
+                        }
+                    </span>
+                    @if (_avatarBusy)
                     {
-                        <img class="pinf-avatar-img" src="@avatarUrl" alt="" />
+                        <span class="pinf-avatar-busy" aria-live="polite"><span class="pinf-spinner" aria-hidden="true"></span></span>
                     }
-                    else
-                    {
-                        <span class="pinf-avatar-initial">@AvatarInitial</span>
-                    }
-                </span>
-                @if (_avatarBusy)
-                {
-                    <span class="pinf-avatar-busy" aria-live="polite"><span class="pinf-spinner" aria-hidden="true"></span></span>
-                }
-            </TriggerContent>
-        </FlowUpload>
+                </TriggerContent>
+            </FlowUpload>
 
-        @if (_avatarRef is not null)
+            @if (_avatarRef is not null)
+            {
+                <button type="button" class="pinf-avatar-remove" disabled="@_avatarBusy" @onclick="RemoveAvatarAsync">
+                    @Localizer["ProfileSocial.RemoveAvatar"]
+                </button>
+            }
+        </div>
+
+        @* #5793 — @key forces a fresh FlowLineField instance on a refused write: Blazor's parameter diffing
+           skips SetParametersAsync when an unchanged-looking Value reaches an otherwise-identical component
+           slot, so the box keeps showing the refused input. Bumping the key makes it a different slot. MaxLength
+           mirrors the register form (#5206); the enforcement is the aggregate's (#5217). *@
+        <div class="pinf-name">
+            <FlowLineField @key="_displayNameRevision"
+                           Label="@Localizer["SecuritySettings.DisplayName"]"
+                           Name="DisplayName" Type="text" Autocomplete="name" Required="true"
+                           MaxLength="@ProfileDisplayName.MaxLength"
+                           Value="@_displayName"
+                           OnValueChange="OnDisplayNameChangedAsync" />
+        </div>
+
+        @* #5602 — city, for every role: same instant-apply-per-row law, via the shared PlaceSuggestField (#3886). *@
+        <div class="pinf-city">
+            <PlaceSuggestField Label="@Localizer["ProfileSocial.LocationLabel"]"
+                               Name="Location"
+                               Value="@(_location ?? string.Empty)"
+                               ValueChanged="OnLocationChangedAsync" />
+        </div>
+
+        @* #5514/#7051/#7115 — the practitioner's socials sit in the identity column, labelled. ONE shared component for
+           both profiles; each change commits on its own, sending the whole merged set so SetSocialLinksAsync clears an
+           absent/blank network. Practitioner-only: a student's grid just has no third cell. *@
+        @if (_hasPractitionerProfile)
         {
-            <button type="button" class="pinf-avatar-remove" disabled="@_avatarBusy" @onclick="RemoveAvatarAsync">
-                @Localizer["ProfileSocial.RemoveAvatar"]
-            </button>
+            <div class="pinf-socials">
+                <span class="pinf-label" id="pinf-socials-label">@Localizer["PersonalInfo.SocialsLabel"]</span>
+                <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OnChanged="OnSocialChangedAsync" />
+            </div>
         }
     </div>
-
-    @* MaxLength mirrors the register form (#5206): the column's bound, offered to the browser so the
-       person cannot type a name the aggregate will refuse. The enforcement is in the aggregate (#5217);
-       this only saves the round trip. *@
-    @* #5793 — @key forces a fresh FlowLineField instance on a refused write: Blazor's parameter diffing
-       skips SetParametersAsync when an unchanged-looking Value ("Stored Name" before and after a
-       rejection) reaches an otherwise-identical component slot, so the box keeps showing the refused
-       input the internal <input> already has. Bumping the key on rejection makes it a different slot,
-       forcing a real re-render from _displayName rather than being silently skipped. *@
-    <FlowLineField @key="_displayNameRevision"
-                   Label="@Localizer["SecuritySettings.DisplayName"]"
-                   Name="DisplayName" Type="text" Autocomplete="name" Required="true"
-                   MaxLength="@ProfileDisplayName.MaxLength"
-                   Value="@_displayName"
-                   OnValueChange="OnDisplayNameChangedAsync" />
 
     @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
        but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
@@ -108,62 +129,20 @@
                        OnValueChange="OnSocialMediaLinkChangedAsync" />
     }
 
-    @* #5602 — city, for every role: same instant-apply-per-row law, via the shared PlaceSuggestField
-       (#3886 — locality-only suggestion entry, accelerator not a gate). *@
-    <PlaceSuggestField Label="@Localizer["ProfileSocial.LocationLabel"]"
-                       Name="Location"
-                       Value="@(_location ?? string.Empty)"
-                       ValueChanged="OnLocationChangedAsync" />
-
     @* #6958 — the practitioner profile block, absorbed from /practitioner/profile/edit «Основне»+«Соцмережі».
        Presence-gated on a practitioner profile existing (facet-independent — the profile is the human's,
-       same as the display-name/city rows above), NOT on the active facet. Each row saves itself (§5a),
-       so the batch-dock ordering the drum needed is gone: the handle's external-consequence warning now
-       lands as the commit's result rather than before a Save. Gallery + avatar stay on the profile page
-       (E3) — they are deliberately NOT here. *@
+       same as the display-name/city rows above), NOT on the active facet. Each row saves itself (§5a).
+       #7115 — the handle field is gone: the slug is no longer editable here, only shown (below). The
+       gallery stays on the profile page (E3) — deliberately NOT here. *@
     @if (_hasPractitionerProfile)
     {
-        @* #5129 — public handle behind /p/{slug}. First of the block: the profile's address. Checked on
-           commit (blur/Enter), and — because §5a has no Save to precede — a valid changed handle is
-           written on the same commit. *@
-        <FlowLineField Label="@Localizer["ProfileBioEdit.SlugLabel"]"
-                       Name="practitioner-slug"
-                       MaxLength="60"
-                       Hint="@SlugHint"
-                       Value="@_slug"
-                       ValueChanged="OnSlugChangedAsync" />
-
-        @if (_slugState is SlugCheck.Checking)
-        {
-            <p class="pinf-hint" aria-live="polite">@Localizer["ProfileBioEdit.SlugChecking"]</p>
-        }
-        else if (_slugState is SlugCheck.Taken)
-        {
-            <p class="pinf-slug-taken" aria-live="polite">@DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugAlreadyTaken)</p>
-        }
-        else if (_slugState is SlugCheck.Invalid)
-        {
-            <p class="pinf-slug-invalid" aria-live="polite">@_slugInvalidMessage</p>
-        }
-
-        @if (_slugChangedFromUrl is not null)
-        {
-            @* The whole mitigation for a broken link: there is no redirect from the old slug. A field
-               status, not a modal — stated at the moment the change took effect. *@
-            <p class="pinf-slug-warning" role="status">@Localizer["ProfileBioEdit.SlugChangeWarning", _slugChangedFromUrl]</p>
-        }
-
-        @* #7059 — the COMMITTED address in full (scheme included) with a copy key. Follows _originalSlug, never
-           the half-typed handle: a copy key that hands out a URL which does not resolve yet is worse than none. *@
-        <div class="pinf-url">
-            <span class="pinf-url-value" data-testid="profile-url">@FullProfileUrl</span>
-            <button type="button" class="pinf-url-copy"
-                    aria-label="@Localizer["SocialLinks.Copy"]"
-                    @onclick="CopyProfileUrlAsync">
-                <FlowIcon Name="@(_urlCopied ? "check" : "link")" Size="18" Decorative="true" />
-            </button>
-        </div>
-        <p class="pinf-url-live" role="status">@(_urlCopied ? Localizer["SocialLinks.Copied"].Value : string.Empty)</p>
+        @* #2773 — «про себе». Empty clears. *@
+        <FlowTextarea Label="@Localizer["PersonalInfo.BioLabel"]"
+                      Name="practitioner-bio"
+                      Rows="6"
+                      Value="@_bio"
+                      OnValueChange="OnBioChangedAsync" />
+        <p class="pinf-hint">@Localizer["ProfileBioEdit.Hint", PractitionerBio.MaxLength]</p>
 
         @* #2818 — the year the practitioner began practising; empty clears. Type=number → numeric keypad. *@
         <FlowLineField Label="@Localizer["ProfileBioEdit.PracticeSinceLabel"]"
@@ -173,18 +152,18 @@
                        ValueChanged="OnPracticeSinceChangedAsync" />
         <p class="pinf-hint">@Localizer["ProfileBioEdit.PracticeSinceHint"]</p>
 
-        @* #2773 — «про себе». Empty clears. *@
-        <FlowTextarea Label="@Localizer["ProfileBioEdit.Label"]"
-                      Name="practitioner-bio"
-                      Rows="6"
-                      Value="@_bio"
-                      OnValueChange="OnBioChangedAsync" />
-        <p class="pinf-hint">@Localizer["ProfileBioEdit.Hint", PractitionerBio.MaxLength]</p>
-
-        @* #5514/#7051 — Соцмережі: ONE shared component for both profiles. It validates per network before it raises a
-           change; each change commits on its own, sending the whole merged set so SetSocialLinksAsync clears an
-           absent/blank network. *@
-        <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OnChanged="OnSocialChangedAsync" />
+        @* #7059/#7115 — «Ваша сторінка»: the stored address in full (scheme included) with a copy key. Read-only —
+           the slug has no editor on this surface any more. *@
+        <span class="pinf-label">@Localizer["PersonalInfo.YourPage"]</span>
+        <div class="pinf-url">
+            <span class="pinf-url-value" data-testid="profile-url">@FullProfileUrl</span>
+            <button type="button" class="pinf-url-copy"
+                    aria-label="@Localizer["SocialLinks.Copy"]"
+                    @onclick="CopyProfileUrlAsync">
+                <FlowIcon Name="@(_urlCopied ? "check" : "link")" Size="18" Decorative="true" />
+            </button>
+        </div>
+        <p class="pinf-url-live" role="status">@(_urlCopied ? Localizer["SocialLinks.Copied"].Value : string.Empty)</p>
     }
 </div>
 
@@ -209,14 +188,7 @@
 
     // #6958 — practitioner profile block, loaded alongside the profiles in OnInitializedAsync. All
     // presence-gated on _hasPractitionerProfile; none render for a pure student.
-    private PractitionerProfileId? _profileId;
     private string? _slug;
-    private string? _originalSlug;
-    private SlugCheck _slugState = SlugCheck.Idle;
-    private string? _slugInvalidMessage;
-    // Set when a commit actually changed the handle: the now-dead old /p/{slug} URL, shown as a warning
-    // line (the whole mitigation — no redirect from the old slug exists, #5129).
-    private string? _slugChangedFromUrl;
     private string? _practiceSince;
     private string? _bio;
     private readonly Dictionary<SocialNetwork, string?> _socialValues =
@@ -225,23 +197,13 @@
     // The canon render order IS the enum's declaration order — the same order the public page shows.
     private static readonly SocialNetwork[] SocialNetworks = Enum.GetValues<SocialNetwork>();
 
-    // No `Free` state: §5a has no Save to precede, so an available handle is written on the same commit
-    // (the warning + «Збережено» are the result), never left in a "free, not yet saved" limbo.
-    private enum SlugCheck { Idle, Checking, Taken, Invalid }
-
-    // Compared in the NORMALIZED form the write uses, so re-typing the same handle in a different case is
-    // not a change.
-    private string NormalizedSlug => _slug?.Trim().ToLowerInvariant() ?? string.Empty;
-    private string SlugHint => Localizer["ProfileBioEdit.SlugHint", PublicUrlFor(NormalizedSlug)];
-    private string PublicUrlFor(string? slug) => $"{new Uri(Nav.BaseUri).Authority}/p/{slug?.Trim() ?? string.Empty}";
-
     private string? AvatarUrl => string.IsNullOrEmpty(_avatarRef) ? null : $"/media/{_avatarRef}";
     private string AvatarInitial => string.IsNullOrWhiteSpace(_displayName)
         ? "?"
         : new System.Globalization.StringInfo(_displayName.Trim()).SubstringByTextElements(0, 1).ToUpperInvariant();
 
     // The scheme comes from the request, not a literal, so staging/dev copy a URL that resolves there.
-    private string FullProfileUrl => $"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/p/{_originalSlug}";
+    private string FullProfileUrl => $"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/p/{_slug}";
 
     // #4789 — client/student-only per owner ruling; set by the host page.
     [Parameter] public bool ShowSocialMediaLink { get; set; }
@@ -274,16 +236,14 @@
         _hasPractitionerProfile = practitionerProfile is not null;
         _hasStudentProfile = studentProfile is not null;
         _location = practitionerProfile?.Location ?? studentProfile?.Location;
-        // The photo is optional: a failed read must not take the name, handle and bio rows down with it.
+        // The photo is optional: a failed read must not take the name, city and bio rows down with it.
         try { _avatarRef = await PersonAvatar.GetAsync(actorId, CancellationToken.None); }
         catch (Exception ex) { Logger.LogError(ex, "Avatar read failed for user {UserId}", userId); }
 
         // #6958 — the practitioner profile block pre-fills from the same fetch (no extra circuit load).
         if (practitionerProfile is not null)
         {
-            _profileId = new PractitionerProfileId(practitionerProfile.Id);
             _slug = practitionerProfile.Slug;
-            _originalSlug = practitionerProfile.Slug;
             _practiceSince = practitionerProfile.PracticeSinceYear?.ToString();
             _bio = practitionerProfile.Bio;
             foreach (var link in practitionerProfile.SocialLinks ?? [])
@@ -428,83 +388,6 @@
         }
 
         _message = Localizer["SecuritySettings.Status.LocationChanged"].Value;
-        _isError = false;
-    }
-
-    // #6958 / #5129 — commit (blur/Enter), never per keystroke. Advisory availability states, then —
-    // because §5a has no Save to precede — the write itself when the handle is free and changed. The
-    // write is the authority; a handle taken between the check and it still fails loudly here.
-    private async Task OnSlugChangedAsync(string? value)
-    {
-        _slug = value;
-        _slugState = SlugCheck.Idle;
-        _slugInvalidMessage = null;
-        _slugChangedFromUrl = null;
-        _message = null;
-
-        if (_profileId is null)
-            return;
-
-        var candidate = NormalizedSlug;
-
-        // A cleared handle is a change the domain refuses (required) — said in place, nothing written.
-        if (candidate.Length == 0)
-        {
-            _slugState = SlugCheck.Invalid;
-            _slugInvalidMessage = DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SlugRequired);
-            return;
-        }
-
-        if (string.Equals(candidate, _originalSlug, StringComparison.Ordinal))
-            return;
-
-        _slugState = SlugCheck.Checking;
-        bool free;
-        try
-        {
-            free = await PractitionerClient.IsSlugAvailableAsync(_profileId.Value, candidate, CancellationToken.None);
-        }
-        catch (InvalidOperationException ex)
-        {
-            // A shape the value object refuses (too short, a space, an edge hyphen). Distinct from taken:
-            // it is not someone else's handle, it is not a handle.
-            _slugState = SlugCheck.Invalid;
-            _slugInvalidMessage = DomainErrorLocalizer.Localize(ex.Message);
-            return;
-        }
-        catch (Exception ex)
-        {
-            // A failed CHECK is not a failed write — say nothing rather than claim free or taken.
-            Logger.LogError(ex, "Slug availability check failed for {ProfileId}", _profileId);
-            _slugState = SlugCheck.Idle;
-            return;
-        }
-
-        if (!free)
-        {
-            _slugState = SlugCheck.Taken;
-            return;
-        }
-
-        // Free → write now. The old /p/{slug} dies the moment this lands; the warning naming it is the
-        // whole mitigation (there is no redirect). SetSlugAsync is keyed by ProfileId.
-        var oldUrl = PublicUrlFor(_originalSlug);
-        var rejection = await DomainAction.TryAsync(() =>
-            PractitionerClient.SetSlugAsync(_profileId.Value, candidate, CancellationToken.None));
-
-        if (rejection is not null)
-        {
-            _slugState = SlugCheck.Taken;
-            if (rejection.IsKnown)
-                _slugInvalidMessage = rejection.Message;
-            return;
-        }
-
-        _originalSlug = candidate;
-        _slug = candidate;
-        _slugState = SlugCheck.Idle;
-        _slugChangedFromUrl = oldUrl;
-        _message = Localizer["Settings.Status.ProfileSaved"].Value;
         _isError = false;
     }
 
