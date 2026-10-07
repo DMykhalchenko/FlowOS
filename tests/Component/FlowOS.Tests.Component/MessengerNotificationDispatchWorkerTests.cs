@@ -927,4 +927,58 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
         Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
     }
+
+    // Facebook failing must not stop Instagram being tried when the person is reachable there.
+    [Fact]
+    public async Task Platform_WhenTheFirstBindingFails_TheNextOneIsTried()
+    {
+        var actor = PlatformActorId.New();
+        var facebook = MakePlatformBinding(actor, MessengerSurface.Facebook);
+        var instagram = MakePlatformBinding(actor, MessengerSurface.Instagram);
+        facebook.RecordInboundMessage(DateTimeOffset.UtcNow.AddMinutes(5));   // the most recently heard from → tried first
+        var sender = new SequencedPlatformSender(
+            MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, "meta_429"),
+            MessengerSendResult.Sent("ig-msg"));
+
+        var (outcome, notification) = await RunPlatformWithAsync(actor, [facebook, instagram], sender);
+
+        Assert.True(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Equal([MessengerSurface.Facebook, MessengerSurface.Instagram], sender.Surfaces);
+    }
+
+    private sealed class SequencedPlatformSender(params MessengerSendResult[] results) : IPlatformMessengerSender
+    {
+        private int _next;
+        public List<MessengerSurface> Surfaces { get; } = [];
+
+        public Task<MessengerSendResult> SendAsync(
+            string psid, MetaPageId pageId, MessengerSurface surface, string templateKey, string? userLocale,
+            bool isWithinMessagingWindow, CancellationToken cancellationToken,
+            IReadOnlyDictionary<string, string>? parameters = null)
+        {
+            Surfaces.Add(surface);
+            return Task.FromResult(results[Math.Min(_next++, results.Length - 1)]);
+        }
+    }
+
+    private static async Task<(bool Outcome, NotificationRequest Notification)> RunPlatformWithAsync(
+        PlatformActorId actor, PlatformMessengerBinding[] bindings, IPlatformMessengerSender sender)
+    {
+        var notification = MakeRequest($"actor:{actor.Value}");
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = new FakePageConnectionRepository();
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification, new FakeBindingRepository(), pages, new FakeTemplateRegistry(TaggedTemplate),
+            new FakeClientRepository(), new FakeMessengerSender(MessengerSendResult.Sent("studio")),
+            new MarkNotificationSentHandler(notifications), new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications), new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
+            new PlatformMessengerDelivery(new FakePlatformBindings(bindings), sender, PlatformOptions()),
+            NullLogger.Instance, CancellationToken.None);
+
+        return (outcome, notification);
+    }
 }

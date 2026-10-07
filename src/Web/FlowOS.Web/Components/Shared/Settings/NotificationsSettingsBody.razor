@@ -543,8 +543,20 @@ else
         };
     }
 
-    private async Task RefreshPlatformMessengerAsync() =>
-        _platformMessenger = await PlatformMessenger.GetAsync(_actorId, CancellationToken.None);
+    // A failing read must not take the whole notifications page with it: the block is an addition to a page that
+    // is otherwise fine, so on failure it is simply absent (initial load) or keeps what it last showed (refresh).
+    private async Task<bool> TryRefreshPlatformMessengerAsync()
+    {
+        try
+        {
+            _platformMessenger = await PlatformMessenger.GetAsync(_actorId, CancellationToken.None);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
 
     // «Оновити»: the row does not poll (owner, 2026-10-07) — FlowOS learns of the connection from Meta's
     // webhook, and the person asks to look again.
@@ -552,7 +564,11 @@ else
     {
         if (_messengerBusy) return;
         _messengerBusy = true;
-        try { await RefreshPlatformMessengerAsync(); }
+        try
+        {
+            if (!await TryRefreshPlatformMessengerAsync())
+                _message = Shared["Notifications.SaveFailed"].Value;
+        }
         finally { _messengerBusy = false; }
     }
 
@@ -572,7 +588,7 @@ else
                 return;
             }
 
-            await RefreshPlatformMessengerAsync();
+            await TryRefreshPlatformMessengerAsync();
         }
         finally { _messengerBusy = false; }
     }
@@ -593,7 +609,7 @@ else
             }
 
             _messengerDisconnecting = null;
-            await RefreshPlatformMessengerAsync();
+            await TryRefreshPlatformMessengerAsync();
         }
         finally { _messengerBusy = false; }
     }
@@ -665,7 +681,7 @@ else
         // practice, Telegram only. The person's own Messenger block (#7121) is Account-scope only.
         if (Scope == NotificationsScope.Account)
         {
-            _platformMessenger = await PlatformMessenger.GetAsync(_actorId, CancellationToken.None);
+            await TryRefreshPlatformMessengerAsync();
 
             foreach (var (tenant, _, name) in studios)
             {

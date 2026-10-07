@@ -144,10 +144,12 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
                 .DeliverablePlatformMessengerBindingsAsync(
                     actor.Value, platform.Bindings, platform.Options, cancellationToken)
                 .ConfigureAwait(false);
-            if (platformCandidates.Count > 0)
+            // Every binding in turn, most recently heard from first: Facebook failing (a closed window, a blocked
+            // Page) must not stop Instagram being tried when the person is reachable there.
+            foreach (var candidate in platformCandidates)
             {
                 platformFailure = await SendViaPlatformAsync(
-                    notification, platformCandidates[0], templates, platform, markSent, attemptKey, cancellationToken);
+                    notification, candidate, templates, platform, markSent, attemptKey, logger, cancellationToken);
                 if (platformFailure is null)
                     return true;
             }
@@ -265,6 +267,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         PlatformMessengerDelivery platform,
         MarkNotificationSentHandler markSent,
         string attemptKey,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         var template = templates.Resolve(notification.TemplateKey, binding.LocaleCode ?? "en", notification.Parameters);
@@ -295,6 +298,17 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         {
             binding.MarkFailed(DomainErrorCodes.Messenger.RecipientUnreachable, now);
             await platform.Bindings.SaveChangesAsync(cancellationToken);
+        }
+
+        // The platform Page has no connection row to mark Degraded, and no health check is wired yet, so a failure
+        // that is the PAGE's (an expired token → meta_401, a rate limit, an outage) would otherwise repeat on every
+        // attempt without a trace. The log line is the trace until a health check exists.
+        if (result.FailureReason == MessengerSendFailureReason.ProviderError)
+        {
+            logger.LogWarning(
+                "Platform Messenger send on {Surface} failed with {ProviderErrorCode} (notification {NotificationId}); "
+                + "the platform Page's token or availability may be at fault.",
+                binding.Surface, result.ProviderErrorCode ?? "meta_error", notification.Id);
         }
 
         return MapFailure(result.FailureReason);

@@ -439,7 +439,22 @@ public sealed class PlatformMessengerBindingHandlerTests
 
         Assert.Equal(link.DeepLink, state.Single(s => s.Surface == MessengerSurface.Instagram).DeepLink);
         Assert.Null(state.Single(s => s.Surface == MessengerSurface.Facebook).DeepLink);
-        Assert.Single(_repo.Rows.Where(b => b.Surface == MessengerSurface.Instagram));
+        Assert.Single(_repo.Rows, b => b.Surface == MessengerSurface.Instagram);
+    }
+
+    // The operator changed the configured account while a code was pending: that code can never activate anything now,
+    // so the row must not keep offering a link to the NEW account carrying it.
+    [Fact]
+    public async Task State_APendingCodeMadeAgainstAnotherAccount_IsNotAwaitingAndOffersNoLink()
+    {
+        var actor = PlatformActorId.New();
+        await Issue().HandleAsync(new IssuePlatformMessengerBindingCommand(actor, MessengerSurface.Facebook), default);
+        _options.FacebookPageId = "a-different-page";
+
+        var facebook = (await State(actor)).Single(s => s.Surface == MessengerSurface.Facebook);
+
+        Assert.Equal(PlatformMessengerConnectionState.NotConnected, facebook.State);
+        Assert.Null(facebook.DeepLink);
     }
 
     [Fact]

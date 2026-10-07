@@ -999,6 +999,19 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-action='messenger-open']"));
     }
 
+    // The block is an addition to a page that is otherwise fine: if reading it throws, the page still renders.
+    [Fact]
+    public void PlatformMessenger_AFailingRead_DoesNotTakeThePageDown()
+    {
+        var fake = UsePlatformMessenger(Both(PlatformMessengerConnectionState.NotConnected, PlatformMessengerConnectionState.NotConnected));
+        fake.ThrowOnRead = true;
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll("[data-messenger-state]"));
+        Assert.NotEmpty(cut.FindAll(".ns-more[data-channel-menu]"));   // the rest of the page is still there
+    }
+
     // The row does not poll: «Оновити» looks again, and only then does the badge move.
     [Fact]
     public void PlatformMessenger_Refresh_ReadsTheStateAgain()
@@ -1079,6 +1092,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         private List<PlatformMessengerSurfaceState> _surfaces = [.. initial];
 
         public int Reads { get; private set; }
+        public bool ThrowOnRead { get; set; }
         public List<MessengerSurface> Connects { get; } = [];
         public List<MessengerSurface> Disconnects { get; } = [];
         public Action<MessengerSurface>? OnConnect { get; set; }
@@ -1092,6 +1106,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public Task<IReadOnlyList<PlatformMessengerSurfaceState>> GetAsync(Guid actorId, CancellationToken cancellationToken)
         {
             Reads++;
+            if (ThrowOnRead) throw new InvalidOperationException("boom");
             return Task.FromResult<IReadOnlyList<PlatformMessengerSurfaceState>>(_surfaces);
         }
 

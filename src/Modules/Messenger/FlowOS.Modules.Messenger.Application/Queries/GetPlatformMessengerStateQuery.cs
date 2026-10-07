@@ -64,7 +64,9 @@ public sealed class GetPlatformMessengerStateHandler
             if (failed is not null)
                 return Project(surface, PlatformMessengerConnectionState.Failed, failed.DisplayName);
 
-            var awaiting = rows.FirstOrDefault(b => b.IsAwaitingMessage(now));
+            // A pending code made against ANOTHER account (the operator changed the configured one since) is no
+            // longer awaiting anything: messaging that account with it could never activate the binding.
+            var awaiting = rows.FirstOrDefault(b => b.IsAwaitingMessage(now) && _options.AccountIdFor(surface) == b.PageId);
             if (awaiting is not null)
                 return Project(surface, PlatformMessengerConnectionState.AwaitingMessage, null, _options.DeepLink(surface, awaiting.Code));
 
