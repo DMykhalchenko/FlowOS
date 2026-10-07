@@ -1061,7 +1061,7 @@
     <value>Connect to notifications about learning-space events</value>
   </data>
   <data name="Notifications.Channels.Title" xml:space="preserve">
-    <value>Channels</value>
+    <value>Notification methods</value>
   </data>
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
@@ -1133,19 +1133,19 @@
     <value>Reminders and nudges are on for members who haven't set their own preference. Receipts always send; promos stay opt-in.</value>
   </data>
   <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
-    <value>Default channels</value>
+    <value>Default methods</value>
   </data>
   <data name="Notifications.TenantDefaults.Email" xml:space="preserve">
     <value>Email on by default</value>
   </data>
   <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
-    <value>Send over email for members who haven't chosen a channel. Receipts always send regardless.</value>
+    <value>Send over email for members who haven't chosen a method. Receipts always send regardless.</value>
   </data>
   <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
     <value>Telegram on by default</value>
   </data>
   <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
-    <value>Send over Telegram for members who haven't chosen a channel. Receipts always send regardless.</value>
+    <value>Send over Telegram for members who haven't chosen a method. Receipts always send regardless.</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHours" xml:space="preserve">
     <value>Default quiet hours</value>
@@ -2038,7 +2038,7 @@ Submitted: {SubmittedAt}</value>
     <value>Show older</value>
   </data>
   <data name="Notifications.Menu.Open" xml:space="preserve">
-    <value>Notification channels</value>
+    <value>Notification methods</value>
   </data>
   <data name="Notifications.Menu.On" xml:space="preserve">
     <value>On</value>

@@ -541,7 +541,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.Find(".ppl-more").Click();
         cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
 
-        cut.WaitForAssertion(() => Assert.Contains("Close this channel?", Text(cut)));
+        cut.WaitForAssertion(() => Assert.Contains("Close access to your contacts?", Text(cut)));
         Assert.Empty(_client.StudentActions);
 
         cut.FindAll(".ppl-confirm-row button").Last().Click();
