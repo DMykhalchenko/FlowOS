@@ -16,8 +16,8 @@ namespace FlowOS.Tests.Component;
 // action. No chevron-nav rows, no .flow-panel card.
 public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 {
-    // #7054 — a visit with no deep-link lands with every section expanded, so the shared helper is a plain
-    // render; the deep-link tests at the bottom assert the other half (only the target section opens).
+    // #7054 — a visit with no deep-link lands with both accordions expanded, so the shared helper is a plain
+    // render; the deep-link tests at the bottom assert the other half (only the target accordion opens).
     private IRenderedComponent<SecuritySettingsBody> RenderBody() => Render<SecuritySettingsBody>();
 
     [Fact]
@@ -538,6 +538,10 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         }
     }
 
+    // #7116 — null = the store cannot hold a passkey at all (UserManager throws NotSupportedException, the
+    // _passkeysSupported=false branch); a list = a passkey-capable store holding exactly those rows.
+    private IList<UserPasskeyInfo>? _fakePasskeys;
+
     private void WireUp(
         FlowOSUser? user,
         IList<UserLoginInfo>? logins,
@@ -559,7 +563,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Someone")], "test"));
         var authState = Task.FromResult(new AuthenticationState(principal));
         Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(authState));
-        Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins, userStore ?? new NullUserStore()));
+        Services.AddSingleton<UserManager<FlowOSUser>>(new FakeUserManager(user, logins, userStore ?? new NullUserStore(), _fakePasskeys));
         Services.AddSingleton<IAuthenticationSchemeProvider>(
             new FakeAuthenticationSchemeProvider(configuredProviders));
         // #7054 — a visit with no deep-link expands «Приватність» too, which mounts PrivacySettingsBody.
@@ -612,9 +616,12 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
     // Minimal UserManager double — GetUserAsync/GetLoginsAsync are answered from the ctor values so the
     // store is never touched.
-    private sealed class FakeUserManager(FlowOSUser? user, IList<UserLoginInfo>? logins, IUserStore<FlowOSUser> store) : UserManager<FlowOSUser>(
-        store, null!, null!, [], [], null!, null!, null!, null!)
+    private sealed class FakeUserManager(FlowOSUser? user, IList<UserLoginInfo>? logins, IUserStore<FlowOSUser> store, IList<UserPasskeyInfo>? passkeys)
+        : UserManager<FlowOSUser>(store, null!, null!, [], [], null!, null!, null!, null!)
     {
+        public override Task<IList<UserPasskeyInfo>> GetPasskeysAsync(FlowOSUser u)
+            => passkeys is null ? throw new NotSupportedException() : Task.FromResult(passkeys);
+
         public override Task<FlowOSUser?> GetUserAsync(ClaimsPrincipal principal) => Task.FromResult(user);
 
         public override Task<IList<UserLoginInfo>> GetLoginsAsync(FlowOSUser u)
@@ -678,11 +685,10 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".sec-gate"));
     }
 
-    // #6952 — the key gate's ONE required action is confirming the phone, so its accordion section must
-    // open without a click: a collapsed «Номер телефону» would leave the gate's only exit one tap behind a
-    // «+». Raw Render (not RenderBody) — the gate is what must auto-open it, not the test's own clicks.
+    // #6952/#7116 — the key gate's ONE required action is confirming the phone, so its section must be on
+    // screen without a click: the phone section is flat now, so no «+» can sit between the person and it.
     [Fact]
-    public void WhileTheKeyGateHolds_ThePhoneSectionOpensItself_SoTheNumberIsReachable()
+    public void WhileTheKeyGateHolds_ThePhoneSectionIsOnScreen_SoTheNumberIsReachable()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("held@studio.test"), "held@studio.test"), []);
         Services.GetRequiredService<FlowOS.Web.Components.ShellGateState>().SetHardGate(true, "security");
@@ -691,9 +697,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // «Номер телефону» is the first section; it is expanded, and its field is on screen with no click.
-            Assert.Equal("true", cut.FindAll("button.fac-head")[0].GetAttribute("aria-expanded"));
             Assert.Single(cut.FindAll("input[name='PhoneNumber']"));
+            Assert.DoesNotContain(cut.FindAll("button.fac-head"), b => b.TextContent.Contains("Phone number"));
         });
     }
 
@@ -727,9 +732,28 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     private static bool IsExpanded(IRenderedComponent<SecuritySettingsBody> cut, string label) =>
         cut.FindAll("button.fac-head").First(b => b.TextContent.Contains(label)).GetAttribute("aria-expanded") == "true";
 
-    // #7054 — no deep-link: nothing narrows the arrival, so the person sees the whole body.
+    // #7116 — only «Пароль» and «Приватність» are accordions; phone, email, passkeys and linked accounts are
+    // plain sections with no header button to open.
     [Fact]
-    public void WithNoDeepLink_EverySectionIsExpanded()
+    public void OnlyPasswordAndPrivacy_AreAccordions()
+    {
+        _fakePasskeys = [];
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), [], "Google");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(
+                ["Password", "Privacy"],
+                cut.FindAll("button.fac-head").Select(b => b.TextContent.Replace("+", "").Replace("−", "").Trim()));
+            Assert.Equal(2, cut.FindAll("section.sec-section h2.sec-h").Count);   // passkeys + linked accounts
+        });
+    }
+
+    // #7116 — no deep-link: both accordions arrive expanded.
+    [Fact]
+    public void WithNoDeepLink_BothAccordionsAreExpanded()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
 
@@ -737,16 +761,77 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            foreach (var label in new[] { "Phone number", "Email address", "Linked accounts", "Password" })
-                Assert.True(IsExpanded(cut, label), label);
+            Assert.True(IsExpanded(cut, "Password"));
+            Assert.True(IsExpanded(cut, "Privacy"));
         });
     }
 
-    // #7054 — a deep-link opens ONLY the section it concerns. Positive half (Password open) and negative
-    // half (Email closed) in the same render, so "the others are closed" cannot pass on a render that
+    // #7116 — phone → email → passkeys → linked accounts → password → privacy, in DOM order. Indices into
+    // one render's markup, so a section that is merely present but misplaced fails.
+    [Fact]
+    public void SectionsRenderInTheRatifiedOrder_PasskeysUnderEmail()
+    {
+        _fakePasskeys = [];
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), [], "Google");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var markup = cut.Markup;
+            var order = new[]
+            {
+                markup.IndexOf("name=\"PhoneNumber\"", StringComparison.Ordinal),
+                markup.IndexOf("name=\"Email\"", StringComparison.Ordinal),
+                markup.IndexOf("data-passkey=\"register\"", StringComparison.Ordinal),
+                markup.IndexOf("/account/link-google", StringComparison.Ordinal),
+                markup.IndexOf("name=\"NewPassword\"", StringComparison.Ordinal),
+                markup.IndexOf("Privacy", markup.IndexOf("name=\"NewPassword\"", StringComparison.Ordinal), StringComparison.Ordinal),
+            };
+            Assert.All(order, i => Assert.True(i >= 0));
+            Assert.Equal(order.OrderBy(i => i), order);
+        });
+    }
+
+    // #7116 — the control for the order test: with no passkey-capable store the whole section, heading
+    // included, is absent, and the rest keeps its order.
+    [Fact]
+    public void WhenPasskeysAreUnsupported_TheSectionAndItsHeadingAreAbsent()
+    {
+        _fakePasskeys = null;
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), [], "Google");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".sec-passkeys"));
+            Assert.Empty(cut.FindAll("[data-passkey]"));
+            Assert.Single(cut.FindAll("section.sec-section h2.sec-h"));   // linked accounts only
+            Assert.NotEmpty(cut.FindAll("form[action=\"/account/link-google\"]"));
+        });
+    }
+
+    // #7116 — the passkey hint is one sentence; the reserve-authenticator tail is gone.
+    [Fact]
+    public void PasskeyHint_IsTheShortSentence()
+    {
+        _fakePasskeys = [];
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal(
+                "Sign in with Face ID, Touch ID or your device PIN instead of a code",
+                cut.Find(".sec-passkey-why").TextContent.Trim()));
+    }
+
+    // #7116 — a deep-link to Password opens ONLY that accordion. Positive half (Password open) and negative
+    // half (Privacy closed) in the same render, so "the other is closed" cannot pass on a render that
     // simply opened nothing.
     [Fact]
-    public void WithADeepLinkToPassword_OnlyThePasswordSectionIsExpanded()
+    public void WithADeepLinkToPassword_OnlyThePasswordAccordionIsExpanded()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
         Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
@@ -756,9 +841,25 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.True(IsExpanded(cut, "Password"));
-            Assert.False(IsExpanded(cut, "Phone number"));
-            Assert.False(IsExpanded(cut, "Email address"));
-            Assert.False(IsExpanded(cut, "Linked accounts"));
+            Assert.False(IsExpanded(cut, "Privacy"));
+        });
+    }
+
+    // #7116 — a deep-link to a flat section (email) collapses both accordions and leaves the flat section
+    // on screen.
+    [Fact]
+    public void WithADeepLinkToEmail_BothAccordionsCollapse_AndTheEmailFieldIsStillThere()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=email");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.False(IsExpanded(cut, "Password"));
+            Assert.False(IsExpanded(cut, "Privacy"));
+            Assert.Single(cut.FindAll("input[name='Email']"));
         });
     }
 
