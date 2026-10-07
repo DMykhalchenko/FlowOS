@@ -130,6 +130,112 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
         Assert.False(all);
     }
 
+    private IRenderedComponent<DisciplineMultiSelect> RenderCloud(
+        ISet<string> selected, int? max = null, Action<string>? onToggle = null) =>
+        Render<DisciplineMultiSelect>(p => p
+            .Add(c => c.Entries, Entries)
+            .Add(c => c.Selected, selected)
+            .Add(c => c.Label, "Дисципліни")
+            .Add(c => c.Mode, DisciplineMultiSelectMode.Cloud)
+            .Add(c => c.MaxSelected, max)
+            .Add(c => c.OnToggle, name => onToggle?.Invoke(name)));
+
+    // #7150 — Cloud is an always-open panel like Inline, but the disciplines are toggle tags: no trigger,
+    // no checkbox rows, no select-all. Positive half (tags present) beside the absences in the same render.
+    [Fact]
+    public void Cloud_RendersTagsNotCheckboxRows_AndNoTriggerOrSelectAll()
+    {
+        var cut = RenderCloud(new HashSet<string>());
+
+        Assert.Equal(3, cut.FindAll(".dms-cloud button.dms-tag").Count);
+        Assert.Empty(cut.FindAll(".dms-trigger"));
+        Assert.Empty(cut.FindAll(".dms-row"));
+        Assert.Empty(cut.FindAll(".dms-all input"));
+        Assert.Single(cut.FindAll(".dms-search input"));
+    }
+
+    // Each tag is a focusable toggle whose state a screen reader hears — and a selected tag carries a
+    // check glyph, so selection is not colour alone.
+    [Fact]
+    public void Cloud_Tag_ExposesItsSelectedState_AndMarksSelectionWithAGlyph()
+    {
+        var cut = RenderCloud(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Ashtanga" });
+
+        var tags = cut.FindAll(".dms-tag");
+        Assert.Equal(["false", "true", "false"], tags.Select(t => t.GetAttribute("aria-pressed")));
+        Assert.Contains("dms-tag--on", tags[1].GetAttribute("class"));
+        Assert.Contains("dms-tag--fire", tags[1].GetAttribute("class"));
+        Assert.Single(cut.FindAll(".dms-tag .dms-check"));
+        Assert.NotNull(tags[1].QuerySelector(".dms-check"));
+        Assert.All(tags, t => Assert.NotNull(t.QuerySelector(".dms-dot")));
+    }
+
+    [Fact]
+    public void Cloud_ClickingATag_InvokesToggle_WithTheDisciplineName()
+    {
+        string? toggled = null;
+        var cut = RenderCloud(new HashSet<string>(), onToggle: n => toggled = n);
+
+        cut.FindAll(".dms-tag")[2].Click();
+
+        Assert.Equal("Yin", toggled);
+    }
+
+    // The cap behaves as it did on the rows: a live N / Max count, unselected tags disabled with the reason
+    // as their title, selected tags still togglable, and the limit note below.
+    [Fact]
+    public void Cloud_AtTheCap_DisablesOnlyUnselectedTags_AndShowsCountAndNote()
+    {
+        var cut = RenderCloud(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Hatha" }, max: 1);
+
+        Assert.Contains("1", cut.Find(".dms-count").TextContent);
+        var tags = cut.FindAll(".dms-tag");
+        Assert.Null(tags[0].GetAttribute("disabled"));
+        Assert.NotNull(tags[1].GetAttribute("disabled"));
+        Assert.NotNull(tags[2].GetAttribute("disabled"));
+        Assert.False(string.IsNullOrWhiteSpace(tags[1].GetAttribute("title")));
+        Assert.Single(cut.FindAll(".dms-limit-note"));
+    }
+
+    [Fact]
+    public void Cloud_BelowTheCap_DisablesNothing_AndShowsNoNote()
+    {
+        var cut = RenderCloud(new HashSet<string>(), max: 3);
+
+        Assert.All(cut.FindAll(".dms-tag"), t => Assert.Null(t.GetAttribute("disabled")));
+        Assert.Empty(cut.FindAll(".dms-limit-note"));
+        Assert.Single(cut.FindAll(".dms-count"));
+    }
+
+    // Search keeps working in the cloud — on the raw name, and the control for it: a miss leaves no tags.
+    [Fact]
+    public void Cloud_Search_FiltersTheTags()
+    {
+        var cut = RenderCloud(new HashSet<string>());
+
+        cut.Find(".dms-search input").Input("yin");
+        Assert.Equal(["Yin"], cut.FindAll(".dms-tag .dms-name").Select(n => n.TextContent.Trim()));
+
+        cut.Find(".dms-search input").Input("zzz-no-such");
+        Assert.Empty(cut.FindAll(".dms-tag"));
+    }
+
+    // The cloud is chosen per consumer — Inline keeps the checkbox rows, so the other three Inline consumers
+    // (gate, admin, onboarding) are unchanged by #7150.
+    [Fact]
+    public void Inline_StillRendersCheckboxRows_NotTags()
+    {
+        var cut = Render<DisciplineMultiSelect>(p => p
+            .Add(c => c.Entries, Entries)
+            .Add(c => c.Selected, new HashSet<string>())
+            .Add(c => c.Label, "Дисципліни")
+            .Add(c => c.Mode, DisciplineMultiSelectMode.Inline));
+
+        Assert.Equal(3, cut.FindAll(".dms-row").Count);
+        Assert.Empty(cut.FindAll(".dms-tag"));
+        Assert.Empty(cut.FindAll(".dms-cloud"));
+    }
+
     [Fact]
     public void SelectedRow_IsCheckedAndTonesItsElementDot()
     {
