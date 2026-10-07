@@ -46,8 +46,17 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <div class="state-label">Pro refusal — chip reverts, sentence + upgrade link, the row stays</div>
   <div class="row"><p class="ok" style="color:var(--sumi)">Створення онлайн-занять доступне на Pro. <a href="#" style="color:var(--take)">Перейти на Pro</a></p></div>
 
-  <div class="state-label">teacher-bookings — the same first row, nothing else</div>
+  <div class="state-label">teacher-bookings (#7124) — two collapsible panels; «Для учнів» open, online panel collapsed</div>
+  <div class="row"><span class="lbl">Для учнів −</span></div>
   <div class="row"><span class="lbl">Строк скасування, годин</span><input class="val" value="4" inputmode="numeric" aria-label="Строк скасування, годин"></div>
+  <div class="row"><span class="lbl">Онлайн-заняття · Pro +</span></div>
+
+  <div class="state-label">teacher-bookings, online panel open WITHOUT Pro — visible but inert, «Pro» pill, upgrade link</div>
+  <div class="row"><span class="lbl">Онлайн-заняття · Pro −</span></div>
+  <div class="row"><p class="ok" style="color:var(--sumi)"><span style="border:1px solid var(--take);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;color:var(--take)">Pro</span> Доступно в Pro. <a href="#" style="color:var(--take)">Перейти на Pro</a></p></div>
+  <div class="row" style="opacity:.55"><span class="lbl">Формат за замовчуванням</span><div class="chips">
+    <button class="chip" aria-pressed="true" disabled>Очно</button><button class="chip" aria-pressed="false" disabled>Онлайн</button></div></div>
+  <div class="row" style="opacity:.55"><span class="lbl">Посилання на кімнату за замовчуванням</span><input class="val" style="width:100%" type="url" value="" disabled aria-label="Посилання на кімнату за замовчуванням"></div>
 
   <div class="state-label">saved feedback (stays — it is feedback, not help)</div>
   <p class="ok">Збережено.</p>

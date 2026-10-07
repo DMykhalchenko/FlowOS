@@ -141,14 +141,15 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
     }
 
     // #7118 — the student's disciplines tab is the bare word (the owner shortened #5601's «які вивчаю»); the teacher's
-    // keeps its own wording. The student's «Люди» tab names who is in it, and only there: the teacher and space tabs stay.
+    // keeps its own wording. The student's «Люди» tab names who is in it, and only there; the teacher's is «Контакти» (#7124), the space tab stays «Люди».
     [Fact]
     public void StudentTabs_AreDisciplinesAndTeachers_OtherLensesKeepTheirWording()
     {
         Assert.Equal("Disciplines.SectionDisciplines", SettingsTree.Find(SettingsTree.Disciplines)!.LabelKey);
         Assert.Equal("Settings.Section.Teachers", SettingsTree.Find(SettingsTree.StudentPeople)!.LabelKey);
         Assert.Equal("Disciplines.SectionDisciplines.Teach", SettingsTree.Find(SettingsTree.TeachDisciplines)!.LabelKey);
-        Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.TeacherPeople)!.LabelKey);
+        // #7124 — the teacher's «Люди» tab became «Контакти»; only the space tab keeps «Люди».
+        Assert.Equal("Settings.Section.Contacts", SettingsTree.Find(SettingsTree.TeacherPeople)!.LabelKey);
         Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.SpacePeople)!.LabelKey);
     }
 

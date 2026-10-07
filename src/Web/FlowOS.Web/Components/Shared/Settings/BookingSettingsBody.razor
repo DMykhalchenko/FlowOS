@@ -8,11 +8,13 @@
 @using FlowOS.BuildingBlocks.Domain.Online
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Domain.Aggregates
+@using FlowOS.Web.Billing
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @inject IPractitionerBookingPolicyClient Policy
 @inject IClassDefaultsClient DefaultsClient
+@inject ISubscriptionBillingClient Billing
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
 
@@ -22,41 +24,57 @@
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    <FlowLineField @key="_revision"
-                   Label="@Localizer["BookingSettings.CancellationWindowLabel"]"
-                   Name="cancellation-window-hours" Type="text" inputmode="numeric"
-                   Disabled="@_loading"
-                   Value="@_hours"
-                   OnValueChange="OnHoursChangedAsync" />
+    @* #7124 — one collapsible panel per audience, so the page stays one screen on a phone (§5a). The cancellation
+       window is the row every teacher uses and opens expanded; the online defaults are Pro and open on demand. *@
+    <FlowAccordion Label="@Localizer["BookingSettings.GroupStudents"]" @bind-Expanded="_studentsOpen">
+        <FlowLineField @key="_revision"
+                       Label="@Localizer["BookingSettings.CancellationWindowLabel"]"
+                       Name="cancellation-window-hours" Type="text" inputmode="numeric"
+                       Disabled="@_loading"
+                       Value="@_hours"
+                       OnValueChange="OnHoursChangedAsync" />
+    </FlowAccordion>
 
     @* #6957 / DEC-165 / #6978 — the format and room link /practitioner/events/new opens with; the twin of the
-       studio's pair in SpaceBookingSettingsBody. Pro is asked by the handler at the write, not pre-checked here:
-       a refusal reverts the control and says why. *@
+       studio's pair in SpaceBookingSettingsBody. Without Pro the controls stay VISIBLE but inert, marked «Pro»
+       (#7124), so the capability is discoverable; the handler still refuses a write at the server. *@
     @if (_actorId is not null && !_loading)
     {
-        @if (!string.IsNullOrWhiteSpace(_defaultsMessage))
-        {
-            <p class="flow-inline-message @(_defaultsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">
-                @_defaultsMessage
-                @if (_defaultsProRequired)
-                {
-                    <text>&nbsp;</text><a class="flow-btn-link" href="/pricing">@Admin["CreateSlot.UpgradeToPro"]</a>
-                }
-            </p>
-        }
-        <OptionPicker @key="@("format" + _defaultsRevision)"
-                      TValue="string"
-                      Label="@Admin["StudioSettings.DefaultFormatLabel"].Value"
-                      Name="default-class-format"
-                      Options="DefaultFormatOptions"
-                      Required="true"
-                      @bind-Value="_defaultFormat"
-                      @bind-Value:after="OnDefaultFormatChangedAsync" />
-        <FlowLineField @key="@("link" + _defaultsRevision)"
-                       Label="@Admin["StudioSettings.DefaultMeetingLinkLabel"]"
-                       Name="default-meeting-link" Type="url"
-                       Value="@_defaultLink"
-                       OnValueChange="OnDefaultLinkChangedAsync" />
+        <FlowAccordion Label="@Localizer["BookingSettings.GroupOnline"]" @bind-Expanded="_onlineOpen">
+            @if (!_isPro)
+            {
+                <p class="bks-pro-note">
+                    <span class="bks-pro-badge">@Localizer["BookingSettings.ProBadge"]</span>
+                    @Localizer["BookingSettings.ProOnlyHint"]
+                    <a class="flow-btn-link" href="/pricing">@Admin["CreateSlot.UpgradeToPro"]</a>
+                </p>
+            }
+            @if (!string.IsNullOrWhiteSpace(_defaultsMessage))
+            {
+                <p class="flow-inline-message @(_defaultsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">
+                    @_defaultsMessage
+                    @if (_defaultsProRequired)
+                    {
+                        <text>&nbsp;</text><a class="flow-btn-link" href="/pricing">@Admin["CreateSlot.UpgradeToPro"]</a>
+                    }
+                </p>
+            }
+            <OptionPicker @key="@("format" + _defaultsRevision)"
+                          TValue="string"
+                          Label="@Admin["StudioSettings.DefaultFormatLabel"].Value"
+                          Name="default-class-format"
+                          Options="DefaultFormatOptions"
+                          Required="true"
+                          Disabled="@(!_isPro)"
+                          @bind-Value="_defaultFormat"
+                          @bind-Value:after="OnDefaultFormatChangedAsync" />
+            <FlowLineField @key="@("link" + _defaultsRevision)"
+                           Label="@Admin["StudioSettings.DefaultMeetingLinkLabel"]"
+                           Name="default-meeting-link" Type="url"
+                           Disabled="@(!_isPro)"
+                           Value="@_defaultLink"
+                           OnValueChange="OnDefaultLinkChangedAsync" />
+        </FlowAccordion>
     }
 </div>
 
@@ -67,6 +85,9 @@
     private PlatformActorId? _actorId;
     private string _hours = PractitionerProfile.DefaultCancellationWindowHours.ToString();
     private bool _loading = true;
+    private bool _isPro;
+    private bool _studentsOpen = true;
+    private bool _onlineOpen;
     private bool _isError;
     private string? _message;
     // Bumped when a refused write must make the box visibly revert to the stored value (the #5793 shape).
@@ -101,6 +122,7 @@
         }
 
         _actorId = new PlatformActorId(guid);
+        _isPro = (await Billing.GetForPractitionerAsync(_actorId.Value, CancellationToken.None)).GrantsPro;
         _hours = (await Policy.GetCancellationWindowHoursAsync(_actorId.Value, CancellationToken.None)).ToString();
 
         var defaults = await DefaultsClient.GetForTeacherAsync(_actorId.Value, CancellationToken.None);
@@ -152,7 +174,8 @@
 
     private async Task SaveDefaultsAsync(ClassFormat? format, string link)
     {
-        if (_actorId is not { } actorId) return;
+        // Inert without Pro: the controls are disabled, and nothing is written from here either.
+        if (_actorId is not { } actorId || !_isPro) return;
 
         _defaultsMessage = null;
         _defaultsProRequired = false;

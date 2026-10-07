@@ -16,7 +16,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Items` | `string[]` | — | Segment labels. |
-| `ActiveIndex` | `int` | `0` | Active segment (two-way). |
+| `ActiveIndex` | `int` | `0` | Active segment (two-way). An index outside the items (e.g. `-1`) means **nothing selected**: no `.seg-on` item and the underline is hidden (`.seg-none`, #7124) rather than parked under the first segment. |
 | `ActiveIndexChanged` | `EventCallback<int>` | — | Change handler. |
 | `Divided` | `bool` | `false` | Centre vertical hairline divider (two-item case). |
 | `Filled` | `bool` | `false` | §4a form treatment: selected = `--take-lo` bg + `--take` border/text (lines not boxes). |

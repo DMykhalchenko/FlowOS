@@ -89,6 +89,10 @@
 .seg:has(.seg-item:nth-of-type(6).seg-on) .seg-line { transform: translateX(500%); }
 /* stylelint-enable no-descending-specificity */
 
+/* Nothing selected (ActiveIndex outside the items): without a .seg-on item no offset rule matches and the line
+   would rest under the first segment, claiming a selection that does not exist. */
+.seg-none .seg-line { opacity: 0; }
+
 /* Optional centred vertical hairline divider (Divided="true") */
 .seg-divided {
     display: grid;
