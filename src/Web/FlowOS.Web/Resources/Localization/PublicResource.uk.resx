@@ -3949,9 +3949,6 @@
   <data name="SocialNetwork.Website" xml:space="preserve">
     <value>Сайт</value>
   </data>
-  <data name="ProfileSocialEdit.Hint" xml:space="preserve">
-    <value>Впишіть нік (@maria) або повне посилання. Viber і Сайт приймають лише повне посилання. Щоб прибрати, залиште поле порожнім.</value>
-  </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
     <value>Це не схоже ні на нік, ні на посилання {0}.</value>
   </data>
@@ -5001,5 +4998,23 @@
   </data>
   <data name="Detail.JoinOpensAt" xml:space="preserve">
     <value>Посилання відкриється о {0}</value>
+  </data>
+  <data name="SocialLinks.Aria" xml:space="preserve">
+    <value>Соцмережі</value>
+  </data>
+  <data name="SocialLinks.KeySet" xml:space="preserve">
+    <value>{0} — задано</value>
+  </data>
+  <data name="SocialLinks.KeyNotSet" xml:space="preserve">
+    <value>{0} — не задано</value>
+  </data>
+  <data name="SocialLinks.Copy" xml:space="preserve">
+    <value>Скопіювати посилання</value>
+  </data>
+  <data name="SocialLinks.Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="SocialLinks.Clear" xml:space="preserve">
+    <value>Прибрати посилання</value>
   </data>
 </root>

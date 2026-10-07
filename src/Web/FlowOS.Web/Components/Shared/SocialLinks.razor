@@ -1,0 +1,194 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7051 — the shared «Соцмережі» editor (components/SocialLinks/spec.md): seven brand keys, one editor open at a
+   time. It validates before it raises a change and owns no persistence — the personal profile (#7059) and the
+   studio profile (#7060) each commit what OnChanged hands them. *@
+
+@using FlowOS.BuildingBlocks.Domain.Contact
+@using FlowOS.Web.Settings
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="sl" role="group" aria-label="@Localizer["SocialLinks.Aria"]">
+    @if (Loading)
+    {
+        <div class="sl-keys" aria-hidden="true">
+            @foreach (var _ in Networks)
+            {
+                <span class="sl-skel"></span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="sl-keys">
+            @foreach (var network in Networks)
+            {
+                var current = network;
+                var isSet = IsSet(current);
+                var label = Localizer[$"SocialNetwork.{current}"].Value;
+                <button type="button"
+                        class="sl-key @(isSet ? "sl-key--set" : "") @(_open == current ? "sl-key--open" : "")"
+                        aria-expanded="@(_open == current ? "true" : "false")"
+                        aria-label="@Localizer[isSet ? "SocialLinks.KeySet" : "SocialLinks.KeyNotSet", label]"
+                        @onclick="() => Toggle(current)">
+                    <FlowIcon Name="@current.ToString().ToLowerInvariant()" Size="20" Decorative="true" />
+                    <span class="sl-cap">@label</span>
+                </button>
+            }
+        </div>
+
+        @if (_open is { } open)
+        {
+            var label = Localizer[$"SocialNetwork.{open}"].Value;
+            var stored = Stored(open);
+            var invalid = _invalid.TryGetValue(open, out var typed);
+            <div class="sl-edrow @(invalid ? "sl-edrow--invalid" : "")">
+                <FlowLineField @key="@($"{open}-{_revision}")"
+                               Label="@label"
+                               Name="@FieldName(open)"
+                               Type="text"
+                               inputmode="url"
+                               Autocomplete="off"
+                               MaxLength="2048"
+                               Disabled="@Disabled"
+                               Value="@(invalid ? typed : stored)"
+                               OnValueChange="e => OnValueChangedAsync(open, e.Value?.ToString())" />
+                @if (!string.IsNullOrEmpty(stored))
+                {
+                    <button type="button" class="sl-act" disabled="@Disabled"
+                            aria-label="@Localizer["SocialLinks.Copy"]"
+                            @onclick="() => CopyAsync(open, stored)">
+                        <FlowIcon Name="@(_copied == open ? "check" : "link")" Size="18" Decorative="true" />
+                    </button>
+                    <button type="button" class="sl-act" disabled="@Disabled"
+                            aria-label="@Localizer["SocialLinks.Clear"]"
+                            @onclick="() => ClearAsync(open)">
+                        <FlowIcon Name="close" Size="18" Decorative="true" />
+                    </button>
+                }
+            </div>
+            @if (invalid)
+            {
+                <p class="sl-err" role="alert">@Localizer["ProfileSocialEdit.Invalid", label]</p>
+            }
+            <p class="sl-live" role="status">@(_copied == open ? Localizer["SocialLinks.Copied"].Value : string.Empty)</p>
+        }
+    }
+</div>
+
+@code {
+    private static readonly SocialNetwork[] Networks = Enum.GetValues<SocialNetwork>();
+
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<SocialNetwork, string?> Links { get; set; } = new Dictionary<SocialNetwork, string?>();
+
+    [Parameter, EditorRequired]
+    public EventCallback<SocialLinkChange> OnChanged { get; set; }
+
+    [Parameter]
+    public bool Loading { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public string NamePrefix { get; set; } = "social";
+
+    private SocialNetwork? _open;
+    private SocialNetwork? _copied;
+    private SocialNetwork? _focusRequest;
+    private readonly Dictionary<SocialNetwork, string> _invalid = [];
+    // Bumped to re-key the open field so its box shows the stored (canonical) value after a commit or a clear.
+    private int _revision;
+    private IJSObjectReference? _module;
+
+    private string FieldName(SocialNetwork network) => $"{NamePrefix}-{network.ToString().ToLowerInvariant()}";
+
+    private string? Stored(SocialNetwork network) => Links.TryGetValue(network, out var url) ? url : null;
+
+    private bool IsSet(SocialNetwork network) => !string.IsNullOrWhiteSpace(Stored(network));
+
+    private void Toggle(SocialNetwork network)
+    {
+        _copied = null;
+        if (_open == network)
+        {
+            _open = null;
+            return;
+        }
+
+        _open = network;
+        _focusRequest = network;
+    }
+
+    private async Task OnValueChangedAsync(SocialNetwork network, string? text)
+    {
+        _copied = null;
+        var result = SocialLinkInput.Validate(network, text);
+
+        switch (result.Kind)
+        {
+            case SocialLinkInputKind.Invalid:
+                _invalid[network] = text ?? string.Empty;
+                break;
+
+            case SocialLinkInputKind.Empty:
+                _invalid.Remove(network);
+                if (IsSet(network))
+                    await OnChanged.InvokeAsync(new SocialLinkChange(network, null));
+                _revision++;
+                break;
+
+            default:
+                _invalid.Remove(network);
+                if (!string.Equals(result.Url, Stored(network), StringComparison.Ordinal))
+                    await OnChanged.InvokeAsync(new SocialLinkChange(network, result.Url));
+                _revision++;
+                break;
+        }
+    }
+
+    private async Task ClearAsync(SocialNetwork network)
+    {
+        _copied = null;
+        _invalid.Remove(network);
+        await OnChanged.InvokeAsync(new SocialLinkChange(network, null));
+        _revision++;
+    }
+
+    private async Task CopyAsync(SocialNetwork network, string url)
+    {
+        var module = await ModuleAsync();
+        var copied = await module.InvokeAsync<bool>("copyText", url);
+        if (!copied)
+            return;
+
+        _copied = network;
+        StateHasChanged();
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        if (_copied == network)
+            _copied = null;
+    }
+
+    // The field mounts on the render a key click triggers, so focus is asked for once that render has landed.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusRequest is not { } network)
+            return;
+
+        _focusRequest = null;
+        var module = await ModuleAsync();
+        await module.InvokeVoidAsync("focusByName", FieldName(network));
+    }
+
+    private async Task<IJSObjectReference> ModuleAsync() =>
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+    }
+}

@@ -1,0 +1,145 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* SocialLinks (#7051) — seven equal-width brand keys, glyph over caption, hairline between (the key-row law the
+   public pages already use); the open network's field sits under the row with its actions on the same line. */
+
+.sl {
+    display: flex;
+    flex-direction: column;
+}
+
+.sl-keys {
+    display: flex;
+    container-type: inline-size;
+}
+
+.sl-key {
+    flex: 1;
+    min-width: 44px;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 2px;
+    background: none;
+    border: none;
+    border-right: 1px solid var(--line);
+    color: var(--sumi-3);
+    font: inherit;
+    cursor: pointer;
+}
+
+.sl-key:last-child {
+    border-right: none;
+}
+
+.sl-key--set {
+    color: var(--take-ink);
+}
+
+.sl-key--open {
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+/* component-canon §1a: a :hover on touch latches on the tapped element, so it only exists where hover does. */
+@media (hover: hover) {
+    .sl-key:hover {
+        color: var(--sumi);
+    }
+
+    .sl-key--set:hover {
+        color: var(--take-ink);
+    }
+}
+
+.sl-key:focus-visible,
+.sl-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+.sl-cap {
+    font-size: 11px;
+}
+
+/* Seven keys fit a phone as bare glyphs (7 × 44px); captions need ~64px each. They drop on ALL keys at once. */
+@container (max-width: 447px) {
+    .sl-cap {
+        display: none;
+    }
+}
+
+.sl-skel {
+    flex: 1;
+    min-height: 56px;
+    margin: 0 1px;
+    background: var(--paper-1);
+    border-radius: var(--r-md);
+}
+
+.sl-edrow {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.sl-edrow ::deep .lf {
+    flex: 1;
+    min-width: 0;
+}
+
+/* FlowLineField only tones itself invalid from an EditContext; this editor validates itself, so it borrows the
+   field's own invalid colours (FlowLineField.razor.css `.lf-invalid`) for the open row. */
+.sl-edrow--invalid ::deep .lf-input {
+    border-bottom-color: var(--rose);
+}
+
+.sl-edrow--invalid ::deep .lf-label,
+.sl-edrow--invalid ::deep .lf-input:focus ~ .lf-label {
+    color: var(--rose-ink);
+}
+
+.sl-edrow--invalid ::deep .lf-bar {
+    background: var(--rose);
+    box-shadow: none;
+}
+
+.sl-act {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: var(--r-md);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .sl-act:hover {
+        color: var(--take-ink);
+    }
+}
+
+.sl-act:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.sl-err {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--rose-ink);
+}
+
+.sl-live {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--take-ink);
+}

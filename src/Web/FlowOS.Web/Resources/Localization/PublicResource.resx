@@ -3946,9 +3946,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SocialNetwork.Website" xml:space="preserve">
     <value>Website</value>
   </data>
-  <data name="ProfileSocialEdit.Hint" xml:space="preserve">
-    <value>Enter a handle (@maria) or a full link. Viber and Website take a full link only. Leave a field empty to remove it.</value>
-  </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
     <value>This does not look like a {0} handle or a {0} link.</value>
   </data>
@@ -4998,5 +4995,23 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.JoinOpensAt" xml:space="preserve">
     <value>The link opens at {0}</value>
+  </data>
+  <data name="SocialLinks.Aria" xml:space="preserve">
+    <value>Social networks</value>
+  </data>
+  <data name="SocialLinks.KeySet" xml:space="preserve">
+    <value>{0} — set</value>
+  </data>
+  <data name="SocialLinks.KeyNotSet" xml:space="preserve">
+    <value>{0} — not set</value>
+  </data>
+  <data name="SocialLinks.Copy" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="SocialLinks.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="SocialLinks.Clear" xml:space="preserve">
+    <value>Remove link</value>
   </data>
 </root>

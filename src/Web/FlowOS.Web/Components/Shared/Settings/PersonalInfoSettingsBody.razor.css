@@ -36,10 +36,3 @@
     font-size: 0.8rem;
     line-height: 1.4;
 }
-
-/* #5514 — per-row social refusal. psl-row-error's successor token: the app-wide SignalR reconnect
-   banners also carry .flow-inline-message-error, so a selector meaning "this row was refused" needs a
-   token only this row has, else a dropped circuit is indistinguishable from a rejected value. */
-.pinf-social-error {
-    margin-top: -12px;
-}
