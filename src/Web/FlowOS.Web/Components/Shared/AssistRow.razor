@@ -75,6 +75,10 @@ else
     /// (component-canon §6a). With no Href/OnClick the row wrapper is static so the control stays valid.
     [Parameter] public RenderFragment? Trailing { get; set; }
 
+    /// A status badge on the title line, right after the title (#7147) — the state reads as a property of
+    /// the name instead of a second line under it. The title truncates first; the badge never does.
+    [Parameter] public RenderFragment? TitleAddon { get; set; }
+
     /// The row states a FACT and offers no action: no chevron, no link, no trailing control. Use it only when
     /// the person cannot change the thing from this row — if they can, it is not a fact row (spec.md).
     [Parameter] public bool Static { get; set; }
@@ -86,7 +90,17 @@ else
             {
                 <span class="asr-ctx">@Context</span>
             }
-            <span class="asr-title">@Title</span>
+            @if (TitleAddon is not null)
+            {
+                <span class="asr-titleline">
+                    <span class="asr-title">@Title</span>
+                    @TitleAddon
+                </span>
+            }
+            else
+            {
+                <span class="asr-title">@Title</span>
+            }
             @if (DetailContent is not null)
             {
                 <span class="asr-detail asr-detail--rich">@DetailContent</span>

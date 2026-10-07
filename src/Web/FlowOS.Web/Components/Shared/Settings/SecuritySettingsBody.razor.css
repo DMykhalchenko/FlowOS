@@ -102,49 +102,35 @@
    .sec-email-confirmed carry no styling of their own; they are left on the element as state markers
    only (component tests assert them). */
 
-/* #5408/DEC-126 — the phone field and its "Змінити номер"/"Скасувати" trigger, same row-sharing shape
-   as .sec-email-head/.sec-email-toggle above and for the same reason: the action must read as
-   belonging to the phone field, not whatever renders last inside this block.
-   flex-wrap (#5600) — the row now also carries the .ctxbadge when confirmed, a second non-shrinking
-   sibling next to the toggle button. Without wrap, only the field (min-width:0, flex 1 1 auto) can give
-   up space, so it gets squeezed arbitrarily thin at 390px to make room for both fixed-size siblings.
-   Wrapping instead drops the badge/toggle to their own line under the field, the same "stack under
-   rather than squeeze" fix .sec-email already uses for its submit step below (#5378). */
+/* #5408/DEC-126 — the phone field and its "Змінити номер"/"Скасувати" trigger share one row so the action
+   reads as belonging to the phone field, not whatever renders last inside this block.
+   #7147 — the trigger sits on the INPUT row: `align-items: flex-end` bottom-aligns it with the value's
+   underline (the field's own label line sits above it, and now carries the confirmed badge via
+   FlowLineField.LabelAddon). It used to be flex-start, which put the button level with the label.
+   flex-wrap stays for the button alone: if the field's floor leaves it no room (390px, a long label such
+   as «Скасувати зміну номера»), it drops to its own line under the field — the #5731-ratified
+   stack-under-rather-than-squeeze answer. */
 .sec-phone-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 10px;
 }
 
 /* #5731 — `> :first-child` alone never matched: Blazor's CSS-isolation compiler appends the scope
    attribute selector to the LAST compound selector in a scoped rule, and FlowLineField's rendered
-   root (`.lf`) carries FlowLineField's OWN scope, not SecuritySettingsBody's — so this rule (and the
-   email one below, before this fix) was dead from the day it was written, matching nothing, ever.
-   `::deep` is the documented escape hatch for reaching a child component's own root from the parent's
-   scoped CSS (see FlowFieldRow.razor.css's `.flow-field-two ::deep .lf` for the same pattern against
-   the same component). Without it the field carried the flex-item's UA default (flex: 0 1 auto, no
-   min-width floor), which is why the "wrap instead of squeeze" comments elsewhere in this file
-   described intended behaviour this selector was never able to produce. */
+   root (`.lf`) carries FlowLineField's OWN scope, not SecuritySettingsBody's. `::deep` is the documented
+   escape hatch for reaching a child component's own root from the parent's scoped CSS (see
+   FlowFieldRow.razor.css's `.flow-field-two ::deep .lf` for the same pattern against the same
+   component). The 160px floor gives the row something to overflow so flex-wrap can push the button to
+   its own line instead of squeezing the number. */
 .sec-phone-head ::deep .lf {
     flex: 1 1 auto;
-    min-width: 0;
-}
-
-/* #5714 — the badge + toggle's own inner flex context, centred on EACH OTHER regardless of which
-   line the outer row's wrap puts them on. The outer row's `align-items: flex-start` still aligns
-   this wrapper's top with the field's top (so the pair tracks the label, not the field's full
-   label+input height) — that half of #5600's intent is unchanged; what's fixed is the badge (18px)
-   and the button (44px, touch-target floor) no longer top-aligning against EACH OTHER when nothing
-   else shares their line, which read as the two visibly splitting apart at a larger text scale. */
-.sec-phone-actions {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    min-width: 160px;
 }
 
 .sec-phone-toggle {
+    flex: 0 0 auto;
     white-space: nowrap;
 }
 
@@ -177,39 +163,26 @@
 /* #5378 — the field and its "Змінити"/"Скасувати" trigger share one row so the action reads as
    belonging to Email, rather than to whatever control happens to render last inside the form (it used
    to be the password field, which is why "Змінити пошту" read as the PASSWORD field's own button).
-   flex-wrap (#5600) — same reason as .sec-phone-head above: a confirmed address now adds a second
-   non-shrinking sibling (the .ctxbadge) next to the toggle, and this row has already shown the squeeze
-   this guards against — the truncated «s2.student@demo.flow» this file's own comment above records. */
+   #7147 — bottom-aligned with the value's underline, same as .sec-phone-head above; the confirmed badge
+   rides the label line, so the toggle is the only sibling left beside the field. */
 .sec-email-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 10px;
 }
 
-/* #5731 — `> :first-child` never matched (see .sec-phone-head ::deep .lf above for why: the scope
-   attribute the isolation compiler appends targets FlowLineField's OWN root, not this component's),
-   so the field carried no min-width floor and no flex-grow — it sat at its UA-default shrink-to-fit
-   width with whatever the actions column left over, which is what rendered a real address clipped to
-   "stand.student@demo.f" in a 185px field within a 358px row at 390px. `::deep .lf` is the fix (see
-   FlowFieldRow.razor.css's own `::deep .lf` for the same escape hatch against the same component); the
-   220px floor gives the row something to overflow so flex-wrap can actually push .sec-email-actions to
-   its own line, the same "stack under rather than squeeze" shape the phone row already documents. */
+/* #5731 — `::deep .lf`, see .sec-phone-head ::deep .lf above for why `> :first-child` never matched. The
+   220px floor is the one this row has always carried: a real address clipped to "stand.student@demo.f"
+   in a 185px field at 390px, so the row overflows — and wraps the toggle to its own line — before the
+   address is squeezed. */
 .sec-email-head ::deep .lf {
     flex: 1 1 auto;
     min-width: 220px;
 }
 
-/* #5714 — same inner flex-context grouping as .sec-phone-actions above, and for the same reason:
-   see its comment. */
-.sec-email-actions {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
 .sec-email-toggle {
+    flex: 0 0 auto;
     white-space: nowrap;
 }
 
@@ -242,12 +215,6 @@
     color: var(--sumi-2);
 }
 
-.sec-passkey-empty {
-    margin: 0 0 12px;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
 /* #7116 — телефон/email/ключі/привʼязки are plain sections now; the two that no field names (passkeys,
    providers) carry the §4a field-label treatment as their title — lines, not boxes (§0). */
 .sec-section {
@@ -261,4 +228,29 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--sumi-3);
+}
+
+/* #7147 — the three form submits (change number, change email, set/change password) are the same
+   row-action key, right-aligned under the last field like the row actions above them — not the left-
+   aligned key two of them used to be, and not the full `flow-button-primary` the password form had. */
+.sec-submit {
+    display: block;
+    margin-left: auto;
+}
+
+.sec-pw-submit {
+    margin-top: 6px;
+}
+
+/* #7147 — a provider's link state as a badge on its title line. Linked is the global take-toned
+   .ctxbadge; the not-linked states keep its shape in a muted tone. .ctxbadge's own margin-left is a
+   subtitle-adjacent rule — the title line spaces its children with a gap instead. */
+.sec-provider-state {
+    margin-left: 0;
+}
+
+.sec-badge--muted {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--sumi-2);
 }

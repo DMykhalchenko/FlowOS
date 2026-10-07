@@ -93,6 +93,23 @@
     text-overflow: ellipsis;
 }
 
+/* #7147 — title + status badge on one line. The title keeps its own ellipsis (min-width: 0 lets the
+   flex item shrink below its content); the badge is the one thing that never gives up width. */
+.asr-titleline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.asr-titleline .asr-title {
+    min-width: 0;
+}
+
+.asr-titleline > :not(.asr-title) {
+    flex: 0 0 auto;
+}
+
 .asr-detail {
     display: block;
     font-size: 12px;

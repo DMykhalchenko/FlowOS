@@ -57,41 +57,26 @@
        separate, deliberate way to change the key: SMS OTP to a NEW number, below. This field stays
        disabled and never fires a change event; the two flows are independent buttons, not this row
        becoming editable. *@
+    @* #7147 — the confirmed badge rides the label line (FlowLineField.LabelAddon) and the «Змінити номер»
+       trigger sits on the input row, bottom-aligned with the value's underline — see the spec's
+       "Confirmed state" passage. aria-label carries the full sentence ("Номер підтверджено.") rather than
+       the bare visible word, so the badge keeps its tie to which field it confirms (#5600). *@
     <div class="sec-phone-head">
         <FlowLineField Label="@Localizer["SecuritySettings.PhoneNumber"]"
                        Name="PhoneNumber" Type="tel" Autocomplete="tel"
                        Value="@_phoneNumber"
-                       Disabled="true" />
-        @* #5600 — the confirmed state used to be its own full-row sentence below the field ("Номер
-           підтверджено."); it now reads as a small badge beside the label it confirms, the same way
-           #4774's precedent named the pattern (a bare confirmation word must visibly tie to the field it
-           confirms, not float where it can be misread as confirming something else). The unconfirmed /
-           no-bot-configured states below keep their sentence form — they carry an action or an
-           explanation a badge cannot hold.
-           aria-label carries the full sentence ("Номер підтверджено.") rather than the bare visible
-           word: shrinking the badge's own text loses the tie to which field it confirms for a
-           screen-reader user the same way it would have visually, since this is a sibling <span>, not
-           part of the FlowLineField's own accessible name. *@
-        @* #5714 — badge + toggle share one inner flex wrapper so they stay centred against EACH
-           OTHER whether they land beside the field (line 1) or wrap onto their own line (line 2):
-           the outer row's `align-items: flex-start` is what keeps the pair tracking the field's
-           LABEL rather than centring against its whole (label+input) height, but that same
-           flex-start top-aligns the badge (18px) and the button (44px, touch-target floor) against
-           EACH OTHER when they wrap together with nothing else on their line — measured at a larger
-           text scale, where the field claims the whole first line and the badge+button that used to
-           read as one unit visibly split apart. Grouping them removes the outer alignment from that
-           question entirely: the wrapper is one flex item to the outer row, and centres its own two
-           children regardless of which line it lands on. *@
-        <div class="sec-phone-actions">
-            @if (PhoneConfirmedWithNumber)
-            {
-                <span class="ctxbadge sec-phone-verified" role="status"
-                      aria-label="@Localizer["SecuritySettings.PhoneVerifiedFull"]">@Localizer["SecuritySettings.PhoneVerified"]</span>
-            }
-            <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
-                @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
-            </button>
-        </div>
+                       Disabled="true">
+            <LabelAddon>
+                @if (PhoneConfirmedWithNumber)
+                {
+                    <span class="ctxbadge sec-phone-verified" role="status"
+                          aria-label="@Localizer["SecuritySettings.PhoneVerifiedFull"]">@Localizer["SecuritySettings.PhoneVerified"]</span>
+                }
+            </LabelAddon>
+        </FlowLineField>
+        <button type="button" class="sec-edit sec-phone-toggle" @onclick="TogglePhoneChangeEditing">
+            @(_phoneChangeEditing ? Localizer["SecuritySettings.CancelPhoneChange"] : Localizer["SecuritySettings.ChangePhoneNumber"])
+        </button>
     </div>
 
     @* #4823 — the phone's VERIFIED state, and the one free way to change it. Sits directly under the
@@ -194,7 +179,7 @@
                 </p>
                 <FlowLineField Label="@Localizer["SecuritySettings.PhoneChangeCode"]"
                                Name="Code" Type="text" inputmode="numeric" Autocomplete="one-time-code" Required="true" />
-                <button type="submit" class="sec-edit sec-phone-submit">
+                <button type="submit" class="sec-edit sec-submit sec-phone-submit">
                     @Localizer["SecuritySettings.ConfirmPhoneChange"]
                 </button>
             </form>
@@ -215,7 +200,7 @@
                     <FlowLineField Label="@Localizer["SecuritySettings.ConfirmWithPassword"]"
                                    Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
                 }
-                <button type="submit" class="sec-edit sec-phone-submit">
+                <button type="submit" class="sec-edit sec-submit sec-phone-submit">
                     @Localizer["SecuritySettings.SendPhoneChangeCode"]
                 </button>
             </form>
@@ -251,25 +236,24 @@
         <form id="resend-confirmation" method="post" action="/account/resend-confirmation" hidden></form>
     }
     <form method="post" action="/account/change-email" class="sec-email">
+        @* #7147 — same placement as the phone row: the confirmed badge on the label line
+           (FlowLineField.LabelAddon, aria-label carrying the full sentence — #5600), the toggle on the
+           input row, bottom-aligned with the value's underline. *@
         <div class="sec-email-head">
             <FlowLineField Label="@Localizer["SecuritySettings.Email"]"
                            Name="Email" Type="email" Autocomplete="email" Required="true"
-                           Value="@_email" />
-            @* #5600 — same badge-beside-the-label treatment as the phone row above, including the
-               aria-label carrying the full sentence; see its comment for the #4774 precedent this
-               follows. #5714 — badge + toggle grouped into one inner flex wrapper (see the phone
-               row's own comment above for why): keeps the two centred against each other whether
-               they sit beside the field or wrap onto their own line. *@
-            <div class="sec-email-actions">
-                @if (EmailConfirmedWithAddress)
-                {
-                    <span class="ctxbadge sec-email-confirmed" role="status"
-                          aria-label="@Localizer["SecuritySettings.EmailConfirmedFull"]">@Localizer["SecuritySettings.EmailConfirmed"]</span>
-                }
-                <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
-                    @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
-                </button>
-            </div>
+                           Value="@_email">
+                <LabelAddon>
+                    @if (EmailConfirmedWithAddress)
+                    {
+                        <span class="ctxbadge sec-email-confirmed" role="status"
+                              aria-label="@Localizer["SecuritySettings.EmailConfirmedFull"]">@Localizer["SecuritySettings.EmailConfirmed"]</span>
+                    }
+                </LabelAddon>
+            </FlowLineField>
+            <button type="button" class="sec-edit sec-email-toggle" @onclick="ToggleEmailEditing">
+                @(_emailEditing ? Localizer["SecuritySettings.CancelEmailChange"] : Localizer["SecuritySettings.ChangeEmail"])
+            </button>
         </div>
 
         @* The email's UNCONFIRMED state and the one way to fix it — a fact about the row directly above, same
@@ -308,7 +292,7 @@
                                Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
             }
 
-            <button type="submit" class="sec-edit sec-email-submit">@Localizer["SecuritySettings.ConfirmEmailChange"]</button>
+            <button type="submit" class="sec-edit sec-submit sec-email-submit">@Localizer["SecuritySettings.ConfirmEmailChange"]</button>
         }
     </form>
 </section>
@@ -340,11 +324,7 @@
     {
         <p class="sec-loading" aria-busy="true">@Shared["Common.Loading"]</p>
     }
-    else if (_passkeys.Count == 0)
-    {
-        <p class="sec-passkey-empty" role="status">@Localizer["SecuritySettings.PasskeysNone"]</p>
-    }
-    else
+    else if (_passkeys.Count > 0)
     {
         <div class="sec-list">
             @foreach (var passkey in _passkeys)
@@ -387,8 +367,10 @@
 
         <div class="sec-list">
             <AssistRow Icon="link"
-                       Title="Google"
-                       Detail="@ProviderDetail(googleLinked, _googleConfigured)">
+                       Title="Google">
+                <TitleAddon>
+                    <span class="ctxbadge sec-provider-state @(googleLinked ? "" : "sec-badge--muted")">@ProviderDetail(googleLinked, _googleConfigured)</span>
+                </TitleAddon>
                 <Trailing>
                     @if (googleLinked)
                     {
@@ -406,8 +388,10 @@
             </AssistRow>
 
             <AssistRow Icon="link"
-                       Title="Facebook"
-                       Detail="@ProviderDetail(facebookLinked, _facebookConfigured)">
+                       Title="Facebook">
+                <TitleAddon>
+                    <span class="ctxbadge sec-provider-state @(facebookLinked ? "" : "sec-badge--muted")">@ProviderDetail(facebookLinked, _facebookConfigured)</span>
+                </TitleAddon>
                 <Trailing>
                     @if (facebookLinked)
                     {
@@ -465,7 +449,7 @@
         <FlowLineField Label="@Localizer["SecuritySettings.ConfirmPassword"]"
                        Name="ConfirmPassword" Type="password" Autocomplete="new-password" Required="true" />
 
-        <button type="submit" class="flow-button flow-button-primary flow-button-md">
+        <button type="submit" class="sec-edit sec-submit sec-pw-submit">
             @Localizer[_hasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.SetPassword"]
         </button>
     </form>
@@ -687,23 +671,12 @@
             ErrorCode is "otp_code_required" or "otp_incorrect" or "otp_expired" or "otp_already_used"
                 or "otp_attempts_exceeded" or "otp_not_found" or "otp_unavailable" or "otp_send_failed";
 
-        // #7054/#7116 — no deep-link: both accordions open; a deep-link opens only the one it concerns.
-        // The flat sections (phone, email, passkeys, providers) have no open-state — a deep-link to one of
-        // them lands on it already visible and collapses both accordions.
-        var keyGate = ShellGate.HardGateActive && ShellGate.HardGateCategory == "security";
-        var phoneTarget = keyGate || _phoneChangeEditing || Ok is "phone_number_changed";
-        var emailTarget = Ok is "email" or "confirmation_sent"
-            || ErrorCode is "email_required" or "email_invalid" or "email_taken" or "email_unchanged"
-                or "confirmation_send_failed" or "password_incorrect";
+        // #7147 — both accordions are collapsed by default; a deep-link opens only the one it concerns.
+        // Only «пароль» has targets: the flat sections (phone, email, passkeys, providers) are always
+        // visible, so a redirect to one of them needs no open-state and leaves both accordions shut.
         var passwordTarget = Ok is "password" || ErrorCode is "account_locked_out";
-        var providersTarget = Success is "unlinked" or "facebook_unlinked" or "linked" or "facebook_linked"
-            || ErrorCode is "last_credential" or "link_failed" or "facebook_link_failed"
-                or "link_unavailable" or "facebook_link_unavailable"
-            || Info is "already_linked" or "not_linked" or "facebook_already_linked" or "facebook_not_linked";
-
-        var arrivedAtTarget = phoneTarget || emailTarget || passwordTarget || providersTarget;
-        _passwordOpen = !arrivedAtTarget || passwordTarget;
-        _privacyOpen = !arrivedAtTarget;
+        _passwordOpen = passwordTarget;
+        _privacyOpen = false;
 
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
