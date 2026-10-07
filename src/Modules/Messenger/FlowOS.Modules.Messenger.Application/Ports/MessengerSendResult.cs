@@ -7,6 +7,11 @@ public enum MessengerSendFailureReason
     OutsideWindow,
     PageNotConnected,
     ProviderError,
+
+    // The PSID itself is dead — the person blocked the Page, or the account is gone (#7121). A fact about the
+    // RECIPIENT, so unlike ProviderError it says nothing about the Page's token and never degrades it, and
+    // unlike a rate limit retrying cannot help.
+    RecipientUnreachable,
 }
 
 public sealed record MessengerSendResult(

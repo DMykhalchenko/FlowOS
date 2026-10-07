@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
@@ -73,6 +74,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            platform: null,
             NullLogger.Instance,
             CancellationToken.None);
 
@@ -225,6 +227,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            platform: null,
             NullLogger.Instance,
             CancellationToken.None);
 
@@ -259,6 +262,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            platform: null,
             NullLogger.Instance,
             CancellationToken.None);
 
@@ -291,6 +295,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            platform: null,
             NullLogger.Instance,
             CancellationToken.None);
 
@@ -454,6 +459,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            platform: null,
             NullLogger.Instance,
             CancellationToken.None);
 
@@ -496,6 +502,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
                 new MarkNotificationUndeliverableHandler(notifications),
                 new MarkMessengerPageDegradedHandler(pages),
                 new MarkMessengerPageHealthyHandler(pages),
+                platform: null,
                 NullLogger.Instance,
                 CancellationToken.None);
         }
@@ -531,6 +538,7 @@ public sealed class MessengerNotificationDispatchWorkerTests
             new MarkNotificationUndeliverableHandler(notifications),
             new MarkMessengerPageDegradedHandler(pages),
             new MarkMessengerPageHealthyHandler(pages),
+            platform: null,
             NullLogger.Instance,
             CancellationToken.None);
 
@@ -647,5 +655,241 @@ public sealed class MessengerNotificationDispatchWorkerTests
         public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Client c, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    // ── #7121 / DEC-167: the person's binding on the PLATFORM Page ──────────────────────────────────────
+
+    private static readonly MetaPageId PlatformPage = new("fb-platform");
+
+    private static PlatformMessengerOptions PlatformOptions() => new()
+    {
+        FacebookPageId = "fb-platform",
+        InstagramAccountId = "ig-platform",
+        InstagramUsername = "flowos.in.ua",
+        PageAccessToken = "secret",
+    };
+
+    private static PlatformMessengerBinding MakePlatformBinding(
+        PlatformActorId actor, MessengerSurface surface = MessengerSurface.Facebook)
+    {
+        var page = surface == MessengerSurface.Facebook ? PlatformPage : new MetaPageId("ig-platform");
+        var binding = PlatformMessengerBinding.Issue(actor, surface, page, PlatformMessengerBinding.NewCode(), DateTimeOffset.UtcNow);
+        binding.Activate(page, "platform-psid", "Person", "uk", DateTimeOffset.UtcNow);
+        return binding;
+    }
+
+    private sealed class FakePlatformBindings(params PlatformMessengerBinding[] rows) : IPlatformMessengerBindingRepository
+    {
+        public int SaveCount { get; private set; }
+
+        public Task<PlatformMessengerBinding?> FindByCodeAsync(string code, CancellationToken cancellationToken) =>
+            Task.FromResult(rows.FirstOrDefault(b => b.Code == code));
+
+        public Task<PlatformMessengerBinding?> FindActiveByActorAsync(PlatformActorId actorId, MessengerSurface surface, CancellationToken cancellationToken) =>
+            Task.FromResult(rows.FirstOrDefault(b => b.ActorId == actorId && b.Surface == surface && b.IsActive));
+
+        public Task<PlatformMessengerBinding?> FindUsableByPsidAsync(MetaPageId pageId, MessengerSurface surface, string pageScopedUserId, CancellationToken cancellationToken) =>
+            Task.FromResult<PlatformMessengerBinding?>(null);
+
+        public Task<IReadOnlyList<PlatformMessengerBinding>> FindLiveForActorAsync(PlatformActorId actorId, DateTimeOffset now, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlatformMessengerBinding>>(rows.Where(b => b.ActorId == actorId).ToList());
+
+        public Task<IReadOnlyList<PlatformMessengerBinding>> FindAllForActorAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlatformMessengerBinding>>(rows.Where(b => b.ActorId == actorId).ToList());
+
+        public Task AddAsync(PlatformMessengerBinding binding, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            SaveCount++;
+            return Task.CompletedTask;
+        }
+
+        public void DiscardUnsavedChanges() { }
+    }
+
+    private sealed class FakePlatformSender(MessengerSendResult result) : IPlatformMessengerSender
+    {
+        public List<(string Psid, MetaPageId Page, MessengerSurface Surface, bool Within)> Calls { get; } = [];
+
+        public Task<MessengerSendResult> SendAsync(
+            string psid, MetaPageId pageId, MessengerSurface surface, string templateKey, string? userLocale,
+            bool isWithinMessagingWindow, CancellationToken cancellationToken,
+            IReadOnlyDictionary<string, string>? parameters = null)
+        {
+            Calls.Add((psid, pageId, surface, isWithinMessagingWindow));
+            return Task.FromResult(result);
+        }
+    }
+
+    private static async Task<(bool Outcome, NotificationRequest Notification, FakeMessengerSender Studio, FakePlatformSender Platform)>
+        RunPlatformAsync(
+            PlatformActorId actor,
+            PlatformMessengerBinding[] platformBindings,
+            MessengerIdentityBinding? studioBinding,
+            MessengerSendResult platformResult,
+            PlatformMessengerOptions? options = null,
+            int retryCount = 0)
+    {
+        var notification = MakeRequest($"actor:{actor.Value}");
+        for (var i = 0; i < retryCount; i++)
+            notification.MarkFailed($"seed-{i}", DomainErrorCodes.Notification.DeliveryFailed, DateTimeOffset.UtcNow, willRetry: true);
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+        var pages = studioBinding is null ? new FakePageConnectionRepository() : new FakePageConnectionRepository(MakeConnection());
+        var studio = new FakeMessengerSender(MessengerSendResult.Sent("studio-msg"));
+        var platform = new FakePlatformSender(platformResult);
+
+        var outcome = await MessengerNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(studioBinding),
+            pages,
+            new FakeTemplateRegistry(TaggedTemplate),
+            new FakeClientRepository(),
+            studio,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            new MarkMessengerPageDegradedHandler(pages),
+            new MarkMessengerPageHealthyHandler(pages),
+            new PlatformMessengerDelivery(new FakePlatformBindings(platformBindings), platform, options ?? PlatformOptions()),
+            NullLogger.Instance,
+            CancellationToken.None);
+
+        return (outcome, notification, studio, platform);
+    }
+
+    [Fact]
+    public async Task Platform_ABindingOnThePlatformPage_Sends_WithNoTenantPageAndNoStudioConnection()
+    {
+        var actor = PlatformActorId.New();
+        var binding = MakePlatformBinding(actor);
+
+        var (outcome, notification, studio, platform) = await RunPlatformAsync(
+            actor, [binding], studioBinding: null, MessengerSendResult.Sent("platform-msg"));
+
+        Assert.True(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        var call = Assert.Single(platform.Calls);
+        Assert.Equal(("platform-psid", PlatformPage, MessengerSurface.Facebook), (call.Psid, call.Page, call.Surface));
+        Assert.True(call.Within);
+        Assert.Equal(0, studio.CallCount);
+    }
+
+    // The platform binding is preferred; the studio one is the legacy path.
+    [Fact]
+    public async Task Platform_BindingWinsOverAStudioBinding_ForTheSamePerson()
+    {
+        var actor = PlatformActorId.New();
+
+        var (_, _, studio, platform) = await RunPlatformAsync(
+            actor, [MakePlatformBinding(actor)], MakeBinding(actor, insideWindow: true), MessengerSendResult.Sent("platform-msg"));
+
+        Assert.Single(platform.Calls);
+        Assert.Equal(0, studio.CallCount);
+    }
+
+    [Fact]
+    public async Task Platform_WithNoPlatformBinding_FallsThroughToTheStudioPath()
+    {
+        var actor = PlatformActorId.New();
+        var other = MakePlatformBinding(PlatformActorId.New());
+
+        var (outcome, _, studio, platform) = await RunPlatformAsync(
+            actor, [other], MakeBinding(actor, insideWindow: true), MessengerSendResult.Sent("platform-msg"));
+
+        Assert.True(outcome);
+        Assert.Empty(platform.Calls);
+        Assert.Equal(1, studio.CallCount);
+    }
+
+    [Fact]
+    public async Task Platform_ARevokedBinding_IsNotSentTo()
+    {
+        var actor = PlatformActorId.New();
+        var binding = MakePlatformBinding(actor);
+        binding.Revoke("user", DateTimeOffset.UtcNow);
+
+        var (outcome, notification, _, platform) = await RunPlatformAsync(
+            actor, [binding], studioBinding: null, MessengerSendResult.Sent("x"));
+
+        Assert.False(outcome);
+        Assert.Empty(platform.Calls);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+    }
+
+    // A PSID is valid on one Page only: if the operator changed the configured account, the old binding is
+    // undeliverable rather than posted to a Page that never saw the person.
+    [Fact]
+    public async Task Platform_ABindingMadeAgainstAnotherPage_IsNotSentTo()
+    {
+        var actor = PlatformActorId.New();
+        var options = PlatformOptions();
+        options.FacebookPageId = "a-different-page";
+
+        var (_, notification, _, platform) = await RunPlatformAsync(
+            actor, [MakePlatformBinding(actor)], studioBinding: null, MessengerSendResult.Sent("x"), options);
+
+        Assert.Empty(platform.Calls);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+    }
+
+    [Fact]
+    public async Task Platform_AnUnconfiguredSurface_IsNotSentTo()
+    {
+        var actor = PlatformActorId.New();
+        var options = PlatformOptions();
+        options.PageAccessToken = null;
+
+        var (_, _, _, platform) = await RunPlatformAsync(
+            actor, [MakePlatformBinding(actor)], studioBinding: null, MessengerSendResult.Sent("x"), options);
+
+        Assert.Empty(platform.Calls);
+    }
+
+    [Fact]
+    public async Task Platform_ARecipientWhoBlockedThePage_MarksTheBindingFailed_AndTheNotificationFailedWithItsOwnCode()
+    {
+        var actor = PlatformActorId.New();
+        var binding = MakePlatformBinding(actor);
+
+        var (outcome, notification, _, _) = await RunPlatformAsync(
+            actor, [binding], studioBinding: null,
+            MessengerSendResult.Failed(MessengerSendFailureReason.RecipientUnreachable));
+
+        Assert.False(outcome);
+        Assert.Equal(PlatformMessengerBindingStatus.Failed, binding.Status);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(DomainErrorCodes.Messenger.RecipientUnreachable, notification.FailureCode);
+    }
+
+    // A rate limit or an outage says nothing about the person — their binding must survive it.
+    [Fact]
+    public async Task Platform_ATransientProviderError_LeavesTheBindingActive()
+    {
+        var actor = PlatformActorId.New();
+        var binding = MakePlatformBinding(actor);
+
+        var (outcome, notification, _, _) = await RunPlatformAsync(
+            actor, [binding], studioBinding: null,
+            MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, "meta_429"));
+
+        Assert.False(outcome);
+        Assert.True(binding.IsActive);
+        Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+    }
+
+    [Fact]
+    public async Task Platform_InstagramAndFacebook_ThePersonMostRecentlyHeardFromIsUsed()
+    {
+        var actor = PlatformActorId.New();
+        var facebook = MakePlatformBinding(actor, MessengerSurface.Facebook);
+        var instagram = MakePlatformBinding(actor, MessengerSurface.Instagram);
+        instagram.RecordInboundMessage(DateTimeOffset.UtcNow.AddMinutes(5));
+
+        var (_, _, _, platform) = await RunPlatformAsync(
+            actor, [facebook, instagram], studioBinding: null, MessengerSendResult.Sent("m"));
+
+        Assert.Equal(MessengerSurface.Instagram, Assert.Single(platform.Calls).Surface);
     }
 }

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Domain.Entities;
@@ -109,6 +110,32 @@ public static class NotificationRecipientReach
         return [.. all
             .Where(b => b.Status == MessengerBindingStatus.Active && !string.IsNullOrWhiteSpace(b.PageScopedUserId))
             .OrderByDescending(b => b.ActivatedAtUtc)];
+    }
+
+    /// <summary>
+    /// The person's active bindings on the FLOWOS-OPERATED platform Page that could be delivered to right now
+    /// (#7121, DEC-167), most recently heard from first.
+    /// </summary>
+    /// <remarks>
+    /// Keyed on the person alone — a platform binding has no tenant, and the notification's tenant decides
+    /// content, never routing. A binding counts only while the platform account for its surface is configured
+    /// AND is the very account the binding was made against: a PSID is valid on one Page only, so an operator
+    /// who changed the configured account leaves every older binding undeliverable, not silently misrouted.
+    /// Most-recent-contact first because that is the likeliest to have an open 24 h window.
+    /// </remarks>
+    public static async Task<IReadOnlyList<PlatformMessengerBinding>> DeliverablePlatformMessengerBindingsAsync(
+        PlatformActorId actorId,
+        IPlatformMessengerBindingRepository bindings,
+        PlatformMessengerOptions options,
+        CancellationToken cancellationToken)
+    {
+        var all = await bindings.FindAllForActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+
+        return [.. all
+            .Where(b => b.IsActive
+                && !string.IsNullOrWhiteSpace(b.PageScopedUserId)
+                && options.AccountIdFor(b.Surface) == b.PageId)
+            .OrderByDescending(b => b.LastMessageAtUtc ?? b.ActivatedAtUtc)];
     }
 
     /// <summary>

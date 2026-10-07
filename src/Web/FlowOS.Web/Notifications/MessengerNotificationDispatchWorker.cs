@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
@@ -68,6 +69,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         var markUndeliverable = scope.ServiceProvider.GetRequiredService<MarkNotificationUndeliverableHandler>();
         var markPageDegraded = scope.ServiceProvider.GetRequiredService<MarkMessengerPageDegradedHandler>();
         var markPageHealthy = scope.ServiceProvider.GetRequiredService<MarkMessengerPageHealthyHandler>();
+        var platform = new PlatformMessengerDelivery(
+            scope.ServiceProvider.GetRequiredService<IPlatformMessengerBindingRepository>(),
+            scope.ServiceProvider.GetRequiredService<IPlatformMessengerSender>(),
+            scope.ServiceProvider.GetRequiredService<PlatformMessengerOptions>());
 
         var sentCount = 0;
         var failedCount = 0;
@@ -78,7 +83,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             {
                 var outcome = await ProcessOneAsync(
                     notification, bindings, pages, templates, clients, sender, markSent, markFailed,
-                    markUndeliverable, markPageDegraded, markPageHealthy, _logger, cancellationToken);
+                    markUndeliverable, markPageDegraded, markPageHealthy, platform, _logger, cancellationToken);
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -111,6 +116,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         MarkNotificationUndeliverableHandler markUndeliverable,
         MarkMessengerPageDegradedHandler markPageDegraded,
         MarkMessengerPageHealthyHandler markPageHealthy,
+        PlatformMessengerDelivery? platform,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -124,6 +130,24 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             // address" (#6412 only reclassifies the shape below).
             return await FailAsync(markFailed, notification, attemptKey,
                 DomainErrorCodes.Notification.RecipientNotResolved, willRetryOnTransientFailure, logger, cancellationToken);
+        }
+
+        // #7121 / DEC-167 — the person's own binding on the platform Page comes FIRST. It has no tenant, so it
+        // is found by the person alone; only when there is none does the studio-Page path below run, exactly
+        // as before. A platform binding that fails terminally is marked Failed, so the retry of the SAME
+        // notification finds none here and falls through to the studio path.
+        if (platform is not null)
+        {
+            var platformCandidates = await NotificationRecipientReach
+                .DeliverablePlatformMessengerBindingsAsync(
+                    actor.Value, platform.Bindings, platform.Options, cancellationToken)
+                .ConfigureAwait(false);
+            if (platformCandidates.Count > 0)
+            {
+                return await SendViaPlatformAsync(
+                    notification, platformCandidates[0], templates, platform, markSent, markFailed,
+                    attemptKey, willRetryOnTransientFailure, logger, cancellationToken);
+            }
         }
 
         var candidates = await NotificationRecipientReach
@@ -217,6 +241,63 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             MapFailure(result.FailureReason), willRetryOnTransientFailure, logger, cancellationToken);
     }
 
+    // The platform-Page send (#7121). Same pre-checks as the studio path — template, the out-of-window tag —
+    // and the same outcome mapping, with two differences that are the point: there is no Page connection to
+    // mark Degraded or Healthy (the platform Page is configuration, its health is a health check's), and a
+    // terminal failure on the recipient's PSID marks the BINDING Failed.
+    private static async Task<bool> SendViaPlatformAsync(
+        NotificationRequest notification,
+        PlatformMessengerBinding binding,
+        IMessengerTemplateRegistry templates,
+        PlatformMessengerDelivery platform,
+        MarkNotificationSentHandler markSent,
+        MarkNotificationFailedHandler markFailed,
+        string attemptKey,
+        bool willRetry,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var template = templates.Resolve(notification.TemplateKey, binding.LocaleCode ?? "en", notification.Parameters);
+        if (template is null)
+        {
+            return await FailAsync(markFailed, notification, attemptKey,
+                DomainErrorCodes.Messenger.TemplateNotApproved, willRetry, logger, cancellationToken);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var isWithinMessagingWindow = binding.IsWithinMessagingWindow(now);
+        if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
+        {
+            return await FailAsync(markFailed, notification, attemptKey,
+                DomainErrorCodes.Messenger.TemplateNotApproved, willRetry, logger, cancellationToken);
+        }
+
+        var result = await platform.Sender.SendAsync(
+            binding.PageScopedUserId!, binding.PageId, binding.Surface, notification.TemplateKey,
+            binding.LocaleCode, isWithinMessagingWindow, cancellationToken, notification.Parameters);
+
+        if (result.Success)
+        {
+            await markSent.HandleAsync(new MarkNotificationSentCommand(
+                notification.Id, notification.TenantId, attemptKey,
+                result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
+                cancellationToken);
+            return true;
+        }
+
+        // A dead PSID is a fact about the RECIPIENT — recorded on the binding so the next attempt (and the
+        // settings badge «помилка») know, and so a retry falls through to the studio path instead of
+        // hitting the same wall. A rate limit or an outage is not that, and is left alone.
+        if (result.FailureReason == MessengerSendFailureReason.RecipientUnreachable)
+        {
+            binding.MarkFailed(DomainErrorCodes.Messenger.RecipientUnreachable, now);
+            await platform.Bindings.SaveChangesAsync(cancellationToken);
+        }
+
+        return await FailAsync(markFailed, notification, attemptKey,
+            MapFailure(result.FailureReason), willRetry, logger, cancellationToken);
+    }
+
     // Each provider reason keeps its own code rather than collapsing into DeliveryFailed, because the
     // remedies differ (see DomainErrorCodes.Messenger).
     //
@@ -232,6 +313,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         MessengerSendFailureReason.PageNotConnected => DomainErrorCodes.Messenger.PageNotConnected,
         MessengerSendFailureReason.OutsideWindow => DomainErrorCodes.Messenger.OutsideMessagingWindow,
         MessengerSendFailureReason.TemplateNotApproved => DomainErrorCodes.Messenger.TemplateNotApproved,
+        MessengerSendFailureReason.RecipientUnreachable => DomainErrorCodes.Messenger.RecipientUnreachable,
         _ => DomainErrorCodes.Notification.DeliveryFailed,
     };
 
@@ -286,3 +368,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             .ConfigureAwait(false);
     }
 }
+
+// The platform-Page send dependencies the worker needs, bundled so ProcessOneAsync takes one nullable argument
+// instead of three — and a caller with no platform Page passes null and keeps the studio-only behaviour.
+internal sealed record PlatformMessengerDelivery(
+    IPlatformMessengerBindingRepository Bindings,
+    IPlatformMessengerSender Sender,
+    PlatformMessengerOptions Options);
