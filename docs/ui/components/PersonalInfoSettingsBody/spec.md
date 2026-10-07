@@ -29,7 +29,8 @@ authenticator. The split line is the owner's own: **authenticators, password, se
   than a write failure. Does **not** touch `PractitionerProfile.Slug` — slug stays the deliberate,
   separate `SetSlug` path, so a rename never breaks an existing `/p/{slug}` link.
 - **Social media link** — `<FlowLineField Name="SocialMediaLink" Type="url" Required="false">`, rendered
-  only when `ShowSocialMediaLink="true"` (today: only `Student/SettingsPage.razor` — client/student-only,
+  only when `ShowSocialMediaLink="true"` **and the actor has no practitioner profile** (#7145: the practitioner block's
+  per-network keys cover the same ground, so a person who has both sees one editor, not two) (today: only `Student/SettingsPage.razor` — client/student-only,
   owner ruling #4789; Practitioner and Admin settings render this component without the parameter, so the
   row is absent there, unchanged behaviour). Carries a `Hint` (#4844's mechanism, #5601, extended #5827)
   stating the field accepts **any** well-formed link — `SocialMediaLink.TryCreate` has no network
@@ -123,7 +124,7 @@ long-form fields full width, in this order: **bio · socials · profile link**. 
 | Zone | Content | Who sees it |
 |---|---|---|
 | **Identity block** | **Avatar cell** (left): the photo, **112 px** desktop / 80 px mobile, round mask; **«Прибрати»** quiet text key under it. **Name → city** column to its right, top-aligned | everyone (key only when a photo exists) |
-| **Below, full width** | student-only `SocialMediaLink` (host-gated, #4789) · **bio** · **«Посилання на соцмережі»** + the seven brand keys (`SocialLinks`) · **«Посилання на мій профіль»** + copy + «Відкрити» | the last three: practitioner only |
+| **Below, full width** | student-only `SocialMediaLink` (host-gated, #4789; hidden when the practitioner block shows, #7145) · **bio** · **«Посилання на соцмережі»** + the seven brand keys (`SocialLinks`) · **«Посилання на мій профіль»** + copy + «Відкрити» | the last three: practitioner only |
 
 - **Avatar gap (#7145).** The gap between the photo and the name/city column is widened (24 px desktop, 20 px at
   390 px) so the white space around the disc reads even on all sides; it was 16 px, tight against the photo and

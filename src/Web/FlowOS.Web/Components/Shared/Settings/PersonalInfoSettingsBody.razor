@@ -110,8 +110,10 @@
 
     @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
        but this body is shared with Practitioner/Admin settings too, so rendering is gated by the host
-       page rather than by facet — only Student/SettingsPage.razor passes ShowSocialMediaLink="true". *@
-    @if (ShowSocialMediaLink)
+       page rather than by facet — only Student/SettingsPage.razor passes ShowSocialMediaLink="true".
+       #7145 — hidden once the practitioner block is on screen: its per-network keys already cover the person's
+       links, so the single-link field would be a redundant second editor. A pure student keeps it. *@
+    @if (ShowSocialMediaLink && !_hasPractitionerProfile)
     {
         <FlowLineField Label="@Localizer["SecuritySettings.SocialMediaLink"]"
                        Hint="@Localizer["SecuritySettings.SocialMediaLinkHint"]"

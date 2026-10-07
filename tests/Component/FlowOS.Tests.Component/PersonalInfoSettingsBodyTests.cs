@@ -98,6 +98,20 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
     }
 
+    // #7145 — the practitioner block's per-network keys already cover the person's links, so the single-link field is
+    // not rendered a second time for someone who has both; the keys' presence is the positive half of the assertion.
+    [Fact]
+    public void SocialMediaLinkRow_IsHidden_WhenThePractitionerBlockShows()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>(ps => ps.Add(p => p.ShowSocialMediaLink, true));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-socials .sl")));
+        Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
+    }
+
     [Fact]
     public void SocialMediaLinkRow_RendersTheStoredValue_WhenTheHostPageAsksForIt()
     {
