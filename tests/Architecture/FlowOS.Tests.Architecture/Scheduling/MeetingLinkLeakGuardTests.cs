@@ -38,11 +38,6 @@ public sealed class MeetingLinkLeakGuardTests
         // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
         typeof(CreateSlotSeriesCommand).FullName!,
         typeof(SetSlotMeetingLinkCommand).FullName!,
-        // #6978 slice 5b — the recurring template is a second AGGREGATE that holds the link (every occurrence it
-        // materialises inherits it) and its create is an INPUT. Nothing reads the template's link out: it is on no
-        // DTO, and RecurringSlotsMaterialised carries the count only. A later template-edit read must be guarded.
-        typeof(RecurringSchedule).FullName!,
-        typeof(CreateRecurringScheduleCommand).FullName!,
         // #6978 slice 4 — the guarded join-link read's result: the one shape a link leaves OnlineJoinClient in, and
         // only for a confirmed participant inside the join window or for the class's host staff.
         typeof(FlowOS.Web.Booking.OnlineJoinResult).FullName!,

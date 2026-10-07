@@ -42,7 +42,7 @@ than master-detail; each row already carries its full record and there is no det
   match the domain guard, not merely hide a button that would throw. Deleting opens the canon
   confirm-before-destructive `<dialog>` (component-canon §4/§10, `TelegramSettingsBody`'s convention — a
   permanent removal earns the dialog, not an inline two-press warning). A row still referenced by a
-  `ScheduleSlot`/`RecurringSchedule` also refuses (`scheduling.instructor_delete_referenced`) — surfaced as
+  `ScheduleSlot` also refuses (`scheduling.instructor_delete_referenced`) — surfaced as
   an inline error on the roster, not a crash; the client cannot pre-check this cheaply, so the action is
   offered and may still fail server-side.
 - **End collaboration (#5505)** — a **linked** row whose collaboration is still live (Active|Paused)

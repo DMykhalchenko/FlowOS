@@ -18,9 +18,9 @@ namespace FlowOS.Web.Seeding;
 
 // Demo stack — believable studio environment for stakeholder demos (#1801, TRC-VERIFY-SCENARIOS-001).
 // Provisions FOUR fully-configured studios (tenant + host/practitioner + disciplines + hall + instructor),
-// each carrying a MONTH of booking-open slots generated from RecurringSchedule templates — unlike the
+// each carrying a MONTH of booking-open slots generated as weekly series — unlike the
 // S1-S8 verification scenarios, which seed a single fixed-offset slot. Slots are produced through the
-// domain factory (RecurringSchedule.MaterialiseSlots via MaterialiseRecurringSlotsHandler), never raw SQL
+// CreateSlotSeriesHandler (the product's own series path), never raw SQL
 // (ADR-0007 §1), and every occurrence is opened for booking. Idempotent per studio (skips a studio whose
 // slug already exists), so a re-run is a no-op.
 internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
@@ -194,28 +194,25 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             .HandleAsync(new LinkInstructorActorCommand(tenantId, instructorId, hostActorId), cancellationToken)
             .ConfigureAwait(false);
 
-        var createRecurring = services.GetRequiredService<CreateRecurringScheduleHandler>();
-        var materialise = services.GetRequiredService<MaterialiseRecurringSlotsHandler>();
-        var openBooking = services.GetRequiredService<OpenSlotForBookingHandler>();
-        var to = now.AddDays(ScheduleHorizonDays);
+        var createSeries = services.GetRequiredService<CreateSlotSeriesHandler>();
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+        var localNow = TimeZoneInfo.ConvertTime(now, zone);
+        var until = now.AddDays(ScheduleHorizonDays);
 
         foreach (var template in studio.Schedules)
         {
-            var scheduleResult = await createRecurring
-                .HandleAsync(new CreateRecurringScheduleCommand(
-                    tenantId, template.Title, template.Discipline, template.Capacity, instructorId,
-                    template.Day, template.StartTime, template.Duration, hallId), cancellationToken)
-                .ConfigureAwait(false);
+            var daysAhead = ((int)template.Day - (int)localNow.DayOfWeek + 7) % 7;
+            var firstLocal = localNow.Date.AddDays(daysAhead) + template.StartTime;
+            if (firstLocal <= localNow.DateTime)
+                firstLocal = firstLocal.AddDays(7);
+            var startUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(firstLocal, DateTimeKind.Unspecified), zone), TimeSpan.Zero);
 
-            var materialised = await materialise
-                .HandleAsync(new MaterialiseRecurringSlotsCommand(
-                    tenantId, new RecurringScheduleId(scheduleResult.ScheduleId), now, to, "Europe/Kyiv"), cancellationToken)
+            await createSeries
+                .HandleAsync(new CreateSlotSeriesCommand(
+                    tenantId, template.Title, startUtc, startUtc + template.Duration, template.Capacity,
+                    RecurrenceFrequency.Weekly, template.Discipline, UntilUtc: until,
+                    InstructorId: instructorId, HallId: hallId), cancellationToken)
                 .ConfigureAwait(false);
-
-            foreach (var slotId in materialised.SlotIds)
-                await openBooking
-                    .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken)
-                    .ConfigureAwait(false);
         }
     }
 

@@ -12,7 +12,7 @@ namespace FlowOS.Modules.Scheduling.Domain.Entities;
 //
 // IPlatformOwned, not ITenantOwned — a stated design decision, not an oversight of the "every entity is
 // ITenantOwned" rule (AGENTS.md → Development Rules). Every existing Scheduling aggregate (Hall,
-// RecurringSchedule, ScheduleSlot, StudioInstructor) is tenant-scoped, but a practitioner collaborates
+// ScheduleSlot, StudioInstructor) is tenant-scoped, but a practitioner collaborates
 // across studios (#1904), and one Google Calendar busy block must read as Unavailable to every studio that
 // practitioner is booked with — not to one. Non-overlap is therefore enforced per PractitionerId ACROSS
 // every tenant, which a tenant-scoped row could never do. This follows the precedent #4399/#4401 already

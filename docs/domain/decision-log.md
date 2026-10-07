@@ -8383,3 +8383,19 @@ broken one (#4788).
 - Impacted Docs: `docs/architecture/messenger-identity-binding.md`; `docs/ui/components/NotificationsSettingsBody/spec.md` after #7117 merges.
 - Risks if Accepted as read: studio notifications leave under FlowOS's identity rather than the studio's; the whole path is gated on Meta App Review, not granted; one platform secret is a single point of failure for every person-level binding, and rotating it needs a redeploy/config reload rather than an operator action.
 - Next Action: domain slice, webhook processor, delivery, and — after #7117 — the UI.
+
+## DEC-168
+- Title: The recurring-schedule template (`RecurringSchedule`) is retired — a recurring class is a series of slots, and no screen is built for the template
+- Status: **RATIFIED BY THE OWNER 2026-10-07** — «Прибрати шаблон», chosen in session over "build the screen" and "decision only" for #7113.
+- Owner: Danylo
+- Related: #7113, #6978, #7111, #6941 (epic), DEC-034, DEC-163, DEC-094
+- Context: DEC-034 introduced `RecurringSchedule` as a thin template that materialises `ScheduleSlot` rows. DEC-163 slice 5b gave it `Format` and `MeetingLink`, but measured on 2026-10-07 nothing but the demo seed ever created or materialised one: no screen, no worker, no endpoint. Meanwhile `CreateSlotSeries` (the «Серія занять» block on `/admin/schedule/new`) already creates the same recurring classes as slots sharing a `RecurrenceGroupId`, with `Format`, `MeetingLink` and the Pro gate (DEC-163 slice 5). A second path to the same result, with no entry point, is dead weight that every online-class change had to be mirrored onto.
+- Decision:
+  1. **Remove** the `RecurringSchedule` aggregate, `RecurringScheduleId`, `RecurringSlotsMaterialised`, `CreateRecurringSchedule` and `MaterialiseRecurringSlots`, the repository and its DI registrations. DEC-034's "materialised, not virtual" stance stands: recurrence is concrete slots linked by `RecurrenceGroupId`, created by `CreateSlotSeries`.
+  2. **Drop `scheduling.recurring_schedules`** (migration `DropRecurringSchedules`). No tenant-facing path ever wrote to it, so no tenant data is expected there; the table is not read or probed on production from this change, and applying the migration there is a normal owner-gated promotion.
+  3. **`DeleteStudioInstructor`** now refuses only on a referencing `ScheduleSlot` (`scheduling.instructor_delete_referenced`); there is no template left to reference an instructor.
+  4. **Demo seed** creates its monthly classes through `CreateSlotSeries` (weekly, until the 35-day horizon) instead of template + materialise; every occurrence is still opened for booking.
+  5. Supersedes DEC-163's slice-5b template clause; the online series path is unchanged.
+- Impacted Docs: `docs/domain/commands-and-queries.md`, `docs/domain/events.md`, `docs/domain/bounded-contexts.md`, the scheduling and practitioner-client blueprints, `docs/ui/pages/admin/schedule/new/spec.md`.
+- Risks if Accepted as read: a future need for a template-driven rolling horizon (auto-extending a series) has no aggregate to hang on and starts from its own decision; a database where someone created a template by hand loses it on migration.
+- Next Action: none.

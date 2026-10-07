@@ -856,10 +856,7 @@ the surface.
   listable rows even though more exist further in the candidate set. Fine at current studio counts; the
   fix (if it becomes visible) is a denormalized listable-tenant read updated by the outbox
   (`ContentPagePublished`/`ContentPageUnpublished`/`BookingOpened`/`ClassCancelled`), not a bigger page.
-- **Studios: "bookable" does not consider `RecurringSchedule` materialisation (#3610).** The 90-day
-  window reads concrete `ScheduleSlot` rows only; a studio whose only classes are a recurring series not
-  yet materialised into that window will not count as listable from that alone. Matches how the
-  studio's own calendar reads behave elsewhere; not a new gap introduced here.
+- **Studios: "bookable" reads concrete `ScheduleSlot` rows only (#3610).** The 90-day window counts slots, so a studio is listable only for classes already created (a recurring series is created as slots, DEC-168).
 - **Name search exists since #6675 — for practitioners only, in memory.** `NameContains` filters after
   `SearchAsync` has materialised the active profiles (like the discipline filter), so it costs no
   index today and inherits the materialise-everything limit below. The Studios section has no name

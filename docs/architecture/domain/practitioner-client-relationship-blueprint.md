@@ -309,7 +309,6 @@ naively equating the platform user id with a tenant `ClientId`. This is incorrec
 | `StudentProfile`, `TeacherStudentRelationship` | new `Relationships` (platform, no TenantId) | new DbContext + schema (mirror `PractitionerDbContext`) |
 | `StudioInstructor` (+ `LinkedActorId?`) | Scheduling (tenant) | new tenant roster aggregate |
 | `ScheduleSlot.InstructorId?`, `RecurrenceGroupId?` | Scheduling (tenant) | additive |
-| `RecurringSchedule` | Scheduling (tenant) | thin recurrence template (see scheduling-booking-blueprint) |
 | `CRM.Client.LinkedActorId?` | CRM (tenant) | additive |
 | `TrustLedger` / summary | Practitioner (platform) | **no change** — already tier-free |
 
@@ -323,7 +322,7 @@ Scheduling tables into `InitialSchema` is optional cosmetics, not a design need.
 1. Emit `platform_actor_id` claim (keystone; also fixes practitioner calendar).
 2. `StudioInstructor` roster + `ScheduleSlot.InstructorId` + slot query returning
    instructor attribution.
-3. `RecurringSchedule` materialising concrete slots (see scheduling blueprint).
+3. Recurring classes as slots sharing a `RecurrenceGroupId` (`CreateSlotSeries`, see scheduling blueprint).
 4. `Relationships` context: `TeacherStudentRelationship` + `StudentProfile` +
    establish/sever commands + `GetTeachersForStudent` / `GetStudentsForTeacher`.
 5. `CRM.Client.LinkedActorId` + resolve-or-create on authenticated booking (fix §8).
@@ -377,7 +376,6 @@ enforcement vocabulary and resolve cross-doc conflicts the reviews surfaced.
 | `StudioInstructorAdded` | Scheduling | roster |
 | `StudioInstructorLinked` | Scheduling (on consent — `LinkedActorId` set) | feed eligibility |
 | `SlotInstructorChanged` | Scheduling (substitution) | calendar projection |
-| `RecurringScheduleMaterialised` | Scheduling | calendar projection |
 
 ### 13.2 Typed errors (dot-namespaced, per AGENTS.md)
 
@@ -474,7 +472,7 @@ the **negative contract** — what a surface must never expose.
 |---|---|---|---|---|---|
 | **Student** (`/app`, new) | student / iPhone-first | find a slot of my teacher | `StudentFeedQuery` ← `GetTeachersForStudent` × slots × roster | slot, teacher displayName, host studio, time | teacher's trust score (DEC-035 — discovery is not trust-ranked); contact data |
 | **Teacher** (`/practitioner/*`) | practitioner / tablet-laptop | run students & schedule | `GetStudentsForTeacher`; self trust summary | "my students" (displayName), private "trusted" marking, **own** trust (balance/count, **tier-free**) | the **student's** trust/balance; any public "trusted" showcase; tier/Щабель |
-| **Host/Studio** (`/admin/*`) | host / tablet-laptop | roster + schedule | roster CRUD, `RecurringSchedule`, slots | `StudioInstructor` (incl. unregistered), slots, recurrence | the private "trusted" marking (platform-edge only — never projected to tenant) |
+| **Host/Studio** (`/admin/*`) | host / tablet-laptop | roster + schedule | roster CRUD, slot series, slots | `StudioInstructor` (incl. unregistered), slots, recurrence | the private "trusted" marking (platform-edge only — never projected to tenant) |
 | **Public** (`/p/{slug}`) | guest / mobile | view practitioner & book | public profile + slots | name, disciplines, bio, upcoming slots | **numeric Довіра balance / "TrustScore" / tier** (removed — §14.3) |
 
 One `PlatformActorId`, one ledger, one graph. `GetStudentsForTeacher` and
