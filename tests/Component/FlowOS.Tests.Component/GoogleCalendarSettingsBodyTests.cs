@@ -56,8 +56,58 @@ public sealed class GoogleCalendarSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    [Fact]
+    public void Connecting_FreshAttempt_ReadsConnecting_WithConnectLinkOnTheValueRow()
+    {
+        var cut = RenderWith(new FakeGoogleCalendarClient(
+            new PractitionerGoogleCalendarStatus(PractitionerIntegrationStatus.Connecting, DateTimeOffset.UtcNow.AddMinutes(-1), null)));
+
+        Assert.Contains("Connecting", cut.Find(".gcs-row .v").TextContent);
+        Assert.NotEmpty(cut.FindAll(".gcs-row > a.gcs-action"));
+        Assert.Empty(cut.FindAll(".gcs-actions"));
+    }
+
+    [Fact]
+    public void Connecting_AbandonedAttempt_ReadsNotConnected_AndOffersConnect()
+    {
+        var cut = RenderWith(new FakeGoogleCalendarClient(
+            new PractitionerGoogleCalendarStatus(PractitionerIntegrationStatus.Connecting, DateTimeOffset.UtcNow.AddMinutes(-11), null)));
+
+        Assert.Equal("Not connected", cut.Find(".gcs-row .v").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".gcs-row > a.gcs-action"));
+    }
+
+    [Fact]
+    public void NoIntegration_ReadsNotConnected_WithConnectLinkOnTheValueRow()
+    {
+        var cut = RenderWith(new FakeGoogleCalendarClient(
+            new PractitionerGoogleCalendarStatus(PractitionerIntegrationStatus.Disconnected, null, null)));
+
+        Assert.Equal("Not connected", cut.Find(".gcs-row .v").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".gcs-row > a.gcs-action"));
+    }
+
+    [Fact]
+    public void Connected_ShowsDisconnectOnTheValueRow()
+    {
+        var cut = RenderWith(new FakeGoogleCalendarClient(
+            new PractitionerGoogleCalendarStatus(PractitionerIntegrationStatus.Connected, DateTimeOffset.UtcNow, null)));
+
+        Assert.Contains("Disconnect", cut.Find(".gcs-row > .gcs-row-actions button").TextContent);
+    }
+
+    [Fact]
+    public void Syncing_OffersNoAction()
+    {
+        var cut = RenderWith(new FakeGoogleCalendarClient(
+            new PractitionerGoogleCalendarStatus(PractitionerIntegrationStatus.Syncing, DateTimeOffset.UtcNow, null)));
+
+        Assert.Empty(cut.FindAll(".gcs-row-actions"));
+        Assert.Empty(cut.FindAll(".gcs-action"));
+    }
+
     private static AngleSharp.Dom.IElement RetryButton(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll(".gcs-actions button").First(b => b.TextContent.Contains("Retry"));
+        cut.FindAll(".gcs-row-actions button").First(b => b.TextContent.Contains("Retry"));
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(IPractitionerGoogleCalendarClient client)
     {
@@ -69,6 +119,7 @@ public sealed class GoogleCalendarSettingsBodyTests : FlowOSTestContext
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
+        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton(client);
         Services.AddSingleton<IOptions<GoogleOAuthOptions>>(
             Options.Create(new GoogleOAuthOptions { ClientId = "test-client", ClientSecret = "test-secret" }));
