@@ -91,7 +91,6 @@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.LogoHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.LogoHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
             </div>
             <div class="ssb-logo">
                 <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
@@ -143,7 +142,6 @@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.AboutHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.AboutHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
             </div>
             @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
                (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
@@ -168,7 +166,6 @@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
             </div>
 
             @if (_galleryMessage is not null)
@@ -223,7 +220,6 @@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.LocationHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.LocationHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
             </div>
             <div class="ssb-ac" @ref="_streetFieldRef">
                 <FlowLineField Label="@Localizer["StudioSettings.Address"]"
@@ -313,7 +309,6 @@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.ContactsHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.ContactsHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
             </div>
             <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
                 <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
@@ -347,7 +342,6 @@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.SocialLinksHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.SocialLinksHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
             </div>
             <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
         </section>
@@ -357,7 +351,6 @@
             <section class="ssb-grp" aria-label="@Localizer["StudioSettings.SocialHeading"]">
                 <div class="ssb-grp-head">
                     <span class="lbl">@Localizer["StudioSettings.SocialHeading"]</span>
-                    <span class="rule" aria-hidden="true"></span>
                 </div>
                 @foreach (var provider in ConfiguredProviders)
                 {
