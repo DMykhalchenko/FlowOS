@@ -43,9 +43,9 @@ to fork.
 
 `FlowCreatePanel` (**title = the event's own name, `TitleEditable`; subtitle «Нова подія»**, parent link → `/calendar`) ·
 `EditForm` + `DataAnnotationsValidator` · `OptionPicker<string>` (Дисципліна) ·
-[`EventTimingFields`](../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість — the studio form's block, shared, #6650) ·
+[`EventTimingFields`](../../../../components/EventTimingFields/spec.md) (Дата · Початок | Тривалість — the studio form's block, shared, #6650) ·
 `FlowLineField` (Адреса, Місткість, Ціна — all flat line-fields, no boxed inputs) with
-[`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) as the address line's **trailing icon** (#6650) · the address-suggestion
+[`AddressMapPicker`](../../../../components/AddressMapPicker/spec.md) as the address line's **trailing icon** (#6650) · the address-suggestion
 mechanism (`geo-suggest.js`/`places-autocomplete.js` + `Geo:SuggestionProvider`, same mechanism as `StudioSettingsBody`'s own
 street-address row, #3519/#3529/#3537 — see #6506) on the same field · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea` (Опис, optional).
 
@@ -58,7 +58,7 @@ street-address row, #3519/#3529/#3537 — see #6506) on the same field · `FlowF
 |---|---|---|
 | Дисципліна | yes | the practitioner's own profile disciplines (`IPractitionerClient.GetOwnProfileAsync`), pre-selected when they have **exactly one**; falls back to the full taxonomy picker otherwise — same fallback shape #5871 already established for the admin form's own Дисципліна-follows-Викладач rule, applied here to "follows the creator" since there is no Викладач field to follow |
 | Назва | yes | **The panel header itself (`TitleEditable`, #6650) — there is no separate «Назва» line-field**, exactly the studio form's rule (#5606). Until the practitioner types their own, the header follows Дисципліна («Хатха»): a non-empty edit is theirs and stops the following; emptying it hands it back. A clone's name is theirs from the start. The pencil only exists once there is a name, so a practitioner with several disciplines names the event after choosing one. An empty name is refused on save with the inline message, never silently (`OnInvalidSubmit` routes to the same checks) |
-| Дата · Початок · Тривалість | yes | next full hour, one hour long, via the same `StudioTime` service `/admin/schedule/new` uses — despite its name it is a single global-config wall clock (`Scheduling:TimeZoneId`, default Europe/Kyiv), not a per-tenant read (`StudioTime(IConfiguration, …)` takes no `TenantId`), so it applies unchanged to a venue-less create. Дата is date-only, Початок time-only (5-minute steps), Тривалість a chip row that drives Кінець; the raw Кінець picker appears only behind «змінити вручну» — see [`EventTimingFields`](../../../components/EventTimingFields/spec.md) (#6650, replacing the earlier Початок/Кінець two-up) |
+| Дата · Початок · Тривалість | yes | next full hour, one hour long, via the same `StudioTime` service `/admin/schedule/new` uses — despite its name it is a single global-config wall clock (`Scheduling:TimeZoneId`, default Europe/Kyiv), not a per-tenant read (`StudioTime(IConfiguration, …)` takes no `TenantId`), so it applies unchanged to a venue-less create. Дата is date-only, Початок time-only (5-minute steps), Тривалість a chip row that drives Кінець; the raw Кінець picker appears only behind «змінити вручну» — see [`EventTimingFields`](../../../../components/EventTimingFields/spec.md) (#6650, replacing the earlier Початок/Кінець two-up) |
 | Адреса | yes | none — free text, with suggestions (accelerator, never a gate — same rule as `StudioSettingsBody`'s street row) and an optional map-picker refinement; see *Address suggestions + map picker* below |
 | Місткість | no | `10` (a plain in-form default — there is no Hall to derive it from, the way `/admin/schedule/new` does since #5606, and no profile-level capacity default exists to read instead) |
 | Ціна | no | empty (free class) — same convention as `/admin/schedule/new`'s own Ціна |
@@ -89,7 +89,7 @@ Owner request (team chat, 2026-09-28, verbatim): «заведи так же за
   the last suggestion/map pick had captured (`OnAddressField`'s own reasoning — a coordinate the text no
   longer describes is worse than none, silently).
 - **Map picker.** A bare `location-pin` icon, seated at the **trailing edge of the Адреса line itself** (`FlowLineField`'s `Trailing` slot, `AddressMapPicker IconOnly`, #6650 — it was a separate text row beneath the field), opens
-  [`AddressMapPicker`](../../../components/AddressMapPicker/spec.md) (#6506, new component — no map-picker
+  [`AddressMapPicker`](../../../../components/AddressMapPicker/spec.md) (#6506, new component — no map-picker
   existed anywhere in this codebase before it; see its own spec for the Leaflet/OSM-tile-proxy reasoning
   behind ADR-0011's CSP `img-src` constraint and DEC-074's prior refusal to buy a billed Google Maps
   key). Confirming a picked point sets `GeoLocation` and, since #6566, proposes an address line for it
@@ -154,8 +154,8 @@ Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this
 
 ## Clone — `/practitioner/events/new?from=<SlotId>` (#6608)
 
-The venue-less counterpart of the studio page's clone (`../../admin/schedule/new/spec.md`, *Clone*): the entry point is «Дублювати»
-on `EventDetail`'s dock for the owning practitioner ([spec](../../../components/EventDetail/spec.md), *Clone*), and nothing is created
+The venue-less counterpart of the studio page's clone (`../../../admin/schedule/new/spec.md`, *Clone*): the entry point is «Дублювати»
+on `EventDetail`'s dock for the owning practitioner ([spec](../../../../components/EventDetail/spec.md), *Clone*), and nothing is created
 until Save.
 
 - **Carries over:** Дисципліна, Назва, Опис, Місткість, Ціна, and the duration. **Адреса and its coordinates carry
@@ -206,7 +206,7 @@ Second slice of #6763. The form gains one choice, **Тип події** — «З
 - **Named ⇒ by invitation + booked.** Save with a named student creates the slot with `EventType: Individual` and `ByInvitation: true`, then books that actor through `CreateVenuelessBookingCommand` (`IVenuelessBookingClient.BookAsync`). A booking that fails never rolls the slot back (the studio form's rule): the form stays and says «Подію створено, але записати учня не вдалося: <причина>». Save **without** a named student creates an open one-seat slot.
 - **`?type=individual`** preselects the type; a `?student=` with no `?type=` implies it — a named person is the point of a one-seat session.
 - **`?time=HH:mm`** (new, beside `?date=`) moves Початок's time of day, keeping the default length.
-- **`?interest=<SessionInterestRequestId>` — the session answers a request (#6769).** Set by [`SessionInterestDetail`](../../../components/SessionInterestDetail/spec.md)'s «Створити сесію», together with `date`, `time`, `type` and (individual only) `student`. It changes nothing the person sees. After a **successful save** — and, for an individual session, after the named student is booked — the page calls `LinkSessionInterestToSessionCommand` with the saved slot's id, so the student's «Інтерес» row can lead to the session. A link that fails (the request was already linked, or is not this practitioner's) never rolls the slot back: the form stays and says «Подію створено, але зв'язати її із запитом не вдалося: <причина>». A malformed or absent value links nothing and is not an error. `?type=class` is honoured explicitly, so a group request opens «Заняття» and not an individual session.
+- **`?interest=<SessionInterestRequestId>` — the session answers a request (#6769).** Set by [`SessionInterestDetail`](../../../../components/SessionInterestDetail/spec.md)'s «Створити сесію», together with `date`, `time`, `type` and (individual only) `student`. It changes nothing the person sees. After a **successful save** — and, for an individual session, after the named student is booked — the page calls `LinkSessionInterestToSessionCommand` with the saved slot's id, so the student's «Інтерес» row can lead to the session. A link that fails (the request was already linked, or is not this practitioner's) never rolls the slot back: the form stays and says «Подію створено, але зв'язати її із запитом не вдалося: <причина>». A malformed or absent value links nothing and is not an error. `?type=class` is honoured explicitly, so a group request opens «Заняття» and not an individual session.
 
 ## Required states (page-canon §8)
 
@@ -224,7 +224,7 @@ Second slice of #6763. The form gains one choice, **Тип події** — «З
 
 - **Дата + Тривалість split — adopted (#6650, owner ruling 2026-09-30).** This page used to keep the canon-baseline Початок/Кінець two-up
   and argued against adopting #5844's split "before it is generalised into a shared primitive". It now is one:
-  [`EventTimingFields`](../../../components/EventTimingFields/spec.md). `/admin/schedule/new` still carries its own inline copy of the same
+  [`EventTimingFields`](../../../../components/EventTimingFields/spec.md). `/admin/schedule/new` still carries its own inline copy of the same
   block (not refactored in #6650 — folding it onto the shared component is a follow-up, not a reason to keep two shapes).
 - **Header-as-name — adopted (#6650).** The earlier reason for keeping «Назва» a body field (the composition's second half is a tenant roster's
   Викладач, which has no equivalent here) is answered by composing from Дисципліна alone, as the studio form already does when no instructor

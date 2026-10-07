@@ -25,7 +25,7 @@ that destination: view, edit, and cancel a venue-less event, by its own owning p
 
 ## Why a NEW page, not a widened `/admin/schedule/{id}/edit`
 
-Same reasoning `docs/ui/pages/practitioner/events/spec.md` already gives for the CREATE side, applied
+Same reasoning `docs/ui/pages/practitioner/events/new/spec.md` already gives for the CREATE side, applied
 to edit: `CreateSlotPage.razor`'s edit route is tenant-scoped top to bottom (`_tenantId` resolved from
 a tenant-membership claim, `GetSlotForEditAsync`/`UpdateSlotAsync` both take a non-nullable `TenantId`,
 the «Учасники» accordion is `FlowClientPicker`-over-CRM, the availability/instructor-reassignment

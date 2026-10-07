@@ -173,7 +173,7 @@ neither of which is THIS class. Canon: `page-canon.md` → *App ↔ public edges
 - **Back.** «Назад» on the public page is the browser's; the signed-in visitor also has «У застосунок»
   in the public header (`page-canon.md` → *LandingLayout*), which lands on «Актуальне».
 - **Not added:** a copy-link / share key (the venue-less create page's success step already hands the
-  teacher the link, `pages/practitioner/events/spec.md`); a preview mode that disables booking; a new
+  teacher the link, `pages/practitioner/events/new/spec.md`); a preview mode that disables booking; a new
   icon.
 
 ## Clone «Дублювати» (#6608)
