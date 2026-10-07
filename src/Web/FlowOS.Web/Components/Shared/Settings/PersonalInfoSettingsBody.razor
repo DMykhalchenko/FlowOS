@@ -136,13 +136,16 @@
        gallery stays on the profile page (E3) — deliberately NOT here. *@
     @if (_hasPractitionerProfile)
     {
-        @* #2773 — «про себе». Empty clears. *@
+        @* #7141 — the divider between the identity block and the practice block. *@
+        <hr class="pinf-divider" />
+
+        @* #2773 — «про себе». Empty clears. #7141 — the length limit is the placeholder, not a paragraph under the field. *@
         <FlowTextarea Label="@Localizer["PersonalInfo.BioLabel"]"
                       Name="practitioner-bio"
+                      Placeholder="@Localizer["ProfileBioEdit.Placeholder", PractitionerBio.MaxLength]"
                       Rows="6"
                       Value="@_bio"
                       OnValueChange="OnBioChangedAsync" />
-        <p class="pinf-hint">@Localizer["ProfileBioEdit.Hint", PractitionerBio.MaxLength]</p>
 
         @* #2818 — the year the practitioner began practising; empty clears. Type=number → numeric keypad. *@
         <FlowLineField Label="@Localizer["ProfileBioEdit.PracticeSinceLabel"]"
@@ -150,7 +153,6 @@
                        Type="number"
                        Value="@_practiceSince"
                        ValueChanged="OnPracticeSinceChangedAsync" />
-        <p class="pinf-hint">@Localizer["ProfileBioEdit.PracticeSinceHint"]</p>
 
         @* #7059/#7115 — «Ваша сторінка»: the stored address in full (scheme included) with a copy key. Read-only —
            the slug has no editor on this surface any more. *@

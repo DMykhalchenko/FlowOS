@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `personalInfo`, label `Settings.Section.PersonalInfo` («Особисті дані» / "Personal info" — the same value `SecuritySettingsBody`'s own section header used to render, reused under a new key) |
-| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059); **top re-composed — 2× avatar left, name/city/socials column, handle field removed** (#7115) |
+| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059); **top re-composed — 2× avatar left, name/city/socials column, handle field removed** (#7115); **profile polish — centred «Прибрати», hints into the placeholder, tighter label rhythm, divider before the practice block, city beside the photo on mobile** (#7141) |
 
 Instant-apply line-rows, same law as `StudioSettingsBody`/`SecuritySettingsBody`'s Personal info section
 before it — no dock, no Save button, each row commits on the change that leaves it.
@@ -118,7 +118,7 @@ identity facts in a column beside it, then the long-form fields full width below
 
 | Zone | Content | Who sees it |
 |---|---|---|
-| **Avatar cell** (left) | the photo, **112 px** (was 56), round mask; **«Прибрати»** quiet text key *under* it | everyone (key only when a photo exists) |
+| **Avatar cell** (left) | the photo, **112 px** (was 56), round mask; **«Прибрати»** quiet text key *under* it, **centred on the photo and pulled up against it** (#7141) | everyone (key only when a photo exists) |
 | **Identity column** (right of the avatar, top-aligned with it) | `Ім'я` → `Місто` → **«Мої соцмережі»** label + the seven brand keys (`SocialLinks`) | name, city: everyone; socials: practitioner only |
 | **Below, full width** | student-only `SocialMediaLink` (host-gated, #4789) · «Про себе й свою практику» · «Практикую з (рік)» · **«Ваша сторінка»** + copy | the last three: practitioner only |
 
@@ -132,10 +132,21 @@ identity facts in a column beside it, then the long-form fields full width below
 - **«Ваша сторінка»** stays **under «Практикую з»**, as the last row of the practitioner block (owner ruling
   2026-10-07): a small label, then the full committed URL with the 44 px copy key (#7059). With the handle
   field gone it is the only place the address appears, so it takes the label the handle used to give it.
-- **Mobile (390 px) — mobile-first.** The avatar drops to **80 px** and keeps its left slot with **the name beside
-  it**; city and the socials block then run **full width under that row**. Rationale: the name is the one field
-  that reads naturally next to a photo, and a three-field column squeezed beside a photo at 390 px leaves the
-  city suggestion list ~170 px wide. Breakpoint `min-width: 560px` restores the two-column desktop shape.
+- **Mobile (390 px) — mobile-first (revised #7141).** The avatar drops to **80 px** and keeps its left column; **name and
+  city stack in the right column, the city directly under the name at the photo's level** (`"avatar name" / "avatar city"`),
+  and the socials block runs **full width below** (`"socials socials"`). #7115 had put only the name beside the photo
+  and sent the city full width underneath, which left the right of the photo empty at 390 px although there was room.
+  The city suggestion list is ~190 px wide there (390 − 20 gutters − 80 photo − 16 gap), narrower than full width but
+  wide enough for a locality name. Breakpoint `min-width: 560px` restores the three-row desktop shape (socials beside the photo too).
+- **Practice block divider (#7141).** A full-width hairline (`--line`, 1 px) separates the identity block (photo, name,
+  city, socials, student link) from the practice block («Про себе й свою практику» · «Практикую з (рік)» · «Ваша сторінка»).
+  Practitioner-only, like the block it opens; a student sees no divider.
+- **No helper paragraphs under fields (#7141).** The bio's «До N символів. Залиште порожнім, щоб прибрати.» and the
+  practice-year's explanation are gone. The length limit lives in the bio's **placeholder** («До N символів»), shown
+  while the field is empty and focused (the floating label occupies the resting slot until then); an empty field still clears.
+  The practice-year row needs no explanation of its own, so it carries none.
+- **Field rhythm (#7141).** Inside this body the floated label sits closer to the value (label→text gap cut by ~6 px
+  on line fields, ~4 px on the textarea); the 44 px touch floor of `FlowLineField` is unchanged — only the label's floated offset moves.
 - **No facet leak survives the re-layout.** A non-practitioner (student, or no practitioner profile) renders
   avatar + name + city — the identity column simply has two cells, the grid stays whole — and none of
   socials · bio · practice-since · «Ваша сторінка». Asserted in `PersonalInfoSettingsBodyTests`.

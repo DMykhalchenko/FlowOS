@@ -1326,8 +1326,8 @@
   <data name="ProfileBioEdit.Label" xml:space="preserve">
     <value>Про себе й свою практику</value>
   </data>
-  <data name="ProfileBioEdit.Hint" xml:space="preserve">
-    <value>До {0} символів. Залиште порожнім, щоб прибрати.</value>
+  <data name="ProfileBioEdit.Placeholder" xml:space="preserve">
+    <value>До {0} символів</value>
   </data>
   <data name="ProfileBioEdit.Save" xml:space="preserve">
     <value>Зберегти</value>
@@ -3576,9 +3576,6 @@
   </data>
   <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
     <value>Практикую з (рік)</value>
-  </data>
-  <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
-    <value>Рік, коли ви почали практику — показується як «N років практики» на вашій картці в Discover.</value>
   </data>
   <data name="Consent.RegionLabel" xml:space="preserve">
     <value>Згода на файли cookie</value>

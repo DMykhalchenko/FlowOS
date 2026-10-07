@@ -16,8 +16,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .pane { max-width:640px; margin:0 auto; padding:56px 20px 24px; }
 .state-label { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:28px 4px 10px; }
 .rows { display:flex; flex-direction:column; gap:18px; }
-.top { display:grid; grid-template-columns:auto 1fr; grid-template-areas:"avatar name" "city city" "soc soc"; column-gap:16px; row-gap:18px; align-items:start; }
-.avatar { grid-area:avatar; display:flex; flex-direction:column; align-items:flex-start; }
+.top { display:grid; grid-template-columns:auto 1fr; grid-template-areas:"avatar name" "avatar city" "soc soc"; column-gap:16px; row-gap:18px; align-items:start; }
+.avatar { grid-area:avatar; display:flex; flex-direction:column; align-items:center; }
 .top .n { grid-area:name; } .top .c { grid-area:city; } .top .s { grid-area:soc; }
 .mark { width:80px; height:80px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--paper-2); color:var(--sumi); font:600 28px var(--serif, Georgia, serif); border:none; cursor:pointer; padding:0; }
 @media (min-width:560px) {
@@ -30,12 +30,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .key.set { color:var(--take); border-color:var(--take); }
 .mark img { width:100%; height:100%; object-fit:cover; }
 .mark:focus-visible { outline:2px solid var(--take); outline-offset:2px; }
-.remove { background:none; border:0; padding:12px 4px; min-height:44px; font:inherit; font-size:12.5px; color:var(--sumi-3); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.remove { margin-top:-6px; background:none; border:0; padding:12px 4px; min-height:44px; font:inherit; font-size:12.5px; color:var(--sumi-3); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
 .remove:hover { color:var(--sumi); }
 .lf { position:relative; display:block; padding-top:16px; }
+.divider { border:0; border-top:1px solid var(--line); margin:6px 0; width:100%; }
 .lf input { width:100%; border:none; border-bottom:1px solid var(--line); background:none; color:var(--sumi); font:15px var(--sans); padding:8px 0 6px; outline:none; }
-.lf .lbl { position:absolute; left:0; top:0; font-size:12px; color:var(--sumi-3); }
-.hint { margin:-12px 0 0; color:var(--sumi-3); font-size:.8rem; line-height:1.4; }
+.lf .lbl { position:absolute; left:0; top:6px; font-size:12px; color:var(--sumi-3); }
 .urlrow { display:flex; align-items:center; gap:4px; }
 .url { flex:1; min-width:0; font:15px var(--sans); color:var(--sumi-2); padding:8px 0 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; user-select:all; }
 .act { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; background:none; border:none; color:var(--sumi-2); cursor:pointer; border-radius:var(--r-md); }
@@ -49,7 +49,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button type="button" aria-pressed="false" onclick="document.documentElement.dataset.theme='dark'">Темна</button>
 </div>
 <div class="pane">
-  <div class="state-label">Практик — фото є (≥ 560 px: аватар зліва на висоту трьох блоків; вужче: аватар 80 px + імʼя, решта під ним)</div>
+  <div class="state-label">Практик — фото є (≥ 560 px: аватар зліва на висоту трьох блоків; вужче: аватар 80 px, поруч імʼя і під ним місто, соцмережі нижче на всю ширину)</div>
   <div class="rows">
     <div class="top">
       <div class="avatar">
@@ -63,7 +63,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <div class="keys"><button class="key set" type="button">Instagram</button><button class="key" type="button">Telegram</button><button class="key" type="button">Facebook</button><button class="key" type="button">TikTok</button><button class="key" type="button">YouTube</button><button class="key" type="button">Viber</button><button class="key" type="button">Сайт</button></div>
       </div>
     </div>
-    <label class="lf"><span class="lbl">Про себе й свою практику</span><textarea rows="4" style="width:100%;border:none;border-bottom:1px solid var(--line);background:none;color:var(--sumi);font:15px var(--sans);padding:8px 0 6px">Викладаю йогу з 2015 року.</textarea></label>
+    <hr class="divider">
+    <label class="lf"><span class="lbl">Про себе й свою практику</span><textarea rows="4" placeholder="До 1000 символів" style="width:100%;border:none;border-bottom:1px solid var(--line);background:none;color:var(--sumi);font:15px var(--sans);padding:8px 0 6px">Викладаю йогу з 2015 року.</textarea></label>
     <label class="lf"><input value="2015" aria-label="Практикую з (рік)"><span class="lbl">Практикую з (рік)</span></label>
     <div>
       <p class="grp-lbl">Ваша сторінка</p>

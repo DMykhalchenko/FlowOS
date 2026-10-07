@@ -9,25 +9,23 @@
     gap: 18px;
 }
 
-/* #6958 — the practitioner block's advisory lines, carried over from ProfileBioEditBody/
-   ProfileSocialLinksEditBody (deleted). Text tone only, no boxes: component-canon §2's line-field law
-   governs the fields above them, and a bordered status card under a line-field is the shape it forbids.
-   The *-ink twins, not the raw hues: --take/--rose/--ouchre fail WCAG AA as normal text (#3393/#3590). */
-.pinf-hint {
-    margin-top: -12px; /* pull the hint up against the field it annotates, inside the 18px row gap */
-    color: var(--sumi-3);
-    font-size: 0.8rem;
-    line-height: 1.4;
+/* #7141 — full-width hairline between the identity block and the practice block. The row gap already
+   supplies 18px each side; the margin only nets it down so the line reads as a section break, not a gap. */
+.pinf-divider {
+    width: 100%;
+    margin: -6px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
 }
 
-/* #7115 — the identity block. Mobile-first: avatar (80px) + name share the first row, city and the socials run
-   full width under it; from 560px the avatar takes the left column across all three blocks. */
+/* #7115/#7141 — the identity block. Mobile-first: the avatar (80px) takes the left column beside the name and the
+   city stacked under it; the socials run full width below. From 560px the avatar spans the socials row too. */
 .pinf-top {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
         "avatar name"
-        "city city"
+        "avatar city"
         "socials socials";
     column-gap: 16px;
     align-items: start;
@@ -47,6 +45,19 @@
     }
 }
 
+/* #7141 — label→value rhythm. The shared fields float the label at top:2px over a 44px-tall input, which reads as a
+   ~13px gap; inside this body the floated label sits lower. The 44px touch floor is untouched. ::deep: the labels
+   belong to FlowLineField/FlowTextarea (and PlaceSuggestField's inner field), so they carry those components' scopes. */
+.pinf-rows ::deep .lf-input:focus ~ .lf-label,
+.pinf-rows ::deep .lf-input:not(:placeholder-shown) ~ .lf-label {
+    top: 8px;
+}
+
+.pinf-rows ::deep .lfa-input:focus ~ .lfa-label,
+.pinf-rows ::deep .lfa-input:not(:placeholder-shown) ~ .lfa-label {
+    top: 6px;
+}
+
 .pinf-label {
     display: block;
     color: var(--sumi-3);
@@ -60,7 +71,7 @@
 .pinf-avatar {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
 }
 
 .pinf-avatar ::deep .fu {
@@ -130,6 +141,7 @@
 @keyframes pinf-spin { to { transform: rotate(360deg); } }
 
 .pinf-avatar-remove {
+    margin-top: -6px; /* #7141 — tuck the key up against the photo; its 44px hit area is unchanged */
     background: none;
     border: 0;
     padding: 12px 4px;
