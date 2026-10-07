@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.People;
 
@@ -139,6 +140,24 @@ public sealed class PeopleClientComposeTests
         Assert.False(active.IsUnlinked);
         Assert.Equal([PersonAction.Activate], inactive.Actions);
         Assert.True(inactive.IsInactive);
+    }
+
+    [Fact]
+    public void SpaceClient_CarriesItsUsableMembership_WhenOneIsGiven()
+    {
+        var dto = Crm();
+        var until = new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero);
+        var memberships = new Dictionary<Guid, MembershipDto>
+        {
+            [dto.Id] = new(Guid.NewGuid(), dto.Id, "8 занять", 5, "Active", until.AddDays(-30), until),
+        };
+
+        var withPlan = Assert.Single(PeopleClient.ComposeSpace([dto], memberships));
+        var without = Assert.Single(PeopleClient.ComposeSpace([Crm()], memberships));
+
+        Assert.Equal("8 занять", withPlan.MembershipPlan);
+        Assert.Equal(new DateOnly(2026, 11, 30), withPlan.MembershipUntil);
+        Assert.Null(without.MembershipPlan);
     }
 
     [Fact]
