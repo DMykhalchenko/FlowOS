@@ -140,14 +140,16 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         Assert.Contains("active=disciplines", nav.Uri);
     }
 
-    // #5601 — the disciplines TAB (the ring entry, not the picker's own field label) must say the
-    // student picks disciplines to LEARN, not the generic «Дисципліни» every role used to share — see
-    // PractitionerSettingsPageTests' twin asserting the TEACH wording.
+    // #7118 — the student's disciplines tab is the bare word (the owner shortened #5601's «які вивчаю»); the teacher's
+    // keeps its own wording. The student's «Люди» tab names who is in it, and only there: the teacher and space tabs stay.
     [Fact]
-    public void DisciplinesTab_UsesLearnWording_NotTheGenericSharedKey()
+    public void StudentTabs_AreDisciplinesAndTeachers_OtherLensesKeepTheirWording()
     {
-        Assert.Equal("Disciplines.SectionDisciplines.Learn", SettingsTree.Find(SettingsTree.Disciplines)!.LabelKey);
+        Assert.Equal("Disciplines.SectionDisciplines", SettingsTree.Find(SettingsTree.Disciplines)!.LabelKey);
+        Assert.Equal("Settings.Section.Teachers", SettingsTree.Find(SettingsTree.StudentPeople)!.LabelKey);
         Assert.Equal("Disciplines.SectionDisciplines.Teach", SettingsTree.Find(SettingsTree.TeachDisciplines)!.LabelKey);
+        Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.TeacherPeople)!.LabelKey);
+        Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.SpacePeople)!.LabelKey);
     }
 
     // #5611 — one real entry so the outside-gate autosave test has a row to toggle.
