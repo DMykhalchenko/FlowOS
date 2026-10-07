@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -23,11 +25,14 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
     private readonly TenantId _tenant = TenantId.New();
     private readonly IStudioSettingsClient _client = Substitute.For<IStudioSettingsClient>();
     private readonly IPaymentProviderConnectionsClient _payments = Substitute.For<IPaymentProviderConnectionsClient>();
+    private readonly IClassDefaultsClient _defaults = Substitute.For<IClassDefaultsClient>();
 
     public SpaceBookingSettingsBodyTests()
     {
         Services.AddSingleton(_client);
         Services.AddSingleton(_payments);
+        Services.AddSingleton(_defaults);
+        _defaults.GetForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(ClassDefaults.None);
         _payments.GetPaymentTimingPolicyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(PaymentTimingPolicy.Off);
         _payments.GetTrialClassPolicyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(TrialClassPolicyResult.Disabled);
         _payments.SetPaymentTimingPolicyAsync(Arg.Any<Guid>(), Arg.Any<PaymentTimingPolicy>(), Arg.Any<CancellationToken>())
@@ -154,7 +159,7 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Equal(
-            ["Booking payment", "Trial class for newcomers"],
+            ["Booking payment", "Trial class for newcomers", "Default class format"],
             cut.FindAll("section.sbk-grp").Select(s => s.GetAttribute("aria-label") ?? string.Empty).ToArray()));
         Assert.Contains("opt-chip--sel", PickerField(cut, "Payment timing").QuerySelectorAll(".opt-chip")
             .First(c => c.TextContent.Contains("Online prepay required")).ClassName);
@@ -251,5 +256,135 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("section.sbk-grp"));
         _payments.DidNotReceiveWithAnyArgs().GetPaymentTimingPolicyAsync(default, default);
         _payments.DidNotReceiveWithAnyArgs().GetTrialClassPolicyAsync(default, default);
+    }
+
+    // #6957 / DEC-165 — the format and room link the create form opens with. Pro is asked by the handler at the
+    // write, so a refusal must revert the control, say why and offer the way out — never lock the row up front.
+    private const string LinkField = "input[name='default-meeting-link']";
+
+    private void StoredDefaults(ClassFormat? format, string? link) =>
+        _defaults.GetForStudioAsync(_tenant, Arg.Any<CancellationToken>()).Returns(new ClassDefaults(format, link));
+
+    [Fact]
+    public void ShowsTheStoredDefaultFormatAndLink()
+    {
+        Stored(4);
+        StoredDefaults(ClassFormat.Online, "https://meet.example.com/studio-room");
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("https://meet.example.com/studio-room", cut.Find(LinkField).GetAttribute("value"));
+            Assert.Contains("opt-chip--sel", PickerField(cut, "Default class format").QuerySelectorAll(".opt-chip")
+                .First(c => c.TextContent.Contains("Online")).ClassName);
+        });
+    }
+
+    [Fact]
+    public void NothingStored_ReadsAsInPerson_WithAnEmptyLink()
+    {
+        Stored(4);
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(string.Empty, cut.Find(LinkField).GetAttribute("value") ?? string.Empty);
+            Assert.Contains("opt-chip--sel", PickerField(cut, "Default class format").QuerySelectorAll(".opt-chip")
+                .First(c => c.TextContent.Contains("In person")).ClassName);
+        });
+    }
+
+    [Fact]
+    public void PickingOnline_CommitsTheFormatForThisTenant_KeepingTheStoredLink()
+    {
+        Stored(4);
+        StoredDefaults(null, "https://meet.example.com/studio-room");
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Default class format"), "Online");
+
+        cut.WaitForAssertion(() => _defaults.Received(1).SetForStudioAsync(
+            _tenant, new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void PickingInPerson_ClearsTheStoredFormat()
+    {
+        Stored(4);
+        StoredDefaults(ClassFormat.Online, null);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Default class format"), "In person");
+
+        cut.WaitForAssertion(() => _defaults.Received(1).SetForStudioAsync(
+            _tenant, new ClassDefaults(null, null), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void TypingALink_CommitsItInline()
+    {
+        Stored(4);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.False(cut.Find(LinkField).HasAttribute("disabled")));
+
+        cut.Find(LinkField).Change("https://meet.example.com/studio-room");
+
+        cut.WaitForAssertion(() =>
+        {
+            _defaults.Received(1).SetForStudioAsync(
+                _tenant, new ClassDefaults(null, "https://meet.example.com/studio-room"), Arg.Any<CancellationToken>());
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void ABadLink_ShowsTheSlotsOwnRefusal_AndRevertsTheBox()
+    {
+        Stored(4);
+        StoredDefaults(null, "https://meet.example.com/studio-room");
+        _defaults.SetForStudioAsync(_tenant, Arg.Any<ClassDefaults>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException(DomainErrorCodes.Schedule.MeetingLinkInvalid));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal("https://meet.example.com/studio-room", cut.Find(LinkField).GetAttribute("value")));
+
+        cut.Find(LinkField).Change("http://insecure.example.com/room");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("flow-inline-message-error", cut.Markup);
+            Assert.Equal("https://meet.example.com/studio-room", cut.Find(LinkField).GetAttribute("value"));
+        });
+    }
+
+    [Fact]
+    public void WithoutPro_TheRefusalCarriesAnUpgradePath_AndTheRowStaysUsable()
+    {
+        Stored(4);
+        _defaults.SetForStudioAsync(_tenant, Arg.Any<ClassDefaults>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException(DomainErrorCodes.Platform.ProRequired));
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
+
+        PickChip(PickerField(cut, "Default class format"), "Online");
+
+        cut.WaitForAssertion(() =>
+        {
+            var message = cut.Find("section[aria-label='Default class format'] p.flow-inline-message-error");
+            Assert.Contains("Pro", message.TextContent);
+            Assert.Equal("/admin/settings/billing/plans", message.QuerySelector("a")!.GetAttribute("href"));
+            Assert.Contains("opt-chip--sel", PickerField(cut, "Default class format").QuerySelectorAll(".opt-chip")
+                .First(c => c.TextContent.Contains("In person")).ClassName);
+            Assert.False(cut.Find(LinkField).HasAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void WithNoTenant_NoDefaultsAreQueried()
+    {
+        Render<SpaceBookingSettingsBody>();
+
+        _defaults.DidNotReceiveWithAnyArgs().GetForStudioAsync(default, default);
     }
 }

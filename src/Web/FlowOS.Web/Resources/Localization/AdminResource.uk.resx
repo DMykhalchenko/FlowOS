@@ -2311,6 +2311,12 @@
   <data name="StudioSettings.Saved" xml:space="preserve">
     <value>Збережено</value>
   </data>
+  <data name="StudioSettings.DefaultFormatLabel" xml:space="preserve">
+    <value>Формат за замовчуванням</value>
+  </data>
+  <data name="StudioSettings.DefaultMeetingLinkLabel" xml:space="preserve">
+    <value>Посилання на кімнату за замовчуванням</value>
+  </data>
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Соціальний вхід оновлено.</value>
   </data>

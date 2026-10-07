@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using AngleSharp.Dom;
 using Bunit;
+using NSubstitute;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -1326,6 +1327,87 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var status = cut.Find("p[role='status']");
         Assert.Contains("Pro", status.TextContent);
         Assert.Equal("/admin/settings/billing/plans", status.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    // #6957 / DEC-165 — the studio's default format and room link pre-fill a CREATE. A pre-fill, not a rule: the
+    // values are ordinary form state, and a failed read leaves the form exactly as it was.
+    private void StudioDefaults(ClassDefaults defaults)
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        client.GetForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(defaults);
+        Services.AddSingleton(client);
+    }
+
+    private static bool HasSpacePicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".op-label").Any(l => l.TextContent.Contains("Space"));
+
+    [Fact]
+    public void StudioDefaultOnline_OpensOnlineWithTheSavedLink_AndCreatesWithIt()
+    {
+        StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
+        var cut = RenderPage();
+
+        Assert.False(HasSpacePicker(cut));
+        Assert.Equal("https://meet.example.com/studio-room", cut.Find("[name='slot-meeting-link']").GetAttribute("value"));
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+        Assert.Equal("https://meet.example.com/studio-room", _scheduleClient.LastMeetingLink);
+    }
+
+    [Fact]
+    public void StudioDefaultOnline_TheHostCanStillSwitchToInPerson()
+    {
+        StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
+        var cut = RenderPage();
+        var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
+
+        cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(0)).GetAwaiter().GetResult();
+
+        Assert.True(HasSpacePicker(cut));
+        Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
+    }
+
+    // A saved room under an in-person default is offered, never applied silently: the form stays in person, and
+    // choosing Online finds the link already there.
+    [Fact]
+    public void SavedLinkUnderAnInPersonDefault_StaysInPerson_AndIsWaitingWhenOnlineIsChosen()
+    {
+        StudioDefaults(new ClassDefaults(null, "https://meet.example.com/studio-room"));
+        var cut = RenderPage();
+
+        Assert.True(HasSpacePicker(cut));
+        Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
+
+        ChooseOnline(cut);
+
+        Assert.Equal("https://meet.example.com/studio-room", cut.Find("[name='slot-meeting-link']").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void NoStoredDefault_OpensInPersonAsBefore()
+    {
+        StudioDefaults(ClassDefaults.None);
+        var cut = RenderPage();
+
+        Assert.True(HasSpacePicker(cut));
+        Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
+    }
+
+    [Fact]
+    public void AFailedDefaultsRead_LeavesTheFormAsItWas()
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        client.GetForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ClassDefaults>>(_ => throw new InvalidOperationException("boom"));
+        Services.AddSingleton(client);
+
+        var cut = RenderPage();
+
+        Assert.True(HasSpacePicker(cut));
     }
 
     private static void ChooseOnline(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)

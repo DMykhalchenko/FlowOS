@@ -280,6 +280,9 @@ public abstract class FlowOSTestContext : BunitContext
         // Empty defaults, matching the rest of this file's convention: a test that means to show
         // sessions/studios registers its own fake deliberately.
         Services.AddScoped<IPublicScheduleClient, NullPublicScheduleClient>();
+        // #6957 — CreateSlotPage reads the studio's default format/link on a create. Default: none stored, so the
+        // form opens as it always did — a test about the pre-fill registers its own fake.
+        Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, NullClassDefaultsClient>();
         Services.AddScoped<ICollaborationClient, NullCollaborationClient>();
         // #4953 — StudentDetail injects this for its «Прибрати» dock key. Default: EstablishAsync/
         // SeverAsync no-op, GetStudentsAsync empty — a test about Sever itself registers its own fake
@@ -854,6 +857,21 @@ public abstract class FlowOSTestContext : BunitContext
     }
 
     // #4087
+    private sealed class NullClassDefaultsClient : FlowOS.Web.Scheduling.IClassDefaultsClient
+    {
+        public Task<FlowOS.Web.Scheduling.ClassDefaults> GetForTeacherAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Scheduling.ClassDefaults.None);
+
+        public Task<FlowOS.Web.Scheduling.ClassDefaults> GetForStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Scheduling.ClassDefaults.None);
+
+        public Task SetForTeacherAsync(PlatformActorId actorId, FlowOS.Web.Scheduling.ClassDefaults defaults, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetForStudioAsync(TenantId tenantId, FlowOS.Web.Scheduling.ClassDefaults defaults, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+    }
+
     private sealed class NullCollaborationClient : ICollaborationClient
     {
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)

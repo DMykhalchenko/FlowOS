@@ -32,13 +32,19 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 <div class="pane">
-  <div class="state-label">space-bookings (Host) — three rows, no captions, no group headings</div>
+  <div class="state-label">space-bookings (Host) — five rows, no captions, no group headings</div>
   <div class="row"><span class="lbl">Скасування не пізніше ніж за (год)</span><input class="val" value="4" inputmode="numeric" aria-label="Скасування не пізніше ніж за (год)"></div>
   <div class="row"><span class="lbl">Час оплати</span><div class="chips">
     <button class="chip" aria-pressed="false">Оплата в просторі</button><button class="chip" aria-pressed="true">Учень обирає</button><button class="chip" aria-pressed="false">Обов’язкова онлайн-передоплата</button></div></div>
   <div class="row"><span class="lbl">Пробне заняття для новачків</span><div class="chips">
     <button class="chip" aria-pressed="false">Вимкнено</button><button class="chip" aria-pressed="false">Увімкнено (безкоштовно)</button><button class="chip" aria-pressed="true">Увімкнено (зі знижкою)</button></div>
     <span class="lbl">Ціна пробного заняття, грн</span><input class="val" value="150" inputmode="decimal"><button class="save">Зберегти</button></div>
+  <div class="row"><span class="lbl">Формат за замовчуванням</span><div class="chips">
+    <button class="chip" aria-pressed="false">Очно</button><button class="chip" aria-pressed="true">Онлайн</button></div></div>
+  <div class="row"><span class="lbl">Посилання на кімнату за замовчуванням</span><input class="val" style="width:100%" type="url" value="https://meet.example.com/studio-room" aria-label="Посилання на кімнату за замовчуванням"></div>
+
+  <div class="state-label">Pro refusal — chip reverts, sentence + upgrade link, the row stays</div>
+  <div class="row"><p class="ok" style="color:var(--sumi)">Створення онлайн-занять доступне на Pro. <a href="#" style="color:var(--take)">Перейти на Pro</a></p></div>
 
   <div class="state-label">teacher-bookings — the same first row, nothing else</div>
   <div class="row"><span class="lbl">Строк скасування, годин</span><input class="val" value="4" inputmode="numeric" aria-label="Строк скасування, годин"></div>

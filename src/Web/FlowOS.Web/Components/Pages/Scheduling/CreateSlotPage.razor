@@ -28,6 +28,7 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject IStudioInstructorClient InstructorClient
 @inject IPaymentProviderConnectionsClient Payments
+@inject IClassDefaultsClient DefaultsClient
 @inject IHostLeaseClient HostLeases
 @inject IBookingAdminClient BookingClient
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmClient
@@ -1228,6 +1229,9 @@
         if (_tenantId is not null && !IsEdit && !_studentPrefillLoaded)
             await LoadStudentPrefillAsync(_tenantId.Value);
 
+        if (_tenantId is not null && !IsEdit && CloneSourceId is null && !_defaultsLoaded)
+            await LoadClassDefaultsAsync(_tenantId.Value);
+
         // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
         // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
         if (_tenantId is not null && !_disciplinesLoaded)
@@ -1238,6 +1242,28 @@
     }
 
     private bool _studentPrefillLoaded;
+
+    // #6957 / DEC-165 — the studio's default format and room link, read once on a create. A pre-fill, never a
+    // rule: ordinary form state the host edits freely, nothing written back. A clone already carries its source's
+    // values, so it never reads; a failed read leaves the form as it always was.
+    private bool _defaultsLoaded;
+
+    private async Task LoadClassDefaultsAsync(TenantId tenantId)
+    {
+        _defaultsLoaded = true;
+        try
+        {
+            var defaults = await DefaultsClient.GetForStudioAsync(tenantId, CancellationToken.None);
+            if (defaults.Format == ClassFormat.Online)
+                _formatIndex = 1;
+            if (_meetingLink is null && !string.IsNullOrWhiteSpace(defaults.MeetingLink))
+                _meetingLink = defaults.MeetingLink;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not read the studio's default class format for the create form");
+        }
+    }
 
     // #6766 — /admin/schedule/new?student=<ClientId>: the CRM client the session is for, read from the URL the
     // way ?date= is. A read only — the client is added as the one participant and nothing exists until Save.

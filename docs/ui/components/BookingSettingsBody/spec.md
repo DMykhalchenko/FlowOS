@@ -50,5 +50,7 @@ independence, so the setting has nothing to be gated on.
 
 ## What is NOT here
 
+The **default online format and room link** (DEC-165): the domain and the Pro-gated handler exist for a teacher, but the row does not — `CreateVenuelessEventPage` cannot create an online class yet, so the default would configure nothing. It lands with that create path (#6978); see `SpaceBookingSettingsBody` → *Parity*.
+
 The window is **read** by the venue-less cancel path (`BookingDetail` «Скасувати» on a venue-less row, the
 follow-up half of #6311); this body only sets it. Nothing here changes a studio's own window. Which of the two windows applies to a class is stated once, in `docs/ui/pages/settings/spec.md` → *Which cancellation window applies*.

@@ -392,8 +392,9 @@ directly above the «Викладач | Простір» pair it re-answers.
   the status line — `/admin/settings/billing/plans` for a studio, `/pricing` without a tenant (the same
   destination rule as `PaymentsSettingsBody.UpgradeHref`). It never disables the dock key; the host sees
   the refusal and decides.
+- **Pre-fill from the studio's default (#6957, DEC-165).** On a **create** the form reads the studio's default format and room link once (`IClassDefaultsClient.GetForStudioAsync`; a failed read leaves the form as it was). An Online default selects «Онлайн» and fills «Посилання на кімнату»; a saved link under an in-person default fills the field but leaves «Очно» selected, so choosing Онлайн shows it already there. The values are ordinary form state — the host edits either freely and nothing is written back. Never on edit, never on a clone (a clone already carries its source), never for an Individual session. Only the studio's default is read here; a teacher's venue-less class is created on another page.
 - **Not here.** Repairing a dead link on an existing class (for a series, one occurrence at a time until a
-  series-wide repair exists), the default format/link in settings (#6957) and the recurring *template*
+  series-wide repair exists), the teacher's default (waits for a venue-less online create) and the recurring *template*
   (`RecurringSchedule` — no screen creates one, and its format would need persisting) are separate slices; the segment is not drawn in `./mockup.html`, which
   is already known stale (see the drift note above).
 
