@@ -22,16 +22,18 @@ internal sealed class PlatformMessengerBindingRepository : IPlatformMessengerBin
             b => b.ActorId == actorId && b.Surface == surface
                 && b.Status == PlatformMessengerBindingStatus.Active, cancellationToken);
 
-    public Task<PlatformMessengerBinding?> FindActiveByPsidAsync(
+    public Task<PlatformMessengerBinding?> FindUsableByPsidAsync(
         MetaPageId pageId, MessengerSurface surface, string pageScopedUserId, CancellationToken cancellationToken) =>
         _context.PlatformMessengerBindings.FirstOrDefaultAsync(
             b => b.PageId == pageId && b.Surface == surface && b.PageScopedUserId == pageScopedUserId
-                && b.Status == PlatformMessengerBindingStatus.Active, cancellationToken);
+                && (b.Status == PlatformMessengerBindingStatus.Active
+                    || b.Status == PlatformMessengerBindingStatus.Failed), cancellationToken);
 
     public async Task<IReadOnlyList<PlatformMessengerBinding>> FindLiveForActorAsync(
-        PlatformActorId actorId, CancellationToken cancellationToken) =>
+        PlatformActorId actorId, DateTimeOffset now, CancellationToken cancellationToken) =>
         await _context.PlatformMessengerBindings
-            .Where(b => b.ActorId == actorId && b.Status != PlatformMessengerBindingStatus.Revoked)
+            .Where(b => b.ActorId == actorId && b.Status != PlatformMessengerBindingStatus.Revoked
+                && (b.Status != PlatformMessengerBindingStatus.Pending || b.ExpiresAtUtc >= now))
             .OrderByDescending(b => b.CreatedAtUtc)
             .ToListAsync(cancellationToken);
 

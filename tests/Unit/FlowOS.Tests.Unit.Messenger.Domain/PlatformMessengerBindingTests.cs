@@ -19,7 +19,7 @@ public sealed class PlatformMessengerBindingTests
     private static PlatformMessengerBinding Active()
     {
         var binding = Issue();
-        binding.Activate("psid-1", "Anna", "uk", Now);
+        binding.Activate(Page, "psid-1", "Anna", "uk", Now);
         return binding;
     }
 
@@ -77,7 +77,7 @@ public sealed class PlatformMessengerBindingTests
     {
         var binding = Issue();
 
-        binding.Activate("psid-1", "Anna", "uk", Now);
+        binding.Activate(Page, "psid-1", "Anna", "uk", Now);
 
         Assert.True(binding.IsActive);
         Assert.Equal("psid-1", binding.PageScopedUserId);
@@ -93,7 +93,7 @@ public sealed class PlatformMessengerBindingTests
     {
         var binding = Active();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => binding.Activate("psid-2", null, null, Now));
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Activate(Page, "psid-2", null, null, Now));
 
         Assert.Equal("messenger.platform_binding.already_active", ex.Message);
         Assert.Equal("psid-1", binding.PageScopedUserId);
@@ -105,7 +105,7 @@ public sealed class PlatformMessengerBindingTests
         var binding = Issue();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            binding.Activate("psid-1", null, null, binding.ExpiresAtUtc.AddSeconds(1)));
+            binding.Activate(Page, "psid-1", null, null, binding.ExpiresAtUtc.AddSeconds(1)));
 
         Assert.Equal("messenger.platform_binding.code_expired", ex.Message);
         Assert.Equal(PlatformMessengerBindingStatus.Pending, binding.Status);
@@ -118,7 +118,7 @@ public sealed class PlatformMessengerBindingTests
         var binding = Issue();
         binding.Revoke("superseded", Now);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => binding.Activate("psid-1", null, null, Now));
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Activate(Page, "psid-1", null, null, Now));
 
         Assert.Equal("messenger.platform_binding.revoked", ex.Message);
     }
@@ -167,19 +167,35 @@ public sealed class PlatformMessengerBindingTests
     }
 
     [Fact]
-    public void A_FailedBinding_CanBeRevoked_ButNotActivatedAgain()
+    public void A_FailedBinding_CanBeRevoked_ButNotActivatedAgain_AndSaysItFailed()
     {
         var binding = Active();
         binding.MarkFailed("recipient_blocked", Now);
 
-        Assert.Throws<InvalidOperationException>(() => binding.Activate("psid-9", null, null, Now));
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Activate(Page, "psid-9", null, null, Now));
         binding.Revoke("superseded", Now);
 
+        Assert.Equal("messenger.platform_binding.failed", ex.Message);
         Assert.Equal(PlatformMessengerBindingStatus.Revoked, binding.Status);
     }
 
+    // The person unblocked the Page and wrote again: the PSID demonstrably works, and the failure was
+    // never their choice the way a revocation is.
     [Fact]
-    public void RecordInboundMessage_ReopensTheWindow_OnlyWhileActive()
+    public void RecordInboundMessage_RecoversAFailedBinding()
+    {
+        var binding = Active();
+        binding.MarkFailed("recipient_blocked", Now);
+
+        binding.RecordInboundMessage(Now.AddDays(2));
+
+        Assert.True(binding.IsActive);
+        Assert.Null(binding.FailureCode);
+        Assert.True(binding.IsWithinMessagingWindow(Now.AddDays(2).AddHours(1)));
+    }
+
+    [Fact]
+    public void RecordInboundMessage_ReopensTheWindow_ButNeverRecoversARevokedBinding()
     {
         var binding = Active();
         binding.RecordInboundMessage(Now.AddDays(3));
@@ -189,6 +205,32 @@ public sealed class PlatformMessengerBindingTests
         binding.Revoke("user", Now);
         var ex = Assert.Throws<InvalidOperationException>(() => binding.RecordInboundMessage(Now.AddDays(4)));
         Assert.Equal("messenger.platform_binding.not_active", ex.Message);
+        Assert.Equal(PlatformMessengerBindingStatus.Revoked, binding.Status);
+    }
+
+    [Fact]
+    public void IsWithinMessagingWindow_IsFalseUnlessActive_EvenWithARecentMessage()
+    {
+        var failed = Active();
+        failed.MarkFailed("recipient_blocked", Now);
+        var revoked = Active();
+        revoked.Revoke("user", Now);
+
+        Assert.False(failed.IsWithinMessagingWindow(Now.AddMinutes(1)));
+        Assert.False(revoked.IsWithinMessagingWindow(Now.AddMinutes(1)));
+    }
+
+    // A PSID is valid only on the Page that received the message.
+    [Fact]
+    public void Activate_OnADifferentPage_IsRefused()
+    {
+        var binding = Issue();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            binding.Activate(new MetaPageId("some-studio-page"), "psid-1", null, null, Now));
+
+        Assert.Equal("messenger.platform_binding.page_mismatch", ex.Message);
+        Assert.Equal(PlatformMessengerBindingStatus.Pending, binding.Status);
     }
 
     [Fact]
@@ -198,7 +240,7 @@ public sealed class PlatformMessengerBindingTests
         var facebook = PlatformMessengerBinding.Issue(actor, MessengerSurface.Facebook, Page, PlatformMessengerBinding.NewCode(), Now);
         var instagram = PlatformMessengerBinding.Issue(actor, MessengerSurface.Instagram, Page, PlatformMessengerBinding.NewCode(), Now);
 
-        facebook.Activate("psid-fb", null, null, Now);
+        facebook.Activate(Page, "psid-fb", null, null, Now);
         facebook.Revoke("user", Now);
 
         Assert.Equal(PlatformMessengerBindingStatus.Pending, instagram.Status);

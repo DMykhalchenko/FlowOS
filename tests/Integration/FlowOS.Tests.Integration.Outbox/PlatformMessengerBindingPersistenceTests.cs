@@ -29,7 +29,7 @@ public sealed class PlatformMessengerBindingPersistenceTests : IClassFixture<Out
     private static PlatformMessengerBinding Active(PlatformActorId actor, MessengerSurface surface, string psid)
     {
         var binding = PlatformMessengerBinding.Issue(actor, surface, Page, PlatformMessengerBinding.NewCode(), Now);
-        binding.Activate(psid, null, null, Now);
+        binding.Activate(Page, psid, null, null, Now);
         return binding;
     }
 

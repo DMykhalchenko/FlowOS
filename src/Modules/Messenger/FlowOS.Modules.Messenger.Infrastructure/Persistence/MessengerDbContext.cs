@@ -11,6 +11,10 @@ namespace FlowOS.Modules.Messenger.Infrastructure.Persistence;
 
 public sealed class MessengerDbContext : DbContext
 {
+    // The status column holds the enum NAME (DEC-167), so the partial-index predicate is built from it
+    // rather than repeating the literal — renaming the member then moves the filter with it.
+    private static readonly string ActiveFilter = $"status = '{nameof(PlatformMessengerBindingStatus.Active)}'";
+
     public MessengerDbContext(DbContextOptions<MessengerDbContext> options) : base(options) { }
 
     public DbSet<MessengerIdentityBinding> MessengerIdentityBindings => Set<MessengerIdentityBinding>();
@@ -175,13 +179,13 @@ public sealed class MessengerDbContext : DbContext
             // At most one ACTIVE binding per (person, surface) — Facebook and Instagram are independent.
             b.HasIndex(x => new { x.ActorId, x.Surface })
              .IsUnique()
-             .HasFilter("status = 'Active'")
+             .HasFilter(ActiveFilter)
              .HasDatabaseName("IX_platform_messenger_bindings_actor_surface_active");
 
             // One person cannot take another's PSID: unique per (page, surface, PSID) among active rows.
             b.HasIndex(x => new { x.PageId, x.Surface, x.PageScopedUserId })
              .IsUnique()
-             .HasFilter("status = 'Active'")
+             .HasFilter(ActiveFilter)
              .HasDatabaseName("IX_platform_messenger_bindings_page_surface_psid_active");
 
             b.HasIndex(x => x.ActorId).HasDatabaseName("IX_platform_messenger_bindings_actor");

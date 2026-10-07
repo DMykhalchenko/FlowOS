@@ -99,7 +99,8 @@ public sealed class PlatformMessengerBinding : IPlatformOwned, IHasDomainEvents
 
     /// <summary>The person's first message arrived carrying the code, with their real PSID/IGSID. Refused by
     /// the AGGREGATE, because Meta redelivers webhooks and a person can open a link twice.</summary>
-    public void Activate(string pageScopedUserId, string? displayName, string? localeCode, DateTimeOffset now)
+    public void Activate(
+        MetaPageId pageId, string pageScopedUserId, string? displayName, string? localeCode, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pageScopedUserId);
 
@@ -108,12 +109,19 @@ public sealed class PlatformMessengerBinding : IPlatformOwned, IHasDomainEvents
             case PlatformMessengerBindingStatus.Active:
                 throw new InvalidOperationException("messenger.platform_binding.already_active");
             case PlatformMessengerBindingStatus.Revoked:
-            case PlatformMessengerBindingStatus.Failed:
                 throw new InvalidOperationException("messenger.platform_binding.revoked");
+            case PlatformMessengerBindingStatus.Failed:
+                throw new InvalidOperationException("messenger.platform_binding.failed");
         }
 
         if (now > ExpiresAtUtc)
             throw new InvalidOperationException("messenger.platform_binding.code_expired");
+
+        // A PSID is valid only on the Page that received the message. The code was minted against PageId, so
+        // a message carrying it on any OTHER Page (a studio Page, a second IG account) names a PSID that
+        // could never be sent to from here — and would key the uniqueness index on the wrong pair.
+        if (pageId != PageId)
+            throw new InvalidOperationException("messenger.platform_binding.page_mismatch");
 
         PageScopedUserId = pageScopedUserId;
         DisplayName = displayName;
@@ -154,15 +162,29 @@ public sealed class PlatformMessengerBinding : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new PlatformMessengerBindingFailed(Id, ActorId, Surface, failureCode, now));
     }
 
-    /// <summary>An inbound message from the bound person reopens the 24 h standard window.</summary>
+    /// <summary>An inbound message from the bound person reopens the 24 h standard window. On a
+    /// <c>Failed</c> binding it also RECOVERS it: the person writing to the Page proves the PSID works
+    /// again (they unblocked it), and the failure was never their choice the way a revocation is. A revoked
+    /// binding is not recovered — only a new code reconnects that one.</summary>
     public void RecordInboundMessage(DateTimeOffset now)
     {
-        if (Status != PlatformMessengerBindingStatus.Active)
-            throw new InvalidOperationException("messenger.platform_binding.not_active");
+        switch (Status)
+        {
+            case PlatformMessengerBindingStatus.Active:
+                break;
+            case PlatformMessengerBindingStatus.Failed:
+                Status = PlatformMessengerBindingStatus.Active;
+                FailureCode = null;
+                break;
+            default:
+                throw new InvalidOperationException("messenger.platform_binding.not_active");
+        }
 
         LastMessageAtUtc = now;
     }
 
+    // Only an ACTIVE binding can be sent to, whatever its last message says.
     public bool IsWithinMessagingWindow(DateTimeOffset now) =>
-        LastMessageAtUtc is not null && now - LastMessageAtUtc.Value < TimeSpan.FromHours(24);
+        Status == PlatformMessengerBindingStatus.Active
+        && LastMessageAtUtc is not null && now - LastMessageAtUtc.Value < TimeSpan.FromHours(24);
 }
