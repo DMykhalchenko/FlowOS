@@ -277,7 +277,7 @@ Owner review 2026-10-07. Governed by page-canon §5b (rule 2: no help caption un
   channel appears in the indicator **only when it is connected**: a not-connected Telegram is simply not drawn, and
   its state is told in the «⋯» menu (below). A row with no connected channel shows an empty indicator and the menu.
   Channel icons are **right-aligned in the detail line, email rightmost** (Telegram, then Facebook/Instagram when a
-  type row has them, then email last). On the type rows the dot + text + glyph state of #7055 is unchanged.
+  type row has them, then email last). On the type rows the indicator is likewise icon + label + dot only (#7149 follow-up, owner): **no status text («· не під’єднано», «· вимкнено») and no strike-through** — a not-connected channel is a hollow, dimmed dot. The state is told in the «⋯» menu, whose item for a channel reads «Увімкнено» / «Вимкнено» / «Не під’єднано».
 - **Menu explanation.** The strip opens with the honest-state line; when Telegram is **not connected** it is a
   short sentence saying what Connect does (`TelegramDetail`, already per-state). «Увімкнути все» /
   «Вимкнути все» on a **type row** is enabled only when enabling is possible — i.e. at least one deliverable

@@ -2043,6 +2043,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Menu.On" xml:space="preserve">
     <value>On</value>
   </data>
+  <data name="Notifications.Menu.NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
   <data name="Notifications.Menu.Off" xml:space="preserve">
     <value>Off</value>
   </data>
@@ -2063,12 +2066,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Notifications.Topic.Collaboration" xml:space="preserve">
     <value>Collaboration</value>
-  </data>
-  <data name="Notifications.Channel.NotConnectedSuffix" xml:space="preserve">
-    <value> · not connected</value>
-  </data>
-  <data name="Notifications.Channel.OffSuffix" xml:space="preserve">
-    <value> · off</value>
   </data>
   <data name="Notifications.PlatformMessenger.Title" xml:space="preserve">
     <value>Messengers</value>

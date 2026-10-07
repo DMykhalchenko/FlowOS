@@ -2016,6 +2016,9 @@ Email: {Email}
   <data name="Notifications.Menu.On" xml:space="preserve">
     <value>Увімкнено</value>
   </data>
+  <data name="Notifications.Menu.NotConnected" xml:space="preserve">
+    <value>Не під’єднано</value>
+  </data>
   <data name="Notifications.Menu.Off" xml:space="preserve">
     <value>Вимкнено</value>
   </data>
@@ -2036,12 +2039,6 @@ Email: {Email}
   </data>
   <data name="Notifications.Topic.Collaboration" xml:space="preserve">
     <value>Співпраця</value>
-  </data>
-  <data name="Notifications.Channel.NotConnectedSuffix" xml:space="preserve">
-    <value> · не під’єднано</value>
-  </data>
-  <data name="Notifications.Channel.OffSuffix" xml:space="preserve">
-    <value> · вимкнено</value>
   </data>
   <data name="Notifications.PlatformMessenger.Title" xml:space="preserve">
     <value>Месенджери</value>

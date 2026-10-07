@@ -894,6 +894,20 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TypeRowIndicator_HasNoStatusText_AndTheMenuTellsTheStateInstead()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
+
+        var indicators = cut.FindAll(".asr .ns-ch").Select(c => c.TextContent).ToList();
+        Assert.NotEmpty(indicators);
+        Assert.All(indicators, t => Assert.DoesNotContain("not connected", t, StringComparison.OrdinalIgnoreCase));
+        Assert.All(indicators, t => Assert.DoesNotContain("· off", t, StringComparison.OrdinalIgnoreCase));
+
+        OpenMenu(cut, "A seat freed up for you");
+        Assert.Contains("Not connected", cut.Find(".ns-menu-item[data-channel=Telegram]").TextContent);
+    }
+
+    [Fact]
     public void TypeRowIndicator_PutsEmailRightmost()
     {
         var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);

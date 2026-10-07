@@ -310,7 +310,7 @@ else
                         <span class="ns-chans">
                             @foreach (var channel in ChannelsOf(type).OrderBy(c => c == NotificationChannel.Email))
                             {
-                                <span class="ns-ch @ChannelStateClass(type, channel)"><FlowIcon Name="@ChannelIcon(channel)" Size="14" Decorative="true" />@ChannelName(channel)@ChannelStateText(type, channel)</span>
+                                <span class="ns-ch @ChannelStateClass(type, channel)"><FlowIcon Name="@ChannelIcon(channel)" Size="14" Decorative="true" />@ChannelName(channel)</span>
                             }
                         </span>
                     </DetailContent>
@@ -339,7 +339,7 @@ else
                                     disabled="@(_saving.Contains(type.Key) || !IsChannelConnected(ch))"
                                     @onclick="() => OnChannelToggleAsync(type, ch, !on)">
                                 <span>@ChannelName(ch)</span>
-                                <small>@Shared[on ? "Notifications.Menu.On" : "Notifications.Menu.Off"]</small>
+                                <small>@Shared[!IsChannelConnected(ch) ? "Notifications.Menu.NotConnected" : on ? "Notifications.Menu.On" : "Notifications.Menu.Off"]</small>
                             </button>
                         }
                         @{ var anyOn = ChannelsOf(type).Any(c => IsActive(type, c)); }
@@ -873,15 +873,10 @@ else
     private bool IsActive(NotificationTypeOption type, NotificationChannel channel) =>
         IsChannelConnected(channel) && GetEnabled(type.Key, channel);
 
-    // #7055 — three states, each a dot PLUS text so state is never colour alone: active, available-but-off,
-    // not connected.
+    // #7055 — three states by dot: active (filled), available-but-off and not connected (hollow, the latter
+    // dimmed). #7149: no status text and no strike-through on the indicator — the state is told in the «⋯» menu.
     private string ChannelStateClass(NotificationTypeOption type, NotificationChannel channel) =>
         !IsChannelConnected(channel) ? "ns-ch-unavail" : GetEnabled(type.Key, channel) ? "ns-ch-active" : "ns-ch-off";
-
-    private string ChannelStateText(NotificationTypeOption type, NotificationChannel channel) =>
-        !IsChannelConnected(channel) ? Shared["Notifications.Channel.NotConnectedSuffix"].Value
-        : GetEnabled(type.Key, channel) ? string.Empty
-        : Shared["Notifications.Channel.OffSuffix"].Value;
 
     // A preference row is keyed by CHANNEL as well as type (#3874). Each loaded row lands on its own channel
     // slot, so what the menu shows is exactly what the sender reads.
