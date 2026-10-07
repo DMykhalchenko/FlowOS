@@ -30,7 +30,7 @@ public interface IScheduleAdminClient
     // actor a tenant-scoped grant might override. A sibling method rather than widening CreateSlotAsync
     // itself — that call already carries a dozen hall/tenant-scoped parameters a venue-less create has
     // no use for (hallId, instructorId are both tenant-roster concepts; there is no roster with no tenant).
-    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false);
+    Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null);
     // Edit-form prefill (#2173): the editable field set of one slot, tenant-scoped; null when not found.
     Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     // #6523 — the venue-less counterpart of GetSlotForEditAsync above: no TenantId (there is none), an
@@ -125,7 +125,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation, Format: format, MeetingLink: meetingLink), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false)
+    public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
@@ -133,7 +133,8 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
             new CreateScheduleSlotCommand(
                 TenantId: null, title, startUtc, endUtc, capacity, discipline,
                 PriceKopecks: priceKopecks, Description: description, CreatedByActorId: createdByActorId,
-                Location: location, GeoLocation: geoLocation, EventType: eventType, ByInvitation: byInvitation),
+                Location: location, GeoLocation: geoLocation, EventType: eventType, ByInvitation: byInvitation,
+                Format: format, MeetingLink: meetingLink),
             cancellationToken).ConfigureAwait(false);
     }
 

@@ -18,8 +18,18 @@ internal sealed class FakePersonAvatarClient(IReadOnlyDictionary<Guid, string>? 
         Task.FromResult<IReadOnlyDictionary<Guid, string>>(
             _faces.Where(kv => actorIds.Any(a => a.Value == kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value));
 
-    public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+    public string? LastSetContentType { get; private set; }
+    public int ClearCalls { get; private set; }
 
-    public Task ClearAsync(PlatformActorId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken cancellationToken)
+    {
+        LastSetContentType = contentType;
+        return Task.FromResult("avatar-new");
+    }
+
+    public Task ClearAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        ClearCalls++;
+        return Task.CompletedTask;
+    }
 }

@@ -109,3 +109,78 @@
     gap: 16px;
     padding: 8px 16px 4px;
 }
+
+/* #7055 — channel indicators in the row's detail slot (AssistRow.DetailContent): a dot PLUS text per
+   channel, so state is never colour alone. */
+.ns-chans {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+}
+
+.ns-ch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3, #897e6c);
+}
+
+.ns-ch::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+}
+
+.ns-ch-active { color: var(--sumi, #2b2620); }
+.ns-ch-active::before { background: var(--take, #3f7d5b); border-color: var(--take, #3f7d5b); }
+.ns-ch-unavail { text-decoration: line-through; opacity: .7; }
+
+/* The «⋯» trigger — a 44px hit area, flat text, on the row's trailing edge (§5b rule 3). */
+.ns-more {
+    min-width: 44px;
+    min-height: 44px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--sumi-3, #897e6c);
+}
+
+.ns-more:focus-visible,
+.ns-menu-item:focus-visible {
+    outline: 2px solid var(--take-ink);
+    outline-offset: -2px;
+}
+
+.ns-more:disabled { opacity: .5; cursor: not-allowed; }
+
+/* The inline per-channel menu — the quiet-hours `.ns-qh-window` shape: under its row, the row's inset, no box. */
+.ns-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px 8px 50px;
+}
+
+.ns-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi, #2b2620);
+}
+
+.ns-menu-item small { color: var(--sumi-3, #897e6c); font-size: var(--text-xs, 11px); }
+.ns-menu-item[aria-checked="true"] small { color: var(--take-ink); }
+.ns-menu-item:disabled { color: var(--sumi-3); opacity: .6; cursor: not-allowed; }

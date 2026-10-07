@@ -2061,4 +2061,52 @@ Email: {Email}
   <data name="WhatsNew.ShowOlder" xml:space="preserve">
     <value>Показати давніші</value>
   </data>
+  <data name="Notifications.Facet.Label" xml:space="preserve">
+    <value>Фільтр за роллю</value>
+  </data>
+  <data name="Notifications.Facet.All" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Notifications.Facet.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Notifications.Facet.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Notifications.Facet.Host" xml:space="preserve">
+    <value>Господар</value>
+  </data>
+  <data name="Notifications.Menu.Open" xml:space="preserve">
+    <value>Канали сповіщення</value>
+  </data>
+  <data name="Notifications.Menu.On" xml:space="preserve">
+    <value>Увімкнено</value>
+  </data>
+  <data name="Notifications.Menu.Off" xml:space="preserve">
+    <value>Вимкнено</value>
+  </data>
+  <data name="Notifications.Menu.DisableAll" xml:space="preserve">
+    <value>Вимкнути все</value>
+  </data>
+  <data name="Notifications.Menu.EnableAll" xml:space="preserve">
+    <value>Увімкнути все</value>
+  </data>
+  <data name="Notifications.Topic.Booking" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="Notifications.Topic.Payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Notifications.Topic.Class" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Notifications.Topic.Collaboration" xml:space="preserve">
+    <value>Співпраця</value>
+  </data>
+  <data name="Notifications.Channel.NotConnectedSuffix" xml:space="preserve">
+    <value> · не під’єднано</value>
+  </data>
+  <data name="Notifications.Channel.OffSuffix" xml:space="preserve">
+    <value> · вимкнено</value>
+  </data>
 </root>

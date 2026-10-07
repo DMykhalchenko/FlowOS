@@ -1293,6 +1293,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.EditAvatar" xml:space="preserve">
     <value>Change photo</value>
   </data>
+  <data name="ProfileSocial.RemoveAvatar" xml:space="preserve">
+    <value>Remove photo</value>
+  </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
     <value>Image must be under 5 MB.</value>
   </data>

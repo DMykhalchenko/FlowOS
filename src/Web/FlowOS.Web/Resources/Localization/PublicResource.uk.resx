@@ -1293,6 +1293,9 @@
   <data name="ProfileSocial.EditAvatar" xml:space="preserve">
     <value>Змінити фото</value>
   </data>
+  <data name="ProfileSocial.RemoveAvatar" xml:space="preserve">
+    <value>Прибрати фото</value>
+  </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
     <value>Зображення має бути не більшим за 5 МБ.</value>
   </data>

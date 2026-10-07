@@ -36,3 +36,156 @@
     font-size: 0.8rem;
     line-height: 1.4;
 }
+
+/* #7059 — avatar row. The trigger IS the photo (StudioSettingsBody's logo pattern, #2933/#4086), round
+   mask over square bytes. `::deep` IS REQUIRED: .pinf-avatar-trigger is FlowUpload's own <label>, so it
+   carries FlowUpload's b-* scope, not this component's (#2821). */
+.pinf-avatar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.pinf-avatar ::deep .fu {
+    align-items: center;
+}
+
+.pinf-avatar ::deep .pinf-avatar-trigger {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+.pinf-avatar ::deep .fu-trigger--disabled {
+    cursor: progress;
+}
+
+.pinf-avatar-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: var(--paper-2);
+    color: var(--sumi);
+}
+
+.pinf-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pinf-avatar-initial {
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 20px;
+    font-weight: 600;
+    user-select: none;
+}
+
+.pinf-avatar-busy {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--paper) 55%, transparent);
+}
+
+.pinf-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid color-mix(in srgb, var(--sumi) 30%, transparent);
+    border-top-color: var(--sumi);
+    border-radius: 50%;
+    animation: pinf-spin .7s linear infinite;
+}
+
+@keyframes pinf-spin { to { transform: rotate(360deg); } }
+
+.pinf-avatar-remove {
+    background: none;
+    border: 0;
+    padding: 12px 4px;
+    min-height: 44px;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* §1a (#4053) — hover is pointer-only; a bare :hover latches on touch. */
+@media (hover: hover) {
+    .pinf-avatar-remove:hover {
+        color: var(--sumi);
+    }
+}
+
+.pinf-avatar-remove:focus-visible,
+.pinf-avatar-remove:active {
+    color: var(--sumi);
+}
+
+.pinf-avatar-remove:disabled {
+    opacity: .5;
+    cursor: progress;
+}
+
+/* #7059 — the committed public address in full, read-only, with a trailing 44px copy key. It sits under
+   the handle's own hint, so it pulls up like the hints do. */
+.pinf-url {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: -12px;
+}
+
+.pinf-url-value {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0 6px;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi-2);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.pinf-url-copy {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    border-radius: var(--r-md);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pinf-url-copy:hover {
+        color: var(--take);
+    }
+}
+
+.pinf-url-copy:focus-visible {
+    outline: 2px solid var(--take);
+}
+
+.pinf-url-live {
+    margin-top: -14px;
+    min-height: 1em;
+    color: var(--take-ink, var(--take));
+    font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pinf-spinner { animation: none; }
+}

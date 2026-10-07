@@ -214,7 +214,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
 | S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950) | people |
 | S6 | teacherChannel | «Люди» → `student-people` → Вчителі; consent = header block; revoke = «Закрити канал» (done #6950) | people |
-| S7 | notifications | Акаунт → Сповіщення | dedupe |
+| S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055): фільтр за фасетом, групи за темою, індикатори каналів, меню «⋯» на тип | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |
 | S9 | privacy (cookie, копія, видалення) | Акаунт → Безпека → Приватність | dedupe |
 | S0 | `/me/settings/profile` (імʼя нового акаунта) | Акаунт → Профіль via `?active=profile&gate=new-account` | moved (profile gate) |
@@ -243,7 +243,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 |---|---|---|---|
 | E1 | main (про себе, slug з попередженням, «Практикую з (рік)») | Акаунт → Профіль (slug + year preserved) | profile-absorb (#6958) |
 | E2 | social | Акаунт → Профіль (соцмережі) | profile-absorb |
-| E3 | gallery (до 12, «зробити головним») | **Stays a Profile concern** (own-mode gallery on the hero, §5a #2324); аватар still edited on the profile page | profile-absorb (stays on Profile) |
+| E3 | gallery (до 12, «зробити головним») | **Gallery stays a Profile concern** (own-mode gallery on the hero, §5a #2324); **аватар moves** to Акаунт → Профіль (#7059 — reverses the avatar half of #2324) | gallery: stays on Profile · avatar: profile-absorb |
 
 ### Хост — «Ваш акаунт» (`/admin/settings`)
 
@@ -269,7 +269,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Підписка і тарифи (own tab, #7064 — the #6953 merge with payments is reversed) | moved |
 | H11′ | help captions under the cancellation fields, group headings + intro paragraphs in «Заняття» (#6957 carried them over) | removed — §5b rules 1–2 (#7062); label per row, no prose between rows. Parity teacher ↔ space: [`SpaceBookingSettingsBody` spec](../../components/SpaceBookingSettingsBody/spec.md#parity-teacher--space) | polish |
 | H5′ | two hand-rolled «Соцмережі» editors — seven stacked `FlowLineField`s in `PersonalInfoSettingsBody` (#5514) and in `StudioSettingsBody` (#5499) | one shared component, [`SocialLinks`](../../components/SocialLinks/spec.md) (#7051): seven brand keys, one editor open at a time, per-network validation before the change is raised, copy of the full URL. **Wired in both bodies by #7051** (a shared component with no call site fails the dead-component guard); #7059/#7060 keep the rest of those two profiles | one component |
-| H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення; типові → Простір → Сповіщення студії | dedupe + split |
+| H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення (перебудовано #7055, див. NotificationsSettingsBody/spec.md); типові → Простір → Сповіщення студії | dedupe + split |
 
 ### Поза кільцями
 

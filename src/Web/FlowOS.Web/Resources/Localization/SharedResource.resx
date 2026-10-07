@@ -2088,4 +2088,52 @@ Submitted: {SubmittedAt}</value>
   <data name="WhatsNew.ShowOlder" xml:space="preserve">
     <value>Show older</value>
   </data>
+  <data name="Notifications.Facet.Label" xml:space="preserve">
+    <value>Filter by role</value>
+  </data>
+  <data name="Notifications.Facet.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Notifications.Facet.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Notifications.Facet.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Notifications.Facet.Host" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="Notifications.Menu.Open" xml:space="preserve">
+    <value>Notification channels</value>
+  </data>
+  <data name="Notifications.Menu.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Notifications.Menu.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Notifications.Menu.DisableAll" xml:space="preserve">
+    <value>Turn off all</value>
+  </data>
+  <data name="Notifications.Menu.EnableAll" xml:space="preserve">
+    <value>Turn on all</value>
+  </data>
+  <data name="Notifications.Topic.Booking" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="Notifications.Topic.Payment" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Notifications.Topic.Class" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Notifications.Topic.Collaboration" xml:space="preserve">
+    <value>Collaboration</value>
+  </data>
+  <data name="Notifications.Channel.NotConnectedSuffix" xml:space="preserve">
+    <value> · not connected</value>
+  </data>
+  <data name="Notifications.Channel.OffSuffix" xml:space="preserve">
+    <value> · off</value>
+  </data>
 </root>

@@ -191,38 +191,71 @@ else
        rows toggle, and a toggle whose channel is not connected is disabled with a connect hint. The channel
        named on each row is the channel it SAVES on (#2659), read off the row so label and target cannot
        drift. *@
-    @foreach (var category in CategoryOrder)
+    @* #7055 — facet filter · topic groups · channel indicators · row menu (spec «Rebuilt layout»). The
+       taxonomy category no longer heads a group; it still decides whether a row has a menu at all. *@
+    @if (_facets.Count > 2)
     {
-        var rows = _types.Where(t => Classify(t).Category == category).ToList();
+        <FlowSegmented Items="@_facets.Select(f => f.Label).ToArray()"
+                       AriaLabel="@Shared["Notifications.Facet.Label"].Value"
+                       ActiveIndex="@_facetIndex"
+                       ActiveIndexChanged="@(i => { _facetIndex = i; _menuOpen = null; })" />
+    }
+
+    @foreach (var topic in TopicOrder)
+    {
+        var rows = _types.Where(t => TopicOf(t.Key) == topic && InActiveFacet(t)).ToList();
         if (rows.Count == 0) { continue; }
 
-        <div class="ns-cat">@Shared[CategoryLabelKey(category)]</div>
+        <div class="ns-cat">@Shared[TopicLabelKey(topic)]</div>
         <div class="ns-list">
             @foreach (var type in rows)
             {
                 var classification = Classify(type);
-                var connected = IsChannelConnected(type.Channel);
-                <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type)">
+                var open = _menuOpen == type.Key;
+                <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value">
+                    <DetailContent>
+                        <span class="ns-chans">
+                            @foreach (var channel in ChannelsOf(type))
+                            {
+                                <span class="ns-ch @ChannelStateClass(type, channel)">@ChannelName(channel)@ChannelStateText(type, channel)</span>
+                            }
+                        </span>
+                    </DetailContent>
                     <Trailing>
-                        @* #5603 — a Transactional row renders no trailing indicator at all: it is never
-                           opt-outable, so it never needs one.
-                           #5730 — the category header itself used to carry a "· always on" suffix, and the
-                           owner ruled to drop it (chat, 2026-09-17) rather than keep it as the sole place
-                           that stated the fact — nothing in this row or section restates it now. *@
+                        @* A Transactional row is never opt-out-able, so it carries no menu (#5603/#5730). *@
                         @if (classification.IsOptOutable)
                         {
-                            <FlowCheckbox Value="@GetEnabled(type.Key)"
-                                          Disabled="@(_saving.Contains(type.Key) || !connected)"
-                                          ValueChanged="@(v => OnToggleAsync(type, v))" />
+                            <button type="button" class="ns-more"
+                                    aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")"
+                                    aria-label="@Shared["Notifications.Menu.Open"].Value"
+                                    disabled="@_saving.Contains(type.Key)"
+                                    @onclick="() => _menuOpen = open ? null : type.Key">⋯</button>
                         }
                     </Trailing>
                 </AssistRow>
-                @* Only nudge to connect when there is actually something to connect TO. When the studio has
-                   no bot at all (unavailable — no DeepLink), the delivery row above already says so, and a
-                   "connect above" hint would point at an action that does not exist (#2658/#2677 lesson). *@
-                @if (!connected && _telegram?.DeepLink is not null)
+                @if (open)
                 {
-                    <p class="ns-gate-hint" role="note">@Shared["Notifications.ConnectTelegramHint"]</p>
+                    <div class="ns-menu" role="menu">
+                        @foreach (var channel in ChannelsOf(type))
+                        {
+                            var ch = channel;
+                            var on = IsActive(type, ch);
+                            <button type="button" class="ns-menu-item" role="menuitemcheckbox"
+                                    aria-checked="@(on ? "true" : "false")"
+                                    data-channel="@ch"
+                                    disabled="@(_saving.Contains(type.Key) || !IsChannelConnected(ch))"
+                                    @onclick="() => OnChannelToggleAsync(type, ch, !on)">
+                                <span>@ChannelName(ch)</span>
+                                <small>@Shared[on ? "Notifications.Menu.On" : "Notifications.Menu.Off"]</small>
+                            </button>
+                        }
+                        @{ var anyOn = ChannelsOf(type).Any(c => IsActive(type, c)); }
+                        <button type="button" class="ns-menu-item" role="menuitem" data-all
+                                disabled="@(_saving.Contains(type.Key))"
+                                @onclick="() => OnAllChannelsAsync(type, !anyOn)">
+                            <span>@Shared[anyOn ? "Notifications.Menu.DisableAll" : "Notifications.Menu.EnableAll"]</span>
+                        </button>
+                    </div>
                 }
             }
         </div>
@@ -281,7 +314,13 @@ else
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private readonly List<NotificationTypeOption> _types = [];
-    private readonly Dictionary<string, bool> _enabled = [];
+    private readonly Dictionary<(string Type, NotificationChannel Channel), bool> _enabled = [];
+    private string? _menuOpen;
+    private int _facetIndex;
+    private bool _holdsTeacher;
+    private bool _holdsHost;
+    private bool _isClient;
+    private List<(string Label, NsFacet? Facet)> _facets = [];
     private readonly HashSet<string> _saving = [];
     private bool _loading = true;
     private string? _message;
@@ -612,7 +651,11 @@ else
         // comes, but you can no longer turn it off. That is the mirror of the bug this issue is about — a
         // control with no action behind it — and it is the worse half, because it takes control away rather
         // than merely wasting a tap. Ruled with Tesseract, 2026-07-15.
-        if (await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher))
+        _holdsTeacher = await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher);
+        _holdsHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
+        _isClient = studios.Count > 0;
+
+        if (_holdsTeacher)
         {
             _types.Add(new NotificationTypeOption(
                 "collaboration.invited",
@@ -738,6 +781,13 @@ else
             }
         }
 
+        // #7055 — the filter offers only the facets this person holds (membership, #2762) and only when there
+        // are at least two of them; «Усі» is always first.
+        _facets = [(Shared["Notifications.Facet.All"].Value, null)];
+        if (_isClient) _facets.Add((Shared["Notifications.Facet.Student"].Value, NsFacet.Student));
+        if (_holdsTeacher) _facets.Add((Shared["Notifications.Facet.Teacher"].Value, NsFacet.Teacher));
+        if (_holdsHost) _facets.Add((Shared["Notifications.Facet.Host"].Value, NsFacet.Host));
+
         // Read the person's own preferences by the person — the read that had nowhere to look before #2678.
         if (_types.Any(t => t.IsPlatformScoped))
         {
@@ -781,36 +831,79 @@ else
         }
     }
 
-    // #2860 — sections render in this fixed order; a category with no delivered type is skipped.
-    private static readonly NotificationCategory[] CategoryOrder =
-        [NotificationCategory.Transactional, NotificationCategory.Operational, NotificationCategory.Marketing];
+    // #7055 — groups are by TOPIC, in this fixed order; a topic with no row for this person (or this facet) is
+    // skipped, no empty header.
+    private enum NsTopic { Booking, Payment, Class, Collaboration }
+
+    private enum NsFacet { Student, Teacher, Host }
+
+    private static readonly NsTopic[] TopicOrder = [NsTopic.Booking, NsTopic.Payment, NsTopic.Class, NsTopic.Collaboration];
+
+    private static NsTopic TopicOf(string key) => key switch
+    {
+        _ when key.StartsWith("payment.", StringComparison.Ordinal) => NsTopic.Payment,
+        _ when key.StartsWith("attendance.", StringComparison.Ordinal) => NsTopic.Class,
+        "collaboration.invited" => NsTopic.Collaboration,
+        _ => NsTopic.Booking,
+    };
+
+    // Who a type is addressed to — the same split the gates in OnInitializedAsync already make. The host-side
+    // types reach a Teacher or a Host (the resolved recipient can be either), so both facets list them.
+    private static bool ForFacet(string key, NsFacet facet) => facet switch
+    {
+        NsFacet.Student => key is "booking.confirmed" or "telegram.waitlist.promoted" or "booking.reminder.upcoming"
+            || key.StartsWith("payment.client_", StringComparison.Ordinal),
+        NsFacet.Teacher => key == "collaboration.invited" || IsHostSide(key),
+        _ => IsHostSide(key),
+    };
+
+    private static bool IsHostSide(string key) =>
+        key is "booking.host_notified" or "booking.host_cancelled" or "booking.host_seat_released" or "payment.host_received"
+        || key.StartsWith("attendance.", StringComparison.Ordinal);
+
+    private bool InActiveFacet(NotificationTypeOption type) =>
+        _facetIndex <= 0 || _facetIndex >= _facets.Count || _facets[_facetIndex].Facet is not { } facet || ForFacet(type.Key, facet);
+
+    private static string TopicLabelKey(NsTopic topic) => topic switch
+    {
+        NsTopic.Payment => "Notifications.Topic.Payment",
+        NsTopic.Class => "Notifications.Topic.Class",
+        NsTopic.Collaboration => "Notifications.Topic.Collaboration",
+        _ => "Notifications.Topic.Booking",
+    };
 
     // The taxonomy is the single source of truth (#2859): a Transactional row is always-on (IsOptOutable
-    // false → no toggle), the rest toggle.
+    // false → no menu), the rest are editable.
     private static NotificationClassification Classify(NotificationTypeOption type) =>
         NotificationTaxonomy.Classify(type.Key);
 
-    // A toggle is live only where its delivery channel is actually reachable (#2860 AC). Email is always
-    // reachable (the person's own address); Telegram is reachable only once connected.
+    // A channel is live only where it is actually reachable (#2860 AC). Email is always reachable (the
+    // person's own address); Telegram is reachable only once connected.
     private bool IsChannelConnected(NotificationChannel channel) =>
         channel != NotificationChannel.Telegram || _telegram?.IsConnected == true;
 
-    private static string CategoryLabelKey(NotificationCategory category) => category switch
-    {
-        NotificationCategory.Transactional => "Notifications.Category.Transactional",
-        NotificationCategory.Marketing => "Notifications.Category.Marketing",
-        _ => "Notifications.Category.Operational",
-    };
+    private static IEnumerable<NotificationChannel> ChannelsOf(NotificationTypeOption type) =>
+        type.SecondaryChannel is { } secondary ? [type.Channel, secondary] : [type.Channel];
 
     // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
-    private bool GetEnabled(string type) => !_enabled.TryGetValue(type, out var value) || value;
+    private bool GetEnabled(string type, NotificationChannel channel) =>
+        !_enabled.TryGetValue((type, channel), out var value) || value;
 
-    // #3874 — a preference row is keyed by CHANNEL as well as type (both aggregates already carry a Channel
-    // field), but the two loads above used to erase that dimension: the platform load applied whichever row
-    // it saw last regardless of channel, and the tenant load kept a Telegram-only filter that had gone wrong
-    // the moment booking.confirmed's primary channel became Email (#3671). Match the row's PRIMARY channel
-    // and treat it as authoritative; a secondary-channel row only fills in when no primary row exists yet
-    // (defensive — OnToggleAsync below always writes the primary channel, so this path should not be hit).
+    private bool IsActive(NotificationTypeOption type, NotificationChannel channel) =>
+        IsChannelConnected(channel) && GetEnabled(type.Key, channel);
+
+    // #7055 — three states, each a dot PLUS text so state is never colour alone: active, available-but-off,
+    // not connected.
+    private string ChannelStateClass(NotificationTypeOption type, NotificationChannel channel) =>
+        !IsChannelConnected(channel) ? "ns-ch-unavail" : GetEnabled(type.Key, channel) ? "ns-ch-active" : "ns-ch-off";
+
+    private string ChannelStateText(NotificationTypeOption type, NotificationChannel channel) =>
+        !IsChannelConnected(channel) ? Shared["Notifications.Channel.NotConnectedSuffix"].Value
+        : GetEnabled(type.Key, channel) ? string.Empty
+        : Shared["Notifications.Channel.OffSuffix"].Value;
+
+    // A preference row is keyed by CHANNEL as well as type (#3874). Each loaded row lands on its own channel
+    // slot, so what the menu shows is exactly what the sender reads.
     private void ApplyPreference(NotificationPreferenceDto pref)
     {
         if (!Enum.TryParse<NotificationChannel>(pref.Channel, out var channel))
@@ -821,19 +914,7 @@ else
         if (type is null)
             return;
 
-        if (channel == type.Channel || !_enabled.ContainsKey(type.Key))
-            _enabled[type.Key] = pref.IsEnabled;
-    }
-
-    // #3671 — a type's label composes both channels when it carries a SecondaryChannel that is reachable.
-    // booking.confirmed is the only such type today (Email always, Telegram once connected); everything
-    // else keeps its single-channel label unchanged.
-    private string ChannelLabel(NotificationTypeOption type)
-    {
-        var label = ChannelName(type.Channel);
-        if (type.SecondaryChannel is { } secondary && IsChannelConnected(secondary))
-            label = $"{label} · {ChannelName(secondary)}";
-        return label;
+        _enabled[(type.Key, channel)] = pref.IsEnabled;
     }
 
     private string ChannelName(NotificationChannel channel) => channel switch
@@ -842,10 +923,18 @@ else
         _ => Shared["Notifications.Channel.Telegram"].Value,
     };
 
-    // Saved where the notification is ADDRESSED, which is the whole of #2678. A person-addressed
-    // notification (`actor:<guid>`) has its preference saved against the PERSON — no tenant, because the
-    // studio doing the inviting is one they have not met. Everything else stays with the studio it concerns.
-    private async Task OnToggleAsync(NotificationTypeOption type, bool isEnabled)
+    // #7055 — one menu item writes ONE channel's preference through the existing command; the preference
+    // model is unchanged. Saved where the notification is ADDRESSED (#2678): a person-addressed type against
+    // the person, everything else against the studio it concerns.
+    private Task OnChannelToggleAsync(NotificationTypeOption type, NotificationChannel channel, bool isEnabled) =>
+        SaveChannelsAsync(type, [channel], isEnabled);
+
+    // «Вимкнути все» / «Увімкнути все» — every channel that is reachable right now. An unreachable channel
+    // names nothing to mute (#3874).
+    private Task OnAllChannelsAsync(NotificationTypeOption type, bool isEnabled) =>
+        SaveChannelsAsync(type, ChannelsOf(type).Where(IsChannelConnected).ToList(), isEnabled);
+
+    private async Task SaveChannelsAsync(NotificationTypeOption type, IReadOnlyList<NotificationChannel> channels, bool isEnabled)
     {
         if (_saving.Contains(type.Key)) return;
         _saving.Add(type.Key);
@@ -853,45 +942,32 @@ else
 
         try
         {
-            var result = await SavePreferenceAsync(type, type.Channel, isEnabled);
-
-            // #3874 — a row labelled "Email · Telegram" mutes BOTH channels it names. Persisting only the
-            // primary channel left the secondary one opted in forever: RequestNotificationHandler treats an
-            // unwritten channel as enabled by default, so the switch looked like it worked while the second
-            // channel kept delivering. Write the secondary channel too, but only when the label is actually
-            // showing it (connected) — an unreachable secondary channel names nothing to mute.
-            if (result.Kind == NotificationsAdminResultKind.Success
-                && type.SecondaryChannel is { } secondary
-                && IsChannelConnected(secondary))
+            foreach (var channel in channels)
             {
-                result = await SavePreferenceAsync(type, secondary, isEnabled);
+                var result = await SavePreferenceAsync(type, channel, isEnabled);
+                if (result.Kind != NotificationsAdminResultKind.Success)
+                {
+                    _message = result.Message ?? Shared["Notifications.SaveFailed"];
+                    return;
+                }
+
+                _enabled[(type.Key, channel)] = isEnabled;
             }
 
-            if (result.Kind == NotificationsAdminResultKind.Success)
+            // #3841 — turning something ON asks the browser for push permission, never on load and never for
+            // an always-on row (it has no menu). Declining leaves every other channel exactly as configured.
+            if (isEnabled)
             {
-                _enabled[type.Key] = isEnabled;
-
-                // #3841 — every row that reaches this method is opt-outable (an always-on Transactional row
-                // renders no toggle at all — see the `IsOptOutable` check in the markup above — so a call
-                // here IS "the person opted into a push-eligible category," never a bespoke gesture and
-                // never on load). Ask only on the transition TO enabled; declining leaves every other
-                // channel's delivery untouched — there is no push send pipeline to suppress (#3841 scope).
-                if (isEnabled)
+                try
                 {
-                    try
-                    {
-                        await JS.InvokeVoidAsync("flowosRequestPushPermission");
-                    }
-                    catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
-                    {
-                        // The preference above already saved successfully, and push is an optional
-                        // wiring-only channel with no send pipeline yet (#3841) — never worth taking the
-                        // circuit down over (same pattern as BookingPage.razor's ReadAttributionAsync).
-                    }
+                    await JS.InvokeVoidAsync("flowosRequestPushPermission");
+                }
+                catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+                {
+                    // The preference already saved, and push is an optional wiring-only channel (#3841) —
+                    // never worth taking the circuit down over.
                 }
             }
-            else
-                _message = result.Message ?? Shared["Notifications.SaveFailed"];
         }
         finally
         {
