@@ -1359,13 +1359,13 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void StudioDefaultOnline_TheHostCanStillSwitchToInPerson()
+    public async Task StudioDefaultOnline_TheHostCanStillSwitchToInPerson()
     {
         StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
         var cut = RenderPage();
         var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
 
-        cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(0)).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(0));
 
         Assert.True(HasSpacePicker(cut));
         Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
