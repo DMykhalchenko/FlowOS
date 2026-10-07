@@ -50,6 +50,7 @@ public static class MembershipsInfrastructureExtensions
         // #3802 — the plural primitive GetUsableMembershipQueryHandler now delegates to. Registered with a
         // caller in the same commit (#3096 rule): the CRM client card resolves it directly.
         services.AddScoped<GetUsableMembershipsQueryHandler>();
+        services.AddScoped<GetUsableMembershipsForClientsQueryHandler>();
         services.AddScoped<GetTenantMembershipsInWindowQueryHandler>();
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();

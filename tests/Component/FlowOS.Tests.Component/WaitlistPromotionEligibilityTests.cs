@@ -163,6 +163,10 @@ public sealed class WaitlistPromotionEligibilityTests
             return Task.FromResult<IReadOnlyList<Membership>>(_memberships.Skip(skip).Take(take).ToList());
         }
 
+        public Task<IReadOnlyList<Membership>> GetByClientsAsync(
+            TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
             => Task.FromResult(_memberships.Count);
 

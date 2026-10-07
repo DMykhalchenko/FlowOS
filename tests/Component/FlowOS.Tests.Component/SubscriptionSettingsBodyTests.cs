@@ -50,6 +50,23 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #7064 — the persistent tariffs link moved here from the retired «Білінг» body; present whatever the plan state.
+    [Theory]
+    [InlineData(false, "/pricing")]
+    [InlineData(true, "/admin/settings/billing/plans")]
+    public void TariffsLink_IsPersistentAndPointsToAPageTheSubjectCanOpen(bool studio, string expectedHref)
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderBody(studio ? new TenantId(Guid.NewGuid()) : null);
+
+        cut.WaitForAssertion(() =>
+        {
+            var tariffs = cut.FindAll("a.asr").Single(a => a.TextContent.Contains("Plans and pricing"));
+            Assert.Equal(expectedHref, tariffs.GetAttribute("href"));
+        });
+    }
+
     [Theory]
     [InlineData(false, "/pricing")]
     [InlineData(true, "/admin/settings/billing/plans")]

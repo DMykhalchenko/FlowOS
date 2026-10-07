@@ -10,7 +10,7 @@
 | **Retires** | `ClientRelationshipsSettingsBody` · `FollowersSettingsBody` · `TeacherChannelSettingsBody` — all three deleted (their specs with them); the consent control lives on as [`TeacherContactConsent`](../TeacherContactConsent/spec.md) |
 | **Primitives** | `AssistRow` · `FlowSegmented` · `FlowIcon` · `FlowAvatar` · `FlowEmptyState` / `FlowErrorState` · `FlowSkeleton` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Issue** | #6950 · parent epic #6941 · domain design #6949 · spec table #6942 |
+| **Issue** | #6950 (refined by #7056: student lens) · parent epic #6941 · domain design #6949 · spec table #6942 |
 | **Status** | **all three lenses built (#6950)**; two Space items are deferred — see *Delivery order* step 3. |
 
 ## Purpose
@@ -35,14 +35,14 @@ The active facet picks the lens. A person who is both Host and Teacher sees one 
 |---|---|---|---|
 | **Teacher** | Викладач | Клієнти · Учні · Підписники, state: Усі · Приховані · Заблоковані | `TeacherClientAct` chain · `TeacherStudentEdge` · `FollowEdge` · `FollowBlock` |
 | **Space** | Простір | Клієнти · Підписники | CRM `Client` (+ membership indicator) · `FollowEdge` on the studio |
-| **Student** | Учень | Вчителі з відкритим каналом · Підписники | `TeacherStudentEdge` (channel open) · `FollowEdge` on me |
+| **Student** | Учень | none — teachers only, no filter row (#7056) | `TeacherStudentEdge` (channel open) |
 
 No response mixes tenant and platform sides (PEOPLE-001): the Teacher/Student lenses are keyed only by the claim's `PlatformActorId`, the Space lens only by the active `TenantId` + Host facet. Nothing from a URL.
 
 ## Layout (390 px first)
 
 1. **Header block (Student lens only)** — the student's contact-disclosure consent control (the `FlowSegmented` + conditional field that lived at the top of `TeacherChannelSettingsBody`, DEC-153 piece 1, owner ruling 5). Per-STUDENT, not per-row, so it sits above the list.
-2. **Filter row** — `FlowSegmented` of the relation filters with a count in each label («Клієнти 14»). Teacher lens adds a second `FlowSegmented` for state («Усі · Приховані · Заблоковані»). Never a filled pill (§2). *Open question 1.* **The two controls are one filter, not two:** «Приховані» and «Заблоковані» each name a set of their own (a blocked actor who severed their follow has no relation left), so while one is chosen the relation segment shows **nothing selected**, and tapping it returns the state to «Усі». Intersecting them would make «Учні + Приховані» a permanently empty combination.
+2. **Filter row (Teacher and Space lenses; the Student lens has none, #7056)** — `FlowSegmented` of the relation filters with a count in each label («Клієнти 14»). Teacher lens adds a second `FlowSegmented` for state («Усі · Приховані · Заблоковані»). Never a filled pill (§2). *Open question 1.* **The two controls are one filter, not two:** «Приховані» and «Заблоковані» each name a set of their own (a blocked actor who severed their follow has no relation left), so while one is chosen the relation segment shows **nothing selected**, and tapping it returns the state to «Усі». Intersecting them would make «Учні + Приховані» a permanently empty combination.
 3. **List** — one `AssistRow` per person. Server-side paged; a trailing «Показати ще» row, not infinite scroll, so the list stays a finite, countable object.
 4. **Links** — below the list, one `AssistRow` each: «Запросити учня» → `/practitioner/students/invite`, «Співпраці» → `/practitioner/collaborations*` (Teacher lens only; blueprint, *Kept UI*).
 
@@ -94,11 +94,11 @@ Space · Підписники is **read-only** — a studio has no will and cann
 ## Delivery order (inside #6950)
 
 1. **Teacher lens — built.** Клієнти · Учні · Підписники · Приховані · Заблоковані; retired `ClientRelationshipsSettingsBody` (and `IClientRelationshipsClient`). The practitioner `followers` id now lands here; the *student's* `followers` category stays until step 2. «Учні» needed no new query: `GetNewStudentsForTeacherHandler` already returns edge facts (`EstablishedAt`, `IsChannelOpen`), called with an unbounded take because this is a management list, not a feed window. Names are resolved for the visible page only, never the whole list.
-2. **Student lens — built.** Teachers with an open channel · Followers (+ «Усі · Заблоковані»), the consent above the list as `TeacherContactConsent`; retired `FollowersSettingsBody` and `TeacherChannelSettingsBody` (and `FollowerRowDto`, `TeacherChannelRowDto`, and the client methods that served only them). A student has nothing to hide — hiding is a teacher's private view of a client — so «Приховані» is not offered. The student list has no «від» date: the open-channel query returns ids only, and the edge's `EstablishedAt` is not read. «Закрити канал» is one-way and confirms inside the sheet.
+2. **Student lens — built; narrowed by #7056.** Teachers with an open channel only: **no «Підписники» filter, no state filter, no numeric count suffixes** — the student is not a publisher, so their followers are not theirs to manage here, and a one-item filter row is noise. The consent above the list as `TeacherContactConsent`; retired `FollowersSettingsBody` and `TeacherChannelSettingsBody` (and `FollowerRowDto`, `TeacherChannelRowDto`, and the client methods that served only them). A student has nothing to hide — hiding is a teacher's private view of a client — so «Приховані» is not offered. The only row action is «Закрити канал» (the student's own one-way safety valve, DEC-153): it stays because removing it would leave a student no way to withdraw channel-right; no teacher-seat action (hide, sever, block follower) is ever computed for a student row. Consequence: the student lens no longer reads followers or the student's blocks, so «Заблокувати/Розблокувати підписника» is gone from it (rows S5 below). The student list has no «від» date: the open-channel query returns ids only, and the edge's `EstablishedAt` is not read. «Закрити канал» is one-way and confirms inside the sheet.
 3. **Space lens — built, in part.** CRM clients (`SearchClientsQuery` is paged, counted and tenant-scoped, so the *Not verified* item of the blueprint is answered: no new list query was needed) · a follower **count** (`CountStudioFollowersQuery`). The relation filter is Клієнти · Підписники; there is **no state filter** (a studio hides nobody). «Підписники» renders the count and nothing else — no rows, no menu (ruling 3/4, #7024). Actions: «Деактивувати» / «Активувати» (both reversible, no confirm) and «Заблокувати клієнта» / «Розблокувати клієнта» (block confirms), re-derived server-side at execute time like the person lenses. Rows are keyed by the CRM client's own id (`PersonRowDto.ClientId`), because a walk-in has no platform actor; indicators «Неактивний», «Не привʼязано до акаунта», «Заблоковано».
    **Deferred, deliberately:**
    - ~~«Заблокувати клієнта»~~ — shipped (#7057): `Client.Unblock` + `ClientBlocked`/`ClientUnblocked` exist; the menu offers «Заблокувати клієнта» (with its own confirm, PEOPLE-005) on an active or inactive client and only «Розблокувати клієнта» on a blocked one, which returns the client to Active.
-   - **The «Абонемент ⟨план⟩ до ⟨дата⟩» indicator.** No tenant-wide batch read of memberships exists, and a per-row lookup would be the N+1 this step forbids. It needs a Memberships read contract of its own.
+   - ~~The «Абонемент ⟨план⟩ до ⟨дата⟩» indicator~~ — shipped (#7058): `GetUsableMembershipsForClientsQuery` reads the usable membership of the whole page of clients in one tenant-scoped query (same filter and ordering as `GetUsableMembershipsQuery`: valid on StudioToday, soonest expiry first), and the row's eyebrow shows it.
 
 Each step removes the category it replaces in the same change and updates `SettingsTree`, `SettingsDeepLinks` (`followers`, `teacher-channel`, `clients` → `people`) and the settings spec table (rows S5, S6, T6, T8) — so nothing is unreachable in between.
 
@@ -106,7 +106,7 @@ Each step removes the category it replaces in the same change and updates `Setti
 
 | Row | Was | Now |
 |---|---|---|
-| S5 | Учень → followers (block/unblock) | Учень → Люди → Підписники, «Заблокувати/Розблокувати» |
+| S5 | Учень → followers (block/unblock) | Учень → Люди → Підписники, «Заблокувати/Розблокувати» — **removed from the student lens by #7056** |
 | S6 | Учень → teacherChannel (+ consent, revoke) | Учень → Люди → Вчителі з відкритим каналом; consent = header block; revoke = «Закрити канал» |
 | T6 | Викладач → clients (hide toggle) | Викладач → Люди → Клієнти, «Приховати/Показати»; Приховані = filter |
 | T8 | Викладач → followers | Викладач → Люди → Підписники |

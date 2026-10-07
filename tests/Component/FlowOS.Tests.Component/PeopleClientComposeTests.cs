@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.People;
 
@@ -81,7 +82,7 @@ public sealed class PeopleClientComposeTests
     [Fact]
     public void Student_TeacherWithChannel_OffersCloseChannel_AndNothingTeacherSided()
     {
-        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()], [], []));
+        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()]));
 
         Assert.Equal(PersonRelation.TeacherWithChannel, row.Relations);
         Assert.Equal([PersonAction.RevokeChannel], row.Actions);
@@ -90,25 +91,17 @@ public sealed class PeopleClientComposeTests
     }
 
     [Fact]
-    public void Student_TeacherWhoAlsoFollows_IsOneRowWithBothActions()
+    public void Student_RepeatedTeacher_IsOneRow()
     {
         var t = NewId();
 
-        var row = Assert.Single(PeopleClient.ComposeStudent([t], [t], []));
-
-        Assert.Equal(PersonRelation.TeacherWithChannel | PersonRelation.Follower, row.Relations);
-        Assert.Equal([PersonAction.BlockFollower, PersonAction.RevokeChannel], row.Actions);
+        Assert.Single(PeopleClient.ComposeStudent([t, t]));
     }
 
     [Fact]
-    public void Student_BlockedFollowerWhoLeft_StillYieldsAnUnblockableRow()
+    public void Student_NoTeachers_YieldsNoRows_NeverAFollowerOrBlockedRow()
     {
-        var gone = NewId();
-
-        var row = Assert.Single(PeopleClient.ComposeStudent([], [], [gone]));
-
-        Assert.True(row.IsBlocked);
-        Assert.Equal([PersonAction.UnblockFollower], row.Actions);
+        Assert.Empty(PeopleClient.ComposeStudent([]));
     }
 
     [Fact]
@@ -147,6 +140,24 @@ public sealed class PeopleClientComposeTests
         Assert.False(active.IsUnlinked);
         Assert.Equal([PersonAction.Activate, PersonAction.BlockClient], inactive.Actions);
         Assert.True(inactive.IsInactive);
+    }
+
+    [Fact]
+    public void SpaceClient_CarriesItsUsableMembership_WhenOneIsGiven()
+    {
+        var dto = Crm();
+        var until = new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero);
+        var memberships = new Dictionary<Guid, MembershipDto>
+        {
+            [dto.Id] = new(Guid.NewGuid(), dto.Id, "8 занять", 5, "Active", until.AddDays(-30), until),
+        };
+
+        var withPlan = Assert.Single(PeopleClient.ComposeSpace([dto], memberships));
+        var without = Assert.Single(PeopleClient.ComposeSpace([Crm()], memberships));
+
+        Assert.Equal("8 занять", withPlan.MembershipPlan);
+        Assert.Equal(new DateOnly(2026, 11, 30), withPlan.MembershipUntil);
+        Assert.Null(without.MembershipPlan);
     }
 
     [Fact]

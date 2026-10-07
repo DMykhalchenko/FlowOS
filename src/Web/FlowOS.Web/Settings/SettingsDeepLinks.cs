@@ -60,8 +60,8 @@ public static class SettingsDeepLinks
         ["followers"] = SettingsTree.TeacherPeople,
         ["bookings"] = SettingsTree.TeacherBookings,
         ["googleCalendar"] = SettingsTree.GoogleCalendar,
-        ["payments"] = SettingsTree.TeacherBilling,
-        ["subscription"] = SettingsTree.TeacherBilling,
+        ["payments"] = SettingsTree.TeacherPayments,
+        ["subscription"] = SettingsTree.TeacherSubscription,
         ["publicFeed"] = SettingsTree.PublicFeed,
         ["notifications"] = SettingsTree.Notifications,
         ["appearance"] = SettingsTree.Appearance,
@@ -80,8 +80,8 @@ public static class SettingsDeepLinks
         ["disciplines"] = SettingsTree.SpaceDisciplines,
         ["telegram"] = SettingsTree.Telegram,
         ["messenger"] = SettingsTree.Messenger,
-        ["payments"] = SettingsTree.SpaceBilling,
-        ["subscription"] = SettingsTree.SpaceBilling,
+        ["payments"] = SettingsTree.SpacePayments,
+        ["subscription"] = SettingsTree.SpaceSubscription,
         ["integrations"] = SettingsTree.Integrations,
         // The old host «Сповіщення» stacked the studio defaults ABOVE the personal preferences; the personal
         // half is Акаунт → Сповіщення and the defaults are their own category (H14).

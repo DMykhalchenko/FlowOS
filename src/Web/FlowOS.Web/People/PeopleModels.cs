@@ -87,7 +87,10 @@ public sealed record PersonRowDto(
     // then default and IsUnlinked is true).
     Guid? ClientId = null,
     bool IsInactive = false,
-    bool IsUnlinked = false)
+    bool IsUnlinked = false,
+    // Space lens only (#7058): the membership the client would draw on today, as «план» and its last valid day.
+    string? MembershipPlan = null,
+    DateOnly? MembershipUntil = null)
 {
     // What the list and its busy-set identify a row by.
     public Guid Key => ClientId ?? ActorId.Value;

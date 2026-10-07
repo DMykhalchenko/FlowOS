@@ -1395,9 +1395,6 @@
   <data name="Settings.MembershipPlans.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити види абонементів.</value>
   </data>
-  <data name="Settings.Section.Billing" xml:space="preserve">
-    <value>Біллінг</value>
-  </data>
   <data name="Settings.Section.Shop" xml:space="preserve">
     <value>Магазин</value>
   </data>
@@ -1423,13 +1420,13 @@
     <value>Довіра</value>
   </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
-    <value>Платіжна система</value>
+    <value>Налаштування платежів</value>
   </data>
   <data name="Settings.Section.PaymentMethods" xml:space="preserve">
     <value>Способи оплати</value>
   </data>
   <data name="Settings.Section.Subscription" xml:space="preserve">
-    <value>Підписка</value>
+    <value>Підписка і тарифи</value>
   </data>
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Публічний календар</value>

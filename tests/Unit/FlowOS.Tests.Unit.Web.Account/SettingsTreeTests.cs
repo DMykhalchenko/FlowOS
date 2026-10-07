@@ -36,10 +36,11 @@ public sealed class SettingsTreeTests
     }
 
     [Fact]
-    public void Teacher_BillingAndPublicFeed_NeedIndependence()
+    public void Teacher_PaymentsSubscriptionAndPublicFeed_NeedIndependence()
     {
-        Assert.DoesNotContain(SettingsTree.VisibleFor(Teacher()), n => n.Id is SettingsTree.TeacherBilling or SettingsTree.PublicFeed);
-        Assert.Contains(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.TeacherBilling);
+        Assert.DoesNotContain(SettingsTree.VisibleFor(Teacher()), n => n.Id is SettingsTree.TeacherPayments or SettingsTree.TeacherSubscription or SettingsTree.PublicFeed);
+        Assert.Contains(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.TeacherPayments);
+        Assert.Contains(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.TeacherSubscription);
         Assert.Contains(SettingsTree.VisibleFor(Teacher(independent: true)), n => n.Id == SettingsTree.PublicFeed);
     }
 
@@ -76,6 +77,18 @@ public sealed class SettingsTreeTests
 
         Assert.Equal(expected, SettingsTree.DisciplinesFor(facet));
         Assert.Contains(SettingsTree.VisibleFor(context), n => n.Id == expected);
+    }
+
+    // #7064 — the ids of the merged «Білінг» category (#6953) still resolve, to the payments half.
+    [Fact]
+    public void Resolve_MapsTheRetiredBillingIds_ToThePaymentsCategory()
+    {
+        Assert.Equal(SettingsTree.TeacherPayments, SettingsTree.Resolve("teacher-billing", Teacher(independent: true)));
+        Assert.Equal(SettingsTree.SpacePayments, SettingsTree.Resolve("space-billing", Host));
+
+        // Find is what picks the owning facet for a deep link, so it must see through the alias too.
+        Assert.Equal(SettingsTree.TeacherPayments, SettingsTree.Find("teacher-billing")?.Id);
+        Assert.Equal(SettingsTree.SpacePayments, SettingsTree.Find("space-billing")?.Id);
     }
 
     [Fact]

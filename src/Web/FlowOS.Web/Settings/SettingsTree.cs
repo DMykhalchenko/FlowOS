@@ -53,7 +53,11 @@ public static class SettingsTree
     public const string Pages = "pages";
     public const string GoogleCalendar = "google-calendar";
     public const string PublicFeed = "public-feed";
-    public const string TeacherBilling = "teacher-billing";
+    // «Налаштування платежів» and «Підписка і тарифи» are two categories, not one «Білінг» (#7064 reversing #6953):
+    // acquiring (how the subject RECEIVES money) and the platform subscription (what the subject PAYS FlowOS) are
+    // different payment contexts. The old `teacher-billing` / `space-billing` ids redirect to the payments pair.
+    public const string TeacherPayments = "teacher-payments";
+    public const string TeacherSubscription = "teacher-subscription";
     // «Люди» (#6950) — the teacher lens: clients · students · followers in one list. «Довіра» left the tree in
     // #6948 and «Практика» in #6946 — see SettingsDeepLinks. The prefix is the tree's own rule (ids are unique
     // across sections); the Space and Student lenses carry `space-people` / `student-people`.
@@ -74,10 +78,20 @@ public static class SettingsTree
     // rendered in the body as a locked state, so the capability stays discoverable off-plan.
     public const string Shop = "shop";
     public const string MembershipPlans = "membership-plans";
-    public const string SpaceBilling = "space-billing";
+    public const string SpacePayments = "space-payments";
+    public const string SpaceSubscription = "space-subscription";
     public const string SpaceNotificationDefaults = "space-notification-defaults";
     // Studio Content-Hub pages catalogue, moved out of the «Сторінки» feed cell (#6954).
     public const string SpacePages = "space-pages";
+
+    // `teacher-billing` / `space-billing` shipped for a few days (#6953) before the split (#7064), so a bookmark or a
+    // return URL may still carry them. They land on the payments category — the half that holds the connections an
+    // OAuth / e-mail return would be about.
+    private static readonly Dictionary<string, string> RetiredIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["teacher-billing"] = TeacherPayments,
+        ["space-billing"] = SpacePayments,
+    };
 
     private const string AdminSecurity = "Disciplines.SectionSecurity";
 
@@ -99,7 +113,8 @@ public static class SettingsTree
         new(LearningPaths, SettingsSection.Teacher, "Feed.GroupLearningPaths"),
         new(Pages, SettingsSection.Teacher, "Feed.GroupContent"),
         new(PublicFeed, SettingsSection.Teacher, "Settings.Section.PublicFeed"),
-        new(TeacherBilling, SettingsSection.Teacher, "Settings.Section.Billing"),
+        new(TeacherPayments, SettingsSection.Teacher, "Settings.Section.Payments"),
+        new(TeacherSubscription, SettingsSection.Teacher, "Settings.Section.Subscription"),
 
         new(SpaceProfile, SettingsSection.Space, "Settings.StudioLabel", SettingsLabelSource.Admin),
         new(SpaceDisciplines, SettingsSection.Space, "Disciplines.SectionDisciplines"),
@@ -113,14 +128,23 @@ public static class SettingsTree
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),
-        new(SpaceBilling, SettingsSection.Space, "Settings.Section.Billing"),
+        new(SpacePayments, SettingsSection.Space, "Settings.Section.Payments"),
+        new(SpaceSubscription, SettingsSection.Space, "Settings.Section.Subscription"),
         new(SpaceNotificationDefaults, SettingsSection.Space, "Settings.Section.StudioNotificationDefaults"),
     ];
 
     public static IReadOnlyList<SettingsNode> Every => All;
 
-    public static SettingsNode? Find(string? id) =>
-        id is null ? null : All.FirstOrDefault(n => string.Equals(n.Id, id, StringComparison.OrdinalIgnoreCase));
+    // Find is also what MainLayout asks to pick the facet a deep link belongs to, so the retired ids resolve here
+    // and not only in Resolve — otherwise a `teacher-billing` link opened under the Host facet would not switch it.
+    public static SettingsNode? Find(string? id)
+    {
+        if (id is null)
+            return null;
+
+        var current = RetiredIds.TryGetValue(id, out var renamed) ? renamed : id;
+        return All.FirstOrDefault(n => string.Equals(n.Id, current, StringComparison.OrdinalIgnoreCase));
+    }
 
     // The facet whose section owns a node, or null for Акаунт/Учень, which every facet shows.
     public static AppFacet? OwningFacet(SettingsNode node) => node.Section switch
@@ -138,7 +162,7 @@ public static class SettingsTree
         SettingsSection.Account or SettingsSection.Student => true,
         SettingsSection.Teacher => context.ActiveFacet == AppFacet.Teacher && node.Id switch
         {
-            PublicFeed or TeacherBilling => context.IsIndependentTeacher,
+            PublicFeed or TeacherPayments or TeacherSubscription => context.IsIndependentTeacher,
             _ => true,
         },
         SettingsSection.Space => context.ActiveFacet == AppFacet.Host && context.HasSpace,

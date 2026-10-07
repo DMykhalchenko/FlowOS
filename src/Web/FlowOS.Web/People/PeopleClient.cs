@@ -6,9 +6,12 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
 using Microsoft.Extensions.DependencyInjection;
@@ -168,7 +171,13 @@ public sealed class PeopleClient : IPeopleClient
             if (page.Items.Count < SpaceChunk) break;
         }
 
-        var rows = ComposeSpace(clients.Skip(skip - firstChunk * SpaceChunk).Take(take).ToList());
+        var window = clients.Skip(skip - firstChunk * SpaceChunk).Take(take).ToList();
+        // StudioTime, not UtcNow.Date: validity is decided against the studio's calendar day (#3066).
+        var studioToday = DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today);
+        var memberships = await sp.GetRequiredService<GetUsableMembershipsForClientsQueryHandler>().HandleAsync(
+            new GetUsableMembershipsForClientsQuery(tenantId, [.. window.Select(c => new MembershipClientId(c.Id))], studioToday),
+            cancellationToken).ConfigureAwait(false);
+        var rows = ComposeSpace(window, memberships);
         return new PeoplePageDto(rows, total, new PeopleCountsDto(total, 0, followers, 0, 0));
     }
 
@@ -219,7 +228,8 @@ public sealed class PeopleClient : IPeopleClient
         };
 
     // PEOPLE-002: no contact data in a row — name and the relationship's own facts only.
-    internal static IReadOnlyList<PersonRowDto> ComposeSpace(IReadOnlyList<ClientDto> clients) =>
+    internal static IReadOnlyList<PersonRowDto> ComposeSpace(
+        IReadOnlyList<ClientDto> clients, IReadOnlyDictionary<Guid, MembershipDto>? memberships = null) =>
         [.. clients.Select(c => new PersonRowDto(
             c.LinkedActorId is { } actor ? new PlatformActorId(actor) : default,
             c.IsErased ? string.Empty : $"{c.FirstName} {c.LastName}".Trim(),
@@ -234,50 +244,25 @@ public sealed class PeopleClient : IPeopleClient
             SpaceActions(c),
             c.Id,
             IsInactive: c.Status == nameof(ClientStatus.Inactive),
-            IsUnlinked: c.LinkedActorId is null))];
+            IsUnlinked: c.LinkedActorId is null,
+            MembershipPlan: memberships is not null && memberships.TryGetValue(c.Id, out var m) ? m.PlanName : null,
+            MembershipUntil: memberships is not null && memberships.TryGetValue(c.Id, out var mu) ? DateOnly.FromDateTime(mu.ValidUntil.UtcDateTime) : null))];
 
-    // The student lens: teachers who still hold channel-right on the viewer's edge, and whoever follows the
-    // viewer (with the viewer's own blocks). PEOPLE-003: a teacher takes the Practitioner profile's name.
+    // The student lens: teachers who still hold channel-right on the viewer's edge, and nobody else (#7056) — a
+    // student's followers and blocks are not read, so no teacher-seat action can ever be computed for the viewer.
+    // PEOPLE-003: a teacher takes the Practitioner profile's name.
     private static async Task<IReadOnlyList<PersonRowDto>> LoadStudentComposedAsync(
         IServiceProvider sp, PlatformActorId studentId, CancellationToken cancellationToken)
     {
         var teachers = await sp.GetRequiredService<GetTeachersWithOpenChannelForStudentHandler>()
             .HandleAsync(new GetTeachersWithOpenChannelForStudentQuery(studentId), cancellationToken).ConfigureAwait(false);
-        var followers = await sp.GetRequiredService<GetFollowersHandler>()
-            .HandleAsync(new GetFollowersQuery(studentId), cancellationToken).ConfigureAwait(false);
-        var blocked = await sp.GetRequiredService<IEdgeRepository>()
-            .GetBlockedByActorAsync(studentId, cancellationToken).ConfigureAwait(false);
 
-        return ComposeStudent(teachers, followers, blocked);
+        return ComposeStudent(teachers);
     }
 
-    internal static IReadOnlyList<PersonRowDto> ComposeStudent(
-        IReadOnlyList<PlatformActorId> teachersWithChannel,
-        IReadOnlyList<PlatformActorId> followers,
-        IReadOnlyList<PlatformActorId> blocked)
-    {
-        var byId = new Dictionary<Guid, Accumulator>();
-        Accumulator For(PlatformActorId id)
-        {
-            if (!byId.TryGetValue(id.Value, out var acc)) byId[id.Value] = acc = new Accumulator(id);
-            return acc;
-        }
-
-        foreach (var t in teachersWithChannel)
-        {
-            var a = For(t);
-            a.Relations |= PersonRelation.TeacherWithChannel;
-            a.ChannelOpen = true;
-        }
-
-        foreach (var f in followers)
-            For(f).Relations |= PersonRelation.Follower;
-
-        foreach (var b in blocked)
-            For(b).IsBlocked = true;
-
-        return [.. byId.Values.Select(a => a.ToRow())];
-    }
+    internal static IReadOnlyList<PersonRowDto> ComposeStudent(IReadOnlyList<PlatformActorId> teachersWithChannel) =>
+        [.. teachersWithChannel.DistinctBy(t => t.Value).Select(t =>
+            new Accumulator(t) { Relations = PersonRelation.TeacherWithChannel, ChannelOpen = true }.ToRow())];
 
     private static async Task<IReadOnlyList<PersonRowDto>> LoadComposedAsync(
         IServiceProvider sp, PlatformActorId teacherId, CancellationToken cancellationToken)
