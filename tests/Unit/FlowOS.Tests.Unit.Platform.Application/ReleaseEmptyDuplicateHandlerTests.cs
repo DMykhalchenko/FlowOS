@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Merges;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Merges;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Platform.Application;
@@ -66,6 +67,30 @@ public sealed class ReleaseEmptyDuplicateHandlerTests
         Assert.Equal("identity_repair.role_conflict", ex.Message);
         Assert.False(duplicate.IsKeysReleased);
         Assert.Equal("+380501234567", duplicate.PhoneNumber);
+        Assert.Empty(audit.Entries);
+        Assert.Empty(store.DeletedLogins);
+        Assert.Equal(0, store.SaveCount);
+    }
+
+    // #7013 — the guard used to ask HasMergeInProgressAsync(dup, dup), which matches nothing because a merge
+    // never has survivor == retired. It must refuse a duplicate that is a party to a merge with ANOTHER account.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HandleAsync_WhenTheDuplicateIsAPartyToAnInProgressMergeWithAnotherAccount_RefusesAndChangesNothing(
+        bool duplicateIsSurvivor)
+    {
+        var (handler, store, audit, duplicate) = Build();
+        var other = Guid.NewGuid();
+        store.Merges.Add(duplicateIsSurvivor
+            ? AccountMerge.Start(TestOperator.Context.Actor, duplicate.Id, other, Reason, DateTimeOffset.UtcNow)
+            : AccountMerge.Start(TestOperator.Context.Actor, other, duplicate.Id, Reason, DateTimeOffset.UtcNow));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(Release(duplicate.Id), CancellationToken.None));
+
+        Assert.Equal("identity_repair.merge_in_progress", ex.Message);
+        Assert.False(duplicate.IsKeysReleased);
         Assert.Empty(audit.Entries);
         Assert.Empty(store.DeletedLogins);
         Assert.Equal(0, store.SaveCount);

@@ -57,6 +57,12 @@ public sealed class MergeAccountsHandler
         if (retired.IsRetiredByMerge || retired.IsKeysReleased)
             throw new InvalidOperationException("identity_repair.already_merged");
 
+        // #7013 — the survivor receives the retired account's logins and email, so one whose keys were
+        // released (disabled, empty) or that was itself retired by a merge would be handed them with no way
+        // to sign in. Theoretical today (the duplicate-phone report filters those rows), cheap to refuse.
+        if (survivor.IsRetiredByMerge || survivor.IsKeysReleased)
+            throw new InvalidOperationException("identity_repair.survivor_unavailable");
+
         var now = DateTimeOffset.UtcNow;
         var merge = AccountMerge.Start(
             command.Operator.Actor, command.SurvivorAccountId, command.RetiredAccountId, reason, now);

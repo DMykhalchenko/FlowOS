@@ -19,6 +19,12 @@ public interface IAccountMergeStore
     /// genuinely concurrent double-submit, not a long-running one.</summary>
     Task<bool> HasMergeInProgressAsync(Guid accountIdA, Guid accountIdB, CancellationToken cancellationToken);
 
+    /// <summary>An <see cref="AccountMerge"/> already <see cref="AccountMergeStatus.InProgress"/> in which
+    /// this account is EITHER party, whoever the other one is — what a release asks, since it has no pair
+    /// to name. <see cref="HasMergeInProgressAsync"/> cannot answer it: called with the same id twice it
+    /// matches nothing, because a merge never has survivor == retired (#7013).</summary>
+    Task<bool> HasMergeInProgressInvolvingAsync(Guid accountId, CancellationToken cancellationToken);
+
     /// <summary>Either account holds a platform-privileged role (<see cref="FlowOSRoles.PlatformRoles"/>)
     /// or the <see cref="FlowOSRoles.Host"/> tenant-owner facet — DEC-137 §5's role/tenant-owner-membership
     /// conflict. <c>Teacher</c>/<c>Student</c> are deliberately excluded: DEC-137 names roles and

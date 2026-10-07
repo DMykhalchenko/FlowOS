@@ -37,7 +37,7 @@ public sealed class ReleaseEmptyDuplicateHandler
         if (!command.EmptinessProven)
             throw new InvalidOperationException("identity_repair.emptiness_not_proven");
 
-        if (await _store.HasMergeInProgressAsync(command.DuplicateAccountId, command.DuplicateAccountId, cancellationToken)
+        if (await _store.HasMergeInProgressInvolvingAsync(command.DuplicateAccountId, cancellationToken)
                 .ConfigureAwait(false))
         {
             throw new InvalidOperationException("identity_repair.merge_in_progress");

@@ -272,6 +272,49 @@ public sealed class AccountMergeStorePersistenceTests(SharedPostgresContainer po
         Assert.Equal(OperatorAuditActions.UsersReleaseKeys, (await verify.Set<OperatorAuditEntry>().SingleAsync()).Action);
     }
 
+    // #7013 — the release-side guard used to ask HasMergeInProgressAsync(dup, dup), which can never match.
+    // Against REAL AccountMerges rows: a duplicate that is a party to an InProgress merge with ANOTHER
+    // account must be refused, on either side of the merge, and must keep its keys.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReleaseEmptyDuplicate_WhenTheDuplicateIsAPartyToAnInProgressMerge_RefusesAgainstRealMergeRows(
+        bool duplicateIsSurvivor)
+    {
+        var duplicate = NewUser("+380501234595");
+        duplicate.PhoneNumber = "+380501234595";
+        var other = NewUser("other-7013@example.com", "other-7013@example.com");
+
+        await using (var db = Db())
+        {
+            db.Set<FlowOSUser>().AddRange(duplicate, other);
+            db.AccountMerges.Add(duplicateIsSurvivor
+                ? AccountMerge.Start(Operator.Actor, duplicate.Id, other.Id, "merge left in progress, #7013", DateTimeOffset.UtcNow)
+                : AccountMerge.Start(Operator.Actor, other.Id, duplicate.Id, "merge left in progress, #7013", DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync(default);
+        }
+
+        await using (var db = Db())
+        {
+            var store = new AccountMergeStore(db);
+            Assert.True(await store.HasMergeInProgressInvolvingAsync(duplicate.Id, default));
+            Assert.False(await store.HasMergeInProgressInvolvingAsync(Guid.NewGuid(), default));
+        }
+
+        await using var db2 = Db();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new ReleaseEmptyDuplicateHandler(
+                new AccountMergeStore(db2), new OperatorAuditTrail(new OperatorAuditRepository(db2)))
+            .HandleAsync(new ReleaseEmptyDuplicateCommand(
+                Operator, duplicate.Id, "empty duplicate, in-progress merge check", EmptinessProven: true), default));
+
+        Assert.Equal("identity_repair.merge_in_progress", ex.Message);
+
+        await using var verify = Db();
+        var row = await verify.Set<FlowOSUser>().SingleAsync(u => u.Id == duplicate.Id);
+        Assert.False(row.IsKeysReleased);
+        Assert.Equal("+380501234595", row.PhoneNumber);
+    }
+
     // #7009 / DEC-137 §9 — against the REAL primary key on AspNetUserLogins (LoginProvider, ProviderKey):
     // a merge moves the retired account's external logins to the survivor, but a release has no survivor,
     // so it must DELETE them, or the orphaned row keeps the real account from linking the same Google
