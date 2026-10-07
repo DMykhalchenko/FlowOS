@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Integrations;
 
@@ -35,10 +36,13 @@ internal static class IcalFeedRenderer
         foreach (var session in sessions)
         {
             // #4952 — a venue-less session has no hall; falls back to the same "Online" default a
-            // tenant-owned slot with no hall entry uses.
-            var location = session.HallId is { } hallId
-                ? hallNameByHallId.GetValueOrDefault(hallId, "Online")
-                : "Online";
+            // tenant-owned slot with no hall entry uses. #6978 — an online class says so by its format, not
+            // by the absence of a hall; the meeting link never enters the public document (DEC-163 rule 4).
+            var location = session.Format == nameof(ClassFormat.Online)
+                ? "Online"
+                : session.HallId is { } hallId
+                    ? hallNameByHallId.GetValueOrDefault(hallId, "Online")
+                    : "Online";
 
             WriteLine(sb, "BEGIN:VEVENT");
             WriteLine(sb, $"UID:flowos-{session.Id}@flowos.local");
