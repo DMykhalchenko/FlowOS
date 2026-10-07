@@ -7,6 +7,9 @@
 .ssb {
     display: flex;
     flex-direction: column;
+    /* #7088 / component-canon §2 — a form is not a full-width slab: the column stops at 640px, left-aligned,
+       so a line-field never runs the width of a 1440px pane. */
+    max-width: 640px;
     padding: 4px 22px 24px;
 }
 
@@ -59,7 +62,7 @@
 .ssb-status--warn .dot { background: var(--ouchre); }
 .ssb-status .miss { color: var(--sumi-3); }
 
-/* ── Section group: quiet tonal step + brush-stroke hairline + serif eyebrow (§1.3) ── */
+/* ── Section group: space + serif eyebrow (§1.3; the heading hairline was dropped in #7088) ── */
 .ssb-grp {
     padding: 6px 0;
 }
@@ -68,7 +71,9 @@
     display: flex;
     align-items: baseline;
     gap: 10px;
-    padding: 16px 0 8px;
+    /* #7088 — no hairline after the heading: the field underlines already draw a line per row, and a rule
+       under every group heading doubled them. Space separates the groups. */
+    padding: 24px 0 4px;
 }
 
 .ssb-grp-head .lbl {
@@ -77,12 +82,6 @@
     color: var(--sumi-2);
     letter-spacing: .02em;
     white-space: nowrap;
-}
-
-.ssb-grp-head .rule {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
 }
 
 /* ── Per-field inline validation (§4a): recolour the child FlowLineField line + label ── */

@@ -24,14 +24,9 @@
     padding: 6px 2px;
     background: none;
     border: none;
-    border-right: 1px solid var(--line);
     color: var(--sumi-3);
     font: inherit;
     cursor: pointer;
-}
-
-.sl-key:last-child {
-    border-right: none;
 }
 
 .sl-key--set {
