@@ -81,4 +81,4 @@ its own state is simply unchanged.
 Second consumer since #7060: the trailing pin on `StudioSettingsBody`'s single address line (`IconOnly`). There the confirmed point is stored together with its address (INV-TEN-005 — coordinates without a street are refused, so a pin whose address cannot be resolved and was not typed is not saved).
 
 Reached from a trigger on the address field it refines — the line's trailing icon since #6650, a text row directly after the field before it (`CreateVenuelessEventPage`
-today — see `docs/ui/pages/practitioner/events/spec.md`). No independent page placement of its own.
+today — see `docs/ui/pages/practitioner/events/new/spec.md`). No independent page placement of its own.

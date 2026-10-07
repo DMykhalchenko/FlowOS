@@ -5,7 +5,7 @@
 | **Type** | `EventTimingFields` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/EventTimingFields.razor` (+ `.razor.css`) |
 | **Canon** | component-canon §4a (event form), #5844's Дата · Початок | Тривалість shape — lifted, not redesigned |
-| **Mockup** | the timing rows of `../../pages/practitioner/events/mockup.html` (the studio form's are in `../../pages/admin/schedule/new/mockup.html`) |
+| **Mockup** | the timing rows of `../../pages/practitioner/events/new/mockup.html` (the studio form's are in `../../pages/admin/schedule/new/mockup.html`) |
 | **Status** | new (#6650) |
 
 ## What it is
