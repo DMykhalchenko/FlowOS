@@ -20,11 +20,14 @@
 /* Wide group list (the master pane). Hidden on narrow — FlowMasterDetail swaps it for the body there,
    where the ring is the group nav. Shown beside the body on wide (≥880px). Horizontal padding restores
    the breathing room .flow-content used to give the whole shell, now that .flow-content:has(.ss) is
-   flush (#2263) — only the ring itself is meant to run edge-to-edge, not this nav list. */
+   flush (#2263) — only the ring itself is meant to run edge-to-edge, not this nav list. The bottom
+   padding reserves the dock + fade ramp like .ss-body does (#3315): the list is in-flow overflow of
+   the clamped settings surface, where .flow-content's own end padding is not part of the scroll
+   extent, so without it the last rows rest under the fade and cannot be scrolled clear (#7123). */
 .ss-list {
     list-style: none;
     margin: 0;
-    padding: 8px var(--space-4);
+    padding: 8px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
     display: flex;
     flex-direction: column;
     gap: 2px;
