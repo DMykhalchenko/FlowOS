@@ -74,10 +74,14 @@
     }
     else
     {
+        @if (Lens == PeopleLens.Student)
+        {
+            <p class="ppl-caption">@Localizer["People.Teachers.Caption"]</p>
+        }
         <div class="ppl-list">
             @foreach (var p in _rows)
             {
-                <AssistRow Icon="@IconOf(p)" Context="@(Lens == PeopleLens.Student ? null : IndicatorsOf(p))" Title="@TitleOf(p)"
+                <AssistRow Icon="@IconOf(p)" ImageSrc="@p.AvatarUrl" Context="@(Lens == PeopleLens.Student ? null : IndicatorsOf(p))" Title="@TitleOf(p)"
                            Detail="@(Lens == PeopleLens.Student ? null : DetailOf(p))"
                            DetailContent="@ChannelIndicator(p)">
                     <Trailing>

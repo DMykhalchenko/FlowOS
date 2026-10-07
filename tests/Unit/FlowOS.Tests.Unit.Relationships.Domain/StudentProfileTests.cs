@@ -315,17 +315,60 @@ public sealed class StudentProfileTests
         Assert.Equal(TeacherContactDisclosureKind.Email, evt.Kind);
     }
 
+    // DEC-170 — the two channels are independent.
     [Fact]
-    public void SetTeacherContactDisclosure_SwitchingChannel_ClearsTheOtherOne()
+    public void SetTeacherContactDisclosure_SecondChannel_KeepsTheFirst_AndKindIsBoth()
     {
         var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
         profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
 
         profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "alice@example.com");
 
-        Assert.Equal(TeacherContactDisclosureKind.Email, profile.TeacherContactDisclosureKind);
-        Assert.NotNull(profile.DisclosedTeacherEmail);
+        Assert.Equal(TeacherContactDisclosureKind.Both, profile.TeacherContactDisclosureKind);
+        Assert.Equal("alice@example.com", profile.DisclosedTeacherEmail!.Value.Value);
+        Assert.Equal("+380501234567", profile.DisclosedTeacherPhone!.Value.Value);
+        Assert.Equal(TeacherContactDisclosureKind.Both, profile.DomainEvents.OfType<StudentTeacherContactDisclosureSet>().Last().Kind);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetTeacherContactDisclosure_BlankValue_ClearsOnlyThatChannel(string? blank)
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "alice@example.com");
+
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, blank);
+
         Assert.Null(profile.DisclosedTeacherPhone);
+        Assert.Equal("alice@example.com", profile.DisclosedTeacherEmail!.Value.Value);
+        Assert.Equal(TeacherContactDisclosureKind.Email, profile.TeacherContactDisclosureKind);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_RefusedWrite_LeavesTheOtherChannelAndTheStoredValue()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
+
+        Assert.Throws<InvalidOperationException>(
+            () => profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "not-an-email"));
+
+        Assert.Equal("+380501234567", profile.DisclosedTeacherPhone!.Value.Value);
+        Assert.Null(profile.DisclosedTeacherEmail);
+    }
+
+    [Fact]
+    public void SetTeacherContactDisclosure_BothIsAResultNotAnArgument()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Both, "+380501234567"));
+
+        Assert.Equal("student.teacher_contact_kind_invalid", ex.Message);
     }
 
     [Fact]
@@ -333,6 +376,7 @@ public sealed class StudentProfileTests
     {
         var profile = StudentProfile.Provision(PlatformActorId.New(), "Alice");
         profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Phone, "+380501234567");
+        profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.Email, "alice@example.com");
 
         profile.SetTeacherContactDisclosure(TeacherContactDisclosureKind.None, null);
 

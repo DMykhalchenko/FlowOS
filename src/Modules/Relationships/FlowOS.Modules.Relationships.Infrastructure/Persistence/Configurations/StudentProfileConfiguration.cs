@@ -57,9 +57,7 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
          .HasColumnName("onboarding_skipped")
          .HasDefaultValue(false);
 
-        b.Property(x => x.TeacherContactDisclosureKind)
-         .HasColumnName("teacher_contact_disclosure_kind")
-         .HasDefaultValue(TeacherContactDisclosureKind.None);
+        b.Ignore(x => x.TeacherContactDisclosureKind);
 
         b.Property(x => x.DisclosedTeacherPhone)
          .HasConversion(

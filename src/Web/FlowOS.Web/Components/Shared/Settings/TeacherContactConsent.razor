@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* The student's contact-disclosure consent (DEC-153 piece 1, #6560) — what a teacher holding channel-right may see.
+@* The student's contact-disclosure consent (DEC-153 piece 1, #6560; both channels at once, DEC-170/#7152) — what a teacher holding channel-right may see.
    Per-STUDENT, not per-edge, so it sits above «Люди»' student list rather than inside a row (owner ruling 5, DEC-162).
    Extracted unchanged from TeacherChannelSettingsBody when that category became «Люди» (#6950). *@
 
@@ -16,39 +16,26 @@
     {
         <p class="tcc-message tcc-message--error" role="alert">@_consentError</p>
     }
-    <FlowSegmented Items="@ConsentItems"
-                   Filled="true"
-                   ActiveIndex="@((int)_activeKind)"
-                   ActiveIndexChanged="@OnConsentSegmentChangedAsync"
-                   AriaLabel="@Localizer["TeacherChannel.ContactAria"]" />
-    @if (_activeKind == TeacherContactDisclosureKind.Phone)
-    {
-        <div class="tcc-consent-field">
-            <FlowLineField @key="_consentFieldRevision"
-                           Label="@Localizer["TeacherChannel.ContactPhoneLabel"]"
-                           Name="TeacherContactPhone" Type="tel" Autocomplete="tel"
-                           Value="@_phoneValue"
-                           Disabled="@_consentSaving"
-                           OnValueChange="OnConsentValueChangedAsync" />
-        </div>
-    }
-    else if (_activeKind == TeacherContactDisclosureKind.Email)
-    {
-        <div class="tcc-consent-field">
-            <FlowLineField @key="_consentFieldRevision"
-                           Label="@Localizer["TeacherChannel.ContactEmailLabel"]"
-                           Name="TeacherContactEmail" Type="email" Autocomplete="email"
-                           Value="@_emailValue"
-                           Disabled="@_consentSaving"
-                           OnValueChange="OnConsentValueChangedAsync" />
-        </div>
-    }
-    @if (TakeFromProfileValue() is not null)
-    {
-        <button type="button" class="tcc-take" data-action="take-from-profile" disabled="@_consentSaving"
-                @onclick="TakeFromProfileAsync">@Localizer["TeacherChannel.ContactTake"]</button>
-    }
-    <p class="tcc-muted tcc-consent-hint">@Localizer["TeacherChannel.ContactHint"]</p>
+    <div class="tcc-consent-field">
+        <FlowLineField @key="_phoneRevision"
+                       Label="@Localizer["TeacherChannel.ContactPhoneLabel"]"
+                       Name="TeacherContactPhone" Type="tel" Autocomplete="tel"
+                       Value="@_phoneValue"
+                       Disabled="@_consentSaving"
+                       OnValueChange="e => OnValueChangedAsync(TeacherContactDisclosureKind.Phone, e)">
+            <Trailing>@InlineAction(TeacherContactDisclosureKind.Phone)</Trailing>
+        </FlowLineField>
+    </div>
+    <div class="tcc-consent-field">
+        <FlowLineField @key="_emailRevision"
+                       Label="@Localizer["TeacherChannel.ContactEmailLabel"]"
+                       Name="TeacherContactEmail" Type="email" Autocomplete="email"
+                       Value="@_emailValue"
+                       Disabled="@_consentSaving"
+                       OnValueChange="e => OnValueChangedAsync(TeacherContactDisclosureKind.Email, e)">
+            <Trailing>@InlineAction(TeacherContactDisclosureKind.Email)</Trailing>
+        </FlowLineField>
+    </div>
 </div>
 
 @code {
@@ -58,24 +45,18 @@
     private PlatformActorId? _studentId;
     private AccountContactDto _account = new(null, null);
 
-    private string[] ConsentItems =>
-    [
-        Localizer["TeacherChannel.ContactNone"],
-        Localizer["TeacherChannel.ContactPhone"],
-        Localizer["TeacherChannel.ContactEmail"],
-    ];
-    private TeacherContactDisclosureKind _activeKind = TeacherContactDisclosureKind.None;
-    // The last kind the SERVER actually holds — distinct from _activeKind, which also tracks an
-    // unsaved segment switch (Phone/Email) waiting on its value field to commit. A refused write
-    // reverts _activeKind to this, never the other way — see SaveConsentAsync.
-    private TeacherContactDisclosureKind _savedKind = TeacherContactDisclosureKind.None;
+    // DEC-170: the two channels are independent. The _saved* pair is what the SERVER holds; the plain pair also
+    // tracks what is typed, and a refused write reverts it to the saved one, never the other way round.
     private string? _phoneValue;
     private string? _emailValue;
+    private string? _savedPhone;
+    private string? _savedEmail;
     private bool _consentSaving;
     private string? _consentError;
     // #5793-style — bumped on a refused write so FlowLineField re-renders from the reverted value
     // instead of Blazor's parameter diffing skipping an unchanged-looking box (see PersonalInfoSettingsBody).
-    private int _consentFieldRevision;
+    private int _phoneRevision;
+    private int _emailRevision;
 
     protected override async Task OnInitializedAsync()
     {
@@ -83,12 +64,10 @@
         if (_studentId is null) return;
 
         var profile = await StudentClient.GetOwnProfileAsync(_studentId.Value, CancellationToken.None);
-        if (profile is not null
-            && Enum.TryParse<TeacherContactDisclosureKind>(profile.TeacherContactDisclosureKind, out var kind))
+        if (profile is not null)
         {
-            _activeKind = _savedKind = kind;
-            _phoneValue = profile.DisclosedTeacherPhone;
-            _emailValue = profile.DisclosedTeacherEmail;
+            _phoneValue = _savedPhone = profile.DisclosedTeacherPhone;
+            _emailValue = _savedEmail = profile.DisclosedTeacherEmail;
         }
 
         var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
@@ -103,82 +82,67 @@
         }
     }
 
-    // DEC-169: the account value is offered only while the field for the active segment is empty, and it is only
-    // ever copied — nothing is disclosed until the field commits through the same save as typing.
-    private string? TakeFromProfileValue()
+    private string? ValueOf(TeacherContactDisclosureKind channel) =>
+        channel == TeacherContactDisclosureKind.Phone ? _phoneValue : _emailValue;
+
+    // DEC-169: the account value is offered only while the channel's field is empty, and it is only ever
+    // copied — nothing is disclosed until the field commits through the same save as typing.
+    private string? TakeFromProfileValue(TeacherContactDisclosureKind channel)
     {
-        var (current, source) = _activeKind switch
-        {
-            TeacherContactDisclosureKind.Phone => (_phoneValue, _account.Phone),
-            TeacherContactDisclosureKind.Email => (_emailValue, _account.Email),
-            _ => (null, null),
-        };
-        return string.IsNullOrWhiteSpace(current) && !string.IsNullOrWhiteSpace(source) ? source.Trim() : null;
+        var source = channel == TeacherContactDisclosureKind.Phone ? _account.Phone : _account.Email;
+        return string.IsNullOrWhiteSpace(ValueOf(channel)) && !string.IsNullOrWhiteSpace(source) ? source.Trim() : null;
     }
 
-    private async Task TakeFromProfileAsync()
+    // Field has a value → «Видалити» (DEC-170); empty with an account value → «Взяти з профілю»; otherwise nothing.
+    private RenderFragment? InlineAction(TeacherContactDisclosureKind channel)
     {
-        if (TakeFromProfileValue() is not { } value) return;
-        var kind = _activeKind;
-        if (kind == TeacherContactDisclosureKind.Phone) _phoneValue = value;
-        else _emailValue = value;
-
-        _consentFieldRevision++;
-        await SaveConsentAsync(kind, value);
-        if (_consentError is null) return;
-
-        // A refused write must not leave a value on screen that was never saved.
-        if (kind == TeacherContactDisclosureKind.Phone) _phoneValue = null;
-        else _emailValue = null;
-    }
-
-    // Switching segments is a local view change, not a save — None is the one exception, since it
-    // has no value to collect (revoking is complete the moment it is chosen). Phone/Email only commit
-    // when the value field itself commits (OnConsentValueChangedAsync), matching the field's own
-    // instant-apply-on-blur law rather than the segmented control's.
-    private async Task OnConsentSegmentChangedAsync(int idx)
-    {
-        var kind = (TeacherContactDisclosureKind)idx;
-        if (kind == TeacherContactDisclosureKind.None)
+        if (!string.IsNullOrWhiteSpace(ValueOf(channel)))
         {
-            await SaveConsentAsync(TeacherContactDisclosureKind.None, null);
-            return;
+            return @<button type="button" class="tcc-take" data-action="remove-contact" disabled="@_consentSaving"
+                            @onclick="() => RemoveAsync(channel)">@Localizer["TeacherChannel.ContactRemove"]</button>;
         }
 
-        _activeKind = kind;
+        return TakeFromProfileValue(channel) is null
+            ? null
+            : @<button type="button" class="tcc-take" data-action="take-from-profile" disabled="@_consentSaving"
+                       @onclick="() => TakeFromProfileAsync(channel)">@Localizer["TeacherChannel.ContactTake"]</button>;
     }
 
-    private Task OnConsentValueChangedAsync(ChangeEventArgs e)
-    {
-        var raw = e.Value?.ToString()?.Trim();
-        if (_activeKind == TeacherContactDisclosureKind.Phone) _phoneValue = raw;
-        else if (_activeKind == TeacherContactDisclosureKind.Email) _emailValue = raw;
+    private Task TakeFromProfileAsync(TeacherContactDisclosureKind channel) =>
+        TakeFromProfileValue(channel) is { } value ? SetAsync(channel, value) : Task.CompletedTask;
 
-        return SaveConsentAsync(_activeKind, raw);
-    }
+    private Task RemoveAsync(TeacherContactDisclosureKind channel) => SetAsync(channel, null);
 
-    private async Task SaveConsentAsync(TeacherContactDisclosureKind kind, string? rawValue)
+    private Task OnValueChangedAsync(TeacherContactDisclosureKind channel, ChangeEventArgs e) =>
+        SetAsync(channel, e.Value?.ToString()?.Trim());
+
+    private async Task SetAsync(TeacherContactDisclosureKind channel, string? rawValue)
     {
         if (_studentId is null || _consentSaving) return;
+        var value = string.IsNullOrWhiteSpace(rawValue) ? null : rawValue;
+        Show(channel, value);
         _consentSaving = true;
         _consentError = null;
         try
         {
-            await StudentClient.SetTeacherContactDisclosureAsync(_studentId.Value, kind, rawValue, CancellationToken.None);
-            _activeKind = _savedKind = kind;
+            await StudentClient.SetTeacherContactDisclosureAsync(_studentId.Value, channel, value, CancellationToken.None);
+            if (channel == TeacherContactDisclosureKind.Phone) _savedPhone = value;
+            else _savedEmail = value;
         }
         catch (InvalidOperationException ex)
         {
             _consentError = DomainErrorLocalizer.TryLocalize(ex.Message, out var msg) ? msg : ex.Message;
-            // The write did not take — the segment must not keep showing a choice the server never
-            // accepted (measured live: without this, a rejected Email attempt left "Email" highlighted
-            // while the server still held "Phone").
-            _activeKind = _savedKind;
-            _consentFieldRevision++;
+            // The write did not take — the box must not keep showing a value the server never accepted.
+            Show(channel, channel == TeacherContactDisclosureKind.Phone ? _savedPhone : _savedEmail);
         }
         finally { _consentSaving = false; }
     }
 
+    private void Show(TeacherContactDisclosureKind channel, string? value)
+    {
+        if (channel == TeacherContactDisclosureKind.Phone) { _phoneValue = value; _phoneRevision++; }
+        else { _emailValue = value; _emailRevision++; }
+    }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {

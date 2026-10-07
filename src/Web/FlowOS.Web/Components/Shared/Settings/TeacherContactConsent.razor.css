@@ -2,14 +2,6 @@
 /* TeacherContactConsent (DEC-153 piece 1, #6560) — the student's contact-disclosure consent, extracted from
    TeacherChannelSettingsBody when «Люди» absorbed that category (#6950). */
 
-    .tcc-muted {
-        margin: 0 0 4px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
-        color: var(--sumi-3, #897e6c);
-        line-height: 1.5;
-    }
-
     .tcc-message {
         margin: 0 0 4px;
         padding: 9px 14px;
@@ -36,11 +28,7 @@
         max-width: 320px;
     }
 
-    .tcc-consent-hint {
-        margin-top: 10px;
-    }
-
-    /* «Взяти з профілю» (#7118, DEC-169) — a flat text action under an empty field; 44px hit area. */
+    /* «Взяти з профілю» (#7118, DEC-169) — a flat text action on the field's row («Видалити» once it has a value, #7152); 44px hit area. */
     .tcc-take {
         display: inline-flex;
         align-items: center;
