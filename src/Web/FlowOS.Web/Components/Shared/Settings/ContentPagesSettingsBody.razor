@@ -22,6 +22,7 @@
 @inject IContentAdminClient StudioContent
 @inject IPlatformContentAdminClient TeacherContent
 @inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<ContentPagesSettingsBody> Logger
 
 <div class="content-pages-settings-body">
     <AssistRow Icon="plus"
@@ -78,10 +79,24 @@
 
     private string EditorBase => Studio ? "/admin/content" : "/practitioner/content";
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private TenantId? _loadedFor;
+    private bool _loaded;
+
+    // Load once per tenant, in OnParametersSet, so a Tenant that arrives or changes after the first render is not
+    // missed (#7074); a bare re-render with the same Tenant never re-fetches.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+        await LoadAsync();
+    }
+
+    private int _loadSeq;
 
     private async Task LoadAsync()
     {
+        var seq = ++_loadSeq;
         _loading = true;
         _failed = false;
         try
@@ -94,7 +109,9 @@
                     return;
                 }
 
-                _pages = await StudioContent.GetAllPagesAsync(tenant, CancellationToken.None);
+                var pages = await StudioContent.GetAllPagesAsync(tenant, CancellationToken.None);
+                if (seq != _loadSeq) return;
+                _pages = pages;
             }
             else
             {
@@ -105,16 +122,19 @@
                 }
 
                 var result = await TeacherContent.GetPagesAsync(actor, status: null, page: 1, pageSize: 200, CancellationToken.None);
+                if (seq != _loadSeq) return;
                 _pages = result.Items;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Loading content pages for the settings body failed.");
+            if (seq != _loadSeq) return;
             _failed = true;
         }
         finally
         {
-            _loading = false;
+            if (seq == _loadSeq) _loading = false;
         }
     }
 

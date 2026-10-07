@@ -15,6 +15,7 @@
 @using FlowOS.Web.Practitioner
 @inject IHostCalendarClient Halls
 @inject IStringLocalizer<AdminResource> Admin
+@inject ILogger<RoomsSettingsBody> Logger
 
 <div class="rooms-settings-body">
     <AssistRow Icon="plus"
@@ -71,12 +72,28 @@
     private bool _loading = true;
     private bool _failed;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private TenantId? _loadedFor;
+    private bool _loaded;
+
+    // Load once per tenant, in OnParametersSet, so a Tenant that arrives or changes after the first render is not
+    // missed (#7074); a bare re-render with the same Tenant never re-fetches.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+        await LoadAsync();
+    }
+
+    private int _loadSeq;
 
     private async Task LoadAsync()
     {
+        var seq = ++_loadSeq;
         if (Tenant is not { } tenant)
         {
+            _halls = [];
+            _failed = false;
             _loading = false;
             return;
         }
@@ -86,15 +103,18 @@
         try
         {
             var halls = await Halls.GetHallsAsync(tenant.Value, CancellationToken.None);
+            if (seq != _loadSeq) return;
             _halls = [.. halls.OrderBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Loading halls for the settings body failed.");
+            if (seq != _loadSeq) return;
             _failed = true;
         }
         finally
         {
-            _loading = false;
+            if (seq == _loadSeq) _loading = false;
         }
     }
 

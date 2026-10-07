@@ -69,3 +69,5 @@ The caption is the only thing that differs; text carries the state, not colour (
 - Deep link `?active=facilitators` is unchanged — the id did not move.
 - The roster read is the same one the class forms use; no new query.
 - No hover-only affordance; cards have no interactive state, the two rows keep `AssistRow`'s focus ring.
+
+**Loading (#7074).** Loads in `OnParametersSetAsync`, once per `Tenant` value (a late or changed Tenant reloads; a same-Tenant re-render does not). A thrown load is logged (warning + exception) and shown as the retry error state, never as an empty list.
