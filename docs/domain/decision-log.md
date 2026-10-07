@@ -8366,3 +8366,20 @@ broken one (#4788).
 - Impacted Docs: `docs/architecture/domain/people-read-model-blueprint.md` (table row, ruling 3, question 3, status line); the settings spec when #6950 builds the filter.
 - Risks if Accepted as read: a follower who did not expect to be named sees a studio acting on that — mitigated by item 6, not eliminated; the identity list is a new read path on a platform edge keyed by a tenant, so a tenant-scoping defect would leak another studio's audience — the handler needs a tenant-isolation test.
 - Next Action: implement `GetFollowersOfStudioAsync` + handler + tests, then the Space «Підписники» rows under #6950; add the follow-time copy.
+
+## DEC-167
+- Title: Person-level Messenger binding lives on a FlowOS-operated platform Page — a platform-owned binding, with the Page itself as configuration plus a secret, beside (not replacing) the studio-Page binding
+- Status: **RATIFIED BY THE OWNER 2026-10-07** — «ратифицирую. лучше секретом»: the decision below, with item 2 taken as **configuration + a secret**, not an aggregate. Earlier in the same session the owner had decided the product shape (person-level, no studio, Facebook and Instagram independent, #7117) and answered: the platform Page exists, the studio flow is hidden not deleted, «помилка» covers both a terminal send failure and an unhealthy Page, status persisted as a string.
+- Owner: Danylo
+- Related: #7121, #7117, #3680, #3858, DEC-101, DEC-011, DEC-065, DEC-064, DEC-075, ADR-0005, ADR-0014, `docs/architecture/messenger-identity-binding.md`
+- Context: the studio-Page binding (#3858) needs a specific studio Page and the person must message it first. A PSID/IGSID is valid only for sends from the Page that received the first message, so a binding with no studio can only exist against a platform-operated Page. This is the shape DEC-101 recorded for the Telegram bot.
+- Decision:
+  1. `PlatformMessengerBinding` is `IPlatformOwned` (`PlatformActorId`, no `TenantId`); the link code and the binding are one aggregate. Status is persisted as a **string**: `Pending`, `Active`, `Revoked`, `Failed`.
+  2. **The platform Page / IG account is configuration plus a secret** (`PlatformMessengerOptions`: page id, IG account id and username, page access token), with health read by a health check — the shape the platform Telegram bot already has (`PlatformTelegramBotOptions`, `PlatformTelegramWebhookHealthCheck`). **Not an aggregate**: a credential-holding `IPlatformGlobal` aggregate has no precedent (every existing one is a non-secret), and it was weighed and declined. So there is no platform-global type, no `IPlatformGlobal` exception, no Page events, and no use of the tenant-keyed `ICredentialEncryptionService` (no sentinel `TenantId`, no new purpose); the secret arrives through the same configuration/sops path as the Telegram bot's.
+  3. `MessengerIdentityBinding`, `MessengerLinkCode`, `MessengerPageConnection` are not migrated or re-keyed; studio bindings stay valid. Where a person has both, the platform binding is the delivery target and the studio flow is hidden from settings.
+  4. One active binding per `(ActorId, Surface)`; Facebook and Instagram are independent. A revoked person is re-activated only by a fresh code.
+  5. No `AGENTS.md` register row: the one new aggregate carries a scope marker (`IPlatformOwned`).
+- Not decided here: which Meta message tag (if any) covers out-of-window booking notifications from the platform Page — an App Review question; an auto-reply to a code-less inbound message.
+- Impacted Docs: `docs/architecture/messenger-identity-binding.md`; `docs/ui/components/NotificationsSettingsBody/spec.md` after #7117 merges.
+- Risks if Accepted as read: studio notifications leave under FlowOS's identity rather than the studio's; the whole path is gated on Meta App Review, not granted; one platform secret is a single point of failure for every person-level binding, and rotating it needs a redeploy/config reload rather than an operator action.
+- Next Action: domain slice, webhook processor, delivery, and — after #7117 — the UI.
