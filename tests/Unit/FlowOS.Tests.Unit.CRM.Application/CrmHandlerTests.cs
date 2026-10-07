@@ -155,6 +155,50 @@ public sealed class CrmHandlerTests
     }
 
     [Fact]
+    public async Task BlockThenUnblockClient_RoundTripsStatus()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        var blocked = await new BlockClientHandler(repo).HandleAsync(
+            new BlockClientCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
+        var unblocked = await new UnblockClientHandler(repo).HandleAsync(
+            new UnblockClientCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
+
+        Assert.Equal("Blocked", blocked.Status);
+        Assert.Equal("Active", unblocked.Status);
+    }
+
+    [Fact]
+    public async Task BlockClient_OtherTenant_Throws()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new BlockClientHandler(repo).HandleAsync(
+                new BlockClientCommand(TenantId.New(), new ClientId(created.Id)), CancellationToken.None));
+
+        Assert.Equal("crm.client_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task UnblockClient_OtherTenant_Throws()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+        await new BlockClientHandler(repo).HandleAsync(
+            new BlockClientCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UnblockClientHandler(repo).HandleAsync(
+                new UnblockClientCommand(TenantId.New(), new ClientId(created.Id)), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task GetClient_ExistingClient_ReturnsDto()
     {
         var repo = new FakeClientRepository();

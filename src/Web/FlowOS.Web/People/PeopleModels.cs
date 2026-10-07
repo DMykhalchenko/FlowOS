@@ -50,6 +50,9 @@ public enum PersonAction
     // Space lens: the host stops / resumes working with a CRM client. Appended — nothing persists this enum.
     Deactivate,
     Activate,
+    // Space lens: block a CRM client / lift that block (#7057). Distinct from BlockFollower (PEOPLE-005).
+    BlockClient,
+    UnblockClient,
 }
 
 // Which seat the list is read from: a teacher sees their clients, students and followers; a student sees the

@@ -208,6 +208,65 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public void Block_ActiveClient_SetsBlockedAndRaisesEvent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.Block();
+
+        Assert.Equal(ClientStatus.Blocked, client.Status);
+        Assert.Single(client.DomainEvents.OfType<ClientBlocked>());
+    }
+
+    [Fact]
+    public void Block_AlreadyBlocked_IsIdempotent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+
+        client.Block();
+
+        Assert.Single(client.DomainEvents.OfType<ClientBlocked>());
+    }
+
+    [Fact]
+    public void Unblock_BlockedClient_SetsActiveAndRaisesEvent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+
+        client.Unblock();
+
+        Assert.Equal(ClientStatus.Active, client.Status);
+        Assert.Single(client.DomainEvents.OfType<ClientUnblocked>());
+    }
+
+    [Fact]
+    public void Unblock_NotBlocked_IsIdempotent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Inactivate();
+
+        client.Unblock();
+
+        Assert.Equal(ClientStatus.Inactive, client.Status);
+        Assert.Empty(client.DomainEvents.OfType<ClientUnblocked>());
+    }
+
+    [Fact]
+    public void Reactivate_AfterUnblock_Works()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Block();
+        client.Unblock();
+
+        client.Inactivate();
+        client.Reactivate();
+
+        Assert.Equal(ClientStatus.Active, client.Status);
+    }
+
+    [Fact]
     public void Inactivate_AfterReactivate_RaisesASecondInactivation()
     {
         var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);

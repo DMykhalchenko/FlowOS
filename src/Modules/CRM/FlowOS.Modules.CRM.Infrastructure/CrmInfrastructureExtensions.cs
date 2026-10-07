@@ -37,6 +37,8 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<CreateAnonymousVisitorHandler>();
         services.AddScoped<InactivateClientHandler>();
         services.AddScoped<ReactivateClientHandler>();
+        services.AddScoped<BlockClientHandler>();
+        services.AddScoped<UnblockClientHandler>();
         services.AddScoped<UpdateClientProfileHandler>();
         services.AddScoped<SetClientNoteHandler>();
         services.AddScoped<GetClientQueryHandler>();

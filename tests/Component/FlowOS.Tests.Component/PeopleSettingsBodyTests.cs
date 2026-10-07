@@ -396,6 +396,21 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    public void SpaceLens_BlockClient_AsksForConfirmationBeforeActing()
+    {
+        var clientId = Guid.NewGuid();
+        _client.Rows = [SpaceRow("Сергій Р.", default, clientId: clientId, unlinked: true, actions: [PersonAction.BlockClient])];
+        var cut = RenderBody(PeopleLens.Space);
+        cut.WaitForAssertion(() => Assert.Contains("Сергій Р.", Text(cut)));
+
+        cut.Find(".ppl-more").Click();
+        cut.FindAll(".ppl-sheet button, .ppl-sheet a").First(b => b.TextContent.Contains("Block client")).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Block this client?", Text(cut)));
+        Assert.Empty(_client.SpaceActions);
+    }
+
+    [Fact]
     public void SpaceLens_ErasedClient_IsUnknown_NotContactsSince()
     {
         _client.Rows = [SpaceRow(string.Empty, default)];
