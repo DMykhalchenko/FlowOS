@@ -7513,6 +7513,9 @@
   <data name="People.Ind.Inactive" xml:space="preserve">
     <value>Inactive</value>
   </data>
+  <data name="People.Ind.Membership" xml:space="preserve">
+    <value>Membership {0} until {1}</value>
+  </data>
   <data name="People.Ind.Unlinked" xml:space="preserve">
     <value>Not linked to an account</value>
   </data>

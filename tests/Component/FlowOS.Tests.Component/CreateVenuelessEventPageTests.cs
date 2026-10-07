@@ -30,6 +30,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
@@ -217,6 +218,62 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() => Assert.Equal("/pricing", cut.Find("[role=status] a.flow-btn-link").GetAttribute("href")));
+    }
+
+    // #6957 / DEC-165 — the teacher's default format and room link pre-fill a CREATE. A pre-fill, not a rule:
+    // the values are ordinary form state, and a failed read leaves the form exactly as it was.
+    private void TeacherDefaults(FlowOS.Web.Scheduling.ClassDefaults defaults)
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        client.GetForTeacherAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(defaults);
+        Services.AddSingleton(client);
+    }
+
+    [Fact]
+    public void TeacherDefaultOnline_OpensOnlineWithTheSavedLink_AndCreatesWithIt()
+    {
+        TeacherDefaults(new FlowOS.Web.Scheduling.ClassDefaults(ClassFormat.Online, "https://meet.example.com/my-room"));
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+
+        Assert.Equal("https://meet.example.com/my-room", cut.Find("[name=event-meeting-link]").GetAttribute("value"));
+        SetTitle(cut, "Практика онлайн");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+            Assert.Equal("https://meet.example.com/my-room", _scheduleClient.LastMeetingLink);
+        });
+    }
+
+    // A saved room under an in-person default is offered, never applied silently.
+    [Fact]
+    public void SavedLinkUnderAnInPersonDefault_StaysInPerson_AndIsWaitingWhenOnlineIsChosen()
+    {
+        TeacherDefaults(new FlowOS.Web.Scheduling.ClassDefaults(null, "https://meet.example.com/my-room"));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-location]")));
+
+        Assert.Empty(cut.FindAll("[name=event-meeting-link]"));
+        ChooseFormat(cut, 1);
+
+        Assert.Equal("https://meet.example.com/my-room", cut.Find("[name=event-meeting-link]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void AFailedDefaultsRead_LeavesTheFormAsItWas()
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        client.GetForTeacherAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<FlowOS.Web.Scheduling.ClassDefaults>>(_ => throw new InvalidOperationException("boom"));
+        Services.AddSingleton(client);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-location]")));
+        Assert.Empty(cut.FindAll("[name=event-meeting-link]"));
     }
 
     // The IsOnline guard is all that stops a one-seat session being sent online with no address: switching to

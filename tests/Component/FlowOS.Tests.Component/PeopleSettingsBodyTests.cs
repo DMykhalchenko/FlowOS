@@ -267,23 +267,35 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     // ---- the student lens ------------------------------------------------------------------------------------
 
     [Fact]
-    public void StudentLens_OffersTeachersAndFollowers_NotClientsStudentsOrHidden()
+    public void StudentLens_HasNoFilterRowAndNoCounters_TeachersOnly()
     {
         _client.Counts = new PeopleCountsDto(0, 0, 3, 0, 1, Teachers: 2);
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, actions: [PersonAction.RevokeChannel])];
 
         var cut = RenderBody(PeopleLens.Student);
 
-        cut.WaitForAssertion(() =>
-        {
-            var text = Text(cut);
-            Assert.Contains("Teachers 2", text);
-            Assert.Contains("Followers 3", text);
-            Assert.Contains("Blocked 1", text);
-            Assert.DoesNotContain("Clients", text);
-            Assert.DoesNotContain("Students", text);
-            Assert.DoesNotContain("Hidden", text);
-            Assert.DoesNotContain("Invite a student", text);
-        });
+        cut.WaitForAssertion(() => Assert.Contains("Анна Л.", Text(cut)));
+        var text = Text(cut);
+        Assert.All(cut.FindAll(".seg-item"), b => Assert.NotNull(b.Closest(".tcc-consent")));
+        Assert.DoesNotContain("Followers", text);
+        Assert.DoesNotContain("Blocked", text);
+        Assert.DoesNotContain("Teachers 2", text);
+        Assert.DoesNotContain("Clients", text);
+        Assert.DoesNotContain("Students", text);
+        Assert.DoesNotContain("Hidden", text);
+        Assert.DoesNotContain("Invite a student", text);
+    }
+
+    [Fact]
+    public void StudentLens_RowMenu_OffersOnlyCloseChannel()
+    {
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, actions: [PersonAction.RevokeChannel])];
+
+        var cut = RenderBody(PeopleLens.Student);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
+        cut.Find(".ppl-more").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-sheet button.asr")));
     }
 
     [Fact]

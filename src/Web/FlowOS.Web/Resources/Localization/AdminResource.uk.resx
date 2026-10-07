@@ -7513,6 +7513,9 @@
   <data name="People.Ind.Inactive" xml:space="preserve">
     <value>Неактивний</value>
   </data>
+  <data name="People.Ind.Membership" xml:space="preserve">
+    <value>Абонемент {0} до {1}</value>
+  </data>
   <data name="People.Ind.Unlinked" xml:space="preserve">
     <value>Не привʼязано до акаунта</value>
   </data>

@@ -74,7 +74,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | Category | `?active=` | Body | Hard-gate | Visibility |
 |---|---|---|---|---|
 | **Дисципліни** (які викладаю) | `teach-disciplines` | `DisciplineMultiSelect` (teach) | **disciplines gate** on Teacher activation | active-Teacher |
-| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` + online block (#6957) | — | active-Teacher (online Pro-gated) |
+| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` — window + default online format/link (#6957, #6978) | — | active-Teacher (online Pro-gated) |
 | **Плани навчання** (catalog) | `learning-paths` | `LearningPathsSettingsBody` (#6954) — the teacher's plans; a row opens `LearningPathDetail`, «Редагувати» → editor `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
 | **Сторінки** (content catalog) | `pages` | `ContentPagesSettingsBody Studio=false` (#6954) — the teacher's platform pages; rows drill into the editor `/practitioner/content/*` | — | active-Teacher |
 | **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
@@ -176,12 +176,12 @@ Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practiti
 
 The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
 
-- `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel · followers, with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
+- `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel only (no filter row, no counters, no follower management — #7056), with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
 - `space-people` (Простір, **done #6950**) — the host's own «Люди» ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), space lens): the studio's CRM clients (paged) · a follower **count** (no identities until #7024). Row actions: «Деактивувати / Активувати клієнта»; «Заблокувати клієнта» and the membership indicator are deferred (see the component spec). Keyed by the active tenant, never by a person. The feed cell «Клієнти» stays a time-axis feed.
 - `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Налаштування платежів» (`teacher-payments`, `space-payments`) and «Підписка і тарифи» (`teacher-subscription`, `space-subscription`) — **two categories, not one «Білінг»** (owner ruling, #7064, **supersedes #6953** and its `BillingSettingsBody`, which is deleted). Acquiring (how the subject receives money) and the platform subscription (what it pays FlowOS) are different payment contexts and were never one task. The subscription tab carries the persistent tariffs link and exists for the independent teacher as well as the Host. The payments tab is a free block (receipt e-mail, terminals) + a paid accordion «Онлайн-оплати», and carries no intro captions (§5b) — see [`PaymentsSettingsBody`](../../components/PaymentsSettingsBody/spec.md) → *Structure* and its [mockup](../../components/PaymentsSettingsBody/mockup.html).
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952; default-open reworked and the phone-change help line removed in #7054 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
-- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The studio's default online format/link is there since #6957 (DEC-165); the teacher's waits for a venue-less online create.
+- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The default online format/link is on both since #6957/#6978 (DEC-165).
 
 ## Which cancellation window applies
 
@@ -212,7 +212,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S2 | personalInfo (імʼя, соцмережа, місто) | Акаунт → Профіль | dedupe |
 | S3 | disciplines (learn) + `/me/settings/disciplines` | Учень → Дисципліни (disciplines gate) | moved |
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
-| S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950) | people |
+| S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950; **removed from the student lens by #7056**) | people |
 | S6 | teacherChannel | «Люди» → `student-people` → Вчителі; consent = header block; revoke = «Закрити канал» (done #6950) | people |
 | S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055): фільтр за фасетом, групи за темою, індикатори каналів, меню «⋯» на тип | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |

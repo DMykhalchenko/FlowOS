@@ -1,8 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Люди» (#6950, DEC-162) — one list of the people who stand in a relationship to the viewer, seen from their own
-   seat, with a count per filter, indicators and a per-row actions sheet. Two lenses, chosen by the Lens parameter:
+   seat, with a count per filter (none in the student lens), indicators and a per-row actions sheet. Two lenses, chosen by the Lens parameter:
    Teacher (clients · students · followers) replaced ClientRelationshipsSettingsBody and the teacher's «Підписники»;
-   Student (teachers with an open channel · followers, above them the contact-disclosure consent) replaced the
+   Student (teachers with an open channel only, above them the contact-disclosure consent) replaced the
    student's «Підписники» and «Доступ вчителів»; Space (the studio's CRM clients · a follower COUNT, keyed by the
    active tenant, never by a person) is the host's own management list. Settings archetype
    (component-canon §4a): no dock, no page-level primary action; every row's menu is self-contained.
@@ -27,16 +27,19 @@
         @* Per-STUDENT, not per-row, so it sits above the list (owner ruling 5, DEC-162). *@
         <TeacherContactConsent />
     }
-    <FlowSegmented Items="@RelationItems"
-                   ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
-                   ActiveIndexChanged="OnRelationChangedAsync"
-                   AriaLabel="@Localizer["People.Aria.Relation"]" />
-    @if (Lens != PeopleLens.Space)
+    @if (Lens != PeopleLens.Student)
     {
-        <FlowSegmented Class="ppl-state" Items="@StateItems"
-                       ActiveIndex="@Array.IndexOf(StateOrder, _state)"
-                       ActiveIndexChanged="OnStateChangedAsync"
-                       AriaLabel="@Localizer["People.Aria.State"]" />
+        <FlowSegmented Items="@RelationItems"
+                       ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
+                       ActiveIndexChanged="OnRelationChangedAsync"
+                       AriaLabel="@Localizer["People.Aria.Relation"]" />
+        @if (Lens != PeopleLens.Space)
+        {
+            <FlowSegmented Class="ppl-state" Items="@StateItems"
+                           ActiveIndex="@Array.IndexOf(StateOrder, _state)"
+                           ActiveIndexChanged="OnStateChangedAsync"
+                           AriaLabel="@Localizer["People.Aria.State"]" />
+        }
     }
 
     @if (!string.IsNullOrWhiteSpace(_actionError))
@@ -167,19 +170,17 @@
     private PersonAction? _confirm;
     private TenantId? _loadedTenant;
 
-    // The order the segments are drawn in, per lens — the index a segment reports maps through these, so the two
-    // lenses can offer different filters without sharing enum ordinals. A student has nothing to hide (hiding is a
-    // teacher's private view of a client), so that state is simply not offered to them.
+    // The order the segments are drawn in, per lens — the index a segment reports maps through these, so the
+    // lenses can offer different filters without sharing enum ordinals. The student lens draws no filter at all
+    // (#7056): its one relation is the starting point, and a student has nothing to hide or block here.
     private PeopleRelationFilter[] RelationOrder => Lens switch
     {
-        PeopleLens.Student => [PeopleRelationFilter.Teachers, PeopleRelationFilter.Followers],
+        PeopleLens.Student => [PeopleRelationFilter.Teachers],
         PeopleLens.Space => [PeopleRelationFilter.Clients, PeopleRelationFilter.Followers],
         _ => [PeopleRelationFilter.Clients, PeopleRelationFilter.Students, PeopleRelationFilter.Followers],
     };
 
-    private PeopleStateFilter[] StateOrder => Lens == PeopleLens.Student
-        ? [PeopleStateFilter.All, PeopleStateFilter.Blocked]
-        : [PeopleStateFilter.All, PeopleStateFilter.Hidden, PeopleStateFilter.Blocked];
+    private static readonly PeopleStateFilter[] StateOrder = [PeopleStateFilter.All, PeopleStateFilter.Hidden, PeopleStateFilter.Blocked];
 
     private string[] RelationItems => [.. RelationOrder.Select(r => r switch
     {
@@ -419,6 +420,8 @@
         if (p.ChannelOpen && Lens == PeopleLens.Teacher) parts.Add(Localizer["People.Ind.ChannelOpen"]);
         if (p.IsInactive) parts.Add(Localizer["People.Ind.Inactive"]);
         if (p.IsUnlinked) parts.Add(Localizer["People.Ind.Unlinked"]);
+        if (p.MembershipPlan is not null && p.MembershipUntil is { } until)
+            parts.Add(Localizer["People.Ind.Membership", p.MembershipPlan, Format(until.ToDateTime(TimeOnly.MinValue))]);
         if (p.IsHidden) parts.Add(Localizer["People.Ind.Hidden"]);
         if (p.IsBlocked) parts.Add(Localizer["People.Ind.Blocked"]);
         return parts.Count == 0 ? null : string.Join(" · ", parts);

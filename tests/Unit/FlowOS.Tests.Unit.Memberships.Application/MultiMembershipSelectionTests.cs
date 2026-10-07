@@ -30,6 +30,8 @@ file sealed class OrderedFakeMembershipRepository : IMembershipRepository
         => Task.FromResult<IReadOnlyList<Membership>>([]);
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
+    public Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && clientIds.Contains(m.ClientId)).ToList());
     public Task<IReadOnlyList<Membership>> GetByClientsAcrossTenantsAsync(IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => clientIds.Contains(m.ClientId)).ToList());
     public Task AddAsync(Membership m, CancellationToken ct) { _store.Add(m); return Task.CompletedTask; }
@@ -68,6 +70,46 @@ public sealed class MultiMembershipSelectionTests
     {
         var handler = new GetUsableMembershipsQueryHandler(Repo(held));
         return await handler.HandleAsync(new GetUsableMembershipsQuery(Tenant, Client, Today, ForIndividualSession: false), CancellationToken.None);
+    }
+
+    // ── Batch read for a page of clients (#7058) ─────────────────────────
+
+    private static Membership HeldFor(TenantId tenant, MembershipClientId client, string name, DateOnly expiresOn) =>
+        Membership.Create(
+            tenant, client, name, 5, From,
+            new DateTimeOffset(expiresOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            isUnlimited: false,
+            purchasedAt: From);
+
+    [Fact]
+    public async Task ForClients_ReturnsTheSoonestUsableMembershipPerClient_AndOmitsClientsWithNone()
+    {
+        var other = MembershipClientId.New();
+        var none = MembershipClientId.New();
+        var repo = new OrderedFakeMembershipRepository();
+        repo.Seed(HeldFor(Tenant, Client, "Longer", new DateOnly(2026, 12, 31)));
+        repo.Seed(HeldFor(Tenant, Client, "Sooner", new DateOnly(2026, 8, 20)));
+        repo.Seed(HeldFor(Tenant, Client, "Expired", new DateOnly(2026, 8, 1)));
+        repo.Seed(HeldFor(Tenant, other, "Other plan", new DateOnly(2026, 9, 1)));
+
+        var result = await new GetUsableMembershipsForClientsQueryHandler(repo).HandleAsync(
+            new GetUsableMembershipsForClientsQuery(Tenant, [Client, other, none], Today), CancellationToken.None);
+
+        Assert.Equal("Sooner", result[Client.Value].PlanName);
+        Assert.Equal("Other plan", result[other.Value].PlanName);
+        Assert.False(result.ContainsKey(none.Value));
+    }
+
+    [Fact]
+    public async Task ForClients_NeverReturnsAnotherTenantsMembership()
+    {
+        var repo = new OrderedFakeMembershipRepository();
+        repo.Seed(HeldFor(TenantId.New(), Client, "Other studio", new DateOnly(2026, 9, 1)));
+
+        var result = await new GetUsableMembershipsForClientsQueryHandler(repo).HandleAsync(
+            new GetUsableMembershipsForClientsQuery(Tenant, [Client], Today), CancellationToken.None);
+
+        Assert.Empty(result);
     }
 
     // ── The plural query is the primitive (#3802) ────────────────────────
