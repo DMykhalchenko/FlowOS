@@ -54,6 +54,25 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .dms-dot.water{background:var(--water)}
 .dms-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .dms-row.on{font-weight:600;color:var(--sumi)}
+
+/* ── Cloud mode (#7150) — teacher/student settings. Tags follow the §2 Chips law: unselected = plain text
+   + element dot, no box; selected = element-toned plane + -ink label + check glyph. >=44px hit area. ── */
+.dms-cloud{display:flex;flex-wrap:wrap;gap:6px 4px;padding:6px 0}
+.dms-tag{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:none;border-radius:100px;background:transparent;font-family:inherit;font-size:14.5px;color:var(--sumi-2);cursor:pointer;text-align:left;max-width:100%}
+.dms-tag .dms-name{flex:0 1 auto}
+.dms-tag:hover{background:var(--paper-2)}
+.dms-tag:focus-visible{outline:2px solid var(--take);outline-offset:1px}
+.dms-tag.on{font-weight:600}
+.dms-tag.on.wood{color:var(--wood-ink);background:color-mix(in srgb,var(--wood) 14%,transparent)}
+.dms-tag.on.fire{color:var(--fire-ink);background:color-mix(in srgb,var(--fire) 14%,transparent)}
+.dms-tag.on.earth{color:var(--earth-ink);background:color-mix(in srgb,var(--earth) 14%,transparent)}
+.dms-tag.on.metal{color:var(--metal-ink);background:color-mix(in srgb,var(--metal) 14%,transparent)}
+.dms-tag.on.water{color:var(--water-ink);background:color-mix(in srgb,var(--water) 14%,transparent)}
+.dms-tag[disabled]{opacity:.45;cursor:not-allowed}
+.dms-tag[disabled]:hover{background:transparent}
+.dms-tag .chk{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;flex-shrink:0}
+.dms-count{font-size:14px;color:var(--sumi-3);font-variant-numeric:tabular-nums;padding:6px 0}
+.dms-note{font-size:.8125rem;color:var(--sumi-3);margin:6px 0 0}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 
@@ -109,6 +128,26 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
       <label class="dms-row"><input type="checkbox"><span class="dms-dot water"></span><span class="dms-name">Vinyasa</span></label>
       <label class="dms-row on"><input type="checkbox" checked><span class="dms-dot earth"></span><span class="dms-name">Медитація</span></label>
     </div>
+  </div>
+</div>
+
+<div class="col">
+  <h1>DisciplineMultiSelect — Cloud (teacher / student settings, #7150)</h1>
+  <p class="sub">Tags wrap instead of one row per discipline — the compactness the checkbox list lacked. Unselected = plain text + element dot (no box, §2 Chips law); selected = element-toned plane + <code>-ink</code> label + check glyph, so selection is not colour-only. Search stays; no select-all (the page sets a cap, so a count replaces it).</p>
+  <div class="dms-panel" style="border-radius:0;background:transparent;max-height:none">
+    <div class="dms-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Пошук дисципліни"></div>
+    <div class="dms-count">3 / 5</div>
+    <div class="dms-cloud"><button type="button" class="dms-tag wood on" aria-pressed="true"><span class="dms-dot wood"></span><span class="dms-name">Hatha</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag water" aria-pressed="false"><span class="dms-dot water"></span><span class="dms-name">Vinyasa</span></button><button type="button" class="dms-tag water on" aria-pressed="true"><span class="dms-dot water"></span><span class="dms-name">Yin</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag fire" aria-pressed="false"><span class="dms-dot fire"></span><span class="dms-name">Ashtanga</span></button><button type="button" class="dms-tag fire" aria-pressed="false"><span class="dms-dot fire"></span><span class="dms-name">Kundalini</span></button><button type="button" class="dms-tag metal on" aria-pressed="true"><span class="dms-dot metal"></span><span class="dms-name">Медитація</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag metal" aria-pressed="false"><span class="dms-dot metal"></span><span class="dms-name">Pranayama</span></button><button type="button" class="dms-tag earth" aria-pressed="false"><span class="dms-dot earth"></span><span class="dms-name">Цигун</span></button><button type="button" class="dms-tag earth" aria-pressed="false"><span class="dms-dot earth"></span><span class="dms-name">Сучасний танець</span></button></div>
+  </div>
+</div>
+
+<div class="col">
+  <h1>DisciplineMultiSelect — Cloud, cap reached</h1>
+  <p class="sub">At the cap the unselected tags disable (the reason is their <code>title</code>) and a note says why; selected tags stay togglable so a person can still swap.</p>
+  <div class="dms-panel" style="border-radius:0;background:transparent;max-height:none">
+    <div class="dms-count">5 / 5</div>
+    <div class="dms-cloud"><button type="button" class="dms-tag wood on" aria-pressed="true"><span class="dms-dot wood"></span><span class="dms-name">Hatha</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag water on" aria-pressed="true"><span class="dms-dot water"></span><span class="dms-name">Vinyasa</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag water on" aria-pressed="true"><span class="dms-dot water"></span><span class="dms-name">Yin</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag fire" aria-pressed="false" disabled><span class="dms-dot fire"></span><span class="dms-name">Ashtanga</span></button><button type="button" class="dms-tag fire" aria-pressed="false" disabled><span class="dms-dot fire"></span><span class="dms-name">Kundalini</span></button><button type="button" class="dms-tag metal on" aria-pressed="true"><span class="dms-dot metal"></span><span class="dms-name">Медитація</span><svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button type="button" class="dms-tag metal" aria-pressed="false" disabled><span class="dms-dot metal"></span><span class="dms-name">Pranayama</span></button><button type="button" class="dms-tag earth" aria-pressed="false" disabled><span class="dms-dot earth"></span><span class="dms-name">Цигун</span></button></div>
+    <p class="dms-note">Досягнуто ліміту вибору.</p>
   </div>
 </div>
 

@@ -8,5 +8,9 @@ public enum DisciplineMultiSelectMode
     Dropdown,
 
     /// <summary>Panel content renders directly, no trigger/collapse — onboarding step 3.</summary>
-    Inline
+    Inline,
+
+    /// <summary>Panel content renders directly like <see cref="Inline"/>, but the disciplines are a
+    /// wrapping cloud of toggle tags rather than checkbox rows — teacher/student settings (#7150).</summary>
+    Cloud
 }
