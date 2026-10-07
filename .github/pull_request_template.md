@@ -19,6 +19,7 @@
 
 - [ ] Tests pass
 - [ ] Manually verified
+- [ ] Screenshots attached (`flowos pr attach <N> <file>...`) for a `src/Web/**` change — or N/A (reason):
 - [ ] E2E tests pass — or N/A (reason):
 - Commands run / reason not run:
 
