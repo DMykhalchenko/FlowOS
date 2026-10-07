@@ -778,18 +778,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("booking and waitlist updates arrive here", cut.Markup);
     }
 
-    private static int CountOccurrences(string haystack, string needle)
-    {
-        var count = 0;
-        var index = 0;
-        while ((index = haystack.IndexOf(needle, index, StringComparison.Ordinal)) >= 0)
-        {
-            count++;
-            index += needle.Length;
-        }
-        return count;
-    }
-
     // #3868 secondary gap: when a real studio IS resolved (a CRM client) and its bot isn't configured, the
     // row names which studio it is talking about instead of the unnamed "this studio."
     [Fact]
