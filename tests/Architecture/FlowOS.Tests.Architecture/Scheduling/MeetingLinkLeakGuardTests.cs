@@ -41,6 +41,9 @@ public sealed class MeetingLinkLeakGuardTests
         // #6978 slice 4 — the guarded join-link read's result: the one shape a link leaves OnlineJoinClient in, and
         // only for a confirmed participant inside the join window or for the class's host staff.
         typeof(FlowOS.Web.Booking.OnlineJoinResult).FullName!,
+        // #6957 / DEC-165 slice b — the owner's own default room, read only by that owner's settings and the create
+        // form (ClassDefaultsClient); it is on no DTO, event, feed or public surface.
+        typeof(FlowOS.Web.Scheduling.ClassDefaults).FullName!,
     ];
 
     private static bool IsLinkBearing(Type type, string name) =>

@@ -103,6 +103,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SetPractitionerSocialLinksHandler>();
         services.AddScoped<SetPractitionerPracticeSinceHandler>();
         services.AddScoped<SetPractitionerCancellationWindowHandler>();
+        services.AddScoped<SetPractitionerClassDefaultsHandler>();
         services.AddScoped<AddGalleryItemHandler>();
         services.AddScoped<RemoveGalleryItemHandler>();
         services.AddScoped<SetDefaultGalleryItemHandler>();
