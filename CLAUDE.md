@@ -63,7 +63,11 @@ FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of 
   reach for a browser whenever UI behaviour is in question. Two working paths, and the choice is not
   a preference:
   - **`/verify` + the raw-CDP script (`cdpshot.js`)** — the screenshot path. Shoot 390px and 1440px,
-    both themes, before calling UI work done.
+    both themes, before calling UI work done. **Then put them on the PR:** `flowos pr attach <N>
+    <file>... --caption "390px dark"` (also `flowos issue attach`) — one `### Screenshots` comment,
+    edited in place, stored on a private branch of flowos-ops so a tenant's data never reaches this
+    repo (flowos-ops#2270). Not a local path in the PR body (nobody else can open it), not a PNG
+    committed here. `flowos pr validate` warns `MISSING_SCREENSHOTS` on a `src/Web/**` PR without one.
   - **The `claude-in-chrome` extension** (`mcp__claude-in-chrome__*`, load the `claude-in-chrome`
     skill first) — the interaction path, for driving a page and reading what it did. Reads are all
     sound (`get_page_text`, `find`, `read_page`, console, network). **Input is not:** a `computer`
