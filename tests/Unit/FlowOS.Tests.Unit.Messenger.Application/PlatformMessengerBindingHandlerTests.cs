@@ -426,6 +426,22 @@ public sealed class PlatformMessengerBindingHandlerTests
         Assert.Equal(PlatformMessengerConnectionState.AwaitingMessage, Of(state, MessengerSurface.Instagram));
     }
 
+    // The link of a pending binding is rebuilt from its stored code, so reopening the chat does not mint — and
+    // so revoke — another one.
+    [Fact]
+    public async Task State_AwaitingMessage_CarriesTheLiveCodesDeepLink_AndNoOtherStateDoes()
+    {
+        var actor = PlatformActorId.New();
+        var link = await Issue().HandleAsync(new IssuePlatformMessengerBindingCommand(actor, MessengerSurface.Instagram), default);
+        await Connect(actor, MessengerSurface.Facebook, "psid-1");
+
+        var state = await State(actor);
+
+        Assert.Equal(link.DeepLink, state.Single(s => s.Surface == MessengerSurface.Instagram).DeepLink);
+        Assert.Null(state.Single(s => s.Surface == MessengerSurface.Facebook).DeepLink);
+        Assert.Single(_repo.Rows.Where(b => b.Surface == MessengerSurface.Instagram));
+    }
+
     [Fact]
     public async Task State_AnExpiredCode_FallsBackToNotConnected()
     {

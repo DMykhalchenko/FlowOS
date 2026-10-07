@@ -883,30 +883,6 @@
   <data name="Notifications.Messenger.Title" xml:space="preserve">
     <value>Facebook / Instagram</value>
   </data>
-  <data name="Notifications.Messenger.Connected" xml:space="preserve">
-    <value>Підключено як {0}.</value>
-  </data>
-  <data name="Notifications.Messenger.ConnectedNoName" xml:space="preserve">
-    <value>Підключено.</value>
-  </data>
-  <data name="Notifications.Messenger.NotConnected" xml:space="preserve">
-    <value>Не підключено.</value>
-  </data>
-  <data name="Notifications.Messenger.Unavailable" xml:space="preserve">
-    <value>Цей простір ще не підключив сторінку Facebook/Instagram.</value>
-  </data>
-  <data name="Notifications.Messenger.UnavailableNamed" xml:space="preserve">
-    <value>Простір «{0}» ще не підключив сторінку Facebook/Instagram.</value>
-  </data>
-  <data name="Notifications.Messenger.Connect" xml:space="preserve">
-    <value>Підключити Facebook/Instagram</value>
-  </data>
-  <data name="Notifications.Messenger.Disconnect" xml:space="preserve">
-    <value>Відключити</value>
-  </data>
-  <data name="Notifications.Messenger.ConfirmDisconnect" xml:space="preserve">
-    <value>Підтвердити відключення</value>
-  </data>
   <data name="Notifications.Messenger.ConnectFailed" xml:space="preserve">
     <value>Не вдалося підключити Facebook/Instagram. Спробуйте ще раз.</value>
   </data>
@@ -1089,9 +1065,6 @@
   </data>
   <data name="Notifications.Channels.Title" xml:space="preserve">
     <value>Канали</value>
-  </data>
-  <data name="Notifications.Channel.Messenger" xml:space="preserve">
-    <value>Facebook / Instagram</value>
   </data>
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
@@ -2072,5 +2045,68 @@ Email: {Email}
   </data>
   <data name="Notifications.Channel.OffSuffix" xml:space="preserve">
     <value> · вимкнено</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Title" xml:space="preserve">
+    <value>Месенджери</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.State.NotConnected" xml:space="preserve">
+    <value>не підключено</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.State.Awaiting" xml:space="preserve">
+    <value>очікуємо повідомлення</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.State.Connected" xml:space="preserve">
+    <value>підключено</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.State.ConnectedNamed" xml:space="preserve">
+    <value>підключено · {0}</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.State.Revoked" xml:space="preserve">
+    <value>відкликано</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.State.Failed" xml:space="preserve">
+    <value>помилка</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Note.NotConnected" xml:space="preserve">
+    <value>Підключіть {0}, щоб отримувати сповіщення тут. Ви відкриєте чат зі сторінкою FlowOS і напишете їй перше повідомлення.</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Note.Awaiting" xml:space="preserve">
+    <value>Відкрийте чат зі сторінкою FlowOS і надішліть їй будь-яке повідомлення — після цього підключення завершиться.</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Note.Connected" xml:space="preserve">
+    <value>Сповіщення надходять у {0}.</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Note.Revoked" xml:space="preserve">
+    <value>Ви відключили {0}. Підключіть знову, щоб відновити сповіщення.</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Note.Failed" xml:space="preserve">
+    <value>Не вдалося доставити повідомлення: сторінку заблоковано або акаунт недоступний. Підключіть знову.</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Connect" xml:space="preserve">
+    <value>Підключити</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.ConnectAgain" xml:space="preserve">
+    <value>Підключити знову</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Open" xml:space="preserve">
+    <value>Відкрити {0}</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Refresh" xml:space="preserve">
+    <value>Оновити</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.Disconnect" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="Notifications.PlatformMessenger.ConfirmDisconnect" xml:space="preserve">
+    <value>Так, відключити</value>
   </data>
 </root>

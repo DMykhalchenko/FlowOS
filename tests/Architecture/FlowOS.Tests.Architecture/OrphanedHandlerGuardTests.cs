@@ -87,14 +87,6 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
-        // ── #7121 / DEC-167, the person-level Messenger binding ───────────────────────────────────────
-        // The domain + webhook slice shipped first: PlatformMessengerInboundHandler already has its caller
-        // (MessengerWebhookProcessor). These three are what the «Сповіщення» Facebook/Instagram row calls,
-        // and that row is being reworked by #7117 (one channel row, action menu) — so the web client that
-        // names them lands after it, as the UI slice of #7121. They come off this list with it.
-        ["GetPlatformMessengerStateHandler"] = "#7121 — UI slice waits for #7117 to merge",
-        ["IssuePlatformMessengerBindingHandler"] = "#7121 — UI slice waits for #7117 to merge",
-        ["RevokePlatformMessengerBindingHandler"] = "#7121 — UI slice waits for #7117 to merge",
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler

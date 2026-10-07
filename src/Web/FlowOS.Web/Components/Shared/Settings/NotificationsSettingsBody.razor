@@ -13,13 +13,15 @@
 @using FlowOS.Modules.Notifications.Domain.Taxonomy
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Web.Errors
+@using FlowOS.Modules.Messenger.Application.Queries
+@using FlowOS.Modules.Messenger.Domain.Entities
 @using FlowOS.Web.Messenger
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Security
 @using FlowOS.Web.Telegram
 @inject INotificationsAdminClient NotificationsClient
 @inject ITelegramConnectClient TelegramClient
-@inject IMessengerConnectClient MessengerClient
+@inject IPlatformMessengerConnectClient PlatformMessenger
 @inject FlowOS.Web.CRM.ICrmAdminClient Crm
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
@@ -45,6 +47,87 @@ else
        own practice (Teacher / Space), each with brand-icon channel indicators and the «⋯» menu that holds
        connect / disconnect. It replaces the two bespoke delivery rows (Telegram, Facebook/Instagram) and the
        MultiStudioNote (#5826): every space the person is a client of is covered, not only the first. *@
+    @* #7121 / DEC-167 — the person's OWN Facebook / Instagram, made on the FlowOS-operated platform Page, so no
+       studio is named or chosen. Account scope only (person-wide, like Quiet hours). Hidden outright until the
+       operator has configured the platform account — «помилка» for everybody would be a lie about THEM. Two
+       independent rows; the state is a dot plus text plus glyph, never colour alone. *@
+    @if (ShowsPlatformMessenger)
+    {
+        <div class="ns-cat">@Shared["Notifications.PlatformMessenger.Title"]</div>
+        <div class="ns-list">
+            @foreach (var surface in VisiblePlatformSurfaces)
+            {
+                var key = $"messenger-{surface.Surface}";
+                var open = _channelMenu == key;
+                var surfaceName = PlatformSurfaceName(surface.Surface);
+                <AssistRow Icon="bell" Title="@surfaceName">
+                    <DetailContent>
+                        <span class="ns-chans">
+                            <span class="ns-ch @PlatformStateClass(surface.State)" data-messenger-state="@surface.State">
+                                <FlowIcon Name="@PlatformSurfaceIcon(surface.Surface)" Size="14" Decorative="true" />@PlatformStateText(surface)
+                            </span>
+                        </span>
+                    </DetailContent>
+                    <Trailing>
+                        <button type="button" class="ns-more" data-channel-menu="@key"
+                                aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")"
+                                aria-label="@Shared["Notifications.Menu.Open"].Value"
+                                @onclick="() => ToggleChannelMenu(key)">⋯</button>
+                    </Trailing>
+                </AssistRow>
+                @if (open)
+                {
+                    <div class="ns-menu" role="menu">
+                        <p class="ns-menu-note">@PlatformNote(surface)</p>
+                        @switch (surface.State)
+                        {
+                            case PlatformMessengerConnectionState.AwaitingMessage:
+                                @if (surface.DeepLink is { } platformLink)
+                                {
+                                    <a class="ns-menu-item" role="menuitem" data-action="messenger-open" href="@platformLink" target="_blank" rel="noopener">
+                                        @Shared["Notifications.PlatformMessenger.Open", surfaceName]
+                                    </a>
+                                }
+                                <button type="button" class="ns-menu-item" role="menuitem" data-action="messenger-refresh"
+                                        disabled="@_messengerBusy" @onclick="RefreshMessengerAsync">
+                                    @Shared["Notifications.PlatformMessenger.Refresh"]
+                                </button>
+                                <button type="button" class="ns-menu-item" role="menuitem" data-action="messenger-cancel"
+                                        disabled="@_messengerBusy" @onclick="() => DisconnectPlatformAsync(surface.Surface)">
+                                    @Shared["Notifications.PlatformMessenger.Cancel"]
+                                </button>
+                                break;
+                            case PlatformMessengerConnectionState.Connected:
+                                @if (_messengerDisconnecting == surface.Surface)
+                                {
+                                    <button type="button" class="ns-menu-item destructive" role="menuitem" data-action="messenger-confirm-disconnect"
+                                            disabled="@_messengerBusy" @onclick="() => DisconnectPlatformAsync(surface.Surface)">
+                                        @Shared["Notifications.PlatformMessenger.ConfirmDisconnect"]
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="ns-menu-item" role="menuitem" data-action="messenger-disconnect"
+                                            @onclick="() => _messengerDisconnecting = surface.Surface">
+                                        @Shared["Notifications.PlatformMessenger.Disconnect"]
+                                    </button>
+                                }
+                                break;
+                            default:
+                                <button type="button" class="ns-menu-item" role="menuitem" data-action="messenger-connect"
+                                        disabled="@_messengerBusy" @onclick="() => ConnectPlatformAsync(surface.Surface)">
+                                    @Shared[surface.State == PlatformMessengerConnectionState.NotConnected
+                                        ? "Notifications.PlatformMessenger.Connect"
+                                        : "Notifications.PlatformMessenger.ConnectAgain"]
+                                </button>
+                                break;
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+
     @if (_channelRows.Count > 0)
     {
         @if (Scope == NotificationsScope.Account)
@@ -61,12 +144,6 @@ else
                             <span class="ns-ch @ConnectionClass(row.Telegram?.IsConnected, row.Telegram?.DeepLink)">
                                 <FlowIcon Name="telegram" Size="14" Decorative="true" />@Shared["Notifications.Channel.Telegram"]@ConnectionSuffix(row.Telegram?.IsConnected, row.Telegram?.DeepLink)
                             </span>
-                            @if (row.ShowMessenger)
-                            {
-                                <span class="ns-ch @ConnectionClass(row.Messenger?.IsConnected, row.Messenger?.DeepLink)">
-                                    <FlowIcon Name="facebook" Size="14" Decorative="true" /><FlowIcon Name="instagram" Size="14" Decorative="true" />@Shared["Notifications.Channel.Messenger"]@ConnectionSuffix(row.Messenger?.IsConnected, row.Messenger?.DeepLink)
-                                </span>
-                            }
                         </span>
                     </DetailContent>
                     <Trailing>
@@ -107,34 +184,6 @@ else
                                     @onclick="() => row.EnteringTelegramCode = true">
                                 @Shared["Notifications.Telegram.EnterCode"]
                             </button>
-                        }
-
-                        @if (row.ShowMessenger)
-                        {
-                            <p class="ns-menu-note">@MessengerDetail(row)</p>
-                            @if (row.Messenger?.IsConnected == true)
-                            {
-                                @if (row.MessengerDisconnecting)
-                                {
-                                    <button type="button" class="ns-menu-item destructive" role="menuitem" data-action="messenger-confirm-disconnect"
-                                            disabled="@row.Busy" @onclick="() => DisconnectMessengerAsync(row)">
-                                        @Shared["Notifications.Messenger.ConfirmDisconnect"]
-                                    </button>
-                                }
-                                else
-                                {
-                                    <button type="button" class="ns-menu-item" role="menuitem" data-action="messenger-disconnect"
-                                            @onclick="() => row.MessengerDisconnecting = true">
-                                        @Shared["Notifications.Messenger.Disconnect"]
-                                    </button>
-                                }
-                            }
-                            else if (row.Messenger?.DeepLink is { } messengerLink)
-                            {
-                                <a class="ns-menu-item" role="menuitem" data-action="messenger-connect" href="@messengerLink" target="_blank" rel="noopener">
-                                    @Shared["Notifications.Messenger.Connect"]
-                                </a>
-                            }
                         }
                     </div>
                     @if (row.EnteringTelegramCode)
@@ -328,7 +377,7 @@ else
 
     // #7117 — one channel row per space the person learns at (Account) or a single row for the reader's own
     // practice (Teacher / Space). Telegram's state is read per tenant because the binding the dispatcher
-    // resolves is tenant-scoped; Messenger is inherently a studio Page/IG connection.
+    // resolves is tenant-scoped. Messenger is NOT here: its binding is the person's own (#7121).
     private readonly List<ChannelRow> _channelRows = [];
 
     // #5319/#5825 — whether this person's PLATFORM Telegram binding (DEC-101/ADR-0005, the phone-door
@@ -376,16 +425,6 @@ else
                 : Shared["Notifications.Telegram.UnavailableNamed", row.Name].Value),
     };
 
-    private string MessengerDetail(ChannelRow row) => row.Messenger switch
-    {
-        { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
-        { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
-        { DeepLink: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
-        _ => string.IsNullOrEmpty(row.Name)
-            ? Shared["Notifications.Messenger.Unavailable"].Value
-            : Shared["Notifications.Messenger.UnavailableNamed", row.Name].Value,
-    };
-
     // A connection's surface state — a dot PLUS text so it is never colour alone: connected (active),
     // connectable but not yet connected (off), nothing to connect to (dimmed + "not connected").
     private static string ConnectionClass(bool? connected, string? deepLink) =>
@@ -396,8 +435,13 @@ else
         : deepLink is not null ? Shared["Notifications.Channel.OffSuffix"].Value
         : Shared["Notifications.Channel.NotConnectedSuffix"].Value;
 
-    private void ToggleChannelMenu(ChannelRow row) =>
-        _channelMenu = _channelMenu == row.Key ? null : row.Key;
+    private void ToggleChannelMenu(ChannelRow row) => ToggleChannelMenu(row.Key);
+
+    private void ToggleChannelMenu(string key)
+    {
+        _channelMenu = _channelMenu == key ? null : key;
+        _messengerDisconnecting = null;
+    }
 
     // #2715 — the one call on this body that can still reach the circuit with a domain refusal.
     // TelegramConnectClient does not catch: RevokeTelegramBindingHandler throws straight through it, so the
@@ -449,32 +493,118 @@ else
         finally { row.Busy = false; }
     }
 
-    // #3708 — MessengerConnectClient does not throw, so no DomainAction.TryAsync net is needed; its bool
-    // return already tells the row whether there was anything to disconnect.
-    private async Task DisconnectMessengerAsync(ChannelRow row)
+    // ── #7121 / DEC-167: the person's own Messenger bindings ─────────────────────────────────────────
+
+    private IReadOnlyList<PlatformMessengerSurfaceState> _platformMessenger = [];
+    private bool _messengerBusy;
+    private MessengerSurface? _messengerDisconnecting;
+
+    // Hidden until the operator has configured at least one surface; a surface that is not configured has no
+    // row (Facebook and Instagram are configured separately).
+    private IEnumerable<PlatformMessengerSurfaceState> VisiblePlatformSurfaces => _platformMessenger.Where(s => s.Available);
+    private bool ShowsPlatformMessenger => Scope == NotificationsScope.Account && VisiblePlatformSurfaces.Any();
+
+    private string PlatformSurfaceName(MessengerSurface surface) =>
+        Shared[surface == MessengerSurface.Instagram
+            ? "Notifications.PlatformMessenger.Instagram" : "Notifications.PlatformMessenger.Facebook"].Value;
+
+    private static string PlatformSurfaceIcon(MessengerSurface surface) =>
+        surface == MessengerSurface.Instagram ? "instagram" : "facebook";
+
+    private static string PlatformStateClass(PlatformMessengerConnectionState state) => state switch
     {
-        if (row.Busy) return;
-        row.Busy = true;
+        PlatformMessengerConnectionState.Connected => "ns-ch-active",
+        PlatformMessengerConnectionState.AwaitingMessage => "ns-ch-half",
+        PlatformMessengerConnectionState.Failed => "ns-ch-warn",
+        _ => "ns-ch-off",
+    };
+
+    private string PlatformStateText(PlatformMessengerSurfaceState surface) => surface.State switch
+    {
+        PlatformMessengerConnectionState.Connected when !string.IsNullOrWhiteSpace(surface.DisplayName) =>
+            Shared["Notifications.PlatformMessenger.State.ConnectedNamed", surface.DisplayName].Value,
+        PlatformMessengerConnectionState.Connected => Shared["Notifications.PlatformMessenger.State.Connected"].Value,
+        PlatformMessengerConnectionState.AwaitingMessage => Shared["Notifications.PlatformMessenger.State.Awaiting"].Value,
+        PlatformMessengerConnectionState.Revoked => Shared["Notifications.PlatformMessenger.State.Revoked"].Value,
+        PlatformMessengerConnectionState.Failed => Shared["Notifications.PlatformMessenger.State.Failed"].Value,
+        _ => Shared["Notifications.PlatformMessenger.State.NotConnected"].Value,
+    };
+
+    private string PlatformNote(PlatformMessengerSurfaceState surface)
+    {
+        var name = PlatformSurfaceName(surface.Surface);
+        return surface.State switch
+        {
+            PlatformMessengerConnectionState.Connected => Shared["Notifications.PlatformMessenger.Note.Connected", name].Value,
+            PlatformMessengerConnectionState.AwaitingMessage => Shared["Notifications.PlatformMessenger.Note.Awaiting"].Value,
+            PlatformMessengerConnectionState.Revoked => Shared["Notifications.PlatformMessenger.Note.Revoked", name].Value,
+            PlatformMessengerConnectionState.Failed => Shared["Notifications.PlatformMessenger.Note.Failed"].Value,
+            _ => Shared["Notifications.PlatformMessenger.Note.NotConnected", name].Value,
+        };
+    }
+
+    private async Task RefreshPlatformMessengerAsync() =>
+        _platformMessenger = await PlatformMessenger.GetAsync(_actorId, CancellationToken.None);
+
+    // «Оновити»: the row does not poll (owner, 2026-10-07) — FlowOS learns of the connection from Meta's
+    // webhook, and the person asks to look again.
+    private async Task RefreshMessengerAsync()
+    {
+        if (_messengerBusy) return;
+        _messengerBusy = true;
+        try { await RefreshPlatformMessengerAsync(); }
+        finally { _messengerBusy = false; }
+    }
+
+    // Mints on THIS tap, never on a read: a mint revokes the previous pending code.
+    private async Task ConnectPlatformAsync(MessengerSurface surface)
+    {
+        if (_messengerBusy) return;
+        _messengerBusy = true;
         _message = null;
         try
         {
-            await MessengerClient.DisconnectAsync(row.TenantId, _actorId, CancellationToken.None);
-            row.MessengerDisconnecting = false;
-            row.Messenger = await MessengerClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
+            var (_, rejection) = await DomainAction.TryAsync(
+                () => PlatformMessenger.ConnectAsync(_actorId, surface, CancellationToken.None));
+            if (rejection is not null)
+            {
+                _message = rejection.IsKnown ? rejection.Message : Shared["Notifications.SaveFailed"].Value;
+                return;
+            }
+
+            await RefreshPlatformMessengerAsync();
         }
-        finally { row.Busy = false; }
+        finally { _messengerBusy = false; }
     }
 
-    private sealed class ChannelRow(string key, string? name, Guid tenantId, bool showMessenger)
+    private async Task DisconnectPlatformAsync(MessengerSurface surface)
+    {
+        if (_messengerBusy) return;
+        _messengerBusy = true;
+        _message = null;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(
+                () => PlatformMessenger.DisconnectAsync(_actorId, surface, CancellationToken.None));
+            if (rejection is not null)
+            {
+                _message = rejection.IsKnown ? rejection.Message : Shared["Notifications.SaveFailed"].Value;
+                return;
+            }
+
+            _messengerDisconnecting = null;
+            await RefreshPlatformMessengerAsync();
+        }
+        finally { _messengerBusy = false; }
+    }
+
+    private sealed class ChannelRow(string key, string? name, Guid tenantId)
     {
         public string Key { get; } = key;
         public string? Name { get; } = name;
         public Guid TenantId { get; } = tenantId;
-        public bool ShowMessenger { get; } = showMessenger;
         public TelegramConnectionDto? Telegram { get; set; }
-        public MessengerConnectionDto? Messenger { get; set; }
         public bool TelegramDisconnecting { get; set; }
-        public bool MessengerDisconnecting { get; set; }
         public bool EnteringTelegramCode { get; set; }
         public string TelegramCode { get; set; } = string.Empty;
         public bool Busy { get; set; }
@@ -532,21 +662,21 @@ else
 
         // Where a notification would go, resolved before we talk about which ones you want.
         // Account: one row per space the person is a client of. Teacher / Space: one row for the reader's own
-        // practice, Telegram only — a Messenger binding is inherently a studio Page/IG connection with no
-        // host-addressed delivery path (#5603).
+        // practice, Telegram only. The person's own Messenger block (#7121) is Account-scope only.
         if (Scope == NotificationsScope.Account)
         {
+            _platformMessenger = await PlatformMessenger.GetAsync(_actorId, CancellationToken.None);
+
             foreach (var (tenant, _, name) in studios)
             {
-                var row = new ChannelRow(tenant.Value.ToString(), name, tenant.Value, showMessenger: true);
+                var row = new ChannelRow(tenant.Value.ToString(), name, tenant.Value);
                 row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
-                row.Messenger = await MessengerClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
                 _channelRows.Add(row);
             }
         }
         else if (_tenantId != Guid.Empty && (Scope == NotificationsScope.Teacher ? _holdsTeacher : _holdsHost))
         {
-            var row = new ChannelRow("own", null, _tenantId, showMessenger: false);
+            var row = new ChannelRow("own", null, _tenantId);
             row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
             _channelRows.Add(row);
         }

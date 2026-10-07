@@ -1006,6 +1006,7 @@ builder.Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, FlowO
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();
 // #3708 — the same caller shape as Telegram above, for the Facebook/Instagram delivery row.
 builder.Services.AddScoped<IMessengerConnectClient, MessengerConnectClient>();
+builder.Services.AddScoped<IPlatformMessengerConnectClient, PlatformMessengerConnectClient>();
 // #3709 — the studio-admin twin: status + disconnect for the tenant's Page connection.
 builder.Services.AddScoped<IMessengerAdminClient, MessengerAdminClient>();
 // Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).

@@ -139,6 +139,15 @@
 .ns-ch-active::before { background: var(--take, #3f7d5b); border-color: var(--take, #3f7d5b); }
 .ns-ch-unavail { text-decoration: line-through; opacity: .7; }
 
+/* #7121 — the two Messenger states the three connection states above cannot say: a link was opened and FlowOS is
+   waiting for the person's first message (HALF-filled dot), and a terminal send failure (rose dot). Both keep their
+   words in the ordinary ink — only the DOT carries colour, so no non-text token is ever used as text (#3571) and the
+   state is never colour alone. */
+.ns-ch-half { color: var(--sumi, #2b2620); }
+.ns-ch-half::before { background: linear-gradient(90deg, var(--take, #3f7d5b) 50%, transparent 50%); border-color: var(--take, #3f7d5b); }
+.ns-ch-warn { color: var(--sumi, #2b2620); }
+.ns-ch-warn::before { background: var(--rose, #a33); border-color: var(--rose, #a33); }
+
 /* The «⋯» trigger — a 44px hit area, flat text, on the row's trailing edge (§5b rule 3). */
 .ns-more {
     min-width: 44px;
@@ -172,6 +181,7 @@
     justify-content: space-between;
     gap: 12px;
     min-height: 44px;
+    padding: 0; /* a <button> carries the UA's own padding and an <a> does not: without this the two sit ~6px apart in one menu */
     background: none;
     border: none;
     cursor: pointer;
