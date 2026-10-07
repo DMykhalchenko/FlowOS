@@ -36,8 +36,10 @@ children of the body root — the banner is the first thing read on arrival (its
 the status message reports a round-trip outcome the person needs whichever section it concerned.
 
 **Default-open is caller-computed** (FlowAccordion's `Expanded` is a plain two-way parameter, never the
-component's own guess — §4a). Every section is **collapsed by default**; exactly the one an arriving
-redirect or a held gate concerns opens, so the person lands on the field the outcome is about:
+component's own guess — §4a). **Owner ruling (#7054, partly reversing #6952's «every section
+collapsed by default»):** a visit with **no deep-link** lands with **every section expanded**; a visit that
+**carries a target** opens **only the section it concerns** and leaves the rest collapsed, so the person
+lands on the field the outcome is about. «Target» is any row of the table below:
 
 | Section opens when |
 |---|
@@ -45,6 +47,9 @@ redirect or a held gate concerns opens, so the person lands on the field the out
 | **email** — `ok=email` · `confirmation_sent`, OR `error=email_*` · `password_incorrect` (the email row's own re-auth) |
 | **пароль** — `ok=password`, OR `error=account_locked_out` |
 | **привʼязки** — any `success=`/`error=`/`info=` link/unlink code |
+
+`?active=security` alone is the category route, not a section target — it is the «no deep-link» case.
+**ключі** and **Приватність** have no target of their own: they open only in the no-deep-link case.
 
 Sections are **independent** (multi-open), matching `CreateSlotPage`'s precedent — opening one never
 closes another, so a phone-error open and an email-error open can coexist. There is **no within-body
@@ -81,6 +86,24 @@ That is not unshipped scope from this section; it asks to supersede the categori
 its own owner ruling (a DEC entry naming what it supersedes) before this section's placement changes. Not
 decided here — see #5600. What #5600 *does* change (unconditionally, regardless of the placement ruling)
 is how the confirmed state renders — see "Phone verification note" and "Resend confirmation" below.
+
+## One commit per group, and the password focus (#7054)
+
+Each fields-together group is **one native form with exactly one submit** (page-canon §5b rule 4): **телефон**
+= new number + current password → «Надіслати код» (then code → «Підтвердити»); **email** = address + current
+password → «Підтвердити»; **пароль** = current + new + confirm → one primary key. No group carries a second
+«Зберегти», and none of them borrows another group's field.
+
+**Password-field focus, measured before touching CSS (the issue's «перевірити спершу»).** The password
+fields are plain `FlowLineField`s with no rule of their own in `SecuritySettingsBody.razor.css`. Measured
+2026-10-07 on the local dev server (headless Chrome, 1440px, `.lf-input` focused, 600ms settle), light AND
+dark: `CurrentPassword`, `NewPassword` and the email field are **identical** — no outline, no box-shadow,
+resting line `1px` (`--line`), `.lf-bar` at `scaleX(1)` with the take glow, label `--take-ink`
+(`rgb(73,94,48)` light / `rgb(149,175,113)` dark) — which is component-canon §2's line-field focus. **No
+deviation was found, so no CSS changed.** Limits of that measurement: local dev, not staging, and a headless
+profile with **no saved password** — so the browser's own autofill state (`.lf-input:-webkit-autofill:focus`,
+`FlowLineField.razor.css`) was not exercised. If the owner's «нестандартний focus» was seen with a password
+manager filling the field, that is the remaining suspect and needs a measurement in that browser.
 
 ## Phone number (#3887, instant-apply since #4718; READ-ONLY since #5138; changeable via SMS OTP since #5408/DEC-126)
 
@@ -131,10 +154,11 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
      (`FlowOS.Web.Account.PendingAccountKeyPhoneChange`), so asking again would be redundant, and skipping
      it would NOT reopen the gate the cookie already closes.
 
-  One line of copy (`ChangePhoneNumberWhy`) distinguishes this control from the Telegram note above it —
-  two "verify your phone" affordances sitting next to each other reads as duplication otherwise, and they
-  are not: Telegram proves liveness of the number already on the account; this proves a NEW number and
-  moves the key to it. Independent of the Telegram binding by design (DEC-126 ruling 2): completing this
+  **No help line (#7054, page-canon §5b rule 2).** The «Telegram вище підтверджує, що це справді ви…»
+  sentence (`ChangePhoneNumberWhy`) that used to open this form is **deleted**, key and all: the two
+  affordances are told apart by their own labels («Змінити номер» / «Підтвердити через Telegram»), and a
+  caption narrating a self-evident control is the tautology §4b rung 1 deletes. The key-gate banner is the
+  one prose this body keeps (§5). The code-entry step's «code sent to …» line stays — it is status, not help. Independent of the Telegram binding by design (DEC-126 ruling 2): completing this
   flow never rebinds or revokes `PlatformTelegramBinding`.
 
   **Also the way out of the phone door's `phone_held_by_another_sign_in` refusal (#5523), not only a
@@ -296,7 +320,7 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
 
   **Deliberately not a second «Змінити номер».** An identically-labelled second button doing the
   identical thing, sitting one line under the header's own "Change number" toggle, is exactly the
-  duplication `ChangePhoneNumberWhy`'s own comment already warns against. The PRIMARY line's own button
+  duplication the two affordances' own labels already guard against. The PRIMARY line's own button
   now IS effectively a second opener for that same form — see "Opens, never toggles" below for why that
   is fine — so this note now applies to a button that opens the form directly, not merely to the hint.
 

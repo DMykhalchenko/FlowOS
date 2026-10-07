@@ -4396,9 +4396,6 @@
   <data name="SecuritySettings.CancelPhoneChange" xml:space="preserve">
     <value>Скасувати</value>
   </data>
-  <data name="SecuritySettings.ChangePhoneNumberWhy" xml:space="preserve">
-    <value>Telegram вище підтверджує, що це справді ви. Для зміни самого номера потрібен код із SMS.</value>
-  </data>
   <data name="SecuritySettings.NewPhoneNumber" xml:space="preserve">
     <value>Новий номер телефону</value>
   </data>
