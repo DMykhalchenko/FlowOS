@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `personalInfo`, label `Settings.Section.PersonalInfo` («Особисті дані» / "Personal info" — the same value `SecuritySettingsBody`'s own section header used to render, reused under a new key) |
-| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059); **top re-composed — 2× avatar left, name/city/socials column, handle field removed** (#7115); **profile polish — centred «Прибрати», hints into the placeholder, tighter label rhythm, divider before the practice block, city beside the photo on mobile** (#7141) |
+| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі; practice-since left the UI in #7145), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059); **top re-composed — 2× avatar left, name/city/socials column, handle field removed** (#7115); **profile polish — centred «Прибрати», hints into the placeholder, tighter label rhythm, divider before the practice block, city beside the photo on mobile** (#7141); **profile rework — even avatar gap, bio directly under the identity block, socials renamed and moved below it, practice-since removed from the UI, «Посилання на мій профіль» + «Відкрити»** (#7145) |
 
 Instant-apply line-rows, same law as `StudioSettingsBody`/`SecuritySettingsBody`'s Personal info section
 before it — no dock, no Save button, each row commits on the change that leaves it.
@@ -90,11 +90,15 @@ behavioural change from the batch-dock drum the fields came from, and it matters
   editable from the product UI** (owner ruling 2026-10-07, #7115): it stays whatever it was set to at
   profile creation, so no `/p/{slug}` link a practitioner has already shared can be broken from here. The
   domain's `SetSlug` and `IsSlugAvailable` stay as they are — only this surface stopped calling them. The
-  read-only «Ваша сторінка» row (see *Avatar and the full public URL*) is the only trace of the slug left.
-- **Practice-since (#2818)** — `FlowLineField Type="number"`; commit writes `SetPracticeSinceAsync`
-  (blank clears). Range guards are the domain's, surfaced inline.
+  read-only «Посилання на мій профіль» row (see *Avatar and the full public URL*) is the only trace of the slug left.
+- **Practice-since (#2818) — RETIRED from the UI (#7145).** The «Практикую з (рік)» field is gone (owner
+  review, 2026-10-07). **UI removal only:** `PractitionerProfile.PracticeSinceYear`, `SetPracticeSinceAsync`
+  and the Discover card's «N років практики» are untouched — a value already stored keeps rendering there,
+  it just has no editor on this surface any more (open question raised on #7145: whether to retire the
+  domain field too).
 - **«Про себе» (#2773)** — a `FlowTextarea`; commit writes `SetBioAsync` (blank clears). `MaxLength` from
-  `PractitionerBio.MaxLength`.
+  `PractitionerBio.MaxLength`. Label (#7145): «Напишіть декілька речень про себе, та про те що вивчаєте.»
+  (owner text, verbatim).
 - **Соцмережі (#5514)** — one `FlowLineField` per `SocialNetwork` in the enum's canon order; each commits
   on its own, sending the full merged set through `SetSocialLinksAsync` with that one row changed (the
   command clears a network absent-or-blank). An unparsable value shows a per-row `psl-row-error` and is
@@ -111,45 +115,40 @@ paragraph used to state.
   active category to `security` while it holds (page-canon §5a), so anyone who needs that refresh is
   routed through the page that performs it before this category is ever reachable.
 
-## Layout (#7115)
+## Layout (#7115, reworked #7145)
 
-The top of the body is one **identity block**, not a stack of rows: the photo on the left, the person's three
-identity facts in a column beside it, then the long-form fields full width below.
+The top of the body is one **identity block** — photo on the left, name and city beside it — followed by the
+long-form fields full width, in this order: **bio · socials · profile link**. No divider anywhere between them.
 
 | Zone | Content | Who sees it |
 |---|---|---|
-| **Avatar cell** (left) | the photo, **112 px** (was 56), round mask; **«Прибрати»** quiet text key *under* it, **centred on the photo and pulled up against it** (#7141) | everyone (key only when a photo exists) |
-| **Identity column** (right of the avatar, top-aligned with it) | `Ім'я` → `Місто` → **«Мої соцмережі»** label + the seven brand keys (`SocialLinks`) | name, city: everyone; socials: practitioner only |
-| **Below, full width** | student-only `SocialMediaLink` (host-gated, #4789) · «Про себе й свою практику» · «Практикую з (рік)» · **«Ваша сторінка»** + copy | the last three: practitioner only |
+| **Identity block** | **Avatar cell** (left): the photo, **112 px** desktop / 80 px mobile, round mask; **«Прибрати»** quiet text key under it. **Name → city** column to its right, top-aligned | everyone (key only when a photo exists) |
+| **Below, full width** | student-only `SocialMediaLink` (host-gated, #4789) · **bio** · **«Посилання на соцмережі»** + the seven brand keys (`SocialLinks`) · **«Посилання на мій профіль»** + copy + «Відкрити» | the last three: practitioner only |
 
-- **Avatar.** 112 px desktop, hit area is the whole disc (≥ 44 px by a wide margin). **«Прибрати»** keeps its 44 px
-  hit area and moves from beside the photo to under it; copy shortened from «Прибрати фото» to «Прибрати»
-  (the photo above it says what is removed). Still shown only when a photo exists.
-- **Socials get a label.** «Мої соцмережі» (`PersonalInfo.SocialsLabel`) in the same `.lbl` register the studio
-  body uses for its own socials group — the keys previously stood bare at the bottom of the body. `SocialLinks`
-  itself is unchanged (one shared component, #7051).
-- **«Про себе й свою практику»** is the bio's label (it was «Про себе»), full width under the identity block.
-- **«Ваша сторінка»** stays **under «Практикую з»**, as the last row of the practitioner block (owner ruling
-  2026-10-07): a small label, then the full committed URL with the 44 px copy key (#7059). With the handle
-  field gone it is the only place the address appears, so it takes the label the handle used to give it.
-- **Mobile (390 px) — mobile-first (revised #7141).** The avatar drops to **80 px** and keeps its left column; **name and
-  city stack in the right column, the city directly under the name at the photo's level** (`"avatar name" / "avatar city"`),
-  and the socials block runs **full width below** (`"socials socials"`). #7115 had put only the name beside the photo
-  and sent the city full width underneath, which left the right of the photo empty at 390 px although there was room.
-  The city suggestion list is ~190 px wide there (390 − 20 gutters − 80 photo − 16 gap), narrower than full width but
-  wide enough for a locality name. Breakpoint `min-width: 560px` restores the three-row desktop shape (socials beside the photo too).
-- **Practice block divider (#7141).** A full-width hairline (`--line`, 1 px) separates the identity block (photo, name,
-  city, socials, student link) from the practice block («Про себе й свою практику» · «Практикую з (рік)» · «Ваша сторінка»).
-  Practitioner-only, like the block it opens; a student sees no divider.
-- **No helper paragraphs under fields (#7141).** The bio's «До N символів. Залиште порожнім, щоб прибрати.» and the
-  practice-year's explanation are gone. The length limit lives in the bio's **placeholder** («До N символів»), shown
-  while the field is empty and focused (the floating label occupies the resting slot until then); an empty field still clears.
-  The practice-year row needs no explanation of its own, so it carries none.
+- **Avatar gap (#7145).** The gap between the photo and the name/city column is widened (24 px desktop, 20 px at
+  390 px) so the white space around the disc reads even on all sides; it was 16 px, tight against the photo and
+  loose everywhere else.
+- **«Прибрати» (#7145).** The key's underline sits **on the city input's bottom border** — the avatar cell stretches
+  to the height of the name+city rows and the key is pinned to its bottom edge, so the two lines share one y. Its
+  44 px hit area is unchanged; only the glyph's baseline is aligned.
+- **Bio directly under the identity block, no divider (#7145).** The #7141 hairline is removed; the row gap alone
+  separates the blocks. Label «Напишіть декілька речень про себе, та про те що вивчаєте.» (`PersonalInfo.BioLabel`,
+  uk + en); the length limit stays in the placeholder (#7141).
+- **Socials (#7145).** «Мої соцмережі» is renamed «Посилання на соцмережі» (`PersonalInfo.SocialsLabel`) and the block
+  moves out of the identity column to sit under the bio. `SocialLinks` itself is unchanged (one shared component, #7051).
+- **Profile link (#7145).** Last block of the body. Small label «Посилання на мій профіль» (`PersonalInfo.YourPage`, was
+  «Ваша сторінка»), then the full committed URL with the 44 px copy key **and an «Відкрити» text key** beside it
+  (`PersonalInfo.OpenPage`) — a real anchor to the public page, `target="_blank" rel="noopener"`. Copy stays: the two
+  do different jobs (share vs look).
+- **Mobile (390 px) — mobile-first.** Avatar 80 px keeps the left column; name and city stack in the right column at
+  the photo's level (`"avatar name" / "avatar city"`); every block below runs full width. Breakpoint `min-width: 560px`
+  restores the 112 px photo.
+- **No helper paragraphs under fields (#7141).** The bio's length limit lives in its **placeholder** («До N символів»),
+  shown while the field is empty and focused; an empty field still clears.
 - **Field rhythm (#7141).** Inside this body the floated label sits closer to the value (label→text gap cut by ~6 px
-  on line fields, ~4 px on the textarea); the 44 px touch floor of `FlowLineField` is unchanged — only the label's floated offset moves.
+  on line fields, ~4 px on the textarea); the 44 px touch floor of `FlowLineField` is unchanged.
 - **No facet leak survives the re-layout.** A non-practitioner (student, or no practitioner profile) renders
-  avatar + name + city — the identity column simply has two cells, the grid stays whole — and none of
-  socials · bio · practice-since · «Ваша сторінка». Asserted in `PersonalInfoSettingsBodyTests`.
+  avatar + name + city and none of bio · socials · profile link. Asserted in `PersonalInfoSettingsBodyTests`.
 - **Instant-apply is untouched:** every row still commits itself, no dock, one group-level message.
 
 Mockup: [`./mockup.html`](./mockup.html) (states: practitioner with photo · student without).
@@ -175,15 +174,14 @@ Mockup: [`./mockup.html`](./mockup.html).
   undecodable file → `ProfileSocial.AvatarUnsupported`, a domain rejection in the user's words, anything
   else contained as `Common.UnexpectedError` (a bare `return` is indistinguishable from a dead button —
   #2492/#2666). Success reports through the group-level `flow-inline-message` («Збережено»).
-- **Full public URL + copy — «Ваша сторінка», practitioner block, under «Практикую з» (#7115; was directly under the retired handle field).** A read-only row shows
+- **Full public URL + copy + open — «Посилання на мій профіль», last block (#7145; was «Ваша сторінка» under «Практикую з»).** A read-only row shows
   the complete address with scheme, `https://<host>/p/<slug>`, in the field's own typography so it reads as
   a value under its own small label, with a trailing 44 px copy key (`FlowIcon link` → `check` for ~2 s, polite
   live region «Скопійовано» — the same idiom as `SocialLinks`, which shares `social-links.js`'s `copyText`).
   It follows the **stored** slug (`_originalSlug`) — with no editable handle left there is no half-typed value to
   diverge from. Absent when
   the actor has no practitioner profile.
-- **No facet leak, both directions.** The practitioner block (socials · URL · practice-since · «про себе» ·
-  соцмережі) renders only when a practitioner profile exists; the student-only `SocialMediaLink` row renders
+- **No facet leak, both directions.** The practitioner block (bio · socials · profile link) renders only when a practitioner profile exists; the student-only `SocialMediaLink` row renders
   only when the host page passes `ShowSocialMediaLink` (Student active facet, #4789). A pure student never
   sees teacher fields and a teacher-only account never sees the student link — asserted in
   `PersonalInfoSettingsBodyTests`.

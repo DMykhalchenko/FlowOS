@@ -326,13 +326,14 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
         Assert.Empty(cut.FindAll("[data-testid='profile-url']"));
         Assert.Empty(cut.FindAll("textarea[name='practitioner-bio']"));
-        Assert.Empty(cut.FindAll("hr.pinf-divider"));
+        Assert.Empty(cut.FindAll("a.pinf-url-open"));
+        Assert.Empty(cut.FindAll(".pinf-socials"));
     }
 
-    // #7141 — the length limit is the bio's placeholder, not a paragraph; the practice block opens with a divider
-    // and no helper paragraph survives under either field.
+    // #7141 — the length limit is the bio's placeholder, not a paragraph. #7145 — no divider anywhere, and the
+    // practice-since editor is gone from the UI.
     [Fact]
-    public void PractitionerBlock_OpensWithADivider_LimitIsThePlaceholder_AndNoHintParagraphsRemain()
+    public void PractitionerBlock_HasNoDivider_NoPracticeSinceField_LimitIsThePlaceholder_AndNoHintParagraphsRemain()
     {
         var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria", bio: null, practiceSince: 2015) };
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
@@ -341,11 +342,33 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll("hr.pinf-divider"));
+            Assert.Empty(cut.FindAll("hr"));
+            Assert.Empty(cut.FindAll("input[name='practitioner-practice-since']"));
             var placeholder = cut.Find("textarea[name='practitioner-bio']").GetAttribute("placeholder");
             Assert.Contains(PractitionerBio.MaxLength.ToString(), placeholder);
             Assert.Empty(cut.FindAll("p.pinf-hint"));
         });
+    }
+
+    // #7145 — order below the identity block is bio, socials, profile link; the link opens the public page in a new tab.
+    [Fact]
+    public void PractitionerBlock_OrdersBioSocialsProfileLink_AndOpenKeyTargetsThePublicPage()
+    {
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.pinf-url-open")));
+        var markup = cut.Markup;
+        Assert.True(markup.IndexOf("practitioner-bio", StringComparison.Ordinal) < markup.IndexOf("pinf-socials", StringComparison.Ordinal));
+        Assert.True(markup.IndexOf("pinf-socials", StringComparison.Ordinal) < markup.IndexOf("profile-url", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".pinf-top .pinf-socials"));
+
+        var open = cut.Find("a.pinf-url-open");
+        Assert.EndsWith("/p/maria", open.GetAttribute("href"));
+        Assert.Equal("_blank", open.GetAttribute("target"));
+        Assert.Contains("noopener", open.GetAttribute("rel"));
     }
 
     [Fact]
@@ -359,7 +382,6 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.EndsWith("/p/maria", cut.Find("[data-testid='profile-url']").TextContent);
-            Assert.Equal("2015", cut.Find("input[name='practitioner-practice-since']").GetAttribute("value"));
             Assert.Equal("Про мене", cut.Find("textarea[name='practitioner-bio']").TextContent);
             Assert.Single(cut.FindAll(".sl-key--set"));
         });
@@ -403,40 +425,6 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             Assert.True(spy.BioWasSet);
             Assert.Null(spy.LastBio);
         });
-    }
-
-    [Fact]
-    public void ChangingPracticeSince_CommitsInline_ThroughPractitionerClient()
-    {
-        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
-
-        var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-practice-since']")));
-
-        cut.Find("input[name='practitioner-practice-since']").Change("2018");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(2018, spy.LastPracticeSince);
-            Assert.Contains("flow-inline-message-success", cut.Markup);
-        });
-    }
-
-    // Non-numeric practice-since is a local input error caught before any write.
-    [Fact]
-    public void NonNumericPracticeSince_ShowsInlineError_NeverWrites()
-    {
-        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
-
-        var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-practice-since']")));
-
-        cut.Find("input[name='practitioner-practice-since']").Change("not a year");
-
-        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
-        Assert.False(spy.PracticeSinceWasSet);
     }
 
     [Fact]
@@ -650,10 +638,10 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
     }
 
-    // #7115 — the identity block: avatar, name, city and (practitioner only) the labelled socials share one grid,
-    // and «Прибрати» sits inside the avatar cell, under the photo.
+    // #7115/#7145 — the identity block: avatar, name and city share one grid, «Прибрати» sits inside the avatar cell,
+    // and the (practitioner-only) labelled socials sit below the grid, not in it.
     [Fact]
-    public void IdentityBlock_HoldsAvatarNameCityAndLabelledSocials_ForAPractitioner()
+    public void IdentityBlock_HoldsAvatarNameCity_AndSocialsSitBelowIt_ForAPractitioner()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         WireUp(user, practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
@@ -667,8 +655,9 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar .pinf-avatar-remove"));
             Assert.Single(cut.FindAll(".pinf-top > .pinf-name input[name='DisplayName']"));
             Assert.Single(cut.FindAll(".pinf-top > .pinf-city"));
-            Assert.Single(cut.FindAll(".pinf-top > .pinf-socials .sl"));
-            Assert.Contains("My social networks", cut.Find(".pinf-socials .pinf-label").TextContent);
+            Assert.Empty(cut.FindAll(".pinf-top .pinf-socials"));
+            Assert.Single(cut.FindAll(".pinf-rows > .pinf-socials .sl"));
+            Assert.Contains("Social links", cut.Find(".pinf-socials .pinf-label").TextContent);
         });
     }
 

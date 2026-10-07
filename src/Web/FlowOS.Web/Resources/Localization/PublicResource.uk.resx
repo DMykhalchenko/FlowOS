@@ -3574,9 +3574,6 @@
   <data name="Feedback.ErrorMessage" xml:space="preserve">
     <value>Будь ласка, введіть повідомлення.</value>
   </data>
-  <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
-    <value>Практикую з (рік)</value>
-  </data>
   <data name="Consent.RegionLabel" xml:space="preserve">
     <value>Згода на файли cookie</value>
   </data>
@@ -5021,12 +5018,15 @@
     <value>Прибрати посилання</value>
   </data>
   <data name="PersonalInfo.SocialsLabel" xml:space="preserve">
-    <value>Мої соцмережі</value>
+    <value>Посилання на соцмережі</value>
   </data>
   <data name="PersonalInfo.YourPage" xml:space="preserve">
-    <value>Ваша сторінка</value>
+    <value>Посилання на мій профіль</value>
   </data>
   <data name="PersonalInfo.BioLabel" xml:space="preserve">
-    <value>Про себе й свою практику</value>
+    <value>Напишіть декілька речень про себе, та про те що вивчаєте.</value>
+  </data>
+  <data name="PersonalInfo.OpenPage" xml:space="preserve">
+    <value>Відкрити</value>
   </data>
 </root>

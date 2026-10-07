@@ -15,7 +15,9 @@
    #7059 — the avatar is the FIRST row (person-level, every role) and the practitioner's handle gains its
    full public URL with a copy key; spec: docs/ui/components/PersonalInfoSettingsBody/spec.md.
    #7115 — top re-composed as an identity block (2x avatar left; name · city · «Мої соцмережі» in a column
-   beside it); the handle field is gone, the slug is shown read-only as «Ваша сторінка». *@
+   beside it); the handle field is gone, the slug is shown read-only as «Ваша сторінка».
+   #7145 — identity block is avatar + name + city only; below it, no dividers: bio · socials · «Посилання на мій
+   профіль» (copy + open). Practice-since has no editor here any more (UI removal only — domain untouched). *@
 
 @using FlowOS.Web.Settings
 @using System.Security.Claims
@@ -104,17 +106,6 @@
                                Value="@(_location ?? string.Empty)"
                                ValueChanged="OnLocationChangedAsync" />
         </div>
-
-        @* #5514/#7051/#7115 — the practitioner's socials sit in the identity column, labelled. ONE shared component for
-           both profiles; each change commits on its own, sending the whole merged set so SetSocialLinksAsync clears an
-           absent/blank network. Practitioner-only: a student's grid just has no third cell. *@
-        @if (_hasPractitionerProfile)
-        {
-            <div class="pinf-socials">
-                <span class="pinf-label" id="pinf-socials-label">@Localizer["PersonalInfo.SocialsLabel"]</span>
-                <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OnChanged="OnSocialChangedAsync" />
-            </div>
-        }
     </div>
 
     @* #4789 — client/student-only per owner ruling: SocialMediaLink lives on FlowOSUser (person-level),
@@ -136,10 +127,8 @@
        gallery stays on the profile page (E3) — deliberately NOT here. *@
     @if (_hasPractitionerProfile)
     {
-        @* #7141 — the divider between the identity block and the practice block. *@
-        <hr class="pinf-divider" />
-
-        @* #2773 — «про себе». Empty clears. #7141 — the length limit is the placeholder, not a paragraph under the field. *@
+        @* #2773 — «про себе». Empty clears. #7141 — the length limit is the placeholder, not a paragraph under the field.
+           #7145 — directly under the identity block, no divider. *@
         <FlowTextarea Label="@Localizer["PersonalInfo.BioLabel"]"
                       Name="practitioner-bio"
                       Placeholder="@Localizer["ProfileBioEdit.Placeholder", PractitionerBio.MaxLength]"
@@ -147,15 +136,16 @@
                       Value="@_bio"
                       OnValueChange="OnBioChangedAsync" />
 
-        @* #2818 — the year the practitioner began practising; empty clears. Type=number → numeric keypad. *@
-        <FlowLineField Label="@Localizer["ProfileBioEdit.PracticeSinceLabel"]"
-                       Name="practitioner-practice-since"
-                       Type="number"
-                       Value="@_practiceSince"
-                       ValueChanged="OnPracticeSinceChangedAsync" />
+        @* #5514/#7051/#7145 — the practitioner's socials, labelled, under the bio. ONE shared component for both
+           profiles; each change commits on its own, sending the whole merged set so SetSocialLinksAsync clears an
+           absent/blank network. *@
+        <div class="pinf-socials">
+            <span class="pinf-label" id="pinf-socials-label">@Localizer["PersonalInfo.SocialsLabel"]</span>
+            <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OnChanged="OnSocialChangedAsync" />
+        </div>
 
-        @* #7059/#7115 — «Ваша сторінка»: the stored address in full (scheme included) with a copy key. Read-only —
-           the slug has no editor on this surface any more. *@
+        @* #7059/#7145 — «Посилання на мій профіль»: the stored address in full (scheme included) with a copy key and an
+           open key (new tab). Read-only — the slug has no editor on this surface any more. *@
         <span class="pinf-label">@Localizer["PersonalInfo.YourPage"]</span>
         <div class="pinf-url">
             <span class="pinf-url-value" data-testid="profile-url">@FullProfileUrl</span>
@@ -164,6 +154,7 @@
                     @onclick="CopyProfileUrlAsync">
                 <FlowIcon Name="@(_urlCopied ? "check" : "link")" Size="18" Decorative="true" />
             </button>
+            <a class="pinf-url-open" href="@FullProfileUrl" target="_blank" rel="noopener">@Localizer["PersonalInfo.OpenPage"]</a>
         </div>
         <p class="pinf-url-live" role="status">@(_urlCopied ? Localizer["SocialLinks.Copied"].Value : string.Empty)</p>
     }
@@ -191,7 +182,6 @@
     // #6958 — practitioner profile block, loaded alongside the profiles in OnInitializedAsync. All
     // presence-gated on _hasPractitionerProfile; none render for a pure student.
     private string? _slug;
-    private string? _practiceSince;
     private string? _bio;
     private readonly Dictionary<SocialNetwork, string?> _socialValues =
         Enum.GetValues<SocialNetwork>().ToDictionary(n => n, _ => (string?)null);
@@ -246,7 +236,6 @@
         if (practitionerProfile is not null)
         {
             _slug = practitionerProfile.Slug;
-            _practiceSince = practitionerProfile.PracticeSinceYear?.ToString();
             _bio = practitionerProfile.Bio;
             foreach (var link in practitionerProfile.SocialLinks ?? [])
             {
@@ -391,30 +380,6 @@
 
         _message = Localizer["SecuritySettings.Status.LocationChanged"].Value;
         _isError = false;
-    }
-
-    // #2818 — blank clears; a non-numeric value is a local input error caught before any write. Range
-    // guards (too-early / in-future) are the domain's, surfaced inline.
-    private async Task OnPracticeSinceChangedAsync(string? value)
-    {
-        _practiceSince = value;
-        _message = null;
-
-        int? year = null;
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            if (!int.TryParse(value.Trim(), out var parsed))
-            {
-                _message = DomainErrorLocalizer.Localize("practitioner.practice_since_invalid");
-                _isError = true;
-                return;
-            }
-            year = parsed;
-        }
-
-        var rejection = await DomainAction.TryAsync(async () =>
-            { await PractitionerClient.SetPracticeSinceAsync(PlatformActorId.From(_userId), year, CancellationToken.None); });
-        ApplyProfileSaveFeedback(rejection);
     }
 
     // #2773 — «про себе»; blank clears.
