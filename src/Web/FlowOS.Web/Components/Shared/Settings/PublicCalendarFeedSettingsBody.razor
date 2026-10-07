@@ -36,8 +36,11 @@ else
 
         @if (_status is null || !_status.IsActive)
         {
-            <p class="pcf-intro">@Localizer["PublicCalendarFeed.Intro"]</p>
-            <AssistRow Icon="calendar" Title="@Localizer["PublicCalendarFeed.NotConnected"].Value">
+            @* #7060 / page-canon §5b rule 2 — no paragraph above the row. The one line that stays is this
+               row's Detail: enabling hands out a public URL, so choosing it needs the sentence (§4b rung 4). *@
+            <AssistRow Icon="calendar"
+                       Title="@Localizer["PublicCalendarFeed.NotConnected"].Value"
+                       Detail="@Localizer["PublicCalendarFeed.NotConnectedDetail"].Value">
                 <Trailing>
                     <button type="button" class="pcf-row-action" disabled="@_isBusy" @onclick="EnableAsync">
                         @(_isBusy ? Localizer["PublicCalendarFeed.Enabling"] : Localizer["PublicCalendarFeed.Enable"])

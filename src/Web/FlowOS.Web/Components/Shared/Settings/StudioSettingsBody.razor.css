@@ -85,21 +85,6 @@
     background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
 }
 
-/* ── Two-column line-field row ── */
-.ssb-row2 {
-    display: flex;
-    gap: 16px;
-}
-
-.ssb-row2 > .ssb-col {
-    flex: 1;
-    min-width: 0;
-}
-
-@media (max-width: 480px) {
-    .ssb-row2 { flex-direction: column; gap: 0; }
-}
-
 /* ── Per-field inline validation (§4a): recolour the child FlowLineField line + label ── */
 .ssb-field { position: relative; }
 
@@ -117,6 +102,14 @@
 .ssb-msg--save {
     margin: 8px 0 0;
     font-size: 12px;
+}
+
+/* #7060 — a pinned point that cannot be kept until an address exists: guidance, not a refusal, so the
+   body ink rather than --err (and --ouchre does not clear AA as a text colour, #3571). */
+.ssb-msg--note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--sumi-2);
 }
 
 /* ── Custom canon-menu Select (Timezone): line trigger + floating styled line-row items ──
@@ -337,7 +330,7 @@
    gone: settings has no dock (#2132), and a card is not the line-row law this surface follows. The help
    text survives as the subtitle of the section it explains — read where it applies, instead of behind a
    key you had to know to press. */
-.ssb-grp-sub {
+.ssb-empty {
     margin: 0 0 10px;
     font-size: 12px;
     color: var(--sumi-3);

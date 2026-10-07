@@ -2215,21 +2215,6 @@
   <data name="StudioSettings.DetailsAria" xml:space="preserve">
     <value>NAP details</value>
   </data>
-  <data name="StudioSettings.BusinessInfo" xml:space="preserve">
-    <value>Business information</value>
-  </data>
-  <data name="StudioSettings.StreetAddress" xml:space="preserve">
-    <value>Street address</value>
-  </data>
-  <data name="StudioSettings.StreetAddressPlaceholder" xml:space="preserve">
-    <value>123 Main St</value>
-  </data>
-  <data name="StudioSettings.City" xml:space="preserve">
-    <value>City / locality</value>
-  </data>
-  <data name="StudioSettings.CityPlaceholder" xml:space="preserve">
-    <value>New York</value>
-  </data>
   <data name="StudioSettings.Phone" xml:space="preserve">
     <value>Phone</value>
   </data>
@@ -2239,38 +2224,20 @@
   <data name="StudioSettings.Timezone" xml:space="preserve">
     <value>Timezone</value>
   </data>
-  <data name="StudioSettings.TimezoneHelp" xml:space="preserve">
-    <value>Class times are displayed in this timezone.</value>
-  </data>
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Google Business Profile</value>
   </data>
   <data name="StudioSettings.AboutHeading" xml:space="preserve">
     <value>About the studio</value>
   </data>
-  <data name="StudioSettings.AboutIntro" xml:space="preserve">
-    <value>A sentence or two about what this place is. It is shown on your public page, above the schedule.</value>
-  </data>
   <data name="StudioSettings.AboutLabel" xml:space="preserve">
-    <value>About</value>
-  </data>
-  <data name="StudioSettings.AboutHint" xml:space="preserve">
-    <value>Up to {0} characters. Leave it empty and the section simply does not appear.</value>
+    <value>Description</value>
   </data>
   <data name="StudioSettings.GalleryHeading" xml:space="preserve">
     <value>Gallery</value>
   </data>
-  <data name="StudioSettings.GalleryIntro" xml:space="preserve">
-    <value>Photos shown on your public page, alongside your rooms' own photos. Up to 12; mark one as the default.</value>
-  </data>
-  <data name="StudioSettings.GbpHeading" xml:space="preserve">
-    <value>Google Business Profile</value>
-  </data>
-  <data name="StudioSettings.GbpIntro" xml:space="preserve">
-    <value>Link your Google Business Profile so visitors can navigate directly to your listing. Must be a maps.google.com or maps.app.goo.gl URL.</value>
-  </data>
   <data name="StudioSettings.GbpLabel" xml:space="preserve">
-    <value>Google Business Profile URL</value>
+    <value>Google Business</value>
   </data>
   <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
     <value>https://maps.google.com/?cid=...</value>
@@ -2346,12 +2313,6 @@
   </data>
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Social sign-in updated.</value>
-  </data>
-  <data name="StudioSettings.DisciplinesHeading" xml:space="preserve">
-    <value>Disciplines welcomed</value>
-  </data>
-  <data name="StudioSettings.DisciplinesIntro" xml:space="preserve">
-    <value>Choose which disciplines your space welcomes. This drives practitioner–space matching, separate from a person's own disciplines.</value>
   </data>
   <data name="StudioSettings.Close" xml:space="preserve">
     <value>Close</value>
@@ -2516,13 +2477,10 @@
     <value>"{0}" revoked.</value>
   </data>
   <data name="PublicCalendarFeed.Heading" xml:space="preserve">
-    <value>Public calendar feed</value>
-  </data>
-  <data name="PublicCalendarFeed.Intro" xml:space="preserve">
-    <value>Lets visitors subscribe to the schedule of published sessions in any calendar app (Google, Apple, Outlook).</value>
+    <value>Publishing your own events</value>
   </data>
   <data name="PublicCalendarFeed.NotConnected" xml:space="preserve">
-    <value>Feed disabled</value>
+    <value>Publish your own events</value>
   </data>
   <data name="PublicCalendarFeed.Enable" xml:space="preserve">
     <value>Enable</value>
@@ -4179,9 +4137,6 @@
   </data>
   <data name="StudioSettings.LogoHeading" xml:space="preserve">
     <value>Logo</value>
-  </data>
-  <data name="StudioSettings.LogoHelp" xml:space="preserve">
-    <value>Your studio's mark, shown on your public page and schedule. Square works best — it is fitted, never cropped. Studios without a logo show their initial instead.</value>
   </data>
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Upload logo</value>
@@ -7572,5 +7527,23 @@
   </data>
   <data name="People.Action.Activate.Hint" xml:space="preserve">
     <value>Resumes working with this client.</value>
+  </data>
+  <data name="StudioSettings.Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="StudioSettings.LocationHeading" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="StudioSettings.ContactsHeading" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="StudioSettings.AboutTooLong" xml:space="preserve">
+    <value>The description can be at most {0} characters.</value>
+  </data>
+  <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
+    <value>We could not work out an address for this point. Enter the address, then pick the point again.</value>
+  </data>
+  <data name="PublicCalendarFeed.NotConnectedDetail" xml:space="preserve">
+    <value>Visitors can subscribe to your published sessions in their own calendar.</value>
   </data>
 </root>

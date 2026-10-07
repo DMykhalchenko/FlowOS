@@ -85,7 +85,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 
 | Category | `?active=` | Body | Hard-gate | Visibility |
 |---|---|---|---|---|
-| **Профіль простору** — logo · чек-лист · адреса (вулиця · Приміщення-vocab · телефон · часовий пояс) з атрибуціями Google/OSM · **GBP URL (field)** · про простір · соцмережі · галерея · дисципліни простору · соціальний вхід · публічний фід | `space-profile` | `StudioSettingsBody` (cancellation-window row moves to «Заняття») | — | Host |
+| **Профіль простору** (#7060) — logo · про простір · галерея · **одне поле адреси** (вулиця+місто, автокомпліт з атрибуцією Google/OSM + піктограма мапи в кінці рядка — прискорювач, не ворота) · часовий пояс · телефон · **GBP URL (field)** · соцмережі (`SocialLinks`) · соціальний вхід · «Публікація власних подій» (публічний фід); **без** поля дисциплін — воно лише в категорії «Дисципліни» | `space-profile` | `StudioSettingsBody` (cancellation-window row moves to «Заняття») | — | Host |
 | **Дисципліни** | `space-disciplines` | `AdminDisciplinesSettingsBody` | **disciplines gate** (`AdminDisciplineGateState`) | Host |
 | **Приміщення** (was «Простори»/venues; «Кімнати» #6943 → «Приміщення» #7052) | `rooms` | `RoomsSettingsBody` — «Додати» row (→ `/practitioner/venues/new`) + a **card grid** of halls (photo · name · `N ос.` · equipment; page-canon §8 #4970), each card → `/practitioner/venues?edit={id}`; editor stays its own route (#7063) | — | Host |
 | **Викладачі** (was «Інструктори»; «Ведучі» #6943 → «Викладачі» #7052 — disambiguated from the «Викладач» section by its «Простір» nesting, see Vocabulary) | `facilitators` | **card-grid catalog** ([`InstructorsSettingsBody`](../../components/InstructorsSettingsBody/spec.md), #7061): «Додати» → `/practitioner/instructors/new`, one read-only card per instructor (без профілю / колаборація), «Керувати» → `/practitioner/instructors` | — | Host |
@@ -256,7 +256,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 
 | # | Було | Стало | Principle |
 |---|---|---|---|
-| H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття (done #6957); disciplines → Простір → Дисципліни | moved + GBP field |
+| H5 | studio (logo, checklist, address, GBP, cancel window, про, social, gallery, disciplines, social login, public feed) — #7060: one address field, disciplines editor removed from here | Простір → Профіль простору (GBP = field); cancel-window → Простір → Заняття (done #6957); disciplines → Простір → Дисципліни | moved + GBP field |
 | H6 | spaces (link venues) | Простір → Приміщення (Зал→Приміщення, #7052 supersedes #6943's Кімната) | moved + vocab |
 | H7 | instructors (link) | Простір → Викладачі (Інструктор→Викладач, #7052 supersedes #6943's Ведучий) — card grid since #7061 | moved + vocab |
 | H8 | disciplines (studio gate) | Простір → Дисципліни (gate) | moved |
