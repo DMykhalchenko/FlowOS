@@ -107,3 +107,11 @@
     color: var(--sumi-3);
     display: inline-flex;
 }
+
+/* #7055 — a detail made of state indicators (AssistRow.DetailContent) wraps instead of clipping, so a
+   «· не під’єднано» suffix is never cut off. */
+.asr-detail--rich {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
