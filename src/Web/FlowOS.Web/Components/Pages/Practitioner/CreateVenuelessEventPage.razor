@@ -121,7 +121,7 @@
                PlaceSuggestField — that component is locality-only (no street, no coordinates), and this
                field needs the full street + coordinate capture. See docs/ui/pages/practitioner/events/
                spec.md → "Address suggestions + map picker" for the full reasoning. *@
-            <div class="cve-ac" style="@(IsOnline ? "display:none" : null)" @ref="_locationFieldRef">
+            <div class="cve-ac @(IsOnline ? "cve-ac-hidden" : null)" @ref="_locationFieldRef">
                 @* #6650 — the map picker is a trailing action ON this line, not a row beneath it. *@
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
                                Name="event-location"
