@@ -222,8 +222,21 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 if (seen.Add(item.Id))
                     all.Add(item);
         }
+
+        // #7143 — the calendar is the union of the actor's OWN events across every facet (calendar spec,
+        // Data source), but the «Актуальне» group above is facet-scoped: wearing Teacher/Host its loader
+        // returns only led/hosted events, so a Student+Teacher user's own bookings vanished from the
+        // calendar whenever that facet was active. «Актуальне» stays facet-scoped (feed spec, #2100).
+        if (CalendarNeedsOwnBookings(actualFacet))
+            foreach (var item in await SafeLoadAsync("calendar:student-commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false))
+                if (seen.Add(item.Id))
+                    all.Add(item);
         return all;
     }
+
+    // The Student facet's «Актуальне» loader (ActualAsync) already carries the student's own bookings; any
+    // other facet's does not, so the calendar must add them itself. Pure — extracted for direct test.
+    internal static bool CalendarNeedsOwnBookings(FeedRole actualFacet) => actualFacet is not FeedRole.Student;
 
     public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
     {

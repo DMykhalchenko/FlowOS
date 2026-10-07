@@ -205,6 +205,24 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.False(DefaultActiveFeedStore.IsCalendarEventRole(FeedRole.Practitioners));
     }
 
+    // #7143 — a Student+Teacher user's own bookings vanished from the calendar while the Teacher facet was
+    // active: «Актуальне» is facet-scoped (its loader returns only led classes there), and the calendar read
+    // that same loader. Pinned for every facet a user can wear, through the facet ResolveActualFacet derives
+    // from the roles the session actually carries (ResolveRoles adds only the ACTIVE facet's role).
+    [Fact]
+    public void CalendarNeedsOwnBookings_WhenTheActiveFacetIsNotStudent()
+    {
+        var teacher = DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Teacher], hasTenant: false);
+        var host = DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Host], hasTenant: true);
+        var student = DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student], hasTenant: false);
+
+        Assert.True(DefaultActiveFeedStore.CalendarNeedsOwnBookings(teacher));
+        Assert.True(DefaultActiveFeedStore.CalendarNeedsOwnBookings(host));
+        // The Student facet's loader already folds the bookings in (ActualAsync) — adding them again would
+        // only be deduped away, so the extra read is skipped.
+        Assert.False(DefaultActiveFeedStore.CalendarNeedsOwnBookings(student));
+    }
+
     private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId)
         => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId);
 
