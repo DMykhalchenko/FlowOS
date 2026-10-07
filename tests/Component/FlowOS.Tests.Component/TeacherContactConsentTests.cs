@@ -53,6 +53,34 @@ public sealed class TeacherContactConsentTests : FlowOSTestContext
     }
 
     [Fact]
+    public void RefusedTake_LeavesTheFieldEmpty_AndShowsTheError()
+    {
+        Arrange(profile: Profile("Phone"), account: new AccountContactDto("+380501234567", null));
+        _student.SetTeacherContactDisclosureAsync(default, default, default, default)
+            .ReturnsForAnyArgs<Task<StudentProfileDto>>(_ => throw new InvalidOperationException("student.teacher_contact_phone_invalid"));
+        var cut = RenderConsent();
+        cut.WaitForAssertion(() => cut.Find("[data-action='take-from-profile']"));
+
+        cut.Find("[data-action='take-from-profile']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tcc-message--error")));
+        Assert.True(string.IsNullOrEmpty(cut.Find("input[name='TeacherContactPhone']").GetAttribute("value")));
+        Assert.NotEmpty(cut.FindAll("[data-action='take-from-profile']"));
+    }
+
+    [Fact]
+    public void AccountReadThrows_ConsentStillRenders_WithoutTheAction()
+    {
+        _student.GetOwnProfileAsync(default, default).ReturnsForAnyArgs(Task.FromResult<StudentProfileDto?>(Profile("Phone")));
+        _account.GetOwnAsync(default!, default).ReturnsForAnyArgs<Task<AccountContactDto>>(_ => throw new InvalidOperationException("boom"));
+
+        var cut = RenderConsent();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='TeacherContactPhone']")));
+        Assert.Empty(cut.FindAll("[data-action='take-from-profile']"));
+    }
+
+    [Fact]
     public void EmailSegment_TakesTheAccountEmail_NotThePhone()
     {
         Arrange(profile: Profile("Email"), account: new AccountContactDto("+380501234567", "me@flow.test"));
