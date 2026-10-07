@@ -16,6 +16,7 @@ public sealed class MessengerDbContext : DbContext
     public DbSet<MessengerIdentityBinding> MessengerIdentityBindings => Set<MessengerIdentityBinding>();
     public DbSet<MessengerPageConnection> MessengerPageConnections => Set<MessengerPageConnection>();
     public DbSet<MessengerLinkCode> MessengerLinkCodes => Set<MessengerLinkCode>();
+    public DbSet<PlatformMessengerBinding> PlatformMessengerBindings => Set<PlatformMessengerBinding>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -133,6 +134,60 @@ public sealed class MessengerDbContext : DbContext
             // between, so single-use is enforced by the DATABASE via a shadow row-version property
             // mapped to PostgreSQL's `xmin` system column — a second concurrent Consume() loses the row
             // match and throws DbUpdateConcurrencyException instead of silently double-committing.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
+        // #7121 / DEC-167 — the person-level binding on the platform Page. No tenant column: the
+        // aggregate is IPlatformOwned.
+        builder.Entity<PlatformMessengerBinding>(b =>
+        {
+            b.ToTable("platform_messenger_bindings", "messenger");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(x => x.Surface).HasColumnName("surface");
+            b.Property(x => x.PageId)
+             .HasConversion(id => id.Value, raw => new MetaPageId(raw))
+             .HasColumnName("page_id")
+             .HasMaxLength(128);
+            b.Property(x => x.Code).HasColumnName("code")
+             .HasMaxLength(PlatformMessengerBinding.CodeMaxLength).IsRequired();
+            b.Property(x => x.PageScopedUserId).HasColumnName("page_scoped_user_id").HasMaxLength(128);
+            b.Property(x => x.DisplayName).HasColumnName("display_name");
+            b.Property(x => x.LocaleCode).HasColumnName("locale_code");
+            // A string, not an ordinal (DEC-167): nothing to renumber, and the partial indexes below
+            // read as what they mean.
+            b.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
+            b.Property(x => x.FailureCode).HasColumnName("failure_code");
+            b.Property(x => x.RevocationReason).HasColumnName("revocation_reason");
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ActivatedAtUtc).HasColumnName("activated_at_utc");
+            b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
+            b.Property(x => x.LastMessageAtUtc).HasColumnName("last_message_at_utc");
+            b.Ignore(x => x.DomainEvents);
+
+            // The code is the whole claim and there is no tenant to scope it by: globally unique.
+            b.HasIndex(x => x.Code).IsUnique().HasDatabaseName("IX_platform_messenger_bindings_code");
+
+            // At most one ACTIVE binding per (person, surface) — Facebook and Instagram are independent.
+            b.HasIndex(x => new { x.ActorId, x.Surface })
+             .IsUnique()
+             .HasFilter("status = 'Active'")
+             .HasDatabaseName("IX_platform_messenger_bindings_actor_surface_active");
+
+            // One person cannot take another's PSID: unique per (page, surface, PSID) among active rows.
+            b.HasIndex(x => new { x.PageId, x.Surface, x.PageScopedUserId })
+             .IsUnique()
+             .HasFilter("status = 'Active'")
+             .HasDatabaseName("IX_platform_messenger_bindings_page_surface_psid_active");
+
+            b.HasIndex(x => x.ActorId).HasDatabaseName("IX_platform_messenger_bindings_actor");
+
+            // Activate() is check-then-act with no lock; a redelivered webhook must lose the row match
+            // rather than double-commit (same discipline as MessengerLinkCode, #2591).
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });
     }

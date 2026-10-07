@@ -226,7 +226,7 @@ deliberately corrects that client's behaviour of minting a fresh code on every `
 
 - `PlatformMessengerBinding` has a `PlatformActorId`, so `EmptinessProbeRegistryCoverageTests` requires it in
   `Covered` or `Excluded`, and `PlatformScopeInvariantTests` picks it up — both expected.
-- Error keys go into `DomainErrorCodes.Messenger` as constants.
+- Domain error keys are string literals in the aggregate, like every other Messenger domain type (the domain layer cannot reference `DomainErrorCodes`); the `DomainErrorCodes.Messenger` constants are for application-layer failures only.
 - The partial unique indexes filter on the string status `'Active'`.
 
 ### Meta policy — what is and is not established
