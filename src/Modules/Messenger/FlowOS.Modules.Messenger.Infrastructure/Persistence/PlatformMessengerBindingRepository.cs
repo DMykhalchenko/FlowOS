@@ -37,9 +37,18 @@ internal sealed class PlatformMessengerBindingRepository : IPlatformMessengerBin
             .OrderByDescending(b => b.CreatedAtUtc)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<PlatformMessengerBinding>> FindAllForActorAsync(
+        PlatformActorId actorId, CancellationToken cancellationToken) =>
+        await _context.PlatformMessengerBindings
+            .Where(b => b.ActorId == actorId)
+            .OrderByDescending(b => b.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
     public async Task AddAsync(PlatformMessengerBinding binding, CancellationToken cancellationToken) =>
         await _context.PlatformMessengerBindings.AddAsync(binding, cancellationToken);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) =>
         _context.SaveChangesAsync(cancellationToken);
+
+    public void DiscardUnsavedChanges() => _context.ChangeTracker.Clear();
 }
