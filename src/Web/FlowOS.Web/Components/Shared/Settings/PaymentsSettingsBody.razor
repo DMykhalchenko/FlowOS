@@ -53,7 +53,6 @@ else
        one row here that has nothing to do with any provider. *@
     <section class="ps-grp" aria-label="@Shared["PaymentsSettings.BillingEmailHeading"]">
         <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.BillingEmailHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-        <p class="ps-intro">@Shared["PaymentsSettings.BillingEmailIntro"]</p>
         @if (!string.IsNullOrWhiteSpace(_billingEmailMessage))
         {
             <p class="flow-inline-message flow-inline-message-success" role="status">@_billingEmailMessage</p>
@@ -176,7 +175,6 @@ else
             }
             else
             {
-                <p class="ps-intro">@ConnectIntro(provider)</p>
                 <FlowLineField Label="@CredentialLabel(provider)"
                                Name="@($"connect-{provider}")"
                                Type="password"
@@ -214,9 +212,10 @@ else
    (#4337). So the lock covers what is NOT connected, and the connected blocks sit above it. *@
 @if (_providers.Any(p => p.IsOnline()))
 {
+    @* #7064 — the paid zone is a FlowAccordion, default OPEN: a free studio must still meet the one place that
+       says online payment exists. The accordion label stands in for the group heading (§5b rule 1). *@
+    <FlowAccordion Label="@Shared["PaymentsSettings.OnlineHeading"]" @bind-Expanded="_onlineOpen">
     <section class="ps-grp" aria-label="@Shared["PaymentsSettings.OnlineHeading"]">
-        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.OnlineHeading"]</span><span class="rule" aria-hidden="true"></span></div>
-        <p class="ps-intro">@Shared["PaymentsSettings.OnlineIntro"]</p>
 
         @foreach (var provider in _providers.Where(p => p.IsOnline() && (_isPro || IsConnected(p))))
         {
@@ -303,7 +302,6 @@ else
             }
             else
             {
-                <p class="ps-intro">@ConnectIntro(provider)</p>
                 <FlowLineField Label="@CredentialLabel(provider)"
                                Name="@($"connect-{provider}")"
                                Type="password"
@@ -345,6 +343,7 @@ else
                        Href="@UpgradeHref" />
         }
     </section>
+    </FlowAccordion>
 }
 }
 
@@ -370,6 +369,7 @@ else
     private IReadOnlyList<PaymentProvider> _providers = [];
 
     private Dictionary<PaymentProvider, RowState> _rows = [];
+    private bool _onlineOpen = true;
     private bool _loading = true;
 
     // #4337 — the SUBJECT's Pro entitlement, read once per render of this body. Which subject is not a
@@ -666,15 +666,6 @@ else
         // #6406 — the monobank terminal's FIRST field is the merchant token; the MT terminal id is the second.
         PaymentProvider.MonobankTerminal => Shared["PaymentsSettings.CredentialLabelMonobankTerminalToken"],
         _ => Shared["PaymentsSettings.CredentialLabelGeneric"],
-    };
-
-    private string ConnectIntro(PaymentProvider provider) => provider switch
-    {
-        PaymentProvider.Monobank => Shared["PaymentsSettings.ConnectIntroMonobank"],
-        PaymentProvider.LiqPay => Shared["PaymentsSettings.ConnectIntroLiqPay"],
-        PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.ConnectIntroPrivatBankTerminal"],
-        PaymentProvider.MonobankTerminal => Shared["PaymentsSettings.ConnectIntroMonobankTerminal"],
-        _ => string.Empty,
     };
 
     // #2870/#3392 — PrivatBank Terminal and LiqPay are two-part secrets: the Terminal needs the clid

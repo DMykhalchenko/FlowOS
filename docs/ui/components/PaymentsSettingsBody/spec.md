@@ -8,9 +8,10 @@
 | **Page canon** | [`../../pages/settings/spec.md`](../../pages/settings/spec.md) — the «Налаштування платежів» category (`teacher-payments` / `space-payments`, #7064); page-canon §76 (acquiring context, distinct from platform subscription) |
 | **Host** | rendered directly by `SettingsPage` as its own category (#7064). It was the «Платіжна система» accordion section of the merged «Білінг» body (#6953, `BillingSettingsBody`) until the owner split them. |
 | **Related** | [`../SubscriptionSettingsBody/spec.md`](../SubscriptionSettingsBody/spec.md) (the «Підписка» section — platform billing, the OTHER payment context) · [ADR-0019](../../../adr/0019-payment-connection-belongs-to-a-subject-not-a-tenant.md) (connection belongs to a subject) · [ADR-0020](../../../adr/0020-platform-billing-selects-its-acquirer-by-configuration.md) |
-| **Primitives** | status/message lines (§4) · line-rows (§1.3) · `AssistRow` (§6a, the Pro-unlock row) |
+| **Mockup** | [`mockup.html`](mockup.html) — studio free plan · studio Pro · independent teacher (#7064) |
+| **Primitives** | status/message lines (§4) · line-rows (§1.3) · `AssistRow` (§6a, the Pro-unlock row) · `FlowAccordion` (§4a, the paid zone) |
 | **Issue** | spec written #6953 (this component had no component spec until the merge — F2 of the #6953 UX audit); component itself predates it |
-| **Status** | **live.** Spec created by #6953 to close the canon gap the merge audit found (page canon described this surface's contents while the component layer was silent). This documents the component **as built**; it is not a redesign. |
+| **Status** | **live.** Spec created by #6953 to close the canon gap the merge audit found. #7064 restructures it into a free block + a paid accordion and applies §5b (see *Structure*); the credential, payout and error behaviour below is unchanged. |
 
 ## Purpose
 
@@ -37,6 +38,32 @@ The **payment-timing** («Час оплати») and **trial** («Пробне �
 this body in #6957 — see below.
 
 The provider rails below render for **both** personas; only the subject differs.
+
+## Structure — a free block and a paid accordion (#7064)
+
+Two zones, in this order, and the order is the product's own pricing line:
+
+1. **Free block** — on screen, never gated, never collapsible: **«Фіскальні чеки»** (studio only) and the
+   **in-person terminals** (PrivatBank, monobank). A card handed over at the desk is the free plan's defining
+   capability (#4337), so nothing about it sits behind a toggle or a lock.
+2. **Paid accordion «Онлайн-оплати»** — one `FlowAccordion`, **default open**: collapsing it by default would
+   hide the one place a free studio learns online payment exists (the same discoverability argument the retired
+   «Білінг» body made, #6953). Inside it, exactly what the online-rails section held: the connected providers in
+   full, then the single «Розблокувати Pro» `AssistRow` while any online provider is not connected and the
+   subject is not on Pro. The accordion's label **replaces** the group heading — a heading under an accordion
+   label of the same words is the repeated label §5b rule 1 forbids.
+
+**§5b applied.** The small-text blocks go: the receipt-email intro, the online-rails intro and the per-provider
+«connect intro» paragraphs (`BillingEmailIntro`, `OnlineIntro`, `ConnectIntro*`) are removed — the control is its
+own explanation (rule 2). Not removed, on purpose: `ProLockedDisconnectFinal`. It is not a help caption — it is
+the one-way-door warning (#4337) that has to be read **before** the click, and the spec's «two destructive
+patterns» rule keeps it. What is lost with the connect intros is the pointer to where a provider's token lives;
+that belongs in the provider's own docs, not as a paragraph on every disconnected rail (flagged for the owner).
+
+**Open question (not decided here):** the issue text lists «підписувач» (the signer) in the free block. The signer
+identity and the КЕП signing requests are the platform-subscription's documents and live in
+[`SubscriptionSettingsBody`](../SubscriptionSettingsBody/spec.md) (page-canon §76 keeps acquiring and platform billing
+apart), so this slice leaves them there. Moving them is a separate, owner-confirmed decision.
 
 ## Provider rails
 
@@ -84,5 +111,4 @@ fiscal receipt-email group, the in-person terminals and the online rails.
 
 ## Discrepancies / backlog
 
-- **No mockup** — documented as-built; a mockup for the acquiring surface remains open work, decoupled
-  from this spec's creation (the same posture `SecuritySettingsBody` records for its own missing mockup).
+- Mockup exists since #7064 ([`mockup.html`](mockup.html)). It shows the three states that change shape: studio on the free plan, studio on Pro with one online provider connected, independent teacher (no fiscal group).

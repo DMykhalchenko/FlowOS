@@ -589,9 +589,6 @@
   <data name="PaymentsSettings.BillingEmailHeading" xml:space="preserve">
     <value>Фіскальні чеки</value>
   </data>
-  <data name="PaymentsSettings.BillingEmailIntro" xml:space="preserve">
-    <value>На цю адресу надсилатиметься фіскальний чек за підписку FlowOS.</value>
-  </data>
   <data name="PaymentsSettings.BillingEmailLabel" xml:space="preserve">
     <value>Email для чеків</value>
   </data>
@@ -676,9 +673,6 @@
   <data name="PaymentsSettings.CredentialLabelPrivatBankKey" xml:space="preserve">
     <value>Ключ підпису</value>
   </data>
-  <data name="PaymentsSettings.ConnectIntroPrivatBankTerminal" xml:space="preserve">
-    <value>Приймайте оплату картою та Apple Pay / Google Pay офлайн через застосунок «Термінал» ПриватБанку. Введіть ID мерчанта та ключ підпису з «Приват24 для бізнесу».</value>
-  </data>
   <data name="PaymentsSettings.ProviderLabelMonobankTerminal" xml:space="preserve">
     <value>Термінал monobank</value>
   </data>
@@ -687,9 +681,6 @@
   </data>
   <data name="PaymentsSettings.TerminalId" xml:space="preserve">
     <value>ID терміналу</value>
-  </data>
-  <data name="PaymentsSettings.ConnectIntroMonobankTerminal" xml:space="preserve">
-    <value>Приймайте оплату картою на місці, на власному телефоні, через застосунок «Термінал by mono» — рахунок у «Приват24 для бізнесу» не потрібен. Введіть токен мерчанта з кабінету monobank для бізнесу — ID терміналу перевіряється й підбирається автоматично.</value>
   </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Облікові дані</value>
@@ -714,12 +705,6 @@
   </data>
   <data name="PaymentsSettings.Disconnecting" xml:space="preserve">
     <value>Від’єднання…</value>
-  </data>
-  <data name="PaymentsSettings.ConnectIntroMonobank" xml:space="preserve">
-    <value>Токен мерчанта monobank Acquiring. Під час збереження він шифрується — після цього показується лише статус з’єднання.</value>
-  </data>
-  <data name="PaymentsSettings.ConnectIntroLiqPay" xml:space="preserve">
-    <value>Приватний ключ мерчанта LiqPay. Під час збереження він шифрується — після цього показується лише статус з’єднання.</value>
   </data>
   <data name="PaymentsSettings.ErrAlreadyConnected" xml:space="preserve">
     <value>Цього провайдера вже підключено.</value>
@@ -756,9 +741,6 @@
   </data>
   <data name="PaymentsSettings.OnlineHeading" xml:space="preserve">
     <value>Онлайн-оплати</value>
-  </data>
-  <data name="PaymentsSettings.OnlineIntro" xml:space="preserve">
-    <value>Приймайте оплату картками онлайн — під час бронювання, без візиту в простір.</value>
   </data>
   <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
     <value>Розблокувати Pro</value>
