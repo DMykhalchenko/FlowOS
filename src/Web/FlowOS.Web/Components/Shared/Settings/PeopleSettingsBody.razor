@@ -8,10 +8,11 @@
    (component-canon §4a): no dock, no page-level primary action; every row's menu is self-contained.
    Spec: docs/ui/components/PeopleSettingsBody/spec.md. Domain design: people-read-model-blueprint.md.
 
-   The relation filter and the state filter are two controls over one list. While «Приховані» or «Заблоковані»
-   is chosen they name a set of their own, so the relation segment shows nothing selected; tapping it returns
-   to «Усі». The menu is a FlowSheet (§4d); a destructive action confirms INSIDE that sheet (§6b) — a menu
-   must not open a second sheet. *@
+   The relation filter and the state filter are two controls over one list, shown ONE AT A TIME (#7154): the
+   filter key beside the relation axis opens the state control in the same slot, and is lit while a state is
+   narrowing the list. While «Приховані» or «Заблоковані» is chosen they name a set of their own, so the
+   relation segment shows nothing selected; tapping it returns to «Усі». A row's actions open in place under
+   the row (one at a time); a destructive action confirms in that same region — nothing opens a second surface. *@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -29,17 +30,41 @@
     }
     @if (Lens != PeopleLens.Student)
     {
-        <FlowSegmented Items="@RelationItems"
-                       ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
-                       ActiveIndexChanged="OnRelationChangedAsync"
-                       AriaLabel="@Localizer["People.Aria.Relation"]" />
-        @if (Lens != PeopleLens.Space)
-        {
-            <FlowSegmented Class="ppl-state" Items="@StateItems"
-                           ActiveIndex="@Array.IndexOf(StateOrder, _state)"
-                           ActiveIndexChanged="OnStateChangedAsync"
-                           AriaLabel="@Localizer["People.Aria.State"]" />
-        }
+        <div class="ppl-filter">
+            @if (Lens == PeopleLens.Teacher)
+            {
+                @* The feed's period key (FlowFeedToolbar, #6382 B), mirrored in this component's scoped CSS: it opens the
+                   second control in the SAME slot and is lit while it is narrowing the list. *@
+                <button type="button" class="@(_state == PeopleStateFilter.All ? "ppl-filter-key" : "ppl-filter-key is-narrowed")"
+                        @onclick="ToggleFilter" aria-expanded="@(_filterOpen ? "true" : "false")"
+                        aria-label="@FilterKeyLabel" title="@FilterKeyLabel">
+                    <FlowIcon Name="filter" Size="20" />
+                </button>
+            }
+            @if (_filterOpen && Lens == PeopleLens.Teacher)
+            {
+                <FlowSegmented Class="ppl-state" Items="@StateItems"
+                               ActiveIndex="@Array.IndexOf(StateOrder, _state)"
+                               ActiveIndexChanged="OnStateChangedAsync"
+                               AriaLabel="@Localizer["People.Aria.State"]" />
+            }
+            else
+            {
+                <FlowSegmented Items="@RelationItems"
+                               ActiveIndex="@(_state == PeopleStateFilter.All ? Array.IndexOf(RelationOrder, _relation) : -1)"
+                               ActiveIndexChanged="OnRelationChangedAsync"
+                               AriaLabel="@Localizer["People.Aria.Relation"]" />
+            }
+        </div>
+    }
+
+    @if (Lens == PeopleLens.Teacher)
+    {
+        @* Assist rows come BEFORE the list (#7154): what you do about the list does not move as it pages. *@
+        <div class="ppl-links">
+            <AssistRow Icon="plus" Title="@Localizer["People.Link.InviteStudent"]" Href="/practitioner/students/invite" />
+            <AssistRow Icon="studio-collaboration" Title="@Localizer["People.Link.Collaborations"]" Href="/practitioner/collaborations" />
+        </div>
     }
 
     @if (!string.IsNullOrWhiteSpace(_actionError))
@@ -81,21 +106,54 @@
         <div class="ppl-list">
             @foreach (var p in _rows)
             {
-                <AssistRow Icon="@IconOf(p)" ImageSrc="@p.AvatarUrl" Context="@(Lens == PeopleLens.Student ? null : IndicatorsOf(p))" Title="@TitleOf(p)"
-                           Detail="@(Lens == PeopleLens.Student ? null : DetailOf(p))"
-                           DetailContent="@ChannelIndicator(p)">
-                    <Trailing>
-                        @if (p.Actions.Count > 0)
-                        {
-                            <button type="button" class="ppl-more" aria-haspopup="dialog"
-                                    aria-label="@Localizer["People.MenuAria", TitleOf(p)]"
-                                    disabled="@_busy.Contains(p.Key)"
-                                    @onclick="() => OpenMenu(p)">
-                                <FlowIcon Name="more" Size="20" />
-                            </button>
-                        }
-                    </Trailing>
-                </AssistRow>
+                var row = p;
+                <div class="ppl-item">
+                    <AssistRow Icon="@IconOf(row)" ImageSrc="@row.AvatarUrl" Initial="@InitialOf(row)" Context="@(Lens == PeopleLens.Student ? null : MembershipOf(row))"
+                               Title="@TitleOf(row)" DetailContent="@DetailOf(row)">
+                        <Trailing>
+                            @if (row.Actions.Count > 0)
+                            {
+                                <button type="button" class="ppl-more"
+                                        aria-expanded="@(IsOpen(row) ? "true" : "false")" aria-controls="@ActsId(row)"
+                                        aria-label="@Localizer["People.MenuAria", TitleOf(row)]"
+                                        disabled="@_busy.Contains(row.Key)"
+                                        @onclick="() => ToggleActions(row)">
+                                    <FlowIcon Name="more" Size="20" />
+                                </button>
+                            }
+                        </Trailing>
+                    </AssistRow>
+                    @if (IsOpen(row))
+                    {
+                        <div class="ppl-acts" id="@ActsId(row)" role="group" aria-label="@TitleOf(row)">
+                            @if (_confirm is { } pending)
+                            {
+                                <p class="ppl-confirm-title">@Localizer[ConfirmKey(pending) + ".Title"]</p>
+                                <p class="ppl-muted">@Localizer[ConfirmKey(pending) + ".Body", TitleOf(row)]</p>
+                                <div class="ppl-confirm-row">
+                                    <FlowButton Text="@Localizer["People.Confirm.Cancel"]" Style="FlowButtonStyle.Secondary"
+                                                Click="@(_ => CancelConfirm())" />
+                                    <FlowButton Text="@Localizer[ActionKey(pending)]" Style="FlowButtonStyle.Destructive"
+                                                Click="@(_ => ExecuteAsync(row, pending))" />
+                                </div>
+                            }
+                            else
+                            {
+                                @foreach (var action in row.Actions)
+                                {
+                                    var a = action;
+                                    <div class="ppl-act">
+                                        <FlowButton Text="@Localizer[ActionKey(a)]"
+                                                    Style="@(IsDestructive(a) ? FlowButtonStyle.Destructive : FlowButtonStyle.Secondary)"
+                                                    Icon="@ActionIcon(a)"
+                                                    Click="@(_ => OnActionChosenAsync(row, a))" />
+                                        <p class="ppl-muted">@Localizer[ActionKey(a) + ".Hint"]</p>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
             }
         </div>
 
@@ -107,48 +165,7 @@
         }
     }
 
-    @if (Lens == PeopleLens.Teacher)
-    {
-        <div class="ppl-links">
-            <AssistRow Icon="plus" Title="@Localizer["People.Link.InviteStudent"]" Href="/practitioner/students/invite" />
-            <AssistRow Icon="studio-collaboration" Title="@Localizer["People.Link.Collaborations"]" Href="/practitioner/collaborations" />
-        </div>
-    }
 </div>
-
-@if (_menuFor is { } person)
-{
-    <FlowSheet Label="@TitleOf(person)" OnClose="CloseMenu">
-        <div class="ppl-sheet">
-            <h2 class="ppl-sheet-title">@TitleOf(person)</h2>
-            @if (_confirm is { } pending)
-            {
-                <div class="ppl-confirm">
-                    <p class="ppl-confirm-title">@Localizer[ConfirmKey(pending) + ".Title"]</p>
-                    <p class="ppl-muted">@Localizer[ConfirmKey(pending) + ".Body", TitleOf(person)]</p>
-                    <div class="ppl-confirm-row">
-                        <FlowButton Text="@Localizer["People.Confirm.Cancel"]" Style="FlowButtonStyle.Secondary"
-                                    Click="@(_ => CancelConfirm())" />
-                        <FlowButton Text="@Localizer[ActionKey(pending)]" Style="FlowButtonStyle.Destructive"
-                                    Click="@(_ => ExecuteAsync(person, pending))" />
-                    </div>
-                </div>
-            }
-            else
-            {
-                @foreach (var action in person.Actions)
-                {
-                    var a = action;
-                    <div class="@(IsDestructive(a) ? "ppl-danger" : null)">
-                        <AssistRow Icon="@ActionIcon(a)" Title="@Localizer[ActionKey(a)]"
-                                   Detail="@Localizer[ActionKey(a) + ".Hint"]"
-                                   OnClick="@(() => OnActionChosenAsync(person, a))" />
-                    </div>
-                }
-            }
-        </div>
-    </FlowSheet>
-}
 
 @code {
     private const int PageSize = 20;
@@ -176,6 +193,7 @@
     private PlatformActorId? _teacherId;
     private int _loadTicket;
     private PersonRowDto? _menuFor;
+    private bool _filterOpen;
     private PersonAction? _confirm;
     private TenantId? _loadedTenant;
 
@@ -285,8 +303,20 @@
     private async Task OnStateChangedAsync(int index)
     {
         _state = StateOrder[index];
+        _filterOpen = false;
         await ResetAsync();
     }
+
+    private void ToggleFilter() => _filterOpen = !_filterOpen;
+
+    private string FilterKeyLabel => Localizer["People.FilterKey", StateLabel(_state)];
+
+    private string StateLabel(PeopleStateFilter st) => st switch
+    {
+        PeopleStateFilter.Hidden => Localizer["People.State.Hidden"],
+        PeopleStateFilter.Blocked => Localizer["People.State.Blocked"],
+        _ => Localizer["People.State.All"],
+    };
 
     private async Task ResetAsync()
     {
@@ -304,12 +334,17 @@
         await LoadAsync(PageSize, append: true);
     }
 
-    private void OpenMenu(PersonRowDto p)
+    // One row's actions are open at a time; opening another closes the first, and a second tap on the same ⋯ closes it.
+    private void ToggleActions(PersonRowDto p)
     {
         _actionError = null;
         _confirm = null;
-        _menuFor = p;
+        _menuFor = IsOpen(p) ? null : p;
     }
+
+    private bool IsOpen(PersonRowDto p) => _menuFor is { } open && open.Key == p.Key;
+
+    private static string ActsId(PersonRowDto p) => $"ppl-acts-{p.Key:N}";
 
     private void CloseMenu()
     {
@@ -395,6 +430,11 @@
         : p.Relations.HasFlag(PersonRelation.TeacherWithChannel) ? "role-teacher"
         : "visibility";
 
+    // A named person with no picture is told by their first letter; a nameless row keeps the relation icon, because
+    // the first character of «14 контактів з …» is a digit, not a person.
+    private static string? InitialOf(PersonRowDto p) =>
+        string.IsNullOrWhiteSpace(p.DisplayName) ? null : char.ToUpperInvariant(p.DisplayName.Trim()[0]).ToString();
+
     private string TitleOf(PersonRowDto p)
     {
         if (!string.IsNullOrWhiteSpace(p.DisplayName)) return p.DisplayName;
@@ -405,45 +445,72 @@
             : Localizer["People.Unknown"];
     }
 
-    // PEOPLE-002: no contact data here, only the relationship's own facts.
-    private string DetailOf(PersonRowDto p)
+    // PEOPLE-002: no contact data here, only the relationship's own facts. The student's teacher card carries its one
+    // state as an indicator (dot + words, the «Сповіщення» channel-row shape); every other row is the line that says
+    // since when the person is in the teacher's life, then the badges that say what they are.
+    private RenderFragment? DetailOf(PersonRowDto p) => Lens == PeopleLens.Student
+        ? (p.ChannelOpen ? ChannelOpenIndicator : null)
+        : @<text>
+            @if (SinceOf(p) is { } since)
+            {
+                <span class="ppl-since">@since</span>
+            }
+            <span class="ppl-badges">
+                @foreach (var badge in BadgesOf(p))
+                {
+                    <span class="@badge.Css">@badge.Text</span>
+                }
+            </span>
+        </text>;
+
+    // «У вас з <дата>», plus «востаннє <дата>» only when the last act is a different day from the start — the same
+    // day twice says nothing (#7154). An absolute date: the app has no relative-time formatter, and a «3 дні тому»
+    // that is wrong by midnight is worse than a date.
+    private string? SinceOf(PersonRowDto p)
     {
-        var relations = string.Join(" · ", RelationLabels(p));
-        if (p.Since is not { } since) return relations;
-        return p.LastActAt is { } last
-            ? Localizer["People.Detail.SinceLast", relations, Format(since), Format(last)]
-            : Localizer["People.Detail.Since", relations, Format(since)];
+        if (p.Since is not { } since) return null;
+        return p.LastActAt is { } last && last.Date != since.Date
+            ? Localizer["People.Detail.SinceLast", Format(since), Format(last)]
+            : Localizer["People.Detail.Since", Format(since)];
+    }
+
+    private readonly record struct Badge(string Text, string Css);
+
+    private const string BadgeCss = "ctxbadge ppl-badge";
+    private const string MutedCss = "ctxbadge ppl-badge ppl-badge--muted";
+    private const string WarnCss = "ctxbadge ppl-badge ppl-badge--warn";
+
+    // Relation, state, channel — icon-less text, never colour alone; the relation is muted so the stateful ones carry
+    // the colour (the security page's badge shape, #7147/#7148).
+    private IEnumerable<Badge> BadgesOf(PersonRowDto p)
+    {
+        foreach (var relation in RelationLabels(p)) yield return new Badge(relation, MutedCss);
+        if (p.ChannelOpen && Lens == PeopleLens.Teacher) yield return new Badge(Localizer["People.Badge.ChannelOpen"], BadgeCss);
+        if (p.IsInactive) yield return new Badge(Localizer["People.Ind.Inactive"], MutedCss);
+        if (p.IsUnlinked) yield return new Badge(Localizer["People.Ind.Unlinked"], MutedCss);
+        if (p.IsHidden) yield return new Badge(Localizer["People.Ind.Hidden"], WarnCss);
+        if (p.IsBlocked) yield return new Badge(Localizer["People.Ind.Blocked"], WarnCss);
     }
 
     private IEnumerable<string> RelationLabels(PersonRowDto p)
     {
         if (p.Relations.HasFlag(PersonRelation.Client)) yield return Localizer["People.Relation.Client"];
         if (p.Relations.HasFlag(PersonRelation.Student)) yield return Localizer["People.Relation.Student"];
-        if (p.Relations.HasFlag(PersonRelation.TeacherWithChannel)) yield return Localizer["People.Relation.Teacher"];
         if (p.Relations.HasFlag(PersonRelation.Follower)) yield return Localizer["People.Relation.Follower"];
     }
 
-    // The eyebrow over the title; icon + words, never colour alone.
-    private string? IndicatorsOf(PersonRowDto p)
-    {
-        var parts = new List<string>();
-        if (p.ChannelOpen && Lens == PeopleLens.Teacher) parts.Add(Localizer["People.Ind.ChannelOpen"]);
-        if (p.IsInactive) parts.Add(Localizer["People.Ind.Inactive"]);
-        if (p.IsUnlinked) parts.Add(Localizer["People.Ind.Unlinked"]);
-        if (p.MembershipPlan is not null && p.MembershipUntil is { } until)
-            parts.Add(Localizer["People.Ind.Membership", p.MembershipPlan, Format(until.ToDateTime(TimeOnly.MinValue))]);
-        if (p.IsHidden) parts.Add(Localizer["People.Ind.Hidden"]);
-        if (p.IsBlocked) parts.Add(Localizer["People.Ind.Blocked"]);
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
-    }
-
-    // The student's teacher card carries its one state as an indicator (dot + words), the «Сповіщення» channel-row shape.
-    private RenderFragment? ChannelIndicator(PersonRowDto p) =>
-        Lens == PeopleLens.Student && p.ChannelOpen ? ChannelOpenIndicator : null;
+    // The eyebrow over the title: a membership is a sentence, not a badge.
+    private string? MembershipOf(PersonRowDto p) =>
+        p.MembershipPlan is not null && p.MembershipUntil is { } until
+            ? Localizer["People.Ind.Membership", p.MembershipPlan, Format(until.ToDateTime(TimeOnly.MinValue))].Value
+            : null;
 
     private RenderFragment ChannelOpenIndicator => @<span class="ppl-ch ppl-ch-active">@Localizer["People.Ind.ChannelOpen"]</span>;
 
-    private static string Format(DateTimeOffset d) => d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+    // Non-breaking spaces: a date is one unit, so a long «since … last …» line wraps between dates and never strands
+    // a year on a line of its own.
+    private static string Format(DateTimeOffset d) =>
+        d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture).Replace(' ', '\u00A0');
 
     private string EmptyTitle() => Localizer[EmptyKey() + ".Title"];
 

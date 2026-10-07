@@ -177,7 +177,12 @@ public sealed class PeopleClient : IPeopleClient
         var memberships = await sp.GetRequiredService<GetUsableMembershipsForClientsQueryHandler>().HandleAsync(
             new GetUsableMembershipsForClientsQuery(tenantId, [.. window.Select(c => new MembershipClientId(c.Id))], studioToday),
             cancellationToken).ConfigureAwait(false);
-        var rows = ComposeSpace(window, memberships);
+        // The same lookup the «Клієнти» feed cell already makes for the same clients (ClientsFeedSource): a linked
+        // account's picture, for the page being drawn only.
+        var faces = await sp.GetRequiredService<IPersonAvatarClient>()
+            .GetManyAsync([.. window.Where(c => c.LinkedActorId.HasValue).Select(c => new PlatformActorId(c.LinkedActorId!.Value))], cancellationToken)
+            .ConfigureAwait(false);
+        var rows = ComposeSpace(window, memberships, faces);
         return new PeoplePageDto(rows, total, new PeopleCountsDto(total, 0, followers, 0, 0));
     }
 
@@ -229,11 +234,12 @@ public sealed class PeopleClient : IPeopleClient
 
     // PEOPLE-002: no contact data in a row — name and the relationship's own facts only.
     internal static IReadOnlyList<PersonRowDto> ComposeSpace(
-        IReadOnlyList<ClientDto> clients, IReadOnlyDictionary<Guid, MembershipDto>? memberships = null) =>
+        IReadOnlyList<ClientDto> clients, IReadOnlyDictionary<Guid, MembershipDto>? memberships = null,
+        IReadOnlyDictionary<Guid, string>? faces = null) =>
         [.. clients.Select(c => new PersonRowDto(
             c.LinkedActorId is { } actor ? new PlatformActorId(actor) : default,
             c.IsErased ? string.Empty : $"{c.FirstName} {c.LastName}".Trim(),
-            AvatarUrl: null,
+            AvatarUrl: c.LinkedActorId is { } linked && faces is not null && faces.TryGetValue(linked, out var face) ? MediaUrl(face) : null,
             PersonRelation.Client,
             IsHidden: false,
             IsBlocked: c.Status == nameof(ClientStatus.Blocked),
@@ -339,6 +345,10 @@ public sealed class PeopleClient : IPeopleClient
         },
     };
 
+    // `AvatarRef` is a media KEY («p.595b…»), not a URL — handed to an <img> as it is, it 404s and the row shows nothing
+    // at all, which is how the first version of #7154 «drew avatars» that never loaded. Media is served under /media/.
+    private static string? MediaUrl(string? mediaRef) => string.IsNullOrEmpty(mediaRef) ? null : $"/media/{mediaRef}";
+
     private static DateTimeOffset? Earlier(DateTimeOffset? current, DateTimeOffset candidate) =>
         current is { } c && c <= candidate ? c : candidate;
 
@@ -381,7 +391,7 @@ public sealed class PeopleClient : IPeopleClient
                     : (await practitioners.GetOwnProfileAsync(p.ActorId, cancellationToken).ConfigureAwait(false))?.DisplayName ?? string.Empty;
             }
 
-            rows.Add(p with { DisplayName = name, AvatarUrl = faces.GetValueOrDefault(p.ActorId.Value) });
+            rows.Add(p with { DisplayName = name, AvatarUrl = MediaUrl(faces.GetValueOrDefault(p.ActorId.Value)) });
         }
 
         return rows;

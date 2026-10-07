@@ -12,6 +12,30 @@
         gap: 16px;
     }
 
+    /* #7154 — the way back to Settings → Контакти: a named toward-parent link (the VenuesPage eyebrow shape). */
+    .cl-back {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        min-height: 44px;
+        margin-bottom: -8px;
+        font: 600 0.8rem/1.2 var(--sans);
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: var(--sumi-3);
+        text-decoration: none;
+    }
+
+    @media (hover: hover) {
+        .cl-back:hover { color: var(--sumi); }
+    }
+
+    .cl-back:focus-visible {
+        color: var(--sumi);
+        outline: 2px solid var(--take);
+        outline-offset: 2px;
+    }
+
     /* #4715 — a third `.cl-secondary-link` chip joins the header (Host-only Invite is conditional, so up
        to 4 items can render together). `flex-wrap` keeps them from overflowing at phone width instead of
        forcing a horizontal scrollbar the shell doesn't otherwise have. */

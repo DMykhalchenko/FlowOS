@@ -94,6 +94,26 @@
   .btn{ flex:1; min-height:48px; border-radius:8px; border:1px solid var(--line-1); background:none; font-size:15px; color:var(--sumi); }
   .btn--danger{ border-color:var(--danger); color:var(--danger); font-weight:600; }
   .spacer{ height:230px; }
+
+  /* #7154 — filter key (mirrors FlowFeedToolbar's .ftb-period-key, #6382 B), badges (.ctxbadge, #7147), inline row actions. */
+  .filter-row{ display:flex; align-items:center; gap:4px; padding:0 10px 0 4px; border-bottom:1px solid var(--line-1); }
+  .filter-row .seg{ flex:1 1 auto; border-bottom:0; padding:0; }
+  .fkey{ position:relative; flex:0 0 auto; width:44px; height:44px; border:0; border-radius:12px; background:none; color:var(--sumi-2); font-size:18px; }
+  .fkey[aria-expanded="true"]{ color:var(--sumi); background:var(--paper-2,var(--key-press)); }
+  .fkey.is-narrowed{ color:var(--take-ink); }
+  .fkey.is-narrowed::after{ content:""; position:absolute; top:9px; right:9px; width:6px; height:6px; border-radius:50%; background:var(--take); }
+  .seg-item .n{ vertical-align:baseline; }
+  .badges{ display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .ctxbadge{ display:inline-block; background:var(--take-lo); color:var(--take-ink); font-size:10.5px; font-weight:700; border-radius:7px; padding:2px 8px; }
+  .ctxbadge--muted{ background:none; border:1px solid var(--line); color:var(--sumi-2); }
+  .ctxbadge--warn{ background:var(--danger-lo); color:var(--danger); }
+  .asr-av img{ width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; }
+  .asr-av{ overflow:hidden; }
+  .acts{ display:flex; flex-direction:column; gap:8px; padding:4px 18px 14px 76px; border-bottom:1px solid var(--line-1); }
+  .acts .btn{ flex:none; width:100%; text-align:left; padding:0 14px; }
+  .acts .btn--ghost{ border-color:var(--line-1); }
+  .acts .confirm{ padding:0; }
+  .back{ display:inline-flex; align-items:center; min-height:44px; padding:0 18px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--sumi-3); text-decoration:none; font-weight:600; }
 </style>
 </head>
 <body>
@@ -105,78 +125,89 @@
 
     <!-- TEACHER · Клієнти -->
     <div class="frame">
-      <div class="cap">teacher lens — Клієнти, state «Усі»</div>
-      <div class="seg" role="radiogroup" aria-label="Хто">
-        <button class="seg-item" role="radio" aria-checked="true">Клієнти <span class="n">14</span></button>
-        <button class="seg-item" role="radio" aria-checked="false">Учні <span class="n">6</span></button>
-        <button class="seg-item" role="radio" aria-checked="false">Підписники <span class="n">31</span></button>
+      <div class="cap">teacher lens — Клієнти, state «Усі» (#7154)</div>
+      <div class="filter-row">
+        <button class="fkey" aria-expanded="false" aria-label="Фільтр: Усі">⚲</button>
+        <div class="seg" role="radiogroup" aria-label="Хто">
+          <button class="seg-item" role="radio" aria-checked="true">Клієнти <span class="n">14</span></button>
+          <button class="seg-item" role="radio" aria-checked="false">Учні <span class="n">6</span></button>
+          <button class="seg-item" role="radio" aria-checked="false">Підписники <span class="n">31</span></button>
+        </div>
       </div>
-      <div class="seg seg--state" role="radiogroup" aria-label="Стан">
-        <button class="seg-item" role="radio" aria-checked="true">Усі</button>
-        <button class="seg-item" role="radio" aria-checked="false">Приховані <span class="n">2</span></button>
-        <button class="seg-item" role="radio" aria-checked="false">Заблоковані <span class="n">1</span></button>
-      </div>
+      <div class="asr asr--link"><span class="asr-av">＋</span><span class="asr-body"><span class="asr-title">Запросити учня</span></span><span class="chev">›</span></div>
+      <div class="asr asr--link"><span class="asr-av">⇄</span><span class="asr-body"><span class="asr-title">Співпраці</span></span><span class="chev">›</span></div>
       <div class="asr">
         <span class="asr-av">ОК</span>
         <span class="asr-body">
           <span class="asr-title">Оксана К.</span>
-          <span class="asr-detail">Клієнт · відколи 12 сер 2025 · востаннє 20 сер 2026</span>
-        </span>
-        <span class="asr-trailing"><button class="more" aria-label="Дії для Оксана К." aria-haspopup="dialog">⋯</button></span>
+          <span class="asr-detail">У вас з 12 сер. 2025 · востаннє 20 сер. 2026</span><span class="badges"><span class="ctxbadge ctxbadge--muted">Клієнт</span></span></span>
+        <span class="asr-trailing"><button class="more" aria-label="Дії для Оксана К." aria-expanded="false">⋯</button></span>
       </div>
       <div class="asr">
         <span class="asr-av">ІП</span>
         <span class="asr-body">
           <span class="asr-title">Ігор П.</span>
-          <span class="asr-detail">Клієнт і учень · відколи 4 січ 2025 · востаннє 30 лип 2026</span>
-          <span class="asr-ind"><span>Канал відкрито</span></span>
-        </span>
-        <span class="asr-trailing"><button class="more" aria-label="Дії для Ігор П." aria-haspopup="dialog">⋯</button></span>
+          <span class="asr-detail">У вас з 4 січ. 2025 · востаннє 30 лип. 2026</span><span class="badges"><span class="ctxbadge ctxbadge--muted">Учень</span><span class="ctxbadge">Можете звʼязатися</span></span></span>
+        <span class="asr-trailing"><button class="more" aria-label="Дії для Ігор П." aria-expanded="false">⋯</button></span>
       </div>
       <div class="asr">
         <span class="asr-av">👤</span>
         <span class="asr-body">
-          <span class="asr-title">3 контакти від 2 бер 2026</span>
-          <span class="asr-detail">Клієнт · відколи 2 бер 2026 · востаннє 18 сер 2026</span>
-          <span class="asr-ind"><span class="warn">Приховано</span></span>
-        </span>
-        <span class="asr-trailing"><button class="more" aria-label="Дії для контакту від 2 бер 2026" aria-haspopup="dialog">⋯</button></span>
+          <span class="asr-title">3 контакти від 2 бер. 2026</span>
+          <span class="asr-detail">У вас з 2 бер. 2026</span><span class="badges"><span class="ctxbadge ctxbadge--muted">Клієнт</span><span class="ctxbadge ctxbadge--warn">Приховано</span></span></span>
+        <span class="asr-trailing"><button class="more" aria-label="Дії для контакту від 2 бер. 2026" aria-expanded="false">⋯</button></span>
       </div>
       <button class="more-row">Показати ще</button>
-      <div class="asr asr--link"><span class="asr-av">＋</span><span class="asr-body"><span class="asr-title">Запросити учня</span></span><span class="chev">›</span></div>
-      <div class="asr asr--link"><span class="asr-av">⇄</span><span class="asr-body"><span class="asr-title">Співпраці</span></span><span class="chev">›</span></div>
     </div>
 
-    <!-- ROW ACTIONS SHEET + CONFIRM -->
+    <!-- STATE FILTER: the key opens the second control in the SAME slot -->
     <div class="frame">
-      <div class="cap">row menu — «Підписники» row (sheet)</div>
-      <div class="seg" role="radiogroup" aria-label="Хто">
-        <button class="seg-item" role="radio" aria-checked="false">Клієнти <span class="n">14</span></button>
-        <button class="seg-item" role="radio" aria-checked="false">Учні <span class="n">6</span></button>
-        <button class="seg-item" role="radio" aria-checked="true">Підписники <span class="n">31</span></button>
-      </div>
-      <div class="asr"><span class="asr-av">МС</span><span class="asr-body"><span class="asr-title">Марія С.</span><span class="asr-detail">Підписник · відколи 9 бер 2026</span></span><span class="asr-trailing"><button class="more" aria-label="Дії">⋯</button></span></div>
-      <div class="spacer"></div>
-      <div class="scrim"></div>
-      <div class="sheet" role="dialog" aria-label="Дії для Марія С.">
-        <div class="grab"></div>
-        <h2>Марія С.</h2>
-        <button class="asr danger"><span class="asr-body"><span class="asr-title">Заблокувати підписника</span><span class="asr-detail">Вона більше не бачитиме ваших подій. Це не закриває канал і не торкається клієнтів.</span></span></button>
-        <button class="asr"><span class="asr-body"><span class="asr-title">Відкрити</span></span><span class="chev">›</span></button>
+      <div class="cap">filter key open — the state control replaces the relation axis in the same slot</div>
+      <div class="filter-row">
+        <button class="fkey" aria-expanded="true" aria-label="Фільтр: Усі">⚲</button>
+        <div class="seg seg--state" role="radiogroup" aria-label="Стан">
+          <button class="seg-item" role="radio" aria-checked="true">Усі</button>
+          <button class="seg-item" role="radio" aria-checked="false">Приховані <span class="n">2</span></button>
+          <button class="seg-item" role="radio" aria-checked="false">Заблоковані <span class="n">1</span></button>
+        </div>
       </div>
     </div>
 
     <div class="frame">
-      <div class="cap">row menu — confirm inside the same sheet</div>
-      <div class="spacer"></div>
-      <div class="scrim"></div>
-      <div class="sheet" role="dialog" aria-label="Підтвердження">
-        <div class="grab"></div>
-        <h2>Заблокувати підписника?</h2>
-        <div class="confirm">Марія С. більше не бачитиме ваших подій. Ви зможете розблокувати її у фільтрі «Заблоковані».
+      <div class="cap">narrowed — «Приховані» chosen: key lit (ink + dot), relation shows nothing selected</div>
+      <div class="filter-row">
+        <button class="fkey is-narrowed" aria-expanded="false" aria-label="Фільтр: Приховані">⚲</button>
+        <div class="seg seg-none" role="radiogroup" aria-label="Хто">
+          <button class="seg-item" role="radio" aria-checked="false">Клієнти <span class="n">14</span></button>
+          <button class="seg-item" role="radio" aria-checked="false">Учні <span class="n">6</span></button>
+          <button class="seg-item" role="radio" aria-checked="false">Підписники <span class="n">31</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW ACTIONS: inline collapse + confirm in the same region -->
+    <div class="frame">
+      <div class="cap">row actions — inline collapse under the row, one open at a time</div>
+      <div class="asr"><span class="asr-av">МС</span><span class="asr-body"><span class="asr-title">Марія С.</span><span class="asr-detail">У вас з 9 бер. 2026</span><span class="badges"><span class="ctxbadge ctxbadge--muted">Підписник</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Марія С." aria-expanded="true">⋯</button></span></div>
+      <div class="acts">
+        <button class="btn btn--ghost">Заблокувати підписника</button>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">row actions — confirm in the same region (never a second surface)</div>
+      <div class="asr"><span class="asr-av">МС</span><span class="asr-body"><span class="asr-title">Марія С.</span><span class="asr-detail">У вас з 9 бер. 2026</span><span class="badges"><span class="ctxbadge ctxbadge--muted">Підписник</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Марія С." aria-expanded="true">⋯</button></span></div>
+      <div class="acts">
+        <div class="confirm"><b>Заблокувати підписника?</b><br>Марія С. більше не бачитиме ваших подій. Ви зможете розблокувати її у фільтрі «Заблоковані».
           <div class="row"><button class="btn">Скасувати</button><button class="btn btn--danger">Заблокувати</button></div>
         </div>
       </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap">collaborations page (item 9) — a named toward-parent link, not «Назад»</div>
+      <a class="back" href="#">← Контакти</a>
+      <div class="asr"><span class="asr-av">СТ</span><span class="asr-body"><span class="asr-title">Співпраці</span><span class="asr-detail">Керуйте запрошеннями та співпрацею зі студіями</span></span></div>
     </div>
 
     <!-- STUDENT LENS -->
@@ -187,8 +218,8 @@
         <div class="field" style="display:flex;justify-content:space-between;align-items:center;color:var(--sumi-3,#897e6c)"><span>Email</span><button class="more" style="font-size:14px;min-height:44px;min-width:0;text-decoration:underline">Взяти з профілю</button></div>
       </div>
       <p class="hint" style="padding:10px 18px 0;font-size:13px;color:var(--sumi-2)">Викладачі, з якими встановлено зв'язок</p>
-      <div class="asr"><span class="asr-av">АЛ</span><span class="asr-body"><span class="asr-title">Анна Л.</span><span class="asr-detail"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#3f7d5b"></span>Канал відкрито</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Анна Л.">⋯</button></span></div>
-      <div class="asr"><span class="asr-av">ДВ</span><span class="asr-body"><span class="asr-title">Денис В.</span><span class="asr-detail"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#3f7d5b"></span>Канал відкрито</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Денис В.">⋯</button></span></div>
+      <div class="asr"><span class="asr-av">АЛ</span><span class="asr-body"><span class="asr-title">Анна Л.</span><span class="asr-detail"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#3f7d5b"></span>Може писати вам</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Анна Л.">⋯</button></span></div>
+      <div class="asr"><span class="asr-av">ДВ</span><span class="asr-body"><span class="asr-title">Денис В.</span><span class="asr-detail"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#3f7d5b"></span>Може писати вам</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Денис В.">⋯</button></span></div>
     </div>
 
     <!-- SPACE LENS -->

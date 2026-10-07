@@ -56,6 +56,10 @@ else
     /// Optional picture (a studio logo, #7149) drawn in the avatar disc in place of <see cref="Icon"/>. The caller
     /// passes null when there is no picture, so the icon is the fallback.
     [Parameter] public string? ImageSrc { get; set; }
+    /// The first letter of a person's name (#7154), drawn in the avatar disc when there is no picture — a person with
+    /// no photo is told by their initial, not by a generic icon. Ignored when <see cref="ImageSrc"/> is set; the caller
+    /// passes null for a row that has no name, so <see cref="Icon"/> remains the fallback.
+    [Parameter] public string? Initial { get; set; }
     /// Optional eyebrow (context) above the title.
     [Parameter] public string? Context { get; set; }
     /// Optional detail line under the title.
@@ -91,6 +95,10 @@ else
             @if (!string.IsNullOrEmpty(ImageSrc))
             {
                 <img class="asr-av-img" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
+            }
+            else if (!string.IsNullOrEmpty(Initial))
+            {
+                <span class="asr-av-initial" aria-hidden="true">@Initial</span>
             }
             else
             {

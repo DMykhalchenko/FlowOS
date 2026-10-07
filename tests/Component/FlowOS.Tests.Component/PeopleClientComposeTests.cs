@@ -131,6 +131,18 @@ public sealed class PeopleClientComposeTests
     }
 
     [Fact]
+    public void SpaceClient_WithALinkedAccount_TakesItsFace_AndAWalkInHasNone()
+    {
+        var actor = Guid.NewGuid();
+        var faces = new Dictionary<Guid, string> { [actor] = "p.face" };
+
+        var rows = PeopleClient.ComposeSpace([Crm(actor: actor), Crm()], faces: faces);
+
+        Assert.Equal("/media/p.face", rows[0].AvatarUrl);
+        Assert.Null(rows[1].AvatarUrl);
+    }
+
+    [Fact]
     public void SpaceClient_OffersDeactivateOrActivate_FromItsStatus()
     {
         var active = Assert.Single(PeopleClient.ComposeSpace([Crm("Active", Guid.NewGuid())]));
