@@ -22,7 +22,13 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     // DEC-153 piece 1 — the student's own choice of what teachers with an OPEN channel may see
     // (TeacherStudentEdge.IsChannelOpen). Deliberately NOT sourced from the account's own phone/email
     // (DEC-153 decision #2): an account contact that exists is not thereby disclosable.
-    public TeacherContactDisclosureKind TeacherContactDisclosureKind { get; private set; } = TeacherContactDisclosureKind.None;
+    public TeacherContactDisclosureKind TeacherContactDisclosureKind => (DisclosedTeacherPhone.HasValue, DisclosedTeacherEmail.HasValue) switch
+    {
+        (true, true) => TeacherContactDisclosureKind.Both,
+        (true, false) => TeacherContactDisclosureKind.Phone,
+        (false, true) => TeacherContactDisclosureKind.Email,
+        _ => TeacherContactDisclosureKind.None,
+    };
     public PhoneNumber? DisclosedTeacherPhone { get; private set; }
     public Email? DisclosedTeacherEmail { get; private set; }
 
@@ -109,13 +115,13 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new StudentLocationSet(ActorId, Id, location.City, DateTimeOffset.UtcNow));
     }
 
-    // DEC-153 piece 1 — a single choice, mutually exclusive by construction: setting one channel
-    // clears the other, so "phone AND email" is not a reachable state. `None` clears both, and is
-    // idempotent (mirrors TeacherStudentEdge.RevokeChannel — a repeat call is a no-op on the stored
-    // value but still raises the event, since a caller's retry should observe its own write succeed).
-    public void SetTeacherContactDisclosure(TeacherContactDisclosureKind kind, string? rawValue)
+    // DEC-170 — each channel is independent: Phone/Email set that one channel (a blank value clears it, an
+    // invalid one is refused) and never touch the other; None clears both. Both is a result, not an argument.
+    // Idempotent and always raises the event, since a caller's retry should observe its own write succeed
+    // (mirrors TeacherStudentEdge.RevokeChannel).
+    public void SetTeacherContactDisclosure(TeacherContactDisclosureKind channel, string? rawValue)
     {
-        switch (kind)
+        switch (channel)
         {
             case TeacherContactDisclosureKind.None:
                 DisclosedTeacherPhone = null;
@@ -123,25 +129,28 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
                 break;
 
             case TeacherContactDisclosureKind.Phone:
-                if (!PhoneNumber.TryCreate(rawValue, out var phone))
+                if (string.IsNullOrWhiteSpace(rawValue))
+                    DisclosedTeacherPhone = null;
+                else if (PhoneNumber.TryCreate(rawValue, out var phone))
+                    DisclosedTeacherPhone = phone;
+                else
                     throw new InvalidOperationException("student.teacher_contact_phone_invalid");
-                DisclosedTeacherPhone = phone;
-                DisclosedTeacherEmail = null;
                 break;
 
             case TeacherContactDisclosureKind.Email:
-                if (!Email.TryCreate(rawValue, out var email))
+                if (string.IsNullOrWhiteSpace(rawValue))
+                    DisclosedTeacherEmail = null;
+                else if (Email.TryCreate(rawValue, out var email))
+                    DisclosedTeacherEmail = email;
+                else
                     throw new InvalidOperationException("student.teacher_contact_email_invalid");
-                DisclosedTeacherEmail = email;
-                DisclosedTeacherPhone = null;
                 break;
 
             default:
                 throw new InvalidOperationException("student.teacher_contact_kind_invalid");
         }
 
-        TeacherContactDisclosureKind = kind;
-        AddDomainEvent(new StudentTeacherContactDisclosureSet(ActorId, Id, kind, DateTimeOffset.UtcNow));
+        AddDomainEvent(new StudentTeacherContactDisclosureSet(ActorId, Id, TeacherContactDisclosureKind, DateTimeOffset.UtcNow));
     }
 
     public void Suspend(string reasonCode)

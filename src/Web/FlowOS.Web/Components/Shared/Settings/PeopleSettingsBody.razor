@@ -74,6 +74,10 @@
     }
     else
     {
+        @if (Lens == PeopleLens.Student)
+        {
+            <p class="ppl-caption">@Localizer["People.Teachers.Caption"]</p>
+        }
         <div class="ppl-list">
             @foreach (var p in _rows)
             {

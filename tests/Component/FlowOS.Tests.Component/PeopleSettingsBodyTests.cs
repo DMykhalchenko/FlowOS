@@ -307,8 +307,19 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderBody(PeopleLens.Student);
 
-        cut.WaitForAssertion(() => Assert.Contains("No teachers with an open channel", Text(cut)));
+        cut.WaitForAssertion(() => Assert.Contains("No teachers you have a link with", Text(cut)));
         Assert.Empty(cut.FindAll(".ppl-empty-hint"));
+        Assert.Empty(cut.FindAll(".ppl-caption"));
+    }
+
+    [Fact]
+    public void StudentLens_TeacherList_IsCaptioned()
+    {
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, actions: [PersonAction.RevokeChannel])];
+
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Equal("Teachers you have a link with", cut.Find(".ppl-caption").TextContent.Trim()));
     }
 
     [Fact]

@@ -8413,3 +8413,18 @@ broken one (#4788).
   4. The gate (open channel), the audit and the rest of DEC-153 are unchanged. Only the clause «not from the account» becomes «from the account only by explicit action».
 - Impacted Docs: `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`.
 - Next Action: none.
+
+## DEC-170
+- Title: DEC-153 point 2 refined again — a student may disclose phone and e-mail together, each independently; the single `TeacherContactDisclosureKind` choice becomes derived
+- Status: **RATIFIED BY THE OWNER 2026-10-08** — «оба независимо» on #7152 open question 1 (session chat).
+- Owner: Danylo
+- Related: #7152, #6941 (epic), #6560, #7118, DEC-153, DEC-169, `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`
+- Context: DEC-153 piece 1 modelled the consent as ONE choice (`None` / `Phone` / `Email`), mutually exclusive by construction, and a `FlowSegmented` picked it. The owner's review of the student's teachers page removes the segmented control and shows both inputs at once, so a student can have both a phone and an e-mail filled. A single exclusive kind cannot represent that.
+- Decision:
+  1. **Each channel is independent.** `StudentProfile.DisclosedTeacherPhone` and `DisclosedTeacherEmail` are the stored truth; setting or clearing one never touches the other. A blank value clears that channel only.
+  2. **`TeacherContactDisclosureKind` is derived, not stored.** `None` (neither), `Phone`, `Email`, and a new `Both = 3` (appended: the enum is ordinal and append-only). The `teacher_contact_disclosure_kind` column is dropped; no row loses information, because the kind was always implied by which of the two values was set.
+  3. **The command keeps its shape, with a narrower meaning of its first argument:** `SetTeacherContactDisclosure(channel, raw)` — `Phone`/`Email` set that channel (blank clears it), `None` clears both. `Both` is not a valid argument.
+  4. **Privacy is unchanged.** The gate (open channel), the student-only consent, the audit and DEC-169's explicit «Взяти з профілю» are as before. `StudentTeacherContactDisclosureSet` still carries the resulting kind and never a value.
+  5. Removing a disclosed value is the same write as saving it empty (no confirm dialog): it narrows what teachers see.
+- Impacted Docs: `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`.
+- Next Action: none.
