@@ -353,13 +353,26 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("interval")
                         .HasColumnName("duration");
 
-                    b.Property<Guid>("HallId")
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("InPerson")
+                        .HasColumnName("format");
+
+                    b.Property<Guid?>("HallId")
                         .HasColumnType("uuid")
                         .HasColumnName("hall_id");
 
                     b.Property<Guid?>("InstructorId")
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
+
+                    b.Property<string>("MeetingLink")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("meeting_link");
 
                     b.Property<TimeSpan>("StartTime")
                         .HasColumnType("interval")
@@ -395,7 +408,12 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_recurring_schedules_tenant_id");
 
-                    b.ToTable("recurring_schedules", "scheduling");
+                    b.ToTable("recurring_schedules", "scheduling", t =>
+                        {
+                            t.HasCheckConstraint("ck_recurring_schedules_online_hall", "(format = 'Online') = (hall_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_recurring_schedules_online_link", "(format = 'Online') = (meeting_link IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot", b =>
