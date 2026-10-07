@@ -181,6 +181,19 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .sl-keys .k{flex:1;min-height:44px;display:grid;place-items:center;font-size:12px;color:var(--sumi-3);border-left:1px solid var(--line);}
 .sl-keys .k:first-child{border-left:none;} .sl-keys .k.set{color:var(--take);}
 .atitle small{display:block;font-size:12px;color:var(--sumi-3);font-weight:400;}
+
+/* #7160 — identity block + full-width zones, mirrors PersonalInfoSettingsBody's pinf-* (no divider) */
+.ident{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"logo name" "logo addr";column-gap:20px;align-items:start;padding:8px 22px 0;}
+.ident-logo{grid-area:logo;align-self:stretch;display:flex;flex-direction:column;}
+.ident-name{grid-area:name;} .ident-addr{grid-area:addr;align-self:end;position:relative;}
+.mark-lg{width:80px;height:80px;border-radius:26%;font-size:28px;}
+@media (min-width:560px){.ident{column-gap:24px;}.mark-lg{width:112px;height:112px;font-size:40px;}}
+.flow-rows{display:flex;flex-direction:column;gap:18px;padding:18px 22px 6px;}
+.lbl-sm{display:block;color:var(--sumi-3);font-size:12px;margin-bottom:-10px;}
+.pub-url{display:flex;align-items:center;gap:4px;}
+.pub-url-v{flex:1;min-width:0;padding:8px 0 6px;border-bottom:1px solid var(--line);color:var(--sumi-2);font-size:15px;overflow-wrap:anywhere;}
+.pub-copy{width:44px;height:44px;background:none;border:0;color:var(--sumi-2);}
+.pub-open{min-height:44px;display:inline-flex;align-items:center;padding:0 8px;font-size:12.5px;color:var(--sumi-3);text-decoration:underline;text-underline-offset:3px;}
 </style>
 </head>
 <body>
@@ -214,41 +227,19 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
   <div class="body-frame">
     <span class="body-tag">StudioSettingsBody</span>
 
-    <!-- completeness: status line, no panel -->
-    <div class="status warn" data-when="ready">
-      <span class="dot"></span><span>Заповніть, щоб завершити профіль студії:&nbsp;</span><span class="miss">Телефон</span>
-    </div>
-    <div class="status ok" data-when="ready" style="display:none">
-      <span class="dot"></span><span>Все заповнено</span>
-    </div>
 
-    <!-- #7060 — ORDER: identity first (Логотип · Про простір · Галерея), then where and how to reach
-         (Місцезнаходження · Контакти), then Соцмережі, sign-in, the public feed. No Дисципліни group:
-         the welcomed set lives only in its own category, «Простір → Дисципліни». No help caption under
-         any field (page-canon §5b rule 2); errors stay inline. -->
-
-    <section class="grp">
-      <div class="grp-head"><span class="lbl">Логотип</span></div>
-      <div class="mark-row"><span class="mark">С</span><button class="aact">Прибрати</button></div>
-    </section>
-
-    <section class="grp">
-      <div class="grp-head"><span class="lbl">Про простір</span></div>
-      <div class="lf"><textarea class="lf-input lf-ta" rows="4" placeholder=" ">Невелика студія в центрі Києва.</textarea><label class="lf-label">Опис</label><span class="lf-bar"></span></div>
-    </section>
-
-    <section class="grp">
-      <div class="grp-head"><span class="lbl">Галерея</span></div>
-      <div class="gal"><span class="ph def">◆</span><span class="ph"></span><span class="ph"></span><span class="ph add">+</span></div>
-    </section>
-
-    <!-- ONE address field (#7060). Street + city are one line: «вул. Сумська, 12, Харків». Typing saves the
-         text as it stands (no pick required — #3519); choosing a suggestion OR a map pin fills it AND
-         captures the coordinate pair. The pin is a trailing icon ON the line (FlowLineField.Trailing, as on
-         the venue-less event form, #6650) — an accelerator, never a gate. Street + city + timezone are one
-         atomic group, so one commit (§5b rule 4). -->
-    <section class="grp">
-      <div class="grp-head"><span class="lbl">Місцезнаходження</span></div>
+    <!-- #7160 — ORDER and grammar follow PersonalInfoSettingsBody (#7115/#7141/#7145): ONE identity block
+         (logo left, name then address stacked beside it; mobile "logo name / logo address"), then About,
+         socials and the public link full width, then the flat details rows (timezone · phone · Google Business).
+         No divider between zones and no group headings for them; Галерея, providers and the public feed keep their
+         eyebrow. The studio name is READ-ONLY: IStudioSettingsClient has no rename (open question in the spec).
+         No help caption under any field (page-canon §5b rule 2); errors stay inline. -->
+    <div class="ident">
+      <div class="ident-logo"><span class="mark mark-lg">С</span><button class="aact">Прибрати</button></div>
+      <div class="ident-name">
+        <div class="lf"><input class="lf-input" placeholder=" " value="Студія «Потік»" disabled><label class="lf-label">Назва студії</label><span class="lf-bar"></span></div>
+      </div>
+      <div class="ident-addr">
       <div class="lf has-trail">
         <input class="lf-input" placeholder=" " value="вул. Сумська, 12, Харків"><label class="lf-label">Адреса</label><span class="lf-bar"></span>
         <button type="button" class="lf-pin" title="Вибрати на мапі" aria-label="Вибрати на мапі">⌖</button>
@@ -258,6 +249,15 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
           <div class="lf-menu-attr">© Учасники OpenStreetMap</div>
         </div>
       </div>
+      </div>
+    </div>
+
+    <div class="flow-rows">
+      <div class="lf"><textarea class="lf-input lf-ta" rows="4" placeholder=" ">Невелика студія в центрі Києва.</textarea><label class="lf-label">Опис</label><span class="lf-bar"></span></div>
+      <div class="lbl-sm">Посилання на соцмережі</div>
+      <div class="sl-keys"><span class="k set">IG</span><span class="k">TG</span><span class="k">FB</span><span class="k">TT</span><span class="k">YT</span><span class="k">VB</span><span class="k set">WWW</span></div>
+      <div class="lbl-sm">Посилання на сторінку студії</div>
+      <div class="pub-url"><span class="pub-url-v">https://flowos.in.ua/s/potik</span><button class="pub-copy" aria-label="Скопіювати">⧉</button><a class="pub-open" href="#">Відкрити</a></div>
       <div class="lf lf-has-select tz">
         <button type="button" class="lf-value">Europe/Kyiv</button>
         <label class="lf-label" style="top:2px;font-size:11px;color:var(--sumi-3)">Часовий пояс</label>
@@ -270,10 +270,6 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         <div class="lf-msg" data-err="tz" style="display:none">Невідомий часовий пояс.</div>
       </div>
       <p class="lf-msg pick-note" data-note="pick" style="display:none">Не вдалося визначити адресу для цієї точки. Введіть адресу — і точка збережеться разом із нею.</p>
-    </section>
-
-    <section class="grp">
-      <div class="grp-head"><span class="lbl">Контакти</span></div>
       <div class="lf tel-err">
         <input class="lf-input" type="tel" placeholder=" "><label class="lf-label">Телефон</label><span class="lf-bar"></span>
       </div>
@@ -281,11 +277,11 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         <input class="lf-input" type="url" placeholder=" " value="https://g.page/studio"><label class="lf-label">Google Business</label><span class="lf-bar"></span>
         <div class="lf-msg" data-err="gbp" style="display:none">Некоректне посилання на профіль.</div>
       </div>
-    </section>
+    </div>
 
     <section class="grp">
-      <div class="grp-head"><span class="lbl">Соцмережі</span></div>
-      <div class="sl-keys"><span class="k set">IG</span><span class="k">TG</span><span class="k">FB</span><span class="k">TT</span><span class="k">YT</span><span class="k">VB</span><span class="k set">WWW</span></div>
+      <div class="grp-head"><span class="lbl">Галерея</span></div>
+      <div class="gal"><span class="ph def">◆</span><span class="ph"></span><span class="ph"></span><span class="ph add">+</span></div>
     </section>
 
     <!-- Sign-in providers — line-rows + Switch, no pill badge -->

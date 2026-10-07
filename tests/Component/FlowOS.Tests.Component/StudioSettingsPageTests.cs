@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
@@ -57,6 +58,125 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.Find("button[role=\"switch\"]").Click();
 
         cut.WaitForAssertion(() => Assert.False(_settingsClient.GoogleEnabled));
+    }
+
+    // #7160 — rebuilt on the profile page's grammar: ONE identity block (logo, name, address), then full-width rows.
+    [Fact]
+    public void IdentityBlock_HoldsLogoNameAndAddress_AndTheNameIsReadOnly()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            var top = cut.Find(".ssb-top");
+            Assert.NotEmpty(top.QuerySelectorAll(".ssb-top-logo .ssb-logo-mark"));
+            // IStudioSettingsClient has no rename, so the name is shown but cannot be edited.
+            var name = top.QuerySelector("input[name='studio-name']");
+            Assert.NotNull(name);
+            Assert.True(name.HasAttribute("disabled"));
+            Assert.Equal("Studio", name.GetAttribute("value"));
+            Assert.NotNull(top.QuerySelector(".ssb-top-addr input[name='street-address']"));
+        });
+    }
+
+    [Fact]
+    public void LogoAboutAddressContactsAndSocials_AreFlatRows_NotCaptionedGroups()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            // Phone and Google Business are plain rows of the full-width zone, not inside a captioned group.
+            Assert.Empty(cut.FindAll(".ssb-grp [name='telephone']"));
+            Assert.Single(cut.FindAll(".ssb-rows [name='telephone']"));
+            Assert.Single(cut.FindAll(".ssb-rows [name='gbp-url']"));
+            Assert.Single(cut.FindAll(".ssb-rows textarea[name='studio-about']"));
+            // Only the groups with their own control family keep an eyebrow; the gallery is one of them.
+            Assert.NotEmpty(cut.FindAll(".ssb-grp .ssb-grp-head"));
+            Assert.Empty(cut.FindAll(".ssb-top .ssb-grp-head"));
+            Assert.Empty(cut.FindAll(".ssb-rows .ssb-grp-head"));
+        });
+    }
+
+    [Fact]
+    public void AboutField_PutsTheLengthLimitInThePlaceholder()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            var about = cut.Find("textarea[name='studio-about']");
+            Assert.Contains(StudioAbout.MaxLength.ToString(), about.GetAttribute("placeholder"));
+        });
+    }
+
+    [Fact]
+    public void PublicPageLink_ShowsTheFullUrl_WithCopyAndOpen()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            var url = cut.Find("[data-testid='studio-url']").TextContent;
+            Assert.EndsWith("/s/demo-studio", url);
+            Assert.Equal(url, cut.Find("a.ssb-url-open").GetAttribute("href"));
+            Assert.Equal("_blank", cut.Find("a.ssb-url-open").GetAttribute("target"));
+            Assert.NotNull(cut.Find("button.ssb-url-copy"));
+        });
+    }
+
+    [Fact]
+    public void CopyingThePublicPageUrl_WritesTheFullUrl_ToTheClipboard_AndSaysSo()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var module = JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<bool>("copyText", _ => true).SetResult(true);
+
+        var cut = RenderReady();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.ssb-url-copy")));
+
+        cut.Find("button.ssb-url-copy").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var url = cut.Find("[data-testid='studio-url']").TextContent;
+            Assert.Contains(module.Invocations, i => i.Identifier == "copyText" && (string?)i.Arguments[0] == url);
+            Assert.False(string.IsNullOrWhiteSpace(cut.Find(".ssb-url-live").TextContent));
+        });
+    }
+
+    // #7160 — owner: long small-print hints are removed. The «заповніть такі поля…» completeness line is gone for a
+    // studio that is missing exactly the fields it used to name; the body itself rendered (the identity block is
+    // the positive half, so this cannot pass on an empty page).
+    [Fact]
+    public void NoCompletenessBanner_EvenWhenRequiredFieldsAreMissing()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ssb-top"));
+            Assert.Empty(cut.FindAll(".ssb-status"));
+        });
+    }
+
+    [Fact]
+    public void PublicPageLink_IsNotRendered_WhenTheStudioHasNoSlugYet()
+    {
+        _settingsClient.Slug = null;
+
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ssb-top"));
+            Assert.Empty(cut.FindAll("[data-testid='studio-url']"));
+        });
     }
 
     [Fact]
@@ -1160,7 +1280,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             return Task.CompletedTask;
         }
 
-        public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<string?>("demo-studio");
+        public string? Slug { get; set; } = "demo-studio";
+
+        public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(Slug);
 
 
         public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)

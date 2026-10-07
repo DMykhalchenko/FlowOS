@@ -2194,18 +2194,6 @@
   <data name="StudioSettings.CompletenessAria" xml:space="preserve">
     <value>NAP completeness</value>
   </data>
-  <data name="StudioSettings.CompletenessHeading" xml:space="preserve">
-    <value>Listing completeness</value>
-  </data>
-  <data name="StudioSettings.AllComplete" xml:space="preserve">
-    <value>All required fields are complete.</value>
-  </data>
-  <data name="StudioSettings.CompleteFollowing" xml:space="preserve">
-    <value>Complete the following fields to improve local search visibility:</value>
-  </data>
-  <data name="StudioSettings.FieldMissing" xml:space="preserve">
-    <value>{0} is missing</value>
-  </data>
   <data name="StudioSettings.DetailsAria" xml:space="preserve">
     <value>NAP details</value>
   </data>
@@ -2221,11 +2209,20 @@
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Google Business Profile</value>
   </data>
-  <data name="StudioSettings.AboutHeading" xml:space="preserve">
-    <value>About the studio</value>
-  </data>
   <data name="StudioSettings.AboutLabel" xml:space="preserve">
     <value>Description</value>
+  </data>
+  <data name="StudioSettings.NameLabel" xml:space="preserve">
+    <value>Studio name</value>
+  </data>
+  <data name="StudioSettings.SocialsLabel" xml:space="preserve">
+    <value>Social links</value>
+  </data>
+  <data name="StudioSettings.PublicPage" xml:space="preserve">
+    <value>Link to the studio page</value>
+  </data>
+  <data name="StudioSettings.OpenPage" xml:space="preserve">
+    <value>Open</value>
   </data>
   <data name="StudioSettings.GalleryHeading" xml:space="preserve">
     <value>Gallery</value>
@@ -2241,9 +2238,6 @@
   </data>
   <data name="StudioSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Enter a whole number of hours, zero or more.</value>
-  </data>
-  <data name="StudioSettings.SocialLinksHeading" xml:space="preserve">
-    <value>Social links</value>
   </data>
   <data name="StudioSettings.Saving" xml:space="preserve">
     <value>Saving…</value>
@@ -2271,18 +2265,6 @@
   </data>
   <data name="StudioSettings.Disable" xml:space="preserve">
     <value>Disable</value>
-  </data>
-  <data name="StudioSettings.MissingStudioName" xml:space="preserve">
-    <value>Studio name</value>
-  </data>
-  <data name="StudioSettings.MissingStreetAddress" xml:space="preserve">
-    <value>Street address</value>
-  </data>
-  <data name="StudioSettings.MissingCity" xml:space="preserve">
-    <value>City / locality</value>
-  </data>
-  <data name="StudioSettings.MissingPhone" xml:space="preserve">
-    <value>Phone</value>
   </data>
   <data name="StudioSettings.InvalidGbpUrl" xml:space="preserve">
     <value>Invalid Google Business Profile URL. Use a maps.google.com or maps.app.goo.gl link.</value>
@@ -4137,9 +4119,6 @@
   </data>
   <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
     <value>This message no longer exists.</value>
-  </data>
-  <data name="StudioSettings.LogoHeading" xml:space="preserve">
-    <value>Logo</value>
   </data>
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Upload logo</value>
@@ -7551,12 +7530,6 @@
   </data>
   <data name="StudioSettings.Address" xml:space="preserve">
     <value>Address</value>
-  </data>
-  <data name="StudioSettings.LocationHeading" xml:space="preserve">
-    <value>Location</value>
-  </data>
-  <data name="StudioSettings.ContactsHeading" xml:space="preserve">
-    <value>Contacts</value>
   </data>
   <data name="StudioSettings.AboutTooLong" xml:space="preserve">
     <value>The description can be at most {0} characters.</value>

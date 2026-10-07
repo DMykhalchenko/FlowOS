@@ -2194,18 +2194,6 @@
   <data name="StudioSettings.CompletenessAria" xml:space="preserve">
     <value>Повнота даних для пошуку</value>
   </data>
-  <data name="StudioSettings.CompletenessHeading" xml:space="preserve">
-    <value>Повнота профілю</value>
-  </data>
-  <data name="StudioSettings.AllComplete" xml:space="preserve">
-    <value>Усі обов’язкові поля заповнено.</value>
-  </data>
-  <data name="StudioSettings.CompleteFollowing" xml:space="preserve">
-    <value>Заповніть такі поля, щоб покращити видимість у локальному пошуку:</value>
-  </data>
-  <data name="StudioSettings.FieldMissing" xml:space="preserve">
-    <value>Не заповнено: {0}</value>
-  </data>
   <data name="StudioSettings.DetailsAria" xml:space="preserve">
     <value>Контактні дані</value>
   </data>
@@ -2221,11 +2209,20 @@
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Профіль Google Business</value>
   </data>
-  <data name="StudioSettings.AboutHeading" xml:space="preserve">
-    <value>Про простір</value>
-  </data>
   <data name="StudioSettings.AboutLabel" xml:space="preserve">
     <value>Опис</value>
+  </data>
+  <data name="StudioSettings.NameLabel" xml:space="preserve">
+    <value>Назва студії</value>
+  </data>
+  <data name="StudioSettings.SocialsLabel" xml:space="preserve">
+    <value>Посилання на соцмережі</value>
+  </data>
+  <data name="StudioSettings.PublicPage" xml:space="preserve">
+    <value>Посилання на сторінку студії</value>
+  </data>
+  <data name="StudioSettings.OpenPage" xml:space="preserve">
+    <value>Відкрити</value>
   </data>
   <data name="StudioSettings.GalleryHeading" xml:space="preserve">
     <value>Галерея</value>
@@ -2241,9 +2238,6 @@
   </data>
   <data name="StudioSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Введіть ціле число годин, нуль або більше.</value>
-  </data>
-  <data name="StudioSettings.SocialLinksHeading" xml:space="preserve">
-    <value>Соцмережі</value>
   </data>
   <data name="StudioSettings.Saving" xml:space="preserve">
     <value>Збереження…</value>
@@ -2271,18 +2265,6 @@
   </data>
   <data name="StudioSettings.Disable" xml:space="preserve">
     <value>Вимкнути</value>
-  </data>
-  <data name="StudioSettings.MissingStudioName" xml:space="preserve">
-    <value>Назва простору</value>
-  </data>
-  <data name="StudioSettings.MissingStreetAddress" xml:space="preserve">
-    <value>Вулиця та номер будинку</value>
-  </data>
-  <data name="StudioSettings.MissingCity" xml:space="preserve">
-    <value>Місто / населений пункт</value>
-  </data>
-  <data name="StudioSettings.MissingPhone" xml:space="preserve">
-    <value>Телефон</value>
   </data>
   <data name="StudioSettings.InvalidGbpUrl" xml:space="preserve">
     <value>Недійсний URL профілю Google Business. Використовуйте посилання maps.google.com або maps.app.goo.gl.</value>
@@ -4137,9 +4119,6 @@
   </data>
   <data name="FeedbackQueue.ErrNotFound" xml:space="preserve">
     <value>Такого відгуку більше не існує.</value>
-  </data>
-  <data name="StudioSettings.LogoHeading" xml:space="preserve">
-    <value>Логотип</value>
   </data>
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Завантажити логотип</value>
@@ -7551,12 +7530,6 @@
   </data>
   <data name="StudioSettings.Address" xml:space="preserve">
     <value>Адреса</value>
-  </data>
-  <data name="StudioSettings.LocationHeading" xml:space="preserve">
-    <value>Місцезнаходження</value>
-  </data>
-  <data name="StudioSettings.ContactsHeading" xml:space="preserve">
-    <value>Контакти</value>
   </data>
   <data name="StudioSettings.AboutTooLong" xml:space="preserve">
     <value>Опис може містити щонайбільше {0} символів.</value>
