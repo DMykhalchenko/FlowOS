@@ -98,13 +98,10 @@ public sealed class CollaborationEndedInstructorUnlinkHandlerTests
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.ExistsForInstructorAsync(default, default, default).ReturnsForAnyArgs(referenced);
-        var recurring = Substitute.For<IRecurringScheduleRepository>();
-        recurring.ExistsForInstructorAsync(default, default, default).ReturnsForAnyArgs(false);
 
         var services = new ServiceCollection();
         services.AddSingleton<IStudioInstructorRepository>(roster);
         services.AddSingleton(slots);
-        services.AddSingleton(recurring);
         services.AddScoped<DeleteStudioInstructorHandler>();
         var provider = services.BuildServiceProvider();
 

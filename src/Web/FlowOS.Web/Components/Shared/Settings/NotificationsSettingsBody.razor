@@ -36,125 +36,128 @@ else
        them as one control, when they govern two different things (the studio's default for clients who
        haven't chosen, versus the reader's own delivery below). This header names the scope change instead
        of leaving it implied — the personal-scope twin of TenantDefaults.Title ("Studio defaults") above.
-       Renders for every audience (student/practitioner/host), not only when the tenant-defaults body is
-       present, since this body's own scope is worth naming regardless of what precedes it. *@
-    @* #5603 — the mockup has always shown this, the FIRST category eyebrow, with no top padding (nothing
-       above it to separate from); the component never implemented that override. *@
-    <div class="ns-cat ns-cat-first">@Shared["Notifications.Personal.Title"]</div>
+       #5603 — the mockup has always shown this, the FIRST category eyebrow, with no top padding. *@
+    @* Under the Space scope this body stacks below TenantNotificationDefaultsBody, so its eyebrow keeps its top gap. *@
+    <div class="ns-cat @(Scope == NotificationsScope.Space ? string.Empty : "ns-cat-first")">@Shared["Notifications.Personal.Title"]</div>
 
-    @* #5826 — studios[0] is still the only studio this page resolves preferences against (see the
-       OnInitializedAsync comment on that limitation). A person who is a CRM client of more than one studio
-       previously had the rest silently vanish, with nothing on the page saying so. This note names the gap
-       without pretending to close it: a per-studio switcher is future work, tracked separately. *@
-    @if (_additionalStudioCount > 0)
+    @* #7117 — WHERE a notification goes, above WHICH notifications you get (#2570), and now ONE block shape
+       for every audience: a row per space the person learns at (Account) or a single row for the reader's
+       own practice (Teacher / Space), each with brand-icon channel indicators and the «⋯» menu that holds
+       connect / disconnect. It replaces the two bespoke delivery rows (Telegram, Facebook/Instagram) and the
+       MultiStudioNote (#5826): every space the person is a client of is covered, not only the first. *@
+    @if (_channelRows.Count > 0)
     {
-        <p class="ns-note" role="status">@Shared["Notifications.MultiStudioNote", _studioName ?? string.Empty, _additionalStudioCount]</p>
+        @if (Scope == NotificationsScope.Account)
+        {
+            <div class="ns-cat">@Shared["Notifications.Spaces.Title"]</div>
+        }
+        <div class="ns-list">
+            @foreach (var row in _channelRows)
+            {
+                var open = _channelMenu == row.Key;
+                <AssistRow Icon="bell" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
+                    <DetailContent>
+                        <span class="ns-chans">
+                            <span class="ns-ch @ConnectionClass(row.Telegram?.IsConnected, row.Telegram?.DeepLink)">
+                                <FlowIcon Name="telegram" Size="14" Decorative="true" />@Shared["Notifications.Channel.Telegram"]@ConnectionSuffix(row.Telegram?.IsConnected, row.Telegram?.DeepLink)
+                            </span>
+                            @if (row.ShowMessenger)
+                            {
+                                <span class="ns-ch @ConnectionClass(row.Messenger?.IsConnected, row.Messenger?.DeepLink)">
+                                    <FlowIcon Name="facebook" Size="14" Decorative="true" /><FlowIcon Name="instagram" Size="14" Decorative="true" />@Shared["Notifications.Channel.Messenger"]@ConnectionSuffix(row.Messenger?.IsConnected, row.Messenger?.DeepLink)
+                                </span>
+                            }
+                        </span>
+                    </DetailContent>
+                    <Trailing>
+                        <button type="button" class="ns-more" data-channel-menu="@row.Key"
+                                aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")"
+                                aria-label="@Shared["Notifications.Menu.Open"].Value"
+                                @onclick="() => ToggleChannelMenu(row)">⋯</button>
+                    </Trailing>
+                </AssistRow>
+                @if (open)
+                {
+                    <div class="ns-menu" role="menu">
+                        <p class="ns-menu-note">@TelegramDetail(row)</p>
+                        @if (row.Telegram?.IsConnected == true)
+                        {
+                            @if (row.TelegramDisconnecting)
+                            {
+                                <button type="button" class="ns-menu-item destructive" role="menuitem" data-action="telegram-confirm-disconnect"
+                                        disabled="@row.Busy" @onclick="() => DisconnectAsync(row)">
+                                    @Shared["Notifications.Telegram.ConfirmDisconnect"]
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="ns-menu-item" role="menuitem" data-action="telegram-disconnect"
+                                        @onclick="() => row.TelegramDisconnecting = true">
+                                    @Shared["Notifications.Telegram.Disconnect"]
+                                </button>
+                            }
+                        }
+                        else if (row.Telegram?.DeepLink is { } link)
+                        {
+                            <a class="ns-menu-item" role="menuitem" data-action="telegram-connect" href="@link" target="_blank" rel="noopener">
+                                @Shared["Notifications.Telegram.Connect"]
+                            </a>
+                            @* #5171 — the code-entry affordance reveals BELOW the menu, never beside a single control. *@
+                            <button type="button" class="ns-menu-item" role="menuitem" data-action="telegram-enter-code"
+                                    @onclick="() => row.EnteringTelegramCode = true">
+                                @Shared["Notifications.Telegram.EnterCode"]
+                            </button>
+                        }
+
+                        @if (row.ShowMessenger)
+                        {
+                            <p class="ns-menu-note">@MessengerDetail(row)</p>
+                            @if (row.Messenger?.IsConnected == true)
+                            {
+                                @if (row.MessengerDisconnecting)
+                                {
+                                    <button type="button" class="ns-menu-item destructive" role="menuitem" data-action="messenger-confirm-disconnect"
+                                            disabled="@row.Busy" @onclick="() => DisconnectMessengerAsync(row)">
+                                        @Shared["Notifications.Messenger.ConfirmDisconnect"]
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="ns-menu-item" role="menuitem" data-action="messenger-disconnect"
+                                            @onclick="() => row.MessengerDisconnecting = true">
+                                        @Shared["Notifications.Messenger.Disconnect"]
+                                    </button>
+                                }
+                            }
+                            else if (row.Messenger?.DeepLink is { } messengerLink)
+                            {
+                                <a class="ns-menu-item" role="menuitem" data-action="messenger-connect" href="@messengerLink" target="_blank" rel="noopener">
+                                    @Shared["Notifications.Messenger.Connect"]
+                                </a>
+                            }
+                        }
+                    </div>
+                    @if (row.EnteringTelegramCode)
+                    {
+                        <div class="ns-telegram-code">
+                            <FlowInput Name="telegram-adoption-code"
+                                       Class="ns-row-code-input"
+                                       Placeholder="@Shared["Notifications.Telegram.CodePlaceholder"].Value"
+                                       Disabled="@row.Busy"
+                                       Value="@row.TelegramCode"
+                                       ValueExpression="@(() => row.TelegramCode)"
+                                       ValueChanged="@(v => row.TelegramCode = v ?? string.Empty)" />
+                            <button class="ns-row-action"
+                                    disabled="@(row.Busy || string.IsNullOrWhiteSpace(row.TelegramCode))"
+                                    @onclick="() => AdoptTelegramAsync(row)">
+                                @Shared["Notifications.Telegram.Confirm"]
+                            </button>
+                        </div>
+                    }
+                }
+            }
+        </div>
     }
-
-    @* #2570 — WHERE a notification goes, above WHICH notifications you get. This row is the only way to
-       connect Telegram from inside the product; until it existed, the delivery path had no recipient and
-       every Telegram notification died as RecipientNotResolved. It renders OUTSIDE the _types check on
-       purpose: the types list is empty for most people today, and hiding the connect row behind it would
-       repeat #2571 — a control nobody can reach because its neighbours have no content yet. *@
-    <div class="ns-list">
-        <AssistRow Icon="bell"
-                   Title="@Shared["Notifications.Telegram.Title"].Value"
-                   Detail="@TelegramDetail">
-            <Trailing>
-                @if (_telegram?.IsConnected == true)
-                {
-                    @if (_disconnecting)
-                    {
-                        <button class="ns-row-action destructive" disabled="@_busy" @onclick="DisconnectAsync">
-                            @Shared["Notifications.Telegram.ConfirmDisconnect"]
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="ns-row-action" @onclick="() => _disconnecting = true">
-                            @Shared["Notifications.Telegram.Disconnect"]
-                        </button>
-                    }
-                }
-                else if (_telegram?.DeepLink is { } link)
-                {
-                    <a class="ns-row-action" href="@link" target="_blank" rel="noopener">
-                        @Shared["Notifications.Telegram.Connect"]
-                    </a>
-                }
-            </Trailing>
-        </AssistRow>
-        @* #5171 — the code-entry affordance used to share Trailing with the Connect link above: two
-           controls (three once revealed — link + input + confirm) printed into a slot §6a reserves for
-           one, and .asr-trailing's flex: 0 0 auto refuses to shrink, so the slot outgrew the row and
-           overlapped the title. It now reveals below the row instead, the same shape quiet-hours already
-           uses for a control that only appears sometimes (#2861's .ns-qh-window beneath its own AssistRow) —
-           leaving Trailing with exactly the one control canon asks for. *@
-        @if (_telegram is { IsConnected: false, DeepLink: not null })
-        {
-            <div class="ns-telegram-code">
-                @if (_enteringTelegramCode)
-                {
-                    <FlowInput Name="telegram-adoption-code"
-                               Class="ns-row-code-input"
-                               Placeholder="@Shared["Notifications.Telegram.CodePlaceholder"].Value"
-                               Disabled="@_adoptBusy"
-                               Value="@_telegramCode"
-                               ValueExpression="@(() => _telegramCode)"
-                               ValueChanged="@(v => _telegramCode = v ?? string.Empty)" />
-                    <button class="ns-row-action"
-                            disabled="@(_adoptBusy || string.IsNullOrWhiteSpace(_telegramCode))"
-                            @onclick="AdoptTelegramAsync">
-                        @Shared["Notifications.Telegram.Confirm"]
-                    </button>
-                }
-                else
-                {
-                    <button class="ns-row-action" @onclick="() => _enteringTelegramCode = true">
-                        @Shared["Notifications.Telegram.EnterCode"]
-                    </button>
-                }
-            </div>
-        }
-
-        @* #3858 — three states again, same shape as the Telegram row above: the corrected link-code
-           mechanism (docs/architecture/messenger-identity-binding.md) mints an m.me deep link instead
-           of #3708's retired OAuth redirect.
-           #5603 — a Messenger binding is inherently a studio Page/IG connection; there is no host-addressed
-           Messenger delivery path, so a pure-staff person (resolved tenant with no CRM client relationship
-           of their own) has nothing this row could ever offer them and it does not render for them at all. *@
-        @if (_showMessengerRow)
-        {
-            <AssistRow Icon="bell"
-                       Title="@Shared["Notifications.Messenger.Title"].Value"
-                       Detail="@MessengerDetail">
-                <Trailing>
-                    @if (_messenger?.IsConnected == true)
-                    {
-                        @if (_messengerDisconnecting)
-                        {
-                            <button class="ns-row-action destructive" disabled="@_messengerBusy" @onclick="DisconnectMessengerAsync">
-                                @Shared["Notifications.Messenger.ConfirmDisconnect"]
-                            </button>
-                        }
-                        else
-                        {
-                            <button class="ns-row-action" @onclick="() => _messengerDisconnecting = true">
-                                @Shared["Notifications.Messenger.Disconnect"]
-                            </button>
-                        }
-                    }
-                    else if (_messenger?.DeepLink is { } messengerLink)
-                    {
-                        <a class="ns-row-action" href="@messengerLink" target="_blank" rel="noopener">
-                            @Shared["Notifications.Messenger.Connect"]
-                        </a>
-                    }
-                </Trailing>
-            </AssistRow>
-        }
-
-    </div>
 }
 
 @* #2658 — AN EMPTY STATE UNDER CONTENT IS NOT AN EMPTY STATE, IT IS THE PAGE LYING ABOUT ITSELF.
@@ -172,7 +175,7 @@ else
     {
         <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
     }
-    @if (_types.Count == 0)
+    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras)
     {
         @* #2678 — AND THIS NOTE SHRINKS AGAIN, which is the point of writing them this way.
            #2659 put a sentence here saying no channel could reach a teacher. #1967 built the Email sender and
@@ -191,19 +194,11 @@ else
        rows toggle, and a toggle whose channel is not connected is disabled with a connect hint. The channel
        named on each row is the channel it SAVES on (#2659), read off the row so label and target cannot
        drift. *@
-    @* #7055 — facet filter · topic groups · channel indicators · row menu (spec «Rebuilt layout»). The
+    @* #7055 — topic groups · channel indicators · row menu (spec «Rebuilt layout»). The
        taxonomy category no longer heads a group; it still decides whether a row has a menu at all. *@
-    @if (_facets.Count > 2)
-    {
-        <FlowSegmented Items="@_facets.Select(f => f.Label).ToArray()"
-                       AriaLabel="@Shared["Notifications.Facet.Label"].Value"
-                       ActiveIndex="@_facetIndex"
-                       ActiveIndexChanged="@(i => { _facetIndex = i; _menuOpen = null; })" />
-    }
-
     @foreach (var topic in TopicOrder)
     {
-        var rows = _types.Where(t => TopicOf(t.Key) == topic && InActiveFacet(t)).ToList();
+        var rows = _types.Where(t => TopicOf(t.Key) == topic).ToList();
         if (rows.Count == 0) { continue; }
 
         <div class="ns-cat">@Shared[TopicLabelKey(topic)]</div>
@@ -217,7 +212,7 @@ else
                         <span class="ns-chans">
                             @foreach (var channel in ChannelsOf(type))
                             {
-                                <span class="ns-ch @ChannelStateClass(type, channel)">@ChannelName(channel)@ChannelStateText(type, channel)</span>
+                                <span class="ns-ch @ChannelStateClass(type, channel)"><FlowIcon Name="@ChannelIcon(channel)" Size="14" Decorative="true" />@ChannelName(channel)@ChannelStateText(type, channel)</span>
                             }
                         </span>
                     </DetailContent>
@@ -261,66 +256,69 @@ else
         </div>
     }
 
-    @* #2861 — quiet hours: during this window non-urgent notifications are held and delivered after it;
-       urgent ones still come through, and the in-app list is unaffected (timing only). Inline-save, like the
-       rest of the settings surface. *@
-    <div class="ns-cat">@Shared["Notifications.QuietHours.Title"]</div>
-    <div class="ns-list ns-quiet-hours">
-        <AssistRow Icon="bell"
-                   Title="@Shared["Notifications.QuietHours.Enable"].Value"
-                   Detail="@Shared["Notifications.QuietHours.Hint"].Value">
-            <Trailing>
-                <FlowCheckbox Value="@_quietHours.IsEnabled"
-                              Disabled="@_qhSaving"
-                              ValueChanged="@OnQuietHoursEnabledAsync" />
-            </Trailing>
-        </AssistRow>
-        @if (_quietHours.IsEnabled)
-        {
-            <div class="ns-qh-window">
-                <FlowTimeField Label="@Shared["Notifications.QuietHours.From"].Value"
-                               Value="@_quietHours.Start.ToString("HH\\:mm")"
-                               ValueChanged="OnQuietHoursStartAsync"
-                               MinuteStep="5"
-                               Disabled="@_qhSaving" />
-                <FlowTimeField Label="@Shared["Notifications.QuietHours.To"].Value"
-                               Value="@_quietHours.End.ToString("HH\\:mm")"
-                               ValueChanged="OnQuietHoursEndAsync"
-                               MinuteStep="5"
-                               Disabled="@_qhSaving" />
-            </div>
-            <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_quietHours.TimeZoneId</p>
-        }
-    </div>
+    @if (ShowsAccountExtras)
+    {
+        @* #2861 — quiet hours: during this window non-urgent notifications are held and delivered after it;
+           urgent ones still come through, and the in-app list is unaffected (timing only). Inline-save, like the
+           rest of the settings surface. *@
+        <div class="ns-cat">@Shared["Notifications.QuietHours.Title"]</div>
+        <div class="ns-list ns-quiet-hours">
+            <AssistRow Icon="bell"
+                       Title="@Shared["Notifications.QuietHours.Enable"].Value"
+                       Detail="@Shared["Notifications.QuietHours.Hint"].Value">
+                <Trailing>
+                    <FlowCheckbox Value="@_quietHours.IsEnabled"
+                                  Disabled="@_qhSaving"
+                                  ValueChanged="@OnQuietHoursEnabledAsync" />
+                </Trailing>
+            </AssistRow>
+            @if (_quietHours.IsEnabled)
+            {
+                <div class="ns-qh-window">
+                    <FlowTimeField Label="@Shared["Notifications.QuietHours.From"].Value"
+                                   Value="@_quietHours.Start.ToString("HH\\:mm")"
+                                   ValueChanged="OnQuietHoursStartAsync"
+                                   MinuteStep="5"
+                                   Disabled="@_qhSaving" />
+                    <FlowTimeField Label="@Shared["Notifications.QuietHours.To"].Value"
+                                   Value="@_quietHours.End.ToString("HH\\:mm")"
+                                   ValueChanged="OnQuietHoursEndAsync"
+                                   MinuteStep="5"
+                                   Disabled="@_qhSaving" />
+                </div>
+                <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_quietHours.TimeZoneId</p>
+            }
+        </div>
 
-    @* #2862 — digest: batch low-priority updates into one daily email instead of separate messages.
-       Inline-save toggle (off / daily). *@
-    <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
-    <div class="ns-list ns-digest">
-        <AssistRow Icon="mail"
-                   Title="@Shared["Notifications.Digest.Enable"].Value"
-                   Detail="@Shared["Notifications.Digest.Hint"].Value">
-            <Trailing>
-                <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
-                              Disabled="@_digestSaving"
-                              ValueChanged="@OnDigestToggleAsync" />
-            </Trailing>
-        </AssistRow>
-    </div>
+        @* #2862 — digest: batch low-priority updates into one daily email instead of separate messages.
+           Inline-save toggle (off / daily). *@
+        <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
+        <div class="ns-list ns-digest">
+            <AssistRow Icon="mail"
+                       Title="@Shared["Notifications.Digest.Enable"].Value"
+                       Detail="@Shared["Notifications.Digest.Hint"].Value">
+                <Trailing>
+                    <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
+                                  Disabled="@_digestSaving"
+                                  ValueChanged="@OnDigestToggleAsync" />
+                </Trailing>
+            </AssistRow>
+        </div>
+    }
 }
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    [Parameter] public NotificationsScope Scope { get; set; } = NotificationsScope.Account;
+
     private readonly List<NotificationTypeOption> _types = [];
     private readonly Dictionary<(string Type, NotificationChannel Channel), bool> _enabled = [];
     private string? _menuOpen;
-    private int _facetIndex;
+    private string? _channelMenu;
     private bool _holdsTeacher;
     private bool _holdsHost;
-    private bool _isClient;
-    private List<(string Label, NsFacet? Facet)> _facets = [];
     private readonly HashSet<string> _saving = [];
     private bool _loading = true;
     private string? _message;
@@ -328,51 +326,18 @@ else
     private Guid _actorId;
     private string _recipientId = string.Empty;
 
-    // #3868 — the resolved studio's own name, so a delivery row that names "this studio" has something to
-    // name it WITH. Only populated for the CRM-resolved (client) path; a staff tenant claim carries no name.
-    private string? _studioName;
-
-    // #5826 — studios[0] is still the only one this page resolves (the "one studio for now" limitation is
-    // unchanged), but a person who is a client of more than one studio deserves to be TOLD only one is
-    // shown here, rather than the rest silently vanishing. Count of studios beyond the one shown.
-    private int _additionalStudioCount;
-
-    private TelegramConnectionDto? _telegram;
-    private bool _disconnecting;
-    private bool _busy;
+    // #7117 — one channel row per space the person learns at (Account) or a single row for the reader's own
+    // practice (Teacher / Space). Telegram's state is read per tenant because the binding the dispatcher
+    // resolves is tenant-scoped; Messenger is inherently a studio Page/IG connection.
+    private readonly List<ChannelRow> _channelRows = [];
 
     // #5319/#5825 — whether this person's PLATFORM Telegram binding (DEC-101/ADR-0005, the phone-door
-    // verification flow, DEC-122) is active. Answers a different question from _telegram below, which is
-    // tenant-scoped, and is asked regardless of whether a tenant was resolved (#5825 — the fact is equally
-    // true and equally cheap to ask for a person who has a studio; the prior gate on _tenantId == Guid.Empty
-    // made the answer depend on an unrelated fact, whether this person happens to be a CRM client yet).
+    // verification flow, DEC-122) is active; asked regardless of whether a tenant was resolved.
     private bool _platformTelegramConnected;
 
-    // #4514 — the code-entry affordance next to the Connect deep-link.
-    private bool _enteringTelegramCode;
-    private string _telegramCode = string.Empty;
-    private bool _adoptBusy;
-
-    private MessengerConnectionDto? _messenger;
-    private bool _messengerDisconnecting;
-    private bool _messengerBusy;
-
-    // #5603 — a resolved tenant with no CRM client relationship of the reader's own: a teacher/host reading
-    // about THEIR events, not a studio's clients. Drives whether the Messenger row (which has no
-    // host-addressed delivery path at all) renders — see _isPractitioner below for the Telegram copy's own
-    // framing question, which #5810 split off from this flag.
-    private bool _isStaffTenant;
-    private bool _showMessengerRow;
-
-    // #5810 — whether this reader is ALSO a practitioner (holds Teacher or Host facet membership),
-    // regardless of whether they happen to be a CRM client of the resolved tenant too. _isStaffTenant
-    // answers a narrower question ("no CRM client relationship at all") that a dual-hat person — a
-    // teacher/host who is also someone's CRM client — always fails, so the Telegram row kept the
-    // client-framed copy for them even on /practitioner/settings (the "dual-hat person" the #5603 spec
-    // named as deliberately unsolved). Facet MEMBERSHIP is the same signal collaboration.invited already
-    // gates on below, for the identical #2762 reason: the effect (a delivered notification about this
-    // reader's own events) is theirs regardless of which studio resolved the tenant or which hat is
-    // currently active.
+    // #5810 — whether this reader is a practitioner (holds Teacher or Host facet membership, or carries a bare
+    // staff tenant claim), regardless of whether they are ALSO a CRM client. Frames the Telegram copy as "your
+    // own events" rather than "a studio's clients".
     private bool _isPractitioner;
 
     // #2861 — the person's quiet-hours window. Starts as the disabled default; the browser's timezone is
@@ -385,88 +350,67 @@ else
     private DigestCadence _digestCadence = DigestCadence.Off;
     private bool _digestSaving;
 
-    // Three honest states, never one hopeful one: connected; connectable; or the studio has no working
-    // bot, in which case there is nothing to connect TO and saying "Connect" would be a lie.
-    //
-    // #3868 — a FOURTH state sits ahead of all three: nobody's client and no staff tenant, so there is no
-    // studio to describe at all. "This studio has not set up a bot yet" has no referent for that person —
-    // it is not that the studio hasn't configured Telegram, it's that there is no studio. When a studio
-    // IS resolved (client or staff), name it if the name is known (client path); fall back to the
-    // unnamed text for the staff path, which resolves no name today.
-    //
-    // #5319 — "no studio" stopped being the whole truth once DEC-122 made the platform phone-door flow
-    // verify most people's Telegram before they ever reach this page. A PlatformTelegramBinding existing
-    // is a real, platform-owned fact (DEC-101/ADR-0005) that "there's no studio to send notifications to
-    // yet" talks past — so when one is active, say so instead, without claiming the studio-addressed
-    // delivery this binding does not feed (TelegramNotificationDispatchWorker still resolves through the
-    // tenant-scoped binding only).
-    //
-    // #5603 — connected/connectable copy branches on _isStaffTenant: a person reached here via a bare staff
-    // tenant claim (no CRM client relationship of their own) is reading about THEIR OWN event notifications,
-    // not a studio's client-facing booking/waitlist updates, so the sentence names that instead. The
-    // unavailable/no-studio branches are unchanged — they name the studio or its absence, not who the
-    // notifications are for, so they read correctly for either audience.
-    //
-    // #5825 — a resolved tenant no longer hides the platform-owned fact #5319 surfaces for the no-studio
-    // case. When the tenant-scoped binding is connected the platform fact adds nothing (delivery already
-    // works); everywhere else — connectable or unavailable, client or staff — the copy now says the
-    // platform identity is verified alongside the tenant-scoped state, instead of reading as if DEC-101's
-    // binding does not exist the moment a studio relationship happens to be resolved.
-    private string TelegramDetail => _tenantId == Guid.Empty
-        ? (_platformTelegramConnected
-            ? Shared["Notifications.Telegram.PlatformConnectedNoStudio"].Value
-            : Shared["Notifications.Telegram.NoStudio"].Value)
-        : _telegram switch
-        {
-            { IsConnected: true } => Shared[_isPractitioner
-                ? "Notifications.Telegram.ConnectedStaff"
-                : "Notifications.Telegram.Connected"].Value,
-            { DeepLink: not null } => Shared[_platformTelegramConnected
-                ? (_isPractitioner ? "Notifications.Telegram.NotConnectedStaffPlatformVerified" : "Notifications.Telegram.NotConnectedPlatformVerified")
-                : (_isPractitioner ? "Notifications.Telegram.NotConnectedStaff" : "Notifications.Telegram.NotConnected")].Value,
-            _ when _isPractitioner => Shared[_platformTelegramConnected
-                ? "Notifications.Telegram.UnavailableStaffPlatformVerified"
-                : "Notifications.Telegram.UnavailableStaff"].Value,
-            _ => _platformTelegramConnected
-                ? (string.IsNullOrEmpty(_studioName)
-                    ? Shared["Notifications.Telegram.UnavailablePlatformVerified"].Value
-                    : Shared["Notifications.Telegram.UnavailableNamedPlatformVerified", _studioName].Value)
-                : (string.IsNullOrEmpty(_studioName)
-                    ? Shared["Notifications.Telegram.Unavailable"].Value
-                    : Shared["Notifications.Telegram.UnavailableNamed", _studioName].Value),
-        };
+    private bool ShowsAccountExtras => Scope == NotificationsScope.Account;
 
-    // #3858 — three states again, same shape as TelegramDetail above; #3868 adds the same fourth
-    // no-studio-at-all state ahead of them.
-    private string MessengerDetail => _tenantId == Guid.Empty
-        ? Shared["Notifications.Messenger.NoStudio"].Value
-        : _messenger switch
-        {
-            { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
-            { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
-            { DeepLink: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
-            _ => string.IsNullOrEmpty(_studioName)
-                ? Shared["Notifications.Messenger.Unavailable"].Value
-                : Shared["Notifications.Messenger.UnavailableNamed", _studioName].Value,
-        };
+    // Three honest states, never one hopeful one: connected; connectable; or the studio has no working
+    // bot, in which case there is nothing to connect TO and saying "Connect" would be a lie. Framing
+    // (#5603/#5810/#5825): a practitioner reads about their own events, a client about the space's bookings,
+    // and a verified platform identity is named alongside the tenant-scoped state instead of being ignored.
+    private string TelegramDetail(ChannelRow row) => row.Telegram switch
+    {
+        { IsConnected: true } => Shared[_isPractitioner
+            ? "Notifications.Telegram.ConnectedStaff"
+            : "Notifications.Telegram.Connected"].Value,
+        { DeepLink: not null } => Shared[_platformTelegramConnected
+            ? (_isPractitioner ? "Notifications.Telegram.NotConnectedStaffPlatformVerified" : "Notifications.Telegram.NotConnectedPlatformVerified")
+            : (_isPractitioner ? "Notifications.Telegram.NotConnectedStaff" : "Notifications.Telegram.NotConnected")].Value,
+        _ when _isPractitioner => Shared[_platformTelegramConnected
+            ? "Notifications.Telegram.UnavailableStaffPlatformVerified"
+            : "Notifications.Telegram.UnavailableStaff"].Value,
+        _ => _platformTelegramConnected
+            ? (string.IsNullOrEmpty(row.Name)
+                ? Shared["Notifications.Telegram.UnavailablePlatformVerified"].Value
+                : Shared["Notifications.Telegram.UnavailableNamedPlatformVerified", row.Name].Value)
+            : (string.IsNullOrEmpty(row.Name)
+                ? Shared["Notifications.Telegram.Unavailable"].Value
+                : Shared["Notifications.Telegram.UnavailableNamed", row.Name].Value),
+    };
+
+    private string MessengerDetail(ChannelRow row) => row.Messenger switch
+    {
+        { IsConnected: true, DisplayName: { Length: > 0 } name } => Shared["Notifications.Messenger.Connected", name].Value,
+        { IsConnected: true } => Shared["Notifications.Messenger.ConnectedNoName"].Value,
+        { DeepLink: not null } => Shared["Notifications.Messenger.NotConnected"].Value,
+        _ => string.IsNullOrEmpty(row.Name)
+            ? Shared["Notifications.Messenger.Unavailable"].Value
+            : Shared["Notifications.Messenger.UnavailableNamed", row.Name].Value,
+    };
+
+    // A connection's surface state — a dot PLUS text so it is never colour alone: connected (active),
+    // connectable but not yet connected (off), nothing to connect to (dimmed + "not connected").
+    private static string ConnectionClass(bool? connected, string? deepLink) =>
+        connected == true ? "ns-ch-active" : deepLink is not null ? "ns-ch-off" : "ns-ch-unavail";
+
+    private string ConnectionSuffix(bool? connected, string? deepLink) =>
+        connected == true ? string.Empty
+        : deepLink is not null ? Shared["Notifications.Channel.OffSuffix"].Value
+        : Shared["Notifications.Channel.NotConnectedSuffix"].Value;
+
+    private void ToggleChannelMenu(ChannelRow row) =>
+        _channelMenu = _channelMenu == row.Key ? null : row.Key;
 
     // #2715 — the one call on this body that can still reach the circuit with a domain refusal.
-    //
-    // The preference toggles below cannot: `NotificationsAdminClient` already catches every domain code and
-    // hands back a localized `NotificationsAdminResult`, which `OnToggleAsync` renders. `TelegramConnectClient`
-    // does not — `RevokeTelegramBindingHandler` throws straight through it — so the net belongs here, and its
-    // rejection goes into the same `_message` line the toggles use.
-    private async Task DisconnectAsync()
+    // TelegramConnectClient does not catch: RevokeTelegramBindingHandler throws straight through it, so the
+    // net belongs here and its rejection goes into the same `_message` line the toggles use.
+    private async Task DisconnectAsync(ChannelRow row)
     {
-        if (_busy) return;
-        _busy = true;
+        if (row.Busy) return;
+        row.Busy = true;
         _message = null;
         try
         {
-            // The value-returning twin: `DisconnectAsync` reports whether there was anything to disconnect,
-            // and this row does not care — but the overload does.
             var (_, rejection) = await DomainAction.TryAsync(
-                () => TelegramClient.DisconnectAsync(_tenantId, _actorId, CancellationToken.None));
+                () => TelegramClient.DisconnectAsync(row.TenantId, _actorId, CancellationToken.None));
 
             if (rejection is not null)
             {
@@ -474,24 +418,23 @@ else
                 return;
             }
 
-            _disconnecting = false;
-            _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+            row.TelegramDisconnecting = false;
+            row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
         }
-        finally { _busy = false; }
+        finally { row.Busy = false; }
     }
 
-    // #4514 — the code-entry twin of DisconnectAsync above: AdoptTelegramBindingHandler throws its
-    // dot-namespaced refusal straight through (unknown/expired/already-used/cross-tenant code, or a
-    // binding that is already Active), so it needs the same DomainAction.TryAsync net.
-    private async Task AdoptTelegramAsync()
+    // #4514 — the code-entry twin of DisconnectAsync: AdoptTelegramBindingHandler throws its dot-namespaced
+    // refusal straight through (unknown/expired/already-used/cross-tenant code), so it needs the same net.
+    private async Task AdoptTelegramAsync(ChannelRow row)
     {
-        if (_adoptBusy) return;
-        _adoptBusy = true;
+        if (row.Busy) return;
+        row.Busy = true;
         _message = null;
         try
         {
             var rejection = await DomainAction.TryAsync(
-                () => TelegramClient.AdoptAsync(_tenantId, _actorId, _telegramCode.Trim(), CancellationToken.None));
+                () => TelegramClient.AdoptAsync(row.TenantId, _actorId, row.TelegramCode.Trim(), CancellationToken.None));
 
             if (rejection is not null)
             {
@@ -499,28 +442,42 @@ else
                 return;
             }
 
-            _enteringTelegramCode = false;
-            _telegramCode = string.Empty;
-            _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+            row.EnteringTelegramCode = false;
+            row.TelegramCode = string.Empty;
+            row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
         }
-        finally { _adoptBusy = false; }
+        finally { row.Busy = false; }
     }
 
-    // #3708 — the disconnect twin of DisconnectAsync above, same shape: MessengerConnectClient does not
-    // throw (unlike TelegramConnectClient's revoke handler), so no DomainAction.TryAsync net is needed
-    // here — its bool return already tells the row whether there was anything to disconnect.
-    private async Task DisconnectMessengerAsync()
+    // #3708 — MessengerConnectClient does not throw, so no DomainAction.TryAsync net is needed; its bool
+    // return already tells the row whether there was anything to disconnect.
+    private async Task DisconnectMessengerAsync(ChannelRow row)
     {
-        if (_messengerBusy) return;
-        _messengerBusy = true;
+        if (row.Busy) return;
+        row.Busy = true;
         _message = null;
         try
         {
-            await MessengerClient.DisconnectAsync(_tenantId, _actorId, CancellationToken.None);
-            _messengerDisconnecting = false;
-            _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+            await MessengerClient.DisconnectAsync(row.TenantId, _actorId, CancellationToken.None);
+            row.MessengerDisconnecting = false;
+            row.Messenger = await MessengerClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
         }
-        finally { _messengerBusy = false; }
+        finally { row.Busy = false; }
+    }
+
+    private sealed class ChannelRow(string key, string? name, Guid tenantId, bool showMessenger)
+    {
+        public string Key { get; } = key;
+        public string? Name { get; } = name;
+        public Guid TenantId { get; } = tenantId;
+        public bool ShowMessenger { get; } = showMessenger;
+        public TelegramConnectionDto? Telegram { get; set; }
+        public MessengerConnectionDto? Messenger { get; set; }
+        public bool TelegramDisconnecting { get; set; }
+        public bool MessengerDisconnecting { get; set; }
+        public bool EnteringTelegramCode { get; set; }
+        public string TelegramCode { get; set; } = string.Empty;
+        public bool Busy { get; set; }
     }
 
     protected override async Task OnInitializedAsync()
@@ -549,230 +506,77 @@ else
         _actorId = actorId;
 
         // #3868 — resolve the studios this person is a CRM client of BEFORE asking Telegram/Messenger where a
-        // notification would go. A student holds no tenant claim (#2659 above), so _tenantId is Guid.Empty
-        // here for exactly the population this delivery-status query is FOR — and the two client calls below
-        // used to run against that empty guid, one CRM lookup too early: they described a tenant that does
-        // not exist ("this studio…") instead of the real one, or (for an actual client) instead of finding
-        // no bot on a tenant that never got queried.
+        // notification would go. A student holds no tenant claim (#2659), so _tenantId is Guid.Empty here for
+        // exactly the population this delivery-status query is FOR; the studio has to be found from their
+        // client rows. Preferences stay keyed to the first studio (the "one studio for now" limitation); the
+        // channel rows below cover every one of them (#7117).
         var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
-        if (studios.Count > 0)
+        var isClient = studios.Count > 0;
+        if (isClient)
         {
-            // One studio for now — the surface is a single list, and a person who practises at several would
-            // need the list grouped by studio (their preferences are per studio, because the notification
-            // is). Named rather than silently collapsed: picking the first of several would quietly hide
-            // the rest.
-            var (tenant, clientId, tenantName) = studios[0];
+            var (tenant, clientId, _) = studios[0];
             _tenantId = tenant.Value;
             _recipientId = $"client:{clientId}";
-            _studioName = tenantName;
-            _additionalStudioCount = studios.Count - 1;
         }
 
-        // #5603 — a resolved tenant with no CRM client hit is a bare staff claim (teacher/host), not a
-        // client relationship. Drives the Telegram copy's framing and whether the Messenger row renders.
-        // Messenger is hidden only for a PURE-staff person: someone genuinely nobody's client at all
-        // (_tenantId still Guid.Empty here) keeps the existing #3868 "no studio" honest state — hiding the
-        // row for them would be a different, unrelated regression, not what this fix is about.
-        _isStaffTenant = _tenantId != Guid.Empty && studios.Count == 0;
-        _showMessengerRow = !_isStaffTenant;
-
-        // #5810 — see the field comment: a dual-hat person (CRM client AND Teacher/Host) must not fall
-        // through to the client-framed Telegram copy just because studios.Count > 0. Membership, not the
-        // active facet (#2762) — the same rule collaboration.invited applies below, for the same reason:
-        // the reader is a practitioner whichever hat they are currently wearing.
-        _isPractitioner = _isStaffTenant
-            || await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher)
-            || await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
-
-        // #5319/#5825 — Telegram also has a PLATFORM-owned binding (DEC-101/ADR-0005) that this person may
-        // already carry from the phone-door sign-in flow (DEC-122), independent of any studio. Asked
-        // regardless of whether a tenant was resolved (#5825): the fact is equally true, and equally cheap
-        // to ask, whether or not this person happens to be a CRM client yet. Messenger has no such
-        // platform-scoped equivalent (a Facebook/Instagram binding is inherently a studio Page/IG
-        // connection), so only Telegram asks this question.
-        _platformTelegramConnected = await TelegramClient.HasActivePlatformBindingAsync(_actorId, CancellationToken.None);
-
-        // Where a notification would go, resolved before we talk about which ones you want. Only asked when
-        // a real tenant was just resolved above (from the CRM lookup, or a staff tenant claim) — there is
-        // nothing tenant-specific to say about delivery for a person who is nobody's client (#3868).
-        if (_tenantId != Guid.Empty)
-        {
-            _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
-
-            // #3708 — the second delivery row. #3854 removed the OAuth callback that used to redirect here
-            // with `?messenger=error`, so there is no longer a result to read off the query string.
-            // #5603 — only fetched when the row can actually render (studios.Count > 0); a pure-staff
-            // person has nothing this row could ever show.
-            if (_showMessengerRow)
-            {
-                _messenger = await MessengerClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
-            }
-        }
-
-        // #2659 — THE TYPES ARE THE ONES THAT ARE ACTUALLY DELIVERED, ON THE CHANNEL THAT ACTUALLY DELIVERS.
-        //
-        // What this page used to offer: `collaboration.invited`, teacher-only, on EMAIL. Every part of that was
-        // disconnected from reality:
-        //   · Email had NO SENDER — the request was created and died in the queue. The toggle faithfully
-        //     controlled a letter nobody could post. (#1967 has since built the sender; the toggle was still
-        //     wrong, because it named a channel and a template the student's notifications never used.)
-        //   · The two notifications a person actually RECEIVES — «бронювання підтверджено» and «вас
-        //     просунуто з черги» — had no preference at all. They are requested on TELEGRAM, addressed
-        //     `client:<id>`, and `RequestNotificationHandler` does consult a preference before sending
-        //     (`preference is null || preference.IsEnabled`). It simply never found one, because the page
-        //     wrote `actor:<id>` / Email / a different template key. Not one of the three fields matched.
-        //
-        // So: offer the delivered set, keyed exactly as the sender addresses it — the same tenant, the same
-        // recipient ref, the same channel — or the toggle is decoration again.
-        //
-        // #2677 — A TEACHER OR HOST IS REACHABLE NOW, and gets no TOGGLE here (yet), which is a different
-        // claim.
-        //
-        // Email reaches them with no setup: it takes the person's own address, which is why #1967 was the
-        // first channel in the product that reached a practitioner at all. Telegram also reaches them, once
-        // connected — delivery resolves an `actor:<guid>` recipient directly (#2671), not only through a CRM
-        // client — but until #3645 nothing was ever REQUESTED for a teacher or host, so there was no toggle
-        // to offer either channel for. See booking.host_notified below.
-        //
-        // #2678 — AND NOW THEY HAVE THE SWITCH.
-        //
-        // The obstacle was never this page: it was the preference's OWN KEY. A NotificationPreference is
-        // (TenantId, RecipientRef, Type, Channel), and `collaboration.invited` is written under the tenant of
-        // the studio INVITING them — a studio they have not met — so there was no tenant to save it under and
-        // a switch here would have applied to nothing. The preference is now keyed by the PERSON when the
-        // notification is addressed to the person, so the row below is real: it saves, and the sender reads it.
-        //
-        // Teacher MEMBERSHIP, not the active Teacher facet — and this is the one row on this page where that
-        // is right. The rule (#2762): A GATE MUST LOOK AT WHAT THE EFFECT LOOKS AT. «Створити заняття» acts
-        // as a facet, so it gates on the active facet. This preference acts on the PERSON: the invitation
-        // e-mail arrives whatever hat they are wearing — as the paragraph above says, that is the very reason
-        // the preference was re-keyed from the tenant to the person. Gating the switch on the active facet
-        // would therefore hide a setting whose effect keeps running: switch to Student and the mail still
-        // comes, but you can no longer turn it off. That is the mirror of the bug this issue is about — a
-        // control with no action behind it — and it is the worse half, because it takes control away rather
-        // than merely wasting a tap. Ruled with Tesseract, 2026-07-15.
+        // Role scoping (#7117): what is listed is a CONSEQUENCE of the roles held, not a filter the reader
+        // sets. MEMBERSHIP, not the active facet (#2762): a gate must look at what the effect looks at — these
+        // preferences act on the person whichever hat they are wearing.
         _holdsTeacher = await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher);
         _holdsHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
-        _isClient = studios.Count > 0;
+        var isStaffTenant = _tenantId != Guid.Empty && !isClient;
+        _isPractitioner = isStaffTenant || _holdsTeacher || _holdsHost;
 
-        if (_holdsTeacher)
+        // #5319/#5825 — the platform-owned Telegram binding (DEC-101/ADR-0005), asked regardless of tenant.
+        _platformTelegramConnected = await TelegramClient.HasActivePlatformBindingAsync(_actorId, CancellationToken.None);
+
+        // Where a notification would go, resolved before we talk about which ones you want.
+        // Account: one row per space the person is a client of. Teacher / Space: one row for the reader's own
+        // practice, Telegram only — a Messenger binding is inherently a studio Page/IG connection with no
+        // host-addressed delivery path (#5603).
+        if (Scope == NotificationsScope.Account)
         {
-            _types.Add(new NotificationTypeOption(
-                "collaboration.invited",
-                "Notifications.Type.CollaborationInvited",
-                NotificationChannel.Email,
-                IsPlatformScoped: true));
+            foreach (var (tenant, _, name) in studios)
+            {
+                var row = new ChannelRow(tenant.Value.ToString(), name, tenant.Value, showMessenger: true);
+                row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
+                row.Messenger = await MessengerClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
+                _channelRows.Add(row);
+            }
+        }
+        else if (_tenantId != Guid.Empty && (Scope == NotificationsScope.Teacher ? _holdsTeacher : _holdsHost))
+        {
+            var row = new ChannelRow("own", null, _tenantId, showMessenger: false);
+            row.Telegram = await TelegramClient.GetAsync(row.TenantId, _actorId, CancellationToken.None);
+            _channelRows.Add(row);
         }
 
-        // #3645 — «someone booked your class», addressed to the instructor (if assigned and linked) or the
-        // tenant's Host account (fallback, ITenantHostResolver). Person-addressed (`actor:<guid>`), same
-        // reasoning as collaboration.invited above: the effect follows the person across whichever studio
-        // resolved them, not the currently-active facet, so this gates on FACET MEMBERSHIP (#2762 rule).
-        // Shown to Host or Teacher — the only facets the resolved recipient can actually be.
-        if (await FacetRoles.HoldsAsync(state.User, AppFacet.Host)
-            || await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher))
+        // Where the host-side types live (every one of them reaches a Teacher or a Host — the resolved recipient
+        // can be either, #3645): the teacher-flavoured ones (someone booked / left / a hold lapsed, a class to
+        // close) sit under Teacher when the reader teaches and under Space when they only host; the
+        // host-flavoured ones (money arrived, the 24h closing escalation) sit under Space when the reader hosts
+        // and under Teacher when they only teach. Each type is listed once, in the role it is mostly about.
+        switch (Scope)
         {
-            _types.Add(new NotificationTypeOption(
-                "booking.host_notified",
-                "Notifications.Type.BookingHostNotified",
-                NotificationChannel.Email,
-                IsPlatformScoped: true,
-                SecondaryChannel: NotificationChannel.Telegram));
-
-            // #3871 — the same facet, the other direction: a seat given back. Two rows and not one because
-            // they are two separate preferences over two separate template keys, and a host may reasonably
-            // want to hear that someone LEFT (a seat worth refilling) while muting the unpaid holds that
-            // lapse on their own. Same gate and same platform scope as the row above — the effect follows
-            // the person across whichever studio resolved them, not the active facet (#2762 rule).
-            _types.Add(new NotificationTypeOption(
-                "booking.host_cancelled",
-                "Notifications.Type.BookingHostCancelled",
-                NotificationChannel.Email,
-                IsPlatformScoped: true,
-                SecondaryChannel: NotificationChannel.Telegram));
-
-            _types.Add(new NotificationTypeOption(
-                "booking.host_seat_released",
-                "Notifications.Type.BookingHostSeatReleased",
-                NotificationChannel.Email,
-                IsPlatformScoped: true,
-                SecondaryChannel: NotificationChannel.Telegram));
-
-            // #3872 — the money leg of the same picture, and the last of epic #3647. ONE row for all four
-            // settlement routes (card, Monobank, in-person terminal, hand-recorded cash): the host is
-            // choosing whether to hear that money arrived, not which rail it arrived on, and a per-rail
-            // switch would let them mute cash while still being told about cards — a partial picture that
-            // reads as a complete one. Same gate, same platform scope and same channels as the rows above.
-            _types.Add(new NotificationTypeOption(
-                "payment.host_received",
-                "Notifications.Type.PaymentHostReceived",
-                NotificationChannel.Email,
-                IsPlatformScoped: true,
-                SecondaryChannel: NotificationChannel.Telegram));
-
-            // #5724 — the studio side of epic #5591's unclosed-occurrence reminder (#5624): a class the
-            // reader taught (or, on escalation, hosts) ended without being closed. UnclosedOccurrenceReminderSweeper
-            // always addresses the resolved teacher/host by actor (never a CRM client), Email only, same
-            // gate as the booking-host rows above — the resolved recipient can be either facet. Two rows
-            // for two template keys and two moments (2h teacher-only nudge, 24h escalation that also
-            // reaches the host) — same "two preferences, two things asked" reasoning as the cancellation
-            // pair above: a host may want the first and not the repeat, or vice versa.
-            _types.Add(new NotificationTypeOption(
-                "attendance.occurrence_needs_closing",
-                "Notifications.Type.OccurrenceNeedsClosing",
-                NotificationChannel.Email,
-                IsPlatformScoped: true));
-
-            _types.Add(new NotificationTypeOption(
-                "attendance.occurrence_needs_closing_escalation",
-                "Notifications.Type.OccurrenceNeedsClosingEscalation",
-                NotificationChannel.Email,
-                IsPlatformScoped: true));
+            case NotificationsScope.Account when isClient:
+                AddClientTypes();
+                break;
+            case NotificationsScope.Teacher when _holdsTeacher:
+                // collaboration.invited (#2678) is person-addressed (`actor:<guid>`), platform-scoped.
+                _types.Add(new NotificationTypeOption(
+                    "collaboration.invited", "Notifications.Type.CollaborationInvited",
+                    NotificationChannel.Email, IsPlatformScoped: true));
+                AddTeacherFlavouredTypes();
+                if (!_holdsHost) AddHostFlavouredTypes();
+                break;
+            case NotificationsScope.Space when _holdsHost:
+                if (!_holdsTeacher) AddTeacherFlavouredTypes();
+                AddHostFlavouredTypes();
+                break;
         }
 
-        // _tenantId/_recipientId were already resolved from `studios` above, before the delivery rows.
-        if (studios.Count > 0)
+        if (_types.Any(t => !t.IsPlatformScoped))
         {
-            // #3671 — booking.confirmed is now requested on Email unconditionally (PO decision: the
-            // transactional receipt must have a channel that works with no binding), with Telegram
-            // alongside it once connected. Channel is Email here — not Telegram — so this row's gate
-            // (IsChannelConnected) reads reachable regardless of Telegram, matching what actually happens:
-            // the receipt arrives even when no bot is configured.
-            _types.Add(new NotificationTypeOption(
-                "booking.confirmed", "Notifications.Type.BookingConfirmed",
-                NotificationChannel.Email, IsPlatformScoped: false, SecondaryChannel: NotificationChannel.Telegram));
-            _types.Add(new NotificationTypeOption(
-                "telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted",
-                NotificationChannel.Telegram, IsPlatformScoped: false));
-
-            // #5724 — the client side of epic #5591's payment reminder (#5625): an online checkout was
-            // started and never completed. PaymentReminderSweeper addresses the same booking's payer the
-            // way booking.confirmed already does above (the CRM client this page just resolved), Email
-            // only — no Telegram leg exists for this type. Two rows for two template keys: the 1h nudge
-            // and the 12h-before-class final notice are independent preferences a person may reasonably
-            // want split (mute the early nudge, keep the last-chance one, or vice versa).
-            _types.Add(new NotificationTypeOption(
-                "payment.client_checkout_abandoned", "Notifications.Type.PaymentCheckoutAbandoned",
-                NotificationChannel.Email, IsPlatformScoped: false));
-            _types.Add(new NotificationTypeOption(
-                "payment.client_checkout_abandoned_final", "Notifications.Type.PaymentCheckoutAbandonedFinal",
-                NotificationChannel.Email, IsPlatformScoped: false));
-
-            // #5724 — the participant side of epic #5591's reminders (#5623): a class you're booked on
-            // starts soon (24h and 2h before). ParticipantReminderSweeper addresses this the same way
-            // collaboration.invited is addressed above — RecipientRef.ForActor — because the CRM client
-            // row `studios` resolved is, by construction, linked to THIS signed-in actor
-            // (GetStudiosWhereActorIsClientAsync queries Client.LinkedActorId == _actorId directly), so the
-            // preference is platform-scoped even though the audience gate is "is a client of this studio."
-            // Primary channel is Email (always reachable, never gates the toggle) with Telegram composed
-            // in once connected, matching every other multi-channel row's convention here — the sweeper
-            // itself prefers Telegram first at send time, but that ordering is a delivery choice; what this
-            // switch controls is "send it at all," and muting both channels (the existing #3874 dual-write)
-            // suppresses the reminder regardless of which one the sweeper would have picked.
-            _types.Add(new NotificationTypeOption(
-                "booking.reminder.upcoming", "Notifications.Type.BookingReminderUpcoming",
-                NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
-
             var result = await NotificationsClient.GetPreferencesAsync(_tenantId, _recipientId, CancellationToken.None);
             if (result.Kind == NotificationsAdminResultKind.Success)
             {
@@ -780,13 +584,6 @@ else
                     ApplyPreference(pref);
             }
         }
-
-        // #7055 — the filter offers only the facets this person holds (membership, #2762) and only when there
-        // are at least two of them; «Усі» is always first.
-        _facets = [(Shared["Notifications.Facet.All"].Value, null)];
-        if (_isClient) _facets.Add((Shared["Notifications.Facet.Student"].Value, NsFacet.Student));
-        if (_holdsTeacher) _facets.Add((Shared["Notifications.Facet.Teacher"].Value, NsFacet.Teacher));
-        if (_holdsHost) _facets.Add((Shared["Notifications.Facet.Host"].Value, NsFacet.Host));
 
         // Read the person's own preferences by the person — the read that had nowhere to look before #2678.
         if (_types.Any(t => t.IsPlatformScoped))
@@ -831,11 +628,62 @@ else
         }
     }
 
+    // The studio-addressed types a client receives (#2659/#3671/#5724). booking.reminder.upcoming is
+    // platform-scoped even though the audience gate is "is a client": ParticipantReminderSweeper addresses it
+    // RecipientRef.ForActor, and the CRM client row is by construction linked to the signed-in actor.
+    private void AddClientTypes()
+    {
+        _types.Add(new NotificationTypeOption(
+            "booking.confirmed", "Notifications.Type.BookingConfirmed",
+            NotificationChannel.Email, IsPlatformScoped: false, SecondaryChannel: NotificationChannel.Telegram));
+        _types.Add(new NotificationTypeOption(
+            "telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted",
+            NotificationChannel.Telegram, IsPlatformScoped: false));
+        _types.Add(new NotificationTypeOption(
+            "payment.client_checkout_abandoned", "Notifications.Type.PaymentCheckoutAbandoned",
+            NotificationChannel.Email, IsPlatformScoped: false));
+        _types.Add(new NotificationTypeOption(
+            "payment.client_checkout_abandoned_final", "Notifications.Type.PaymentCheckoutAbandonedFinal",
+            NotificationChannel.Email, IsPlatformScoped: false));
+        _types.Add(new NotificationTypeOption(
+            "booking.reminder.upcoming", "Notifications.Type.BookingReminderUpcoming",
+            NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
+    }
+
+    // #3645/#3871 — someone booked, someone left, an unpaid hold lapsed: three preferences over three template
+    // keys (a host may mute the lapse and keep the departure), person-addressed and platform-scoped. With them,
+    // the 2h nudge to close a finished class (#5724) — the same Email-only sweeper that addresses the teacher.
+    private void AddTeacherFlavouredTypes()
+    {
+        _types.Add(new NotificationTypeOption(
+            "booking.host_notified", "Notifications.Type.BookingHostNotified",
+            NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
+        _types.Add(new NotificationTypeOption(
+            "booking.host_cancelled", "Notifications.Type.BookingHostCancelled",
+            NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
+        _types.Add(new NotificationTypeOption(
+            "booking.host_seat_released", "Notifications.Type.BookingHostSeatReleased",
+            NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
+        _types.Add(new NotificationTypeOption(
+            "attendance.occurrence_needs_closing", "Notifications.Type.OccurrenceNeedsClosing",
+            NotificationChannel.Email, IsPlatformScoped: true));
+    }
+
+    // #3872 — ONE row for all four settlement routes: the host is choosing whether to hear that money arrived,
+    // not by which rail. #5724 — the 24h escalation that also reaches the host.
+    private void AddHostFlavouredTypes()
+    {
+        _types.Add(new NotificationTypeOption(
+            "payment.host_received", "Notifications.Type.PaymentHostReceived",
+            NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
+        _types.Add(new NotificationTypeOption(
+            "attendance.occurrence_needs_closing_escalation", "Notifications.Type.OccurrenceNeedsClosingEscalation",
+            NotificationChannel.Email, IsPlatformScoped: true));
+    }
+
     // #7055 — groups are by TOPIC, in this fixed order; a topic with no row for this person (or this facet) is
     // skipped, no empty header.
     private enum NsTopic { Booking, Payment, Class, Collaboration }
-
-    private enum NsFacet { Student, Teacher, Host }
 
     private static readonly NsTopic[] TopicOrder = [NsTopic.Booking, NsTopic.Payment, NsTopic.Class, NsTopic.Collaboration];
 
@@ -846,23 +694,6 @@ else
         "collaboration.invited" => NsTopic.Collaboration,
         _ => NsTopic.Booking,
     };
-
-    // Who a type is addressed to — the same split the gates in OnInitializedAsync already make. The host-side
-    // types reach a Teacher or a Host (the resolved recipient can be either), so both facets list them.
-    private static bool ForFacet(string key, NsFacet facet) => facet switch
-    {
-        NsFacet.Student => key is "booking.confirmed" or "telegram.waitlist.promoted" or "booking.reminder.upcoming"
-            || key.StartsWith("payment.client_", StringComparison.Ordinal),
-        NsFacet.Teacher => key == "collaboration.invited" || IsHostSide(key),
-        _ => IsHostSide(key),
-    };
-
-    private static bool IsHostSide(string key) =>
-        key is "booking.host_notified" or "booking.host_cancelled" or "booking.host_seat_released" or "payment.host_received"
-        || key.StartsWith("attendance.", StringComparison.Ordinal);
-
-    private bool InActiveFacet(NotificationTypeOption type) =>
-        _facetIndex <= 0 || _facetIndex >= _facets.Count || _facets[_facetIndex].Facet is not { } facet || ForFacet(type.Key, facet);
 
     private static string TopicLabelKey(NsTopic topic) => topic switch
     {
@@ -880,7 +711,8 @@ else
     // A channel is live only where it is actually reachable (#2860 AC). Email is always reachable (the
     // person's own address); Telegram is reachable only once connected.
     private bool IsChannelConnected(NotificationChannel channel) =>
-        channel != NotificationChannel.Telegram || _telegram?.IsConnected == true;
+        channel != NotificationChannel.Telegram
+        || _channelRows.FirstOrDefault(r => r.TenantId == _tenantId)?.Telegram?.IsConnected == true;
 
     private static IEnumerable<NotificationChannel> ChannelsOf(NotificationTypeOption type) =>
         type.SecondaryChannel is { } secondary ? [type.Channel, secondary] : [type.Channel];
@@ -916,6 +748,9 @@ else
 
         _enabled[(type.Key, channel)] = pref.IsEnabled;
     }
+
+    private static string ChannelIcon(NotificationChannel channel) =>
+        channel == NotificationChannel.Email ? "mail" : "telegram";
 
     private string ChannelName(NotificationChannel channel) => channel switch
     {

@@ -862,12 +862,6 @@
   <data name="Notifications.Telegram.UnavailableStaffPlatformVerified" xml:space="preserve">
     <value>Your Telegram is verified, but no Telegram bot is set up yet — notifications about your own events can't be sent there.</value>
   </data>
-  <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
-    <value>There's no studio to send notifications to yet.</value>
-  </data>
-  <data name="Notifications.Telegram.PlatformConnectedNoStudio" xml:space="preserve">
-    <value>Your Telegram is verified, but there's no studio yet to send booking notifications to.</value>
-  </data>
   <data name="Notifications.Telegram.Connect" xml:space="preserve">
     <value>Connect</value>
   </data>
@@ -903,9 +897,6 @@
   </data>
   <data name="Notifications.Messenger.UnavailableNamed" xml:space="preserve">
     <value>{0} has not connected a Facebook/Instagram Page yet.</value>
-  </data>
-  <data name="Notifications.Messenger.NoStudio" xml:space="preserve">
-    <value>There's no studio to send notifications to yet.</value>
   </data>
   <data name="Notifications.Messenger.Connect" xml:space="preserve">
     <value>Connect Facebook/Instagram</value>
@@ -1093,6 +1084,15 @@
   <data name="Notifications.Nudge.InviteClients" xml:space="preserve">
     <value>Invite your first client</value>
   </data>
+  <data name="Notifications.Spaces.Title" xml:space="preserve">
+    <value>Notifications from learning spaces</value>
+  </data>
+  <data name="Notifications.Channels.Title" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Notifications.Channel.Messenger" xml:space="preserve">
+    <value>Facebook / Instagram</value>
+  </data>
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
@@ -1101,9 +1101,6 @@
   </data>
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Nothing to configure yet — the notifications you receive are sent to you by default. Options appear here as more of them arrive.</value>
-  </data>
-  <data name="Notifications.MultiStudioNote" xml:space="preserve">
-    <value>Showing notifications for {0}. You're also a client of {1} other studio(s) — their preferences aren't shown here yet.</value>
   </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
     <value>Transactional</value>
@@ -2069,21 +2066,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="WhatsNew.ShowOlder" xml:space="preserve">
     <value>Show older</value>
-  </data>
-  <data name="Notifications.Facet.Label" xml:space="preserve">
-    <value>Filter by role</value>
-  </data>
-  <data name="Notifications.Facet.All" xml:space="preserve">
-    <value>All</value>
-  </data>
-  <data name="Notifications.Facet.Student" xml:space="preserve">
-    <value>Student</value>
-  </data>
-  <data name="Notifications.Facet.Teacher" xml:space="preserve">
-    <value>Teacher</value>
-  </data>
-  <data name="Notifications.Facet.Host" xml:space="preserve">
-    <value>Host</value>
   </data>
   <data name="Notifications.Menu.Open" xml:space="preserve">
     <value>Notification channels</value>

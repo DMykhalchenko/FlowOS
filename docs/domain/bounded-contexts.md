@@ -60,11 +60,11 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 ## Scheduling
 - Purpose: class planning and schedule publication.
 - Core responsibilities: class types, schedules, slot capacity setup, instructor roster, recurrence.
-- Main concepts: Class Type, Class, Schedule, Schedule Slot, StudioInstructor (roster), RecurringSchedule.
-- Owned entities: ClassType, Schedule, ScheduleSlot, StudioInstructor (DEC-031), RecurringSchedule (DEC-034).
+- Main concepts: Class Type, Class, Schedule, Schedule Slot, StudioInstructor (roster).
+- Owned entities: ClassType, Schedule, ScheduleSlot, StudioInstructor (DEC-031).
 - Scope: tenant-scoped. StudioInstructor carries LinkedActorId : PlatformActorId? (nullable scalar join key, not an FK — set on practitioner consent, DEC-032).
 - External dependencies: none mandatory.
-- Events published: ClassScheduled, ScheduleSlotUpdated, SlotCapacityChanged, StudioInstructorAdded/Linked, SlotInstructorChanged, RecurringScheduleMaterialised.
+- Events published: ClassScheduled, ScheduleSlotUpdated, SlotCapacityChanged, StudioInstructorAdded/Linked, SlotInstructorChanged.
 - Events consumed: InstructorAvailabilityUpdated (if introduced).
 - Must not own: booking reservations, attendance states, or platform identity (PractitionerProfile).
 

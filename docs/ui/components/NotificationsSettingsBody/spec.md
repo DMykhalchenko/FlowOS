@@ -38,17 +38,13 @@ since the body's own scope is worth naming regardless of what precedes it.
 Order, top to bottom:
 
 0. **Scope header** — `Notifications.Personal.Title`, an `.ns-cat` eyebrow (see above).
-   **Multi-studio note (#5826).** `OnInitializedAsync` still resolves preferences against exactly
-   `studios[0]` — the "one studio for now" limitation named in that method's own comment is unchanged by
-   this fix, and a real per-studio switcher remains future work, not decided here. What changed: when
-   `Crm.GetStudiosWhereActorIsClientAsync` returns more than one studio, a `.ns-note` line
-   (`Notifications.MultiStudioNote`, params: the shown studio's name, the count of the rest) renders
-   directly below the scope header, naming that other studio relationships exist and are not shown or
-   editable on this page. Before this, a client of 2+ studios had the other studios' preferences silently
-   inaccessible with no indication anything was missing (#5826). The note is absent whenever
-   `studios.Count <= 1` (including the pure-staff and no-studio-at-all populations, for whom the note would
-   be false).
-1. **Delivery rows** (render first — *where*, above *which*, #2570):
+   **Multi-studio (#5826 → #7117).** The `MultiStudioNote` ("showing X, you are also a client of N more") is
+   **deleted**: the «Сповіщення від просторів для навчання» block below carries one row per space the person is a
+   client of. Type-row *preferences* still resolve against `studios[0]` (the "one studio for now" limitation of
+   `OnInitializedAsync`) — the channel rows are what now cover every space.
+1. **Delivery rows** (render first — *where*, above *which*, #2570). **Since #7117 these two rows are no longer
+   separate rows: see *Role-scoped sections* below — they are the Telegram / Facebook-Instagram items of the channel
+   block's «⋯» menu. The per-state copy below still governs what that menu says.**
    - **Telegram** `AssistRow` — Connected → Disconnect (with a confirm step); connectable → a Connect
      deep-link; no working bot → an honest "unavailable" detail, no action. **The connectable detail text
      (#3867) names what Connect actually does**: it opens a chat with the studio's own Telegram bot — the
@@ -215,13 +211,7 @@ row, one inline commit per row, no page-level «Зберегти»). **The prefe
 aggregate, no new command; every write goes through the existing per-channel
 `SetPreference`/`SetPlatformPreference`, which already key on `(type, channel)`.
 
-- **Facet filter.** A `FlowSegmented` under the delivery rows: **Усі · Учень · Викладач · Господар**, listing
-  only the facets the reader *holds* (membership, not the active facet — the #2762 rule the rows already
-  follow) plus «Усі»; hidden entirely when the reader holds one facet only (a filter with one choice is noise).
-  A row belongs to a facet by who it is addressed to: client types (`booking.confirmed`,
-  `telegram.waitlist.promoted`, `payment.client_checkout_abandoned*`, `booking.reminder.upcoming`) → Учень;
-  `collaboration.invited` → Викладач; the host/attendance types → Викладач **and** Господар. The filter is
-  view-only state, never persisted.
+- **Facet filter — removed (#7117).** The `FlowSegmented` and its view-state are gone; see *Role-scoped sections*.
 - **Grouping by topic**, replacing the Transactional/Operational/Marketing eyebrows: **Бронювання**
   (booking.confirmed, reminder, waitlist, host booked/cancelled/seat-released), **Оплата** (client checkout
   ×2, host received), **Заняття** (occurrence needs closing ×2), **Співпраця** (collaboration.invited). The
@@ -238,7 +228,50 @@ aggregate, no new command; every write goes through the existing per-channel
   студії». The mechanism is **not** a per-studio bot: delivery runs through the platform bot, and the
   person-owned `PlatformTelegramBinding` is what DEC-101 ratified. This is presentation only; the #5319/#5825
   platform-verified copy above is unchanged and no domain type moves.
-- Quiet hours and Digest below are untouched.
+- Quiet hours and Digest are untouched (Account scope only).
+
+## Role-scoped sections, spaces block, brand-icon channels (#7117, epic #6941)
+
+**Role filtering is a consequence of the roles held, not a control.** `NotificationsSettingsBody` takes a
+`Scope` (`NotificationsScope`: `Account` · `Teacher` · `Space`) and the category it lives under decides what it
+lists. Roles are read by **membership**, not the active facet (#2762) — the effect is the person's whichever hat
+is worn.
+
+| Category (settings tree) | Scope | Lists |
+|---|---|---|
+| Акаунт → Сповіщення | `Account` | the learner's notifications (`booking.confirmed`, waitlist, reminder, checkout ×2) when the reader is a client of ≥1 space; the «Сповіщення від просторів для навчання» block; **Quiet hours** and **Digest** (person-wide, stay here — owner ruling 2026-10-07) |
+| Викладач → Сповіщення (`teacher-notifications`) | `Teacher` | `collaboration.invited`; teacher-flavoured host-side types (`booking.host_*` ×3, `attendance.occurrence_needs_closing`); the host-flavoured ones too when the reader teaches but does not host; one channel row for their own practice |
+| Простір → Сповіщення студії (`space-notification-defaults`) | `Space` | below `TenantNotificationDefaultsBody`: host-flavoured types (`payment.host_received`, `attendance.occurrence_needs_closing_escalation`); the teacher-flavoured ones too when the reader hosts but does not teach; one channel row |
+
+Every type is listed **once**, in the role it is mostly about. A student-only person sees only learner rows; a
+teacher role adds the «Викладач» category; a host role adds the rows to the space category. No segment filter,
+no «Усі · Учень · Викладач · Господар».
+
+**Block «Сповіщення від просторів для навчання»** replaces `Notifications.MultiStudioNote` and the two delivery
+rows. Same shape as every other block: an eyebrow, then one `AssistRow` per space the person is a client of —
+**all** of them, not the first — title = the space name, the detail line = channel indicators, trailing = the
+same «⋯» (44px) that opens the inline strip under the row. The menu carries the honest-state line for the
+channel, then the actions: Telegram connect (deep link) · «Already messaged the bot? Enter the code»
+(reveals below, never in `Trailing`, #5171) · Disconnect (inline confirm); Facebook/Instagram connect /
+Disconnect the same way. Teacher / Space scopes show **one** row for the reader's own practice, Telegram only (a
+Messenger binding is inherently a studio Page/IG connection, #5603).
+
+- **One connection per space, not per person.** Telegram's binding the dispatcher resolves is tenant-scoped, so
+  each space row connects *its own* bot; Messenger is per-studio Page (DEC-101 / `messenger-identity-binding.md`).
+  A person-level Messenger binding is Zenbook #7121 / DEC-167 and will change this row, not this layout.
+- **Facebook/Instagram is one channel, not a separate control.** The standalone `AssistRow` (#3858) is gone; the
+  client still resolves the surface (Facebook, then Instagram) and the menu offers its connect link. The deferred
+  "two Pages" case stays deferred.
+- **Brand icons on the surface.** Each channel is named with its glyph from the existing monochrome set in
+  `FlowIcon` (`telegram`, `facebook`, `instagram`, `mail`) — simplified silhouettes drawn on the icon grid and
+  `currentColor`, **not** the official trademarked marks, so no logo licence applies (the icon comment in
+  `FlowIcon.razor` forbids swapping in the official assets). Status is **dot + text + glyph**, never colour:
+  active (filled dot) · connectable but off (hollow dot, «· вимкнено») · not connected (dimmed, struck through,
+  «· не під’єднано»). Type rows show the same indicators per deliverable channel.
+
+Removed with this change: the facet filter and its state (`_facets`, `_facetIndex`, `NsFacet`, `ForFacet`),
+`Notifications.Facet.*`, `Notifications.MultiStudioNote`, the standalone Telegram and Facebook/Instagram rows,
+and the no-studio delivery copy that described them (a person with no space relationship has no channel block).
 
 ## Connected-channel gating (#2860 AC)
 

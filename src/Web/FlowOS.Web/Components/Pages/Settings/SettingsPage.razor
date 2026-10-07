@@ -78,7 +78,7 @@ else
                     <SecuritySettingsBody />
                     break;
                 case SettingsTree.Notifications:
-                    <NotificationsSettingsBody />
+                    <NotificationsSettingsBody Scope="NotificationsScope.Account" />
                     break;
                 case SettingsTree.Appearance:
                     <AppearanceSettingsBody />
@@ -187,6 +187,12 @@ else
                     @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or
                        teacher never reaches the tenant-defaults body. *@
                     <TenantNotificationDefaultsBody />
+                    @* #7117 — the host's own notifications about the space they run: present because the Host role
+                       is held, listed under the space rather than in the account's «Сповіщення». *@
+                    <NotificationsSettingsBody Scope="NotificationsScope.Space" />
+                    break;
+                case SettingsTree.TeacherNotifications:
+                    <NotificationsSettingsBody Scope="NotificationsScope.Teacher" />
                     break;
             }
         </SettingsShell>

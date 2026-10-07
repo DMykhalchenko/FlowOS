@@ -16,7 +16,6 @@ namespace FlowOS.Tests.Unit.Scheduling.Domain;
 public sealed class SlotOwnershipTests
 {
     private static readonly HallId Space = HallId.New();
-    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
 
     private static TimeRange ValidRange() =>
         new(DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2));
@@ -86,21 +85,6 @@ public sealed class SlotOwnershipTests
         Assert.Equal("schedule.slot_owner_tenant_mismatch", ex.Message);
     }
 
-    [Fact]
-    public void ASeriesOwnedByADifferentStudioThanItsVenue_IsRefused()
-    {
-        var venue = TenantId.New();
-        var otherStudio = TenantId.New();
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            RecurringSchedule.Create(
-                venue, "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday,
-                TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space,
-                ownedBy: SlotOwner.Studio(otherStudio)));
-
-        Assert.Equal("scheduling.recurring_owner_tenant_mismatch", ex.Message);
-    }
-
     // The mirror of the rule above, and the reason it is scoped to Studio: a PRACTITIONER owner is
     // supposed to be a party outside the venue. If the guard were written as "the owner must match the
     // tenant" it would pass this file's other tests and forbid hoteling itself.
@@ -115,66 +99,6 @@ public sealed class SlotOwnershipTests
             ownedBy: SlotOwner.Practitioner(practitioner));
 
         Assert.Equal(SlotOwner.Practitioner(practitioner), slot.Owner);
-    }
-
-    [Fact]
-    public void ASeriesHandedADefaultOwner_IsRefused()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            RecurringSchedule.Create(
-                TenantId.New(), "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday,
-                TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space, ownedBy: default(SlotOwner)));
-
-        Assert.Equal("scheduling.recurring_owner_required", ex.Message);
-    }
-
-    // The sibling-divergence hazard this module has paid for twice — RecurringSchedule was missing the
-    // Discipline ScheduleSlot carried (#2507) and then the Hall (#2530), both found by a build error
-    // after the design was already settled. Ownership is the third field of that shape, and it is the one
-    // where divergence would be SILENT rather than a compile break: MaterialiseSlots could omit the
-    // argument and every occurrence would fall back to the tenant, handing a practitioner's weekly class
-    // back to the venue with nothing failing.
-    [Fact]
-    public void EveryOccurrenceOfAPractitionersSeries_InheritsThePractitionersOwnership_NotTheVenues()
-    {
-        var venue = TenantId.New();
-        var practitioner = PlatformActorId.New();
-
-        var series = RecurringSchedule.Create(
-            venue, "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday,
-            TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space,
-            ownedBy: SlotOwner.Practitioner(practitioner));
-
-        var slots = series.MaterialiseSlots(
-            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2026, 9, 30, 0, 0, 0, TimeSpan.Zero),
-            Kyiv);
-
-        Assert.NotEmpty(slots);
-        Assert.All(slots, s =>
-        {
-            Assert.Equal(SlotOwnerKind.Practitioner, s.Owner.Kind);
-            Assert.Equal(practitioner.Value, s.Owner.Id);
-            Assert.Equal(venue, s.TenantId);
-        });
-    }
-
-    [Fact]
-    public void AStudiosSeries_MaterialisesStudioOwnedOccurrences()
-    {
-        var tenantId = TenantId.New();
-
-        var series = RecurringSchedule.Create(
-            tenantId, "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday,
-            TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space);
-
-        var slots = series.MaterialiseSlots(
-            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2026, 9, 30, 0, 0, 0, TimeSpan.Zero),
-            Kyiv);
-
-        Assert.NotEmpty(slots);
-        Assert.All(slots, s => Assert.Equal(SlotOwner.Studio(tenantId), s.Owner));
     }
 
     // A consumer must never have to re-derive the earner from TenantId — that inference is exactly the
@@ -209,26 +133,6 @@ public sealed class SlotOwnershipTests
         var updated = Assert.Single(slot.DomainEvents.OfType<ScheduleUpdated>());
         Assert.Equal(SlotOwner.Practitioner(practitioner), updated.Owner);
         Assert.Equal(SlotOwner.Practitioner(practitioner), slot.Owner);
-    }
-
-    [Fact]
-    public void RecurringSlotsMaterialised_CarriesTheOwner()
-    {
-        var venue = TenantId.New();
-        var practitioner = PlatformActorId.New();
-
-        var series = RecurringSchedule.Create(
-            venue, "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday,
-            TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space,
-            ownedBy: SlotOwner.Practitioner(practitioner));
-
-        series.MaterialiseSlots(
-            new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2026, 9, 30, 0, 0, 0, TimeSpan.Zero),
-            Kyiv);
-
-        var materialised = Assert.Single(series.DomainEvents.OfType<RecurringSlotsMaterialised>());
-        Assert.Equal(SlotOwner.Practitioner(practitioner), materialised.Owner);
     }
 
     // A hall move is a change of VENUE, and rule 1 separates the two precisely so that moving the room

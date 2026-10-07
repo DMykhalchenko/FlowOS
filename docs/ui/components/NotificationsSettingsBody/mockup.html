@@ -40,10 +40,10 @@
   .hint{ font-size:11px; color:var(--lit); margin-top:3px; }
   .note{ padding:12px 16px; font-size:13px; color:var(--sumi-3); }
 
-  /* ===== #7055 — facet filter · topic groups · channel indicators · row action menu ===== */
-  .seg7{ display:flex; gap:0; padding:4px 16px 8px; border-bottom:1px solid var(--line); }
-  .seg7 button{ flex:1; min-height:44px; background:none; border:0; border-bottom:2px solid transparent; font:inherit; font-size:13px; color:var(--sumi-3); }
-  .seg7 button.on{ color:var(--sumi); border-bottom-color:var(--lit); }
+  /* ===== #7055/#7117 — topic groups · brand-icon channel indicators · row action menu ===== */
+  .ch svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linejoin:round; }
+  .menu .note7{ margin:0; padding:4px 0; font-size:11px; color:var(--sumi-3); }
+  .menu .mi.danger{ color:var(--rose,#a33); }
   .chans{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
   .ch{ font-size:11px; display:inline-flex; align-items:center; gap:4px; color:var(--sumi-3); }
   .ch::before{ content:""; width:8px; height:8px; border-radius:50%; border:1px solid var(--sumi-3); }
@@ -58,102 +58,41 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Сповіщення — preference center (#2860)</h1>
-  <p class="sub">Category-grouped rows, one delivery channel each — except booking.confirmed (#3671), which composes Email · Telegram once both are reachable. Left: Telegram connected. Right: Telegram not connected (gated). Both panels open with the "Ваші сповіщення" scope header (#3867) — the personal-scope twin of TenantNotificationDefaultsBody's "Studio defaults" header, so a host reading the two components stacked sees the scope change named instead of implied. <b>#5603</b> — the static Email delivery row is gone (it duplicated the editable address already shown on Безпека); the Transactional row's per-row "Завжди" badge is gone too. <b>#5730</b> — the category header's own "· завжди увімкнено" suffix is gone as well (owner ruling); it now reads plain "Транзакційні" like the other category headers.</p>
-
-  <p class="sub"><b>#5603</b> — a third panel below shows the STAFF (practitioner/host, no CRM client relationship of their own) framing: Telegram's copy names their own events rather than a studio's bookings. The Facebook/Instagram row (not pictured in any panel here — it renders below Telegram, same three-state shape) now shows for this audience only when they ARE resolved as a CRM client somewhere; a pure-staff person sees no Messenger row at all, since there is no host-addressed Messenger delivery path (docs/architecture/messenger-identity-binding.md).</p>
-
-  <div class="two">
-    <!-- ===== Telegram CONNECTED ===== -->
-    <div>
-      <p class="panel-label">Telegram connected</p>
-      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано — сповіщення про бронювання та чергу приходять сюди.</div></div><div class="trail"><button class="action">Від’єднати</button></div></div>
-      </div>
-
-      <div class="cat">Транзакційні</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Email · Telegram</div></div></div>
-      </div>
-
-      <div class="cat">Операційні</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Просування з черги</div><div class="detail">Telegram</div></div><div class="trail"><div class="sw"></div></div></div>
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Запрошення до співпраці</div><div class="detail">Email</div></div><div class="trail"><div class="sw"></div></div></div>
-      </div>
-    </div>
-
-    <!-- ===== Telegram NOT connected ===== -->
-    <div>
-      <p class="panel-label">Telegram not connected</p>
-      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Не під’єднано. «Підключити» відкриває власного Telegram-бота студії — того самого, яким користуються при бронюванні, — і його потрібно запустити, щоб сповіщення почали надходити.</div></div><div class="trail"><a class="action link" href="#">Під’єднати</a></div></div>
-      </div>
-
-      <!-- #3671 — Email has no binding precondition, so this row's gate reads reachable regardless of
-           Telegram: no "connect Telegram first" hint here anymore, and the label names only the channel
-           that is actually reachable right now. -->
-      <div class="cat">Транзакційні</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Email</div></div></div>
-      </div>
-
-      <div class="cat">Операційні</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Просування з черги</div><div class="detail">Telegram</div><div class="hint">Під’єднайте Telegram, щоб керувати</div></div><div class="trail"><div class="sw off disabled"></div></div></div>
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Запрошення до співпраці</div><div class="detail">Email</div></div><div class="trail"><div class="sw"></div></div></div>
-      </div>
-    </div>
-
-    <!-- ===== STAFF (practitioner/host, no client relationship of their own) — #5603 ===== -->
-    <div>
-      <p class="panel-label">Staff, Telegram connected</p>
-      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано — сповіщення про ваші власні заняття (бронювання, скасування, оплати) приходять сюди.</div></div><div class="trail"><button class="action">Від’єднати</button></div></div>
-      </div>
-
-      <div class="cat">Операційні</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Хтось забронював ваше заняття</div><div class="detail">Email · Telegram</div></div><div class="trail"><div class="sw"></div></div></div>
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Скасування бронювання</div><div class="detail">Email · Telegram</div></div><div class="trail"><div class="sw"></div></div></div>
-      </div>
-    </div>
-  </div>
-
-  <p class="sub"><b>#7055</b> — the rebuilt layout. A facet filter (only for the facets the person holds), rows grouped by <i>topic</i> (not by taxonomy category), each row showing its channels as indicators — <b>active</b> (filled dot + dark text), <b>available but off</b> (hollow dot), <b>not connected</b> (dimmed + struck through; status is never colour alone) — and a «⋯» that opens an inline per-channel menu beneath the row. No page-level Save: each menu item writes through the existing per-channel preference command. The Telegram delivery row reads as the studio's bot («бот вашої студії»); the mechanism stays the platform bot (DEC-101/ADR-0005).</p>
+  <h1>Сповіщення — preference center (#2860, rebuilt #7055/#7117)</h1>
+  <p class="sub">Superseded layouts (#2860 category groups, #5603 staff framing, #7055 facet filter) are retired from this mockup: the delivery rows and the filter no longer exist. Their rules live in the spec history.</p>
+  <p class="sub"><b>#7117</b> — role-scoped. There is no facet filter: what is listed follows the roles held and the category the body lives under. <b>Account</b> carries the learner's rows and the block <i>«Сповіщення від просторів для навчання»</i> — one row per space the person is a client of, each with brand-icon channel indicators (<b>active</b> filled dot · <b>available, off</b> hollow dot · <b>not connected</b> dimmed + struck through; glyph + dot + text, never colour alone) and the same «⋯» that opens connect / enter-code / disconnect for Telegram and Facebook / Instagram. <b>Teacher</b> and <b>Space</b> scopes list the teacher's and the host's own types with one Telegram channel row.</p>
   <div class="two" style="margin-top:12px">
     <div>
-      <p class="panel-label">#7055 — host + client, menu open</p>
+      <p class="panel-label">#7117 — Account, student of two spaces, menu open on the first</p>
       <div class="cat" style="padding-top:0">Ваші сповіщення</div>
-      <div class="list"><div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано — бот вашої студії.</div></div><div class="trail"><button class="action">Від’єднати</button></div></div></div>
-      <div class="seg7"><button class="on">Усі</button><button>Учень</button><button>Викладач</button><button>Господар</button></div>
+      <div class="cat">Сповіщення від просторів для навчання</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Студія «Синтез»</div><div class="chans"><span class="ch active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z"/></svg>Telegram</span><span class="ch off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8,21 L14.8,13.2 L17.4,13.2 L17.9,10 L14.8,10 L14.8,8 C14.8,7.1 15.2,6.3 16.6,6.3 L18,6.3 L18,3.5 C17.6,3.4 16.7,3.3 15.7,3.3 C13.4,3.3 11.8,4.7 11.8,7.6 L11.8,10 L9,10 L9,13.2 L11.8,13.2 L11.8,21 Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/></svg>Facebook / Instagram · вимкнено</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+        <div class="menu"><p class="note7">Telegram під’єднано — сповіщення про бронювання та чергу приходять сюди.</p><div class="mi danger">Від’єднати Telegram</div><p class="note7">Підключіть Facebook / Instagram — напишіть сторінці студії.</p><div class="mi">Підключити Facebook / Instagram</div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Студія «Лотос»</div><div class="chans"><span class="ch unavail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z"/></svg>Telegram · не під’єднано</span><span class="ch unavail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8,21 L14.8,13.2 L17.4,13.2 L17.9,10 L14.8,10 L14.8,8 C14.8,7.1 15.2,6.3 16.6,6.3 L18,6.3 L18,3.5 C17.6,3.4 16.7,3.3 15.7,3.3 C13.4,3.3 11.8,4.7 11.8,7.6 L11.8,10 L9,10 L9,13.2 L11.8,13.2 L11.8,21 Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/></svg>Facebook / Instagram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+      </div>
       <div class="cat">Бронювання</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="chans"><span class="ch active">Email</span><span class="ch active">Telegram</span></div></div></div>
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Нагадування про заняття</div><div class="chans"><span class="ch active">Email</span><span class="ch off">Telegram</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
-        <div class="menu"><div class="mi">Email <small>увімкнено ✓</small></div><div class="mi">Telegram <small>вимкнено</small></div><div class="mi">Вимкнути все</div></div>
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Просування з черги</div><div class="chans"><span class="ch active">Telegram</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="chans"><span class="ch active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3,7 L12,13 L21,7"/></svg>Email</span><span class="ch active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z"/></svg>Telegram</span></div></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Нагадування про заняття</div><div class="chans"><span class="ch active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3,7 L12,13 L21,7"/></svg>Email</span><span class="ch off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z"/></svg>Telegram · вимкнено</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
       </div>
-      <div class="cat">Оплата</div>
-      <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Оплату не завершено</div><div class="chans"><span class="ch active">Email</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
-      </div>
+      <div class="cat">Тихі години</div>
+      <div class="list"><div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Тихі години</div><div class="detail">Вимкнено</div></div></div></div>
     </div>
     <div>
-      <p class="panel-label">#7055 — Telegram not connected, filter «Господар»</p>
+      <p class="panel-label">#7117 — Space scope (host), Telegram not connected</p>
       <div class="cat" style="padding-top:0">Ваші сповіщення</div>
-      <div class="list"><div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Не під’єднано.</div></div><div class="trail"><a class="action link" href="#">Під’єднати</a></div></div></div>
-      <div class="seg7"><button>Усі</button><button>Учень</button><button>Викладач</button><button class="on">Господар</button></div>
-      <div class="cat">Бронювання</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Хтось забронював ваше заняття</div><div class="chans"><span class="ch active">Email</span><span class="ch unavail">Telegram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Канали</div><div class="chans"><span class="ch unavail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z"/></svg>Telegram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+        <div class="menu"><p class="note7">Підключіть Telegram — і сповіщення про ваші події приходитимуть сюди.</p><div class="mi">Підключити Telegram</div><div class="mi">Вже написали боту? Ввести код</div></div>
       </div>
       <div class="cat">Оплата</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Отримано оплату</div><div class="chans"><span class="ch off">Email</span><span class="ch unavail">Telegram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Отримано оплату</div><div class="chans"><span class="ch active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3,7 L12,13 L21,7"/></svg>Email</span><span class="ch unavail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21,4.5 L2.8,11.4 L8.6,13.3 L18.4,7.2 L10.9,14.6 L10.5,19.8 L13.4,16.1 L18,19.5 Z"/></svg>Telegram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+      </div>
+      <div class="cat">Заняття</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Заняття досі не закрито</div><div class="chans"><span class="ch active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3,7 L12,13 L21,7"/></svg>Email</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
       </div>
     </div>
   </div>

@@ -21,7 +21,7 @@ public interface IStudioInstructorClient
 
     // #4750 — the scoped exception to DEC #3335's no-delete stance: removes an unlinked, unreferenced
     // placeholder row. Throws (surfaced by the roster as an error toast) when the row is linked or still
-    // referenced by a ScheduleSlot/RecurringSchedule.
+    // referenced by a ScheduleSlot.
     Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken);
 
     // #3336 — same shape as IHostCalendarClient.UploadHallPhotoAsync: uploads under the TENANT's media
