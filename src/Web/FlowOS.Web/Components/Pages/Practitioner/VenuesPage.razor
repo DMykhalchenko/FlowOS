@@ -265,9 +265,28 @@
 
     // Deferred while a load is in flight and re-run when it ends, so an ?edit= that arrives mid-load (the reload after
     // a save, a Retry) is applied rather than lost.
+    //
+    // #7112 — a changed ?edit= never throws away what is typed in the open sheet. The same hall is a no-op (the URL
+    // catching up with a card click); a DIFFERENT hall while the form is dirty is ignored and the URL is put back on
+    // the hall being edited, so the address bar keeps saying what the sheet shows. Closing or saving unblocks it.
     private void ApplyEditParameter()
     {
         if (EditId == _appliedEditId || _loading) return;
+        if (_formOpen && _editHall is { } open)
+        {
+            if (EditId == open.Id)
+            {
+                _appliedEditId = EditId;
+                return;
+            }
+
+            if (EditId is not null && IsDirty)
+            {
+                Nav.NavigateTo(Nav.GetUriWithQueryParameter("edit", open.Id), replace: true);
+                return;
+            }
+        }
+
         _appliedEditId = EditId;
         if (EditId is { } editId && _halls.FirstOrDefault(h => h.Id == editId) is { } hall)
             OpenEdit(hall);
@@ -295,8 +314,14 @@
 
     public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
+    // Sequenced like the catalogue bodies' _loadSeq: a double-clicked Retry, or a Retry racing the reload after a
+    // save, starts two loads over one list, and without this the slower one appends its rows on top of the faster
+    // one's (#7112). Only the newest load may write the list or the flags.
+    private int _loadSeq;
+
     private async Task LoadAsync()
     {
+        var seq = ++_loadSeq;
         _loading = true; _failed = false; _halls.Clear();
         try
         {
@@ -309,17 +334,22 @@
             }
 
             var list = await Client.GetHallsAsync(_tenantId.Value, CancellationToken.None);
+            if (seq != _loadSeq) return;
             _halls.AddRange(list);
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Loading halls failed.");
+            if (seq != _loadSeq) return;
             _failed = true;
         }
         finally
         {
-            _loading = false;
-            ApplyEditParameter();
+            if (seq == _loadSeq)
+            {
+                _loading = false;
+                ApplyEditParameter();
+            }
         }
     }
 
@@ -338,13 +368,22 @@
         _editHall = h;
         _fName = h.Name; _fCapacity = h.Capacity;
         _fTags.Clear();
-        _fTags.AddRange(
-            (h.Equipment ?? string.Empty)
-                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+        _fTags.AddRange(SplitTags(h.Equipment));
         _tagInput = string.Empty;
         _fPhotoPreview = h.PhotoUrl; _fPendingPhotoBytes = null; _fPendingPhotoContentType = null;
         _notice = null; _formOpen = true;
     }
+
+    private static string[] SplitTags(string? equipment) =>
+        (equipment ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    private bool IsDirty =>
+        _editHall is { } h
+        && (_fName != h.Name
+            || _fCapacity != h.Capacity
+            || _fPendingPhotoBytes is not null
+            || !string.IsNullOrWhiteSpace(_tagInput)
+            || !_fTags.SequenceEqual(SplitTags(h.Equipment)));
 
     private void CloseForm()
     {

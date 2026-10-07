@@ -14,7 +14,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #7074 — VenuesPage read ?edit= once at mount, swallowed a failed load as an empty list, and left ?edit= in the URL
-// after the sheet closed. Each case below was red before the fix.
+// after the sheet closed; #7112 added the dirty-form guard and the sequenced load. Each case below was red before the fix.
 public sealed class VenuesPageTests : FlowOSTestContext
 {
     private readonly Guid _tenant = Guid.NewGuid();
@@ -51,6 +51,66 @@ public sealed class VenuesPageTests : FlowOSTestContext
         cut.InvokeAsync(() => nav.NavigateTo(nav.GetUriWithQueryParameter("edit", hall.Id)));
 
         cut.WaitForAssertion(() => Assert.Contains("Terrace", cut.Find("input.ven-input").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void EditParameterChangingToAnotherHall_WhileTheFormIsDirty_KeepsTheTypedValues()
+    {
+        var first = Hall("Terrace");
+        var second = Hall("Annex");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([first, second]);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("edit", first.Id));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal("Terrace", cut.Find("input.ven-input").GetAttribute("value")));
+        cut.Find("input.ven-input").Input("Terrace (typed)");
+
+        cut.InvokeAsync(() => nav.NavigateTo(nav.GetUriWithQueryParameter("edit", second.Id)));
+
+        cut.WaitForAssertion(() => Assert.Contains($"edit={first.Id}", nav.Uri));
+        Assert.Equal("Terrace (typed)", cut.Find("input.ven-input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void EditParameterChangingToAnotherHall_WhileTheFormIsClean_SwitchesTheSheet()
+    {
+        var first = Hall("Terrace");
+        var second = Hall("Annex");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([first, second]);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("edit", first.Id));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal("Terrace", cut.Find("input.ven-input").GetAttribute("value")));
+
+        cut.InvokeAsync(() => nav.NavigateTo(nav.GetUriWithQueryParameter("edit", second.Id)));
+
+        cut.WaitForAssertion(() => Assert.Equal("Annex", cut.Find("input.ven-input").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void OverlappingReloads_NeverDuplicateOrInterleaveTheList()
+    {
+        var halls = new IReadOnlyList<HallView>[] { [Hall("Annex"), Hall("Terrace")] };
+        var first = new TaskCompletionSource<IReadOnlyList<HallView>>();
+        var second = new TaskCompletionSource<IReadOnlyList<HallView>>();
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyList<HallView>>(new InvalidOperationException("boom")), first.Task, second.Task);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fer")));
+        var reload = typeof(VenuesPage).GetMethod("ReloadAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
+        cut.InvokeAsync(() => { _ = (Task)reload.Invoke(cut.Instance, null)!; _ = (Task)reload.Invoke(cut.Instance, null)!; });
+        second.SetResult(halls[0]);
+        first.SetResult(halls[0]);
+
+        // Called straight through reflection there is no event dispatch to re-render the page afterwards, as a click
+        // would have; Render() stands in for it.
+        cut.WaitForAssertion(() =>
+        {
+            cut.Render();
+            Assert.NotEmpty(cut.FindAll(".ven-card"));
+        });
+        Assert.Equal(2, cut.FindAll(".ven-card").Count);
     }
 
     [Fact]

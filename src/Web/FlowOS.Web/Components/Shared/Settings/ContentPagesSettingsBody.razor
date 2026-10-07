@@ -17,25 +17,25 @@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@inherits TenantCatalogBody
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.ContentHub
 @inject IContentAdminClient StudioContent
 @inject IPlatformContentAdminClient TeacherContent
 @inject IStringLocalizer<PublicResource> Localizer
-@inject ILogger<ContentPagesSettingsBody> Logger
 
 <div class="content-pages-settings-body">
     <AssistRow Icon="plus"
                Title="@Localizer["Feed.ContentCreate"]"
                Href="@($"{EditorBase}/new")" />
 
-    @if (_loading)
+    @if (Loading)
     {
         <div aria-busy="true">
             <FlowSkeleton Lines="3" />
         </div>
     }
-    else if (_failed)
+    else if (Failed)
     {
         <FlowErrorState Title="@Localizer["Settings.Pages.LoadError"]" OnRetry="LoadAsync" />
     }
@@ -64,78 +64,30 @@
     [Parameter]
     public bool Studio { get; set; }
 
-    // Set only in Studio mode. Null only for a person with no studio — the Space section is invisible to them
-    // (SettingsTree.IsVisible), so the body is never mounted without one; the guard keeps a stray mount from
-    // querying with no tenant.
-    [Parameter]
-    public TenantId? Tenant { get; set; }
-
+    // Tenant (inherited) is set only in Studio mode.
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private IReadOnlyList<ContentPageListItemDto> _pages = [];
-    private bool _loading = true;
-    private bool _failed;
 
     private string EditorBase => Studio ? "/admin/content" : "/practitioner/content";
 
-    private TenantId? _loadedFor;
-    private bool _loaded;
+    protected override string LoadFailureMessage => "Loading content pages for the settings body failed.";
 
-    // Load once per tenant, in OnParametersSet, so a Tenant that arrives or changes after the first render is not
-    // missed (#7074); a bare re-render with the same Tenant never re-fetches.
-    protected override async Task OnParametersSetAsync()
+    protected override async Task<Action> FetchAsync(TenantId? tenant)
     {
-        if (_loaded && _loadedFor == Tenant) return;
-        _loaded = true;
-        _loadedFor = Tenant;
-        await LoadAsync();
-    }
-
-    private int _loadSeq;
-
-    private async Task LoadAsync()
-    {
-        var seq = ++_loadSeq;
-        _loading = true;
-        _failed = false;
-        try
+        if (Studio)
         {
-            if (Studio)
-            {
-                if (Tenant is not { } tenant)
-                {
-                    _pages = [];
-                    return;
-                }
+            if (tenant is not { } id) return () => _pages = [];
 
-                var pages = await StudioContent.GetAllPagesAsync(tenant, CancellationToken.None);
-                if (seq != _loadSeq) return;
-                _pages = pages;
-            }
-            else
-            {
-                if (await GetActorIdAsync() is not { } actor)
-                {
-                    _pages = [];
-                    return;
-                }
+            var pages = await StudioContent.GetAllPagesAsync(id, CancellationToken.None);
+            return () => _pages = pages;
+        }
 
-                var result = await TeacherContent.GetPagesAsync(actor, status: null, page: 1, pageSize: 200, CancellationToken.None);
-                if (seq != _loadSeq) return;
-                _pages = result.Items;
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "Loading content pages for the settings body failed.");
-            if (seq != _loadSeq) return;
-            _failed = true;
-        }
-        finally
-        {
-            if (seq == _loadSeq) _loading = false;
-        }
+        if (await GetActorIdAsync() is not { } actor) return () => _pages = [];
+
+        var result = await TeacherContent.GetPagesAsync(actor, status: null, page: 1, pageSize: 200, CancellationToken.None);
+        return () => _pages = result.Items;
     }
 
     // ContentPageListItemDto.Status is ContentPageStatus.ToString() — a raw enum name that must not reach the UI

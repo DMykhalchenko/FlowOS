@@ -11,24 +11,24 @@
    (ADR-0014), so this body never races a sibling body on the circuit's DbContext (#2453). *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@inherits TenantCatalogBody
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
 @inject IStudioInstructorClient Instructors
 @inject IStringLocalizer<AdminResource> Admin
-@inject ILogger<InstructorsSettingsBody> Logger
 
 <div class="instructors-settings-body">
     <AssistRow Icon="plus"
                Title="@Admin["Instructors.Add"]"
                Href="/practitioner/instructors/new" />
 
-    @if (_loading)
+    @if (Loading)
     {
         <div aria-busy="true">
             <FlowSkeleton Lines="3" />
         </div>
     }
-    else if (_failed)
+    else if (Failed)
     {
         <FlowErrorState Title="@Admin["Settings.Instructors.LoadError"]" OnRetry="LoadAsync" />
     }
@@ -61,7 +61,7 @@
         </div>
     }
 
-    @if (!_loading && !_failed)
+    @if (!Loading && !Failed)
     {
         <AssistRow Icon="profile"
                    Title="@Admin["Settings.Instructors.Manage"]"
@@ -70,59 +70,16 @@
 </div>
 
 @code {
-    // Null only for a person with no studio — the section is invisible to them (SettingsTree.IsVisible), so the
-    // body is never mounted without one; the guard keeps a stray mount from querying with no tenant.
-    [Parameter]
-    public TenantId? Tenant { get; set; }
-
     private IReadOnlyList<StudioInstructorDto> _instructors = [];
-    private bool _loading = true;
-    private bool _failed;
 
-    private TenantId? _loadedFor;
-    private bool _loaded;
+    protected override string LoadFailureMessage => "Loading instructors for the settings body failed.";
 
-    // Load once per tenant, in OnParametersSet, so a Tenant that arrives or changes after the first render is not
-    // missed (#7074); a bare re-render with the same Tenant never re-fetches.
-    protected override async Task OnParametersSetAsync()
+    protected override async Task<Action> FetchAsync(TenantId? tenant)
     {
-        if (_loaded && _loadedFor == Tenant) return;
-        _loaded = true;
-        _loadedFor = Tenant;
-        await LoadAsync();
-    }
+        if (tenant is not { } id) return () => _instructors = [];
 
-    private int _loadSeq;
-
-    private async Task LoadAsync()
-    {
-        var seq = ++_loadSeq;
-        if (Tenant is not { } tenant)
-        {
-            _instructors = [];
-            _failed = false;
-            _loading = false;
-            return;
-        }
-
-        _loading = true;
-        _failed = false;
-        try
-        {
-            var instructors = await Instructors.GetInstructorsAsync(tenant, CancellationToken.None);
-            if (seq != _loadSeq) return;
-            _instructors = [.. instructors.OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "Loading instructors for the settings body failed.");
-            if (seq != _loadSeq) return;
-            _failed = true;
-        }
-        finally
-        {
-            if (seq == _loadSeq) _loading = false;
-        }
+        var instructors = await Instructors.GetInstructorsAsync(id, CancellationToken.None);
+        return () => _instructors = [.. instructors.OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     // LinkedActorId is what a live collaboration put there and ending one takes away (DEC-031/DEC-032).
