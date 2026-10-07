@@ -5,8 +5,8 @@
 | **Type** | `PaymentsSettingsBody` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a (editing surface — settings, no dock) · §6a (`AssistRow`) · §1.3 (line-rows) · §4 (status line) |
-| **Page canon** | [`../../pages/settings/spec.md`](../../pages/settings/spec.md) — the «Платіжна система» section of «Білінг» (`teacher-billing` / `space-billing`); page-canon §76 (acquiring context, distinct from platform subscription) |
-| **Host** | [`../BillingSettingsBody/spec.md`](../BillingSettingsBody/spec.md) — renders this body as the «Платіжна система» accordion section (#6953) |
+| **Page canon** | [`../../pages/settings/spec.md`](../../pages/settings/spec.md) — the «Налаштування платежів» category (`teacher-payments` / `space-payments`, #7064); page-canon §76 (acquiring context, distinct from platform subscription) |
+| **Host** | rendered directly by `SettingsPage` as its own category (#7064). It was the «Платіжна система» accordion section of the merged «Білінг» body (#6953, `BillingSettingsBody`) until the owner split them. |
 | **Related** | [`../SubscriptionSettingsBody/spec.md`](../SubscriptionSettingsBody/spec.md) (the «Підписка» section — platform billing, the OTHER payment context) · [ADR-0019](../../../adr/0019-payment-connection-belongs-to-a-subject-not-a-tenant.md) (connection belongs to a subject) · [ADR-0020](../../../adr/0020-platform-billing-selects-its-acquirer-by-configuration.md) |
 | **Primitives** | status/message lines (§4) · line-rows (§1.3) · `AssistRow` (§6a, the Pro-unlock row) |
 | **Issue** | spec written #6953 (this component had no component spec until the merge — F2 of the #6953 UX audit); component itself predates it |
@@ -17,8 +17,8 @@
 The **acquiring** surface — where a subject configures how it *receives* money: the payment providers it
 connects, payout destinations, and (studio-only) the fiscal receipt email. The booking payment-timing and
 trial policies left for «Заняття» in #6957 (`SpaceBookingSettingsBody`). This is page-canon §76's acquiring context, distinct from the platform **subscription**
-([`../SubscriptionSettingsBody/spec.md`](../SubscriptionSettingsBody/spec.md)) it now shares the «Білінг»
-category with as a sibling accordion section (#6953).
+([`../SubscriptionSettingsBody/spec.md`](../SubscriptionSettingsBody/spec.md)) it no longer shares a
+category with (#7064 — they were sibling accordion sections of «Білінг» between #6953 and #7064).
 
 ## Persona split — `TenantId? Tenant`
 
@@ -64,7 +64,7 @@ key (secondary `type=text`); MonobankTerminal = single token; Monobank = single.
 - **Disconnect fires IMMEDIATELY — no confirm dialog** (this body).
 - The sibling **subscription cancel** has an inline two-step confirm (`SubscriptionSettingsBody`).
 
-They are deliberately different and the merged «Білінг» category must keep both as-is — do not
+They are deliberately different and the two categories must keep both as-is — do not
 "harmonize" one onto the other.
 
 ## Error codes (`MapError`)
