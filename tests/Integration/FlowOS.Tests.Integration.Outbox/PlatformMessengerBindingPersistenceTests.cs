@@ -112,4 +112,32 @@ public sealed class PlatformMessengerBindingPersistenceTests : IClassFixture<Out
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(actor, default));
         Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
     }
+
+    // The repository queries the handlers lean on — against real SQL, because the in-memory provider would
+    // also accept an enum compared as a string or a filter on an unmapped member.
+    [Fact]
+    public async Task Queries_FindTheRightRows()
+    {
+        var actor = PlatformActorId.New();
+        var psid = $"psid-{Guid.NewGuid():N}";
+        var active = Active(actor, MessengerSurface.Facebook, psid);
+        var revoked = Active(actor, MessengerSurface.Instagram, $"igsid-{Guid.NewGuid():N}");
+        revoked.Revoke("user", Now);
+        var expired = PlatformMessengerBinding.Issue(
+            actor, MessengerSurface.Instagram, Page, PlatformMessengerBinding.NewCode(), Now.AddDays(-1));
+        await SaveAsync(active, revoked, expired);
+
+        await using var db = Db();
+        var repo = new PlatformMessengerBindingRepository(db);
+
+        Assert.Equal(active.Id, (await repo.FindByCodeAsync(active.Code, default))!.Id);
+        Assert.Equal(active.Id, (await repo.FindActiveByActorAsync(actor, MessengerSurface.Facebook, default))!.Id);
+        Assert.Null(await repo.FindActiveByActorAsync(actor, MessengerSurface.Instagram, default));
+        Assert.Equal(active.Id, (await repo.FindUsableByPsidAsync(Page, MessengerSurface.Facebook, psid, default))!.Id);
+        Assert.Null(await repo.FindUsableByPsidAsync(new MetaPageId("other-page"), MessengerSurface.Facebook, psid, default));
+
+        Assert.Equal(3, (await repo.FindAllForActorAsync(actor, default)).Count);
+        var live = await repo.FindLiveForActorAsync(actor, Now, default);
+        Assert.Equal([active.Id], live.Select(b => b.Id).ToArray());
+    }
 }

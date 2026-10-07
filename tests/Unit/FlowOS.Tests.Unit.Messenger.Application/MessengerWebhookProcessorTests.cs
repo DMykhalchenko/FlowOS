@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Commands;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
@@ -28,6 +29,8 @@ public sealed class MessengerWebhookProcessorTests
             bindings,
             new ConsumeMessengerLinkCodeHandler(codes, TimeProvider.System),
             new BindMessengerIdentityHandler(bindings),
+            new PlatformMessengerInboundHandler(new FakePlatformBindingRepository(), TimeProvider.System),
+            new PlatformMessengerOptions(),
             NullLogger<MessengerWebhookProcessor>.Instance);
 
     private static FakePageConnectionRepository ConnectedFacebookPage() =>
@@ -194,5 +197,70 @@ public sealed class MessengerWebhookProcessorTests
 
         public Task AddAsync(MessengerLinkCode linkCode, CancellationToken ct) => Task.CompletedTask;
         public Task<bool> SaveChangesAsync(CancellationToken ct) => Task.FromResult(true);
+    }
+
+    // ── #7121: the platform account is routed BEFORE the cross-tenant studio lookup ────────────────
+
+    private static string InstagramWebhookJson(string accountId, string senderId, string refCode) =>
+        "{\"object\":\"instagram\",\"entry\":[{\"id\":\"" + accountId + "\",\"messaging\":[{\"sender\":{\"id\":\""
+        + senderId + "\"},\"referral\":{\"ref\":\"" + refCode + "\"},\"message\":{\"mid\":\"m1\"}}]}]}";
+
+    [Fact]
+    public async Task APlatformAccountEntry_ActivatesThePersonBinding_AndNeverTouchesTheStudioPath()
+    {
+        var platformBindings = new FakePlatformBindingRepository();
+        var options = new PlatformMessengerOptions
+        {
+            FacebookPageId = "fb-platform",
+            InstagramAccountId = "ig-platform",
+            InstagramUsername = "flowos.in.ua",
+            PageAccessToken = "secret",
+        };
+        var actor = PlatformActorId.New();
+        var link = await new IssuePlatformMessengerBindingHandler(platformBindings, options, TimeProvider.System)
+            .HandleAsync(new IssuePlatformMessengerBindingCommand(actor, MessengerSurface.Instagram), default);
+
+        // A studio Page that happens to share the id would be a tenant lookup; there is none registered at all.
+        var studioPages = new FakePageConnectionRepository(null);
+        var studioBindings = new FakeBindingRepository();
+        var processor = new MessengerWebhookProcessor(
+            studioPages, studioBindings,
+            new ConsumeMessengerLinkCodeHandler(new FakeLinkCodeRepository(), TimeProvider.System),
+            new BindMessengerIdentityHandler(studioBindings),
+            new PlatformMessengerInboundHandler(platformBindings, TimeProvider.System),
+            options,
+            NullLogger<MessengerWebhookProcessor>.Instance);
+
+        await processor.ProcessAsync(InstagramWebhookJson("ig-platform", "igsid-1", link.Code), CancellationToken.None);
+
+        var binding = Assert.Single(platformBindings.Rows);
+        Assert.True(binding.IsActive);
+        Assert.Equal(actor, binding.ActorId);
+        Assert.Equal("igsid-1", binding.PageScopedUserId);
+        Assert.Null(await studioBindings.FindAsync(Tenant, new MetaPageId("ig-platform"), MessengerSurface.Instagram, "igsid-1", default));
+    }
+
+    [Fact]
+    public async Task AStudioPageEntry_StillTakesTheStudioPath_WhenAPlatformAccountIsConfigured()
+    {
+        var pages = ConnectedFacebookPage();
+        var bindings = new FakeBindingRepository();
+        var platformBindings = new FakePlatformBindingRepository();
+        var processor = new MessengerWebhookProcessor(
+            pages, bindings,
+            new ConsumeMessengerLinkCodeHandler(new FakeLinkCodeRepository(), TimeProvider.System),
+            new BindMessengerIdentityHandler(bindings),
+            new PlatformMessengerInboundHandler(platformBindings, TimeProvider.System),
+            new PlatformMessengerOptions
+            {
+                FacebookPageId = "fb-platform",
+                PageAccessToken = "secret",
+            },
+            NullLogger<MessengerWebhookProcessor>.Instance);
+
+        await processor.ProcessAsync(WebhookJson("psid-1"), CancellationToken.None);
+
+        Assert.NotNull(await bindings.FindAsync(Tenant, PageId, MessengerSurface.Facebook, "psid-1", default));
+        Assert.Empty(platformBindings.Rows);
     }
 }
