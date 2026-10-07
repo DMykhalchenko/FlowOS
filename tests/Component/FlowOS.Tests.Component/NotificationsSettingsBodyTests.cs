@@ -65,7 +65,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // Operational (a live toggle). So the client sees no toggle for the Transactional row (its
         // trailing slot never renders one — #5603), only live switches for the Operational rows: waitlist
         // plus the three #5724 reminders (upcoming class, the two payment-abandoned stages) — four in all.
-        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Count);
+        Assert.Equal(4, cut.FindAll(".ns-more").Count);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #3645 — a Teacher also holds a live switch for booking.host_notified now (they can be the
         // resolved instructor), so this asserts the collaboration.invited switch exists rather than
         // asserting it is the ONLY one.
-        Assert.NotEmpty(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+        Assert.NotEmpty(cut.FindAll(".ns-more"));
         Assert.DoesNotContain("No channel can reach you", cut.Markup);
     }
 
@@ -105,7 +105,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: true, isClient: false, actorId: actorId);
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+        ToggleChannel(cut, "Collaboration invites", NotificationChannel.Email, off: true);
 
         Assert.Equal(actorId, _client.LastPlatformSetActorId);
         Assert.Equal("collaboration.invited", _client.LastPlatformSetNotificationType);
@@ -124,7 +124,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: false);
 
-        Assert.Empty(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+        Assert.Empty(cut.FindAll(".ns-more"));
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: true, actorId: actorId, tenantId: tenantId);
         // #2860 — the client's one live toggle is the Operational waitlist row (booking.confirmed is now
         // always-on and shows no checkbox). It is still the tenant-scoped Telegram write path this guards.
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+        ToggleChannel(cut, "A seat freed up for you", NotificationChannel.Telegram, off: true);
 
         // The tenant comes from the CLIENT ROW, not from a claim — a student has no tenant claim at all, which
         // is why this page used to be empty for them (#2659).
@@ -166,7 +166,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: false, host: true);
 
         Assert.Contains("Someone booked your class", cut.Markup);
-        Assert.NotEmpty(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+        Assert.NotEmpty(cut.FindAll(".ns-more"));
     }
 
     // The mirror of the Host case: a Teacher — nobody's client either — gets the same switch, because the
@@ -291,8 +291,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
-        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Class needs closing");
-        row.QuerySelector("input[type=checkbox]")!.Change(false);
+        ToggleChannel(cut, "Class needs closing", NotificationChannel.Email, off: true);
 
         var call = Assert.Single(_client.PlatformSetCalls, c => c.Type == "attendance.occurrence_needs_closing");
         Assert.Equal(actorId, call.ActorId);
@@ -341,8 +340,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: true, actorId: actorId);
-        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Upcoming class");
-        row.QuerySelector("input[type=checkbox]")!.Change(false);
+        ToggleChannel(cut, "Upcoming class", NotificationChannel.Email, off: true);
 
         Assert.Contains(_client.PlatformSetCalls, c =>
             c.ActorId == actorId && c.Type == "booking.reminder.upcoming" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
@@ -356,8 +354,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     public void ClientTogglingThePaymentAbandonedReminder_SavesItAgainstTheStudio()
     {
         var cut = RenderFor(teacher: false, isClient: true);
-        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Your payment wasn't completed");
-        row.QuerySelector("input[type=checkbox]")!.Change(false);
+        ToggleChannel(cut, "Your payment wasn't completed", NotificationChannel.Email, off: true);
 
         // The tenant comes from the CLIENT ROW (FakeCrm), not from a claim — same reasoning as
         // TogglingAPreference_WritesItWhereTheSenderWillLookForIt above.
@@ -377,7 +374,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+        ToggleChannel(cut, "Someone booked your class", NotificationChannel.Email, off: true);
 
         Assert.Contains(_client.PlatformSetCalls, c =>
             c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
@@ -395,7 +392,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+        OpenMenu(cut, "Someone booked your class");
+        cut.Find(".ns-menu-item[data-all]").Click();
 
         Assert.Contains(_client.PlatformSetCalls, c =>
             c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
@@ -413,7 +411,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId, telegramConnected: false);
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+        OpenMenu(cut, "Someone booked your class");
+        cut.Find(".ns-menu-item[data-all]").Click();
 
         var call = Assert.Single(_client.PlatformSetCalls);
         Assert.Equal(NotificationChannel.Email, call.Channel);
@@ -429,7 +428,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: true);
         Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
 
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(true);
+        OpenMenu(cut, "A seat freed up for you");
+        cut.Find(".ns-menu-item[data-all]").Click();   // off
+        cut.Find(".ns-menu-item[data-all]").Click();   // back on
 
         cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission"));
     }
@@ -441,7 +442,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true);
 
-        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+        ToggleChannel(cut, "A seat freed up for you", NotificationChannel.Telegram, off: true);
 
         cut.WaitForAssertion(() => Assert.False(_client.LastSetIsEnabled));
         Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
@@ -452,7 +453,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // toggle's on-screen state. With two channel rows disagreeing, the row must reflect the PRIMARY
     // channel's value (Email here), not an arbitrary "last loaded" one.
     [Fact]
-    public void ReadingTwoChannelRowsForOneType_TheRowReflectsThePrimaryChannel_NotWhicheverLoadedLast()
+    public void ReadingTwoChannelRowsForOneType_EachChannelKeepsItsOwnState()
     {
         var actorId = Guid.NewGuid();
         _client.PlatformPreferences =
@@ -463,8 +464,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
 
-        var toggle = cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0];
-        Assert.False(toggle.HasAttribute("checked"));
+        // #7055 — each channel keeps its own state: Email off, Telegram on, whichever loaded last.
+        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.StartsWith("Email"));
+        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.StartsWith("Telegram"));
     }
 
     // #2860 — booking.confirmed is Transactional: always-on, no toggle, so a person cannot turn off the
@@ -476,30 +478,29 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true);
 
-        // The Transactional category header renders; its row has no trailing indicator at all.
-        Assert.Contains("Transactional", cut.Markup);
+        // #7055 — groups are by topic now; the Transactional row sits under «Bookings» and has no menu.
+        Assert.DoesNotContain("Transactional", cut.Markup);
+        Assert.Contains("Bookings", cut.Markup);
         Assert.Empty(cut.FindAll(".ns-alwayson"));
+        Assert.DoesNotContain(cut.FindAll(".asr"), r => r.QuerySelector(".asr-title")?.TextContent == "Booking confirmed" && r.QuerySelector(".ns-more") is not null);
         // The Operational rows toggle (waitlist plus the three #5724 reminders) — never one for
         // booking.confirmed itself.
-        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Count);
+        Assert.Equal(4, cut.FindAll(".ns-more").Count);
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
     // waitlist toggle is disabled and a connect hint appears (the setting is not lost — the channel is).
     [Fact]
-    public void AnUnconnectedTelegramChannel_DisablesTheRowToggle_AndShowsAConnectHint()
+    public void AnUnconnectedTelegramChannel_DisablesTheMenuItem_AndMarksTheChannelNotConnected()
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
         // #5724 added three more Operational rows to this audience (upcoming class, the two payment
         // reminders) — all Email-primary, so none of them gate on Telegram. The waitlist row is the only
         // one gated here; find it by its own title rather than assuming it is the only checkbox on screen.
-        var waitlistRow = cut.FindAll(".asr")
-            .Single(r => r.QuerySelector(".asr-title")?.TextContent == "A seat freed up for you");
-        var waitlistToggle = waitlistRow.QuerySelector("input[type=checkbox]");
-        Assert.NotNull(waitlistToggle);
-        Assert.True(waitlistToggle!.HasAttribute("disabled"));
-        Assert.NotEmpty(cut.FindAll(".ns-gate-hint"));
+        OpenMenu(cut, "A seat freed up for you");
+        Assert.True(cut.Find(".ns-menu-item[data-channel=Telegram]").HasAttribute("disabled"));
+        Assert.NotEmpty(cut.FindAll(".ns-ch-unavail"));
     }
 
     // Email is always reachable (the person's own address), so a teacher's collaboration toggle is never
@@ -512,9 +513,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #3645 — a Teacher also gets the booking.host_notified row now (Email + Telegram-once-connected);
         // its Telegram half is unreachable here (disconnected), but the row's PRIMARY gate is Email, which
         // is never disconnected — so every checkbox on this surface stays live, none disabled.
-        var toggles = cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]");
-        Assert.NotEmpty(toggles);
-        Assert.All(toggles, t => Assert.False(t.HasAttribute("disabled")));
+        var triggers = cut.FindAll(".ns-more");
+        Assert.NotEmpty(triggers);
+        Assert.All(triggers, t => Assert.False(t.HasAttribute("disabled")));
         Assert.Empty(cut.FindAll(".ns-gate-hint"));
     }
 
@@ -1064,6 +1065,82 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     private static readonly Guid ClientId = Guid.NewGuid();
+
+    // #7055 — the per-type menu is an inline strip under its row: open it by the row's title, then click the
+    // channel item (or «Turn off all»). One menu is open at a time, so `.ns-menu-item` is unambiguous after.
+    private static void OpenMenu(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string title) =>
+        cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == title)
+            .QuerySelector(".ns-more")!.Click();
+
+    private static void ToggleChannel(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string title, NotificationChannel channel, bool off)
+    {
+        OpenMenu(cut, title);
+        var item = cut.Find($".ns-menu-item[data-channel={channel}]");
+        Assert.Equal(off ? "true" : "false", item.GetAttribute("aria-checked"));
+        item.Click();
+    }
+
+    [Fact]
+    public void TheMenuItem_WritesExactlyOneChannel_AndLeavesTheOtherAsItWas()
+    {
+        var actorId = Guid.NewGuid();
+        var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
+
+        ToggleChannel(cut, "Someone booked your class", NotificationChannel.Telegram, off: true);
+
+        var call = Assert.Single(_client.PlatformSetCalls);
+        Assert.Equal(NotificationChannel.Telegram, call.Channel);
+        Assert.False(call.IsEnabled);
+        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.StartsWith("Email"));
+        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.StartsWith("Telegram"));
+    }
+
+    [Fact]
+    public void ThereIsNoPageLevelSave_EachMenuItemCommitsItself()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() is "Save" or "Зберегти");
+        ToggleChannel(cut, "A seat freed up for you", NotificationChannel.Telegram, off: true);
+        Assert.False(_client.LastSetIsEnabled);
+    }
+
+    [Fact]
+    public void RowsAreGroupedByTopic_NotByTaxonomyCategory()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        var headings = cut.FindAll(".ns-cat").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Contains("Bookings", headings);
+        Assert.Contains("Payments", headings);
+        Assert.DoesNotContain("Operational", headings);
+        Assert.DoesNotContain("Transactional", headings);
+    }
+
+    [Fact]
+    public void AReaderHoldingOneFacet_SeesNoFacetFilter()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        Assert.Empty(cut.FindAll(".seg"));
+    }
+
+    [Fact]
+    public void TheFacetFilter_ListsOnlyHeldFacets_AndNarrowsTheRows()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, host: true);
+
+        var items = cut.FindAll(".seg-item").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal(["All", "Student", "Host"], items);
+        Assert.Contains("Someone booked your class", cut.Markup);
+        Assert.Contains("A seat freed up for you", cut.Markup);
+
+        cut.FindAll(".seg-item").Single(e => e.TextContent.Trim() == "Host").Click();
+
+        Assert.Contains("Someone booked your class", cut.Markup);
+        Assert.DoesNotContain("A seat freed up for you", cut.Markup);
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,

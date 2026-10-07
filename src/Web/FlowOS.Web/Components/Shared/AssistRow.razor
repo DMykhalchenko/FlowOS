@@ -67,6 +67,9 @@ else
     [Parameter] public bool Submit { get; set; }
     /// When true, the row opens a menu/dialog (sets aria-haspopup).
     [Parameter] public bool Menu { get; set; }
+    /// Markup in place of <see cref="Detail"/>'s plain text — for a detail that is a set of state indicators
+    /// rather than a sentence (#7055 channel dots). Wins over <see cref="Detail"/> when both are set.
+    [Parameter] public RenderFragment? DetailContent { get; set; }
     /// Optional trailing affordance (a «Змінити» button, a switch, a value). When set it REPLACES the
     /// default chevron, turning a navigable row into an inline-action / self-saving settings row
     /// (component-canon §6a). With no Href/OnClick the row wrapper is static so the control stays valid.
@@ -84,7 +87,11 @@ else
                 <span class="asr-ctx">@Context</span>
             }
             <span class="asr-title">@Title</span>
-            @if (!string.IsNullOrEmpty(Detail))
+            @if (DetailContent is not null)
+            {
+                <span class="asr-detail asr-detail--rich">@DetailContent</span>
+            }
+            else if (!string.IsNullOrEmpty(Detail))
             {
                 <span class="asr-detail">@Detail</span>
             }

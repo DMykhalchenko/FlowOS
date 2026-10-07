@@ -39,6 +39,21 @@
   .sw.off::after{ left:2px; }
   .hint{ font-size:11px; color:var(--lit); margin-top:3px; }
   .note{ padding:12px 16px; font-size:13px; color:var(--sumi-3); }
+
+  /* ===== #7055 — facet filter · topic groups · channel indicators · row action menu ===== */
+  .seg7{ display:flex; gap:0; padding:4px 16px 8px; border-bottom:1px solid var(--line); }
+  .seg7 button{ flex:1; min-height:44px; background:none; border:0; border-bottom:2px solid transparent; font:inherit; font-size:13px; color:var(--sumi-3); }
+  .seg7 button.on{ color:var(--sumi); border-bottom-color:var(--lit); }
+  .chans{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .ch{ font-size:11px; display:inline-flex; align-items:center; gap:4px; color:var(--sumi-3); }
+  .ch::before{ content:""; width:8px; height:8px; border-radius:50%; border:1px solid var(--sumi-3); }
+  .ch.active{ color:var(--sumi); } .ch.active::before{ background:var(--ok); border-color:var(--ok); }
+  .ch.off::before{ background:none; }
+  .ch.unavail{ opacity:.55; text-decoration:line-through; }
+  .more{ width:44px; height:44px; margin:-10px -8px -10px 0; background:none; border:0; font-size:20px; color:var(--sumi-3); }
+  .menu{ display:flex; flex-direction:column; padding:0 16px 8px 50px; border-bottom:1px solid var(--line); }
+  .menu .mi{ display:flex; align-items:center; justify-content:space-between; min-height:44px; font-size:13px; }
+  .menu .mi small{ color:var(--sumi-3); font-size:11px; }
 </style>
 </head>
 <body>
@@ -104,6 +119,41 @@
       <div class="list">
         <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Хтось забронював ваше заняття</div><div class="detail">Email · Telegram</div></div><div class="trail"><div class="sw"></div></div></div>
         <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Скасування бронювання</div><div class="detail">Email · Telegram</div></div><div class="trail"><div class="sw"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="sub"><b>#7055</b> — the rebuilt layout. A facet filter (only for the facets the person holds), rows grouped by <i>topic</i> (not by taxonomy category), each row showing its channels as indicators — <b>active</b> (filled dot + dark text), <b>available but off</b> (hollow dot), <b>not connected</b> (dimmed + struck through; status is never colour alone) — and a «⋯» that opens an inline per-channel menu beneath the row. No page-level Save: each menu item writes through the existing per-channel preference command. The Telegram delivery row reads as the studio's bot («бот вашої студії»); the mechanism stays the platform bot (DEC-101/ADR-0005).</p>
+  <div class="two" style="margin-top:12px">
+    <div>
+      <p class="panel-label">#7055 — host + client, menu open</p>
+      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
+      <div class="list"><div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано — бот вашої студії.</div></div><div class="trail"><button class="action">Від’єднати</button></div></div></div>
+      <div class="seg7"><button class="on">Усі</button><button>Учень</button><button>Викладач</button><button>Господар</button></div>
+      <div class="cat">Бронювання</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="chans"><span class="ch active">Email</span><span class="ch active">Telegram</span></div></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Нагадування про заняття</div><div class="chans"><span class="ch active">Email</span><span class="ch off">Telegram</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+        <div class="menu"><div class="mi">Email <small>увімкнено ✓</small></div><div class="mi">Telegram <small>вимкнено</small></div><div class="mi">Вимкнути все</div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Просування з черги</div><div class="chans"><span class="ch active">Telegram</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+      </div>
+      <div class="cat">Оплата</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Оплату не завершено</div><div class="chans"><span class="ch active">Email</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+      </div>
+    </div>
+    <div>
+      <p class="panel-label">#7055 — Telegram not connected, filter «Господар»</p>
+      <div class="cat" style="padding-top:0">Ваші сповіщення</div>
+      <div class="list"><div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Не під’єднано.</div></div><div class="trail"><a class="action link" href="#">Під’єднати</a></div></div></div>
+      <div class="seg7"><button>Усі</button><button>Учень</button><button>Викладач</button><button class="on">Господар</button></div>
+      <div class="cat">Бронювання</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Хтось забронював ваше заняття</div><div class="chans"><span class="ch active">Email</span><span class="ch unavail">Telegram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
+      </div>
+      <div class="cat">Оплата</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Отримано оплату</div><div class="chans"><span class="ch off">Email</span><span class="ch unavail">Telegram · не під’єднано</span></div></div><div class="trail"><button class="more" aria-label="Дії">⋯</button></div></div>
       </div>
     </div>
   </div>
