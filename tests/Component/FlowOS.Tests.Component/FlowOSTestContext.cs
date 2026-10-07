@@ -337,6 +337,9 @@ public abstract class FlowOSTestContext : BunitContext
         // rather than throwing when a test renders MainLayout without the full Notifications write chain.
         Services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();
 
+        // #7053 — MainLayout resolves the account trigger's photo; empty by default (no face -> the initial).
+        Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient>(_ => new FakePersonAvatarClient());
+
         // #6490 — MainLayout injects ISubscriptionBillingClient to resolve FlowAccountMenu's
         // «Розблокувати Pro» row. Default: GrantsPro true (the quiet state — no existing test starts
         // seeing a row it isn't about), same convention as every Null*/Always* default in this file; a

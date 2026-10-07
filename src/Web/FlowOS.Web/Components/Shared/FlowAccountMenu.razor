@@ -11,7 +11,7 @@
 <div class="fam">
     <button type="button" class="fam-trigger" aria-haspopup="menu"
             aria-expanded="@(_open ? "true" : "false")" aria-label="@AriaLabel" @onclick="Toggle">
-        <span class="fam-trigger-crest"><FlowIcon Name="profile" Size="20" /></span>
+        <span class="fam-trigger-crest"><FlowAvatar FirstLetter="@AvatarInitial" ImageSrc="@AvatarSrc" Size="40" /></span>
     </button>
 
     @if (_open)
@@ -76,6 +76,9 @@
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
+    // #7053 — the trigger is the person's own FlowAvatar: the photo when there is one, else the initial.
+    [Parameter] public string AvatarInitial { get; set; } = "?";
+    [Parameter] public string? AvatarSrc { get; set; }
     // #5612 — the /platform/* routes, resolved by MainLayout (AuthorizationPolicies.PlatformAdmin) and
     // empty for every non-platform-admin account, same "caller resolves, component just renders" shape.
     [Parameter] public IReadOnlyList<PlatformLink> PlatformLinks { get; set; } = [];

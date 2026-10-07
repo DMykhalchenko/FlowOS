@@ -35,6 +35,20 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Contains("dock-wrap", cut.Markup);
     }
 
+    // #7053 — the role badge is at the LEFT of the bar, inside the brand cluster right after the wordmark; the
+    // right-hand actions hold no role control.
+    [Fact]
+    public void RoleBadge_SitsInTheBrandCluster_AfterTheWordmark_NotAmongTheActions()
+    {
+        var cut = RenderShell();
+
+        var cluster = cut.Find(".flow-brand-cluster");
+        Assert.NotNull(cluster.QuerySelector(".frb-trigger"));
+        Assert.True(cluster.QuerySelector("a.flow-brand")!.CompareDocumentPosition(
+            cluster.QuerySelector(".frb")!).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
+        Assert.Empty(cut.Find(".flow-header-actions").QuerySelectorAll(".frb"));
+    }
+
     // page-canon §1 (#2609): the top-bar right cluster is bell + one account-menu trigger now —
     // language/theme/sign-out/settings are no longer standalone header icons.
     [Fact]

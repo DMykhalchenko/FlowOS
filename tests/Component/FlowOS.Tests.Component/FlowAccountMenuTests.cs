@@ -138,12 +138,19 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Contains("Legal documents", legalLink.TextContent);
     }
 
-    // #7053 — the trigger is neutral again: the role is named by the badge beside it, not repeated here.
+    // #7053 — the trigger is the person's own FlowAvatar (initial or photo), not a role icon: the role is
+    // named by the badge at the other end of the bar.
     [Fact]
-    public void Trigger_IsNeutral_NotARoleIcon()
+    public void Trigger_IsThePersonsAvatar_NotARoleIcon()
     {
-        var cut = RenderMenu();
+        var cut = Render<FlowAccountMenu>(p => p
+            .Add(c => c.AriaLabel, "Account")
+            .Add(c => c.SettingsLabel, "Settings")
+            .Add(c => c.SignOutLabel, "Sign out")
+            .Add(c => c.ProUpgradeLabel, "Unlock Pro")
+            .Add(c => c.AvatarInitial, "D"));
 
+        Assert.Equal("D", cut.Find(".fam-trigger-crest svg").GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll(".fam-trigger-crest svg[aria-label^='role-']"));
         Assert.Empty(cut.FindAll(".fam-header"));
     }
