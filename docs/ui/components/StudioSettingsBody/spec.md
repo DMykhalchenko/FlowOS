@@ -38,7 +38,6 @@ The body carries controls only — no subtitle or help caption under a field (#2
 
 | Section (tonal hairline + label) | Fields | Control (canon §2) |
 |---|---|---|
-| **Completeness** | NAP missing-fields signal (Name / Street / City / Phone) | Status line — dot + text (§4), not a panel |
 | **Логотип** (#4086) | The studio's brand mark — upload / replace / remove | **`FlowUpload`** (`CropShape.Square`, `TriggerContent` = the mark itself) + a text «Прибрати» affordance |
 | **Про простір** (#5447) | The studio's description for the public front door | `FlowTextarea`, label «Опис» (not the heading's own word — §5b rule 1) |
 | **Галерея** (#5501) | The studio's own curated front-door photos — up to 12, one designated default | **`Gallery`** (`Editable="true"`, same own-mode drum `ProfileGalleryEditBody` uses) |
@@ -123,11 +122,48 @@ No `RenderFragment` slots. The **drum** (category selector) is owned by the **sh
   «Збережено»/`.ssb-msg` vocabulary rather than `ProfileGalleryEditBody`'s standalone-page banner.
   Additive to the front door's per-hall photos (`docs/ui/pages/s/[Slug]/spec.md` → Gallery), not a
   replacement — a studio that photographed its rooms keeps those images and gains this curation on top.
-- **Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not. No подложка, no `.flow-panel`, no `flow-warning-list` box.
+- ~~**Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not.~~ **REMOVED (#7160)** — see *Layout (#7160)*: no completeness banner. No подложка, no `.flow-panel`, no `flow-warning-list` box still holds.
 - ~~**Disciplines welcomed = `DisciplineMultiSelect`**~~ — **removed by #7060** (see *rebuild* item 6): one editor, in its own category.
 - **Providers = `AssistRow` rows** (§6a): each provider is an inline-action row on the shared row-law — icon avatar (`link`) · provider title · Enabled/Disabled detail line · a canon **Switch** as the **trailing** affordance (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`), replacing the chevron. Instant-apply. No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.
 - **There is no page-level action at all (#2648).** Each row IS its own action — settings saves inline (§5a). No dock, no **Зберегти**, no **Закрити**, and still **no stack of full-width `flow-form-actions` buttons**: the reason the body has no button row is that it needs none, not that its buttons live somewhere else.
 - ~~**Section subtitles, not a Guide panel (#2648).**~~ — **reversed by #7060 for this body** (page-canon §5b rule 2): no help caption under a field. The help the dock's Guide key used to carry is gone with the explanation it restated; a rejection explains itself inline.
+
+## Layout (#7160, epic #6941 — on the model of `PersonalInfoSettingsBody`)
+
+Owner review 2026-10-07: the studio page is rebuilt in the grammar the user's profile page settled on
+(#7115/#7141/#7145 — see [`PersonalInfoSettingsBody` → Layout](../PersonalInfoSettingsBody/spec.md)). **Where this
+section contradicts the order table and the #7060 order above, this section wins**; every field, save path and
+error key is unchanged. This is a layout and grammar change, not new fields.
+
+| Zone | Content |
+|---|---|
+| **Identity block** | **Logo cell** (left): the studio mark, **112 px** desktop / **80 px** mobile, keeping the squircle mask (the more constraining of the two public masks, #4086); **«Прибрати»** quiet text key under it, only when a logo exists. **Name → address** column to its right, top-aligned: the studio name (read-only, below) then the single address line with its Places menu and trailing map pin (#7060). |
+| **Below, full width** | **About** (textarea, label «Опис», the length limit in the **placeholder**, no group heading) · **«Посилання на соцмережі»** + `SocialLinks` · **«Посилання на сторінку студії»** + the full `/s/{slug}` URL + 44 px copy key + «Відкрити» (the profile's `pinf-url` shape) |
+| **Details** | **Timezone** (line Select) · **Телефон** · **Google Business** as plain flat line-rows with no group heading |
+| **Own groups, heading kept** | **Галерея** · **Вхід через провайдерів** · **Публікація власних подій** — each is its own control family, so each keeps its quiet serif eyebrow |
+
+- **No divider anywhere between the zones** (the profile removed its hairline in #7145); the row gap separates them.
+- **No group headings for Логотип · Про простір · Місцезнаходження · Контакти · Соцмережі** — the control or its
+  floated label says what it is. Their `StudioSettings.*Heading` keys are deleted (uk + en).
+- **The studio name is read-only here — an open question, not a decision.** `IStudioSettingsClient` has no write
+  for the name (`UpdateAsync` takes address, phone, GBP, about, timezone; there is no rename), so the block shows
+  it as a disabled line-field rather than inventing a domain command. If the owner wants it editable from this page
+  it needs a rename on the `Tenant` aggregate (domain change, its own issue); the line-field is already in place for it.
+- **Address and timezone stay ONE atomic commit (§5b rule 4)** even though they no longer sit in one visual group:
+  the address commit reads the current timezone and the timezone commit reads the current address, exactly as
+  today, so moving the controls apart changes nothing about what is saved.
+- **Mobile (390 px) — mobile-first.** Logo 80 px keeps the left column; name and address stack in the right column
+  at the logo's level (`"logo name" / "logo address"`); every zone below runs full width. `min-width: 560px`
+  restores the 112 px logo and widens the gap (24 px; 20 px below).
+- **No completeness banner (owner, 2026-10-07: long small-print hints are removed — nobody reads them and they only add load).** The «Заповніть такі поля, щоб покращити видимість у локальному пошуку: …» line and its «Все заповнено» twin are gone, with `NapMissingFields` and the six keys behind them. The fields themselves still say what is missing: an empty row is an empty row. Nothing else was reading the NAP check, so there is no replacement signal.
+- **No helper paragraphs under fields.** The about field's length limit lives in its placeholder («До N символів»);
+  the bound still speaks as an error only when exceeded (`_aboutError`).
+- **Field rhythm.** Inside this body the floated label sits closer to the value, as on the profile (label→text gap
+  cut by ~6 px on line fields, ~4 px on the textarea); the 44 px touch floor is unchanged.
+- **Parallel markup, not a shared component (decision, #7160).** The identity block and the URL row are written here in parallel with `PersonalInfoSettingsBody` (`ssb-*` vs `pinf-*`) rather than extracted: the two differ in what sits beside the mark (a read-only name here, an editable one there) and extraction would reopen the profile page in a change about the studio. A shared `CopyableUrl` (markup + `copyText` + the confirmation timer) is the natural follow-up if a third page needs it; until then a fix to one must be mirrored in the other.
+- **Public link.** Needs the studio slug (`IStudioSettingsClient.GetSlugAsync`); when the studio has none yet the
+  row is not rendered (nothing to link to). Copy goes through `js/social-links.js` `copyText` like the profile; when
+  the Clipboard API is unavailable the URL is selectable, which is the fallback.
 
 ## Width and lines (#7088 — owner, after #7060 shipped)
 

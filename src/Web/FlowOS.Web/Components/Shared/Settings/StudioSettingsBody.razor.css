@@ -38,29 +38,6 @@
     color: var(--sumi-3);
 }
 
-/* ── Completeness status line (§4 — dot + text, no подложка) ── */
-.ssb-status {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 9px;
-    padding: 14px 0 4px;
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-.ssb-status .dot {
-    align-self: center;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex: none;
-}
-
-.ssb-status--ok { color: var(--take-ink); }
-.ssb-status--ok .dot { background: var(--take); }
-.ssb-status--warn .dot { background: var(--ouchre); }
-.ssb-status .miss { color: var(--sumi-3); }
 
 /* ── Section group: space + serif eyebrow (§1.3; the heading hairline was dropped in #7088) ── */
 .ssb-grp {
@@ -341,9 +318,10 @@
    visitor sees. Trigger IS the mark (Profile.razor's avatar pattern), remove sits beside it. */
 .ssb-logo {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    padding-bottom: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: stretch;
+    gap: 0;
 }
 
 /* `::deep` IS REQUIRED and must not be removed (#2821). `.ssb-logo-trigger` is FlowUpload's own
@@ -373,8 +351,8 @@
 /* 56px, and the squircle the public front door uses — not the classes header's circle. The owner is
    choosing an asset for both masks, and the more constraining of the two is the honest preview. */
 .ssb-logo-mark {
-    width: 56px;
-    height: 56px;
+    width: 80px;
+    height: 80px;
     border-radius: 26%;
     overflow: hidden;
     display: grid;
@@ -393,7 +371,7 @@
 
 .ssb-logo-initial {
     font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-    font-size: 20px;
+    font-size: 28px;
     font-weight: 600;
     user-select: none;
 }
@@ -423,6 +401,7 @@
 /* A quiet text affordance, not a destructive key: removing returns the studio to its initial disc,
    which is a complete public rendering. 44px hit area without looking like a button. */
 .ssb-logo-remove {
+    margin-bottom: -12px; /* #7160 — as the profile's «Прибрати» (#7145): the 12px bottom padding hangs below the cell so the underline lands on the address line's bottom border; the 44px hit area is unchanged */
     background: none;
     border: 0;
     padding: 12px 4px;
@@ -464,4 +443,115 @@
     /* The spinner is transient loading feedback, which §Step 3 sanctions — but it still stops spinning
        under reduced motion; the dimmed overlay alone carries "busy". */
     .ssb-spinner { animation: none; }
+}
+
+
+/* ── #7160 — rebuilt on PersonalInfoSettingsBody's grammar (spec → Layout). Mobile-first: the 80px logo takes
+   the left column, the name and the address stacked in the right one at the logo's level; every zone below
+   runs full width, with no divider between them (the row gap separates). ── */
+.ssb-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "logo name"
+        "logo addr";
+    column-gap: 20px;
+    align-items: start;
+    padding-top: 18px;
+}
+
+.ssb-top > .ssb-top-logo { grid-area: logo; align-self: stretch; display: flex; }
+.ssb-top > .ssb-top-name { grid-area: name; }
+/* End-aligned so the address line's bottom border is the grid's bottom edge, where «Прибрати»'s underline sits. */
+.ssb-top > .ssb-top-addr { grid-area: addr; align-self: end; position: relative; }
+
+.ssb-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 18px;
+}
+
+@media (min-width: 560px) {
+    .ssb-top { column-gap: 24px; }
+    .ssb-logo-mark { width: 112px; height: 112px; }
+    .ssb-logo-initial { font-size: 40px; }
+}
+
+/* Same label→value rhythm the profile settled on (#7141): the floated label sits closer to the value; the
+   44px touch floor is untouched. ::deep — the labels belong to FlowLineField/FlowTextarea. */
+.ssb-top ::deep .lf-input:focus ~ .lf-label,
+.ssb-top ::deep .lf-input:not(:placeholder-shown) ~ .lf-label,
+.ssb-rows ::deep .lf-input:focus ~ .lf-label,
+.ssb-rows ::deep .lf-input:not(:placeholder-shown) ~ .lf-label {
+    top: 8px;
+}
+
+.ssb-label {
+    display: block;
+    color: var(--sumi-3);
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+/* The studio's public address in full, read-only, with a 44px copy key and «Відкрити» (the profile's pinf-url). */
+.ssb-url {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ssb-url-value {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0 6px;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi-2);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.ssb-url-copy {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    border-radius: var(--r-md);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.ssb-url-open {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* §1a (#4053) — hover is pointer-only; a bare :hover latches on touch. */
+@media (hover: hover) {
+    .ssb-url-copy:hover { color: var(--take-ink); }
+    .ssb-url-open:hover { color: var(--sumi); }
+}
+
+.ssb-url-copy:focus-visible,
+.ssb-url-open:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 1px;
+}
+
+.ssb-url-live {
+    min-height: 1em;
+    margin: 0;
+    font-size: 12px;
+    color: var(--take-ink);
 }
