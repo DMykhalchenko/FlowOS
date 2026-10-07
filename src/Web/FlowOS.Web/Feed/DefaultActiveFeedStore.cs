@@ -222,8 +222,28 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 if (seen.Add(item.Id))
                     all.Add(item);
         }
-        return all;
+
+        // #7143 — the calendar is the union of the actor's OWN events across every facet (calendar spec,
+        // Data source), but the «Актуальне» group above is facet-scoped: wearing Teacher/Host its loader
+        // returns only led/hosted events, so a Student+Teacher user's own bookings vanished from the
+        // calendar whenever that facet was active. «Актуальне» stays facet-scoped (feed spec, #2100).
+        if (!CalendarNeedsOwnBookings(actualFacet))
+            return all;
+
+        var bookings = await SafeLoadAsync("calendar:student-commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
+        return MergeOwnBookings(bookings, all);
     }
+
+    // The Student facet's «Актуальне» loader (ActualAsync) already carries the student's own bookings; the
+    // Teacher and Host loaders do not, so the calendar must add them itself. Named, not `is not Student`,
+    // so a facet added later has to be decided here. Pure — extracted for direct test.
+    internal static bool CalendarNeedsOwnBookings(FeedRole actualFacet) => actualFacet is FeedRole.Teacher or FeedRole.Host;
+
+    // Bookings lead so a slot the actor both leads and has booked keeps the row carrying its BookingId
+    // («Заброньовано»), deduped by id like MergeOwnedSlots. Pure — extracted for direct test.
+    internal static IReadOnlyList<IEventFeedItem> MergeOwnBookings(
+        IReadOnlyList<IEventFeedItem> bookings, IReadOnlyList<IEventFeedItem> facetEvents) =>
+        [.. bookings.Concat(facetEvents).DistinctBy(i => i.Id)];
 
     public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
     {
