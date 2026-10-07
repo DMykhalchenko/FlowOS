@@ -174,7 +174,14 @@ curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 # 2) shoot (logs in, passes the disciplines gate best-effort, mobile viewport):
 node .claude/skills/verify/scripts/cdpshot.js 9222 http://host.containers.internal:5000 <email> '<password>' .tmp 390x844 /me/feed /calendar
 #   → .tmp/live-<route>.png  (send with SendUserFile). Re-run the PUT to re-seed a target between shots.
+# 3) put the evidence on the PR — one "Screenshots" comment, edited in place (flowos-ops#2270):
+flowos pr attach <N> .tmp/<viewport>/live-me-feed.png --caption "390px dark"
 ```
+
+`pr attach` takes PNG/JPEG/GIF/WebP (judged by content), up to 10 files / 2 MB each / 3 MB a call, and
+reads the files on **your** host and sends the bytes — so it works from any machine. Attach per
+viewport/theme (the caption is the label; `cdpshot.js` filenames omit the viewport). The images live on
+a private flowos-ops branch: do not attach a shot of production data.
 
 > Verified E2E for #2396: this exact path (container on 9222 + PUT-seeded target + unchanged `cdpshot.js`)
 > logged in as `s2.student@demo.flowos.ua` and captured the gated `/me/feed` at 390px and 1440px against a

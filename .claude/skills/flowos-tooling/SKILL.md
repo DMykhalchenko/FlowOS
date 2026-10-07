@@ -36,6 +36,7 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 | Approve a review | `flowos review approve <N>` |
 | Request changes on a review | `flowos review request-changes <N>` |
 | Open PR for the current issue | `flowos pr open` |
+| **Put screenshots on a PR / issue** | `flowos pr attach <N> <file>... [--caption <text>]` / `flowos issue attach …` — one `### Screenshots` comment edited in place; images stored on a private flowos-ops branch (flowos-ops#2270). `flowos pr validate` warns `MISSING_SCREENSHOTS` for a `src/Web/**` PR without it |
 | **What a PR's checks say** | `flowos pr checks <N>` — reads the **head** commit and names its sha; "no check has reported on `<sha>`" when CI never ran (a rollup would show the previous commit's green). Never `gh api …/commits/<sha>/status` |
 | Validate PR body structure | `flowos pr validate <N>` |
 | **Finish issue (push + update status)** | `flowos issue finish` |
