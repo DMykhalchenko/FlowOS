@@ -43,7 +43,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 2. **Saved payment cards (S4).** Акаунт is fixed to exactly four categories, so cards go under **Учень → Оплата** (the buyer role), unconditional (#2571).
 3. **Google Calendar (T7)** → **Викладач → Google Календар** (a teacher's working tool), though the connection is platform-scoped.
 4. **Booking-time / trial (from H11)** → **Простір → Заняття** (policy); credentials/payouts/fiscal stay under **Біллінг**.
-5. **Online «решта».** Format + link live under «Заняття» (Pro); the remainder is owned by #6957/#6978.
+5. **Online «решта».** Format + link live under «Заняття» (Pro); the remainder is owned by #6957/#6978. The default-format/link scope is proposed in DEC-165 (awaiting the owner); no UI before it is ratified.
 6. **Membership «Види»** catalog → **Простір** only (matches today's `/admin/memberships`); no independent-teacher mirror until that case is confirmed.
 7. **Studio notification defaults (H14)** → new **Простір → Сповіщення студії** category; personal notifications → Акаунт → Сповіщення.
 8. **Coverage test.** Propose `SettingsCategoryCoverageTests` (asserts every `*Body` under `Shared/Settings/` and every emitted `?active=` id has a row in this spec's «було→стало» registry) — mirrors `TenantOwnershipCoverageTests`. Not built here; left for ratification.
