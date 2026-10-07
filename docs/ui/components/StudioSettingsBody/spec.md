@@ -138,9 +138,11 @@ error key is unchanged. This is a layout and grammar change, not new fields.
 | Zone | Content |
 |---|---|
 | **Identity block** | **Logo cell** (left): the studio mark, **112 px** desktop / **80 px** mobile, keeping the squircle mask (the more constraining of the two public masks, #4086); **«Прибрати»** quiet text key under it, only when a logo exists. **Name → address** column to its right, top-aligned: the studio name (read-only, below) then the single address line with its Places menu and trailing map pin (#7060). |
-| **Below, full width** | **About** (textarea, label «Опис», the length limit in the **placeholder**, no group heading) · **«Посилання на соцмережі»** + `SocialLinks` · **«Посилання на сторінку студії»** + the full `/s/{slug}` URL + 44 px copy key + «Відкрити» (the profile's `pinf-url` shape) |
-| **Details** | **Timezone** (line Select) · **Телефон** · **Google Business** as plain flat line-rows with no group heading |
-| **Own groups, heading kept** | **Галерея** · **Вхід через провайдерів** · **Публікація власних подій** — each is its own control family, so each keeps its quiet serif eyebrow |
+| **Below, full width** | **About** (textarea, label «Опис», the length limit in the **placeholder**, no group heading) · **«Посилання на соцмережі»** + `SocialLinks` |
+| **Gallery** | **Галерея** keeps its eyebrow and sits directly under the socials (owner, 2026-10-07: under the description or the socials block) |
+| **Details** | **Телефон** · **Google Business** as plain flat line-rows with no group heading |
+| **Own groups, heading kept** | **Вхід через провайдерів** · **Публікація власних подій** — each is its own control family |
+| **Last** | **Часовий пояс** (line Select) · **«Посилання на сторінку студії»** + the full `/s/{slug}` URL + 44 px copy key + «Відкрити» (the profile's `pinf-url` shape) — moved to the very bottom of the page (owner, 2026-10-07) |
 
 - **No divider anywhere between the zones** (the profile removed its hairline in #7145); the row gap separates them.
 - **No group headings for Логотип · Про простір · Місцезнаходження · Контакти · Соцмережі** — the control or its
@@ -149,7 +151,7 @@ error key is unchanged. This is a layout and grammar change, not new fields.
   for the name (`UpdateAsync` takes address, phone, GBP, about, timezone; there is no rename), so the block shows
   it as a disabled line-field rather than inventing a domain command. If the owner wants it editable from this page
   it needs a rename on the `Tenant` aggregate (domain change, its own issue); the line-field is already in place for it.
-- **Address and timezone stay ONE atomic commit (§5b rule 4)** even though they no longer sit in one visual group:
+- **Address and timezone stay ONE atomic commit (§5b rule 4)** even though they sit at opposite ends of the page (the timezone is last):
   the address commit reads the current timezone and the timezone commit reads the current address, exactly as
   today, so moving the controls apart changes nothing about what is saved.
 - **Mobile (390 px) — mobile-first.** Logo 80 px keeps the left column; name and address stack in the right column

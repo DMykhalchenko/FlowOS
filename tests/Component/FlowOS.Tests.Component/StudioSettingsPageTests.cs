@@ -98,6 +98,23 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // #7160 (owner, 2026-10-07): the gallery sits under the socials; the timezone and the public-page link close the page.
+    [Fact]
+    public void ZonesAreInTheOrderTheOwnerAsked_GalleryAfterSocials_TimezoneAndPublicLinkLast()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            var m = cut.Markup;
+            int At(string marker) => m.IndexOf(marker, StringComparison.Ordinal);
+            var order = new[] { "ssb-top", "studio-about", "ssb-socials", "ssb-gallery", "name=\"telephone\"", "name=\"gbp-url\"", "ssb-sel ", "data-testid=\"studio-url\"" };
+            var positions = order.Select(At).ToArray();
+            Assert.All(positions, p => Assert.True(p >= 0, $"zone marker missing from the markup: {string.Join(", ", order.Where(o => At(o) < 0))}"));
+            Assert.Equal(positions.OrderBy(p => p), positions);
+        });
+    }
+
     [Fact]
     public void AboutField_PutsTheLengthLimitInThePlaceholder()
     {

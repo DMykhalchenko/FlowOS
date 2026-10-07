@@ -187,6 +187,10 @@
                     </div>
                 }
             </div>
+            @if (_pinNote is not null)
+            {
+                <p class="ssb-msg ssb-msg--note" role="status">@_pinNote</p>
+            }
             </div>
         </div>
 
@@ -211,98 +215,13 @@
                 <span class="ssb-label" id="ssb-socials-label">@Localizer["StudioSettings.SocialsLabel"]</span>
             <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
             </div>
-
-            @if (PublicUrl is { } publicUrl)
-            {
-                <div class="ssb-public" role="group" aria-labelledby="ssb-public-label">
-                    <span class="ssb-label" id="ssb-public-label">@Localizer["StudioSettings.PublicPage"]</span>
-                    <div class="ssb-url">
-                        <span class="ssb-url-value" data-testid="studio-url">@publicUrl</span>
-                        <button type="button" class="ssb-url-copy"
-                                aria-label="@PublicLocalizer["SocialLinks.Copy"].Value"
-                                @onclick="CopyPublicUrlAsync">
-                            <FlowIcon Name="@(_urlCopied ? "check" : "link")" Size="18" Decorative="true" />
-                        </button>
-                        <a class="ssb-url-open" href="@publicUrl" target="_blank" rel="noopener">@Localizer["StudioSettings.OpenPage"]</a>
-                    </div>
-                    <p class="ssb-url-live" role="status">@(_urlCopied ? PublicLocalizer["SocialLinks.Copied"].Value : string.Empty)</p>
-                </div>
-            }
-
-            @* Timezone: custom canon-menu select — the trigger is a line (no box) and the dropdown
-               ITEMS are canon-styled line-rows, never a native <select>/<option> (browsers render
-               those OS-default / unstyled). See the note in StudioSettingsBody.razor.css. *@
-            <div class="ssb-sel @(_tzError is not null ? "ssb-sel--err" : "")">
-                <button type="button"
-                        class="ssb-sel-value"
-                        aria-haspopup="listbox"
-                        aria-expanded="@(_tzMenuOpen ? "true" : "false")"
-                        @onclick="ToggleTzMenu">
-                    @_timeZone
-                </button>
-                <label class="ssb-sel-label">@Localizer["StudioSettings.Timezone"]</label>
-                <span class="ssb-sel-chev" aria-hidden="true">@ChevronGlyph</span>
-                <span class="ssb-sel-bar" aria-hidden="true"></span>
-                @if (_tzMenuOpen)
-                {
-                    <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="CloseTzMenu"></button>
-                    <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.Timezone"]">
-                        @foreach (var tz in TimeZones)
-                        {
-                            var selected = string.Equals(tz.Id, _timeZone, StringComparison.Ordinal);
-                            <button type="button"
-                                    role="option"
-                                    aria-selected="@(selected ? "true" : "false")"
-                                    class="ssb-opt @(selected ? "sel" : "")"
-                                    @onclick="@(() => SelectTimeZone(tz.Id))">
-                                <span>@tz.Id</span>
-                                @if (selected)
-                                {
-                                    <span class="tick" aria-hidden="true">✓</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                }
-                @if (_tzError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_tzError</p>
-                }
-            </div>
-            @if (_pinNote is not null)
-            {
-                <p class="ssb-msg ssb-msg--note" role="status">@_pinNote</p>
-            }
-            <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
-                <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
-                               Name="telephone"
-                               Type="tel"
-                               Autocomplete="tel"
-                               Value="@_telephone"
-                               OnValueChange="@(e => OnField(v => _telephone = v, e))" />
-                @if (_phoneError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_phoneError</p>
-                }
-            </div>
-            <div class="ssb-field @(_gbpError is not null ? "ssb-field--err" : "")">
-                <FlowLineField Label="@Localizer["StudioSettings.GbpLabel"]"
-                               Name="gbp-url"
-                               Type="url"
-                               Value="@_gbpUrl"
-                               OnValueChange="@(e => OnField(v => _gbpUrl = v, e))" />
-                @if (_gbpError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_gbpError</p>
-                }
-            </div>
         </div>
 
         @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
            public page already composes (spec → Gallery). Same shared drum, own-mode, as the
            practitioner's ProfileGalleryEditBody: this body already owns file-upload UX (the logo row
            above), so the gallery gets its own section here rather than a second settings category. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
+        <section class="ssb-grp ssb-gallery" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
             </div>
@@ -344,6 +263,32 @@
                      DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
         </section>
 
+        <div class="ssb-rows">
+            <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
+                <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
+                               Name="telephone"
+                               Type="tel"
+                               Autocomplete="tel"
+                               Value="@_telephone"
+                               OnValueChange="@(e => OnField(v => _telephone = v, e))" />
+                @if (_phoneError is not null)
+                {
+                    <p class="ssb-msg" role="alert">@_phoneError</p>
+                }
+            </div>
+            <div class="ssb-field @(_gbpError is not null ? "ssb-field--err" : "")">
+                <FlowLineField Label="@Localizer["StudioSettings.GbpLabel"]"
+                               Name="gbp-url"
+                               Type="url"
+                               Value="@_gbpUrl"
+                               OnValueChange="@(e => OnField(v => _gbpUrl = v, e))" />
+                @if (_gbpError is not null)
+                {
+                    <p class="ssb-msg" role="alert">@_gbpError</p>
+                }
+            </div>
+        </div>
+
         @if (_googleConfigured || _facebookConfigured)
         {
             <section class="ssb-grp" aria-label="@Localizer["StudioSettings.SocialHeading"]">
@@ -375,6 +320,66 @@
         {
             <PublicCalendarFeedSettingsBody Tenant="@tenantId" />
         }
+
+        <div class="ssb-rows ssb-rows--last">
+            @* Timezone: custom canon-menu select — the trigger is a line (no box) and the dropdown
+               ITEMS are canon-styled line-rows, never a native <select>/<option> (browsers render
+               those OS-default / unstyled). See the note in StudioSettingsBody.razor.css. *@
+            <div class="ssb-sel @(_tzError is not null ? "ssb-sel--err" : "")">
+                <button type="button"
+                        class="ssb-sel-value"
+                        aria-haspopup="listbox"
+                        aria-expanded="@(_tzMenuOpen ? "true" : "false")"
+                        @onclick="ToggleTzMenu">
+                    @_timeZone
+                </button>
+                <label class="ssb-sel-label">@Localizer["StudioSettings.Timezone"]</label>
+                <span class="ssb-sel-chev" aria-hidden="true">@ChevronGlyph</span>
+                <span class="ssb-sel-bar" aria-hidden="true"></span>
+                @if (_tzMenuOpen)
+                {
+                    <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="CloseTzMenu"></button>
+                    <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.Timezone"]">
+                        @foreach (var tz in TimeZones)
+                        {
+                            var selected = string.Equals(tz.Id, _timeZone, StringComparison.Ordinal);
+                            <button type="button"
+                                    role="option"
+                                    aria-selected="@(selected ? "true" : "false")"
+                                    class="ssb-opt @(selected ? "sel" : "")"
+                                    @onclick="@(() => SelectTimeZone(tz.Id))">
+                                <span>@tz.Id</span>
+                                @if (selected)
+                                {
+                                    <span class="tick" aria-hidden="true">✓</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+                @if (_tzError is not null)
+                {
+                    <p class="ssb-msg" role="alert">@_tzError</p>
+                }
+            </div>
+
+            @if (PublicUrl is { } publicUrl)
+            {
+                <div class="ssb-public" role="group" aria-labelledby="ssb-public-label">
+                    <span class="ssb-label" id="ssb-public-label">@Localizer["StudioSettings.PublicPage"]</span>
+                    <div class="ssb-url">
+                        <span class="ssb-url-value" data-testid="studio-url">@publicUrl</span>
+                        <button type="button" class="ssb-url-copy"
+                                aria-label="@PublicLocalizer["SocialLinks.Copy"].Value"
+                                @onclick="CopyPublicUrlAsync">
+                            <FlowIcon Name="@(_urlCopied ? "check" : "link")" Size="18" Decorative="true" />
+                        </button>
+                        <a class="ssb-url-open" href="@publicUrl" target="_blank" rel="noopener">@Localizer["StudioSettings.OpenPage"]</a>
+                    </div>
+                    <p class="ssb-url-live" role="status">@(_urlCopied ? PublicLocalizer["SocialLinks.Copied"].Value : string.Empty)</p>
+                </div>
+            }
+        </div>
     }
 </div>
 
