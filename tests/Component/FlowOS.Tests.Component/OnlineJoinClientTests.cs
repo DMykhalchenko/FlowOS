@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;

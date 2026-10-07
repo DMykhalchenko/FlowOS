@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-namespace FlowOS.Modules.Scheduling.Domain.ValueObjects;
+namespace FlowOS.BuildingBlocks.Domain.Online;
 
 // #6978 — where a class is held: in a place, or in an external video room. Orthogonal to
 // ScheduleEventType (an Individual or Series class can be online), so it is its own axis rather than

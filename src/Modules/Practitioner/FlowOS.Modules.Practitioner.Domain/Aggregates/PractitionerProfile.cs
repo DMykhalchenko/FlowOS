@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Domain.Events;
@@ -57,6 +58,13 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     public const int DefaultCancellationWindowHours = 4;
 
     public int CancellationWindowHours { get; private set; } = DefaultCancellationWindowHours;
+
+    // #6957 / DEC-165 — the format and room link this teacher's create form opens with. A pre-fill, never a
+    // rule: a slot copies the values at creation and later edits here never touch it. The link is stored as
+    // the validated string; it never travels (no event, no DTO of a public surface).
+    public ClassFormat? DefaultClassFormat { get; private set; }
+
+    public string? DefaultMeetingLink { get; private set; }
 
     // When the profile was created on the platform. Was the source for a DERIVED practice-time; for the
     // Discover hero that is now the owner-declared PracticeSince ABOVE (#2818). Set once at creation.
@@ -257,6 +265,19 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("practitioner.invalid_cancellation_window");
 
         CancellationWindowHours = hours;
+    }
+
+    public void SetDefaultClassFormat(ClassFormat? format)
+    {
+        EnsureNotDeleted();
+        DefaultClassFormat = format;
+    }
+
+    // A blank value clears the default; anything else must be a valid MeetingLink (DEC-163 item 2).
+    public void SetDefaultMeetingLink(string? link)
+    {
+        EnsureNotDeleted();
+        DefaultMeetingLink = string.IsNullOrWhiteSpace(link) ? null : MeetingLink.Create(link).Value;
     }
 
     public void AddDiscipline(PractitionerDiscipline discipline)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-namespace FlowOS.Modules.Scheduling.Domain.ValueObjects;
+namespace FlowOS.BuildingBlocks.Domain.Online;
 
 // #6978 / DEC-163 — the https URL of an online class's external video room (Zoom, Meet, Jitsi…).
 //

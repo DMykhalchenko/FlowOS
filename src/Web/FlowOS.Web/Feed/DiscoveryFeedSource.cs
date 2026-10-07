@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -160,7 +161,7 @@ internal sealed class DiscoveryFeedSource
                     accentElement,
                     instructorElement,
                     avatarRef,
-                    FeedSlotMapper.Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online)),
+                    FeedSlotMapper.Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)),
                     isGuest,
                     InstructorActorId: s.InstructorActorId,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));

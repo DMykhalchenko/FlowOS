@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -168,7 +169,7 @@ public sealed class StudioAnnouncementHandlersTests
         var tenantId = TenantId.New();
         var slot = ScheduleSlot.Create(
             tenantId, "Ранкова Віньяса", AFutureRange, capacity: 10, discipline: "yoga", hallId: null,
-            format: FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online,
+            format: FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online,
             meetingLink: "https://zoom.us/j/123456789");
         slot.OpenBooking();
 

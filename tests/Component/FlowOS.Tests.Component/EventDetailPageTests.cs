@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -2786,7 +2787,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(OnlineModel(id), myBooking: Guid.NewGuid(),
             onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
-                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.Modules.Scheduling.Domain.ValueObjects.MeetingLink.Create(OnlineRoom)));
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
 
         var cut = RenderAsStudent(id);
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -94,7 +95,7 @@ public sealed record EventDetailViewModel(
     // «Приєднатись» appears for a confirmed participant inside the join window. Never carries the link.
     string Format = "InPerson")
 {
-    public bool IsOnline => Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online);
+    public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
     public bool IsIndividual => EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 

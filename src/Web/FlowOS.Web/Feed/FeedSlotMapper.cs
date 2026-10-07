@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -85,7 +86,7 @@ internal static class FeedSlotMapper
                     // A bare media ref, not a URL — FlowCard builds /media/{ref} itself, and the field
                     // name is the contract: a *Ref is a key, only a *Url carries the prefix (#3328).
                     InstructorPhotoUrl: face,
-                    Location: Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online)),
+                    Location: Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)),
                     AttendedCount: attended,
                     DisciplineElement: element,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));

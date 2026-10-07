@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Media;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Events;
 
@@ -84,6 +85,13 @@ public sealed class Tenant : IHasDomainEvents
     // stored policy snapshot for a changed setting to leave stale. Default 4h — a DELIBERATE behaviour
     // change from the 24h every one of the four call sites previously hardcoded, not a preserved default.
     public int CancellationWindowHours { get; private set; } = DefaultCancellationWindowHours;
+
+    // #6957 / DEC-165 — the format and room link this studio's create form opens with. A pre-fill, never a
+    // rule: a slot copies the values at creation and later edits here never touch it. The link is stored as
+    // the validated string; it never travels (no event, no DTO of a public surface).
+    public ClassFormat? DefaultClassFormat { get; private set; }
+
+    public string? DefaultMeetingLink { get; private set; }
 
     public const int DefaultCancellationWindowHours = 4;
 
@@ -306,6 +314,12 @@ public sealed class Tenant : IHasDomainEvents
 
         CancellationWindowHours = hours;
     }
+
+    public void SetDefaultClassFormat(ClassFormat? format) => DefaultClassFormat = format;
+
+    // A blank value clears the default; anything else must be a valid MeetingLink (DEC-163 item 2).
+    public void SetDefaultMeetingLink(string? link) =>
+        DefaultMeetingLink = string.IsNullOrWhiteSpace(link) ? null : MeetingLink.Create(link).Value;
 
     // #5501 — same invariants as PractitionerProfile.AddGalleryItem: no product reason for a studio's
     // own curated gallery to behave differently from a practitioner's.

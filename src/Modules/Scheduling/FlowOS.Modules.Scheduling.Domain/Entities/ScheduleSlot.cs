@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -542,7 +543,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (hallId.HasValue || geoLocation is not null || !string.IsNullOrWhiteSpace(location))
             throw new InvalidOperationException("schedule.online_class_has_no_venue");
 
-        return ValueObjects.MeetingLink.Create(meetingLink);
+        return FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
     }
 
     // INV-SCH-011 — the format is not editable. The Application layer hands over what the edit form posted
@@ -566,7 +567,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (nowUtc >= TimeRange.EndUtc)
             throw new InvalidOperationException("schedule.slot_already_ended");
 
-        var link = ValueObjects.MeetingLink.Create(meetingLink);
+        var link = FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
 
         if (MeetingLink == link)
             return;
