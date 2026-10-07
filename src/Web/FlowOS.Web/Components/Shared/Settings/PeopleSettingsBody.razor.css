@@ -266,3 +266,11 @@
 
 .ppl-ch-active { color: var(--sumi, #2b2620); }
 .ppl-ch-active::before { background: var(--take, #3f7d5b); border-color: var(--take, #3f7d5b); }
+
+/* Student lens caption over the teacher list (#7152). */
+.ppl-caption {
+    margin: 12px 4px 4px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-2, #5c5446);
+}

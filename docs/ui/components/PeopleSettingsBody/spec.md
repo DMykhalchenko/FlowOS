@@ -41,7 +41,7 @@ No response mixes tenant and platform sides (PEOPLE-001): the Teacher/Student le
 
 ## Layout (390 px first)
 
-1. **Header block (Student lens only)** — the student's contact-disclosure consent control (the `FlowSegmented` + conditional field that lived at the top of `TeacherChannelSettingsBody`, DEC-153 piece 1, owner ruling 5). Per-STUDENT, not per-row, so it sits above the list.
+1. **Header block (Student lens only)** — the student's contact-disclosure consent control (two always-visible phone / e-mail fields with an inline «Взяти з профілю» / «Видалити», [`TeacherContactConsent`](../TeacherContactConsent/spec.md), DEC-153 piece 1 as amended by DEC-170, owner ruling 5). Per-STUDENT, not per-row, so it sits above the list. **Below it, a caption — «Викладачі, з якими встановлено зв'язок» (`People.Teachers.Caption`) — heads the teacher list (#7152); shown with the list, not over the empty state**, whose own title already says it.
 2. **Filter row (Teacher and Space lenses; the Student lens has none, #7056)** — ONE control at a time, never two stacked (#7154). The main axis is the relation `FlowSegmented` with a count in each label («Клієнти 14»). Beside it, at its left edge, the **filter key** — the feed's period key (`FlowFeedToolbar` spec, #6382 B): `filter` icon, Medium tier, 44px, `aria-expanded`, accessible name «Фільтр: ⟨поточний⟩». Teacher lens only: the key opens the **state** `FlowSegmented` («Усі · Приховані · Заблоковані») **in the same slot**; choosing a state closes it back to the relation axis. **While a state other than «Усі» is chosen the key is lit** (`--take-ink` + a 6px dot, shape as well as colour) and the relation segment shows nothing selected. The Space lens has no state, hence no key. The key is mirrored in this component's scoped CSS (`ppl-filter-key`) rather than shared — scoped CSS cannot be shared, the same reason `ppl-ch` mirrors `ns-ch` — and it must stay visually identical to `ftb-period-key`. Never a filled pill (§2). *Open question 1.* **The two controls are one filter, not two:** «Приховані» and «Заблоковані» each name a set of their own (a blocked actor who severed their follow has no relation left), so while one is chosen the relation segment shows **nothing selected — no ticked item and no underline** (#7124: `FlowSegmented` hides its sliding line when `ActiveIndex` is outside the items), and tapping it returns the state to «Усі». Intersecting them would make «Учні + Приховані» a permanently empty combination. **The count is part of the label and sits on the text baseline** (#7154: it was raised like a superscript).
 3. **Assist rows (Teacher lens only)** — directly under the filter row and **above** the list: «Запросити учня» → `/practitioner/students/invite`, «Співпраці» → `/practitioner/collaborations` (#7154; blueprint, *Kept UI*). They are what you do about the list, so they come before it and do not move as it grows or pages.
 4. **List** — one `AssistRow` per person. Server-side paged; a trailing «Показати ще» row, not infinite scroll, so the list stays a finite, countable object.
@@ -83,7 +83,7 @@ Space · Підписники is **read-only** — a studio has no will and cann
 | State | Shown |
 |---|---|
 | **Loading** | skeleton rows with `AssistRow`'s exact dimensions (zero layout shift), 150 ms show-delay |
-| **Empty, student lens** | one short line, `FlowEmptyState` title only, no hint: «Немає викладачів з відкритим каналом» (`People.Empty.Teachers.Title`; the hint key is deleted) |
+| **Empty, student lens** | one short line, `FlowEmptyState` title only, no hint: «Немає викладачів, з якими встановлено зв'язок» (`People.Empty.Teachers.Title`, #7152; the hint key is deleted) |
 | **Empty, per filter** | `FlowEmptyState` that names what creates the relationship — Клієнти: «з'являються після першого спільного заняття»; Учні: «запросіть учня» + link; Підписники: «підписник зʼявляється, коли хтось стежить за вами»; Заблоковані / Приховані: «немає». Never a bare «немає даних». |
 | **Populated** | the row list above |
 | **Error (load)** | `FlowErrorState` with retry; filters stay usable |
@@ -114,7 +114,7 @@ Each step removes the category it replaces in the same change and updates `Setti
 | Row | Was | Now |
 |---|---|---|
 | S5 | Учень → followers (block/unblock) | Учень → Люди → Підписники, «Заблокувати/Розблокувати» — **removed from the student lens by #7056** |
-| S6 | Учень → teacherChannel (+ consent, revoke) | Учень → Люди → Вчителі з відкритим каналом; consent = header block; revoke = «Закрити канал» |
+| S6 | Учень → teacherChannel (+ consent, revoke) | Учень → Люди → Викладачі, з якими встановлено зв'язок; consent = header block; revoke = «Закрити канал» |
 | T6 | Викладач → clients (hide toggle) | Викладач → Люди → Клієнти, «Приховати/Показати»; Приховані = filter |
 | T8 | Викладач → followers | Викладач → Люди → Підписники |
 | — | Простір → «Клієнти» management | Простір → Люди → Клієнти (feed cell stays, ruling 2) |
@@ -134,7 +134,7 @@ Nothing is dropped; the deleted ones are the three category ids, with redirects.
 - **A legacy `?active=followers` link opens on «Клієнти».** Both practitioner ids (`clients`, `followers`) land on the one category, and the category carries no sub-filter in the URL. Nothing in the repo emits a practitioner `followers` link today; if one appears, the filter belongs in a query parameter, not a second category.
 
 - **«Усі» includes hidden clients and blocked followers**, each carrying its «Приховано» / «Заблоковано» indicator; the state filters narrow to them. Hiding is a teacher's private view (DEC-097), not a removal, so the person stays findable and reversible in the list they are already looking at.
-- **The consent control keeps its original index-to-kind cast and blur-save behaviour** — it moved unchanged out of `TeacherChannelSettingsBody` (#6560); any change to it belongs to its own issue.
+- **The consent control is its own component.** It moved out of `TeacherChannelSettingsBody` (#6560) and was reshaped by #7152 (DEC-170): no segmented control, both channels at once. Its behaviour is specified in [`TeacherContactConsent`](../TeacherContactConsent/spec.md), not here.
 
 ## Not built here
 

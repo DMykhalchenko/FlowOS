@@ -333,7 +333,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     {
         _client.Rows =
         [
-            Row("З фото", PersonRelation.Client, avatar: "/media/a.jpg", actions: [PersonAction.Hide]),
+            Row("З фото", PersonRelation.Client, avatarUrl: "/media/a.jpg", actions: [PersonAction.Hide]),
             Row("Без фото", PersonRelation.Client, actions: [PersonAction.Hide]),
         ];
 
@@ -462,8 +462,35 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderBody(PeopleLens.Student);
 
-        cut.WaitForAssertion(() => Assert.Contains("No teachers with an open channel", Text(cut)));
+        cut.WaitForAssertion(() => Assert.Contains("No teachers you have a link with", Text(cut)));
         Assert.Empty(cut.FindAll(".ppl-empty-hint"));
+        Assert.Empty(cut.FindAll(".ppl-caption"));
+    }
+
+    [Fact]
+    public void StudentLens_TeacherWithPhoto_ShowsThePhoto_AndOneWithoutKeepsTheIcon()
+    {
+        _client.Rows =
+        [
+            Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, avatarUrl: "/avatars/anna.jpg"),
+            Row("Денис В.", PersonRelation.TeacherWithChannel, channelOpen: true),
+        ];
+
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Equal("/avatars/anna.jpg", cut.Find("img.asr-av-img").GetAttribute("src")));
+        Assert.Single(cut.FindAll("img.asr-av-img"));
+        Assert.Equal(2, cut.FindAll(".asr-av").Count);
+    }
+
+    [Fact]
+    public void StudentLens_TeacherList_IsCaptioned()
+    {
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, actions: [PersonAction.RevokeChannel])];
+
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Equal("Teachers you have a link with", cut.Find(".ppl-caption").TextContent.Trim()));
     }
 
     [Fact]
@@ -627,9 +654,9 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
 
     private static PersonRowDto Row(
         string name, PersonRelation relations, PlatformActorId? id = null, bool hidden = false, bool blocked = false,
-        bool channelOpen = false, int actCount = 14, IReadOnlyList<PersonAction>? actions = null, string? avatar = null,
+        bool channelOpen = false, int actCount = 14, IReadOnlyList<PersonAction>? actions = null, string? avatarUrl = null,
         DateTimeOffset? last = null) =>
-        new(id ?? new PlatformActorId(Guid.NewGuid()), name, avatar, relations, hidden, blocked, channelOpen,
+        new(id ?? new PlatformActorId(Guid.NewGuid()), name, avatarUrl, relations, hidden, blocked, channelOpen,
             Since, last ?? Last, actCount, actions ?? []);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(PeopleLens lens = PeopleLens.Teacher)

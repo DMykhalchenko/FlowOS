@@ -212,18 +212,12 @@
 
     <!-- STUDENT LENS -->
     <div class="frame">
-      <div class="cap">student lens «Викладачі» — consent header + teacher cards (no filter, no counters; #7056, card #7118)</div>
+      <div class="cap">student lens «Викладачі» — two-field consent (phone, e-mail; inline take/remove; #7152) + caption + teacher cards (no filter, no counters; #7056, card #7118)</div>
       <div class="consent">
-        <p class="lbl">Що бачитиме вчитель із відкритим каналом</p>
-        <div class="seg" role="radiogroup" aria-label="Контакт" style="border:0;padding:0">
-          <button class="seg-item" role="radio" aria-checked="false">Нічого</button>
-          <button class="seg-item" role="radio" aria-checked="true">Телефон</button>
-          <button class="seg-item" role="radio" aria-checked="false">E-mail</button>
-        </div>
-        <div class="field">+380 •• ••• 12 34</div>
-        <div class="field" style="color:var(--sumi-3,#897e6c)">— порожнє поле: <button class="more" style="font-size:14px;min-height:44px;min-width:0;text-decoration:underline">Взяти з профілю</button></div>
-        <p class="hint">Це ваш вибір, не окремого вчителя. Кожен доступ до контакту записується.</p>
+        <div class="field" style="display:flex;justify-content:space-between;align-items:center"><span>+380 •• ••• 12 34</span><button class="more" style="font-size:14px;min-height:44px;min-width:0;text-decoration:underline">Видалити</button></div>
+        <div class="field" style="display:flex;justify-content:space-between;align-items:center;color:var(--sumi-3,#897e6c)"><span>Email</span><button class="more" style="font-size:14px;min-height:44px;min-width:0;text-decoration:underline">Взяти з профілю</button></div>
       </div>
+      <p class="hint" style="padding:10px 18px 0;font-size:13px;color:var(--sumi-2)">Викладачі, з якими встановлено зв'язок</p>
       <div class="asr"><span class="asr-av">АЛ</span><span class="asr-body"><span class="asr-title">Анна Л.</span><span class="asr-detail"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#3f7d5b"></span>Може писати вам</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Анна Л.">⋯</button></span></div>
       <div class="asr"><span class="asr-av">ДВ</span><span class="asr-body"><span class="asr-title">Денис В.</span><span class="asr-detail"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:#3f7d5b"></span>Може писати вам</span></span></span><span class="asr-trailing"><button class="more" aria-label="Дії для Денис В.">⋯</button></span></div>
     </div>

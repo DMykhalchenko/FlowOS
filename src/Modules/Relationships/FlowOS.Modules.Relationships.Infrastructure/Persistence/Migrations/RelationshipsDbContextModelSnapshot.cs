@@ -456,12 +456,6 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
-                    b.Property<int>("TeacherContactDisclosureKind")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("teacher_contact_disclosure_kind");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ActorId")
