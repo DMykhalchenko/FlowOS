@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* PersonalInfoSettingsBody (#5323) — two instant-apply line-rows, no bespoke visual beyond page-canon
+/* PersonalInfoSettingsBody (#5323) — instant-apply line-rows, no bespoke visual beyond page-canon
    §5a's settings row-law. Gap matches FlowLineField's own top padding (18px) so the rhythm reads as
    the same field-to-field spacing SecuritySettingsBody's Personal info section had before the split. */
 
@@ -20,21 +20,38 @@
     line-height: 1.4;
 }
 
-/* Two rejections, one treatment, TWO hooks — deliberately. Same fact (the handle cannot be saved),
-   different corrections (someone else's / not a handle); a single class made that distinction
-   unassertable in tests (#5129). */
-.pinf-slug-taken,
-.pinf-slug-invalid {
-    margin-top: -12px;
-    color: var(--rose-ink);
-    font-size: 0.8rem;
+/* #7115 — the identity block. Mobile-first: avatar (80px) + name share the first row, city and the socials run
+   full width under it; from 560px the avatar takes the left column across all three blocks. */
+.pinf-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "avatar name"
+        "city city"
+        "socials socials";
+    column-gap: 16px;
+    align-items: start;
 }
 
-.pinf-slug-warning {
-    margin-top: -12px;
-    color: var(--ouchre-ink);
-    font-size: 0.8rem;
-    line-height: 1.4;
+.pinf-top > .pinf-name { grid-area: name; }
+.pinf-top > .pinf-city { grid-area: city; }
+.pinf-top > .pinf-socials { grid-area: socials; margin-top: 8px; }
+.pinf-top > .pinf-avatar { grid-area: avatar; }
+
+@media (min-width: 560px) {
+    .pinf-top {
+        grid-template-areas:
+            "avatar name"
+            "avatar city"
+            "avatar socials";
+    }
+}
+
+.pinf-label {
+    display: block;
+    color: var(--sumi-3);
+    font-size: 12px;
+    margin-bottom: 8px;
 }
 
 /* #7059 — avatar row. The trigger IS the photo (StudioSettingsBody's logo pattern, #2933/#4086), round
@@ -42,8 +59,8 @@
    carries FlowUpload's b-* scope, not this component's (#2821). */
 .pinf-avatar {
     display: flex;
-    align-items: center;
-    gap: 14px;
+    flex-direction: column;
+    align-items: flex-start;
 }
 
 .pinf-avatar ::deep .fu {
@@ -63,13 +80,14 @@
 }
 
 .pinf-avatar-mark {
-    width: 56px;
-    height: 56px;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
     overflow: hidden;
     display: grid;
     place-items: center;
     background: var(--paper-2);
+    border: 1px solid var(--line);
     color: var(--sumi);
 }
 
@@ -81,7 +99,7 @@
 
 .pinf-avatar-initial {
     font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-    font-size: 20px;
+    font-size: 28px;
     font-weight: 600;
     user-select: none;
 }
@@ -93,6 +111,11 @@
     display: grid;
     place-items: center;
     background: color-mix(in srgb, var(--paper) 55%, transparent);
+}
+
+@media (min-width: 560px) {
+    .pinf-avatar-mark { width: 112px; height: 112px; }
+    .pinf-avatar-initial { font-size: 40px; }
 }
 
 .pinf-spinner {
@@ -137,12 +160,12 @@
 }
 
 /* #7059 — the committed public address in full, read-only, with a trailing 44px copy key. It sits under
-   the handle's own hint, so it pulls up like the hints do. */
+   its own «Ваша сторінка» label; the label's 8px margin plus the row gap do the spacing. */
 .pinf-url {
     display: flex;
     align-items: center;
     gap: 4px;
-    margin-top: -12px;
+    margin-top: -14px;
 }
 
 .pinf-url-value {

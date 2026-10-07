@@ -1,10 +1,10 @@
-<!-- Mockup for docs/ui/components/PersonalInfoSettingsBody/spec.md — avatar row + full public URL with copy (#7059) -->
+<!-- Mockup for docs/ui/components/PersonalInfoSettingsBody/spec.md — avatar row + full public URL with copy (#7059); re-composed top, no handle field (#7115) -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup — PersonalInfoSettingsBody (avatar, profile URL)</title>
+<title>Mockup — PersonalInfoSettingsBody (identity block, profile URL)</title>
 <!-- Tokens mirrored from src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css (source of truth). -->
 <link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
@@ -16,8 +16,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .pane { max-width:640px; margin:0 auto; padding:56px 20px 24px; }
 .state-label { font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:28px 4px 10px; }
 .rows { display:flex; flex-direction:column; gap:18px; }
-.avatar { display:flex; align-items:center; gap:14px; }
-.mark { width:56px; height:56px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--paper-2); color:var(--sumi); font:600 20px var(--serif, Georgia, serif); border:none; cursor:pointer; padding:0; }
+.top { display:grid; grid-template-columns:auto 1fr; grid-template-areas:"avatar name" "city city" "soc soc"; column-gap:16px; row-gap:18px; align-items:start; }
+.avatar { grid-area:avatar; display:flex; flex-direction:column; align-items:flex-start; }
+.top .n { grid-area:name; } .top .c { grid-area:city; } .top .s { grid-area:soc; }
+.mark { width:80px; height:80px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--paper-2); color:var(--sumi); font:600 28px var(--serif, Georgia, serif); border:none; cursor:pointer; padding:0; }
+@media (min-width:560px) {
+  .top { grid-template-areas:"avatar name" "avatar city" "avatar soc"; }
+  .mark { width:112px; height:112px; font-size:40px; }
+}
+.grp-lbl { font-size:12px; color:var(--sumi-3); margin:0 0 8px; }
+.keys { display:flex; flex-wrap:wrap; gap:8px; }
+.key { min-width:44px; min-height:44px; border:1px solid var(--line); border-radius:var(--r-md); background:none; color:var(--sumi-2); font:12px var(--sans); padding:0 10px; }
+.key.set { color:var(--take); border-color:var(--take); }
 .mark img { width:100%; height:100%; object-fit:cover; }
 .mark:focus-visible { outline:2px solid var(--take); outline-offset:2px; }
 .remove { background:none; border:0; padding:12px 4px; min-height:44px; font:inherit; font-size:12.5px; color:var(--sumi-3); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
@@ -39,28 +49,38 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button type="button" aria-pressed="false" onclick="document.documentElement.dataset.theme='dark'">Темна</button>
 </div>
 <div class="pane">
-  <div class="state-label">Практик — фото є, адреса збережена</div>
+  <div class="state-label">Практик — фото є (≥ 560 px: аватар зліва на висоту трьох блоків; вужче: аватар 80 px + імʼя, решта під ним)</div>
   <div class="rows">
-    <div class="avatar">
-      <button type="button" class="mark" aria-label="Змінити фото">М</button>
-      <button type="button" class="remove">Прибрати</button>
+    <div class="top">
+      <div class="avatar">
+        <button type="button" class="mark" aria-label="Змінити фото">М</button>
+        <button type="button" class="remove">Прибрати</button>
+      </div>
+      <label class="lf n"><input value="Марія Коваль" aria-label="Імʼя"><span class="lbl">Імʼя</span></label>
+      <label class="lf c"><input value="Київ" aria-label="Місто"><span class="lbl">Місто</span></label>
+      <div class="s">
+        <p class="grp-lbl">Мої соцмережі</p>
+        <div class="keys"><button class="key set" type="button">Instagram</button><button class="key" type="button">Telegram</button><button class="key" type="button">Facebook</button><button class="key" type="button">TikTok</button><button class="key" type="button">YouTube</button><button class="key" type="button">Viber</button><button class="key" type="button">Сайт</button></div>
+      </div>
     </div>
-    <label class="lf"><input value="Марія Коваль" aria-label="Імʼя"><span class="lbl">Імʼя</span></label>
-    <label class="lf"><input value="maria-koval" aria-label="Посилання на профіль"><span class="lbl">Посилання на профіль</span></label>
-    <p class="hint">flowos.in.ua/p/maria-koval</p>
-    <div class="urlrow">
-      <span class="url">https://flowos.in.ua/p/maria-koval</span>
-      <button type="button" class="act" aria-label="Скопіювати посилання">⧉</button>
+    <label class="lf"><span class="lbl">Про себе й свою практику</span><textarea rows="4" style="width:100%;border:none;border-bottom:1px solid var(--line);background:none;color:var(--sumi);font:15px var(--sans);padding:8px 0 6px">Викладаю йогу з 2015 року.</textarea></label>
+    <label class="lf"><input value="2015" aria-label="Практикую з (рік)"><span class="lbl">Практикую з (рік)</span></label>
+    <div>
+      <p class="grp-lbl">Ваша сторінка</p>
+      <div class="urlrow">
+        <span class="url">https://flowos.in.ua/p/maria-koval</span>
+        <button type="button" class="act" aria-label="Скопіювати посилання">⧉</button>
+      </div>
     </div>
-    <p class="live" role="status">Скопійовано</p>
   </div>
 
-  <div class="state-label">Учень — без фото, без блоку викладача</div>
+  <div class="state-label">Учень — без фото, без блоку практика (сітка ціла: аватар + імʼя + місто)</div>
   <div class="rows">
-    <div class="avatar">
-      <button type="button" class="mark" aria-label="Змінити фото">О</button>
+    <div class="top">
+      <div class="avatar"><button type="button" class="mark" aria-label="Змінити фото">О</button></div>
+      <label class="lf n"><input value="Олена" aria-label="Імʼя"><span class="lbl">Імʼя</span></label>
+      <label class="lf c"><input value="Львів" aria-label="Місто"><span class="lbl">Місто</span></label>
     </div>
-    <label class="lf"><input value="Олена" aria-label="Імʼя"><span class="lbl">Імʼя</span></label>
   </div>
 </div>
 </body>

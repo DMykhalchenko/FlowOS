@@ -1294,7 +1294,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Change photo</value>
   </data>
   <data name="ProfileSocial.RemoveAvatar" xml:space="preserve">
-    <value>Remove photo</value>
+    <value>Remove</value>
   </data>
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
     <value>Image must be under 5 MB.</value>
@@ -4453,20 +4453,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Contact</value>
   </data>
-  <data name="ProfileBioEdit.SlugLabel" xml:space="preserve">
-    <value>Profile link</value>
-  </data>
-  <data name="ProfileBioEdit.SlugHint" xml:space="preserve">
-    <value>Your page: {0}</value>
-  </data>
-  <data name="ProfileBioEdit.SlugChecking" xml:space="preserve">
-    <value>Checking availability…</value>
-  </data>
   <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
     <value>This link is free.</value>
-  </data>
-  <data name="ProfileBioEdit.SlugChangeWarning" xml:space="preserve">
-    <value>The old address {0} will stop working — bookmarks, QR codes and links you have already shared will not open it. There is no redirect.</value>
   </data>
   <data name="TelegramWaiting.Title" xml:space="preserve">
     <value>Confirm in Telegram</value>
@@ -5016,5 +5004,14 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SocialLinks.Clear" xml:space="preserve">
     <value>Remove link</value>
+  </data>
+  <data name="PersonalInfo.SocialsLabel" xml:space="preserve">
+    <value>My social networks</value>
+  </data>
+  <data name="PersonalInfo.YourPage" xml:space="preserve">
+    <value>Your page</value>
+  </data>
+  <data name="PersonalInfo.BioLabel" xml:space="preserve">
+    <value>About you and your practice</value>
   </data>
 </root>

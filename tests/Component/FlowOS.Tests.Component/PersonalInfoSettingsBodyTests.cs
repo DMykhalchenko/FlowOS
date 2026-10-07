@@ -321,9 +321,9 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         var cut = Render<PersonalInfoSettingsBody>();
 
-        // The always-field proves the body rendered, so absence of the slug row is the gate, not a blank body.
+        // The always-field proves the body rendered, so absence of the practitioner block is the gate, not a blank body.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='DisplayName']")));
-        Assert.Empty(cut.FindAll("input[name='practitioner-slug']"));
+        Assert.Empty(cut.FindAll("[data-testid='profile-url']"));
         Assert.Empty(cut.FindAll("textarea[name='practitioner-bio']"));
     }
 
@@ -337,7 +337,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("maria", cut.Find("input[name='practitioner-slug']").GetAttribute("value"));
+            Assert.EndsWith("/p/maria", cut.Find("[data-testid='profile-url']").TextContent);
             Assert.Equal("2015", cut.Find("input[name='practitioner-practice-since']").GetAttribute("value"));
             Assert.Equal("Про мене", cut.Find("textarea[name='practitioner-bio']").TextContent);
             Assert.Single(cut.FindAll(".sl-key--set"));
@@ -486,57 +486,6 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // #5129 — a changed, available handle is written on commit (§5a has no Save to precede), and the
-    // old-URL warning lands as the result.
-    [Fact]
-    public void ChangingSlug_WhenAvailable_WritesAndWarnsAboutTheOldUrl()
-    {
-        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "oldslug"), SlugAvailable = true };
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
-
-        var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Equal("oldslug", cut.Find("input[name='practitioner-slug']").GetAttribute("value")));
-
-        cut.Find("input[name='practitioner-slug']").Change("newslug");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("newslug", spy.LastSlug);
-            Assert.Contains("pinf-slug-warning", cut.Markup);
-        });
-    }
-
-    [Fact]
-    public void ChangingSlug_WhenTaken_ShowsTaken_NeverWrites()
-    {
-        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "oldslug"), SlugAvailable = false };
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
-
-        var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
-
-        cut.Find("input[name='practitioner-slug']").Change("takenslug");
-
-        cut.WaitForAssertion(() => Assert.Contains("pinf-slug-taken", cut.Markup));
-        Assert.Null(spy.LastSlug);
-    }
-
-    // An emptied handle is refused in place (required), nothing written.
-    [Fact]
-    public void ClearingSlug_ShowsInvalid_NeverWrites()
-    {
-        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "oldslug") };
-        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
-
-        var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
-
-        cut.Find("input[name='practitioner-slug']").Change("   ");
-
-        cut.WaitForAssertion(() => Assert.Contains("pinf-slug-invalid", cut.Markup));
-        Assert.Null(spy.LastSlug);
-    }
-
     private static string FirstSocialInputName =>
         $"practitioner-social-{Enum.GetValues<SocialNetwork>()[0].ToString().ToLowerInvariant()}";
 
@@ -612,13 +561,13 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         var cut = Render<PersonalInfoSettingsBody>();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='profile-url']")));
         Assert.DoesNotContain("profile/edit", cut.Markup);
         Assert.Empty(cut.FindAll("[class*='gallery']"));
     }
 
     [Fact]
-    public void ProfileUrl_IsShownInFull_WithScheme_AndFollowsTheCommittedHandle()
+    public void ProfileUrl_IsShownInFull_WithScheme_AndHasNoHandleEditor()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
             practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
@@ -627,10 +576,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.EndsWith("/p/maria", cut.Find("[data-testid='profile-url']").TextContent));
         Assert.StartsWith("http", cut.Find("[data-testid='profile-url']").TextContent);
-
-        // Typing a different handle that fails the check must not move the copied address.
-        cut.Find("input[name='practitioner-slug']").Change("   ");
-        Assert.EndsWith("/p/maria", cut.Find("[data-testid='profile-url']").TextContent);
+        Assert.Empty(cut.FindAll("input[name='practitioner-slug']"));
     }
 
     [Fact]
@@ -664,7 +610,6 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         var cut = Render<PersonalInfoSettingsBody>(p => p.Add(c => c.ShowSocialMediaLink, true));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
-        Assert.Empty(cut.FindAll("input[name='practitioner-slug']"));
         Assert.Empty(cut.FindAll("[data-testid='profile-url']"));
         Assert.Empty(cut.FindAll(".pinf-url-copy"));
         Assert.Empty(cut.FindAll("input[name='practitioner-practice-since']"));
@@ -680,8 +625,59 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
 
         var cut = Render<PersonalInfoSettingsBody>();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='profile-url']")));
         Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
+    }
+
+    // #7115 — the identity block: avatar, name, city and (practitioner only) the labelled socials share one grid,
+    // and «Прибрати» sits inside the avatar cell, under the photo.
+    [Fact]
+    public void IdentityBlock_HoldsAvatarNameCityAndLabelledSocials_ForAPractitioner()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user, practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(
+            new FakePersonAvatarClient(new Dictionary<Guid, string> { [user.Id] = "ref-123" }));
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar .pinf-avatar-remove"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-name input[name='DisplayName']"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-city"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-socials .sl"));
+            Assert.Contains("My social networks", cut.Find(".pinf-socials .pinf-label").TextContent);
+        });
+    }
+
+    [Fact]
+    public void IdentityBlock_ForAStudent_KeepsAvatarNameCity_AndNoSocials()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"));
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-avatar"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-name"));
+            Assert.Single(cut.FindAll(".pinf-top > .pinf-city"));
+        });
+        Assert.Empty(cut.FindAll(".pinf-socials"));
+    }
+
+    [Fact]
+    public void Body_NeverRendersAProfileLinkField()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='profile-url']")));
+        Assert.Empty(cut.FindAll("input[name='practitioner-slug']"));
+        Assert.DoesNotContain("Profile link", cut.Markup);
     }
 
     private void WireUp(

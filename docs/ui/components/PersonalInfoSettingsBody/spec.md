@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `personalInfo`, label `Settings.Section.PersonalInfo` («Особисті дані» / "Personal info" — the same value `SecuritySettingsBody`'s own section header used to render, reused under a new key) |
-| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059) |
+| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059); **top re-composed — 2× avatar left, name/city/socials column, handle field removed** (#7115) |
 
 Instant-apply line-rows, same law as `StudioSettingsBody`/`SecuritySettingsBody`'s Personal info section
 before it — no dock, no Save button, each row commits on the change that leaves it.
@@ -85,21 +85,12 @@ which facet is active). A pure student never sees it.
 Same §5a instant-apply row-law as every other row here — each saves itself, no dock. This is the one
 behavioural change from the batch-dock drum the fields came from, and it matters most for the handle:
 
-- **Handle (public URL, #5129)** — a `FlowLineField` «Посилання на профіль», value = the bare slug, the
-  read-only `<host>/p/` prefix in its hint. On commit (blur/Enter — never per keystroke, the canon
-  line-field binding) the shape is validated and, if it changed, availability is checked
-  (`IsSlugAvailableAsync`, advisory) — four `aria-live` states **checking · free · taken · invalid**,
-  taken and invalid kept distinct (they ask for different corrections). **Because §5a has no batch Save
-  to precede, a valid changed handle is written on the same commit** (`SetSlugAsync`, keyed by
-  `PractitionerProfileId`), and the **change-warning naming the now-dead old `/p/{slug}`** renders as the
-  commit's result rather than as a pre-Save field state — the external consequence is still *stated, not
-  implied* (there is no redirect from the old slug), just stated at the moment it takes effect. An
-  emptied handle is a change the domain refuses (`slug_required`), surfaced in place; the write is the
-  domain's authority, the field states are advisory, so a handle taken between check and write still
-  fails loudly. *(Open question flagged in the PR: whether a destructive-on-commit handle wants an
-  explicit confirm affordance §5a does not currently have — the batch drum's Save used to be that
-  confirm. Left as instant-apply to stay within the row-law; a confirm is a follow-up if the owner wants
-  one.)*
+- **Handle (public URL, #5129) — RETIRED from the UI (#7115).** The «Посилання на профіль» field and its four
+  `aria-live` states, the commit-time write and the change-warning are gone. **The slug is no longer
+  editable from the product UI** (owner ruling 2026-10-07, #7115): it stays whatever it was set to at
+  profile creation, so no `/p/{slug}` link a practitioner has already shared can be broken from here. The
+  domain's `SetSlug` and `IsSlugAvailable` stay as they are — only this surface stopped calling them. The
+  read-only «Ваша сторінка» row (see *Avatar and the full public URL*) is the only trace of the slug left.
 - **Practice-since (#2818)** — `FlowLineField Type="number"`; commit writes `SetPracticeSinceAsync`
   (blank clears). Range guards are the domain's, surfaced inline.
 - **«Про себе» (#2773)** — a `FlowTextarea`; commit writes `SetBioAsync` (blank clears). `MaxLength` from
@@ -111,15 +102,46 @@ behavioural change from the batch-dock drum the fields came from, and it matters
   richer sibling — the two are different storage (a practitioner's seven networks on the profile vs the
   student's single person-level link, #4789) and both may render for a dual-facet actor.
 
-Row order is deliberate hierarchy: the always-fields (name · student-link · city) first, then the
-practitioner block (handle · practice-since · «про себе» · соцмережі) — the handle leads its block as
-the profile's *address*, same reasoning the drum used.
+Row order is deliberate hierarchy — see *Layout (#7115)* below, which supersedes the linear order this
+paragraph used to state.
 
 - **No claim-refresh redirect duplicated here.** `SecuritySettingsBody.OnInitializedAsync` redirects
   through `/account/refresh-claims` when the phone-confirmed claim is stale (#5137) — that mechanism stays
   solely there, keyed to phone state this component never reads. The account-key hard gate forces the
   active category to `security` while it holds (page-canon §5a), so anyone who needs that refresh is
   routed through the page that performs it before this category is ever reachable.
+
+## Layout (#7115)
+
+The top of the body is one **identity block**, not a stack of rows: the photo on the left, the person's three
+identity facts in a column beside it, then the long-form fields full width below.
+
+| Zone | Content | Who sees it |
+|---|---|---|
+| **Avatar cell** (left) | the photo, **112 px** (was 56), round mask; **«Прибрати»** quiet text key *under* it | everyone (key only when a photo exists) |
+| **Identity column** (right of the avatar, top-aligned with it) | `Ім'я` → `Місто` → **«Мої соцмережі»** label + the seven brand keys (`SocialLinks`) | name, city: everyone; socials: practitioner only |
+| **Below, full width** | student-only `SocialMediaLink` (host-gated, #4789) · «Про себе й свою практику» · «Практикую з (рік)» · **«Ваша сторінка»** + copy | the last three: practitioner only |
+
+- **Avatar.** 112 px desktop, hit area is the whole disc (≥ 44 px by a wide margin). **«Прибрати»** keeps its 44 px
+  hit area and moves from beside the photo to under it; copy shortened from «Прибрати фото» to «Прибрати»
+  (the photo above it says what is removed). Still shown only when a photo exists.
+- **Socials get a label.** «Мої соцмережі» (`PersonalInfo.SocialsLabel`) in the same `.lbl` register the studio
+  body uses for its own socials group — the keys previously stood bare at the bottom of the body. `SocialLinks`
+  itself is unchanged (one shared component, #7051).
+- **«Про себе й свою практику»** is the bio's label (it was «Про себе»), full width under the identity block.
+- **«Ваша сторінка»** stays **under «Практикую з»**, as the last row of the practitioner block (owner ruling
+  2026-10-07): a small label, then the full committed URL with the 44 px copy key (#7059). With the handle
+  field gone it is the only place the address appears, so it takes the label the handle used to give it.
+- **Mobile (390 px) — mobile-first.** The avatar drops to **80 px** and keeps its left slot with **the name beside
+  it**; city and the socials block then run **full width under that row**. Rationale: the name is the one field
+  that reads naturally next to a photo, and a three-field column squeezed beside a photo at 390 px leaves the
+  city suggestion list ~170 px wide. Breakpoint `min-width: 560px` restores the two-column desktop shape.
+- **No facet leak survives the re-layout.** A non-practitioner (student, or no practitioner profile) renders
+  avatar + name + city — the identity column simply has two cells, the grid stays whole — and none of
+  socials · bio · practice-since · «Ваша сторінка». Asserted in `PersonalInfoSettingsBodyTests`.
+- **Instant-apply is untouched:** every row still commits itself, no dock, one group-level message.
+
+Mockup: [`./mockup.html`](./mockup.html) (states: practitioner with photo · student without).
 
 ## Avatar and the full public URL (#7059)
 
@@ -132,24 +154,24 @@ from this body by construction (no gallery component, no link into the drum).
 
 Mockup: [`./mockup.html`](./mockup.html).
 
-- **Avatar row — first row of the body, for every role** (the avatar is person-level — `FlowOSUser.AvatarRef`,
+- **Avatar — first cell of the identity block, for every role** (the avatar is person-level — `FlowOSUser.AvatarRef`,
   not a facet field — so a pure student sees it as a practitioner does). The trigger IS the photo (the
   `StudioSettingsBody` logo / `Profile` avatar pattern, #2933/#4086): a `FlowUpload` with `TriggerContent`,
-  `CropShape.Square` (1:1 bytes, round mask — round is a mask, not a crop), 56 px, ≥ 44 px hit area, spinner veil while busy. Empty state = the person's initial on
-  a paper disc. A quiet «Прибрати» text key (44 px hit area, same as the studio logo's) renders only when a
+  `CropShape.Square` (1:1 bytes, round mask — round is a mask, not a crop), 112 px / 80 px mobile (#7115), ≥ 44 px hit area, spinner veil while busy. Empty state = the person's initial on
+  a paper disc. A quiet «Прибрати» text key under the photo (44 px hit area, same as the studio logo's) renders only when a
   photo exists and returns to the initial disc.
 - **Real upload, same refusals as the hero:** an oversized crop → `ProfileSocial.AvatarTooLarge`, an
   undecodable file → `ProfileSocial.AvatarUnsupported`, a domain rejection in the user's words, anything
   else contained as `Common.UnexpectedError` (a bare `return` is indistinguishable from a dead button —
   #2492/#2666). Success reports through the group-level `flow-inline-message` («Збережено»).
-- **Full public URL + copy — practitioner block, directly under the handle field.** A read-only row shows
+- **Full public URL + copy — «Ваша сторінка», practitioner block, under «Практикую з» (#7115; was directly under the retired handle field).** A read-only row shows
   the complete address with scheme, `https://<host>/p/<slug>`, in the field's own typography so it reads as
-  the value of the handle above it, with a trailing 44 px copy key (`FlowIcon link` → `check` for ~2 s, polite
+  a value under its own small label, with a trailing 44 px copy key (`FlowIcon link` → `check` for ~2 s, polite
   live region «Скопійовано» — the same idiom as `SocialLinks`, which shares `social-links.js`'s `copyText`).
-  It follows the **committed** handle (`_originalSlug`), never the half-typed one: copying a URL that does not
-  resolve yet would be worse than no copy key. The handle's own hint keeps its `<host>/p/` prefix. Absent when
+  It follows the **stored** slug (`_originalSlug`) — with no editable handle left there is no half-typed value to
+  diverge from. Absent when
   the actor has no practitioner profile.
-- **No facet leak, both directions.** The practitioner block (handle · URL · practice-since · «про себе» ·
+- **No facet leak, both directions.** The practitioner block (socials · URL · practice-since · «про себе» ·
   соцмережі) renders only when a practitioner profile exists; the student-only `SocialMediaLink` row renders
   only when the host page passes `ShowSocialMediaLink` (Student active facet, #4789). A pure student never
   sees teacher fields and a teacher-only account never sees the student link — asserted in
