@@ -12,7 +12,12 @@
    small element-colour dot (component-canon §2's "discipline identity token", not the -ink twin —
    #3595's AA-contrast requirement is written for LABEL TEXT, and a decorative dot carries none) next to
    the name. Select-all keeps its own native tri-state checkbox unchanged; every row now uses the same
-   checkbox idiom, not a separate one. *@
+   checkbox idiom, not a separate one.
+
+   Cloud mode (#7150, owner ruling 2026-10-07 — supersedes the 2026-08-15 ruling above for the teacher and
+   student settings pages only): same always-open panel as Inline, but the disciplines are a wrapping cloud
+   of toggle tags (<button aria-pressed>) following component-canon §2's Chips law, for compactness. See
+   docs/ui/components/DisciplineMultiSelect/spec.md → Cloud mode. *@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Localization
@@ -32,13 +37,13 @@
         </button>
     }
 
-    @if (_open || Mode == DisciplineMultiSelectMode.Inline)
+    @if (_open || Mode != DisciplineMultiSelectMode.Dropdown)
     {
         @if (Mode == DisciplineMultiSelectMode.Dropdown)
         {
             <div class="dms-catch" @onclick="Close" aria-hidden="true"></div>
         }
-        <div class="dms-panel @(Mode == DisciplineMultiSelectMode.Inline ? "dms-panel--inline" : "")"
+        <div class="dms-panel @(Mode != DisciplineMultiSelectMode.Dropdown ? "dms-panel--inline" : "")"
              role="@(Mode == DisciplineMultiSelectMode.Dropdown ? "dialog" : null)"
              aria-label="@Label"
              @onkeydown="OnKeyDown">
@@ -54,40 +59,73 @@
                 </div>
             }
 
-            @if (MaxSelected is null)
+            @if (Mode == DisciplineMultiSelectMode.Cloud)
             {
-                <label class="dms-all">
-                    <input type="checkbox"
-                           checked="@AllSelected"
-                           @ref="_selectAllCheckbox"
-                           @onchange="() => OnToggleAll.InvokeAsync(!AllSelected)" />
-                    <span>@Shared["Common.SelectAll"]</span>
-                </label>
+                @if (MaxSelected is not null)
+                {
+                    <div class="dms-count">@string.Format(Shared["Common.SelectedOfMax"].Value, Selected.Count, MaxSelected)</div>
+                }
+
+                <div class="dms-cloud">
+                    @foreach (var entry in Filtered)
+                    {
+                        var name = entry.Name;
+                        var element = entry.Element.ToLowerInvariant();
+                        var isOn = Selected.Contains(name);
+                        var disabled = !isOn && AtMax;
+                        <button type="button"
+                                class="dms-tag dms-tag--@element @(isOn ? "dms-tag--on" : "")"
+                                aria-pressed="@(isOn ? "true" : "false")"
+                                disabled="@disabled"
+                                title="@(disabled ? Shared["Common.SelectionLimitReached"].Value : null)"
+                                @onclick="() => OnToggle.InvokeAsync(name)">
+                            <span class="dms-dot dms-dot--@element" aria-hidden="true"></span>
+                            <span class="dms-name">@DisciplineDisplayName.Resolve(entry)</span>
+                            @if (isOn)
+                            {
+                                @CheckGlyph
+                            }
+                        </button>
+                    }
+                </div>
             }
             else
             {
-                <div class="dms-all dms-all--count">
-                    <span>@string.Format(Shared["Common.SelectedOfMax"].Value, Selected.Count, MaxSelected)</span>
-                </div>
-            }
-
-            <div class="dms-rows">
-                @foreach (var entry in Filtered)
+                @if (MaxSelected is null)
                 {
-                    var name = entry.Name;
-                    var element = entry.Element.ToLowerInvariant();
-                    var isOn = Selected.Contains(name);
-                    var disabled = !isOn && AtMax;
-                    <div class="dms-row @(isOn ? "dms-on" : "")">
-                        <FlowCheckbox Value="isOn" ValueChanged="_ => OnToggle.InvokeAsync(name)"
-                                      Disabled="disabled"
-                                      Title="@(disabled ? Shared["Common.SelectionLimitReached"].Value : null)">
-                            <span class="dms-dot dms-dot--@element" aria-hidden="true"></span>
-                            <span class="dms-name">@DisciplineDisplayName.Resolve(entry)</span>
-                        </FlowCheckbox>
+                    <label class="dms-all">
+                        <input type="checkbox"
+                               checked="@AllSelected"
+                               @ref="_selectAllCheckbox"
+                               @onchange="() => OnToggleAll.InvokeAsync(!AllSelected)" />
+                        <span>@Shared["Common.SelectAll"]</span>
+                    </label>
+                }
+                else
+                {
+                    <div class="dms-all dms-all--count">
+                        <span>@string.Format(Shared["Common.SelectedOfMax"].Value, Selected.Count, MaxSelected)</span>
                     </div>
                 }
-            </div>
+
+                <div class="dms-rows">
+                    @foreach (var entry in Filtered)
+                    {
+                        var name = entry.Name;
+                        var element = entry.Element.ToLowerInvariant();
+                        var isOn = Selected.Contains(name);
+                        var disabled = !isOn && AtMax;
+                        <div class="dms-row @(isOn ? "dms-on" : "")">
+                            <FlowCheckbox Value="isOn" ValueChanged="_ => OnToggle.InvokeAsync(name)"
+                                          Disabled="disabled"
+                                          Title="@(disabled ? Shared["Common.SelectionLimitReached"].Value : null)">
+                                <span class="dms-dot dms-dot--@element" aria-hidden="true"></span>
+                                <span class="dms-name">@DisciplineDisplayName.Resolve(entry)</span>
+                            </FlowCheckbox>
+                        </div>
+                    }
+                </div>
+            }
 
             @if (AtMax)
             {
@@ -161,7 +199,7 @@
     // checkbox must be set imperatively after each render that could change it (§2's tri-state rule).
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (MaxSelected is not null) return;
+        if (MaxSelected is not null || Mode == DisciplineMultiSelectMode.Cloud) return;
 
         var indeterminate = AnySelected && !AllSelected;
         if ((_open || Mode == DisciplineMultiSelectMode.Inline) && _renderedIndeterminate != indeterminate)
@@ -191,6 +229,10 @@
     private static readonly MarkupString ChevronGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">" +
         "<path d=\"M6 9l6 6 6-6\"/></svg>");
+
+    private static readonly MarkupString CheckGlyph = new(
+        "<svg class=\"dms-check\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\">" +
+        "<path d=\"M5 12.5l4.5 4.5L19 7\"/></svg>");
 
     private static readonly MarkupString SearchGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +

@@ -34,7 +34,7 @@ else
         <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
     }
     <DisciplineMultiSelect Entries="_taxonomy" Selected="_selected" OnToggle="Toggle" OnToggleAll="ToggleAll"
-                           Mode="DisciplineMultiSelectMode.Inline"
+                           Mode="DisciplineMultiSelectMode.Cloud"
                            MaxSelected="DisciplineSelectionLimit.Max"
                            Label="@Localizer["Disciplines.SectionDisciplines"]"
                            Error="@(GateActive ? _error : null)" />

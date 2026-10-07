@@ -129,10 +129,12 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<SettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-tag")));
+        // #7150 — the personal-role settings pages render the tag cloud, not the checkbox list.
+        Assert.Empty(cut.FindAll(".dms-row"));
         Assert.Empty(cut.FindAll(".settings-save-row"));
 
-        cut.Find(".dms-row input[type=checkbox]").Change(false);
+        cut.Find(".dms-tag").Click();
 
         cut.WaitForAssertion(() => Assert.True(studentClient.SetDisciplinePreferencesCalled));
         Assert.Contains("flow-inline-message-success", cut.Markup);

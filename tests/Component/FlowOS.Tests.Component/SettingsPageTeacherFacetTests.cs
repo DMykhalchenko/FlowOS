@@ -82,11 +82,13 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         var nav = Services.GetRequiredService<NavigationManager>();
 
         var cut = RenderPage(activeQuery: "teach-disciplines");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-tag")));
+        // #7150 — the personal-role settings pages render the tag cloud, not the checkbox list.
+        Assert.Empty(cut.FindAll(".dms-row"));
 
         Assert.Empty(cut.FindAll(".settings-save-row"));
 
-        cut.Find(".dms-row input[type=checkbox]").Change(false);
+        cut.Find(".dms-tag").Click();
 
         cut.WaitForAssertion(() => Assert.True(practitionerClient.SetDisciplinesCalled));
         Assert.False(practitionerClient.ActivateProfileCalled);

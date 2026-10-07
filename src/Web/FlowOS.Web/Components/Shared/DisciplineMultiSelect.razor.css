@@ -266,6 +266,81 @@
 .dms-dot--metal { background: var(--metal); }
 .dms-dot--water { background: var(--water); }
 
+/* ── Cloud mode (#7150, owner ruling 2026-10-07) — component-canon §2's Chips law, hosted by this
+   component, with ONE deliberate trial deviation: the unselected tag carries a thin --line border (owner:
+   «можна спробувати з рамкою», relayed 2026-10-07; a TRIAL, not final — §0/§2 say no box per chip, see the
+   spec's Cloud mode). Selected = element-toned plane + -ink label + check glyph, border transparent. >=44px hit area (§1). The two fixes the retired
+   DisciplineChips needed are kept: theme tokens, never hex (#2458), and the -ink twin for the label on a
+   14% wash (#3595). The check glyph is the non-colour selection channel. ── */
+.dms-count {
+    padding: 6px 2px;
+    font-size: 14px;
+    color: var(--sumi-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.dms-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 4px;
+    padding: 4px 0;
+}
+
+.dms-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14.5px;
+    color: var(--sumi-2);
+    text-align: left;
+    cursor: pointer;
+    transition: background .12s;
+}
+
+.dms-tag .dms-name {
+    flex: 0 1 auto;
+}
+
+@media (hover: hover) {
+    .dms-tag:not(:disabled):hover {
+        background: var(--paper-2);
+    }
+}
+
+.dms-tag:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 1px;
+}
+
+.dms-tag--on {
+    font-weight: 600;
+    border-color: transparent;
+}
+
+.dms-tag--on.dms-tag--wood  { color: var(--wood-ink);  background: color-mix(in srgb, var(--wood) 14%, transparent); }
+.dms-tag--on.dms-tag--fire  { color: var(--fire-ink);  background: color-mix(in srgb, var(--fire) 14%, transparent); }
+.dms-tag--on.dms-tag--earth { color: var(--earth-ink); background: color-mix(in srgb, var(--earth) 14%, transparent); }
+.dms-tag--on.dms-tag--metal { color: var(--metal-ink); background: color-mix(in srgb, var(--metal) 14%, transparent); }
+.dms-tag--on.dms-tag--water { color: var(--water-ink); background: color-mix(in srgb, var(--water) 14%, transparent); }
+
+.dms-tag:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.dms-tag ::deep .dms-check {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
 .dms-error {
     margin: 6px 2px 0;
     color: var(--rose-ink);
