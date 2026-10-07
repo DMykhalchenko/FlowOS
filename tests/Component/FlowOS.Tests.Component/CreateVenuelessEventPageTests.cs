@@ -152,7 +152,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         ChooseFormat(cut, 1);
 
-        Assert.Contains("display:none", cut.Find(".cve-ac").GetAttribute("style"));
+        Assert.Contains("cve-ac-hidden", cut.Find(".cve-ac").ClassList);
         cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
         cut.Find("form").Submit();
 
@@ -279,7 +279,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     // The IsOnline guard is all that stops a one-seat session being sent online with no address: switching to
     // «Індивідуальне» after choosing «Онлайн» must save in person, with the address and no link.
     [Fact]
-    public void ChoosingOnline_ThenIndividual_SavesInPerson_WithNoLink()
+    public async Task ChoosingOnline_ThenIndividual_SavesInPerson_WithNoLink()
     {
         _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
         var cut = RenderPage();
@@ -290,7 +290,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
 
         var typePicker = cut.FindComponents<OptionPicker<string>>().First(c => c.Instance.Name == "event-type");
-        cut.InvokeAsync(() => typePicker.Instance.ValueChanged.InvokeAsync("individual")).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => typePicker.Instance.ValueChanged.InvokeAsync("individual"));
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() =>
@@ -309,7 +309,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        Assert.Empty(cut.FindComponents<FlowSegmented>().Where(c => c.Instance.Items.Contains("Online")));
+        Assert.DoesNotContain(cut.FindComponents<FlowSegmented>(), c => c.Instance.Items.Contains("Online"));
     }
 
     // #6577 — /practitioner/schedule is the studio-collaboration calendar and is empty for a studio-less

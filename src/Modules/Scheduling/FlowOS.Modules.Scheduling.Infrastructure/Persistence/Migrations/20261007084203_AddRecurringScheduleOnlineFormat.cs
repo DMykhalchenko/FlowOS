@@ -54,6 +54,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Online templates have no hall, and hall_id goes back to NOT NULL below, so they cannot survive the
+            // rollback — delete them first rather than let the AlterColumn fail on the first one (#7111).
+            migrationBuilder.Sql("DELETE FROM scheduling.recurring_schedules WHERE hall_id IS NULL;");
+
             migrationBuilder.DropCheckConstraint(
                 name: "ck_recurring_schedules_online_hall",
                 schema: "scheduling",
