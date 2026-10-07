@@ -17,6 +17,7 @@
 
 @using FlowOS.BuildingBlocks.Application.Pagination
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 @using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Profile
@@ -26,7 +27,7 @@
 <div class="learning-paths-settings-body">
     <AssistRow Icon="plus"
                Title="@Localizer["Feed.LearningPathsCreate"]"
-               Href="/practitioner/learning-paths/new" />
+               Href="@($"{EditorBase}/new")" />
 
     @if (_loading)
     {
@@ -44,7 +45,7 @@
     }
     else
     {
-        <div class="lps-list" role="list" aria-label="@Localizer["Feed.GroupLearningPaths"]">
+        <div class="lps-list" role="list" aria-label="@Localizer[Studio ? "Settings.Section.SpaceLearningPaths" : "Feed.GroupLearningPaths"]">
             @foreach (var path in _paths)
             {
                 <div role="listitem">
@@ -64,12 +65,24 @@
     @* No OnResolved: the sheet makes no mutation of its own — Publish/Unpublish/Archive and step edits live on
        the editor the sheet's «Редагувати» key opens (docs/ui/components/LearningPathDetail/spec.md). TenantId is
        Guid.Empty: a teacher plan is actor-owned (PlanOwnerKind.Practitioner), never tenant-owned. *@
-    <LearningPathDetail Path="selected" TenantId="Guid.Empty"
-                        OwnerKind="PlanOwnerKind.Practitioner"
+    <LearningPathDetail Path="selected" TenantId="@(Studio ? Tenant?.Value ?? Guid.Empty : Guid.Empty)"
+                        OwnerKind="@(Studio ? PlanOwnerKind.Studio : PlanOwnerKind.Practitioner)"
                         OnClose="@(() => _selected = null)" />
 }
 
 @code {
+    // Простір → Плани навчання студії when true (PlanOwner.Studio, /admin/learning-paths/*); Викладач → Плани
+    // навчання when false (the actor's own plans).
+    [Parameter]
+    public bool Studio { get; set; }
+
+    // Set only in Studio mode; null only for a person with no studio, who never sees the Space section
+    // (SettingsTree.IsVisible) — the guard keeps a stray mount from querying with no tenant.
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private string EditorBase => Studio ? "/admin/learning-paths" : "/practitioner/learning-paths";
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -86,14 +99,30 @@
         _failed = false;
         try
         {
-            if (await GetActorIdAsync() is not { } actor)
+            PlanOwner owner;
+            if (Studio)
             {
-                _paths = [];
-                return;
+                if (Tenant is not { } tenant)
+                {
+                    _paths = [];
+                    return;
+                }
+
+                owner = PlanOwner.Studio(tenant);
+            }
+            else
+            {
+                if (await GetActorIdAsync() is not { } actor)
+                {
+                    _paths = [];
+                    return;
+                }
+
+                owner = PlanOwner.Practitioner(actor);
             }
 
             var page = await LearningPaths.GetOwnedPathsAsync(
-                PlanOwner.Practitioner(actor), statusFilter: null, PageRequest.Of(1, 500), CancellationToken.None);
+                owner, statusFilter: null, PageRequest.Of(1, 500), CancellationToken.None);
 
             _paths = [.. page.Items.Select(p => new LearningPathFeedItem(
                 p,

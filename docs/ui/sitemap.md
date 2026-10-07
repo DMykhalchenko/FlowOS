@@ -234,7 +234,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/content` | `Admin/Content/ContentHubPage.razor` | redirect | → `/settings?active=space-pages` — **the studio page catalogue is «Простір → Сторінки студії» (`ContentPagesSettingsBody`), #6954 (epic #6941); reverses #2510/#2473's fold-to-feed**. Public render routes `/pages/{TenantSlug}/{Slug}` unchanged |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
-| `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from the «Плани навчання» cell's create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
+| `/admin/learning-paths/new` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth — reachable from Простір → Плани навчання студії (`?active=space-learning-paths`, #7034) create trigger and from `LearningPathDetail`'s «Редагувати» dock key; no legacy list route to redirect (spec-first, #5241, epic #4900) |
 | `/admin/learning-paths/{Id:guid}` | `Admin/LearningPaths/CreateLearningPathPage.razor` | `drill-in` | gate / auth |
 | `/admin/settings` | `Settings/LegacySettingsRoutes.razor` | `redirect` | `MainLayout` / **staff** — redirect into the unified `/settings` «Простір» section (#6951); H-rows of `pages/settings/spec.md`. A first-load deep link here still opens on the Host facet. |
 | `/admin/settings/messenger` | `Admin/Settings/Messenger/MessengerSettingsPage.razor` | `redirect` | gate / auth — a deep-link fallback (#3709) redirecting into `/settings?active=messenger`. |

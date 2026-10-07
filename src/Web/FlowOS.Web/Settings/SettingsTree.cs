@@ -83,6 +83,7 @@ public static class SettingsTree
     public const string SpaceNotificationDefaults = "space-notification-defaults";
     // Studio Content-Hub pages catalogue, moved out of the «Сторінки» feed cell (#6954).
     public const string SpacePages = "space-pages";
+    public const string SpaceLearningPaths = "space-learning-paths";
 
     // `teacher-billing` / `space-billing` shipped for a few days (#6953) before the split (#7064), so a bookmark or a
     // return URL may still carry them. They land on the payments category — the half that holds the connections an
@@ -125,6 +126,7 @@ public static class SettingsTree
         new(MembershipPlans, SettingsSection.Space, "Settings.Section.MembershipPlans"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
         new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),
+        new(SpaceLearningPaths, SettingsSection.Space, "Settings.Section.SpaceLearningPaths"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),

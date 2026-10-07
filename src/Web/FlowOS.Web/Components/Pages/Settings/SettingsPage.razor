@@ -157,6 +157,10 @@ else
                     @* #6954 — the studio's Content-Hub pages; a row drills straight into the editor. *@
                     <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
                     break;
+                case SettingsTree.SpaceLearningPaths:
+                    @* #7034 — the studio's own plan catalogue (PlanOwner.Studio); the editor stays /admin/learning-paths/*. *@
+                    <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" />
+                    break;
                 case SettingsTree.Telegram:
                     <TelegramSettingsBody />
                     break;

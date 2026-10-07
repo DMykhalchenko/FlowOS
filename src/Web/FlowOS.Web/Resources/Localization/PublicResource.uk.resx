@@ -1431,6 +1431,9 @@
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Публічний календар</value>
   </data>
+  <data name="Settings.Section.SpaceLearningPaths" xml:space="preserve">
+    <value>Плани навчання студії</value>
+  </data>
   <data name="Settings.Section.SpacePages" xml:space="preserve">
     <value>Сторінки студії</value>
   </data>
