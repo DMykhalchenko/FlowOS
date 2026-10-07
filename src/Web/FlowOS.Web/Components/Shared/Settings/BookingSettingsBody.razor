@@ -4,12 +4,17 @@
    (StudioSettingsBody, #5621): a venue-less class has no studio to hold the setting, so its owner does.
    One instant-apply line-row, no dock, no Save button (page-canon §5a). *@
 
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Online
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Domain.Aggregates
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
 @inject IPractitionerBookingPolicyClient Policy
+@inject IClassDefaultsClient DefaultsClient
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
 
 <div class="bks-rows">
     @if (!string.IsNullOrWhiteSpace(_message))
@@ -23,6 +28,36 @@
                    Disabled="@_loading"
                    Value="@_hours"
                    OnValueChange="OnHoursChangedAsync" />
+
+    @* #6957 / DEC-165 / #6978 — the format and room link /practitioner/events/new opens with; the twin of the
+       studio's pair in SpaceBookingSettingsBody. Pro is asked by the handler at the write, not pre-checked here:
+       a refusal reverts the control and says why. *@
+    @if (_actorId is not null && !_loading)
+    {
+        @if (!string.IsNullOrWhiteSpace(_defaultsMessage))
+        {
+            <p class="flow-inline-message @(_defaultsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">
+                @_defaultsMessage
+                @if (_defaultsProRequired)
+                {
+                    <a class="flow-btn-link" href="/pricing">@Admin["CreateSlot.UpgradeToPro"]</a>
+                }
+            </p>
+        }
+        <OptionPicker @key="@("format" + _defaultsRevision)"
+                      TValue="string"
+                      Label="@Admin["StudioSettings.DefaultFormatLabel"].Value"
+                      Name="default-class-format"
+                      Options="DefaultFormatOptions"
+                      Required="true"
+                      @bind-Value="_defaultFormat"
+                      @bind-Value:after="OnDefaultFormatChangedAsync" />
+        <FlowLineField @key="@("link" + _defaultsRevision)"
+                       Label="@Admin["StudioSettings.DefaultMeetingLinkLabel"]"
+                       Name="default-meeting-link" Type="url"
+                       Value="@_defaultLink"
+                       OnValueChange="OnDefaultLinkChangedAsync" />
+    }
 </div>
 
 @code {
@@ -37,6 +72,23 @@
     // Bumped when a refused write must make the box visibly revert to the stored value (the #5793 shape).
     private int _revision;
 
+    // The format option values are consts for the dock-key-guard reason SpaceBookingSettingsBody documents;
+    // null on the wire means «Очно» (nothing stored).
+    private const string FormatInPerson = "inperson";
+    private const string FormatOnline = "online";
+    private string _defaultFormat = FormatInPerson;
+    private string _defaultLink = string.Empty;
+    private bool _defaultsError;
+    private bool _defaultsProRequired;
+    private string? _defaultsMessage;
+    private int _defaultsRevision;
+
+    private IReadOnlyList<PickerOption<string>> DefaultFormatOptions =>
+    [
+        new(FormatInPerson, Admin["CreateSlot.FormatInPerson"]),
+        new(FormatOnline, Admin["CreateSlot.FormatOnline"]),
+    ];
+
     protected override async Task OnInitializedAsync()
     {
         if (AuthState is null) { _loading = false; return; }
@@ -50,6 +102,10 @@
 
         _actorId = new PlatformActorId(guid);
         _hours = (await Policy.GetCancellationWindowHoursAsync(_actorId.Value, CancellationToken.None)).ToString();
+
+        var defaults = await DefaultsClient.GetForTeacherAsync(_actorId.Value, CancellationToken.None);
+        _defaultFormat = defaults.Format == ClassFormat.Online ? FormatOnline : FormatInPerson;
+        _defaultLink = defaults.MeetingLink ?? string.Empty;
         _loading = false;
     }
 
@@ -86,5 +142,39 @@
         _revision++;
         _isError = true;
         _message = message;
+    }
+
+    private Task OnDefaultFormatChangedAsync() =>
+        SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, _defaultLink);
+
+    private Task OnDefaultLinkChangedAsync(ChangeEventArgs e) =>
+        SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, e.Value?.ToString() ?? string.Empty);
+
+    private async Task SaveDefaultsAsync(ClassFormat? format, string link)
+    {
+        if (_actorId is not { } actorId) return;
+
+        _defaultsMessage = null;
+        _defaultsProRequired = false;
+
+        var rejection = await DomainAction.TryAsync(
+            () => DefaultsClient.SetForTeacherAsync(actorId, new ClassDefaults(format, string.IsNullOrWhiteSpace(link) ? null : link.Trim()), CancellationToken.None));
+
+        if (rejection is null)
+        {
+            _defaultLink = link.Trim();
+            _defaultsError = false;
+            _defaultsMessage = Localizer["BookingSettings.Saved"].Value;
+            return;
+        }
+
+        // The control must show the stored value again, so re-read it rather than guess which half failed.
+        var stored = await DefaultsClient.GetForTeacherAsync(actorId, CancellationToken.None);
+        _defaultFormat = stored.Format == ClassFormat.Online ? FormatOnline : FormatInPerson;
+        _defaultLink = stored.MeetingLink ?? string.Empty;
+        _defaultsRevision++;
+        _defaultsError = true;
+        _defaultsProRequired = rejection.Code == DomainErrorCodes.Platform.ProRequired;
+        _defaultsMessage = rejection.IsKnown ? rejection.Message : Localizer["BookingSettings.SaveError"].Value;
     }
 }

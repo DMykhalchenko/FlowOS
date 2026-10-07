@@ -48,9 +48,15 @@ Parity with the studio's twin, row by row: [`SpaceBookingSettingsBody` → *Pari
 Shown to **every** practitioner — not independence-gated. A venue-less class needs no studio and no
 independence, so the setting has nothing to be gated on.
 
+## Default format and room link (DEC-165, #6978)
+
+Two more rows under the window, the twin of the studio's pair: `OptionPicker` «Формат за замовчуванням» (`name="default-class-format"`, Очно | Онлайн) and `FlowLineField` «Посилання на кімнату за замовчуванням» (`name="default-meeting-link"`, `type="url"`). Each commits on change through `IClassDefaultsClient.SetForTeacherAsync` → `SetPractitionerClassDefaultsHandler`, and `/practitioner/events/new` opens with them.
+
+**Pro is asked at the write, not pre-checked**: a change INTO Online or a link without Pro is refused with `platform.pro_required`, the controls revert to the stored values and the status line carries a «Перейти на Pro» link to `/pricing`. A bad link shows the slot's own `schedule.meeting_link_*` message and reverts the box. Clearing back to «Очно» with no link is always allowed.
+
 ## What is NOT here
 
-The **default online format and room link** (DEC-165): the domain and the Pro-gated handler exist for a teacher, but the row does not — `CreateVenuelessEventPage` cannot create an online class yet, so the default would configure nothing. It lands with that create path (#6978); see `SpaceBookingSettingsBody` → *Parity*.
+A default per discipline (DEC-165 item 8).
 
 The window is **read** by the venue-less cancel path (`BookingDetail` «Скасувати» on a venue-less row, the
 follow-up half of #6311); this body only sets it. Nothing here changes a studio's own window. Which of the two windows applies to a class is stated once, in `docs/ui/pages/settings/spec.md` → *Which cancellation window applies*.

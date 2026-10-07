@@ -16,6 +16,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
 @inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
+@inject FlowOS.Web.Scheduling.IClassDefaultsClient DefaultsClient
 @inject FlowOS.Web.Student.IStudentClient StudentClient
 @inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
 @inject IStringLocalizer<PublicResource> Public
@@ -464,6 +465,30 @@
 
         if (CloneSourceId is { } sourceId && !_cloneLoaded)
             await LoadForCloneAsync(actorId.Value, sourceId);
+        else if (CloneSourceId is null && !_defaultsLoaded)
+            await LoadClassDefaultsAsync(actorId.Value);
+    }
+
+    // #6957 / DEC-165 — the teacher's default format and room link, read once on a create. A pre-fill, never a
+    // rule: ordinary form state the host edits freely, nothing written back. A clone starts in person (its edit
+    // DTO carries no link), so it never reads; a failed read leaves the form as it always was.
+    private bool _defaultsLoaded;
+
+    private async Task LoadClassDefaultsAsync(PlatformActorId actorId)
+    {
+        _defaultsLoaded = true;
+        try
+        {
+            var defaults = await DefaultsClient.GetForTeacherAsync(actorId, CancellationToken.None);
+            if (defaults.Format == ClassFormat.Online)
+                _formatIndex = 1;
+            if (string.IsNullOrWhiteSpace(_meetingLink) && !string.IsNullOrWhiteSpace(defaults.MeetingLink))
+                _meetingLink = defaults.MeetingLink;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not read the teacher's default class format for the create form");
+        }
     }
 
     private bool _cloneLoaded;
