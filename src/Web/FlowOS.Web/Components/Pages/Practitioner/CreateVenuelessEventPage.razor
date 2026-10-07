@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Geo
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Online
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
@@ -15,6 +16,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
 @inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
+@inject FlowOS.Web.Scheduling.IClassDefaultsClient DefaultsClient
 @inject FlowOS.Web.Student.IStudentClient StudentClient
 @inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
 @inject IStringLocalizer<PublicResource> Public
@@ -47,7 +49,13 @@
 
     @if (!string.IsNullOrWhiteSpace(_message))
     {
-        <p class="@MessageClass" role="status">@_message</p>
+        <p class="@MessageClass" role="status">
+            @_message
+            @if (_proRequired)
+            {
+                <text>&nbsp;</text><a class="flow-btn-link" href="/pricing">@Localizer["CreateSlot.UpgradeToPro"]</a>
+            }
+        </p>
     }
 
     <section aria-label="@Localizer["CreateVenuelessEvent.FormAria"]">
@@ -68,6 +76,13 @@
                       Required="true"
                       @bind-Value="_type"
                       @bind-Value:after="OnTypeChanged" />
+
+        @* #6978 / DEC-163 — Формат: where the class happens is an address or a link. Create-only (INV-SCH-011) and
+           never for an Individual session; online swaps Адреса for the room link below. *@
+        @if (CanChooseFormat)
+        {
+            <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex" />
+        }
 
         <OptionPicker TValue="string"
                       Label="@Localizer["CreateVenuelessEvent.Discipline"]"
@@ -91,12 +106,22 @@
                                @bind-Start="_model.Start"
                                @bind-End="_model.End" />
 
+            @if (IsOnline)
+            {
+                <FlowLineField Label="@Localizer["CreateSlot.MeetingLink"]"
+                               Name="event-meeting-link"
+                               Type="url"
+                               Required="true"
+                               @bind-Value="_meetingLink" />
+            }
+            @* The address block stays in the DOM while online (hidden, not removed): the suggestion script is bound to
+               this element once, and a re-created element would lose it. *@
             @* #6506 — same suggestion mechanism as StudioSettingsBody's street-address row
                (geo-suggest.js/places-autocomplete.js + Geo:SuggestionProvider, #3519/#3529/#3537), not
                PlaceSuggestField — that component is locality-only (no street, no coordinates), and this
                field needs the full street + coordinate capture. See docs/ui/pages/practitioner/events/
                spec.md → "Address suggestions + map picker" for the full reasoning. *@
-            <div class="cve-ac" @ref="_locationFieldRef">
+            <div class="cve-ac" style="@(IsOnline ? "display:none" : null)" @ref="_locationFieldRef">
                 @* #6650 — the map picker is a trailing action ON this line, not a row beneath it. *@
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
                                Name="event-location"
@@ -201,6 +226,14 @@
     private string? _price;
     private string? _description;
 
+    // #6978 / DEC-163 — online format. Index 0 = in person, 1 = online (the FlowSegmented's own shape).
+    private string[] _formatLabels = [];
+    private int _formatIndex;
+    private string? _meetingLink;
+    private bool _proRequired;
+    private bool CanChooseFormat => !IsIndividual;
+    private bool IsOnline => CanChooseFormat && _formatIndex == 1;
+
     private bool _isLoading;
     private bool _isSuccess;
     private string? _message;
@@ -272,6 +305,7 @@
             new PickerOption<string>("class", Public["Feed.EventTypeClass"]),
             new PickerOption<string>("individual", Public["Feed.EventTypeIndividual"]),
         ];
+        _formatLabels = [Localizer["CreateSlot.FormatInPerson"], Localizer["CreateSlot.FormatOnline"]];
         SetDefaultTimes();
         ApplyCalendarPrefill();
         ResolveType();
@@ -431,6 +465,30 @@
 
         if (CloneSourceId is { } sourceId && !_cloneLoaded)
             await LoadForCloneAsync(actorId.Value, sourceId);
+        else if (CloneSourceId is null && !_defaultsLoaded)
+            await LoadClassDefaultsAsync(actorId.Value);
+    }
+
+    // #6957 / DEC-165 — the teacher's default format and room link, read once on a create. A pre-fill, never a
+    // rule: ordinary form state the host edits freely, nothing written back. A clone starts in person (its edit
+    // DTO carries no link), so it never reads; a failed read leaves the form as it always was.
+    private bool _defaultsLoaded;
+
+    private async Task LoadClassDefaultsAsync(PlatformActorId actorId)
+    {
+        _defaultsLoaded = true;
+        try
+        {
+            var defaults = await DefaultsClient.GetForTeacherAsync(actorId, CancellationToken.None);
+            if (defaults.Format == ClassFormat.Online)
+                _formatIndex = 1;
+            if (string.IsNullOrWhiteSpace(_meetingLink) && !string.IsNullOrWhiteSpace(defaults.MeetingLink))
+                _meetingLink = defaults.MeetingLink;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not read the teacher's default class format for the create form");
+        }
     }
 
     private bool _cloneLoaded;
@@ -580,6 +638,7 @@
 
     private async Task CreateAsync()
     {
+        _proRequired = false;
         if (!TryParseWallClock(_model.Start, out var start))
         {
             _isSuccess = false;
@@ -598,7 +657,13 @@
             _message = Localizer["CreateVenuelessEvent.TitleRequired"];
             return;
         }
-        if (string.IsNullOrWhiteSpace(_model.Location))
+        if (IsOnline && string.IsNullOrWhiteSpace(_meetingLink))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.MeetingLinkRequired"];
+            return;
+        }
+        if (!IsOnline && string.IsNullOrWhiteSpace(_model.Location))
         {
             _isSuccess = false;
             _message = Localizer["CreateVenuelessEvent.LocationRequired"];
@@ -647,13 +712,15 @@
                 end,
                 capacity,
                 _selectedDiscipline.Trim(),
-                _model.Location.Trim(),
-                _geoLocation,
+                IsOnline ? null : _model.Location!.Trim(),
+                IsOnline ? null : _geoLocation,
                 priceKopecks,
                 string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
                 CancellationToken.None,
                 eventType: IsIndividual ? ScheduleEventType.Individual : ScheduleEventType.Class,
-                byInvitation: IsIndividual && _studentActorId is not null)).Id;
+                byInvitation: IsIndividual && _studentActorId is not null,
+                format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
+                meetingLink: IsOnline ? _meetingLink!.Trim() : null)).Id;
             var slotId = _savedSlotId.Value;
 
             // #6766 — a named student is booked into the slot just created. A failure never rolls the slot
@@ -696,6 +763,7 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
+            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)

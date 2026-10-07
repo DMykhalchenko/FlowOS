@@ -74,7 +74,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | Category | `?active=` | Body | Hard-gate | Visibility |
 |---|---|---|---|---|
 | **Дисципліни** (які викладаю) | `teach-disciplines` | `DisciplineMultiSelect` (teach) | **disciplines gate** on Teacher activation | active-Teacher |
-| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` + online block (#6957) | — | active-Teacher (online Pro-gated) |
+| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` — window + default online format/link (#6957, #6978) | — | active-Teacher (online Pro-gated) |
 | **Плани навчання** (catalog) | `learning-paths` | `LearningPathsSettingsBody` (#6954) — the teacher's plans; a row opens `LearningPathDetail`, «Редагувати» → editor `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
 | **Сторінки** (content catalog) | `pages` | `ContentPagesSettingsBody Studio=false` (#6954) — the teacher's platform pages; rows drill into the editor `/practitioner/content/*` | — | active-Teacher |
 | **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
@@ -179,7 +179,7 @@ The tree above is the ratified end state. These existing categories are carried 
 - `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952; default-open reworked and the phone-change help line removed in #7054 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
-- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The studio's default online format/link is there since #6957 (DEC-165); the teacher's waits for a venue-less online create.
+- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The default online format/link is on both since #6957/#6978 (DEC-165).
 
 ## Which cancellation window applies
 
@@ -212,7 +212,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
 | S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950; **removed from the student lens by #7056**) | people |
 | S6 | teacherChannel | «Люди» → `student-people` → Вчителі; consent = header block; revoke = «Закрити канал» (done #6950) | people |
-| S7 | notifications | Акаунт → Сповіщення | dedupe |
+| S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055): фільтр за фасетом, групи за темою, індикатори каналів, меню «⋯» на тип | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |
 | S9 | privacy (cookie, копія, видалення) | Акаунт → Безпека → Приватність | dedupe |
 | S0 | `/me/settings/profile` (імʼя нового акаунта) | Акаунт → Профіль via `?active=profile&gate=new-account` | moved (profile gate) |
@@ -241,7 +241,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 |---|---|---|---|
 | E1 | main (про себе, slug з попередженням, «Практикую з (рік)») | Акаунт → Профіль (slug + year preserved) | profile-absorb (#6958) |
 | E2 | social | Акаунт → Профіль (соцмережі) | profile-absorb |
-| E3 | gallery (до 12, «зробити головним») | **Stays a Profile concern** (own-mode gallery on the hero, §5a #2324); аватар still edited on the profile page | profile-absorb (stays on Profile) |
+| E3 | gallery (до 12, «зробити головним») | **Gallery stays a Profile concern** (own-mode gallery on the hero, §5a #2324); **аватар moves** to Акаунт → Профіль (#7059 — reverses the avatar half of #2324) | gallery: stays on Profile · avatar: profile-absorb |
 
 ### Хост — «Ваш акаунт» (`/admin/settings`)
 
@@ -267,7 +267,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Біллінг (merged with payments) | moved + billing-merge |
 | H11′ | help captions under the cancellation fields, group headings + intro paragraphs in «Заняття» (#6957 carried them over) | removed — §5b rules 1–2 (#7062); label per row, no prose between rows. Parity teacher ↔ space: [`SpaceBookingSettingsBody` spec](../../components/SpaceBookingSettingsBody/spec.md#parity-teacher--space) | polish |
 | H5′ | two hand-rolled «Соцмережі» editors — seven stacked `FlowLineField`s in `PersonalInfoSettingsBody` (#5514) and in `StudioSettingsBody` (#5499) | one shared component, [`SocialLinks`](../../components/SocialLinks/spec.md) (#7051): seven brand keys, one editor open at a time, per-network validation before the change is raised, copy of the full URL. **Wired in both bodies by #7051** (a shared component with no call site fails the dead-component guard); #7059/#7060 keep the rest of those two profiles | one component |
-| H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення; типові → Простір → Сповіщення студії | dedupe + split |
+| H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення (перебудовано #7055, див. NotificationsSettingsBody/spec.md); типові → Простір → Сповіщення студії | dedupe + split |
 
 ### Поза кільцями
 

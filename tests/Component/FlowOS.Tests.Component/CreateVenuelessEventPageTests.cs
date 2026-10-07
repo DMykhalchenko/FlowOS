@@ -30,6 +30,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
@@ -131,6 +132,184 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             Assert.Null(_scheduleClient.LastGeoLocation);
             Assert.Equal(10, _scheduleClient.LastCapacity);
         });
+    }
+
+    private static FlowSegmented FormatSegment(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online")).Instance;
+
+    private static void ChooseFormat(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int index)
+        => cut.InvokeAsync(() => FormatSegment(cut).ActiveIndexChanged.InvokeAsync(index)).GetAwaiter().GetResult();
+
+    // #6978 / DEC-163 — online without a studio: the link replaces the address, and neither an address nor a pin is sent.
+    [Fact]
+    public void Online_SwapsTheAddressForTheLink_AndSavesWithNoAddressOrPin()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Практика онлайн");
+        cut.Find("[name=event-location]").Change("Парк Шевченка");
+
+        ChooseFormat(cut, 1);
+
+        Assert.Contains("display:none", cut.Find(".cve-ac").GetAttribute("style"));
+        cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+            Assert.Equal("https://meet.example.com/room", _scheduleClient.LastMeetingLink);
+            Assert.Null(_scheduleClient.LastLocation);
+            Assert.Null(_scheduleClient.LastGeoLocation);
+        });
+    }
+
+    [Fact]
+    public void Online_WithNoLink_SaysSo_AndCreatesNothing()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Практика онлайн");
+        ChooseFormat(cut, 1);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("Add the room link", cut.Find("[role=status]").TextContent));
+        Assert.False(_scheduleClient.CreateVenuelessCalled);
+    }
+
+    // Back to «Очно» the typed address is still there and is what is sent: nothing was thrown away.
+    [Fact]
+    public void SwitchingBackToInPerson_KeepsTheTypedAddress_AndSendsNoLink()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Практика");
+        cut.Find("[name=event-location]").Change("Парк Шевченка");
+        ChooseFormat(cut, 1);
+        cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
+
+        ChooseFormat(cut, 0);
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastFormat);
+            Assert.Null(_scheduleClient.LastMeetingLink);
+            Assert.Equal("Парк Шевченка", _scheduleClient.LastLocation);
+        });
+    }
+
+    // The Pro gate is the handler's: a refusal keeps the form open and offers the way to Pro, /pricing (no studio).
+    [Fact]
+    public void Online_WithoutPro_ShowsTheRefusal_AndALinkToPricing()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        _scheduleClient.CreateFailure = new InvalidOperationException("platform.pro_required");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Практика онлайн");
+        ChooseFormat(cut, 1);
+        cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("/pricing", cut.Find("[role=status] a.flow-btn-link").GetAttribute("href")));
+    }
+
+    // #6957 / DEC-165 — the teacher's default format and room link pre-fill a CREATE. A pre-fill, not a rule:
+    // the values are ordinary form state, and a failed read leaves the form exactly as it was.
+    private void TeacherDefaults(FlowOS.Web.Scheduling.ClassDefaults defaults)
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        client.GetForTeacherAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(defaults);
+        Services.AddSingleton(client);
+    }
+
+    [Fact]
+    public void TeacherDefaultOnline_OpensOnlineWithTheSavedLink_AndCreatesWithIt()
+    {
+        TeacherDefaults(new FlowOS.Web.Scheduling.ClassDefaults(ClassFormat.Online, "https://meet.example.com/my-room"));
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+
+        Assert.Equal("https://meet.example.com/my-room", cut.Find("[name=event-meeting-link]").GetAttribute("value"));
+        SetTitle(cut, "Практика онлайн");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+            Assert.Equal("https://meet.example.com/my-room", _scheduleClient.LastMeetingLink);
+        });
+    }
+
+    // A saved room under an in-person default is offered, never applied silently.
+    [Fact]
+    public void SavedLinkUnderAnInPersonDefault_StaysInPerson_AndIsWaitingWhenOnlineIsChosen()
+    {
+        TeacherDefaults(new FlowOS.Web.Scheduling.ClassDefaults(null, "https://meet.example.com/my-room"));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-location]")));
+
+        Assert.Empty(cut.FindAll("[name=event-meeting-link]"));
+        ChooseFormat(cut, 1);
+
+        Assert.Equal("https://meet.example.com/my-room", cut.Find("[name=event-meeting-link]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void AFailedDefaultsRead_LeavesTheFormAsItWas()
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
+        client.GetForTeacherAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<FlowOS.Web.Scheduling.ClassDefaults>>(_ => throw new InvalidOperationException("boom"));
+        Services.AddSingleton(client);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-location]")));
+        Assert.Empty(cut.FindAll("[name=event-meeting-link]"));
+    }
+
+    // The IsOnline guard is all that stops a one-seat session being sent online with no address: switching to
+    // «Індивідуальне» after choosing «Онлайн» must save in person, with the address and no link.
+    [Fact]
+    public void ChoosingOnline_ThenIndividual_SavesInPerson_WithNoLink()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Сесія");
+        cut.Find("[name=event-location]").Change("Парк Шевченка");
+        ChooseFormat(cut, 1);
+        cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
+
+        var typePicker = cut.FindComponents<OptionPicker<string>>().First(c => c.Instance.Name == "event-type");
+        cut.InvokeAsync(() => typePicker.Instance.ValueChanged.InvokeAsync("individual")).GetAwaiter().GetResult();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastEventType);
+            Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastFormat);
+            Assert.Null(_scheduleClient.LastMeetingLink);
+            Assert.Equal("Парк Шевченка", _scheduleClient.LastLocation);
+        });
+    }
+
+    [Fact]
+    public void AnIndividualSession_HasNoFormatChoice()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/practitioner/events/new?type=individual");
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindComponents<FlowSegmented>().Where(c => c.Instance.Items.Contains("Online")));
     }
 
     // #6577 — /practitioner/schedule is the studio-collaboration calendar and is empty for a studio-less
@@ -841,13 +1020,20 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public string? LastDescription { get; private set; }
         public ScheduleEventType LastEventType { get; private set; }
         public bool LastByInvitation { get; private set; }
+        public ClassFormat LastFormat { get; private set; }
+        public string? LastMeetingLink { get; private set; }
+        public Exception? CreateFailure { get; set; }
         public Guid LastSlotId { get; private set; }
         public int CreateCalls { get; private set; }
 
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false)
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null)
         {
             CreateVenuelessCalled = true;
             CreateCalls++;
+            if (CreateFailure is not null)
+                throw CreateFailure;
+            LastFormat = format;
+            LastMeetingLink = meetingLink;
             LastCreatedByActorId = createdByActorId;
             LastTitle = title;
             LastLocation = location;

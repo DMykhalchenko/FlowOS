@@ -59,7 +59,7 @@ The two «Заняття» bodies answer the same question for two kinds of clas
 | Cancellation window | ✓ `PractitionerProfile.CancellationWindowHours`, default 4 | ✓ `Tenant.CancellationWindowHours`, default 4 | none — same label shape, same control, same refusal (non-number reverts; negative refused; **zero valid**) |
 | Payment timing | — | ✓ `TenantPaymentPolicy` | the policy aggregate is tenant-keyed; a venue-less class has no tenant, so there is nothing for the teacher body to write. Not a gap in the UI — a gap in the domain |
 | Trial class | — | ✓ `TenantTrialPolicy` | same reason |
-| Online format / link default (Pro) | — | ✓ `Tenant.DefaultClassFormat` / `DefaultMeetingLink` (DEC-165) | the teacher's pair is **stored and settable in the domain** (`PractitionerProfile`, `SetPractitionerClassDefaultsHandler`) but has **no row**: the only create form a teacher uses, `/practitioner/events/new` (`CreateVenuelessEventPage`), cannot create an online class yet, so a teacher's default would configure nothing. The row follows the venue-less online create (#6978) |
+| Online format / link default (Pro) | ✓ `PractitionerProfile.DefaultClassFormat` / `DefaultMeetingLink` (DEC-165, #6978) | ✓ `Tenant.DefaultClassFormat` / `DefaultMeetingLink` (DEC-165) | none — same two controls, same Pro-at-the-write refusal; the only difference is the upgrade link (`/pricing` for the teacher, `/admin/settings/billing/plans` for the studio) |
 | Visibility | **every** practitioner (a venue-less class needs no studio and no independence) | Host with a space only | the teacher body is not independence-gated, so an *independent* teacher gets the same window row a studio does — the parity the task asked to confirm |
 
 ## States
@@ -87,4 +87,4 @@ It is a **pre-fill, never a rule** (DEC-165 item 3): the create form (`/admin/sc
 
 ## What is NOT here (yet)
 
-The teacher's twin row (see *Parity*) and a default per discipline or per space (DEC-165 item 8).
+A default per discipline or per space (DEC-165 item 8).

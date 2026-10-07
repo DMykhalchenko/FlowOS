@@ -208,6 +208,38 @@ Order, top to bottom:
      leg exists for this type. Two rows for two template keys: the 1h nudge and the 12h-before-class final
      notice are independent preferences a person may reasonably want split.
 
+## Rebuilt layout — facet filter, topic groups, channel indicators, row menu (#7055, epic #6941)
+
+Governed by page-canon §5b (rules 2–4: no help caption under a self-evident control, the control stays on the
+row, one inline commit per row, no page-level «Зберегти»). **The preference model is unchanged** — no new
+aggregate, no new command; every write goes through the existing per-channel
+`SetPreference`/`SetPlatformPreference`, which already key on `(type, channel)`.
+
+- **Facet filter.** A `FlowSegmented` under the delivery rows: **Усі · Учень · Викладач · Господар**, listing
+  only the facets the reader *holds* (membership, not the active facet — the #2762 rule the rows already
+  follow) plus «Усі»; hidden entirely when the reader holds one facet only (a filter with one choice is noise).
+  A row belongs to a facet by who it is addressed to: client types (`booking.confirmed`,
+  `telegram.waitlist.promoted`, `payment.client_checkout_abandoned*`, `booking.reminder.upcoming`) → Учень;
+  `collaboration.invited` → Викладач; the host/attendance types → Викладач **and** Господар. The filter is
+  view-only state, never persisted.
+- **Grouping by topic**, replacing the Transactional/Operational/Marketing eyebrows: **Бронювання**
+  (booking.confirmed, reminder, waitlist, host booked/cancelled/seat-released), **Оплата** (client checkout
+  ×2, host received), **Заняття** (occurrence needs closing ×2), **Співпраця** (collaboration.invited). The
+  taxonomy category is not shown any more; it still decides whether a row is editable (a Transactional row
+  has no menu — never opt-out-able, same as before).
+- **Channel indicators** on each row (the row's detail line): every channel the type is *deliverable on* is
+  named with a state — **active** (filled dot, normal text), **available but off** (hollow dot), **not
+  connected** (dimmed, struck through, with «· не під’єднано»). State is a dot **plus** text, never colour alone.
+- **Action menu.** A trailing «⋯» (44px hit area) opens an inline strip **under the row** (the quiet-hours
+  `.ns-qh-window` shape — no popover primitive, no dialog on phone): one item per deliverable channel
+  (writes that channel's preference only; a not-connected channel's item is disabled) and **Вимкнути все** /
+  **Увімкнути все**. Each item commits on click and shows the row busy while in flight; one menu open at a time.
+- **Telegram as the studio's bot (DEC-101/ADR-0005 note).** In the UI the Telegram channel reads as «бот вашої
+  студії». The mechanism is **not** a per-studio bot: delivery runs through the platform bot, and the
+  person-owned `PlatformTelegramBinding` is what DEC-101 ratified. This is presentation only; the #5319/#5825
+  platform-verified copy above is unchanged and no domain type moves.
+- Quiet hours and Digest below are untouched.
+
 ## Connected-channel gating (#2860 AC)
 
 A preference cell is a **live** toggle only when its delivery channel is actually reachable for this

@@ -30,6 +30,7 @@ Two things separate it from an event row, and both are deliberate:
 | `Submit` | `bool` | The row is a `<button type="submit">` that posts the surrounding `<form method="post">` (#2760) — the third row-law verb (navigate / handle / **submit**), for a full-page POST that must run *before* any circuit connects (a facet activation that refreshes the auth cookie server-side, which an `OnClick` circuit callback cannot). Mutually exclusive with `OnClick`. |
 | `Menu` | `bool` | The row opens a menu/dialog → `aria-haspopup="dialog"`. |
 | `Trailing` | `RenderFragment?` | **Replaces the chevron.** A «Змінити» button, a switch, a value — this is what turns a navigable row into an inline-action / self-saving settings row (§6a, and the settings law §5a: each row saves itself). |
+| `DetailContent` | `RenderFragment?` | Markup **in place of** `Detail`'s plain text, for a detail that is a set of state indicators rather than a sentence (#7055: the per-channel dots on a notification row). Wins over `Detail` when both are set; rendered as `.asr-detail--rich`, which **wraps** instead of clipping so an indicator suffix is never cut. A sentence still belongs in `Detail`. |
 | `Static` | `bool` | **The row states a fact and offers no action.** No chevron, no link, no trailing control — see *The fact row* below. |
 
 ## A title that does not fit (#5169)
