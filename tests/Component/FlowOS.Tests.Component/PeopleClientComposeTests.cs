@@ -81,7 +81,7 @@ public sealed class PeopleClientComposeTests
     [Fact]
     public void Student_TeacherWithChannel_OffersCloseChannel_AndNothingTeacherSided()
     {
-        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()], [], []));
+        var row = Assert.Single(PeopleClient.ComposeStudent([NewId()]));
 
         Assert.Equal(PersonRelation.TeacherWithChannel, row.Relations);
         Assert.Equal([PersonAction.RevokeChannel], row.Actions);
@@ -90,25 +90,17 @@ public sealed class PeopleClientComposeTests
     }
 
     [Fact]
-    public void Student_TeacherWhoAlsoFollows_IsOneRowWithBothActions()
+    public void Student_RepeatedTeacher_IsOneRow()
     {
         var t = NewId();
 
-        var row = Assert.Single(PeopleClient.ComposeStudent([t], [t], []));
-
-        Assert.Equal(PersonRelation.TeacherWithChannel | PersonRelation.Follower, row.Relations);
-        Assert.Equal([PersonAction.BlockFollower, PersonAction.RevokeChannel], row.Actions);
+        Assert.Single(PeopleClient.ComposeStudent([t, t]));
     }
 
     [Fact]
-    public void Student_BlockedFollowerWhoLeft_StillYieldsAnUnblockableRow()
+    public void Student_NoTeachers_YieldsNoRows_NeverAFollowerOrBlockedRow()
     {
-        var gone = NewId();
-
-        var row = Assert.Single(PeopleClient.ComposeStudent([], [], [gone]));
-
-        Assert.True(row.IsBlocked);
-        Assert.Equal([PersonAction.UnblockFollower], row.Actions);
+        Assert.Empty(PeopleClient.ComposeStudent([]));
     }
 
     [Fact]

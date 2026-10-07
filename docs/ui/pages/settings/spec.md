@@ -174,7 +174,7 @@ Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practiti
 
 The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
 
-- `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel · followers, with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
+- `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel only (no filter row, no counters, no follower management — #7056), with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
 - `space-people` (Простір, **done #6950**) — the host's own «Люди» ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), space lens): the studio's CRM clients (paged) · a follower **count** (no identities until #7024). Row actions: «Деактивувати / Активувати клієнта»; «Заблокувати клієнта» and the membership indicator are deferred (see the component spec). Keyed by the active tenant, never by a person. The feed cell «Клієнти» stays a time-axis feed.
 - `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
@@ -210,7 +210,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S2 | personalInfo (імʼя, соцмережа, місто) | Акаунт → Профіль | dedupe |
 | S3 | disciplines (learn) + `/me/settings/disciplines` | Учень → Дисципліни (disciplines gate) | moved |
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
-| S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950) | people |
+| S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950; **removed from the student lens by #7056**) | people |
 | S6 | teacherChannel | «Люди» → `student-people` → Вчителі; consent = header block; revoke = «Закрити канал» (done #6950) | people |
 | S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055): фільтр за фасетом, групи за темою, індикатори каналів, меню «⋯» на тип | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |

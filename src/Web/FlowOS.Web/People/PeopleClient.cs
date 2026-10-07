@@ -227,48 +227,21 @@ public sealed class PeopleClient : IPeopleClient
             IsInactive: c.Status == nameof(ClientStatus.Inactive),
             IsUnlinked: c.LinkedActorId is null))];
 
-    // The student lens: teachers who still hold channel-right on the viewer's edge, and whoever follows the
-    // viewer (with the viewer's own blocks). PEOPLE-003: a teacher takes the Practitioner profile's name.
+    // The student lens: teachers who still hold channel-right on the viewer's edge, and nobody else (#7056) — a
+    // student's followers and blocks are not read, so no teacher-seat action can ever be computed for the viewer.
+    // PEOPLE-003: a teacher takes the Practitioner profile's name.
     private static async Task<IReadOnlyList<PersonRowDto>> LoadStudentComposedAsync(
         IServiceProvider sp, PlatformActorId studentId, CancellationToken cancellationToken)
     {
         var teachers = await sp.GetRequiredService<GetTeachersWithOpenChannelForStudentHandler>()
             .HandleAsync(new GetTeachersWithOpenChannelForStudentQuery(studentId), cancellationToken).ConfigureAwait(false);
-        var followers = await sp.GetRequiredService<GetFollowersHandler>()
-            .HandleAsync(new GetFollowersQuery(studentId), cancellationToken).ConfigureAwait(false);
-        var blocked = await sp.GetRequiredService<IEdgeRepository>()
-            .GetBlockedByActorAsync(studentId, cancellationToken).ConfigureAwait(false);
 
-        return ComposeStudent(teachers, followers, blocked);
+        return ComposeStudent(teachers);
     }
 
-    internal static IReadOnlyList<PersonRowDto> ComposeStudent(
-        IReadOnlyList<PlatformActorId> teachersWithChannel,
-        IReadOnlyList<PlatformActorId> followers,
-        IReadOnlyList<PlatformActorId> blocked)
-    {
-        var byId = new Dictionary<Guid, Accumulator>();
-        Accumulator For(PlatformActorId id)
-        {
-            if (!byId.TryGetValue(id.Value, out var acc)) byId[id.Value] = acc = new Accumulator(id);
-            return acc;
-        }
-
-        foreach (var t in teachersWithChannel)
-        {
-            var a = For(t);
-            a.Relations |= PersonRelation.TeacherWithChannel;
-            a.ChannelOpen = true;
-        }
-
-        foreach (var f in followers)
-            For(f).Relations |= PersonRelation.Follower;
-
-        foreach (var b in blocked)
-            For(b).IsBlocked = true;
-
-        return [.. byId.Values.Select(a => a.ToRow())];
-    }
+    internal static IReadOnlyList<PersonRowDto> ComposeStudent(IReadOnlyList<PlatformActorId> teachersWithChannel) =>
+        [.. teachersWithChannel.DistinctBy(t => t.Value).Select(t =>
+            new Accumulator(t) { Relations = PersonRelation.TeacherWithChannel, ChannelOpen = true }.ToRow())];
 
     private static async Task<IReadOnlyList<PersonRowDto>> LoadComposedAsync(
         IServiceProvider sp, PlatformActorId teacherId, CancellationToken cancellationToken)
