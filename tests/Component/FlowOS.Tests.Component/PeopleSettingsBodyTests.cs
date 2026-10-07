@@ -343,6 +343,25 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         var items = cut.FindAll(".ppl-item");
         Assert.Equal("/media/a.jpg", items[0].QuerySelector(".asr-av-img")!.GetAttribute("src"));
         Assert.Null(items[1].QuerySelector(".asr-av-img"));
+        Assert.Equal("Б", items[1].QuerySelector(".asr-av-initial")!.TextContent);
+    }
+
+    [Fact]
+    public void Row_WithNoPicture_ShowsTheFirstLetterOfTheName_ANamelessRowKeepsTheIcon()
+    {
+        _client.Rows =
+        [
+            Row("оксана К.", PersonRelation.Client, actions: [PersonAction.Hide]),
+            Row(string.Empty, PersonRelation.Client, actions: [PersonAction.Hide]),
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ppl-item").Count));
+        var items = cut.FindAll(".ppl-item");
+        Assert.Equal("О", items[0].QuerySelector(".asr-av-initial")!.TextContent);
+        Assert.Null(items[1].QuerySelector(".asr-av-initial"));
+        Assert.NotNull(items[1].QuerySelector(".asr-av svg"));
     }
 
     [Fact]

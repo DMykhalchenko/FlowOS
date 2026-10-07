@@ -104,7 +104,7 @@
             {
                 var row = p;
                 <div class="ppl-item">
-                    <AssistRow Icon="@IconOf(row)" ImageSrc="@row.AvatarUrl" Context="@(Lens == PeopleLens.Student ? null : MembershipOf(row))"
+                    <AssistRow Icon="@IconOf(row)" ImageSrc="@row.AvatarUrl" Initial="@InitialOf(row)" Context="@(Lens == PeopleLens.Student ? null : MembershipOf(row))"
                                Title="@TitleOf(row)" DetailContent="@DetailOf(row)">
                         <Trailing>
                             @if (row.Actions.Count > 0)
@@ -425,6 +425,11 @@
         : p.Relations.HasFlag(PersonRelation.Student) ? "role-student"
         : p.Relations.HasFlag(PersonRelation.TeacherWithChannel) ? "role-teacher"
         : "visibility";
+
+    // A named person with no picture is told by their first letter; a nameless row keeps the relation icon, because
+    // the first character of «14 контактів з …» is a digit, not a person.
+    private static string? InitialOf(PersonRowDto p) =>
+        string.IsNullOrWhiteSpace(p.DisplayName) ? null : char.ToUpperInvariant(p.DisplayName.Trim()[0]).ToString();
 
     private string TitleOf(PersonRowDto p)
     {
