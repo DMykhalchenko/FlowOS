@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -25,7 +26,6 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<IStudioSettingsClient>(_settingsClient);
-        Services.AddSingleton<IDisciplineTaxonomyReader>(new FakeDisciplineTaxonomyReader());
     }
 
     [Fact]
@@ -112,27 +112,38 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // #7060 — the welcomed-disciplines editor lives only in its own category now; this body must not be a
+    // second editor of the same data, and must not write the set as a side effect of any other row.
     [Fact]
-    public void DisciplinesWelcomed_RenderAsChips_NotCheckboxGrid()
+    public void Disciplines_AreNotEditedOnTheSpaceProfile()
     {
         var cut = RenderReady();
 
         cut.WaitForAssertion(() =>
         {
-            // DisciplineMultiSelect (Dropdown mode, FlowOS#4104) — a Select-shaped trigger, not the raw
-            // <fieldset> + <input type=checkbox> grid. Closed by default, so no checkbox renders yet
-            // (select-all is inside the panel).
-            Assert.Contains("dms-trigger", cut.Markup);
+            // The control: the body rendered, so the absences below are about the group, not the page.
+            Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
+            Assert.Empty(cut.FindAll(".dms-trigger"));
             Assert.DoesNotContain("type=\"checkbox\"", cut.Markup);
-            Assert.DoesNotContain("flow-fieldset-group", cut.Markup);
         });
 
-        // Opening the trigger reveals the panel, with taxonomy entries as row labels.
-        cut.Find(".dms-trigger").Click();
+        cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+
+        cut.WaitForAssertion(() => Assert.True(_settingsClient.UpdateCalled));
+        Assert.False(_settingsClient.DisciplinesSetCalled);
+    }
+
+    // #7060 / page-canon §5b rule 2 — no help caption under a field. A section caption is the only
+    // `.ssb-grp-sub` this body could still render, and none of its populated groups should.
+    [Fact]
+    public void Body_CarriesNoHelpCaptionsUnderItsFields()
+    {
+        var cut = RenderReady();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Hatha Yoga", cut.Markup);
+            Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
+            Assert.Empty(cut.FindAll(".ssb-grp-sub"));
         });
     }
 
@@ -445,11 +456,11 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
 
-        body.Find("input[name=street-address]").Change("вулиця, якої Google не знає");
+        body.Find("input[name=street-address]").Change("вулиця якої Google не знає 5");
 
         body.WaitForAssertion(() =>
         {
-            Assert.Equal("вулиця, якої Google не знає", _settingsClient.LastStreetAddress);
+            Assert.Equal("вулиця якої Google не знає 5", _settingsClient.LastStreetAddress);
             // Coordinates are left null rather than guessed (#3519 AC) — the save is NOT blocked.
             Assert.Null(_settingsClient.LastLatitude);
             Assert.Null(_settingsClient.LastLongitude);
@@ -478,55 +489,164 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
-    // #3886 — the city row's suggestion menu is the shared PlaceSuggestField, locality-only: a chosen
-    // suggestion must apply the city text and NOTHING else. Street and coordinates stay exactly what the
-    // street row's own selection last set — a city pick must never overwrite either.
+    // #7060 — ONE address field. The stored street and city are shown as «вулиця, місто»; there is no
+    // separate city row any more.
     [Fact]
-    public async Task SelectingACitySuggestion_UpdatesOnlyTheCity()
+    public void Address_IsOneField_ComposingStreetAndCity()
     {
-        // The mock "resolve" answers BOTH the street row's own interop and the city PlaceSuggestField's
-        // (same module, same setup) — its Locality is what the city pick must apply.
-        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Одеса", 50.45, 30.52));
-        var cityField = body.FindComponent<PlaceSuggestField>();
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
+            new StudioSettingsDto(
+                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
+                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
 
-        await cityField.InvokeAsync(() => cityField.Instance.OnSuggestions([
-            new PlaceSuggestField.PlaceSuggestion("place-1", "вул. Тестова, 1", "Одеса, Україна")
-        ]));
+        Assert.Empty(body.FindAll("input[name=address-locality]"));
+        Assert.Equal("вул. Тестова, 1, Київ", body.Find("input[name=street-address]").GetAttribute("value"));
+    }
 
-        cityField.WaitForAssertion(() => Assert.NotEmpty(cityField.FindAll(".psf-opt")));
-        cityField.Find(".psf-opt").Click();
+    [Fact]
+    public void TypingStreetAndCity_SplitsAtTheLastComma_WhenTheTailHasNoDigit()
+    {
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+
+        body.Find("input[name=street-address]").Change("вул. Сумська, 12, Харків");
 
         body.WaitForAssertion(() =>
         {
-            Assert.Equal("Одеса", _settingsClient.LastAddressLocality);
-            // Street address untouched by a city pick — it stays whatever the street row last saved.
-            Assert.Null(_settingsClient.LastStreetAddress);
-            // Coordinates describe the street pin; a city-only pick must not fabricate them.
-            Assert.Null(_settingsClient.LastLatitude);
-            Assert.Null(_settingsClient.LastLongitude);
+            Assert.Equal("вул. Сумська, 12", _settingsClient.LastStreetAddress);
+            Assert.Equal("Харків", _settingsClient.LastAddressLocality);
         });
     }
 
-    // Same "typing over a chosen address clears its coordinates" rule the street row documents (#3519) —
-    // it applies to the city row too, since #3886 kept OnCityChanged's existing null-out behaviour.
+    // A house number always has a digit and a city never does, so «вул. Сумська, 12» is a street — and a
+    // street edit inside the same city must KEEP the stored city rather than silently drop the NAP signal.
     [Fact]
-    public void EditingTheCityByHand_StillClearsStaleCoordinates()
+    public void TypingAStreetWithAHouseNumber_KeepsTheStoredCity()
     {
         var body = RenderWithMapsKey(
-            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.4738, 30.4901),
+            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
+            new StudioSettingsDto(
+                "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
+                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+
+        body.Find("input[name=street-address]").Change("вул. Сумська, 12");
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("вул. Сумська, 12", _settingsClient.LastStreetAddress);
+            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
+        });
+    }
+
+    [Fact]
+    public void ATrailingComma_IsDroppedFromTheStreet()
+    {
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+
+        body.Find("input[name=street-address]").Change("вул. А,");
+
+        body.WaitForAssertion(() => Assert.Equal("вул. А", _settingsClient.LastStreetAddress));
+    }
+
+    [Fact]
+    public void BlankingTheAddress_ClearsStreetAndCityAndCoordinates()
+    {
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
             new StudioSettingsDto(
                 "Studio", "вул. Тестова, 1", "Київ", null, null, "UTC",
                 IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
                 Latitude: 50.4738, Longitude: 30.4901));
 
-        body.Find("input[name=address-locality]").Change("Одеса");
+        body.Find("input[name=street-address]").Change("");
 
         body.WaitForAssertion(() =>
         {
-            Assert.Equal("Одеса", _settingsClient.LastAddressLocality);
+            Assert.Null(_settingsClient.LastStreetAddress);
+            Assert.Null(_settingsClient.LastAddressLocality);
             Assert.Null(_settingsClient.LastLatitude);
-            Assert.Null(_settingsClient.LastLongitude);
         });
+    }
+
+    // ── The map pin (#7060) — an accelerator, never a gate ──────────────────────────────────────────
+
+    private static Task PickOnMap(IRenderedComponent<StudioSettingsBody> body, double lat, double lng)
+    {
+        var picker = body.FindComponent<AddressMapPicker>();
+        return body.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(GeoCoordinates.Create(lat, lng)));
+    }
+
+    [Fact]
+    public void TheAddressLine_OffersTheMapPin_AsATrailingIcon()
+    {
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+
+        Assert.NotEmpty(body.FindAll(".lf-trailing .amp-trigger--icon"));
+    }
+
+    [Fact]
+    public async Task PickingAPoint_OnAnEmptyLine_ProposesTheAddress_AndKeepsTheCoordinates()
+    {
+        Services.AddSingleton(PhotonAnswering(
+            """{"features":[{"geometry":{"type":"Point","coordinates":[30.5,50.45]},"properties":{"street":"Тестова вулиця","housenumber":"1","city":"Київ"}}]}"""));
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+
+        await PickOnMap(body, 50.45, 30.5);
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("Тестова вулиця, 1", _settingsClient.LastStreetAddress);
+            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
+            Assert.Equal(50.45, _settingsClient.LastLatitude);
+            Assert.Equal(30.5, _settingsClient.LastLongitude);
+        });
+    }
+
+    // What the owner typed is never overwritten by a pick — the pin then simply pins that text.
+    [Fact]
+    public async Task PickingAPoint_OverTypedText_KeepsTheText_AndStoresTheCoordinates()
+    {
+        Services.AddSingleton(PhotonAnswering(
+            """{"features":[{"geometry":{"type":"Point","coordinates":[30.5,50.45]},"properties":{"street":"Інша вулиця","housenumber":"9","city":"Львів"}}]}"""));
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace(null, null, null, null),
+            new StudioSettingsDto(
+                "Studio", "вул. Моя, 3", "Київ", null, null, "UTC",
+                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+
+        await PickOnMap(body, 50.45, 30.5);
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("вул. Моя, 3", _settingsClient.LastStreetAddress);
+            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
+            Assert.Equal(50.45, _settingsClient.LastLatitude);
+        });
+    }
+
+    // INV-TEN-005: coordinates without a street are refused by the domain, so a point with no resolvable
+    // and no typed address is not saved — and the owner is told what completes it.
+    [Fact]
+    public async Task PickingAPoint_WithNoAddressAvailable_SavesNothing_AndSaysWhatCompletesIt()
+    {
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+
+        await PickOnMap(body, 50.45, 30.5);
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".ssb-msg--note")));
+        Assert.False(_settingsClient.UpdateCalled);
+    }
+
+    private static FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonAnswering(string json) =>
+        new(new HttpClient(new CannedGeoHandler(json)),
+            new FlowOS.Web.Geo.GeoSuggestionCache(),
+            new ConfigurationBuilder().Build(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.Geo.PhotonGeoSuggestionProvider>.Instance);
+
+    private sealed class CannedGeoHandler(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json) });
     }
 
     // AC: a tenant that has an address but no coordinates (every row that predates #3519) must still
@@ -587,13 +707,6 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         // InvokeAsync<IJSObjectReference> with a working loose-mode reference (not null), and that
         // reference's own invocations route through this SAME module's registered Setups below.
         module.Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true).SetResult(resolved);
-        // #3886 — the SAME module now also serves the city row's PlaceSuggestField, whose "resolve" call
-        // deserializes into ITS OWN ResolvedPlace type (structurally identical, but a distinct CLR type
-        // bUnit's invocation matching keys on) — a setup for one type is invisible to a call requesting
-        // the other, so both must be planned or the city row's resolve silently returns null.
-        module.Setup<PlaceSuggestField.ResolvedPlace?>("resolve", _ => true)
-            .SetResult(new PlaceSuggestField.ResolvedPlace(resolved.Street, resolved.Locality, resolved.Latitude, resolved.Longitude));
-
         var cut = RenderStudioSettingsPage(Guid.NewGuid());
         var body = cut.FindComponent<StudioSettingsBody>();
         body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll("input[name=street-address]")));
@@ -1152,31 +1265,5 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             Settings = Settings! with { DefaultGalleryRef = itemRef };
             return Task.FromResult(Settings);
         }
-    }
-
-    private sealed class FakeDisciplineTaxonomyReader : IDisciplineTaxonomyReader
-    {
-        private static readonly IReadOnlyList<DisciplineTaxonomyEntry> Entries =
-        [
-            new("Hatha Yoga", "Earth"),
-            new("Vinyasa", "Wood"),
-            new("Yin Yoga", "Metal"),
-        ];
-
-        public bool TryGetElement(string disciplineName, out string element)
-        {
-            foreach (var e in Entries)
-            {
-                if (string.Equals(e.Name, disciplineName, StringComparison.OrdinalIgnoreCase))
-                {
-                    element = e.Element;
-                    return true;
-                }
-            }
-            element = string.Empty;
-            return false;
-        }
-
-        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => Entries;
     }
 }

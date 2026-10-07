@@ -35,13 +35,6 @@
     color: var(--sumi-3);
 }
 
-.pcf-intro {
-    margin: 4px 0 12px;
-    font-size: 12px;
-    color: var(--sumi-3);
-    line-height: 1.5;
-}
-
 /* ── Connected: key/value status line-rows separated by hairlines ── */
 .pcf-rows {
     display: flex;

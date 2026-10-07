@@ -1,7 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Studio category body (flat/line canon §1.3 / §2 / §4 / §4a — realigned #1976): business info,
-   Google Business Profile, disciplines welcomed, and social sign-in provider toggles rendered as
-   FlowLineField line-rows under tonal-hairline section labels (no .flow-panel cards, no boxed inputs).
+@* Space-profile category body (flat/line canon §1.3 / §2 / §4 / §4a — realigned #1976; rebuilt #7060):
+   logo, description, gallery, ONE address field + timezone, contacts, social links, sign-in provider
+   toggles and the public feed rendered as line-rows under tonal-hairline section labels (no .flow-panel
+   cards, no boxed inputs). The welcomed-disciplines editor is NOT here — it lives only in its own category.
    Self-contained — loads/saves via IStudioSettingsClient.
 
    #2648 — EVERY ROW SAVES ITSELF. This body kept the retired form dock (Закрити / Довідка / Зберегти)
@@ -10,12 +11,12 @@
    Приватність, Сповіщення — already saved inline, so the Студія tab was the one place that still asked
    you to press «Зберегти», and the one place where navigating away lost what you typed.
 
-   The dock's «Довідка» text is not lost with it: it now sits under each section head as a subtitle,
-   which is the line-row law the rest of the surface already follows (title · subtitle · inline action). *@
+   #7060 — and the subtitles that replaced the dock's «Довідка» are gone too (page-canon §5b rule 2): a row's
+   control is its own explanation, and a refusal explains itself inline. *@
 
 @using FlowOS.Web.Settings
 @using FlowOS.BuildingBlocks.Domain.Contact
-@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.BuildingBlocks.Domain.Geo
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Admin
@@ -24,7 +25,7 @@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
 @inject IStudioSettingsClient SettingsClient
-@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonReverse
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -92,7 +93,6 @@
                 <span class="lbl">@Localizer["StudioSettings.LogoHeading"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.LogoHelp"]</p>
             <div class="ssb-logo">
                 <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
                             TriggerClass="ssb-logo-trigger"
@@ -136,72 +136,131 @@
             }
         </section>
 
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.BusinessInfo"]">
+        @* #5447 — what the studio is, in its own words, for the public front door. A textarea and not a
+           line-field because it is a paragraph a person writes, the same shape the practitioner's «Про себе»
+           uses (ProfileBioEditBody). Label «Опис», not the heading's own word (page-canon §5b rule 1), and no
+           caption under it (rule 2): the length bound speaks only when it is exceeded — see _aboutError. *@
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.AboutHeading"]">
             <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.BusinessInfo"]</span>
+                <span class="lbl">@Localizer["StudioSettings.AboutHeading"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.TimezoneHelp"]</p>
-            <div class="ssb-row2">
-                @* Address + Places Autocomplete (#3519). The suggestions are an ACCELERATOR, not a gate:
-                   this stays a line-field that saves the text it was given, so a studio Google does not
-                   know saves free text exactly as before. The menu items are our own .ssb-opt rows — the
-                   same vocabulary as the timezone select below — because Google's .pac-container attaches
-                   to document.body with its own stylesheet and would be the one unstyled control here. *@
-                <div class="ssb-col ssb-ac" @ref="_streetFieldRef">
-                    <FlowLineField Label="@Localizer["StudioSettings.StreetAddress"]"
-                                   Name="street-address"
-                                   Value="@_streetAddress"
-                                   OnValueChange="@(e => OnAddressField(v => _streetAddress = v, e))" />
-                    @* Gated on the provider too, not only on having rows: a disabled provider must be
-                       unable to render a menu at all, even if suggestions reached the component some
-                       other way. Without this the "off" state depended on the JS module failing to
-                       start — an absence produced by a failure rather than by the switch. *@
-                    @if (AutocompleteEnabled && _suggestions.Count > 0)
-                    {
-                        <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
-                        <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.AddressSuggestions"]">
-                            @foreach (var suggestion in _suggestions)
-                            {
-                                <button type="button"
-                                        role="option"
-                                        aria-selected="false"
-                                        class="ssb-opt ssb-opt--sug"
-                                        @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
-                                    <span class="ssb-opt-main">@suggestion.Main</span>
-                                    @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
-                                    {
-                                        <span class="ssb-opt-sub">@suggestion.Secondary</span>
-                                    }
-                                </button>
-                            }
-                            @* Google's Places policy requires the credit whenever predictions are shown
-                               outside a Google map. Not decorative — a term of use of the data above it. *@
-                            <p class="ssb-menu-attr">@AttributionText</p>
-                        </div>
-                    }
-                </div>
-                <div class="ssb-col">
-                    @* #3886 — the city row gets the same suggestion-driven entry as the street row above,
-                       via the shared PlaceSuggestField (extracted from THIS component's own #3519/#3529/
-                       #3537 mechanism). Locality-only: a chosen suggestion sets city text alone, never a
-                       street or coordinates — those stay owned by the street field's own selection. *@
-                    <PlaceSuggestField Label="@Localizer["StudioSettings.City"]"
-                                       Name="address-locality"
-                                       Value="@_addressLocality"
-                                       ValueChanged="OnCityChanged" />
-                </div>
-            </div>
-            <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
-                <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
-                               Name="telephone"
-                               Type="tel"
-                               Autocomplete="tel"
-                               Value="@_telephone"
-                               OnValueChange="@(e => OnField(v => _telephone = v, e))" />
-                @if (_phoneError is not null)
+            @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
+               (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
+               saving nothing — the value would survive the tab and vanish with the circuit. *@
+            <div class="ssb-field @(_aboutError is not null ? "ssb-field--err" : "")">
+                <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
+                              Name="studio-about"
+                              Rows="6"
+                              Value="@_about"
+                              OnValueChange="@(e => OnField(v => _about = v, e))" />
+                @if (_aboutError is not null)
                 {
-                    <p class="ssb-msg" role="alert">@_phoneError</p>
+                    <p class="ssb-msg" role="alert">@_aboutError</p>
+                }
+            </div>
+        </section>
+
+        @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
+           public page already composes (spec → Gallery). Same shared drum, own-mode, as the
+           practitioner's ProfileGalleryEditBody: this body already owns file-upload UX (the logo row
+           above), so the gallery gets its own section here rather than a second settings category. *@
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
+            <div class="ssb-grp-head">
+                <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
+
+            @if (_galleryMessage is not null)
+            {
+                <p class="@GalleryMessageClass" role="@(_galleryMessageIsError ? "alert" : "status")">@_galleryMessage</p>
+            }
+
+            @if (_galleryRefs.Count == 0 && !_galleryUploading)
+            {
+                <p class="ssb-empty">@Localizer["MediaLibrary.Empty"]</p>
+            }
+
+            <Gallery Items="GalleryImageSrcs"
+                     Label="@Localizer["StudioSettings.GalleryHeading"].Value"
+                     Alt="@Localizer["StudioSettings.GalleryHeading"].Value"
+                     Editable="true"
+                     OnRemove="RemoveGalleryItemAsync"
+                     Removing="@_galleryRemoving"
+                     FocusRef="@_defaultGalleryRef"
+                     OnSetDefault="ToggleGalleryDefaultAsync"
+                     SettingDefault="@_gallerySettingDefault"
+                     Uploading="_galleryUploading"
+                     OnUpload="UploadGalleryItemAsync"
+                     OnCropped="UploadGalleryCroppedAsync"
+                     OnUnsupported="ShowGalleryUnsupported"
+                     OnTooLarge="ShowGalleryTooLarge"
+                     MaxBytes="MaxGalleryFileBytes"
+                     CanAddMore="_galleryRefs.Count < MaxGalleryItems"
+                     RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
+                     RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
+                     UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
+                     AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
+                     MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
+                     SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
+                     ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
+                     SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
+                     DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
+        </section>
+
+        @* #7060 — ONE address field. Street and city used to be two fields (the second a locality-only
+           PlaceSuggestField, #3886), which asked an owner to type one place twice. The row now shows
+           «вулиця, місто» as one line; the stored shape (StreetAddress / AddressLocality / coordinates) is
+           unchanged — AddressLine composes it, OnAddressLineChanged splits it back.
+
+           Address + Places Autocomplete (#3519). The suggestions are an ACCELERATOR, not a gate: this stays a
+           line-field that saves the text it was given, so a studio Google does not know saves free text exactly
+           as before. The map pin (AddressMapPicker, the same trailing action the venue-less event form seats on
+           its address line, #6650) is the second accelerator — it too only ever fills the field. The menu items
+           are our own .ssb-opt rows — the same vocabulary as the timezone select below — because Google's
+           .pac-container attaches to document.body with its own stylesheet and would be the one unstyled
+           control here. Street + city + coordinates + timezone are ONE atomic group: one commit (§5b rule 4). *@
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.LocationHeading"]">
+            <div class="ssb-grp-head">
+                <span class="lbl">@Localizer["StudioSettings.LocationHeading"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
+            <div class="ssb-ac" @ref="_streetFieldRef">
+                <FlowLineField Label="@Localizer["StudioSettings.Address"]"
+                               Name="street-address"
+                               Autocomplete="street-address"
+                               Value="@AddressLine"
+                               OnValueChange="OnAddressLineChanged">
+                    <Trailing>
+                        <AddressMapPicker IconOnly="true" Value="MapPoint" ValueChanged="OnMapPickedAsync" />
+                    </Trailing>
+                </FlowLineField>
+                @* Gated on the provider too, not only on having rows: a disabled provider must be
+                   unable to render a menu at all, even if suggestions reached the component some
+                   other way. Without this the "off" state depended on the JS module failing to
+                   start — an absence produced by a failure rather than by the switch. *@
+                @if (AutocompleteEnabled && _suggestions.Count > 0)
+                {
+                    <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
+                    <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.AddressSuggestions"]">
+                        @foreach (var suggestion in _suggestions)
+                        {
+                            <button type="button"
+                                    role="option"
+                                    aria-selected="false"
+                                    class="ssb-opt ssb-opt--sug"
+                                    @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
+                                <span class="ssb-opt-main">@suggestion.Main</span>
+                                @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                                {
+                                    <span class="ssb-opt-sub">@suggestion.Secondary</span>
+                                }
+                            </button>
+                        }
+                        @* Google's Places policy requires the credit whenever predictions are shown
+                           outside a Google map. Not decorative — a term of use of the data above it. *@
+                        <p class="ssb-menu-attr">@AttributionText</p>
+                    </div>
                 }
             </div>
 
@@ -245,14 +304,29 @@
                     <p class="ssb-msg" role="alert">@_tzError</p>
                 }
             </div>
+            @if (_pinNote is not null)
+            {
+                <p class="ssb-msg ssb-msg--note" role="status">@_pinNote</p>
+            }
         </section>
 
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GbpHeading"]">
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.ContactsHeading"]">
             <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.GbpHeading"]</span>
+                <span class="lbl">@Localizer["StudioSettings.ContactsHeading"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.GbpIntro"]</p>
+            <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
+                <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
+                               Name="telephone"
+                               Type="tel"
+                               Autocomplete="tel"
+                               Value="@_telephone"
+                               OnValueChange="@(e => OnField(v => _telephone = v, e))" />
+                @if (_phoneError is not null)
+                {
+                    <p class="ssb-msg" role="alert">@_phoneError</p>
+                }
+            </div>
             <div class="ssb-field @(_gbpError is not null ? "ssb-field--err" : "")">
                 <FlowLineField Label="@Localizer["StudioSettings.GbpLabel"]"
                                Name="gbp-url"
@@ -266,26 +340,6 @@
             </div>
         </section>
 
-        @* #5447 — what the studio is, in its own words, for the public front door. A textarea and not a
-           line-field because it is a paragraph a person writes, the same shape and the same bound the
-           practitioner's «Про себе» uses (ProfileBioEditBody) — the two public pages are one design. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.AboutHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.AboutHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.AboutIntro"]</p>
-            @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
-               (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
-               saving nothing — the value would survive the tab and vanish with the circuit. *@
-            <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
-                          Name="studio-about"
-                          Rows="6"
-                          Value="@_about"
-                          OnValueChange="@(e => OnField(v => _about = v, e))" />
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.AboutHint", StudioAbout.MaxLength]</p>
-        </section>
-
         @* #5499 — the studio's own accounts elsewhere, shown on `/s/{slug}`. Same shared value object and
            canon order as the practitioner side (#5514), now ONE component for both — SocialLinks (#7051) validates a
            handle or a link per network before it raises a change, and THIS tab has no dock (#2648): each change
@@ -296,68 +350,6 @@
                 <span class="rule" aria-hidden="true"></span>
             </div>
             <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
-        </section>
-
-        @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
-           public page already composes (spec → Gallery). Same shared drum, own-mode, as the
-           practitioner's ProfileGalleryEditBody: this body already owns file-upload UX (the logo row
-           above), so the gallery gets its own section here rather than a second settings category. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.GalleryIntro"]</p>
-
-            @if (_galleryMessage is not null)
-            {
-                <p class="@GalleryMessageClass" role="@(_galleryMessageIsError ? "alert" : "status")">@_galleryMessage</p>
-            }
-
-            @if (_galleryRefs.Count == 0 && !_galleryUploading)
-            {
-                <p class="ssb-grp-sub">@Localizer["MediaLibrary.Empty"]</p>
-            }
-
-            <Gallery Items="GalleryImageSrcs"
-                     Label="@Localizer["StudioSettings.GalleryHeading"].Value"
-                     Alt="@Localizer["StudioSettings.GalleryHeading"].Value"
-                     Editable="true"
-                     OnRemove="RemoveGalleryItemAsync"
-                     Removing="@_galleryRemoving"
-                     FocusRef="@_defaultGalleryRef"
-                     OnSetDefault="ToggleGalleryDefaultAsync"
-                     SettingDefault="@_gallerySettingDefault"
-                     Uploading="_galleryUploading"
-                     OnUpload="UploadGalleryItemAsync"
-                     OnCropped="UploadGalleryCroppedAsync"
-                     OnUnsupported="ShowGalleryUnsupported"
-                     OnTooLarge="ShowGalleryTooLarge"
-                     MaxBytes="MaxGalleryFileBytes"
-                     CanAddMore="_galleryRefs.Count < MaxGalleryItems"
-                     RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
-                     RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
-                     UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
-                     AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
-                     MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
-                     SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
-                     ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
-                     SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
-                     DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
-        </section>
-
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.DisciplinesHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.DisciplinesHeading"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.DisciplinesIntro"]</p>
-            <DisciplineMultiSelect Entries="_disciplines"
-                                    Selected="_selectedDisciplines"
-                                    OnToggle="ToggleDiscipline"
-                                    OnToggleAll="ToggleAllDisciplines"
-                                    Mode="DisciplineMultiSelectMode.Dropdown"
-                                    Label="@Localizer["StudioSettings.DisciplinesHeading"]" />
         </section>
 
         @if (_googleConfigured || _facebookConfigured)
@@ -412,12 +404,17 @@
     private static readonly SocialNetwork[] SocialNetworks = Enum.GetValues<SocialNetwork>();
     private readonly Dictionary<SocialNetwork, string?> _socialLinks = SocialNetworks.ToDictionary(n => n, _ => (string?)null);
     private string _timeZone = "UTC";
-    private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<DisciplineTaxonomyEntry> _disciplines = [];
 
     private string? _gbpError;
     private string? _tzError;
     private string? _phoneError;
+    private string? _aboutError;
+    // #7060 — shown when a pin was confirmed but no address could be resolved or typed: INV-TEN-005 forbids
+    // coordinates without a street, so nothing is saved and the owner is told what completes it.
+    private string? _pinNote;
+    // True while the address text came from a suggestion or a map pick rather than from the owner's own
+    // keystrokes — only then may a later pick replace it (typed text is never overwritten).
+    private bool _addressFromPick;
     private string? _saveError;
     private string? _savedMessage;
     private bool _tzMenuOpen;
@@ -533,11 +530,6 @@
 
     protected override void OnInitialized()
     {
-        _disciplines = TaxonomyReader.GetAll()
-            .OrderBy(e => e.Element)
-            .ThenBy(e => e.Name)
-            .ToList();
-
         WarnUnrecognisedSuggestionProviderOnce();
     }
 
@@ -636,11 +628,6 @@
             _galleryRefs = _settings.GalleryRefs?.ToList() ?? [];
             _defaultGalleryRef = _settings.DefaultGalleryRef;
         }
-
-        var disciplines = await SettingsClient.GetDisciplinesWelcomedAsync(_tenantId.Value, CancellationToken.None);
-        _selectedDisciplines.Clear();
-        foreach (var d in disciplines)
-            _selectedDisciplines.Add(d);
     }
 
     // #2648 — a field commits ITSELF, on the change that leaves it. There is no «Зберегти» to press any
@@ -677,28 +664,104 @@
         }
     }
 
+    // #7060 — the one address line: the stored street and city, shown as «вулиця, місто».
+    private string AddressLine =>
+        (_streetAddress, _addressLocality) switch
+        {
+            ({ Length: > 0 } street, { Length: > 0 } city) => $"{street}, {city}",
+            ({ Length: > 0 } street, _) => street,
+            (_, var city) => city,
+        };
+
+    // The point the map sheet opens on: the stored pair, if any (the picker centres on Kyiv otherwise).
+    private GeoCoordinates? MapPoint =>
+        _latitude is { } lat && _longitude is { } lng ? GeoCoordinates.Create(lat, lng) : null;
+
+    // Splits the typed line back into the stored pair. A comma ends the street only when what follows it has
+    // no digit: a city has none and a house number always does, so «вул. Сумська, 12» stays a street while
+    // «вул. Сумська, 12, Харків» and «вул. Сумська, Харків» split. Text without such a comma replaces the
+    // street and KEEPS the stored city — the common edit is a street inside the same city, and clearing the
+    // city there would silently drop the NAP «Місто» signal. A blanked line clears both.
+    internal static (string Street, string? City) SplitAddressLine(string line)
+    {
+        var text = line.Trim();
+        var comma = text.LastIndexOf(',');
+        if (comma >= 0)
+        {
+            var tail = text[(comma + 1)..].Trim();
+            if (tail.Length == 0)
+                return (text[..comma].Trim(), null);
+            if (!tail.Any(char.IsDigit))
+                return (text[..comma].Trim(), tail);
+        }
+
+        return (text, null);
+    }
+
     // #3519 — editing the address BY HAND drops the coordinates the previous choice captured. Once the
     // text no longer describes the place that pin was taken for, stale coordinates are worse than none:
     // they put the map and near-me search at an address the studio has stopped claiming, silently and
     // with nothing on screen to reveal it. Free text stores no coordinates rather than guessing.
-    private async Task OnAddressField(Action<string> assign, ChangeEventArgs e)
+    private async Task OnAddressLineChanged(ChangeEventArgs e)
     {
-        assign(e.Value?.ToString() ?? string.Empty);
+        var line = e.Value?.ToString() ?? string.Empty;
+        var (street, city) = SplitAddressLine(line);
+
+        _streetAddress = street;
+        if (street.Length == 0)
+            _addressLocality = string.Empty;
+        else if (city is not null)
+            _addressLocality = city;
+
         _latitude = null;
         _longitude = null;
+        _addressFromPick = false;
         await SaveInfoAsync();
     }
 
-    // #3886 — PlaceSuggestField's contract is a plain string (typed OR selected, it cannot tell them
-    // apart and does not need to — see the component doc). Same rule as the street field: the city no
-    // longer describing the place the pin was captured for makes the coordinates stale, so any city
-    // change clears them, exactly as OnAddressField already does for the street row.
-    private async Task OnCityChanged(string value)
+    // #7060 — the map pin is an accelerator, never a gate: opening it saves nothing, and cancelling it
+    // fires nothing. A confirmed point stores its coordinates together with an address (INV-TEN-005): the
+    // text is proposed from the point only when the line is empty or still holds an earlier suggestion or
+    // pick — what the owner typed is never overwritten. When no address can be had at all the point is not
+    // kept, and the note under the group says what completes it.
+    private async Task OnMapPickedAsync(GeoCoordinates point)
     {
-        _addressLocality = value;
-        _latitude = null;
-        _longitude = null;
+        _pinNote = null;
+
+        if (string.IsNullOrWhiteSpace(_streetAddress) || _addressFromPick)
+        {
+            // Only the keyless Photon provider has a reverse lookup; with another provider the line is left
+            // as it is and the point is kept only if an address is already there.
+            var place = SuggestionProvider == PhotonProvider
+                ? await PhotonReverse.ReverseAsync(point.Latitude, point.Longitude, CancellationToken.None)
+                : null;
+
+            if (place is not null && !string.IsNullOrWhiteSpace(place.Street))
+            {
+                // The street came from the new point, so a stored city the lookup did not repeat is no longer
+                // this address's city — blank beats a Київ left standing over a pin in Lviv.
+                _streetAddress = place.Street;
+                _addressLocality = place.Locality ?? string.Empty;
+                _addressFromPick = true;
+                await SetStreetInputValueAsync();
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(_streetAddress))
+        {
+            _pinNote = Localizer["StudioSettings.AddressPinUnresolved"].Value;
+            return;
+        }
+
+        _latitude = point.Latitude;
+        _longitude = point.Longitude;
         await SaveInfoAsync();
+    }
+
+    private async Task SetStreetInputValueAsync()
+    {
+        if (_placesModule is not null)
+            await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, AddressLine);
     }
 
     // Invoked from the JS module after its own debounce — the typed value never round-trips per keystroke
@@ -732,13 +795,13 @@
             return;
 
         if (!string.IsNullOrWhiteSpace(resolved.Street))
-        {
             _streetAddress = resolved.Street;
-            await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, resolved.Street);
-        }
 
         if (!string.IsNullOrWhiteSpace(resolved.Locality))
             _addressLocality = resolved.Locality;
+
+        _addressFromPick = true;
+        await SetStreetInputValueAsync();
 
         _latitude = resolved.Latitude;
         _longitude = resolved.Longitude;
@@ -814,25 +877,6 @@
         });
 
         _selfRef?.Dispose();
-    }
-
-    private async Task ToggleAllDisciplines(bool selectAll)
-    {
-        if (selectAll)
-            foreach (var entry in _disciplines)
-                _selectedDisciplines.Add(entry.Name);
-        else
-            _selectedDisciplines.Clear();
-
-        await SaveDisciplinesAsync();
-    }
-
-    private async Task ToggleDiscipline(string name)
-    {
-        if (!_selectedDisciplines.Add(name))
-            _selectedDisciplines.Remove(name);
-
-        await SaveDisciplinesAsync();
     }
 
     private void ToggleTzMenu() => _tzMenuOpen = !_tzMenuOpen;
@@ -1065,6 +1109,8 @@
         _gbpError = null;
         _tzError = null;
         _phoneError = null;
+        _aboutError = null;
+        _pinNote = null;
         _saveError = null;
         _savedMessage = null;
 
@@ -1112,38 +1158,16 @@
             case "tenant.invalid_telephone":
                 _phoneError = message;
                 break;
+            case "tenant.about_too_long":
+                // The bound is not announced beside the field (§5b rule 2); it is said here, once, when exceeded.
+                _aboutError = Localizer["StudioSettings.AboutTooLong", StudioAbout.MaxLength].Value;
+                break;
             default:
                 // A refusal this surface cannot attribute to one field. It belongs to the group — and it is
                 // SAID, not crashed on.
                 _saveError = message;
                 break;
         }
-    }
-
-    // #2715 — THE NET #2708 HUNG OVER `SaveInfoAsync` AND NOWHERE ELSE, in this same file.
-    //
-    // This one had no catch at all, and it is not a hard path to fall down: the handler refuses an unknown
-    // name with `place.discipline_unknown`, and every toggle re-sends the WHOLE selected set — so one bad
-    // entry (a taxonomy row retired while the tab was open) makes every subsequent toggle throw, and the throw
-    // reached the ErrorBoundary. The rejection belongs where the group's other refusals already go: `_saveError`.
-    private async Task SaveDisciplinesAsync()
-    {
-        if (_tenantId is null || _settings is null) return;
-
-        _saveError = null;
-        _savedMessage = null;
-        var actor = await ResolveActorAsync();
-
-        var rejection = await DomainAction.TryAsync(() => SettingsClient.SetDisciplinesWelcomedAsync(
-            _tenantId.Value,
-            actor,
-            _selectedDisciplines.ToList(),
-            CancellationToken.None));
-
-        if (rejection is not null)
-            _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
-        else
-            _savedMessage = Localizer["StudioSettings.Saved"].Value;
     }
 
     private List<string> NapMissingFields(StudioSettingsDto settings)

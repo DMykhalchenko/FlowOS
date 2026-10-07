@@ -2215,21 +2215,6 @@
   <data name="StudioSettings.DetailsAria" xml:space="preserve">
     <value>Контактні дані</value>
   </data>
-  <data name="StudioSettings.BusinessInfo" xml:space="preserve">
-    <value>Інформація про бізнес</value>
-  </data>
-  <data name="StudioSettings.StreetAddress" xml:space="preserve">
-    <value>Вулиця та номер будинку</value>
-  </data>
-  <data name="StudioSettings.StreetAddressPlaceholder" xml:space="preserve">
-    <value>вул. Хрещатик, 1</value>
-  </data>
-  <data name="StudioSettings.City" xml:space="preserve">
-    <value>Місто / населений пункт</value>
-  </data>
-  <data name="StudioSettings.CityPlaceholder" xml:space="preserve">
-    <value>Київ</value>
-  </data>
   <data name="StudioSettings.Phone" xml:space="preserve">
     <value>Телефон</value>
   </data>
@@ -2239,38 +2224,20 @@
   <data name="StudioSettings.Timezone" xml:space="preserve">
     <value>Часовий пояс</value>
   </data>
-  <data name="StudioSettings.TimezoneHelp" xml:space="preserve">
-    <value>Час занять відображається в цьому часовому поясі.</value>
-  </data>
   <data name="StudioSettings.GbpAria" xml:space="preserve">
     <value>Профіль Google Business</value>
   </data>
   <data name="StudioSettings.AboutHeading" xml:space="preserve">
     <value>Про простір</value>
   </data>
-  <data name="StudioSettings.AboutIntro" xml:space="preserve">
-    <value>Речення-два про те, що це за місце. Показуємо на публічній сторінці, над розкладом.</value>
-  </data>
   <data name="StudioSettings.AboutLabel" xml:space="preserve">
-    <value>Про простір</value>
-  </data>
-  <data name="StudioSettings.AboutHint" xml:space="preserve">
-    <value>До {0} символів. Якщо лишити порожнім — розділу просто не буде.</value>
+    <value>Опис</value>
   </data>
   <data name="StudioSettings.GalleryHeading" xml:space="preserve">
     <value>Галерея</value>
   </data>
-  <data name="StudioSettings.GalleryIntro" xml:space="preserve">
-    <value>Фото на вашій публічній сторінці, поруч із фото кімнат. До 12 фото; одне можна позначити як основне.</value>
-  </data>
-  <data name="StudioSettings.GbpHeading" xml:space="preserve">
-    <value>Профіль Google Business</value>
-  </data>
-  <data name="StudioSettings.GbpIntro" xml:space="preserve">
-    <value>Прив’яжіть свій профіль Google Business, щоб відвідувачі могли перейти прямо до вашого лістингу. Має бути посилання maps.google.com або maps.app.goo.gl.</value>
-  </data>
   <data name="StudioSettings.GbpLabel" xml:space="preserve">
-    <value>URL профілю Google Business</value>
+    <value>Google Business</value>
   </data>
   <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
     <value>https://maps.google.com/?cid=...</value>
@@ -2346,12 +2313,6 @@
   </data>
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Соціальний вхід оновлено.</value>
-  </data>
-  <data name="StudioSettings.DisciplinesHeading" xml:space="preserve">
-    <value>Дисципліни, які приймає простір</value>
-  </data>
-  <data name="StudioSettings.DisciplinesIntro" xml:space="preserve">
-    <value>Оберіть, які дисципліни приймає ваш простір. Це визначає підбір «практик ↔ простір», окремо від власних дисциплін людини.</value>
   </data>
   <data name="StudioSettings.Close" xml:space="preserve">
     <value>Закрити</value>
@@ -2516,13 +2477,10 @@
     <value>«{0}» відкликано.</value>
   </data>
   <data name="PublicCalendarFeed.Heading" xml:space="preserve">
-    <value>Публічний календарний фід</value>
-  </data>
-  <data name="PublicCalendarFeed.Intro" xml:space="preserve">
-    <value>Дозволяє відвідувачам підписатися на розклад опублікованих занять у будь-якому календарі (Google, Apple, Outlook).</value>
+    <value>Публікація власних подій</value>
   </data>
   <data name="PublicCalendarFeed.NotConnected" xml:space="preserve">
-    <value>Фід вимкнено</value>
+    <value>Публікувати власні події</value>
   </data>
   <data name="PublicCalendarFeed.Enable" xml:space="preserve">
     <value>Увімкнути</value>
@@ -4179,9 +4137,6 @@
   </data>
   <data name="StudioSettings.LogoHeading" xml:space="preserve">
     <value>Логотип</value>
-  </data>
-  <data name="StudioSettings.LogoHelp" xml:space="preserve">
-    <value>Знак вашого простору — показується на публічній сторінці та в розкладі. Найкраще підходить квадратний: він вписується, а не обрізається. Якщо логотипа немає, показуємо першу літеру назви.</value>
   </data>
   <data name="StudioSettings.LogoUploadLabel" xml:space="preserve">
     <value>Завантажити логотип</value>
@@ -7572,5 +7527,23 @@
   </data>
   <data name="People.Action.Activate.Hint" xml:space="preserve">
     <value>Відновлює роботу з цим клієнтом.</value>
+  </data>
+  <data name="StudioSettings.Address" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="StudioSettings.LocationHeading" xml:space="preserve">
+    <value>Місцезнаходження</value>
+  </data>
+  <data name="StudioSettings.ContactsHeading" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="StudioSettings.AboutTooLong" xml:space="preserve">
+    <value>Опис може містити щонайбільше {0} символів.</value>
+  </data>
+  <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
+    <value>Не вдалося визначити адресу для цієї точки. Введіть адресу й виберіть точку на мапі ще раз.</value>
+  </data>
+  <data name="PublicCalendarFeed.NotConnectedDetail" xml:space="preserve">
+    <value>Відвідувачі зможуть підписатися на опубліковані заняття у своєму календарі.</value>
   </data>
 </root>

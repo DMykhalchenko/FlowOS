@@ -209,6 +209,16 @@ public abstract class FlowOSTestContext : BunitContext
         // registers a fake that reports refused (last registration wins).
         Services.AddSingleton<FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe>(new AlwaysUsableGoogleMapsEmbedKeyProbe());
 
+        // #7060 — StudioSettingsBody's map pin reverse-geocodes a picked point through the Photon provider
+        // (the same one the venue-less event form injects). Registered here so every test that renders the
+        // body activates it; this one answers 503 — ReverseAsync maps a non-success to null, the «no address
+        // found» path — and a test about the pick registers its own with a canned answer (last wins).
+        Services.AddSingleton(new FlowOS.Web.Geo.PhotonGeoSuggestionProvider(
+            new HttpClient(new UnavailableGeoHandler()),
+            new FlowOS.Web.Geo.GeoSuggestionCache(),
+            new ConfigurationBuilder().Build(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.Geo.PhotonGeoSuggestionProvider>.Instance));
+
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
 
@@ -756,6 +766,12 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
             PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>>([]);
+    }
+
+    private sealed class UnavailableGeoHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
     }
 
     private sealed class FakeDisciplineTaxonomyReader : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader

@@ -134,14 +134,6 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .row2 > *{flex:1;}
 
 /* DisciplineChips (§2) — flat wrap, element-colour signal, NO box, NO checkbox grid */
-.chips{display:flex;flex-wrap:wrap;gap:8px 10px;padding-top:6px;}
-.chip{font-size:13px;color:var(--sumi-3);padding:5px 12px;border-radius:100px;cursor:pointer;line-height:1;background:transparent;}
-.chip.sel{color:var(--sumi);}                                   /* selected = element-toned plane + text */
-.chip.sel.wood {background:color-mix(in srgb,var(--wood) 16%,transparent);color:var(--wood);}
-.chip.sel.fire {background:color-mix(in srgb,var(--fire) 16%,transparent);color:var(--fire);}
-.chip.sel.earth{background:color-mix(in srgb,var(--earth) 16%,transparent);color:var(--earth);}
-.chip.sel.metal{background:color-mix(in srgb,var(--metal) 18%,transparent);color:var(--metal);}
-.chip.sel.water{background:color-mix(in srgb,var(--water) 16%,transparent);color:var(--water);}
 
 /* provider line-rows (§2 switch, §4 no pill badge) */
 .prow{display:flex;align-items:center;gap:14px;padding:12px 0;}
@@ -173,6 +165,22 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
    longer exists. Help sits under the head of the section it explains. */
 .grp-sub{margin:0 0 10px;font-size:12px;color:var(--sumi-3);line-height:1.5;}
 
+/* #7060 — one address field + trailing map pin; identity rows */
+.lf.has-trail .lf-input{padding-right:44px;}
+.lf-pin{position:absolute;right:0;bottom:2px;width:44px;height:44px;background:none;border:none;color:var(--take);font-size:20px;cursor:pointer;}
+.lf-pin:hover{background:var(--take-lo);} .lf-pin:focus-visible{outline:2px solid var(--take);outline-offset:-2px;}
+.pick-note{color:var(--ouchre);margin:6px 0 0;font-size:12.5px;}
+.mark-row{display:flex;align-items:center;gap:16px;}
+.mark{width:56px;height:56px;border-radius:14px;background:var(--paper-2);display:grid;place-items:center;font:600 22px var(--serif);}
+.mark-row .aact{background:none;border:none;color:var(--sumi-2);font:600 13px var(--sans);cursor:pointer;padding:8px 4px;}
+.lf-ta{resize:none;min-height:88px;}
+.gal{display:flex;gap:8px;flex-wrap:wrap;}
+.gal .ph{width:72px;height:72px;border-radius:10px;background:var(--paper-2);display:grid;place-items:center;color:var(--take);}
+.gal .ph.add{border:1px dashed var(--line-1);background:none;color:var(--sumi-3);font-size:22px;}
+.sl-keys{display:flex;}
+.sl-keys .k{flex:1;min-height:44px;display:grid;place-items:center;font-size:12px;color:var(--sumi-3);border-left:1px solid var(--line);}
+.sl-keys .k:first-child{border-left:none;} .sl-keys .k.set{color:var(--take);}
+.atitle small{display:block;font-size:12px;color:var(--sumi-3);font-weight:400;}
 </style>
 </head>
 <body>
@@ -214,26 +222,41 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
       <span class="dot"></span><span>Все заповнено</span>
     </div>
 
-    <!-- Business info -->
+    <!-- #7060 — ORDER: identity first (Логотип · Про простір · Галерея), then where and how to reach
+         (Місцезнаходження · Контакти), then Соцмережі, sign-in, the public feed. No Дисципліни group:
+         the welcomed set lives only in its own category, «Простір → Дисципліни». No help caption under
+         any field (page-canon §5b rule 2); errors stay inline. -->
+
     <section class="grp">
-      <div class="grp-head"><span class="lbl">Основне</span><span class="rule"></span></div>
-      <p class="grp-sub">Часовий пояс використовується, щоб планувати заняття за місцевим часом.</p>
-      <div class="row2">
-        <!-- Address + Places Autocomplete (#3519). The field stays a plain line-field that saves what
-             was typed; the menu is an OPTIONAL accelerator, never a forced select. Suggestions render
-             as our own .lf-opt rows so they carry canon styling — Google's .pac-container is never used. -->
-        <div class="lf">
-          <input class="lf-input" placeholder=" " value="вул. Сумі, 1"><label class="lf-label">Адреса</label><span class="lf-bar"></span>
-          <div class="lf-menu" role="listbox">
-            <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумська, 12</span><span class="lf-opt-sub">Харків, Україна</span></div>
-            <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумі, 12</span><span class="lf-opt-sub">Київ, Україна</span></div>
-            <div class="lf-menu-attr">© Учасники OpenStreetMap</div>
-          </div>
+      <div class="grp-head"><span class="lbl">Логотип</span><span class="rule"></span></div>
+      <div class="mark-row"><span class="mark">С</span><button class="aact">Прибрати</button></div>
+    </section>
+
+    <section class="grp">
+      <div class="grp-head"><span class="lbl">Про простір</span><span class="rule"></span></div>
+      <div class="lf"><textarea class="lf-input lf-ta" rows="4" placeholder=" ">Невелика студія в центрі Києва.</textarea><label class="lf-label">Опис</label><span class="lf-bar"></span></div>
+    </section>
+
+    <section class="grp">
+      <div class="grp-head"><span class="lbl">Галерея</span><span class="rule"></span></div>
+      <div class="gal"><span class="ph def">◆</span><span class="ph"></span><span class="ph"></span><span class="ph add">+</span></div>
+    </section>
+
+    <!-- ONE address field (#7060). Street + city are one line: «вул. Сумська, 12, Харків». Typing saves the
+         text as it stands (no pick required — #3519); choosing a suggestion OR a map pin fills it AND
+         captures the coordinate pair. The pin is a trailing icon ON the line (FlowLineField.Trailing, as on
+         the venue-less event form, #6650) — an accelerator, never a gate. Street + city + timezone are one
+         atomic group, so one commit (§5b rule 4). -->
+    <section class="grp">
+      <div class="grp-head"><span class="lbl">Місцезнаходження</span><span class="rule"></span></div>
+      <div class="lf has-trail">
+        <input class="lf-input" placeholder=" " value="вул. Сумська, 12, Харків"><label class="lf-label">Адреса</label><span class="lf-bar"></span>
+        <button type="button" class="lf-pin" title="Вибрати на мапі" aria-label="Вибрати на мапі">⌖</button>
+        <div class="lf-menu" role="listbox">
+          <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумська, 12</span><span class="lf-opt-sub">Харків, Україна</span></div>
+          <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумі, 12</span><span class="lf-opt-sub">Київ, Україна</span></div>
+          <div class="lf-menu-attr">© Учасники OpenStreetMap</div>
         </div>
-        <div class="lf"><input class="lf-input" placeholder=" " value="Київ"><label class="lf-label">Місто</label><span class="lf-bar"></span></div>
-      </div>
-      <div class="lf tel-err">
-        <input class="lf-input" type="tel" placeholder=" "><label class="lf-label">Телефон</label><span class="lf-bar"></span>
       </div>
       <div class="lf lf-has-select tz">
         <button type="button" class="lf-value">Europe/Kyiv</button>
@@ -246,32 +269,23 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         </div>
         <div class="lf-msg" data-err="tz" style="display:none">Невідомий часовий пояс.</div>
       </div>
+      <p class="lf-msg pick-note" data-note="pick" style="display:none">Не вдалося визначити адресу для цієї точки. Введіть адресу — і точка збережеться разом із нею.</p>
     </section>
 
-    <!-- Google Business Profile -->
     <section class="grp">
-      <div class="grp-head"><span class="lbl">Google Business Profile</span><span class="rule"></span></div>
-      <p class="grp-sub">Додайте лістинг, щоб учні бачили відгуки й маршрут.</p>
+      <div class="grp-head"><span class="lbl">Контакти</span><span class="rule"></span></div>
+      <div class="lf tel-err">
+        <input class="lf-input" type="tel" placeholder=" "><label class="lf-label">Телефон</label><span class="lf-bar"></span>
+      </div>
       <div class="lf gbp">
-        <input class="lf-input" type="url" placeholder=" " value="https://g.page/studio"><label class="lf-label">Посилання на профіль</label><span class="lf-bar"></span>
+        <input class="lf-input" type="url" placeholder=" " value="https://g.page/studio"><label class="lf-label">Google Business</label><span class="lf-bar"></span>
         <div class="lf-msg" data-err="gbp" style="display:none">Некоректне посилання на профіль.</div>
       </div>
     </section>
 
-    <!-- Disciplines welcomed — DisciplineChips (no checkbox grid) -->
     <section class="grp">
-      <div class="grp-head"><span class="lbl">Дисципліни, які приймає простір</span><span class="rule"></span></div>
-      <p class="grp-sub">Визначають підбір «практик ↔ простір» (окремо від власних дисциплін людини).</p>
-      <div class="chips">
-        <span class="chip sel wood">Йога</span>
-        <span class="chip sel wood">Мобіліті</span>
-        <span class="chip sel fire">Танець</span>
-        <span class="chip sel water">Медитація</span>
-        <span class="chip">Пілатес</span>
-        <span class="chip">Барре</span>
-        <span class="chip">Тай-чі</span>
-        <span class="chip">Хатха</span>
-      </div>
+      <div class="grp-head"><span class="lbl">Соцмережі</span><span class="rule"></span></div>
+      <div class="sl-keys"><span class="k set">IG</span><span class="k">TG</span><span class="k">FB</span><span class="k">TT</span><span class="k">YT</span><span class="k">VB</span><span class="k set">WWW</span></div>
     </section>
 
     <!-- Sign-in providers — line-rows + Switch, no pill badge -->
@@ -289,20 +303,21 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
       </div>
     </section>
 
-    <!-- Публічний календарний фід (#4406) — Not-connected: AssistRow with a text action, not a Switch -->
+    <!-- #7060 — the feed is framed as PUBLISHING THE STUDIO'S OWN EVENTS, not as a calendar format. The
+         one Detail line stays because enabling hands out a public URL (§5b rule 2 exception: choosing
+         the row needs it — §4b rung 4). Not connected: AssistRow with a text action, not a Switch. -->
     <section class="grp">
-      <div class="grp-head"><span class="lbl">Публічний календарний фід</span><span class="rule"></span></div>
-      <p class="grp-sub">Дозволяє відвідувачам підписатися на розклад опублікованих занять студії у будь-якому календарі (Google, Apple, Outlook).</p>
+      <div class="grp-head"><span class="lbl">Публікація власних подій</span><span class="rule"></span></div>
       <div class="feed-arow">
         <span class="aicon">📅</span>
-        <span class="atitle">Фід вимкнено</span>
+        <span class="atitle">Публікувати події простору<small>Відвідувачі зможуть підписатися на опубліковані заняття у своєму календарі.</small></span>
         <button class="feed-arow-toggle aact">Увімкнути</button>
       </div>
     </section>
 
-    <!-- Публічний календарний фід — Connected state + Regenerate warning (second, hidden section below for the mockup toggle) -->
+    <!-- Connected state + Regenerate warning (hidden section for the mockup toggle) -->
     <section class="grp" id="feed-connected" style="display:none">
-      <div class="grp-head"><span class="lbl">Публічний календарний фід</span><span class="rule"></span></div>
+      <div class="grp-head"><span class="lbl">Публікація власних подій</span><span class="rule"></span></div>
       <div class="feed-row">
         <span class="k">Стан</span>
         <span class="v pstat on"><span class="d"></span>Увімкнено</span>
@@ -335,6 +350,7 @@ function setTab(t){
   document.querySelector('.gbp').classList.toggle('err',on);
   document.querySelector('[data-err="gbp"]').style.display=on?'block':'none';
   document.querySelector('.tz').classList.toggle('err',on);
+  document.querySelector('[data-note="pick"]').style.display=on?'block':'none';
   document.querySelector('[data-err="tz"]').style.display=on?'block':'none';
 }
 </script>
