@@ -231,8 +231,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         ScheduleEventType eventType = ScheduleEventType.Class,
         string? location = null,
         SlotOwner? ownedBy = null,
-        GeoCoordinates? geoLocation = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation: false, ClassFormat.InPerson, meetingLink: null);
+        GeoCoordinates? geoLocation = null,
+        // #6978 / DEC-163 slice 5b — MaterialiseSlots is this door's caller, and an online template's
+        // occurrences are online. The flag is the same pair Create takes; nothing else passes it here.
+        ClassFormat format = ClassFormat.InPerson,
+        string? meetingLink = null)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation: false, format, meetingLink);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,

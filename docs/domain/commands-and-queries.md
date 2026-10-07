@@ -845,8 +845,14 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   instructor can still double-book (`schedule.instructor_unavailable`).
 - `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same gate, asked ONCE for the whole series
   and FIRST, on the series' owner; an online series names no hall (`schedule.online_class_has_no_venue`), every
-  occurrence is an online `Series` slot carrying the one link, and only a named instructor is checked for a clash. The
-  recurring TEMPLATE (`CreateRecurringSchedule` / `MaterialiseRecurringSlots`) has no format yet.
+  occurrence is an online `Series` slot carrying the one link, and only a named instructor is checked for a clash.
+- `CreateRecurringSchedule` also takes `Format` + `MeetingLink` (DEC-163 slice 5b): the Pro gate runs first, on the studio
+  that owns the template; an online template has no hall (`hall_id` is nullable, `schedule.online_class_has_no_venue`
+  when one is named) and an in-person one still requires it (`scheduling.recurring_hall_required`). The format is fixed
+  at creation. `MaterialiseRecurringSlots` of an online template asks the gate AGAIN, on the template's owner (a
+  practitioner-owned one asks the practitioner): after Pro lapses it mints nothing (`platform.pro_required`) — a template
+  cannot silently become in-person without a hall — while occurrences already minted stay online and bookable. Each
+  occurrence is an online `Series` slot with the template's link; `RecurringSlotsMaterialised` carries the count only.
 - `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
   `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
 

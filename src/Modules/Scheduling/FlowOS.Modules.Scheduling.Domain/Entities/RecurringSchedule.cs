@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -28,7 +29,13 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
     // #2530 — the space every occurrence happens in. The series had none, so every recurring class was
     // placeless BY CONSTRUCTION — the same shape as the missing discipline (#2507), and the reason the
     // feed's location slot has never had anything to show. Nullable while a studio may have no hall yet.
-    public HallId HallId { get; private set; }
+    // #6978 / DEC-163 slice 5b — null for an online template: the room link is the venue (INV-SCH-010), so
+    // there is no hall. Every in-person template still has one.
+    public HallId? HallId { get; private set; }
+    // #6978 — fixed at creation like the slot's (INV-SCH-011); every occurrence materialised inherits both.
+    // The link never travels in RecurringSlotsMaterialised or any other event (DEC-163 rule 4).
+    public ClassFormat Format { get; private set; }
+    public MeetingLink? MeetingLink { get; private set; }
     public int Capacity { get; private set; }
     public StudioInstructorId? InstructorId { get; private set; }
     public DayOfWeek DayOfWeek { get; private set; }
@@ -54,7 +61,9 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
         TimeSpan duration,
-        HallId hallId)
+        HallId? hallId,
+        ClassFormat format,
+        MeetingLink? meetingLink)
     {
         Id = id;
         TenantId = tenantId;
@@ -67,6 +76,8 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         StartTime = startTime;
         Duration = duration;
         HallId = hallId;
+        Format = format;
+        MeetingLink = meetingLink;
     }
 
     public static RecurringSchedule Create(
@@ -78,10 +89,13 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
         TimeSpan duration,
-        HallId hallId,
+        HallId? hallId,
         // DEC-094 rule 1 (#4543) — mirrors ScheduleSlot.Create's parameter exactly, default included:
         // null means the studio owns the series, which is true of every series that exists today.
-        SlotOwner? ownedBy = null)
+        SlotOwner? ownedBy = null,
+        // #6978 — the Pro gate is the Application handler's, not ours (as on ScheduleSlot.Create).
+        ClassFormat format = ClassFormat.InPerson,
+        string? meetingLink = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("scheduling.recurring_title_required");
@@ -98,6 +112,8 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         if (duration <= TimeSpan.Zero)
             throw new InvalidOperationException("scheduling.recurring_duration_invalid");
 
+        var link = ResolveMeetingLink(format, meetingLink, hallId);
+
         var resolvedOwner = ownedBy ?? SlotOwner.Studio(tenantId);
 
         if (resolvedOwner.IsUnowned)
@@ -106,7 +122,32 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("scheduling.recurring_owner_tenant_mismatch");
 
-        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, resolvedOwner, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration, hallId);
+        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, resolvedOwner, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration, hallId, format, link);
+    }
+
+    // INV-SCH-008/009/010 for a template: an online one needs a link and no hall; an in-person one needs a
+    // hall (the column was NOT NULL before online existed) and no link. The occurrence re-checks the same
+    // shape in ScheduleSlot, so this only fails EARLIER, at the template, instead of at materialisation.
+    private static MeetingLink? ResolveMeetingLink(ClassFormat format, string? meetingLink, HallId? hallId)
+    {
+        if (format == ClassFormat.InPerson)
+        {
+            if (!string.IsNullOrWhiteSpace(meetingLink))
+                throw new InvalidOperationException("schedule.meeting_link_requires_online");
+
+            if (hallId is null)
+                throw new InvalidOperationException("scheduling.recurring_hall_required");
+
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(meetingLink))
+            throw new InvalidOperationException("schedule.online_link_required");
+
+        if (hallId is not null)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        return FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
     }
 
     // Materialises concrete ScheduleSlot instances for each DayOfWeek occurrence in [from, to].
@@ -160,7 +201,7 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
                 // #4543 — the occurrence inherits the SERIES's owner, not its tenant's identity: a practitioner
                 // running a weekly class in a rented hall owns every week of it, and re-deriving the owner
                 // from TenantId here would silently hand each occurrence back to the venue.
-                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value, eventType: ScheduleEventType.Series, ownedBy: Owner));
+                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value, eventType: ScheduleEventType.Series, ownedBy: Owner, format: Format, meetingLink: MeetingLink?.Value));
             }
 
             current = current.AddDays(1);

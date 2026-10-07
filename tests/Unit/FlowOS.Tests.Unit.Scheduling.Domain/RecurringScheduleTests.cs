@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -212,5 +213,107 @@ public sealed class RecurringScheduleTests
 
         Assert.Single(slots);
         Assert.Equal(instructorId, slots[0].InstructorId);
+    }
+
+    // #6978 / DEC-163 slice 5b — the shape of an online template, and what it hands each occurrence.
+    private const string Room = "https://zoom.us/j/123456789?room=main";
+
+    private static RecurringSchedule OnlineMondayYoga(TenantId tenantId) =>
+        RecurringSchedule.Create(tenantId, "Online Yoga", "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9),
+            TimeSpan.FromHours(1), hallId: null, format: ClassFormat.Online, meetingLink: Room);
+
+    [Fact]
+    public void Create_Online_HoldsTheLinkAndNoHall()
+    {
+        var schedule = OnlineMondayYoga(TenantId.New());
+
+        Assert.Equal(ClassFormat.Online, schedule.Format);
+        Assert.Null(schedule.HallId);
+        Assert.Equal(Room, schedule.MeetingLink!.Value.Value);
+    }
+
+    [Fact]
+    public void Create_InPerson_HasNoLink()
+    {
+        var schedule = MondayYoga(TenantId.New());
+
+        Assert.Equal(ClassFormat.InPerson, schedule.Format);
+        Assert.Null(schedule.MeetingLink);
+        Assert.Equal(Space, schedule.HallId);
+    }
+
+    [Fact]
+    public void Create_Online_WithoutALink_IsRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Online Yoga", "Hatha", 10, null, DayOfWeek.Monday,
+                TimeSpan.FromHours(9), TimeSpan.FromHours(1), hallId: null, format: ClassFormat.Online));
+
+        Assert.Equal("schedule.online_link_required", ex.Message);
+    }
+
+    [Fact]
+    public void Create_Online_NamingAHall_IsRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Online Yoga", "Hatha", 10, null, DayOfWeek.Monday,
+                TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space, format: ClassFormat.Online, meetingLink: Room));
+
+        Assert.Equal("schedule.online_class_has_no_venue", ex.Message);
+    }
+
+    [Fact]
+    public void Create_Online_WithAnInsecureLink_IsRefused()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Online Yoga", "Hatha", 10, null, DayOfWeek.Monday,
+                TimeSpan.FromHours(9), TimeSpan.FromHours(1), hallId: null, format: ClassFormat.Online,
+                meetingLink: "http://zoom.us/j/1"));
+    }
+
+    [Fact]
+    public void Create_InPerson_WithALink_IsRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Yoga", "Hatha", 10, null, DayOfWeek.Monday,
+                TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space, meetingLink: Room));
+
+        Assert.Equal("schedule.meeting_link_requires_online", ex.Message);
+    }
+
+    [Fact]
+    public void Create_InPerson_WithoutAHall_IsRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Yoga", "Hatha", 10, null, DayOfWeek.Monday,
+                TimeSpan.FromHours(9), TimeSpan.FromHours(1), hallId: null));
+
+        Assert.Equal("scheduling.recurring_hall_required", ex.Message);
+    }
+
+    [Fact]
+    public void MaterialiseSlots_Online_EveryOccurrenceIsOnlineWithTheOneLinkAndNoHall()
+    {
+        var slots = OnlineMondayYoga(TenantId.New())
+            .MaterialiseSlots(new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2030, 1, 29, 0, 0, 0, TimeSpan.Zero), Kyiv);
+
+        Assert.Equal(4, slots.Count);
+        Assert.All(slots, s =>
+        {
+            Assert.Equal(ClassFormat.Online, s.Format);
+            Assert.Equal(Room, s.MeetingLink!.Value.Value);
+            Assert.Null(s.HallId);
+        });
+    }
+
+    [Fact]
+    public void MaterialiseSlots_Online_TheEventNeverCarriesTheLink()
+    {
+        var schedule = OnlineMondayYoga(TenantId.New());
+
+        schedule.MaterialiseSlots(new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2030, 1, 29, 0, 0, 0, TimeSpan.Zero), Kyiv);
+
+        var raised = Assert.Single(schedule.DomainEvents);
+        Assert.DoesNotContain(Room, raised.ToString());
     }
 }

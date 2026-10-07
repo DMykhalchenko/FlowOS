@@ -154,7 +154,11 @@ public sealed class SchedulingDbContext : DbContext
 
         builder.Entity<RecurringSchedule>(b =>
         {
-            b.ToTable("recurring_schedules", "scheduling");
+            b.ToTable("recurring_schedules", "scheduling", t =>
+            {
+                t.HasCheckConstraint("ck_recurring_schedules_online_link", "(format = 'Online') = (meeting_link IS NOT NULL)");
+                t.HasCheckConstraint("ck_recurring_schedules_online_hall", "(format = 'Online') = (hall_id IS NULL)");
+            });
             b.HasKey(r => r.Id);
             b.Property(r => r.Id)
              .HasConversion(id => id.Value, raw => new RecurringScheduleId(raw))
@@ -171,10 +175,24 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
-            // #2530/#2534 — the space every occurrence happens in; required.
+            // #2530/#2534 — the space every occurrence happens in; required for an in-person template.
+            // #6978 — null for an online one (the link is the venue); the CHECKs below keep the pair honest.
             b.Property(r => r.HallId)
-             .HasConversion(id => id.Value, raw => new HallId(raw))
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
              .HasColumnName("hall_id");
+            // Same string persistence as the slot's `format` (no ordinal renumbering trap); every existing
+            // template is in-person, which is the default the migration backfills.
+            b.Property(r => r.Format).HasColumnName("format").HasConversion<string>().HasMaxLength(16)
+             .HasDefaultValue(ClassFormat.InPerson);
+            b.Property(r => r.MeetingLink)
+             .HasConversion(
+                 v => v.HasValue ? v.Value.Value : null,
+                 s => string.IsNullOrEmpty(s) ? default(MeetingLink?) : MeetingLink.Create(s))
+             .HasColumnName("meeting_link")
+             .HasMaxLength(MeetingLink.MaxLength)
+             .IsRequired(false);
             b.Property(r => r.DayOfWeek).HasColumnName("day_of_week");
             b.Property(r => r.StartTime).HasColumnName("start_time");
             b.Property(r => r.Duration).HasColumnName("duration");
