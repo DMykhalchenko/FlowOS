@@ -108,24 +108,24 @@ The address becomes non-editable once the event is saved. `/practitioner/events/
 `ScheduleSlot.Location`, which the create form's address now persists (#6538; before it, the typed text
 only reached the `ScheduleCreated` event's display string and was never stored).
 
-## Online format — «Формат: Очно | Онлайн» (#6978, DEC-163)
+## Online format — «Формат: Офлайн | Онлайн» (#6978, DEC-163)
 
 The venue-less sibling of `/admin/schedule/new` → *Online format*: a class whose venue is a link. The handler and the aggregate already
 accept it without a tenant (`CreateScheduleSlotCommand` with `TenantId: null` and `Format: Online` — the Pro gate asks the **practitioner's own**
 Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this page was the only missing caller.
 
-- **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Очно | Онлайн», «Очно» selected, directly under
+- **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Офлайн | Онлайн», «Офлайн» selected, directly under
   «Заняття | Індивідуальне» and above Дисципліна's address-bearing block it re-answers. Only for a **create** of a **class**: never for an
   Individual session (a one-seat session at an address stays as it is), and never on `/practitioner/events/{SlotId}/edit` (INV-SCH-011 fixes the format at creation).
 - **Online swaps the address for a link.** Адреса (suggestions, map pin) is replaced by one required `FlowLineField` «Посилання на кімнату»
   (`name="event-meeting-link"`, `type="url"`). The aggregate refuses an address, a coordinate or a hall on an online class
   (`schedule.online_class_has_no_venue`, INV-SCH-010), so the page sends **no location and no coordinate** while online; the typed address is kept in the
-  form, so flipping back to «Очно» shows it again. The link is validated by `MeetingLink` (https, public DNS host — INV-SCH-008/009); the form only checks it
+  form, so flipping back to «Офлайн» shows it again. The link is validated by `MeetingLink` (https, public DNS host — INV-SCH-008/009); the form only checks it
   is present, and a refusal comes back as the localised `schedule.meeting_link_*` message in the status line.
 - **Capacity** stays the typed Місткість line — a venue-less class never had a hall ceiling.
 - **Pro gate.** A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link to `/pricing` in the status line. It never
   disables the dock key.
-- **Clone.** A clone starts «Очно» and does not carry the source's format or link: the owner's edit DTO deliberately does not carry the room link (a secret of the
+- **Clone.** A clone starts «Офлайн» and does not carry the source's format or link: the owner's edit DTO deliberately does not carry the room link (a secret of the
   slot's owner, DEC-163 rule 6), so a copied online class is re-answered by choosing «Онлайн» again. A known limit, not a decision.
 - **Pre-fill (DEC-165).** On a create (not a clone) the page reads the teacher's default format and room link once (`IClassDefaultsClient.GetForTeacherAsync`,
   set in Налаштування → Заняття): a default of Online opens the segment on «Онлайн» with the saved link; a saved link under an in-person default is only

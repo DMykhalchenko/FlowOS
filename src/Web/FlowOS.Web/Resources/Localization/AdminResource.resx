@@ -713,7 +713,7 @@
     <value>Format</value>
   </data>
   <data name="CreateSlot.FormatInPerson" xml:space="preserve">
-    <value>In person</value>
+    <value>Offline</value>
   </data>
   <data name="CreateSlot.FormatOnline" xml:space="preserve">
     <value>Online</value>

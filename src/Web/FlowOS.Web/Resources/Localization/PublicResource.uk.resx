@@ -4804,11 +4804,14 @@
   <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Вкажіть кількість годин числом, наприклад 4.</value>
   </data>
-  <data name="BookingSettings.GroupStudents" xml:space="preserve">
-    <value>Для учнів</value>
-  </data>
   <data name="BookingSettings.GroupOnline" xml:space="preserve">
-    <value>Онлайн-заняття · Pro</value>
+    <value>Онлайн</value>
+  </data>
+  <data name="BookingSettings.UpgradeShort" xml:space="preserve">
+    <value>Перейти</value>
+  </data>
+  <data name="BookingSettings.SetDefault" xml:space="preserve">
+    <value>Встановити за замовчуванням</value>
   </data>
   <data name="BookingSettings.ProBadge" xml:space="preserve">
     <value>Pro</value>

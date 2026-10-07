@@ -24,6 +24,13 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .chip[aria-pressed="true"] { background:var(--take-lo); color:var(--take); border-color:var(--take); }
 .save { align-self:flex-start; font:600 14px var(--sans); min-height:44px; padding:0 18px; border-radius:var(--r-pill); border:none; background:var(--take); color:var(--paper); }
 .ok { font-size:13px; color:var(--take); margin:0 0 4px; }
+.sw-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:6px 0; border-bottom:1px solid var(--line-1); }
+.sw-row .ttl { font:15px var(--sans); color:var(--sumi); }
+.sw { position:relative; width:44px; height:44px; flex:none; border:none; background:transparent; padding:0; }
+.sw::before { content:''; position:absolute; left:2px; top:11px; width:40px; height:22px; border-radius:100px; background:var(--paper-deep); }
+.sw .knob { position:absolute; top:14px; left:5px; width:16px; height:16px; border-radius:50%; background:var(--sumi-4); }
+.sw.on::before { background:var(--take-lo); }
+.sw.on .knob { left:23px; background:var(--take); }
 </style>
 </head>
 <body>
@@ -40,23 +47,28 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <button class="chip" aria-pressed="false">Вимкнено</button><button class="chip" aria-pressed="false">Увімкнено (безкоштовно)</button><button class="chip" aria-pressed="true">Увімкнено (зі знижкою)</button></div>
     <span class="lbl">Ціна пробного заняття, грн</span><input class="val" value="150" inputmode="decimal"><button class="save">Зберегти</button></div>
   <div class="row"><span class="lbl">Формат за замовчуванням</span><div class="chips">
-    <button class="chip" aria-pressed="false">Очно</button><button class="chip" aria-pressed="true">Онлайн</button></div></div>
+    <button class="chip" aria-pressed="false">Офлайн</button><button class="chip" aria-pressed="true">Онлайн</button></div></div>
   <div class="row"><span class="lbl">Посилання на кімнату за замовчуванням</span><input class="val" style="width:100%" type="url" value="https://meet.example.com/studio-room" aria-label="Посилання на кімнату за замовчуванням"></div>
 
   <div class="state-label">Pro refusal — chip reverts, sentence + upgrade link, the row stays</div>
   <div class="row"><p class="ok" style="color:var(--sumi)">Створення онлайн-занять доступне на Pro. <a href="#" style="color:var(--take)">Перейти на Pro</a></p></div>
 
-  <div class="state-label">teacher-bookings (#7124) — two collapsible panels; «Для учнів» open, online panel collapsed</div>
-  <div class="row"><span class="lbl">Для учнів −</span></div>
+  <div class="state-label">teacher-bookings (#7157) — offline part open, no caption; online is the one accordion (collapsed)</div>
   <div class="row"><span class="lbl">Строк скасування, годин</span><input class="val" value="4" inputmode="numeric" aria-label="Строк скасування, годин"></div>
-  <div class="row"><span class="lbl">Онлайн-заняття · Pro +</span></div>
+  <div class="sw-row"><span class="ttl">Встановити за замовчуванням</span><button class="sw on" role="switch" aria-checked="true" aria-label="Офлайн: встановити за замовчуванням" disabled><span class="knob"></span></button></div>
+  <div class="row"><span class="lbl">Онлайн</span></div>
 
-  <div class="state-label">teacher-bookings, online panel open WITHOUT Pro — visible but inert, «Pro» pill, upgrade link</div>
-  <div class="row"><span class="lbl">Онлайн-заняття · Pro −</span></div>
-  <div class="row"><p class="ok" style="color:var(--sumi)"><span style="border:1px solid var(--take);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;color:var(--take)">Pro</span> Доступно в Pro. <a href="#" style="color:var(--take)">Перейти на Pro</a></p></div>
-  <div class="row" style="opacity:.55"><span class="lbl">Формат за замовчуванням</span><div class="chips">
-    <button class="chip" aria-pressed="true" disabled>Очно</button><button class="chip" aria-pressed="false" disabled>Онлайн</button></div></div>
+  <div class="state-label">teacher-bookings, online panel open (Pro) — no header aside; link, then the online switch; exactly one default switch is on, the on one is disabled</div>
+  <div class="row"><span class="lbl">Строк скасування, годин</span><input class="val" value="4" inputmode="numeric" aria-label="Строк скасування, годин"></div>
+  <div class="sw-row"><span class="ttl">Встановити за замовчуванням</span><button class="sw" role="switch" aria-checked="false" aria-label="Офлайн: встановити за замовчуванням"><span class="knob"></span></button></div>
+  <div class="row"><span class="lbl">Онлайн</span></div>
+  <div class="row"><span class="lbl">Посилання на кімнату за замовчуванням</span><input class="val" style="width:100%" type="url" value="https://meet.example.com/my-room" aria-label="Посилання на кімнату за замовчуванням"></div>
+  <div class="sw-row"><span class="ttl">Встановити за замовчуванням</span><button class="sw on" role="switch" aria-checked="true" aria-label="Онлайн: встановити за замовчуванням" disabled><span class="knob"></span></button></div>
+
+  <div class="state-label">teacher-bookings, online panel open WITHOUT Pro — header aside on the right: «Pro» pill, «Доступно в Pro.», «Перейти»; controls inert, offline stays the default</div>
+  <div class="row" style="flex-direction:row;justify-content:space-between;align-items:center"><span class="lbl">Онлайн</span><span class="ok" style="margin:0;color:var(--sumi);font-size:13px"><span style="border:1px solid var(--take);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;color:var(--take)">Pro</span> Доступно в Pro. <a href="#" style="color:var(--take)">Перейти</a> <span class="lbl" style="margin-left:4px">−</span></span></div>
   <div class="row" style="opacity:.55"><span class="lbl">Посилання на кімнату за замовчуванням</span><input class="val" style="width:100%" type="url" value="" disabled aria-label="Посилання на кімнату за замовчуванням"></div>
+  <div class="sw-row" style="opacity:.55"><span class="ttl">Встановити за замовчуванням</span><button class="sw" role="switch" aria-checked="false" aria-label="Онлайн: встановити за замовчуванням" disabled><span class="knob"></span></button></div>
 
   <div class="state-label">saved feedback (stays — it is feedback, not help)</div>
   <p class="ok">Збережено.</p>

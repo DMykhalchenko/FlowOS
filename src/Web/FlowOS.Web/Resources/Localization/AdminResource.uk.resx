@@ -713,7 +713,7 @@
     <value>Формат</value>
   </data>
   <data name="CreateSlot.FormatInPerson" xml:space="preserve">
-    <value>Очно</value>
+    <value>Офлайн</value>
   </data>
   <data name="CreateSlot.FormatOnline" xml:space="preserve">
     <value>Онлайн</value>

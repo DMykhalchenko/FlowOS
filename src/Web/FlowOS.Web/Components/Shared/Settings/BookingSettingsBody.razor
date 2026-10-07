@@ -24,16 +24,29 @@
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    @* #7124 — one collapsible panel per audience, so the page stays one screen on a phone (§5a). The cancellation
-       window is the row every teacher uses and opens expanded; the online defaults are Pro and open on demand. *@
-    <FlowAccordion Label="@Localizer["BookingSettings.GroupStudents"]" @bind-Expanded="_studentsOpen">
-        <FlowLineField @key="_revision"
-                       Label="@Localizer["BookingSettings.CancellationWindowLabel"]"
-                       Name="cancellation-window-hours" Type="text" inputmode="numeric"
-                       Disabled="@_loading"
-                       Value="@_hours"
-                       OnValueChange="OnHoursChangedAsync" />
-    </FlowAccordion>
+    @* #7157 — the offline part is the common one, so it is not an accordion and has no caption: the cancellation
+       window (a general setting, not tied to a format) and the switch that makes offline the default. Online
+       is the one accordion, «Pro» in its title so the requirement shows while it is collapsed. *@
+    <FlowLineField @key="_revision"
+                   Label="@Localizer["BookingSettings.CancellationWindowLabel"]"
+                   Name="cancellation-window-hours" Type="text" inputmode="numeric"
+                   Disabled="@_loading"
+                   Value="@_hours"
+                   OnValueChange="OnHoursChangedAsync" />
+
+    <div class="bks-sw-row">
+        <span class="bks-sw-title">@Localizer["BookingSettings.SetDefault"]</span>
+        <button type="button"
+                class="bks-sw @(IsOnlineDefault ? "" : "on")"
+                name="default-offline"
+                role="switch"
+                aria-checked="@(IsOnlineDefault ? "false" : "true")"
+                aria-label="@($"{Admin["CreateSlot.FormatInPerson"]}: {Localizer["BookingSettings.SetDefault"]}")"
+                disabled="@(_loading || !IsOnlineDefault)"
+                @onclick="() => OnDefaultFormatChosenAsync(FormatInPerson)">
+            <span class="knob" aria-hidden="true"></span>
+        </button>
+    </div>
 
     @* #6957 / DEC-165 / #6978 — the format and room link /practitioner/events/new opens with; the twin of the
        studio's pair in SpaceBookingSettingsBody. Without Pro the controls stay VISIBLE but inert, marked «Pro»
@@ -41,14 +54,15 @@
     @if (_actorId is not null && !_loading)
     {
         <FlowAccordion Label="@Localizer["BookingSettings.GroupOnline"]" @bind-Expanded="_onlineOpen">
-            @if (!_isPro)
-            {
-                <p class="bks-pro-note">
+            <HeaderAside>
+                @if (!_isPro)
+                {
                     <span class="bks-pro-badge">@Localizer["BookingSettings.ProBadge"]</span>
-                    @Localizer["BookingSettings.ProOnlyHint"]
-                    <a class="flow-btn-link" href="/pricing">@Admin["CreateSlot.UpgradeToPro"]</a>
-                </p>
-            }
+                    <span class="bks-pro-hint">@Localizer["BookingSettings.ProOnlyHint"]</span>
+                    <a class="flow-btn-link" href="/pricing">@Localizer["BookingSettings.UpgradeShort"]</a>
+                }
+            </HeaderAside>
+            <ChildContent>
             @if (!string.IsNullOrWhiteSpace(_defaultsMessage))
             {
                 <p class="flow-inline-message @(_defaultsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">
@@ -59,21 +73,26 @@
                     }
                 </p>
             }
-            <OptionPicker @key="@("format" + _defaultsRevision)"
-                          TValue="string"
-                          Label="@Admin["StudioSettings.DefaultFormatLabel"].Value"
-                          Name="default-class-format"
-                          Options="DefaultFormatOptions"
-                          Required="true"
-                          Disabled="@(!_isPro)"
-                          @bind-Value="_defaultFormat"
-                          @bind-Value:after="OnDefaultFormatChangedAsync" />
             <FlowLineField @key="@("link" + _defaultsRevision)"
                            Label="@Admin["StudioSettings.DefaultMeetingLinkLabel"]"
                            Name="default-meeting-link" Type="url"
                            Disabled="@(!_isPro)"
                            Value="@_defaultLink"
                            OnValueChange="OnDefaultLinkChangedAsync" />
+            <div class="bks-sw-row">
+                <span class="bks-sw-title">@Localizer["BookingSettings.SetDefault"]</span>
+                <button type="button"
+                        class="bks-sw @(IsOnlineDefault ? "on" : "")"
+                        name="default-online"
+                        role="switch"
+                        aria-checked="@(IsOnlineDefault ? "true" : "false")"
+                        aria-label="@($"{Admin["CreateSlot.FormatOnline"]}: {Localizer["BookingSettings.SetDefault"]}")"
+                        disabled="@(!_isPro || IsOnlineDefault)"
+                        @onclick="() => OnDefaultFormatChosenAsync(FormatOnline)">
+                    <span class="knob" aria-hidden="true"></span>
+                </button>
+            </div>
+            </ChildContent>
         </FlowAccordion>
     }
 </div>
@@ -86,15 +105,14 @@
     private string _hours = PractitionerProfile.DefaultCancellationWindowHours.ToString();
     private bool _loading = true;
     private bool _isPro;
-    private bool _studentsOpen = true;
     private bool _onlineOpen;
     private bool _isError;
     private string? _message;
     // Bumped when a refused write must make the box visibly revert to the stored value (the #5793 shape).
     private int _revision;
 
-    // The format option values are consts for the dock-key-guard reason SpaceBookingSettingsBody documents;
-    // null on the wire means «Очно» (nothing stored).
+    // The format values are consts for the dock-key-guard reason SpaceBookingSettingsBody documents;
+    // null on the wire means «Офлайн» (nothing stored).
     private const string FormatInPerson = "inperson";
     private const string FormatOnline = "online";
     private string _defaultFormat = FormatInPerson;
@@ -104,11 +122,7 @@
     private string? _defaultsMessage;
     private int _defaultsRevision;
 
-    private IReadOnlyList<PickerOption<string>> DefaultFormatOptions =>
-    [
-        new(FormatInPerson, Admin["CreateSlot.FormatInPerson"]),
-        new(FormatOnline, Admin["CreateSlot.FormatOnline"]),
-    ];
+    private bool IsOnlineDefault => _defaultFormat == FormatOnline;
 
     protected override async Task OnInitializedAsync()
     {
@@ -166,16 +180,24 @@
         _message = message;
     }
 
-    private Task OnDefaultFormatChangedAsync() =>
-        SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, _defaultLink);
+    // The two switches are one stored value: choosing the other one is the only way a switch turns off, so a
+    // default always exists. The chosen format shows at once; a refused write re-reads the stored one.
+    private Task OnDefaultFormatChosenAsync(string format)
+    {
+        if (format == _defaultFormat || (format == FormatOnline && !_isPro)) return Task.CompletedTask;
+
+        _defaultFormat = format;
+        return SaveDefaultsAsync(format == FormatOnline ? ClassFormat.Online : null, _defaultLink);
+    }
 
     private Task OnDefaultLinkChangedAsync(ChangeEventArgs e) =>
-        SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, e.Value?.ToString() ?? string.Empty);
+        !_isPro ? Task.CompletedTask : SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, e.Value?.ToString() ?? string.Empty);
 
     private async Task SaveDefaultsAsync(ClassFormat? format, string link)
     {
-        // Inert without Pro: the controls are disabled, and nothing is written from here either.
-        if (_actorId is not { } actorId || !_isPro) return;
+        // Inert without Pro: the online controls are disabled, and nothing online is written from here either.
+        // Going back to offline stays allowed — a lapsed subscription must not trap a stored online default.
+        if (_actorId is not { } actorId || (!_isPro && format is not null)) return;
 
         _defaultsMessage = null;
         _defaultsProRequired = false;

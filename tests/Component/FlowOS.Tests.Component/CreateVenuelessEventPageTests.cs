@@ -180,7 +180,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.CreateVenuelessCalled);
     }
 
-    // Back to «Очно» the typed address is still there and is what is sent: nothing was thrown away.
+    // Back to «Офлайн» the typed address is still there and is what is sent: nothing was thrown away.
     [Fact]
     public void SwitchingBackToInPerson_KeepsTheTypedAddress_AndSendsNoLink()
     {

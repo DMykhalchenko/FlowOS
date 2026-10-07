@@ -8,16 +8,13 @@
     gap: 18px;
 }
 
-/* #7124 — the «Pro» marker over the inert online controls: a pill of the take tone, words not colour alone. */
-.bks-pro-note {
-    margin: 0 0 12px;
-    font-size: var(--text-sm, 13px);
-    color: var(--sumi-2);
+/* #7124/#7157 — the «Pro» marker in the online header: a pill of the take tone, words not colour alone. */
+.bks-pro-hint {
+    min-width: 0;
 }
 
 .bks-pro-badge {
     display: inline-block;
-    margin-right: 6px;
     padding: 1px 8px;
     border: 1px solid var(--take);
     border-radius: 999px;
@@ -25,3 +22,59 @@
     font-weight: 600;
     color: var(--take-ink);
 }
+
+/* #7157 — the «set as default» row: the label, then the switch (component-canon §2 Switch). Not an AssistRow: its
+   avatar and ellipsis title clipped the label at 390px. The switch is StudioSettingsBody's .ssb-sw shape; scoped
+   CSS does not cross components, so it is restated here. 44px touch area, 40×22 visual track. */
+.bks-sw-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.bks-sw-title {
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.bks-sw {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.bks-sw::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 11px;
+    width: 40px;
+    height: 22px;
+    border-radius: 100px;
+    background: var(--paper-deep);
+    transition: background .2s ease;
+}
+
+.bks-sw .knob {
+    position: absolute;
+    top: 14px;
+    left: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--sumi-4);
+    transition: left .2s ease, background .2s ease;
+}
+
+.bks-sw.on::before { background: var(--take-lo); }
+.bks-sw.on .knob { left: 23px; background: var(--take); }
+.bks-sw:disabled { cursor: default; }
+.bks-sw:disabled:not(.on) { opacity: .6; }

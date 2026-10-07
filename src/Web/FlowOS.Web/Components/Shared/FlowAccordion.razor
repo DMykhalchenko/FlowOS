@@ -12,6 +12,7 @@
        AddAttribute(bool) overload for any attribute bound to a bool-typed expression regardless of the
        attribute's OWN name, so `aria-expanded="@Expanded"` renders as a toggle-attribute (present/absent,
        like `disabled`) rather than the ARIA-required "true"/"false" string. Cast explicitly. *@
+    <div class="fac-bar">
     <button type="button"
             class="fac-head"
             aria-expanded="@(Expanded ? "true" : "false")"
@@ -25,6 +26,12 @@
         <span class="fac-label">@HeaderText</span>
         <span class="fac-glyph" aria-hidden="true">@(Expanded ? "−" : "+")</span>
     </button>
+    @* #7157 — beside the button, not in it: a link inside a <button> is invalid and would swallow the toggle. *@
+    @if (HeaderAside is not null)
+    {
+        <span class="fac-aside">@HeaderAside</span>
+    }
+    </div>
 
     @if (Expanded)
     {
@@ -39,6 +46,9 @@
 
     /// <summary>The header's live "· N" count (Учасники · 0). Null renders the label with no count.</summary>
     [Parameter] public int? Count { get; set; }
+
+    /// <summary>Right-aligned header content, left of the glyph (#7157) — a status pill, a short hint, a link.</summary>
+    [Parameter] public RenderFragment? HeaderAside { get; set; }
 
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
