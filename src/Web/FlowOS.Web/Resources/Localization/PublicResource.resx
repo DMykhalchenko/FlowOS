@@ -4499,7 +4499,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Passkeys</value>
   </data>
   <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
-    <value>Sign in with Face ID, Touch ID or your device PIN instead of a code. A passkey signs you in to this account — it never replaces your phone number, which stays the way in if the device is lost.</value>
+    <value>Sign in with Face ID, Touch ID or your device PIN instead of a code</value>
   </data>
   <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
     <value>No passkeys yet.</value>

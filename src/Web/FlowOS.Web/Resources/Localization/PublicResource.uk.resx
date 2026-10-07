@@ -4502,7 +4502,7 @@
     <value>Ключі доступу</value>
   </data>
   <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
-    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду. Ключ доступу — ще один спосіб увійти в цей акаунт. Він не замінює номер телефону: за номером ви й далі зможете увійти, якщо загубите пристрій.</value>
+    <value>Вхід за Face ID, Touch ID або PIN-кодом пристрою замість коду</value>
   </data>
   <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
     <value>Ключів доступу ще немає.</value>

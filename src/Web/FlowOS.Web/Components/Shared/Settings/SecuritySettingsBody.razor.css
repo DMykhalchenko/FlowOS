@@ -247,3 +247,18 @@
     font-size: 13px;
     color: var(--sumi-2);
 }
+
+/* #7116 — телефон/email/ключі/привʼязки are plain sections now; the two that no field names (passkeys,
+   providers) carry the §4a field-label treatment as their title — lines, not boxes (§0). */
+.sec-section {
+    margin: 0 0 20px;
+}
+
+.sec-h {
+    margin: 0 0 8px;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}

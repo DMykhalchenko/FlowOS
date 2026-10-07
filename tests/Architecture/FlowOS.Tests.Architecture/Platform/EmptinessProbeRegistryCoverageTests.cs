@@ -68,6 +68,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "Leasing.HostLease",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",
+        ["FlowOS.Modules.Messenger.Domain.Entities.PlatformMessengerBinding"] = "Messenger.PlatformMessengerBinding",
         ["FlowOS.Modules.Telegram.Domain.Entities.TelegramAnnouncementChannel"] = "Telegram.TelegramAnnouncementChannel",
         ["FlowOS.Modules.Telegram.Domain.Entities.TelegramGroupLinkCode"] = "Telegram.TelegramGroupLinkCode",
         ["FlowOS.Modules.Telegram.Domain.Entities.TelegramIdentityBinding"] = "Telegram.TelegramIdentityBinding",

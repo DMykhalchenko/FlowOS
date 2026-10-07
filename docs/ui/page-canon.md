@@ -257,7 +257,7 @@ action dock) `/admin/schedule/new` already established, for the one case that pa
 the Teacher-facet creator feed's own empty-state assist (`RoleBasedFeedAssistProvider`), never from
 `/practitioner/schedule`'s `NoCollaborations` panel — that panel is a `FlowEmptyState` and component-
 canon §4 caps a state panel at one action, which it already spends on `/practitioner/collaborations`.
-Full rationale: `pages/practitioner/events/spec.md`.
+Full rationale: `pages/practitioner/events/new/spec.md`.
 **Since #6615 there is one «Додати подію» entry per person; a person with a studio tenant AND the Teacher role chooses «У студії / Без студії» inside the form** (a `FlowSegmented` at the top of both create pages), not through a second entry.
 
 #### A seventh practitioner route, new (#6652)

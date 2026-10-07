@@ -37,8 +37,10 @@ public static class MessengerInfrastructureExtensions
         services.AddScoped<IMessengerIdentityBindingRepository, MessengerIdentityBindingRepository>();
         services.AddScoped<IMessengerPageConnectionRepository, MessengerPageConnectionRepository>();
         services.AddScoped<IMessengerLinkCodeRepository, MessengerLinkCodeRepository>();
+        services.AddScoped<IPlatformMessengerBindingRepository, PlatformMessengerBindingRepository>();
         services.AddScoped<IEmptinessProbe, MessengerIdentityBindingEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, MessengerLinkCodeEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PlatformMessengerBindingEmptinessProbe>();
         services.AddScoped<RevokeMessengerIdentityBindingHandler>();
         // CompleteMessengerPersonConnectHandler is deliberately absent: #3854 retired that flow, and
         // #3858's link-code + inbound webhook (BindMessengerIdentityHandler) replaces it — including the

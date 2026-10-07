@@ -79,7 +79,7 @@ Asked of the aggregate, not assumed (`SessionInterestRequest.cs`). Every transit
 
 Owner decision 2 on #6763. «Підтвердити» keeps its meaning — it records that the practitioner has seen the ask and is open to it, and it still creates nothing. What changes is that the sheet no longer ends there.
 
-**Practitioner.** The acknowledge succeeds and the sheet **stays open** in the acknowledged state (it used to close and drop the row at once). The dock becomes «Назад» + **«Створити сесію»**. The key navigates to the venue-less create form — [`/practitioner/events/new`](../../pages/practitioner/events/spec.md) — with the request carried in the URL:
+**Practitioner.** The acknowledge succeeds and the sheet **stays open** in the acknowledged state (it used to close and drop the row at once). The dock becomes «Назад» + **«Створити сесію»**. The key navigates to the venue-less create form — [`/practitioner/events/new`](../../pages/practitioner/events/new/spec.md) — with the request carried in the URL:
 
 | Param | Value | Why |
 |---|---|---|
