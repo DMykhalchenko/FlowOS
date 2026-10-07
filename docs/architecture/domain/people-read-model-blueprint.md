@@ -1,7 +1,7 @@
 # «Люди» — Unified People List Blueprint
 
 Parent epic: #6941 (settings reorganisation). Issue: #6949. Consumer: #6950 (UI).
-Status: Design ratified by the owner 2026-10-06 (DEC-162), except question 3, which is carried by #7024.
+Status: Design ratified by the owner 2026-10-06 (DEC-162); question 3 ratified 2026-10-07 (DEC-166, #7024).
 Related:
 - `docs/architecture/domain/practitioner-client-relationship-blueprint.md` — §4–7, §13 (edges, acts, privacy)
 - `docs/domain/decision-log.md` — DEC-011, DEC-097, DEC-105, DEC-153
@@ -75,7 +75,7 @@ Row sources:
 | Teacher | Підписники | `FollowEdge` | `GetFollowersHandler` |
 | Teacher | Заблоковані | `FollowBlock` | `GetBlockedByActorAsync` |
 | Space | Клієнти | CRM `Client` (+ membership indicator) | `ICrmAdminClient`; **paged list unverified** |
-| Space | Підписники | `FollowEdge` on the studio | **missing** reverse query (see Q3) |
+| Space | Підписники | `FollowEdge` on the studio | **new** `GetFollowersOfStudioAsync(TenantId, page)` (DEC-166) |
 | Student | Teachers with channel | `TeacherStudentEdge` | `GetTeachersWithOpenChannelForStudentHandler` |
 | Student | Підписники | followers of me | as Teacher |
 
@@ -153,8 +153,9 @@ control), `ClientRelationshipsSettingsBody`. Kept: «Мої вчителі», «
    (Викладач / Простір / Учень); not in Акаунт. #6951/#6950 and the settings spec follow.
 2. **Host feed cell «Клієнти» (#2540)** — stays a time-axis feed; «Люди» is the management
    list. «Люди» matches its «Активні | Усі» sub-view (#6596).
-3. **Studio-follower exposure** — NOT decided here; carried by #7024. Until it is decided the
-   Space «Підписники» filter shows a count only, no identities.
+3. **Studio-follower exposure** — decided by DEC-166 (#7024): the Host sees the identities of the
+   studio's followers — display name and avatar only, paged, read-only. No contact data, no CRM
+   binding (DEC-032), no export. Until the query ships the filter shows the count only.
 4. **Host action on a studio follower** — none; a studio has no will and cannot block, so the
    Space «Підписники» filter is read-only.
 5. **Student's contact-disclosure consent control** — a header block of the student's «Люди».
