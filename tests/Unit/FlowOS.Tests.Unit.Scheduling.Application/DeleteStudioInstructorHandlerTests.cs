@@ -16,11 +16,10 @@ public sealed class DeleteStudioInstructorHandlerTests
 
     private readonly FakeStudioInstructorRepository _instructorRepository = new();
     private readonly FakeScheduleSlotRepository _slotRepository = new();
-    private readonly FakeRecurringScheduleRepository _recurringRepository = new();
     private readonly TenantId _tenant = TenantId.New();
 
     private DeleteStudioInstructorHandler Handler
-        => new(_instructorRepository, _slotRepository, _recurringRepository);
+        => new(_instructorRepository, _slotRepository);
 
     [Fact]
     public async Task HandleAsync_WhenUnlinkedAndUnreferenced_RemovesTheRow()

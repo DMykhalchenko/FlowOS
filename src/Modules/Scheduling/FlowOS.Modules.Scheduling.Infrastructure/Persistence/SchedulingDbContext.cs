@@ -20,7 +20,6 @@ public sealed class SchedulingDbContext : DbContext
 
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
-    public DbSet<RecurringSchedule> RecurringSchedules => Set<RecurringSchedule>();
     public DbSet<Hall> Halls => Set<Hall>();
     public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
     public DbSet<LeasedHostGrant> LeasedHostGrants => Set<LeasedHostGrant>();
@@ -150,63 +149,6 @@ public sealed class SchedulingDbContext : DbContext
             b.Ignore(i => i.DomainEvents);
 
             b.HasIndex(nameof(StudioInstructor.TenantId)).HasDatabaseName("ix_studio_instructors_tenant_id");
-        });
-
-        builder.Entity<RecurringSchedule>(b =>
-        {
-            b.ToTable("recurring_schedules", "scheduling", t =>
-            {
-                t.HasCheckConstraint("ck_recurring_schedules_online_link", "(format = 'Online') = (meeting_link IS NOT NULL)");
-                t.HasCheckConstraint("ck_recurring_schedules_online_hall", "(format = 'Online') = (hall_id IS NULL)");
-            });
-            b.HasKey(r => r.Id);
-            b.Property(r => r.Id)
-             .HasConversion(id => id.Value, raw => new RecurringScheduleId(raw))
-             .HasColumnName("id");
-            b.Property(r => r.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
-             .HasColumnName("tenant_id");
-            b.Property(r => r.Title).HasColumnName("title").HasMaxLength(120);
-            // #2507 — a series must declare its practice; every slot it materialises inherits it.
-            b.Property(r => r.Discipline).HasColumnName("discipline").HasMaxLength(120);
-            b.Property(r => r.Capacity).HasColumnName("capacity");
-            b.Property(r => r.InstructorId)
-             .HasConversion(
-                 id => id.HasValue ? id.Value.Value : (Guid?)null,
-                 raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
-             .HasColumnName("instructor_id");
-            // #2530/#2534 — the space every occurrence happens in; required for an in-person template.
-            // #6978 — null for an online one (the link is the venue); the CHECKs below keep the pair honest.
-            b.Property(r => r.HallId)
-             .HasConversion(
-                 id => id.HasValue ? id.Value.Value : (Guid?)null,
-                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
-             .HasColumnName("hall_id");
-            // Same string persistence as the slot's `format` (no ordinal renumbering trap); every existing
-            // template is in-person, which is the default the migration backfills.
-            b.Property(r => r.Format).HasColumnName("format").HasConversion<string>().HasMaxLength(16)
-             .HasDefaultValue(ClassFormat.InPerson);
-            b.Property(r => r.MeetingLink)
-             .HasConversion(
-                 v => v.HasValue ? v.Value.Value : null,
-                 s => string.IsNullOrEmpty(s) ? default(MeetingLink?) : MeetingLink.Create(s))
-             .HasColumnName("meeting_link")
-             .HasMaxLength(MeetingLink.MaxLength)
-             .IsRequired(false);
-            b.Property(r => r.DayOfWeek).HasColumnName("day_of_week");
-            b.Property(r => r.StartTime).HasColumnName("start_time");
-            b.Property(r => r.Duration).HasColumnName("duration");
-
-            // #4543 — same shape and same reasoning as the slot's; every occurrence inherits this value.
-            b.ComplexProperty(r => r.Owner, o =>
-            {
-                o.Property(x => x.Kind).HasColumnName("owner_kind").HasConversion<string>().HasMaxLength(32);
-                o.Property(x => x.Id).HasColumnName("owner_id");
-            });
-
-            b.Ignore(r => r.DomainEvents);
-
-            b.HasIndex(nameof(RecurringSchedule.TenantId)).HasDatabaseName("ix_recurring_schedules_tenant_id");
         });
 
         builder.Entity<Hall>(b =>

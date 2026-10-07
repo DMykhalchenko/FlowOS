@@ -249,9 +249,7 @@ Event rules:
   command handler (`CreateScheduleSlotHandler`/`CreateSlotSeriesHandler`) that already loads the `Hall`
   aggregate for the `hallCapacity` invariant, and passed into `ScheduleSlot.Create` as a plain string —
   never a `HallId`. This is **not** a cross-module resolution: `Hall` is Scheduling's own aggregate, so
-  the event never reaches outside its own module's boundary either way. `RecurringSchedule.MaterialiseSlots`
-  does not resolve a Hall today and so falls back to the aggregate's own default ("Online") — a known gap,
-  not fixed by this task. **Known gap:** `ScheduleSlot.UpdateTimeRange`/`UpdateDetails` raise no domain
+  the event never reaches outside its own module's boundary either way. The retired `RecurringSchedule` template (DEC-168) was the one caller that resolved no Hall. **Known gap:** `ScheduleSlot.UpdateTimeRange`/`UpdateDetails` raise no domain
   event today, so a rescheduled or relocated session does not update a calendar-sync subscriber — accepted
   as out of scope for #4409, flagged for whoever builds the outbox consumer.
 - Why `HallId` is carried ALONGSIDE `Location` (#4647): they answer different questions. `Location` is a
@@ -295,15 +293,6 @@ Event rules:
 - Required Data: TenantId, ScheduleSlotId, OccurredAtUtc — **deliberately no link**: events are persisted as JSON in the outbox and consumed by calendar sync and announcements; a consumer re-reads through the guarded join-link query.
 - Tenant Requirements: TenantId nullable (DEC-109), as `ScheduleCreated`.
 - Idempotency Considerations: raised only when the link actually changes; resubmitting the same link is silent.
-
-### RecurringSlotsMaterialised
-- Classification: Domain Event
-- Description: A RecurringSchedule template materialised a batch of concrete slots (DEC-034).
-- Producer Context: Scheduling
-- Consumer Contexts: none today
-- Required Data: TenantId, RecurringScheduleId, SlotCount, OccurredAtUtc, Owner
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: dedupe by (RecurringScheduleId, materialisation window)
 
 ### Ownership on Scheduling events (DEC-094 rule 1, #4543)
 The three events above carry an `Owner` — a `SlotOwner(Kind, Id)` naming either the studio (its

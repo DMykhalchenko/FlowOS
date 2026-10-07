@@ -32,7 +32,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public ScheduleSlotStatus Status { get; private set; }
     // DEC-031: tenant-local FK to the studio instructor roster; null = no instructor assigned.
     public StudioInstructorId? InstructorId { get; private set; }
-    // DEC-034: links this slot to a RecurringSchedule materialisation group; null = standalone slot.
+    // DEC-034: links this slot to its recurrence group; null = standalone slot.
     public Guid? RecurrenceGroupId { get; private set; }
     // #2534 — the SPACE this class is held in, when it has one. Required for a tenant-owned slot (a class
     // nobody can find their way to is not a class, #2530); null for a venue-less slot (DEC-107/DEC-109).

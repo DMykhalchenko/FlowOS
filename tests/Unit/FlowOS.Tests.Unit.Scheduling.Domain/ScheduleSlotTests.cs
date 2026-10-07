@@ -152,8 +152,7 @@ public sealed class ScheduleSlotTests
         Assert.Equal("Studio A", created.Location);
     }
 
-    // No caller supplies a location (RecurringSchedule.MaterialiseSlots is the one such caller today,
-    // #4409's PR notes flag it as an accepted gap) — the event still needs a non-empty value, matching
+    // A caller may supply no location — the event still needs a non-empty value, matching
     // the iCal feed's own "Online" fallback (ical-feed-blueprint.md) rather than an empty string.
     [Fact]
     public void Create_WithNoLocation_DefaultsToOnline()

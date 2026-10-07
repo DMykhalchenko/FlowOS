@@ -411,10 +411,8 @@ platform-scoped slots; slot creation stays a tenant operation.
 
 ### Recurrence (DEC-034) — materialised, not virtual
 
-- Thin **`RecurringSchedule`** template: `Title`, `Capacity`, `InstructorId`,
-  `DayOfWeek + Time + Duration`, `DateRange | Count`.
-- It **materialises concrete `ScheduleSlot` instances** linked by
-  `RecurrenceGroupId` (matches "each occurrence is an individual slot" above).
+- `CreateSlotSeries` **creates concrete `ScheduleSlot` instances** (first occurrence + frequency, until a date or a count) linked by
+  `RecurrenceGroupId`. The thin `RecurringSchedule` template this section first described was retired (DEC-168): nothing but the demo seed ever created one (matches "each occurrence is an individual slot" above).
 - Each occurrence is an ordinary slot: individually bookable, cancellable,
   attributable. Edit one = edit that slot; cancel series = cancel future slots in
   the group. **No RRULE exception engine, no per-occurrence timezone machinery.**

@@ -88,7 +88,7 @@ recognised and stay silent, which is why production (which sets nothing) cannot 
 |---|---|
 | `content-hub-showcase` | A "Demo Studio" tenant (`demo-studio`) + a few published Content Hub pages (Bogus content). Idempotent on the tenant slug. |
 | `demo-teacher-*`, `demo-host-*`, `demo-student-*` (S1–S8) | One tenant per verification scenario (`demo-s1`…`demo-s8`) with the exact actors/trust state each S-walkthrough needs, plus a single fixed-offset slot. See `docs/product/verification-scenarios-and-quality-matrix.md` (TRC-VERIFY-SCENARIOS-001). |
-| `demo-studios-with-schedule` | **Four** fully-configured studios (`demo-flow-kyiv`, `demo-prana-lviv`, `demo-sunrise-odesa`, `demo-lotus-dnipro`) — each with a host/practitioner, disciplines, a hall, an instructor, and a **month (~35 days)** of booking-open slots generated from `RecurringSchedule` templates (≈15–21 slots/studio). The believable demo stack (#1801). Idempotent per studio slug. |
+| `demo-studios-with-schedule` | **Four** fully-configured studios (`demo-flow-kyiv`, `demo-prana-lviv`, `demo-sunrise-odesa`, `demo-lotus-dnipro`) — each with a host/practitioner, disciplines, a hall, an instructor, and a **month (~35 days)** of booking-open slots created as weekly `CreateSlotSeries` series (≈15–21 slots/studio). The believable demo stack (#1801). Idempotent per studio slug. |
 
 ### Run it
 

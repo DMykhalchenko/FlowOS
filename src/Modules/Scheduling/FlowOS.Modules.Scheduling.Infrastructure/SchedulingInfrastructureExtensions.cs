@@ -29,7 +29,6 @@ public static class SchedulingInfrastructureExtensions
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
-        services.AddScoped<IRecurringScheduleRepository, RecurringScheduleRepository>();
         services.AddScoped<IHallRepository, HallRepository>();
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
@@ -48,8 +47,6 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<CreateStudioInstructorHandler>();
         services.AddScoped<DeleteStudioInstructorHandler>();
         services.AddScoped<LinkInstructorActorHandler>();
-        services.AddScoped<CreateRecurringScheduleHandler>();
-        services.AddScoped<MaterialiseRecurringSlotsHandler>();
         services.AddScoped<GetTenantScheduleQueryHandler>();
         services.AddScoped<GetSlotsByIdsQueryHandler>();
         services.AddScoped<GetTenantSlotsInWindowQueryHandler>();

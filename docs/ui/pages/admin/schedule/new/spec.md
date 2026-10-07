@@ -394,8 +394,7 @@ directly above the «Викладач | Простір» pair it re-answers.
   the refusal and decides.
 - **Pre-fill from the studio's default (#6957, DEC-165).** On a **create** the form reads the studio's default format and room link once (`IClassDefaultsClient.GetForStudioAsync`; a failed read leaves the form as it was). An Online default selects «Онлайн» and fills «Посилання на кімнату»; a saved link under an in-person default fills the field but leaves «Очно» selected, so choosing Онлайн shows it already there. The values are ordinary form state — the host edits either freely and nothing is written back. Never on edit, never on a clone (a clone already carries its source), never for an Individual session. Only the studio's default is read here; a teacher's venue-less class is created on another page.
 - **Not here.** Repairing a dead link on an existing class (for a series, one occurrence at a time until a
-  series-wide repair exists) and a screen for the recurring *template* (`RecurringSchedule` carries the format and
-  link since DEC-163 slice 5b, but no screen creates one, so this form does not either) are separate slices; the segment is not drawn in `./mockup.html`, which
+  series-wide repair exists) are separate slices (the recurring *template* aggregate was retired, DEC-168 — the «Серія занять» block here is the way to make a recurring online class); the segment is not drawn in `./mockup.html`, which
   is already known stale (see the drift note above).
 
 ## Individual session — «Індивідуальне» (#6766)

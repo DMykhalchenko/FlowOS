@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 // #4480 — enforces #4479's Availability model at the two creation points that assign a practitioner to a
 // session: ClaimSlotHandler (self-claim, DEC-031/#1904) and UpdateScheduleSlotHandler's instructor
 // reassignment (admin substitution). Deliberately NOT wired into CreateScheduleSlotCommand/
-// CreateSlotSeriesCommand/MaterialiseRecurringSlotsCommand: those set InstructorId inline in
+// CreateSlotSeriesCommand: those set InstructorId inline in
 // ScheduleSlot.CreateCore, not through AssignInstructor, and the issue names only the two claim/assign
 // points as candidates — extending initial-create-time assignment is a follow-up, not this Feature's scope.
 //

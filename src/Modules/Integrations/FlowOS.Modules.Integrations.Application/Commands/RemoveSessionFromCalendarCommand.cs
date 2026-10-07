@@ -45,8 +45,7 @@ public sealed class RemoveSessionFromCalendarHandler
     {
         var record = await _records.FindAsync(command.TenantId, command.SessionId, cancellationToken).ConfigureAwait(false);
 
-        // No record: the session was never synced (no calendar integration at create time, or #4409's
-        // Location-less RecurringSchedule path never even attempted it) — nothing to remove.
+        // No record: the session was never synced (no calendar integration at create time) — nothing to remove.
         if (record is null)
             return;
 
