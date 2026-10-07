@@ -4,6 +4,7 @@ using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Billing;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Practitioner;
@@ -100,8 +101,77 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         _defaults.GetForTeacherAsync(Actor, Arg.Any<CancellationToken>()).Returns(stored);
         Services.AddSingleton(_defaults);
         var cut = RenderBody(new SpyPolicyClient());
+        OpenOnlineGroup(cut);
         cut.WaitForAssertion(() => Assert.False(cut.Find(LinkField).HasAttribute("disabled")));
         return cut;
+    }
+
+    // #7124 — the online defaults sit in a collapsed panel (the second one); open it to reach the controls.
+    private static void OpenOnlineGroup(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fac-head").Count));
+        cut.FindAll(".fac-head")[1].Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LinkField)));
+    }
+
+    private void RegisterProState(bool grantsPro)
+    {
+        var billing = Substitute.For<ISubscriptionBillingClient>();
+        billing.GetForPractitionerAsync(Actor, Arg.Any<CancellationToken>()).Returns(new SubscriptionBillingView(
+            grantsPro ? SubscriptionViewState.Active : SubscriptionViewState.Free,
+            null, null, null, null, null, CancelRequested: false, GrantsPro: grantsPro));
+        Services.AddSingleton(billing);
+    }
+
+    [Fact]
+    public void WithoutPro_TheOnlineControlsAreVisibleButInert_MarkedPro_WithAnUpgradeLink()
+    {
+        RegisterProState(grantsPro: false);
+        _defaults.GetForTeacherAsync(Actor, Arg.Any<CancellationToken>()).Returns(ClassDefaults.None);
+        Services.AddSingleton(_defaults);
+        var cut = RenderBody(new SpyPolicyClient());
+        OpenOnlineGroup(cut);
+
+        Assert.Equal("Pro", cut.Find(".bks-pro-badge").TextContent.Trim());
+        Assert.Equal("/pricing", cut.Find(".bks-pro-note a").GetAttribute("href"));
+        Assert.True(cut.Find(LinkField).HasAttribute("disabled"));
+        Assert.All(FormatPicker(cut).QuerySelectorAll(".opt-chip"), chip => Assert.True(chip.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void WithoutPro_NothingIsWritten()
+    {
+        RegisterProState(grantsPro: false);
+        _defaults.GetForTeacherAsync(Actor, Arg.Any<CancellationToken>()).Returns(ClassDefaults.None);
+        Services.AddSingleton(_defaults);
+        var cut = RenderBody(new SpyPolicyClient());
+        OpenOnlineGroup(cut);
+
+        cut.Find(LinkField).Change("https://meet.example.com/my-room");
+        FormatPicker(cut).QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains("Online")).Click();
+
+        _defaults.DidNotReceiveWithAnyArgs().SetForTeacherAsync(default, default!, default);
+    }
+
+    [Fact]
+    public void WithPro_NoBadge_AndTheControlsWork()
+    {
+        RegisterProState(grantsPro: true);
+        var cut = RenderWithDefaults(ClassDefaults.None);
+
+        Assert.Empty(cut.FindAll(".bks-pro-badge"));
+        Assert.False(cut.Find(LinkField).HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TheCancellationWindowGroup_OpensExpanded_AndTheOnlineGroupCollapsed()
+    {
+        var cut = RenderBody(new SpyPolicyClient());
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fac-head").Count));
+
+        var heads = cut.FindAll(".fac-head");
+        Assert.Equal("true", heads[0].GetAttribute("aria-expanded"));
+        Assert.Equal("false", heads[1].GetAttribute("aria-expanded"));
     }
 
     private static AngleSharp.Dom.IElement FormatPicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>

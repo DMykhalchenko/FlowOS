@@ -134,6 +134,10 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
 
         var relationGroup = cut.FindAll("[role=radiogroup]")[0];
         Assert.DoesNotContain(relationGroup.QuerySelectorAll("[role=radio]"), b => b.GetAttribute("aria-checked") == "true");
+        // #7124 — and its underline goes with the selection: parked under «Clients» it read as that relation being chosen
+        // while the list held the hidden/blocked people of every relation.
+        Assert.Contains("seg-none", relationGroup.ClassList);
+        Assert.DoesNotContain("seg-none", cut.FindAll("[role=radiogroup]")[1].ClassList);
 
         cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Followers")).Click();
         cut.WaitForAssertion(() =>

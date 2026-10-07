@@ -378,7 +378,6 @@ else
             Filled: node.Id switch
             {
                 SettingsTree.Disciplines => _studentSelected > 0,
-                SettingsTree.TeachDisciplines => _teacherSelected > 0,
                 _ => false,
             },
             Locked: _gateCategory is not null && node.Id != _gateCategory,

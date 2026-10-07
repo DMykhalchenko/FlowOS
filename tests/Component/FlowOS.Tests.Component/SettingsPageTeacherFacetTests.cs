@@ -148,6 +148,15 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Equal("Disciplines.SectionDisciplines.Teach", SettingsTree.Find(SettingsTree.TeachDisciplines)!.LabelKey);
     }
 
+    // #7124 — the teacher's «Люди» tab is «Контакти»; the student and space lenses keep «Люди».
+    [Fact]
+    public void TeacherPeopleTab_IsContacts_WhileTheOtherLensesKeepPeople()
+    {
+        Assert.Equal("Settings.Section.Contacts", SettingsTree.Find(SettingsTree.TeacherPeople)!.LabelKey);
+        Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.StudentPeople)!.LabelKey);
+        Assert.Equal("Settings.Section.People", SettingsTree.Find(SettingsTree.SpacePeople)!.LabelKey);
+    }
+
     [Fact]
     public void OldDisciplinesRoute_RedirectsToDrumWithActiveDisciplines()
     {

@@ -2618,7 +2618,7 @@
     <value>Дисципліни, які вивчаю</value>
   </data>
   <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
-    <value>Дисципліни, які викладаю</value>
+    <value>Дисципліни</value>
   </data>
   <data name="Disciplines.SectionRole" xml:space="preserve">
     <value>Роль і простори</value>
@@ -4816,6 +4816,18 @@
   <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Вкажіть кількість годин числом, наприклад 4.</value>
   </data>
+  <data name="BookingSettings.GroupStudents" xml:space="preserve">
+    <value>Для учнів</value>
+  </data>
+  <data name="BookingSettings.GroupOnline" xml:space="preserve">
+    <value>Онлайн-заняття · Pro</value>
+  </data>
+  <data name="BookingSettings.ProBadge" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="BookingSettings.ProOnlyHint" xml:space="preserve">
+    <value>Доступно в Pro.</value>
+  </data>
   <data name="BookingSettings.Saved" xml:space="preserve">
     <value>Збережено.</value>
   </data>
@@ -4974,6 +4986,9 @@
   </data>
   <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
     <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
+  </data>
+  <data name="Settings.Section.Contacts" xml:space="preserve">
+    <value>Контакти</value>
   </data>
   <data name="Settings.Section.People" xml:space="preserve">
     <value>Люди</value>

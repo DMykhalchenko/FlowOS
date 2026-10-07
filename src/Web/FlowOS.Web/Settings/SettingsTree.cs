@@ -110,7 +110,7 @@ public static class SettingsTree
         new(StudentPeople, SettingsSection.Student, "Settings.Section.People"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
-        new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.People"),
+        new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.Contacts"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
         new(TeacherNotifications, SettingsSection.Teacher, "Settings.Section.Notifications"),

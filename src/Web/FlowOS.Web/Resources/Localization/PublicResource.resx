@@ -2615,7 +2615,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Disciplines you learn</value>
   </data>
   <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
-    <value>Disciplines you teach</value>
+    <value>Disciplines</value>
   </data>
   <data name="Disciplines.SectionRole" xml:space="preserve">
     <value>Role &amp; Studios</value>
@@ -4813,6 +4813,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Enter the number of hours, e.g. 4.</value>
   </data>
+  <data name="BookingSettings.GroupStudents" xml:space="preserve">
+    <value>For students</value>
+  </data>
+  <data name="BookingSettings.GroupOnline" xml:space="preserve">
+    <value>Online classes · Pro</value>
+  </data>
+  <data name="BookingSettings.ProBadge" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="BookingSettings.ProOnlyHint" xml:space="preserve">
+    <value>Available in Pro.</value>
+  </data>
   <data name="BookingSettings.Saved" xml:space="preserve">
     <value>Saved.</value>
   </data>
@@ -4971,6 +4983,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
     <value>Your trust rests at its floor. Recent acts weakened it further than it can show — the acts you keep from here restore that first, before the direction moves again.</value>
+  </data>
+  <data name="Settings.Section.Contacts" xml:space="preserve">
+    <value>Contacts</value>
   </data>
   <data name="Settings.Section.People" xml:space="preserve">
     <value>People</value>

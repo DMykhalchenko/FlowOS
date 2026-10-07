@@ -48,6 +48,19 @@ Parity with the studio's twin, row by row: [`SpaceBookingSettingsBody` → *Pari
 Shown to **every** practitioner — not independence-gated. A venue-less class needs no studio and no
 independence, so the setting has nothing to be gated on.
 
+## Layout — collapsible groups and Pro (#7124)
+
+Two `FlowAccordion` panels, one per audience, so the category stays compact on a phone:
+
+| Panel | Contents | Default |
+|---|---|---|
+| **Для учнів** | the cancellation window row | expanded — every teacher uses it |
+| **Онлайн-заняття · Pro** | default format + room link | collapsed |
+
+**Without Pro the online controls stay visible but inert**: `Disabled`, with a «Pro» pill and «Доступно в Pro.» + «Перейти на Pro» (`/pricing`) above them, so the capability is discoverable rather than hidden or silently active. Nothing is written without Pro (the body checks `ISubscriptionBillingClient…GrantsPro`, and the handler still refuses at the write). With Pro they work as below.
+
+**Not here yet (open, split out of #7124):** teacher-side *payment timing* and *trial class* parity with the studio. They exist only per tenant (`TenantTrialPolicy`, `PaymentTimingPolicy`) — `PractitionerProfile` has no such fields — so they need a domain slice (field + handlers + tests, who applies the policy when booking a venue-less class, what «trial» means without a venue) before any control. Tracked as #7135 (sequenced after #6612, which gives a venue-less booking a payment subject).
+
 ## Default format and room link (DEC-165, #6978)
 
 Two more rows under the window, the twin of the studio's pair: `OptionPicker` «Формат за замовчуванням» (`name="default-class-format"`, Очно | Онлайн) and `FlowLineField` «Посилання на кімнату за замовчуванням» (`name="default-meeting-link"`, `type="url"`). Each commits on change through `IClassDefaultsClient.SetForTeacherAsync` → `SetPractitionerClassDefaultsHandler`, and `/practitioner/events/new` opens with them.
