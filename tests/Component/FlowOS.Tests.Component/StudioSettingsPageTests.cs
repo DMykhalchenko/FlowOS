@@ -252,6 +252,54 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // #7051 — the studio's «Соцмережі» is the shared SocialLinks editor: a handle typed into an opened key reaches the
+    // client as the canonical URL, one network at a time.
+    [Fact]
+    public void SocialLink_TypedAsAHandle_ReachesTheClientAsTheCanonicalUrl()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
+
+        cut.FindAll(".sl-key")[(int)SocialNetwork.Instagram].Click();
+        cut.Find("input[name='studio-social-instagram']").Change("@maria");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(SocialNetwork.Instagram, _settingsClient.LastSetSocialNetwork);
+            Assert.Equal("https://instagram.com/maria", _settingsClient.LastSetSocialValue);
+        });
+    }
+
+    // A value SocialLinks let through can still be refused at the write; the row goes back to what is stored and
+    // the page stays up (the #2453 class) with the group's own error line.
+    [Fact]
+    public void SocialLink_RefusedAtTheWrite_RevertsTheRow_AndKeepsThePageUp()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        _settingsClient.SetSocialLinkThrows = "tenant.social_link_invalid";
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
+
+        cut.FindAll(".sl-key")[(int)SocialNetwork.Instagram].Click();
+        cut.Find("input[name='studio-social-instagram']").Change("@maria");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ssb-msg--save", cut.Markup);
+            Assert.DoesNotContain("flow-page-empty", cut.Markup);
+            Assert.Empty(cut.FindAll(".sl-key--set"));
+        });
+    }
+
     // #2648 — THE CRASH NO TEST COULD SEE, found by typing a bad phone number into the live app.
     //
     // `Tenant.UpdateStudioSettings` throws `tenant.invalid_telephone`, and this body caught exactly two

@@ -95,6 +95,9 @@ public abstract class FlowOSTestContext : BunitContext
         // fail on the unplanned import. Loose because the gesture itself needs a real touch device —
         // FlowCalendarTests drives the JSInvokable it calls instead.
         JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        // SocialLinks (#7051) asks for focus on the field a key click just opened; any body that hosts it (the personal
+        // and studio profile) would otherwise fail on an unplanned import the moment a test opens a key.
+        JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
 
         // bUnit's default WaitForAssertion budget is ONE SECOND — measured off the assembly, not
         // recalled: BunitContext.DefaultWaitTimeout == 00:00:01. Fifty test files call WaitForAssertion

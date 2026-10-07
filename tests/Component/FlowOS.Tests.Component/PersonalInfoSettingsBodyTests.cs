@@ -340,8 +340,11 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             Assert.Equal("maria", cut.Find("input[name='practitioner-slug']").GetAttribute("value"));
             Assert.Equal("2015", cut.Find("input[name='practitioner-practice-since']").GetAttribute("value"));
             Assert.Equal("Про мене", cut.Find("textarea[name='practitioner-bio']").TextContent);
-            Assert.Equal("https://instagram.com/maria", cut.Find($"input[name='{FirstSocialInputName}']").GetAttribute("value"));
+            Assert.Single(cut.FindAll(".sl-key--set"));
         });
+
+        cut.Find(".sl-key--set").Click();
+        Assert.Equal("https://instagram.com/maria", cut.Find($"input[name='{FirstSocialInputName}']").GetAttribute("value"));
     }
 
     [Fact]
@@ -423,14 +426,15 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
 
         var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll($"input[name='{FirstSocialInputName}']")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
+        cut.FindAll(".sl-key")[0].Click();
 
         cut.Find($"input[name='{FirstSocialInputName}']").Change("maria");
 
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(spy.LastSocialLinks);
-            Assert.Equal("maria", spy.LastSocialLinks![firstNetwork]);
+            Assert.Equal("https://instagram.com/maria", spy.LastSocialLinks![firstNetwork]);
             Assert.Contains("flow-inline-message-success", cut.Markup);
         });
     }
@@ -442,19 +446,20 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
 
         var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll($"input[name='{FirstSocialInputName}']")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
+        cut.FindAll(".sl-key")[0].Click();
 
         cut.Find($"input[name='{FirstSocialInputName}']").Change("not a url");
 
-        cut.WaitForAssertion(() => Assert.Contains("pinf-social-error", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sl-err")));
         Assert.Null(spy.LastSocialLinks);
     }
 
-    // Regression (#6958 code-review): a valid edit on one row while ANOTHER row holds an invalid value
-    // must be HELD, not written — the batch write would be refused wholesale and the valid edit lost. It
-    // commits once the invalid row is fixed.
+    // #7051 replaces the old hold-the-batch rule (#6958): SocialLinks raises a change only for a value that already
+    // passed validation, so an invalid row never reaches the merged set and cannot make the domain refuse a valid
+    // edit on another network — the valid edit commits at once, and the invalid text is simply not in the write.
     [Fact]
-    public void ValidSocialEdit_WhileAnotherRowInvalid_IsHeld_ThenCommitsWhenCleared()
+    public void ValidSocialEdit_WhileAnotherRowIsInvalid_CommitsAtOnce_WithoutTheInvalidValue()
     {
         var nets = Enum.GetValues<SocialNetwork>();
         var first = $"practitioner-social-{nets[0].ToString().ToLowerInvariant()}";
@@ -463,24 +468,21 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
 
         var cut = Render<PersonalInfoSettingsBody>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll($"input[name='{first}']")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sl-key")));
 
-        // Row 0 invalid.
+        cut.FindAll(".sl-key")[0].Click();
         cut.Find($"input[name='{first}']").Change("not a url");
-        cut.WaitForAssertion(() => Assert.Contains("pinf-social-error", cut.Markup));
-
-        // Row 1 valid — must NOT be written while row 0 is invalid, and must not be silently dropped.
-        cut.Find($"input[name='{second}']").Change("maria");
-        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sl-err")));
         Assert.Null(spy.LastSocialLinks);
 
-        // Fix row 0 → both valid → the held row 1 value commits with it.
-        cut.Find($"input[name='{first}']").Change("realinsta");
+        cut.FindAll(".sl-key")[1].Click();
+        cut.Find($"input[name='{second}']").Change("maria");
+
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(spy.LastSocialLinks);
-            Assert.Equal("maria", spy.LastSocialLinks![nets[1]]);
-            Assert.Equal("realinsta", spy.LastSocialLinks![nets[0]]);
+            Assert.Equal("https://t.me/maria", spy.LastSocialLinks![nets[1]]);
+            Assert.Null(spy.LastSocialLinks![nets[0]]);
         });
     }
 

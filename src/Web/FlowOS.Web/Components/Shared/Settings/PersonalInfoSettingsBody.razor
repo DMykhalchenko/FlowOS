@@ -13,6 +13,7 @@
    student-only social link (#4789, already sat here before city arrived), then city last — the
    field the owner's report was actually about, and the one most recently added, closes the row. *@
 
+@using FlowOS.Web.Settings
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Contact
@@ -122,27 +123,10 @@
                       OnValueChange="OnBioChangedAsync" />
         <p class="pinf-hint">@Localizer["ProfileBioEdit.Hint", PractitionerBio.MaxLength]</p>
 
-        @* #5514 — Соцмережі, one row per network in the enum's canon order. Each row commits on its own,
-           sending the whole merged set so SetSocialLinksAsync clears an absent/blank network. *@
-        @foreach (var network in SocialNetworks)
-        {
-            var current = network;
-            <FlowLineField Label="@Localizer[$"SocialNetwork.{current}"]"
-                           Name="@($"practitioner-social-{current.ToString().ToLowerInvariant()}")"
-                           Type="url"
-                           Required="false"
-                           MaxLength="2048"
-                           Value="@_socialValues[current]"
-                           ValueChanged="@(v => OnSocialChangedAsync(current, v))" />
-
-            @if (_socialInvalid.Contains(current))
-            {
-                <p class="flow-inline-message flow-inline-message-error pinf-social-error" role="alert">
-                    @Localizer["ProfileSocialEdit.Invalid", Localizer[$"SocialNetwork.{current}"]]
-                </p>
-            }
-        }
-        <p class="pinf-hint">@Localizer["ProfileSocialEdit.Hint"]</p>
+        @* #5514/#7051 — Соцмережі: ONE shared component for both profiles. It validates per network before it raises a
+           change; each change commits on its own, sending the whole merged set so SetSocialLinksAsync clears an
+           absent/blank network. *@
+        <SocialLinks Links="_socialValues" NamePrefix="practitioner-social" OnChanged="OnSocialChangedAsync" />
     }
 </div>
 
@@ -173,7 +157,6 @@
     private string? _bio;
     private readonly Dictionary<SocialNetwork, string?> _socialValues =
         Enum.GetValues<SocialNetwork>().ToDictionary(n => n, _ => (string?)null);
-    private readonly HashSet<SocialNetwork> _socialInvalid = [];
 
     // The canon render order IS the enum's declaration order — the same order the public page shows.
     private static readonly SocialNetwork[] SocialNetworks = Enum.GetValues<SocialNetwork>();
@@ -489,31 +472,20 @@
     // #5514 — each network row commits on its own; the whole merged set is sent so an absent-or-blank
     // network is cleared. An unparsable value is refused on its own row (per-row psl error) and nothing
     // is written.
-    private async Task OnSocialChangedAsync(SocialNetwork network, string? value)
+    private async Task OnSocialChangedAsync(SocialLinkChange change)
     {
-        _socialValues[network] = value;
+        var previous = _socialValues[change.Network];
+        _socialValues[change.Network] = change.Url;
         _message = null;
-
-        if (string.IsNullOrWhiteSpace(value) || SocialLink.TryCreate(network, value, out _))
-            _socialInvalid.Remove(network);
-        else
-            _socialInvalid.Add(network);
-
-        // The write sends the WHOLE set, so a single invalid row anywhere makes the domain refuse ALL of
-        // it — writing now would silently drop a valid edit on THIS row (and misreport it as a generic
-        // error). Hold the write until every row is valid: the valid value stays in _socialValues and is
-        // committed on the commit that clears the last invalid row. Per-row errors show on the bad rows;
-        // the group message says a row needs fixing. (The deleted ProfileSocialLinksEditBody re-validated
-        // the whole set before its batch Save for the same reason.)
-        if (_socialInvalid.Count > 0)
-        {
-            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Practitioner.SocialLinkInvalid);
-            _isError = true;
-            return;
-        }
 
         var rejection = await DomainAction.TryAsync(async () =>
             { await PractitionerClient.SetSocialLinksAsync(PlatformActorId.From(_userId), _socialValues, CancellationToken.None); });
+
+        // SocialLinks already refused a value that is not a link for its network, so a rejection here is a
+        // persistence failure: the row goes back to what is stored.
+        if (rejection is not null)
+            _socialValues[change.Network] = previous;
+
         ApplyProfileSaveFeedback(rejection);
     }
 

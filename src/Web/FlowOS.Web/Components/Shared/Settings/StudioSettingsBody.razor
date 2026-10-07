@@ -13,6 +13,7 @@
    The dock's «Довідка» text is not lost with it: it now sits under each section head as a subtitle,
    which is the line-row law the rest of the surface already follows (title · subtitle · inline action). *@
 
+@using FlowOS.Web.Settings
 @using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -286,35 +287,15 @@
         </section>
 
         @* #5499 — the studio's own accounts elsewhere, shown on `/s/{slug}`. Same shared value object and
-           canon order as the practitioner side's ProfileSocialLinksEditBody (#5514) — a row takes a
-           handle or a link and normalizes at the write. Unlike that editor's dock-batch form, THIS tab
-           has no dock (#2648): each row commits itself on the change that leaves it, same as every other
-           field on this body. *@
+           canon order as the practitioner side (#5514), now ONE component for both — SocialLinks (#7051) validates a
+           handle or a link per network before it raises a change, and THIS tab has no dock (#2648): each change
+           commits itself, same as every other field on this body. *@
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.SocialLinksHeading"]">
             <div class="ssb-grp-head">
                 <span class="lbl">@Localizer["StudioSettings.SocialLinksHeading"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
-            <p class="ssb-grp-sub">@Localizer["StudioSettings.SocialLinksIntro"]</p>
-            @foreach (var network in SocialNetworks)
-            {
-                var current = network;
-                <div class="ssb-field @(_socialLinkErrors.Contains(current) ? "ssb-field--err" : "")">
-                    <FlowLineField Label="@PublicLocalizer[$"SocialNetwork.{current}"]"
-                                   Name="@($"studio-social-{current.ToString().ToLowerInvariant()}")"
-                                   Type="url"
-                                   Required="false"
-                                   MaxLength="2048"
-                                   Value="@_socialLinks[current]"
-                                   OnValueChange="@(e => OnSocialLinkFieldAsync(current, e))" />
-                    @if (_socialLinkErrors.Contains(current))
-                    {
-                        <p class="ssb-msg" role="alert">
-                            @PublicLocalizer["ProfileSocialEdit.Invalid", PublicLocalizer[$"SocialNetwork.{current}"]]
-                        </p>
-                    }
-                </div>
-            }
+            <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
         </section>
 
         @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
@@ -430,7 +411,6 @@
     // its own.
     private static readonly SocialNetwork[] SocialNetworks = Enum.GetValues<SocialNetwork>();
     private readonly Dictionary<SocialNetwork, string?> _socialLinks = SocialNetworks.ToDictionary(n => n, _ => (string?)null);
-    private readonly HashSet<SocialNetwork> _socialLinkErrors = [];
     private string _timeZone = "UTC";
     private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _disciplines = [];
@@ -672,27 +652,28 @@
         await SaveInfoAsync();
     }
 
-    // #5499 — one row, one commit: unlike SaveInfoAsync's bundle, a social link needs no other field's
-    // value to be valid, so each row saves itself directly rather than joining the group save. A refusal
-    // is shown under THAT row (`_socialLinkErrors`), never in the group message — which network is wrong
-    // is the only thing the Host needs, the same posture ProfileSocialLinksEditBody takes per row.
-    private async Task OnSocialLinkFieldAsync(SocialNetwork network, ChangeEventArgs e)
+    // #5499/#7051 — one change, one commit: a social link needs no other field's value to be valid, so each
+    // saves itself directly rather than joining the group save. SocialLinks has already refused a value that is
+    // not a link for its network, so what reaches the write can only fail for a reason the Host cannot fix by
+    // retyping — the group's own error line says so, and the row goes back to what is stored.
+    private async Task OnSocialLinkChangedAsync(SocialLinkChange change)
     {
-        var value = e.Value?.ToString();
-        _socialLinks[network] = value;
+        var previous = _socialLinks[change.Network];
+        _socialLinks[change.Network] = change.Url;
         _savedMessage = null;
+        _saveError = null;
 
         var rejection = await DomainAction.TryAsync(
-            () => SettingsClient.SetSocialLinkAsync(_tenantId!.Value, network, value, CancellationToken.None));
+            () => SettingsClient.SetSocialLinkAsync(_tenantId!.Value, change.Network, change.Url, CancellationToken.None));
 
         if (rejection is null)
         {
-            _socialLinkErrors.Remove(network);
             _savedMessage = Localizer["StudioSettings.Saved"].Value;
         }
         else
         {
-            _socialLinkErrors.Add(network);
+            _socialLinks[change.Network] = previous;
+            _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
         }
     }
 

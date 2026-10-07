@@ -266,6 +266,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | H12 | integrations | Простір → Інтеграції | moved |
 | H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Біллінг (merged with payments) | moved + billing-merge |
 | H11′ | help captions under the cancellation fields, group headings + intro paragraphs in «Заняття» (#6957 carried them over) | removed — §5b rules 1–2 (#7062); label per row, no prose between rows. Parity teacher ↔ space: [`SpaceBookingSettingsBody` spec](../../components/SpaceBookingSettingsBody/spec.md#parity-teacher--space) | polish |
+| H5′ | two hand-rolled «Соцмережі» editors — seven stacked `FlowLineField`s in `PersonalInfoSettingsBody` (#5514) and in `StudioSettingsBody` (#5499) | one shared component, [`SocialLinks`](../../components/SocialLinks/spec.md) (#7051): seven brand keys, one editor open at a time, per-network validation before the change is raised, copy of the full URL. **Wired in both bodies by #7051** (a shared component with no call site fails the dead-component guard); #7059/#7060 keep the rest of those two profiles | one component |
 | H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення; типові → Простір → Сповіщення студії | dedupe + split |
 
 ### Поза кільцями
