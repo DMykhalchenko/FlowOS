@@ -862,12 +862,6 @@
   <data name="Notifications.Telegram.UnavailableStaffPlatformVerified" xml:space="preserve">
     <value>Ваш Telegram підтверджено, але бот ще не налаштований — сповіщення про ваші власні заняття туди не надходитимуть.</value>
   </data>
-  <data name="Notifications.Telegram.NoStudio" xml:space="preserve">
-    <value>Поки немає простору, куди надсилати сповіщення.</value>
-  </data>
-  <data name="Notifications.Telegram.PlatformConnectedNoStudio" xml:space="preserve">
-    <value>Ваш Telegram підтверджено, але поки немає простору, куди надсилати сповіщення про бронювання.</value>
-  </data>
   <data name="Notifications.Telegram.Connect" xml:space="preserve">
     <value>Підключити</value>
   </data>
@@ -903,9 +897,6 @@
   </data>
   <data name="Notifications.Messenger.UnavailableNamed" xml:space="preserve">
     <value>Простір «{0}» ще не підключив сторінку Facebook/Instagram.</value>
-  </data>
-  <data name="Notifications.Messenger.NoStudio" xml:space="preserve">
-    <value>Поки немає простору, куди надсилати сповіщення.</value>
   </data>
   <data name="Notifications.Messenger.Connect" xml:space="preserve">
     <value>Підключити Facebook/Instagram</value>
@@ -1093,6 +1084,15 @@
   <data name="Notifications.Nudge.InviteClients" xml:space="preserve">
     <value>Запросіть першого клієнта</value>
   </data>
+  <data name="Notifications.Spaces.Title" xml:space="preserve">
+    <value>Сповіщення від просторів для навчання</value>
+  </data>
+  <data name="Notifications.Channels.Title" xml:space="preserve">
+    <value>Канали</value>
+  </data>
+  <data name="Notifications.Channel.Messenger" xml:space="preserve">
+    <value>Facebook / Instagram</value>
+  </data>
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
@@ -1101,9 +1101,6 @@
   </data>
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Поки нема чого налаштовувати — сповіщення, які вам надходять, надсилаються за замовчуванням. Налаштування з’являться тут, коли типів сповіщень стане більше.</value>
-  </data>
-  <data name="Notifications.MultiStudioNote" xml:space="preserve">
-    <value>Показано сповіщення для {0}. Ви також клієнт інших просторів (ще {1}) — їхні налаштування тут поки не показано.</value>
   </data>
   <data name="Notifications.Category.Transactional" xml:space="preserve">
     <value>Транзакційні</value>
@@ -2042,21 +2039,6 @@ Email: {Email}
   </data>
   <data name="WhatsNew.ShowOlder" xml:space="preserve">
     <value>Показати давніші</value>
-  </data>
-  <data name="Notifications.Facet.Label" xml:space="preserve">
-    <value>Фільтр за роллю</value>
-  </data>
-  <data name="Notifications.Facet.All" xml:space="preserve">
-    <value>Усі</value>
-  </data>
-  <data name="Notifications.Facet.Student" xml:space="preserve">
-    <value>Учень</value>
-  </data>
-  <data name="Notifications.Facet.Teacher" xml:space="preserve">
-    <value>Викладач</value>
-  </data>
-  <data name="Notifications.Facet.Host" xml:space="preserve">
-    <value>Господар</value>
   </data>
   <data name="Notifications.Menu.Open" xml:space="preserve">
     <value>Канали сповіщення</value>
