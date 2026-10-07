@@ -13,14 +13,18 @@
    mint a policy row owned by TenantId(Guid.Empty) (#4545). *@
 
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Online
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
 @inject IStudioSettingsClient SettingsClient
 @inject IPaymentProviderConnectionsClient PaymentsClient
+@inject IClassDefaultsClient DefaultsClient
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -87,6 +91,33 @@
                         Click="OnTrialChangedAsync" />
         </div>
     </section>
+    @* #6957 / DEC-165 — the format and room link the create form opens with. Pro is asked by the handler at the
+       write, not pre-checked here (spec → Pro): a refusal reverts the control and says why. *@
+    <section class="sbk-grp" aria-label="@Localizer["StudioSettings.DefaultFormatLabel"]">
+        @if (!string.IsNullOrWhiteSpace(_defaultsMessage))
+        {
+            <p class="flow-inline-message @(_defaultsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">
+                @_defaultsMessage
+                @if (_defaultsProRequired)
+                {
+                    <a class="flow-btn-link" href="/admin/settings/billing/plans">@Localizer["CreateSlot.UpgradeToPro"]</a>
+                }
+            </p>
+        }
+        <OptionPicker @key="@("format" + _defaultsRevision)"
+                      TValue="string"
+                      Label="@Localizer["StudioSettings.DefaultFormatLabel"].Value"
+                      Name="default-class-format"
+                      Options="DefaultFormatOptions"
+                      Required="true"
+                      @bind-Value="_defaultFormat"
+                      @bind-Value:after="OnDefaultFormatChangedAsync" />
+        <FlowLineField @key="@("link" + _defaultsRevision)"
+                       Label="@Localizer["StudioSettings.DefaultMeetingLinkLabel"]"
+                       Name="default-meeting-link" Type="url"
+                       Value="@_defaultLink"
+                       OnValueChange="OnDefaultLinkChangedAsync" />
+    </section>
 }
 
 @code {
@@ -136,6 +167,23 @@
     private bool TrialPriceValid =>
         decimal.TryParse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
 
+    // #6957 / DEC-165 — default class format + room link. The format option values are consts for the same
+    // dock-key-guard reason as the trial ones above; null on the wire means «Очно» (nothing stored).
+    private const string FormatInPerson = "inperson";
+    private const string FormatOnline = "online";
+    private string _defaultFormat = FormatInPerson;
+    private string _defaultLink = string.Empty;
+    private bool _defaultsError;
+    private bool _defaultsProRequired;
+    private string? _defaultsMessage;
+    private int _defaultsRevision;
+
+    private IReadOnlyList<PickerOption<string>> DefaultFormatOptions =>
+    [
+        new(FormatInPerson, Localizer["CreateSlot.FormatInPerson"]),
+        new(FormatOnline, Localizer["CreateSlot.FormatOnline"]),
+    ];
+
     private TenantId? _loadedFor;
 
     protected override async Task OnParametersSetAsync()
@@ -162,6 +210,10 @@
         _trialValue = !trial.Enabled ? TrialOff : trial.Mode == TrialPricingMode.Discounted ? TrialDiscounted : TrialFree;
         if (trial.Mode == TrialPricingMode.Discounted && trial.DiscountedPriceKopecks is { } priceKopecks)
             _trialPriceText = Money.FromKopecks(priceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+
+        var defaults = await DefaultsClient.GetForStudioAsync(tenant, CancellationToken.None);
+        _defaultFormat = defaults.Format == ClassFormat.Online ? FormatOnline : FormatInPerson;
+        _defaultLink = defaults.MeetingLink ?? string.Empty;
 
         _loading = false;
     }
@@ -253,5 +305,39 @@
         {
             _trialBusy = false;
         }
+    }
+
+    private Task OnDefaultFormatChangedAsync() =>
+        SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, _defaultLink);
+
+    private Task OnDefaultLinkChangedAsync(ChangeEventArgs e) =>
+        SaveDefaultsAsync(_defaultFormat == FormatOnline ? ClassFormat.Online : null, e.Value?.ToString() ?? string.Empty);
+
+    private async Task SaveDefaultsAsync(ClassFormat? format, string link)
+    {
+        if (Tenant is not { } tenant) return;
+
+        _defaultsMessage = null;
+        _defaultsProRequired = false;
+
+        var rejection = await DomainAction.TryAsync(
+            () => DefaultsClient.SetForStudioAsync(tenant, new ClassDefaults(format, string.IsNullOrWhiteSpace(link) ? null : link.Trim()), CancellationToken.None));
+
+        if (rejection is null)
+        {
+            _defaultLink = link.Trim();
+            _defaultsError = false;
+            _defaultsMessage = Localizer["StudioSettings.Saved"].Value;
+            return;
+        }
+
+        // The control must show the stored value again, so re-read it rather than guess which half failed.
+        var stored = await DefaultsClient.GetForStudioAsync(tenant, CancellationToken.None);
+        _defaultFormat = stored.Format == ClassFormat.Online ? FormatOnline : FormatInPerson;
+        _defaultLink = stored.MeetingLink ?? string.Empty;
+        _defaultsRevision++;
+        _defaultsError = true;
+        _defaultsProRequired = rejection.Code == DomainErrorCodes.Platform.ProRequired;
+        _defaultsMessage = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
     }
 }

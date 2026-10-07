@@ -2311,6 +2311,12 @@
   <data name="StudioSettings.Saved" xml:space="preserve">
     <value>Saved</value>
   </data>
+  <data name="StudioSettings.DefaultFormatLabel" xml:space="preserve">
+    <value>Default class format</value>
+  </data>
+  <data name="StudioSettings.DefaultMeetingLinkLabel" xml:space="preserve">
+    <value>Default room link</value>
+  </data>
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Social sign-in updated.</value>
   </data>
