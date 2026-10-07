@@ -46,9 +46,13 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             Assert.Contains("Clients 14", text);
             Assert.Contains("Students 6", text);
             Assert.Contains("Followers 31", text);
-            Assert.Contains("Hidden 2", text);
-            Assert.Contains("Blocked 1", text);
         });
+
+        // The state counts live behind the filter key (#7154): one control in the slot at a time.
+        cut.Find(".ppl-filter-key").Click();
+        var state = Text(cut);
+        Assert.Contains("Hidden 2", state);
+        Assert.Contains("Blocked 1", state);
     }
 
     [Fact]
@@ -101,8 +105,10 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var text = Text(cut);
-            Assert.Contains("Channel open", text);
+            Assert.Contains("You can reach them", text);
             Assert.Contains("Hidden", text);
+            Assert.Contains("Client", text);
+            Assert.Contains("Student", text);
         });
     }
 
@@ -129,15 +135,19 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(_client.Queries));
 
+        cut.Find(".ppl-filter-key").Click();
         cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Blocked")).Click();
         cut.WaitForAssertion(() => Assert.Equal(PeopleStateFilter.Blocked, _client.Queries[^1].State));
 
-        var relationGroup = cut.FindAll("[role=radiogroup]")[0];
+        // Choosing a state closes the key's slot back to the relation axis, and the key is lit while it narrows.
+        var key = cut.Find(".ppl-filter-key");
+        Assert.Contains("is-narrowed", key.ClassList);
+        Assert.Equal("false", key.GetAttribute("aria-expanded"));
+        var relationGroup = Assert.Single(cut.FindAll("[role=radiogroup]"));
         Assert.DoesNotContain(relationGroup.QuerySelectorAll("[role=radio]"), b => b.GetAttribute("aria-checked") == "true");
         // #7124 — and its underline goes with the selection: parked under «Clients» it read as that relation being chosen
         // while the list held the hidden/blocked people of every relation.
         Assert.Contains("seg-none", relationGroup.ClassList);
-        Assert.DoesNotContain("seg-none", cut.FindAll("[role=radiogroup]")[1].ClassList);
 
         cut.FindAll(".seg-item").First(b => b.TextContent.Contains("Followers")).Click();
         cut.WaitForAssertion(() =>
@@ -201,7 +211,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.Find(".ppl-more").Click();
         var loadsBefore = _client.Queries.Count;
 
-        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
 
         cut.WaitForAssertion(() =>
         {
@@ -212,7 +222,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void BlockFollower_ConfirmsInsideTheSameSheet_AndNothingRunsUntilConfirmed()
+    public void BlockFollower_ConfirmsInTheSameRegion_AndNothingRunsUntilConfirmed()
     {
         var person = new PlatformActorId(Guid.NewGuid());
         _client.Rows = [Row("Марія С.", PersonRelation.Follower, id: person, actions: [PersonAction.BlockFollower])];
@@ -220,11 +230,11 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
         cut.Find(".ppl-more").Click();
-        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
 
         cut.WaitForAssertion(() => Assert.Contains("Block this follower?", Text(cut)));
         Assert.Empty(_client.Actions);
-        Assert.Single(cut.FindAll(".ppl-sheet"));
+        Assert.Single(cut.FindAll(".ppl-acts"));
 
         cut.FindAll(".ppl-confirm-row button").Last().Click();
 
@@ -239,7 +249,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
         cut.Find(".ppl-more").Click();
-        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
         cut.WaitForAssertion(() => Assert.Contains("Block this follower?", Text(cut)));
 
         cut.FindAll(".ppl-confirm-row button").First().Click();
@@ -257,7 +267,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
         cut.Find(".ppl-more").Click();
-        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
         cut.WaitForAssertion(() => cut.FindAll(".ppl-confirm-row button").Last().Click());
 
         cut.WaitForAssertion(() =>
@@ -266,6 +276,132 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             Assert.Contains("This student is no longer in your list.", text);
             Assert.DoesNotContain("relationships.edge_not_found", text);
         });
+    }
+
+    // ---- #7154: the teacher lens ---------------------------------------------------------------------------
+
+    [Fact]
+    public void FilterRow_ShowsOneControlAtATime_TheKeyOpensTheStateControlInTheSameSlot()
+    {
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(_client.Queries));
+
+        var group = Assert.Single(cut.FindAll("[role=radiogroup]"));
+        Assert.Equal("Who", group.GetAttribute("aria-label"));
+        Assert.Equal("false", cut.Find(".ppl-filter-key").GetAttribute("aria-expanded"));
+
+        cut.Find(".ppl-filter-key").Click();
+
+        group = Assert.Single(cut.FindAll("[role=radiogroup]"));
+        Assert.Equal("State", group.GetAttribute("aria-label"));
+        Assert.Equal("true", cut.Find(".ppl-filter-key").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void FilterKey_IsNotLit_UntilAStateNarrowsTheList()
+    {
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(_client.Queries));
+
+        Assert.DoesNotContain("is-narrowed", cut.Find(".ppl-filter-key").ClassList);
+    }
+
+    [Fact]
+    public void SpaceLens_HasNoFilterKey_BecauseItHasNoStateToOpen()
+    {
+        var cut = RenderBody(PeopleLens.Space);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=radiogroup]")));
+        Assert.Empty(cut.FindAll(".ppl-filter-key"));
+    }
+
+    [Fact]
+    public void AssistRows_SitAboveTheList_NotBelowIt()
+    {
+        _client.Rows = [Row("Оксана К.", PersonRelation.Client, actions: [PersonAction.Hide])];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ppl-list")));
+
+        // Document order: the assist rows precede the list.
+        var order = cut.FindAll(".ppl-links, .ppl-list").Select(e => e.ClassList.Contains("ppl-links") ? "links" : "list").ToList();
+        Assert.Equal(["links", "list"], order);
+    }
+
+    [Fact]
+    public void Row_DrawsThePersonsAvatar_AndFallsBackToTheIconWithout()
+    {
+        _client.Rows =
+        [
+            Row("З фото", PersonRelation.Client, avatar: "/media/a.jpg", actions: [PersonAction.Hide]),
+            Row("Без фото", PersonRelation.Client, actions: [PersonAction.Hide]),
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ppl-item").Count));
+        var items = cut.FindAll(".ppl-item");
+        Assert.Equal("/media/a.jpg", items[0].QuerySelector(".asr-av-img")!.GetAttribute("src"));
+        Assert.Null(items[1].QuerySelector(".asr-av-img"));
+    }
+
+    [Fact]
+    public void SinceLine_NamesTheStart_AndTheLastActOnlyWhenItIsAnotherDay()
+    {
+        _client.Rows =
+        [
+            Row("Інша дата", PersonRelation.Client, actions: [PersonAction.Hide]),
+            Row("Той самий день", PersonRelation.Client, last: Since, actions: [PersonAction.Hide]),
+        ];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ppl-since").Count));
+        var lines = cut.FindAll(".ppl-since").Select(e => e.TextContent.Trim().Replace('\u00A0', ' ')).ToList();
+        Assert.Equal("With you since 12 Aug 2025 · last 20 Aug 2026", lines[0]);
+        Assert.Equal("With you since 12 Aug 2025", lines[1]);
+    }
+
+    [Fact]
+    public void Badges_CarryRelationStateAndChannel_AsWords()
+    {
+        _client.Rows = [Row("Ігор П.", PersonRelation.Client | PersonRelation.Student, blocked: true, channelOpen: true, actions: [PersonAction.Show])];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var badges = cut.FindAll(".ppl-badge.ctxbadge").Select(b => b.TextContent.Trim()).ToList();
+            Assert.Equal(["Client", "Student", "You can reach them", "Blocked"], badges);
+        });
+    }
+
+    [Fact]
+    public void RowActions_OpenInPlaceUnderTheRow_OneAtATime_WithAriaExpanded()
+    {
+        _client.Rows =
+        [
+            Row("Перша", PersonRelation.Client, actions: [PersonAction.Hide]),
+            Row("Друга", PersonRelation.Client, actions: [PersonAction.Hide]),
+        ];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ppl-more").Count));
+
+        cut.FindAll(".ppl-more")[0].Click();
+        var acts = Assert.Single(cut.FindAll(".ppl-acts"));
+        Assert.Equal("true", cut.FindAll(".ppl-more")[0].GetAttribute("aria-expanded"));
+        Assert.Equal(acts.Id, cut.FindAll(".ppl-more")[0].GetAttribute("aria-controls"));
+        Assert.Same(cut.FindAll(".ppl-item")[0], acts.ParentElement);
+
+        cut.FindAll(".ppl-more")[1].Click();
+        acts = Assert.Single(cut.FindAll(".ppl-acts"));
+        Assert.Same(cut.FindAll(".ppl-item")[1], acts.ParentElement);
+        Assert.Equal("false", cut.FindAll(".ppl-more")[0].GetAttribute("aria-expanded"));
+
+        cut.FindAll(".ppl-more")[1].Click();
+        Assert.Empty(cut.FindAll(".ppl-acts"));
+        Assert.Empty(cut.FindAll("[role=dialog]"));
     }
 
     // ---- the student lens ------------------------------------------------------------------------------------
@@ -299,7 +435,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
         cut.Find(".ppl-more").Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-sheet button.asr")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-acts button.flow-button")));
     }
 
     [Fact]
@@ -318,7 +454,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
 
         var cut = RenderBody(PeopleLens.Student);
 
-        cut.WaitForAssertion(() => Assert.Equal("Channel open", cut.Find(".ppl-ch").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Can write to you", cut.Find(".ppl-ch").TextContent.Trim()));
         Assert.DoesNotContain("Teacher ·", Text(cut));
         Assert.Single(cut.FindAll(".ppl-more"));
     }
@@ -349,7 +485,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void StudentLens_CloseChannel_ConfirmsInsideTheSheet_ThenRunsTheStudentAction()
+    public void StudentLens_CloseChannel_ConfirmsInTheSameRegion_ThenRunsTheStudentAction()
     {
         var teacher = new PlatformActorId(Guid.NewGuid());
         _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, id: teacher, actions: [PersonAction.RevokeChannel])];
@@ -357,7 +493,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody(PeopleLens.Student);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ppl-more")));
         cut.Find(".ppl-more").Click();
-        cut.WaitForAssertion(() => cut.Find(".ppl-sheet button.asr").Click());
+        cut.WaitForAssertion(() => cut.Find(".ppl-acts button.flow-button").Click());
 
         cut.WaitForAssertion(() => Assert.Contains("Close this channel?", Text(cut)));
         Assert.Empty(_client.StudentActions);
@@ -426,7 +562,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
 
         cut.Find(".ppl-more").Click();
         cut.WaitForAssertion(() => Assert.Contains("Deactivate client", Text(cut)));
-        cut.FindAll(".ppl-sheet button, .ppl-sheet a").First(b => b.TextContent.Contains("Deactivate client")).Click();
+        cut.FindAll(".ppl-acts button").First(b => b.TextContent.Contains("Deactivate client")).Click();
 
         cut.WaitForAssertion(() => Assert.Equal((clientId, PersonAction.Deactivate), Assert.Single(_client.SpaceActions)));
         Assert.Empty(_client.Actions);
@@ -441,7 +577,7 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Сергій Р.", Text(cut)));
 
         cut.Find(".ppl-more").Click();
-        cut.FindAll(".ppl-sheet button, .ppl-sheet a").First(b => b.TextContent.Contains("Block client")).Click();
+        cut.FindAll(".ppl-acts button").First(b => b.TextContent.Contains("Block client")).Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Block this client?", Text(cut)));
         Assert.Empty(_client.SpaceActions);
@@ -468,13 +604,14 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
             clientId ?? Guid.NewGuid(), inactive, unlinked);
 
     private static string Text(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        string.Concat(cut.Nodes.Select(n => n.TextContent));
+        string.Concat(cut.Nodes.Select(n => n.TextContent)).Replace('\u00A0', ' ');
 
     private static PersonRowDto Row(
         string name, PersonRelation relations, PlatformActorId? id = null, bool hidden = false, bool blocked = false,
-        bool channelOpen = false, int actCount = 14, IReadOnlyList<PersonAction>? actions = null) =>
-        new(id ?? new PlatformActorId(Guid.NewGuid()), name, AvatarUrl: null, relations, hidden, blocked, channelOpen,
-            Since, Last, actCount, actions ?? []);
+        bool channelOpen = false, int actCount = 14, IReadOnlyList<PersonAction>? actions = null, string? avatar = null,
+        DateTimeOffset? last = null) =>
+        new(id ?? new PlatformActorId(Guid.NewGuid()), name, avatar, relations, hidden, blocked, channelOpen,
+            Since, last ?? Last, actCount, actions ?? []);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(PeopleLens lens = PeopleLens.Teacher)
     {

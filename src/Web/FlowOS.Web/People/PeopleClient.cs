@@ -233,6 +233,8 @@ public sealed class PeopleClient : IPeopleClient
         [.. clients.Select(c => new PersonRowDto(
             c.LinkedActorId is { } actor ? new PlatformActorId(actor) : default,
             c.IsErased ? string.Empty : $"{c.FirstName} {c.LastName}".Trim(),
+            // PEOPLE-001: the Space lens is tenant-keyed and reads no platform side — a linked account's picture lives on
+            // the platform side, so a CRM client keeps the icon rather than mixing the two in one response.
             AvatarUrl: null,
             PersonRelation.Client,
             IsHidden: false,

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* «Люди» (#6950). Rows are the shared AssistRow (component-canon §6a, its own .asr* styling); the filters are
-   FlowSegmented. Only the wrapper text, the ⋯ trigger and the sheet body are styled here. */
+   FlowSegmented. Only the wrapper text, the filter key, the badges, the ⋯ trigger and the inline actions are styled
+   here. */
 
 .ppl-empty {
     margin: 0;
@@ -98,20 +99,121 @@
     cursor: default;
 }
 
+/* Assist rows sit between the filter and the list (#7154). */
 .ppl-links {
-    margin-top: 12px;
-}
-
-.ppl-sheet-title {
     margin: 4px 0 8px;
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
 }
 
-.ppl-danger ::deep .asr-title {
+/* #7154 — the filter row: the key beside the axis (the feed's period key, #6382 B), ONE control in the slot. */
+.ppl-filter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ppl-filter ::deep .seg {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+}
+
+.ppl-filter-key {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--sumi-2, #574f43);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .ppl-filter-key:hover { color: var(--sumi, #2a2620); background: var(--paper-2, var(--key-press, rgba(42, 38, 32, .06))); }
+}
+
+.ppl-filter-key[aria-expanded="true"],
+.ppl-filter-key:active { color: var(--sumi, #2a2620); background: var(--paper-2, var(--key-press, rgba(42, 38, 32, .06))); }
+
+/* Lit while a state narrows the list: take ink AND a dot, so the state is carried by a shape as well as a colour. */
+.ppl-filter-key.is-narrowed,
+.ppl-filter-key.is-narrowed[aria-expanded="true"] { color: var(--take-ink, #4a6432); }
+
+.ppl-filter-key.is-narrowed::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--take, #5e7a3f);
+}
+
+.ppl-filter-key:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+/* #7154 — the detail slot: the «since» line, then the badges wrapping under it. */
+.ppl-since {
+    display: block;
+}
+
+.ppl-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.ppl-badges:empty {
+    display: none;
+}
+
+/* .ctxbadge is the global §4a class (app.css) the security page uses; it carries a left margin meant for a title
+   line, which a wrapping row of badges must not inherit. */
+.ppl-badge {
+    margin-left: 0;
+    white-space: nowrap;
+}
+
+.ppl-badge--muted {
+    background: none;
+    border: 1px solid var(--line, rgba(42, 38, 32, .10));
+    color: var(--sumi-2, #574f43);
+}
+
+.ppl-badge--warn {
+    background: var(--rose-lo, rgba(184, 116, 112, .08));
     color: var(--rose-ink, #b87470);
+}
+
+/* #7154 — a row's actions open in place under it, indented past the avatar disc (44px + the row's 14px gap). */
+.ppl-item {
+    display: block;
+}
+
+.ppl-acts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 4px 14px 58px;
+    border-bottom: 1px solid var(--line-1, rgba(42, 38, 32, .18));
+}
+
+.ppl-act ::deep .flow-button {
+    width: 100%;
+    justify-content: flex-start;
+}
+
+.ppl-act .ppl-muted {
+    margin: 4px 0 0;
 }
 
 .ppl-confirm-title {

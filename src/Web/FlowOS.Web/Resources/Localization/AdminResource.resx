@@ -2791,6 +2791,9 @@
   <data name="Collaborations.Title" xml:space="preserve">
     <value>Studio collaborations</value>
   </data>
+  <data name="Collaborations.BackToContacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
   <data name="Collaborations.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
@@ -7348,6 +7351,9 @@
   <data name="People.Aria.State" xml:space="preserve">
     <value>State</value>
   </data>
+  <data name="People.FilterKey" xml:space="preserve">
+    <value>Filter: {0}</value>
+  </data>
   <data name="People.Filter.Clients" xml:space="preserve">
     <value>Clients</value>
   </data>
@@ -7421,13 +7427,16 @@
     <value>Follower</value>
   </data>
   <data name="People.Detail.Since" xml:space="preserve">
-    <value>{0} · since {1}</value>
+    <value>With you since {0}</value>
   </data>
   <data name="People.Detail.SinceLast" xml:space="preserve">
-    <value>{0} · since {1} · last {2}</value>
+    <value>With you since {0} · last {1}</value>
   </data>
   <data name="People.Ind.ChannelOpen" xml:space="preserve">
-    <value>Channel open</value>
+    <value>Can write to you</value>
+  </data>
+  <data name="People.Badge.ChannelOpen" xml:space="preserve">
+    <value>You can reach them</value>
   </data>
   <data name="People.Ind.Hidden" xml:space="preserve">
     <value>Hidden</value>
@@ -7488,9 +7497,6 @@
   </data>
   <data name="People.Filter.Teachers" xml:space="preserve">
     <value>Teachers</value>
-  </data>
-  <data name="People.Relation.Teacher" xml:space="preserve">
-    <value>Teacher</value>
   </data>
   <data name="People.Empty.Teachers.Title" xml:space="preserve">
     <value>No teachers with an open channel</value>

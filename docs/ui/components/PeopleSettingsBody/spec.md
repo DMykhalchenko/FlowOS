@@ -10,7 +10,7 @@
 | **Retires** | `ClientRelationshipsSettingsBody` · `FollowersSettingsBody` · `TeacherChannelSettingsBody` — all three deleted (their specs with them); the consent control lives on as [`TeacherContactConsent`](../TeacherContactConsent/spec.md) |
 | **Primitives** | `AssistRow` · `FlowSegmented` · `FlowIcon` · `FlowAvatar` · `FlowEmptyState` / `FlowErrorState` · `FlowSkeleton` |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Issue** | #6950 (refined by #7056: student lens) · parent epic #6941 · domain design #6949 · spec table #6942 |
+| **Issue** | #6950 (refined by #7056: student lens; #7154: teacher lens — filter key, badges, inline row actions) · parent epic #6941 · domain design #6949 · spec table #6942 |
 | **Status** | **all three lenses built (#6950)**; two Space items are deferred — see *Delivery order* step 3. |
 
 ## Purpose
@@ -42,9 +42,9 @@ No response mixes tenant and platform sides (PEOPLE-001): the Teacher/Student le
 ## Layout (390 px first)
 
 1. **Header block (Student lens only)** — the student's contact-disclosure consent control (the `FlowSegmented` + conditional field that lived at the top of `TeacherChannelSettingsBody`, DEC-153 piece 1, owner ruling 5). Per-STUDENT, not per-row, so it sits above the list.
-2. **Filter row (Teacher and Space lenses; the Student lens has none, #7056)** — `FlowSegmented` of the relation filters with a count in each label («Клієнти 14»). Teacher lens adds a second `FlowSegmented` for state («Усі · Приховані · Заблоковані»). Never a filled pill (§2). *Open question 1.* **The two controls are one filter, not two:** «Приховані» and «Заблоковані» each name a set of their own (a blocked actor who severed their follow has no relation left), so while one is chosen the relation segment shows **nothing selected — no ticked item and no underline** (#7124: `FlowSegmented` hides its sliding line when `ActiveIndex` is outside the items; before, the line stayed parked under «Клієнти» and read as that relation being chosen while the list held every relation's hidden/blocked people), and tapping it returns the state to «Усі». Intersecting them would make «Учні + Приховані» a permanently empty combination.
-3. **List** — one `AssistRow` per person. Server-side paged; a trailing «Показати ще» row, not infinite scroll, so the list stays a finite, countable object.
-4. **Links** — below the list, one `AssistRow` each: «Запросити учня» → `/practitioner/students/invite`, «Співпраці» → `/practitioner/collaborations*` (Teacher lens only; blueprint, *Kept UI*).
+2. **Filter row (Teacher and Space lenses; the Student lens has none, #7056)** — ONE control at a time, never two stacked (#7154). The main axis is the relation `FlowSegmented` with a count in each label («Клієнти 14»). Beside it, at its left edge, the **filter key** — the feed's period key (`FlowFeedToolbar` spec, #6382 B): `filter` icon, Medium tier, 44px, `aria-expanded`, accessible name «Фільтр: ⟨поточний⟩». Teacher lens only: the key opens the **state** `FlowSegmented` («Усі · Приховані · Заблоковані») **in the same slot**; choosing a state closes it back to the relation axis. **While a state other than «Усі» is chosen the key is lit** (`--take-ink` + a 6px dot, shape as well as colour) and the relation segment shows nothing selected. The Space lens has no state, hence no key. The key is mirrored in this component's scoped CSS (`ppl-filter-key`) rather than shared — scoped CSS cannot be shared, the same reason `ppl-ch` mirrors `ns-ch` — and it must stay visually identical to `ftb-period-key`. Never a filled pill (§2). *Open question 1.* **The two controls are one filter, not two:** «Приховані» and «Заблоковані» each name a set of their own (a blocked actor who severed their follow has no relation left), so while one is chosen the relation segment shows **nothing selected — no ticked item and no underline** (#7124: `FlowSegmented` hides its sliding line when `ActiveIndex` is outside the items), and tapping it returns the state to «Усі». Intersecting them would make «Учні + Приховані» a permanently empty combination. **The count is part of the label and sits on the text baseline** (#7154: it was raised like a superscript).
+3. **Assist rows (Teacher lens only)** — directly under the filter row and **above** the list: «Запросити учня» → `/practitioner/students/invite`, «Співпраці» → `/practitioner/collaborations` (#7154; blueprint, *Kept UI*). They are what you do about the list, so they come before it and do not move as it grows or pages.
+4. **List** — one `AssistRow` per person. Server-side paged; a trailing «Показати ще» row, not infinite scroll, so the list stays a finite, countable object.
 
 No dock and no page-level primary action (§4a): every row's menu is self-contained.
 
@@ -53,15 +53,16 @@ No dock and no page-level primary action (§4a): every row's menu is self-contai
 `AssistRow`, `Icon` by the strongest relation (`clients` · `role-teacher` · `followers`), `FlowAvatar` when the person has one.
 
 - **Title** — the person's name **from the row's own source** (PEOPLE-003). A person who is both Client and Student of the same teacher: `StudentProfile.DisplayName`, else the chain label (ruling 7); teacher's private view only. A chain client with no label keeps the #4577 fallback «N контактів від ⟨дата⟩».
-- **Detail** — `⟨relation⟩ · ⟨since⟩ · ⟨last act⟩`. **No contact data in rows** (PEOPLE-002): phone / e-mail appear only through the gated `StudentDetail` read.
-- **Indicators** (icon + text, never colour alone), at most three, in this order:
-  «Абонемент ⟨план⟩ до ⟨дата⟩» (Space lens only — absent for a studio-less teacher, ruling 6) · «Канал відкрито» · «Приховано» · «Заблоковано» · «Не привʼязано» (CRM client without an account).
-- **Student lens card (#7118).** The same item as a «Сповіщення» channel row — `AssistRow` with the indicators in the detail slot (dot + text, the `ns-ch` shape; scoped CSS cannot be shared, so `ppl-ch` mirrors it) and the ⋯ trailing: **name**, indicator «Канал відкрито», menu «Закрити канал». No relation detail line (every row is a teacher). No new component.
-- **Trailing** — a ⋯ icon button, 44 × 44 hit area, `aria-label` «Дії для ⟨ім'я⟩», `aria-haspopup`. No inline checkbox any more: the old per-row hide toggle becomes a menu action.
+- **Avatar (#7154)** — the person's picture in the row's disc (`AssistRow.ImageSrc`, the #7149 shape), the strongest-relation icon when they have none. `PeopleRowDto.AvatarUrl` was already filled for every row of the two person lenses (`ResolveNamesAsync` looks faces up for the visible page in one query; the `null` in `Accumulator.ToRow` is a placeholder it overwrites) — the Razor body simply never drew it. The one source that stays `null` is the **Space lens** (`ComposeSpace`), on purpose: a CRM client's linked account's picture lives on the platform side and the Space lens is tenant-keyed (PEOPLE-001, no response mixes the two), so it keeps the icon.
+- **Badges, not a dot-separated line (#7154)** — relation, state and channel are `ctxbadge` pills (the §4a global class the security page uses, #7147/#7148), wrapping under the detail line in the row's detail slot (left-aligned: the right edge belongs to the ⋯, and three pills do not fit beside it at 390px — the issue's «optionally right-aligned» is not taken), at most three: relation («Клієнт» · «Учень» · «Підписник») · state («Приховано» · «Заблоковано» · «Неактивний» · «Не привʼязано») · channel («Можете звʼязатися»). Muted tone (`ppl-badge--muted`: outline, no fill) for the relation, so the stateful ones carry the colour. Each badge is icon-less text — never colour alone. «Абонемент ⟨план⟩ до ⟨дата⟩» (Space lens) stays an eyebrow, it is a sentence.
+- **Detail** — the second line tells the teacher something (#7154): «У вас з ⟨дата⟩» and, only when it differs from the start day, «· востаннє ⟨дата⟩» (an absolute date: the app has no relative-time formatter, and a «3 дні тому» that is wrong by midnight is worse than a date). No contact data in rows (PEOPLE-002): phone / e-mail appear only through the gated `StudentDetail` read.
+- **Channel wording (#7154, DEC-153).** `IsChannelOpen` means the **teacher** may reach the student and read the contact the student chose to disclose — the right runs *from the student to the teacher*. So the teacher's badge says what the teacher may do — «Можете звʼязатися» — and the student's card says what the teacher may do to *them* — «Може писати вам». The issue's two proposals («Може писати вам» / «Має доступ до ваших контактів») each read in the wrong direction for the teacher's own list. *Wording is the owner's to confirm.*
+- **Student lens card (#7118).** The same item as a «Сповіщення» channel row — `AssistRow` with the indicators in the detail slot (dot + text, the `ns-ch` shape; scoped CSS cannot be shared, so `ppl-ch` mirrors it) and the ⋯ trailing: **name**, indicator «Може писати вам», action «Закрити канал». No relation detail line (every row is a teacher). No new component.
+- **Trailing** — a ⋯ icon button, 44 × 44 hit area, `aria-label` «Дії для ⟨ім'я⟩», `aria-expanded` + `aria-controls` the row's own actions region (#7154: it opens a collapse, not a dialog). No inline checkbox any more: the old per-row hide toggle becomes a menu action.
 
-## Actions menu
+## Row actions — an inline collapse (#7154)
 
-The server computes the allowed set per row (`PersonAction`, blueprint) and the menu draws only that set — an action that does not apply is absent, not disabled. The menu is a **bottom sheet on a phone, an anchored popover from tablet up**, and a row action that needs a second step (a confirm) shows it **inside the same sheet body** — never a nested sheet (§6b).
+The server computes the allowed set per row (`PersonAction`, blueprint) and the row draws only that set — an action that does not apply is absent, not disabled. **The actions open in place, under the row** (owner proposal (b), assumed pending confirmation: a collapse keeps the list where it is, and it is the shape the CRM client detail already uses): the ⋯ toggles a region of full-width `FlowButton`s, one per action, **only one row open at a time**, the open row's ⋯ marked `aria-expanded`. A row action that needs a second step (a confirm) shows it **in the same region** — the region swaps to the confirm text and its «Скасувати» / destructive pair; nothing opens a second surface. This retires the `ppl-sheet` bottom sheet and its popover: no modal for a handful of buttons. A completed action closes the region; an error keeps it closed and says so in the inline `role="alert"` line (States), as before. Alternative (a) — the canon sheet with master-detail — is rejected unless the owner says otherwise: it hides the list the action is about.
 
 | Action | Filter / lens | Handler it delegates to (PEOPLE-004) | Confirm |
 |---|---|---|---|
@@ -88,6 +89,10 @@ Space · Підписники is **read-only** — a studio has no will and cann
 | **Error (load)** | `FlowErrorState` with retry; filters stay usable |
 | **Action error** | inline `role="alert"` line above the list with the typed key's localised text (`follow.cannot_block_self`, `crm.client_blocked`, `relationships.no_client_relationship`, new `people.action_not_available`); the row is **not** optimistically changed — it updates only after the command succeeds |
 | **Row busy** | the ⋯ of that row only is disabled (a set of in-flight ids), neighbours stay live |
+
+## Links out — and the way back (#7154)
+
+«Співпраці» opens `/practitioner/collaborations`, a page that used to be a dead end: no control led back to where the person came from. The collaborations page now carries a named toward-parent link «← Контакти» (page-canon §3: movement toward a named destination, not a «Назад» arrow; the same shape as `VenuesPage`'s «← Налаштування» eyebrow) to `/settings?active=teacher-people`. It is unconditional: the page is also reachable from the feed's assist row, but «Контакти» is the page's parent in the settings tree, and a link that returns to a stable parent is better than a browser-history guess. The collaborations page spec records the same change.
 
 ## Vocabulary
 
@@ -119,7 +124,7 @@ Nothing is dropped; the deleted ones are the three category ids, with redirects.
 ## Open design questions (flagged, not decided silently)
 
 1. **Filter control for five filters.** `FlowSegmented` does not fit five labels at 390 px. The mockup splits them: relation (3 segments) + state (3 segments, Teacher only). The alternative is a horizontally scrolling chip row, which has no precedent in canon. Recommendation: the split.
-2. **No row-actions-menu primitive exists.** The mockup uses a bottom sheet of `AssistRow` actions, reusing the detail-sheet body law. If a ⋯ menu component is wanted it should be specced as its own component first.
+2. **Row actions** — *settled by #7154 (assumed (b), owner to confirm)*: an inline collapse of `FlowButton`s under the row, not a sheet. The earlier bottom-sheet answer is gone.
 3. **Space · Підписники identities** — carried by #7024; count only until then.
 
 ## Known limits (accepted, stated)

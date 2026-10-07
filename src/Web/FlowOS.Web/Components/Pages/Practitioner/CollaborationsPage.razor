@@ -17,6 +17,9 @@
 <PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
 <div class="cl-shell">
+    @* #7154 — reached from Settings → Контакти, so it names its way back: a toward-parent link (page-canon §3), the
+       VenuesPage «← Налаштування» shape. Unconditional: «Контакти» is this page's parent in the settings tree. *@
+    <a class="cl-back" href="/settings?active=teacher-people">← @Localizer["Collaborations.BackToContacts"]</a>
     <header class="cl-header">
         @* #6272 (epic #6263) — component-canon §4b rung 3: the feed row's own Detail
            («Керуйте запрошеннями та співпрацею зі студіями») moved here, the destination it opens; the
