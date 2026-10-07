@@ -95,26 +95,31 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Contains("active=teach-disciplines", nav.Uri);
     }
 
-    // #2184 — Платіжна система/Підписка are gated to independent practitioners; the unified tree folds them into
-    // one «Біллінг» category (teacher-billing).
+    // #2184 — Платіжна система/Підписка are gated to independent practitioners; the unified tree shows them as two
+    // categories, «Налаштування платежів» and «Підписка і тарифи» (teacher-payments / teacher-subscription).
     [Fact]
-    public void Independent_ShowsTheBillingCategory()
+    public void Independent_ShowsThePaymentsAndSubscriptionCategories()
     {
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Contains("Billing", cut.Markup));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Payment settings", cut.Markup);
+            Assert.Contains("Subscription and plans", cut.Markup);
+        });
         Assert.Contains("Public calendar feed", cut.Markup);
     }
 
     [Fact]
-    public void StudioEmployed_HidesBillingAndPublicFeedCategories()
+    public void StudioEmployed_HidesPaymentsSubscriptionAndPublicFeedCategories()
     {
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient(isIndependent: false));
 
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
-        Assert.DoesNotContain("Billing", cut.Markup);
+        Assert.DoesNotContain("Payment settings", cut.Markup);
+        Assert.DoesNotContain("Subscription and plans", cut.Markup);
         Assert.DoesNotContain("Public calendar feed", cut.Markup);
     }
 

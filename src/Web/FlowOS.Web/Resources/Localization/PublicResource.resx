@@ -1395,9 +1395,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.MembershipPlans.LoadError" xml:space="preserve">
     <value>Could not load the membership plans.</value>
   </data>
-  <data name="Settings.Section.Billing" xml:space="preserve">
-    <value>Billing</value>
-  </data>
   <data name="Settings.Section.Shop" xml:space="preserve">
     <value>Shop</value>
   </data>
@@ -1423,13 +1420,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Trust</value>
   </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
-    <value>Payments</value>
+    <value>Payment settings</value>
   </data>
   <data name="Settings.Section.PaymentMethods" xml:space="preserve">
     <value>Payment methods</value>
   </data>
   <data name="Settings.Section.Subscription" xml:space="preserve">
-    <value>Subscription</value>
+    <value>Subscription and plans</value>
   </data>
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Public calendar feed</value>

@@ -122,9 +122,13 @@ else
                 case SettingsTree.PublicFeed:
                     <PublicCalendarFeedSettingsBody />
                     break;
-                case SettingsTree.TeacherBilling:
-                    @* #6953 — підписка + платежі merged into one body (independent-teacher subject). *@
-                    <BillingSettingsBody />
+                case SettingsTree.TeacherPayments:
+                    @* #7064 — «Налаштування платежів» (independent-teacher subject). *@
+                    <PaymentsSettingsBody />
+                    break;
+                case SettingsTree.TeacherSubscription:
+                    @* #7064 — «Підписка і тарифи» (independent-teacher subject). *@
+                    <SubscriptionSettingsBody />
                     break;
 
                 case SettingsTree.SpaceProfile:
@@ -167,9 +171,13 @@ else
                     @* #6956 — product catalogue, moved out of the «Товари» feed cell into settings (§6 rule C). *@
                     <ShopSettingsBody Tenant="_tenantId" />
                     break;
-                case SettingsTree.SpaceBilling:
-                    @* #6953 — підписка + платежі merged into one body (studio subject + fiscal group). *@
-                    <BillingSettingsBody Tenant="_tenantId" />
+                case SettingsTree.SpacePayments:
+                    @* #7064 — «Налаштування платежів» (studio subject + fiscal group). *@
+                    <PaymentsSettingsBody Tenant="_tenantId" />
+                    break;
+                case SettingsTree.SpaceSubscription:
+                    @* #7064 — «Підписка і тарифи» (studio subject). *@
+                    <SubscriptionSettingsBody Tenant="_tenantId" />
                     break;
                 case SettingsTree.SpaceNotificationDefaults:
                     @* #2863 — the studio's tenant-level defaults. Space-section by placement, so a student or

@@ -79,7 +79,8 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Сторінки** (content catalog) | `pages` | `ContentPagesSettingsBody Studio=false` (#6954) — the teacher's platform pages; rows drill into the editor `/practitioner/content/*` | — | active-Teacher |
 | **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
 | **Публічний фід** | `public-feed` | `PublicCalendarFeedSettingsBody` | — | independent-teacher |
-| **Біллінг** — підписка + платежі | `teacher-billing` | `SubscriptionSettingsBody` + `PaymentsSettingsBody` (practitioner subject); link to `/pricing` | — | independent-teacher |
+| **Налаштування платежів** — як я отримую гроші | `teacher-payments` | `PaymentsSettingsBody` (practitioner subject) | — | independent-teacher |
+| **Підписка і тарифи** — що я плачу FlowOS | `teacher-subscription` | `SubscriptionSettingsBody` (practitioner subject); link to `/pricing` | — | independent-teacher |
 
 ### Блок «Простір: {name}» — Host
 
@@ -96,7 +97,8 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
 | **Інтеграції** | `integrations` | `IntegrationsSettingsBody` | — | Host |
-| **Біллінг** — підписка · online providers (Pro) · термінали · виплати · email для чеків (фіскал) · особа що підписує + КЕП · історія рахунків | `space-billing` | `SubscriptionSettingsBody` + `PaymentsSettingsBody` + fiscal group (tenant subject); link to `/admin/settings/billing/plans` | — | Host |
+| **Налаштування платежів** — email для чеків (фіскал) · термінали · online providers (Pro) · виплати | `space-payments` | `PaymentsSettingsBody` + fiscal group (tenant subject) | — | Host |
+| **Підписка і тарифи** — план · спосіб оплати · особа що підписує + КЕП · історія рахунків | `space-subscription` | `SubscriptionSettingsBody` (tenant subject); link to `/admin/settings/billing/plans` | — | Host |
 | **Сповіщення студії** — типові налаштування студії | `space-notification-defaults` | `TenantNotificationDefaultsBody` | — | Host |
 
 «Магазин», «Абонементи», «Плани навчання», «Сторінки» are the four catalogs migrating out of the feed (principle below). The pricing/plan-comparison page stays its own route, linked from Біллінг.
@@ -115,7 +117,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 ## Behaviour
 
 - One route; the active category is driven by `?active=<id>` and persisted per visit. Unknown/role-invisible ids fall back to the first visible category of the active facet.
-- **Every `?active=<id>` is globally unique across all four sections** — a deep-link resolves to exactly one category regardless of which facets the person holds. Where a concern recurs per facet it carries a facet-prefixed id: `disciplines`/`teach-disciplines`/`space-disciplines`, `teacher-bookings`/`space-bookings`, `pages`/`space-pages`, `teacher-billing`/`space-billing`. #6951 need not disambiguate by active facet — the id already does.
+- **Every `?active=<id>` is globally unique across all four sections** — a deep-link resolves to exactly one category regardless of which facets the person holds. Where a concern recurs per facet it carries a facet-prefixed id: `disciplines`/`teach-disciplines`/`space-disciplines`, `teacher-bookings`/`space-bookings`, `pages`/`space-pages`, `teacher-payments`/`space-payments`, `teacher-subscription`/`space-subscription`. #6951 need not disambiguate by active facet — the id already does.
 - Each line-row saves itself inline; there is no page-level Save/Guide/Close dock.
 - Narrow (<880px): ring + body only. Wide (≥880px): master-detail — left master list grouped under the four `.ss-section` headings, right pane the active body, **and no ring** (the ring and the master list are the same category nav; on wide only the master list carries it — page-canon §5b rule 5).
 - **Layout discipline (page-canon §5b):** no repeated label (heading ≠ field label ≠ placeholder); no optional help caption under a field (the control is its own explanation — the only prominent prose is the gate banner, §5); the trailing control stays on the row and is never full-width (`AssistRow.Trailing`, component-canon §6); one inline commit per row, grouped atomic fields sharing one commit, never a page-level «Зберегти» outside a held gate.
@@ -145,8 +147,8 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/practitioner/settings` | `followers` | `teacher-people` |
 | `/practitioner/settings` | `bookings` | `teacher-bookings` |
 | `/practitioner/settings` | `googleCalendar` | `google-calendar` |
-| `/practitioner/settings` | `payments` | `teacher-billing` |
-| `/practitioner/settings` | `subscription` | `teacher-billing` |
+| `/practitioner/settings` | `payments` | `teacher-payments` |
+| `/practitioner/settings` | `subscription` | `teacher-subscription` |
 | `/practitioner/settings` | `publicFeed` | `public-feed` |
 | `/practitioner/settings` | `notifications` | `notifications` |
 | `/practitioner/settings` | `appearance` | `appearance` |
@@ -161,12 +163,12 @@ The three legacy routes redirect into `/settings`, so every emitter of an old id
 | `/admin/settings` | `disciplines` | `space-disciplines` |
 | `/admin/settings` | `telegram` | `telegram` |
 | `/admin/settings` | `messenger` | `messenger` |
-| `/admin/settings` | `payments` | `space-billing` |
-| `/admin/settings` | `subscription` | `space-billing` |
+| `/admin/settings` | `payments` | `space-payments` |
+| `/admin/settings` | `subscription` | `space-subscription` |
 | `/admin/settings` | `integrations` | `integrations` |
 | `/admin/settings` | `notifications` | `notifications` |
 
-`disciplines` is the student's own on `/me/settings` and the studio's on `/admin/settings`; `payments` and `subscription` (independent teacher, host) both land on the one billing category of their section; `privacy` is folded into «Безпека» (the accordion section proper is #6952).
+`disciplines` is the student's own on `/me/settings` and the studio's on `/admin/settings`; `payments` and `subscription` (independent teacher, host) land on their own category each (#7064 — they were one «Білінг» between #6953 and #7064); the new-tree ids `teacher-billing` / `space-billing` that shipped in that window are not in the table above (it covers legacy routes only) but `SettingsTree.Resolve` still maps them to the payments category, so a bookmark does not fall through to the first category; `privacy` is folded into «Безпека» (the accordion section proper is #6952).
 
 Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practitioner/settings?active=practice` resolves to plain `/settings` and opens the first visible category; `trust` redirects to its feed cell (#6948, row T5 below).
 
@@ -177,7 +179,7 @@ The tree above is the ratified end state. These existing categories are carried 
 - `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel only (no filter row, no counters, no follower management — #7056), with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
 - `space-people` (Простір, **done #6950**) — the host's own «Люди» ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), space lens): the studio's CRM clients (paged) · a follower **count** (no identities until #7024). Row actions: «Деактивувати / Активувати клієнта»; «Заблокувати клієнта» and the membership indicator are deferred (see the component spec). Keyed by the active tenant, never by a person. The feed cell «Клієнти» stays a time-axis feed.
 - `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
-- «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
+- «Налаштування платежів» (`teacher-payments`, `space-payments`) and «Підписка і тарифи» (`teacher-subscription`, `space-subscription`) — **two categories, not one «Білінг»** (owner ruling, #7064, **supersedes #6953** and its `BillingSettingsBody`, which is deleted). Acquiring (how the subject receives money) and the platform subscription (what it pays FlowOS) are different payment contexts and were never one task. The subscription tab carries the persistent tariffs link and exists for the independent teacher as well as the Host. Still to come in the same issue: the payments tab becomes a free block + a paid accordion and loses the small-text/compact rows (§5b) — see [`PaymentsSettingsBody`](../../components/PaymentsSettingsBody/spec.md).
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952; default-open reworked and the phone-change help line removed in #7054 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
 - «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The default online format/link is on both since #6957/#6978 (DEC-165).
 
@@ -262,9 +264,9 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | H8 | disciplines (studio gate) | Простір → Дисципліни (gate) | moved |
 | H9 | telegram | Простір → Telegram | moved |
 | H10 | messenger | Простір → Messenger | moved |
-| H11 | payments (email чеків, час оплати, пробне, online providers Pro, виплати) | Простір → Біллінг (providers, термінали, виплати, email чеків); час оплати + пробне → Простір → Заняття | moved + billing-merge |
+| H11 | payments (email чеків, час оплати, пробне, online providers Pro, виплати) | Простір → Налаштування платежів (providers, термінали, виплати, email чеків); час оплати + пробне → Простір → Заняття | moved |
 | H12 | integrations | Простір → Інтеграції | moved |
-| H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Біллінг (merged with payments) | moved + billing-merge |
+| H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Підписка і тарифи (own tab, #7064 — the #6953 merge with payments is reversed) | moved |
 | H11′ | help captions under the cancellation fields, group headings + intro paragraphs in «Заняття» (#6957 carried them over) | removed — §5b rules 1–2 (#7062); label per row, no prose between rows. Parity teacher ↔ space: [`SpaceBookingSettingsBody` spec](../../components/SpaceBookingSettingsBody/spec.md#parity-teacher--space) | polish |
 | H5′ | two hand-rolled «Соцмережі» editors — seven stacked `FlowLineField`s in `PersonalInfoSettingsBody` (#5514) and in `StudioSettingsBody` (#5499) | one shared component, [`SocialLinks`](../../components/SocialLinks/spec.md) (#7051): seven brand keys, one editor open at a time, per-network validation before the change is raised, copy of the full URL. **Wired in both bodies by #7051** (a shared component with no call site fails the dead-component guard); #7059/#7060 keep the rest of those two profiles | one component |
 | H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення (перебудовано #7055, див. NotificationsSettingsBody/spec.md); типові → Простір → Сповіщення студії | dedupe + split |
@@ -285,7 +287,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | P1 | `products` + `/admin/shop/products*` | Простір → Магазин (catalog, Pro-gate kept); editor stays | catalog |
 | P2 | `orders` | **Stays in feed** (`/me/feed?group=orders`) | feed |
 | A1 | `achievements` | **Stays in feed, hidden by #6945** (model in #6274) — see decision 1 | feed (hidden) |
-| O1 | `/admin/settings/billing/plans` | **Stays own route**, linked from Простір → Біллінг | link |
+| O1 | `/admin/settings/billing/plans` | **Stays own route**, linked from Простір → Підписка і тарифи | link |
 | O2 | `/practitioner/venues*` | **Stays own route**, linked from Простір → Приміщення | link |
 | O3 | `/practitioner/instructors*` | **Stays own route**, linked from Простір → Викладачі | link |
 | O4 | `/practitioner/collaborations*` | **Stays own route** — lifecycle mgmt; linked from Простір / «Люди» | link |

@@ -1596,12 +1596,6 @@ Email: {Email}
   <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
     <value>Порівняти плани та можливості</value>
   </data>
-  <data name="Billing.Section.Subscription" xml:space="preserve">
-    <value>Підписка</value>
-  </data>
-  <data name="Billing.Section.Payments" xml:space="preserve">
-    <value>Платіжна система</value>
-  </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Плани й тарифи</value>
   </data>

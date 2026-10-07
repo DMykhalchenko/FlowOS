@@ -223,6 +223,13 @@ else
             <p class="sub-muted">@Shared["Subscription.InvoicesEmpty"]</p>
         </section>
     </div>
+
+    @* Persistent link to the plan-comparison page (settings spec O1: it stays its own route). It lived in the
+       merged «Білінг» body until #7064 split the category; «Підписка і тарифи» is where it now belongs. *@
+    <AssistRow Icon="crown"
+               Title="@Shared["Billing.Tariffs.Link"]"
+               Detail="@Shared["Billing.Tariffs.LinkDetail"]"
+               Href="@UpgradeHref" />
 }
 
 @code {
