@@ -181,6 +181,9 @@ public sealed class NotificationsFeedSourceTests
         public Task<NotificationsAdminResult<int>> GetUnreadCountAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
 
+        public Task<IReadOnlyDictionary<Guid, string>> GetStudioLogoRefsAsync(IReadOnlyCollection<Guid> tenantIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+
         public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(Guid tenantId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantNotificationDefaultsDto.Default));
 

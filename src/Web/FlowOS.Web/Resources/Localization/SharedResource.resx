@@ -820,9 +820,6 @@
   <data name="StoredCards.ExpiryPrefix" xml:space="preserve">
     <value>Until</value>
   </data>
-  <data name="Notifications.Personal.Title" xml:space="preserve">
-    <value>Your notifications</value>
-  </data>
   <data name="Notifications.Telegram.Title" xml:space="preserve">
     <value>Telegram</value>
   </data>
@@ -1061,7 +1058,7 @@
     <value>Invite your first client</value>
   </data>
   <data name="Notifications.Spaces.Title" xml:space="preserve">
-    <value>Notifications from learning spaces</value>
+    <value>Connect to notifications about learning-space events</value>
   </data>
   <data name="Notifications.Channels.Title" xml:space="preserve">
     <value>Channels</value>
@@ -1094,7 +1091,7 @@
     <value>Pause non-urgent notifications</value>
   </data>
   <data name="Notifications.QuietHours.Hint" xml:space="preserve">
-    <value>Held until the window ends. Urgent ones still arrive; the in-app list is unaffected.</value>
+    <value>Urgent notifications only</value>
   </data>
   <data name="Notifications.QuietHours.From" xml:space="preserve">
     <value>From</value>
@@ -2046,6 +2043,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Menu.On" xml:space="preserve">
     <value>On</value>
   </data>
+  <data name="Notifications.Menu.NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
   <data name="Notifications.Menu.Off" xml:space="preserve">
     <value>Off</value>
   </data>
@@ -2066,12 +2066,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Notifications.Topic.Collaboration" xml:space="preserve">
     <value>Collaboration</value>
-  </data>
-  <data name="Notifications.Channel.NotConnectedSuffix" xml:space="preserve">
-    <value> · not connected</value>
-  </data>
-  <data name="Notifications.Channel.OffSuffix" xml:space="preserve">
-    <value> · off</value>
   </data>
   <data name="Notifications.PlatformMessenger.Title" xml:space="preserve">
     <value>Messengers</value>

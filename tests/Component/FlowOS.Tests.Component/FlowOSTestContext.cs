@@ -599,6 +599,9 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
 
+        public Task<IReadOnlyDictionary<Guid, string>> GetStudioLogoRefsAsync(IReadOnlyCollection<Guid> tenantIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(Guid tenantId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
                 FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto.Default));

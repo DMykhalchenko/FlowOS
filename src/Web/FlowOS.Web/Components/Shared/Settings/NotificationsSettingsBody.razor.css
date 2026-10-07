@@ -118,6 +118,9 @@
     gap: 2px 12px;
 }
 
+/* #7149 — in the spaces block the channel icons sit on the row's trailing side. */
+.ns-chans-end { justify-content: flex-end; }
+
 .ns-ch {
     display: inline-flex;
     align-items: center;
@@ -135,9 +138,12 @@
     border: 1px solid currentColor;
 }
 
+/* #7149 — icon + label only: the spaces block carries no state dot (a channel is drawn only once connected). */
+.ns-ch-plain::before { content: none; }
+
 .ns-ch-active { color: var(--sumi, #2b2620); }
 .ns-ch-active::before { background: var(--take, #3f7d5b); border-color: var(--take, #3f7d5b); }
-.ns-ch-unavail { text-decoration: line-through; opacity: .7; }
+.ns-ch-unavail { opacity: .7; }
 
 /* #7121 — the two Messenger states the three connection states above cannot say: a link was opened and FlowOS is
    waiting for the person's first message (HALF-filled dot), and a terminal send failure (rose dot). Both keep their

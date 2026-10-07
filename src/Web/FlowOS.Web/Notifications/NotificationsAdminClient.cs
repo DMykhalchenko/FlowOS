@@ -125,6 +125,12 @@ public interface INotificationsAdminClient
     Task<NotificationsAdminResult<bool>> MarkAllReadAsync(
         Guid tenantId,
         CancellationToken cancellationToken);
+
+    // #7149 — the studios' logo media keys (Tenant.LogoRef, an opaque key, never a URL) for the studio rows of
+    // the notification settings. A studio with no logo is simply absent from the result.
+    Task<IReadOnlyDictionary<Guid, string>> GetStudioLogoRefsAsync(
+        IReadOnlyCollection<Guid> tenantIds,
+        CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
@@ -650,6 +656,24 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             .ConfigureAwait(false);
 
         return NotificationsAdminResult<bool>.Success(true);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetStudioLogoRefsAsync(
+        IReadOnlyCollection<Guid> tenantIds, CancellationToken cancellationToken)
+    {
+        if (tenantIds.Count == 0) return new Dictionary<Guid, string>();
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenants = scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+
+        var logos = new Dictionary<Guid, string>();
+        foreach (var id in tenantIds.Distinct())
+        {
+            var tenant = await tenants.FindAsync(new TenantId(id), cancellationToken).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(tenant?.LogoRef)) logos[id] = tenant.LogoRef;
+        }
+        return logos;
     }
 }
 
