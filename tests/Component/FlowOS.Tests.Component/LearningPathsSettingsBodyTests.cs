@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -75,7 +76,35 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
             Assert.Contains("Couldn't load learning paths", string.Concat(cut.Nodes.Select(n => n.TextContent))));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()
+    [Fact]
+    public void StudioMode_ReadsStudioOwnedPlans_AndLinksToTheAdminEditor()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(Guid.NewGuid(), "Студійна серія", "Draft", 2)], 1, PageRequest.Of(1, 500)));
+
+        var cut = RenderBody(studioTenant: tenant);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Студійна серія", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            Assert.Contains("/admin/learning-paths/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
+        });
+        _client.Received(1).GetOwnedPathsAsync(
+            PlanOwner.Studio(tenant), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void StudioMode_WithoutTenant_QueriesNothing()
+    {
+        var cut = RenderBody(studioTenant: null, studio: true);
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("No paths yet", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+        _client.DidNotReceiveWithAnyArgs().GetOwnedPathsAsync(default!, default, default!, default);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(TenantId? studioTenant = null, bool studio = false)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -86,6 +115,8 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<LearningPathsSettingsBody>());
+            .AddChildContent<LearningPathsSettingsBody>(c => c
+                .Add(b => b.Studio, studio || studioTenant is not null)
+                .Add(b => b.Tenant, studioTenant)));
     }
 }

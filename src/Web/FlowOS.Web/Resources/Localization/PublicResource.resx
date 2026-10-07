@@ -1431,6 +1431,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Settings.Section.PublicFeed" xml:space="preserve">
     <value>Public calendar feed</value>
   </data>
+  <data name="Settings.Section.SpaceLearningPaths" xml:space="preserve">
+    <value>Studio learning paths</value>
+  </data>
   <data name="Settings.Section.SpacePages" xml:space="preserve">
     <value>Studio pages</value>
   </data>

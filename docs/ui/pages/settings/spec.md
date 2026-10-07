@@ -94,6 +94,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Абонементи** (Види catalog) | `membership-plans` | `MembershipPlansSettingsBody` — add-row («Новий вид абонемента» → `/admin/memberships/plans/new`) + one drill-in row per plan (`visits · validity · price`, → `/{id}/edit`; withdrawn plans list after the active ones under a «Знято з продажу» eyebrow); editor stays `/admin/memberships/plans/new\|{id}`. Not Pro-gated. Issued memberships («Видані») stay the «Абонементи» feed cell. | — | Host |
 | **Магазин** (каталог товарів) | `shop` | `ShopSettingsBody` — catalog of inline line-rows (#6956); Pro-gate rendered in the body as a locked-but-visible state; editor stays `/admin/shop/products/*` | — | Host + Pro |
 | **Сторінки студії** | `space-pages` | `ContentPagesSettingsBody Studio=true` (#6954) — the studio's pages; rows drill into the editor `/admin/content/*` | — | Host |
+| **Плани навчання студії** (#7034) | `space-learning-paths` | `LearningPathsSettingsBody Studio=true` — the studio's plans (`PlanOwner.Studio`); a row opens `LearningPathDetail` (`OwnerKind=Studio`), «Редагувати» → editor `/admin/learning-paths/{id}`, create → `/admin/learning-paths/new` | — | Host |
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
 | **Інтеграції** | `integrations` | `IntegrationsSettingsBody` | — | Host |
@@ -117,7 +118,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 ## Behaviour
 
 - One route; the active category is driven by `?active=<id>` and persisted per visit. Unknown/role-invisible ids fall back to the first visible category of the active facet.
-- **Every `?active=<id>` is globally unique across all four sections** — a deep-link resolves to exactly one category regardless of which facets the person holds. Where a concern recurs per facet it carries a facet-prefixed id: `disciplines`/`teach-disciplines`/`space-disciplines`, `teacher-bookings`/`space-bookings`, `pages`/`space-pages`, `teacher-payments`/`space-payments`, `teacher-subscription`/`space-subscription`. #6951 need not disambiguate by active facet — the id already does.
+- **Every `?active=<id>` is globally unique across all four sections** — a deep-link resolves to exactly one category regardless of which facets the person holds. Where a concern recurs per facet it carries a facet-prefixed id: `disciplines`/`teach-disciplines`/`space-disciplines`, `teacher-bookings`/`space-bookings`, `learning-paths`/`space-learning-paths`, `pages`/`space-pages`, `teacher-payments`/`space-payments`, `teacher-subscription`/`space-subscription`. #6951 need not disambiguate by active facet — the id already does.
 - Each line-row saves itself inline; there is no page-level Save/Guide/Close dock.
 - Narrow (<880px): ring + body only. Wide (≥880px): master-detail — left master list grouped under the four `.ss-section` headings, right pane the active body, **and no ring** (the ring and the master list are the same category nav; on wide only the master list carries it — page-canon §5b rule 5).
 - **Layout discipline (page-canon §5b):** no repeated label (heading ≠ field label ≠ placeholder); no optional help caption under a field (the control is its own explanation — the only prominent prose is the gate banner, §5); the trailing control stays on the row and is never full-width (`AssistRow.Trailing`, component-canon §6); one inline commit per row, grouped atomic fields sharing one commit, never a page-level «Зберегти» outside a held gate.
@@ -276,6 +277,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | # | Було | Стало | Principle |
 |---|---|---|---|
 | L1 | cell `learning-paths` | Викладач → Плани навчання (catalog) | catalog |
+| L1′ | studio-owned plans (`PlanOwner.Studio`, `/admin/learning-paths/*`) — left with no index when #6954 removed the dual-source cell | Простір → Плани навчання студії (catalog, #7034; owner ruling 2026-10-07: keep studio plans, not deprecate) — same body as L1 in studio mode, mirroring C1/C2 | catalog |
 | L2 | editor `/*/learning-paths/new\|{id}` | **Stays a form** (reached from the catalog's create trigger + `LearningPathDetail` «Редагувати») | form |
 | L3 | `LearningPathDetail` | **Stays** — drill-in detail of a plan | detail |
 | L4 | `enrollments` | **Stays in feed** (records of enrollment are events) | feed |
