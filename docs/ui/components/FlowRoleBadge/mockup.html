@@ -7,14 +7,14 @@
 .badge{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--paper-2);color:var(--take-ink);font-size:13px;font-weight:600;text-shadow:0 0 8px var(--take-glow);margin:0 4px}
 .badge .chev{font-size:10px;color:var(--sumi-3);text-shadow:none}
 .wrap{position:relative;max-width:390px}
-.panel{position:absolute;top:6px;right:48px;min-width:200px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--paper-1);border:1px solid var(--line-1);box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.panel{position:absolute;top:6px;left:84px;min-width:200px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--paper-1);border:1px solid var(--line-1);box-shadow:0 8px 28px rgba(0,0,0,.14)}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--sumi-2)}
 .item.activate{color:var(--take-ink)}
 .item .crest{width:18px;text-align:center;font-size:14px}
 .sep{height:1px;margin:4px 6px;background:var(--line-1)}
 </style></head><body><button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme===`dark`?`light`:`dark`">◐</button>
 <h1>FlowRoleBadge</h1><p class="sub">#7053 (epic #6941) — the role badge in the top bar: the active facet's icon + label, opening a dropdown to switch to another held facet and to activate a facet not yet held. Reverses #2611/#2890; the account menu no longer carries either.</p>
-<div class="topbar"><span class="brand">flow<span class="os">OS</span></span><span class="right"><span class="hact">🔍</span><span class="hact">🔔</span><span class="badge">🎓 Учень <span class="chev">▾</span></span><span class="hact">◔</span></span></div>
+<div class="topbar"><span class="left" style="display:flex;align-items:center;gap:8px"><span class="brand">flow<span class="os">OS</span></span><span class="badge" style="margin:0">🎓 Учень <span class="chev">▾</span></span></span><span class="right"><span class="hact">🔍</span><span class="hact">🔔</span><span class="hact">D</span></span></div>
 <div class="wrap">
   <div class="panel">
     <!-- other HELD facets only — the active one is the badge (#2057) -->

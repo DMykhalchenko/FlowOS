@@ -3,6 +3,9 @@
 @implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatar
+@inject FlowOS.Web.Practitioner.IPractitionerClient PractitionerProfiles
+@inject FlowOS.Web.Student.IStudentClient StudentProfiles
 @inject IPersonalNotificationsClient NotificationsClient
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
 @inject FlowOS.Web.Notifications.FirstRunNudgeService FirstRunNudge
@@ -15,6 +18,7 @@
 @inject FlowOS.Web.Billing.ISubscriptionBillingClient BillingClient
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components
 @using FlowOS.Web.Feed
@@ -30,6 +34,17 @@
                 <a class="flow-brand" href="/calendar">
                     <FlowWordmark Size="FlowWordmarkSize.Nav" />
                 </a>
+                @* #7053 — the role badge sits at the LEFT, directly after the wordmark (owner, 2026-10-07): the
+                   role is the context the page is in, so it reads with the brand; the right side keeps the
+                   actions. It carries the facet switch and the activation rows. *@
+                <AuthorizeView>
+                    <Authorized>
+                        <FlowRoleBadge AriaLabel="@Localizer["Header.RoleBadge"]"
+                                       HeldFacets="_facets"
+                                       ActivatableFacets="_activatable"
+                                       ActiveFacetValue="_activeFacet" />
+                    </Authorized>
+                </AuthorizeView>
             </div>
             <div class="flow-header-actions">
                 <AuthorizeView>
@@ -54,15 +69,11 @@
                                 </span>
                             }
                         </span>
-                        @* #7053 — the role badge, left of the account trigger: the facet switch and the activation
-                           rows (they lived in FlowAccountMenu since #2611/#2890). *@
-                        <FlowRoleBadge AriaLabel="@Localizer["Header.RoleBadge"]"
-                                       HeldFacets="_facets"
-                                       ActivatableFacets="_activatable"
-                                       ActiveFacetValue="_activeFacet" />
                         <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]"
                                          SettingsLabel="@Localizer["Nav.Settings"]"
                                          SignOutLabel="@Localizer["Header.SignOut"]"
+                                         AvatarInitial="@_avatarInitial"
+                                         AvatarSrc="@_avatarSrc"
                                          PlatformLinks="_platformLinks"
                                          ProUpgradeHref="@_proUpgradeHref"
                                          ProUpgradeLabel="@PublicLocalizer["FeedAssist.ProUpgrade.Title"]" />
@@ -109,6 +120,9 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private Guid? _actorId;
+    // #7053 — the account trigger's own avatar: the initial of the signed-in name, the photo once resolved.
+    private string _avatarInitial = "?";
+    private string? _avatarSrc;
     private int _unreadCount;
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
@@ -154,6 +168,16 @@
         if (TryGetActorId(user, out var actorId))
         {
             _actorId = actorId;
+            // The sign-in name is the PHONE (the account key, DEC-116), whose first character is "+": the initial
+            // comes from the profile's display name — practitioner first, then student, as the settings body asks.
+            var practitioner = await PractitionerProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None);
+            var student = practitioner is null ? await StudentProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None) : null;
+            var who = practitioner?.DisplayName ?? student?.DisplayName;
+            _avatarInitial = who?.Trim().FirstOrDefault(char.IsLetter) is { } letter && letter != '\0'
+                ? char.ToUpperInvariant(letter).ToString()
+                : "?";
+            var face = await PersonAvatar.GetAsync(new PlatformActorId(actorId), CancellationToken.None);
+            _avatarSrc = face is null ? null : $"/media/{face}";
             await RefreshUnreadCountAsync();
             _ = StartPollingAsync();
             // #2876 — seed this facet's first-run "next step" nudges into the centre, once ever. Fire and
