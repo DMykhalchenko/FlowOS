@@ -107,12 +107,12 @@ public static class SettingsTree
         new(Facilitators, SettingsSection.Space, "Settings.InstructorsLabel", SettingsLabelSource.Admin),
         new(SpacePeople, SettingsSection.Space, "Settings.Section.People"),
         new(SpaceBookings, SettingsSection.Space, "Settings.Section.Bookings"),
+        new(MembershipPlans, SettingsSection.Space, "Settings.Section.MembershipPlans"),
         new(Shop, SettingsSection.Space, "Settings.Section.Shop"),
         new(SpacePages, SettingsSection.Space, "Settings.Section.SpacePages"),
         new(Telegram, SettingsSection.Space, "Settings.TelegramLabel", SettingsLabelSource.Admin),
         new(Messenger, SettingsSection.Space, "Settings.MessengerLabel", SettingsLabelSource.Admin),
         new(Integrations, SettingsSection.Space, "Settings.IntegrationsLabel", SettingsLabelSource.Admin),
-        new(MembershipPlans, SettingsSection.Space, "Settings.Section.MembershipPlans"),
         new(SpaceBilling, SettingsSection.Space, "Settings.Section.Billing"),
         new(SpaceNotificationDefaults, SettingsSection.Space, "Settings.Section.StudioNotificationDefaults"),
     ];

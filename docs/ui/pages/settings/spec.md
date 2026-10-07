@@ -265,6 +265,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | H11 | payments (email чеків, час оплати, пробне, online providers Pro, виплати) | Простір → Біллінг (providers, термінали, виплати, email чеків); час оплати + пробне → Простір → Заняття | moved + billing-merge |
 | H12 | integrations | Простір → Інтеграції | moved |
 | H13 | subscription (план, скасувати, спосіб оплати, особа що підписує, КЕП, історія рахунків) | Простір → Біллінг (merged with payments) | moved + billing-merge |
+| H11′ | help captions under the cancellation fields, group headings + intro paragraphs in «Заняття» (#6957 carried them over) | removed — §5b rules 1–2 (#7062); label per row, no prose between rows. Parity teacher ↔ space: [`SpaceBookingSettingsBody` spec](../../components/SpaceBookingSettingsBody/spec.md#parity-teacher--space) | polish |
 | H14 | notifications (особисті + типові студії) | особисті → Акаунт → Сповіщення; типові → Простір → Сповіщення студії | dedupe + split |
 
 ### Поза кільцями
@@ -276,7 +277,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | L3 | `LearningPathDetail` | **Stays** — drill-in detail of a plan | detail |
 | L4 | `enrollments` | **Stays in feed** (records of enrollment are events) | feed |
 | M1 | «Видані» (issued memberships) | **Stays in feed** (`/me/feed?group=memberships`) | feed |
-| M1′ | «Види» (membership-plan catalog, #6267) | Простір → Абонементи (catalog) | catalog (reverses #6267) — done #6955; the feed cell keeps «Видані» only and `?group=membership-plans` / `?group=memberships&view=plans` / `/admin/memberships/plans` all redirect to `/settings?active=membership-plans` |
+| M1′ | «Види» (membership-plan catalog, #6267) | Простір → Абонементи (catalog) | catalog (reverses #6267) — done #6955; **ordered directly after «Заняття» in the tree (ring and master list read one order — #7062)**; the feed cell keeps «Видані» only and `?group=membership-plans` / `?group=memberships&view=plans` / `/admin/memberships/plans` all redirect to `/settings?active=membership-plans` |
 | M2 | forms `/admin/memberships/new\|{id}/edit` | **Stays forms** | form |
 | C1 | «Контент» студії (`/admin/content*`, public `/pages/{TenantSlug}/{Slug}`) | Простір → Сторінки студії (catalog); public render + editor stay | catalog (reverses #2510) |
 | C2 | «Сторінки» вчителя (`/practitioner/content*`, `/p/{ActorSlug}/pages/{PageSlug}`) | Викладач → Сторінки (catalog); public render + editor stay | catalog |

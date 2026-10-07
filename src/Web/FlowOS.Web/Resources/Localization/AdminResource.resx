@@ -2275,9 +2275,6 @@
   <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
     <value>https://maps.google.com/?cid=...</value>
   </data>
-  <data name="StudioSettings.CancellationWindowIntro" xml:space="preserve">
-    <value>How many hours before a class a client can still cancel their booking. Applies to bookings already made, not only new ones.</value>
-  </data>
   <data name="StudioSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Cancellation window (hours)</value>
   </data>

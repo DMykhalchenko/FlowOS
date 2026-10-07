@@ -129,6 +129,15 @@ public sealed class SettingsTreeTests
             n => n.Id == SettingsTree.SpaceBookings);
     }
 
+    // #7062 — «Абонементи» sits directly after the space's «Заняття»: the ring and the master list both read the tree's order.
+    [Fact]
+    public void MembershipPlans_FollowsSpaceBookingsImmediately()
+    {
+        var ids = SettingsTree.VisibleFor(Host).Select(n => n.Id).ToList();
+
+        Assert.Equal(ids.IndexOf(SettingsTree.SpaceBookings) + 1, ids.IndexOf(SettingsTree.MembershipPlans));
+    }
+
     [Fact]
     public void MembershipPlansRoute_IsTheDeepLinkToItsCategory() =>
         Assert.Equal("/settings?active=membership-plans", SettingsDeepLinks.MembershipPlansRoute);

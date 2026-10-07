@@ -568,9 +568,6 @@
   <data name="PaymentsSettings.TimingHeading" xml:space="preserve">
     <value>Оплата бронювання</value>
   </data>
-  <data name="PaymentsSettings.TimingIntro" xml:space="preserve">
-    <value>Коли учень бронює платне заняття — як відбувається оплата?</value>
-  </data>
   <data name="PaymentsSettings.TimingLabel" xml:space="preserve">
     <value>Час оплати</value>
   </data>
@@ -606,9 +603,6 @@
   </data>
   <data name="PaymentsSettings.TrialHeading" xml:space="preserve">
     <value>Пробне заняття для новачків</value>
-  </data>
-  <data name="PaymentsSettings.TrialIntro" xml:space="preserve">
-    <value>Дозволити новачкові одне пробне заняття — безкоштовне або зі знижкою — з дисципліни, заняття якої він ще не відвідував.</value>
   </data>
   <data name="PaymentsSettings.TrialLabel" xml:space="preserve">
     <value>Пробне заняття для новачків</value>

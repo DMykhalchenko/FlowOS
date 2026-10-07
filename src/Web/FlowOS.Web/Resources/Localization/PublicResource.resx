@@ -4822,9 +4822,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="BookingSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Cancellation window, hours</value>
   </data>
-  <data name="BookingSettings.CancellationWindowHint" xml:space="preserve">
-    <value>How many hours before the start a participant's booking on your venue-less class can still be cancelled. Default: 4.</value>
-  </data>
   <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Enter the number of hours, e.g. 4.</value>
   </data>

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `teacher-bookings` (legacy `bookings`), label `Settings.Section.Bookings` («Заняття» / "Classes", renamed from «Бронювання» by #6957) in the «Викладач» section of `/settings` |
-| **Status** | live (#6311) |
+| **Status** | live (#6311); §5b pass #7062 — the hint under the field is gone |
 
 Instant-apply line-row, same law as `StudioSettingsBody`/`PersonalInfoSettingsBody` — no dock, no Save
 button, the row commits on the change that leaves it.
@@ -26,7 +26,13 @@ default — and a teacher who never set it gets **4 hours** (the same default a 
 
 | Row | Control | Commits via | Refusal |
 |---|---|---|---|
-| Строк скасування, годин | `FlowLineField` `Name="cancellation-window-hours"`, `inputmode="numeric"`, hint stating the default | `IPractitionerBookingPolicyClient.SetCancellationWindowHoursAsync` → `SetPractitionerCancellationWindowHandler` → `PractitionerProfile.SetCancellationWindowHours` | a non-number: inline error, the box reverts; a negative: `practitioner.invalid_cancellation_window` (localized) — **zero is valid** (cancel any time before the start) |
+| Строк скасування, годин | `FlowLineField` `Name="cancellation-window-hours"`, `inputmode="numeric"` — **no hint**: the value shown is the default until the teacher changes it (page-canon §5b rule 2) | `IPractitionerBookingPolicyClient.SetCancellationWindowHoursAsync` → `SetPractitionerCancellationWindowHandler` → `PractitionerProfile.SetCancellationWindowHours` | a non-number: inline error, the box reverts; a negative: `practitioner.invalid_cancellation_window` (localized) — **zero is valid** (cancel any time before the start) |
+
+## Layout (§5b, #7062)
+
+One line-row, nothing under it: the label names the role of the number («Строк скасування, годин»), the control is the explanation, the stored default (4) is the value the box already shows. The «Збережено.» / error line is feedback, not help, and stays. Mockup: [`../SpaceBookingSettingsBody/mockup.html`](../SpaceBookingSettingsBody/mockup.html) (shared with `SpaceBookingSettingsBody` — one file, both bodies, so the parity is visible).
+
+Parity with the studio's twin, row by row: [`SpaceBookingSettingsBody` → *Parity*](../SpaceBookingSettingsBody/spec.md#parity-teacher--space).
 
 ## States
 
