@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Media;

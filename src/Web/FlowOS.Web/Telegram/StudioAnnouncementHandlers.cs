@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -143,7 +144,7 @@ public sealed class StudioAnnouncementFanOut
             ["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString(WhenFormat, System.Globalization.CultureInfo.InvariantCulture),
         };
         // #6978 — an online class is announced as online; the resolver turns this into the localized word.
-        if (slot.Format == FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online)
+        if (slot.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)
             parameters["Online"] = "1";
 
         foreach (var channel in activeChannels)
@@ -212,7 +213,7 @@ public sealed class StudioAnnouncementFanOut
             ["When"] = _studioTime.ToDisplay(firstOccurrenceStartUtc).ToString(WhenFormat, System.Globalization.CultureInfo.InvariantCulture),
             ["Count"] = occurrenceCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
-        if (slot.Format == FlowOS.Modules.Scheduling.Domain.ValueObjects.ClassFormat.Online)
+        if (slot.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)
             parameters["Online"] = "1";
 
         foreach (var channel in activeChannels)

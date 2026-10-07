@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -58,6 +59,10 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasColumnName("cancellation_window_hours")
          .HasDefaultValue(PractitionerProfile.DefaultCancellationWindowHours)
          .ValueGeneratedNever();
+
+        // #6957 / DEC-165 — format persisted as a string, like ScheduleSlot.Format.
+        b.Property(x => x.DefaultClassFormat).HasColumnName("default_class_format").HasMaxLength(16).HasConversion<string>();
+        b.Property(x => x.DefaultMeetingLink).HasColumnName("default_meeting_link").HasMaxLength(MeetingLink.MaxLength);
 
         // #3310 — the practitioner's designated default gallery photo, stored as the bare media key
         // (null = undesignated). A plain column, not part of the gallery jsonb: the gallery array is a

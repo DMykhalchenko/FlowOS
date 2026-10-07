@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using System.Globalization;
 using System.Text;
 using FlowOS.Modules.Scheduling.Application.Queries;

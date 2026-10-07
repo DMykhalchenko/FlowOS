@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using System.Reflection;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;

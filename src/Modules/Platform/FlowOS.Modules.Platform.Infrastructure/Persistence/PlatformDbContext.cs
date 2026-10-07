@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Media;
@@ -231,6 +232,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(t => t.CancellationWindowHours).HasColumnName("cancellation_window_hours")
              .HasDefaultValue(Tenant.DefaultCancellationWindowHours)
              .ValueGeneratedNever();
+            // #6957 / DEC-165 — format persisted as a string, like ScheduleSlot.Format.
+            b.Property(t => t.DefaultClassFormat).HasColumnName("default_class_format").HasMaxLength(16).HasConversion<string>();
+            b.Property(t => t.DefaultMeetingLink).HasColumnName("default_meeting_link").HasMaxLength(MeetingLink.MaxLength);
             // #4086 — the studio's brand mark. A media KEY, not a URL, for the same reason as
             // FlowOSUser.AvatarRef above: the store owns how it is served (`/media/{ref}`), so the row
             // survives the storage moving. Same 512 length for the same opaque-key shape.

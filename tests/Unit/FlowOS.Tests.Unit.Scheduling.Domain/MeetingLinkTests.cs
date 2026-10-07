@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 

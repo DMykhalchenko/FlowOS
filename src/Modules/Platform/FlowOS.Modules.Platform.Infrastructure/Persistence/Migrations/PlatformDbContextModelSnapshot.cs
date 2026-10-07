@@ -1267,10 +1267,20 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(4)
                         .HasColumnName("cancellation_window_hours");
 
+                    b.Property<string>("DefaultClassFormat")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("default_class_format");
+
                     b.Property<string>("DefaultGalleryItem")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
                         .HasColumnName("default_gallery_ref");
+
+                    b.Property<string>("DefaultMeetingLink")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("default_meeting_link");
 
                     b.Property<string>("Gallery")
                         .IsRequired()
