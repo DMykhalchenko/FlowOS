@@ -355,7 +355,7 @@
 
     private bool CanAct => Lens == PeopleLens.Space ? Tenant is not null : _teacherId is not null;
 
-    private static bool RequiresConfirm(PersonAction a) => a is PersonAction.BlockFollower or PersonAction.SeverStudent or PersonAction.RevokeChannel;
+    private static bool RequiresConfirm(PersonAction a) => a is PersonAction.BlockFollower or PersonAction.BlockClient or PersonAction.SeverStudent or PersonAction.RevokeChannel;
 
     private static bool IsDestructive(PersonAction a) => RequiresConfirm(a);
 
@@ -365,14 +365,15 @@
     {
         PersonAction.SeverStudent => "People.Confirm.SeverStudent",
         PersonAction.RevokeChannel => "People.Confirm.RevokeChannel",
+        PersonAction.BlockClient => "People.Confirm.BlockClient",
         _ => "People.Confirm.BlockFollower",
     };
 
     private static string ActionIcon(PersonAction a) => a switch
     {
         PersonAction.Hide or PersonAction.Show => "visibility",
-        PersonAction.BlockFollower => "forbidden",
-        PersonAction.UnblockFollower => "check",
+        PersonAction.BlockFollower or PersonAction.BlockClient => "forbidden",
+        PersonAction.UnblockFollower or PersonAction.UnblockClient => "check",
         PersonAction.RevokeChannel => "lock",
         PersonAction.Deactivate => "clock",
         PersonAction.Activate => "check",

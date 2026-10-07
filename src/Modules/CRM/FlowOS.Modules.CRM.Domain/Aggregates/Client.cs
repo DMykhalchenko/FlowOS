@@ -252,6 +252,18 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             return;
 
         Status = ClientStatus.Blocked;
+        _events.Add(new ClientBlocked(TenantId, Id, DateTimeOffset.UtcNow));
+    }
+
+    // A block is lifted by its own act (Reactivate refuses a blocked client). The client comes back Active:
+    // the status held before the block is not remembered, and a host who unblocks someone means to work with them.
+    public void Unblock()
+    {
+        if (Status != ClientStatus.Blocked)
+            return;
+
+        Status = ClientStatus.Active;
+        _events.Add(new ClientUnblocked(TenantId, Id, DateTimeOffset.UtcNow));
     }
 
     // DEC-032: creates a minimal client for a platform actor's own booking action.

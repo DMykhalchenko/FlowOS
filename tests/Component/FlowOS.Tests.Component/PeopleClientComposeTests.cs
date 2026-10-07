@@ -136,9 +136,9 @@ public sealed class PeopleClientComposeTests
         var active = Assert.Single(PeopleClient.ComposeSpace([Crm("Active", Guid.NewGuid())]));
         var inactive = Assert.Single(PeopleClient.ComposeSpace([Crm("Inactive")]));
 
-        Assert.Equal([PersonAction.Deactivate], active.Actions);
+        Assert.Equal([PersonAction.Deactivate, PersonAction.BlockClient], active.Actions);
         Assert.False(active.IsUnlinked);
-        Assert.Equal([PersonAction.Activate], inactive.Actions);
+        Assert.Equal([PersonAction.Activate, PersonAction.BlockClient], inactive.Actions);
         Assert.True(inactive.IsInactive);
     }
 
@@ -161,13 +161,13 @@ public sealed class PeopleClientComposeTests
     }
 
     [Fact]
-    public void BlockedOrErasedSpaceClient_OffersNothing()
+    public void BlockedSpaceClient_OffersOnlyUnblock_ErasedOffersNothing()
     {
         var blocked = Assert.Single(PeopleClient.ComposeSpace([Crm("Blocked")]));
         var erased = Assert.Single(PeopleClient.ComposeSpace([Crm(erased: true)]));
 
         Assert.True(blocked.IsBlocked);
-        Assert.Empty(blocked.Actions);
+        Assert.Equal([PersonAction.UnblockClient], blocked.Actions);
         Assert.Empty(erased.Actions);
         Assert.Equal(string.Empty, erased.DisplayName);
     }

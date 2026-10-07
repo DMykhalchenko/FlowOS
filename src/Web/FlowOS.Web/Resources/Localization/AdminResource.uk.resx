@@ -7537,6 +7537,24 @@
   <data name="People.Action.Activate.Hint" xml:space="preserve">
     <value>Відновлює роботу з цим клієнтом.</value>
   </data>
+  <data name="People.Action.BlockClient" xml:space="preserve">
+    <value>Заблокувати клієнта</value>
+  </data>
+  <data name="People.Action.BlockClient.Hint" xml:space="preserve">
+    <value>Клієнта заблоковано у вашій студії. Це не торкається підписників і каналів.</value>
+  </data>
+  <data name="People.Action.UnblockClient" xml:space="preserve">
+    <value>Розблокувати клієнта</value>
+  </data>
+  <data name="People.Action.UnblockClient.Hint" xml:space="preserve">
+    <value>Знімає блокування; клієнт знову активний.</value>
+  </data>
+  <data name="People.Confirm.BlockClient.Title" xml:space="preserve">
+    <value>Заблокувати клієнта?</value>
+  </data>
+  <data name="People.Confirm.BlockClient.Body" xml:space="preserve">
+    <value>{0} буде заблоковано у вашій студії. Розблокувати можна в цьому ж списку.</value>
+  </data>
   <data name="StudioSettings.Address" xml:space="preserve">
     <value>Адреса</value>
   </data>

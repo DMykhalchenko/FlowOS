@@ -202,19 +202,28 @@ public sealed class PeopleClient : IPeopleClient
                 await sp.GetRequiredService<ReactivateClientHandler>()
                     .HandleAsync(new ReactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
                 break;
+            case PersonAction.BlockClient:
+                await sp.GetRequiredService<BlockClientHandler>()
+                    .HandleAsync(new BlockClientCommand(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+                break;
+            case PersonAction.UnblockClient:
+                await sp.GetRequiredService<UnblockClientHandler>()
+                    .HandleAsync(new UnblockClientCommand(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+                break;
             default:
                 throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
         }
     }
 
-    // A blocked client has no action: the domain gives a block no way back (Client.Block has no inverse), so the
-    // row says «Заблоковано» and offers nothing rather than a door that closes behind the host.
+    // A blocked client can only be unblocked: Inactivate/Reactivate refuse a blocked client, so the block is lifted
+    // by its own act and the row offers nothing else meanwhile.
     private static IReadOnlyList<PersonAction> SpaceActions(ClientDto c) => c.IsErased
         ? []
         : c.Status switch
         {
-            nameof(ClientStatus.Active) => [PersonAction.Deactivate],
-            nameof(ClientStatus.Inactive) => [PersonAction.Activate],
+            nameof(ClientStatus.Active) => [PersonAction.Deactivate, PersonAction.BlockClient],
+            nameof(ClientStatus.Inactive) => [PersonAction.Activate, PersonAction.BlockClient],
+            nameof(ClientStatus.Blocked) => [PersonAction.UnblockClient],
             _ => [],
         };
 
