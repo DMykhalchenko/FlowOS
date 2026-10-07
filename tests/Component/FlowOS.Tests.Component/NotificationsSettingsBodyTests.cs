@@ -65,7 +65,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // Operational (a live toggle). So the client sees no toggle for the Transactional row (its
         // trailing slot never renders one — #5603), only live switches for the Operational rows: waitlist
         // plus the three #5724 reminders (upcoming class, the two payment-abandoned stages) — four in all.
-        Assert.Equal(4, cut.FindAll(".ns-more").Count);
+        Assert.Equal(4, cut.FindAll(".ns-more:not([data-channel-menu])").Count);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #3645 — a Teacher also holds a live switch for booking.host_notified now (they can be the
         // resolved instructor), so this asserts the collaboration.invited switch exists rather than
         // asserting it is the ONLY one.
-        Assert.NotEmpty(cut.FindAll(".ns-more"));
+        Assert.NotEmpty(cut.FindAll(".ns-more:not([data-channel-menu])"));
         Assert.DoesNotContain("No channel can reach you", cut.Markup);
     }
 
@@ -124,7 +124,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: false);
 
-        Assert.Empty(cut.FindAll(".ns-more"));
+        Assert.Empty(cut.FindAll(".ns-more:not([data-channel-menu])"));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: false, host: true);
 
         Assert.Contains("Someone booked your class", cut.Markup);
-        Assert.NotEmpty(cut.FindAll(".ns-more"));
+        Assert.NotEmpty(cut.FindAll(".ns-more:not([data-channel-menu])"));
     }
 
     // The mirror of the Host case: a Teacher — nobody's client either — gets the same switch, because the
@@ -465,8 +465,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
 
         // #7055 — each channel keeps its own state: Email off, Telegram on, whichever loaded last.
-        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.StartsWith("Email"));
-        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.StartsWith("Telegram"));
+        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.Trim().StartsWith("Email"));
+        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.Trim().StartsWith("Telegram"));
     }
 
     // #2860 — booking.confirmed is Transactional: always-on, no toggle, so a person cannot turn off the
@@ -485,7 +485,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll(".asr"), r => r.QuerySelector(".asr-title")?.TextContent == "Booking confirmed" && r.QuerySelector(".ns-more") is not null);
         // The Operational rows toggle (waitlist plus the three #5724 reminders) — never one for
         // booking.confirmed itself.
-        Assert.Equal(4, cut.FindAll(".ns-more").Count);
+        Assert.Equal(4, cut.FindAll(".ns-more:not([data-channel-menu])").Count);
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
@@ -513,7 +513,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #3645 — a Teacher also gets the booking.host_notified row now (Email + Telegram-once-connected);
         // its Telegram half is unreachable here (disconnected), but the row's PRIMARY gate is Email, which
         // is never disconnected — so every checkbox on this surface stays live, none disabled.
-        var triggers = cut.FindAll(".ns-more");
+        var triggers = cut.FindAll(".ns-more:not([data-channel-menu])");
         Assert.NotEmpty(triggers);
         Assert.All(triggers, t => Assert.False(t.HasAttribute("disabled")));
         Assert.Empty(cut.FindAll(".ns-gate-hint"));
@@ -557,75 +557,49 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(DigestCadence.Daily, _client.LastSetCadence));
     }
 
-    // #3380 — `.ns-row-action` had NO rule at all in NotificationsSettingsBody.razor.css, so
-    // «Відключити» fell through to the browser's unstyled UA <button> default (boxed/bordered) instead
-    // of the flat, no-fill/no-border row-action treatment every sibling settings body already carries
-    // (component-canon §3 "Buttons — NO fill"; mirrors PrivacySettingsBody's `.prv-row-action`,
-    // PaymentsSettingsBody's `.ps-row-action`). This pins both halves: the class renders on the button,
-    // and the stylesheet actually declares it with no fill/border.
     [Fact]
-    public void TelegramDisconnectButton_CarriesTheRowActionClass()
+    public void TelegramDisconnect_LivesInTheChannelMenu_AndAsksToConfirm()
     {
         var cut = RenderFor(teacher: false, isClient: true);
 
-        var disconnectButton = cut.FindAll("button.ns-row-action")
-            .FirstOrDefault(b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
-        Assert.NotNull(disconnectButton);
+        cut.Find(".ns-menu-item[data-action=telegram-disconnect]").Click();
+
+        Assert.NotNull(cut.Find(".ns-menu-item[data-action=telegram-confirm-disconnect]"));
     }
 
-    // #4514 — the second path into "connected": entering the code a bare /start reply carried, next to
-    // the Connect deep-link, not instead of it.
     [Fact]
     public void TelegramConnectable_ShowsEnterCodeAction()
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        var enterCodeButton = cut.FindAll("button.ns-row-action")
-            .FirstOrDefault(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase));
-        Assert.NotNull(enterCodeButton);
-        // The input is not shown until the person asks for it.
+        Assert.NotNull(cut.Find(".ns-menu-item[data-action=telegram-enter-code]"));
         Assert.Empty(cut.FindAll("input.ns-row-code-input"));
     }
 
-    // #5171 — the STRUCTURAL half of that fix, asked for in review. The suite passed identically before
-    // and after it, so nothing here would have noticed the reveal moving back into `Trailing` — which is
-    // the regression that shipped once already. The static CSS harness proved the layout claim and does
-    // not outlive the branch; these two assertions do.
-    //
-    // Canon: `AssistRow` §6a reserves `Trailing` for ONE control, and `.asr-trailing` is `flex: 0 0 auto`,
-    // so a slot that gains a second control does not shrink — it outgrows the row and overlaps the title.
-    // The shape is therefore what is pinned, not the pixels.
+    // #7117 — every channel row's Trailing slot carries exactly one control, the «⋯» trigger; connect, disconnect
+    // and the code entry all live in the menu it opens (§6a reserves the slot for one).
     [Fact]
-    public void TelegramConnectable_LeavesExactlyOneControlInTrailing()
+    public void TheChannelRow_LeavesExactlyOneControlInTrailing()
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        var telegramTrailing = cut.FindAll(".asr-trailing")
-            .Single(t => t.QuerySelectorAll("a.ns-row-action")
-                .Any(a => a.TextContent.Contains("Connect", StringComparison.OrdinalIgnoreCase)));
+        var trailing = cut.FindAll(".asr-trailing")
+            .Single(t => t.QuerySelector(".ns-more[data-channel-menu]") is not null);
 
-        // One control, and it is the Connect link. Counting `.ns-row-action` rather than children keeps
-        // this about controls: the slot gaining a second BUTTON is the defect, whitespace is not.
-        Assert.Single(telegramTrailing.QuerySelectorAll(".ns-row-action"));
+        Assert.Single(trailing.Children);
+        Assert.Contains(cut.FindAll("a.ns-menu-item"), a => a.TextContent.Contains("Connect", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void TelegramCodeEntry_LivesOutsideTrailing_BothBeforeAndAfterItIsRevealed()
+    public void TelegramCodeEntry_LivesOutsideTrailing_AfterItIsRevealed()
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        // Before the reveal: the affordance itself already sits outside the slot.
-        Assert.NotNull(cut.Find(".ns-telegram-code"));
-        Assert.Empty(cut.FindAll(".asr-trailing .ns-telegram-code"));
+        Assert.Empty(cut.FindAll(".ns-telegram-code"));
 
-        cut.FindAll("button.ns-row-action")
-            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
-            .Click();
+        cut.Find(".ns-menu-item[data-action=telegram-enter-code]").Click();
 
-        // The control the slot could not fit exists — without this, the two Empty assertions below would
-        // both pass on a component that renders nothing at all, which is the same defect wearing a tick.
         Assert.Single(cut.FindAll("input.ns-row-code-input"));
-
         Assert.Empty(cut.FindAll(".asr-trailing input.ns-row-code-input"));
         Assert.Empty(cut.FindAll(".asr-trailing .ns-telegram-code"));
     }
@@ -635,9 +609,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        cut.FindAll("button.ns-row-action")
-            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
-            .Click();
+        cut.Find(".ns-menu-item[data-action=telegram-enter-code]").Click();
 
         Assert.Single(cut.FindAll("input.ns-row-code-input"));
         Assert.NotNull(cut.FindAll("button.ns-row-action")
@@ -650,16 +622,14 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        cut.FindAll("button.ns-row-action")
-            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
-            .Click();
+        cut.Find(".ns-menu-item[data-action=telegram-enter-code]").Click();
         cut.Find("input.ns-row-code-input").Change("WRONGCODE");
         cut.FindAll("button.ns-row-action")
             .First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase))
             .Click();
 
         Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
-        Assert.Contains(cut.FindAll("a.ns-row-action"),
+        Assert.Contains(cut.FindAll("a.ns-menu-item"),
             a => a.TextContent.Contains("Connect", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -669,9 +639,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        cut.FindAll("button.ns-row-action")
-            .First(b => b.TextContent.Contains("Enter the code", StringComparison.OrdinalIgnoreCase))
-            .Click();
+        cut.Find(".ns-menu-item[data-action=telegram-enter-code]").Click();
         cut.Find("input.ns-row-code-input").Change("VALIDCODE");
         cut.FindAll("button.ns-row-action")
             .First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase))
@@ -699,16 +667,17 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.ns-row-action"));
     }
 
-    // #5826 — a client of more than one studio previously had the rest silently vanish (studios[0] is
-    // still the only one preferences resolve against). The page must now say so.
+    // #7117 — replaces MultiStudioNote (#5826): a client of several spaces gets a channel row for EACH, not a
+    // note that the rest are not shown.
     [Fact]
-    public void MultiStudioClient_NotesTheOtherStudiosAreNotShown()
+    public void MultiStudioClient_GetsAChannelRowForEveryStudio()
     {
-        var cut = RenderFor(teacher: false, isClient: true, additionalStudioCount: 2);
+        var cut = RenderFor(teacher: false, isClient: true, additionalStudioCount: 2, openChannelMenu: false);
 
-        Assert.Contains(FakeCrm.TenantNameValue, cut.Markup);
-        Assert.Contains("2 other studio", cut.Markup);
-        Assert.Contains(cut.FindAll("p.ns-note"), p => p.TextContent.Contains(FakeCrm.TenantNameValue, StringComparison.Ordinal));
+        Assert.Equal(3, cut.FindAll(".ns-more[data-channel-menu]").Count);
+        Assert.Contains("Notifications from learning spaces", cut.Markup);
+        Assert.Empty(cut.FindAll("p.ns-note"));
+        Assert.DoesNotContain("other studio", cut.Markup);
     }
 
     // #5826 — a client of exactly one studio is the common case and must not see a note about studios
@@ -731,8 +700,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: true);
 
         Assert.Contains("Ada Lovelace", cut.Markup);
-        Assert.Contains(cut.FindAll("button.ns-row-action"),
-            b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(cut.Find(".ns-menu-item[data-action=messenger-disconnect]"));
     }
 
     // #3858 — the corrected mechanism: a studio HAS a connected Page, this person has no binding on it
@@ -752,49 +720,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
     }
 
-    // #3868 — a person with NO studio relationship at all (no tenant claim, not a CRM client of anyone) must
-    // not see delivery rows describing a studio that does not exist. The old code queried Telegram/Messenger
-    // with Guid.Empty and rendered "This studio has not set up a Telegram bot yet." — a claim about a
-    // specific studio when there was none to describe.
-    [Fact]
-    public void PersonWithNoStudioRelationshipAtAll_SeesNoStudioSpecificDeliveryText()
-    {
-        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false);
 
-        Assert.DoesNotContain("This studio has not set up a Telegram bot yet.", cut.Markup);
-        Assert.DoesNotContain("This studio has not connected a Facebook/Instagram Page yet.", cut.Markup);
-        Assert.Contains("There's no studio to send notifications to yet.", cut.Markup);
-    }
 
-    // #5319 — the bug this fixes: a person with no studio at all whose PLATFORM Telegram binding is
-    // already active (DEC-101/ADR-0005, verified via the phone-door sign-in flow, DEC-122) used to see the
-    // exact same "there's no studio" text as someone with no Telegram binding whatsoever — talking past a
-    // real fact the platform already holds about them. Messenger has no platform-scoped equivalent
-    // (DEC-101 is Telegram-only), so its row keeps the shared NoStudio string regardless — the two keys
-    // happen to hold identical English text, so the assertion counts occurrences rather than presence:
-    // with no platform binding both rows print it (2), with one active only Messenger's row does (1).
-    [Fact]
-    public void PersonWithNoStudioAndNoPlatformBinding_BothRowsShowTheSharedNoStudioText()
-    {
-        const string noStudioText = "There's no studio to send notifications to yet.";
-
-        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false);
-
-        Assert.Equal(2, CountOccurrences(cut.Markup, noStudioText));
-    }
-
-    [Fact]
-    public void PersonWithNoStudioButActivePlatformTelegramBinding_SeesHonestPlatformState()
-    {
-        const string noStudioText = "There's no studio to send notifications to yet.";
-
-        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false, platformTelegramConnected: true);
-
-        // Only Messenger's row still prints the shared NoStudio text — Telegram's own now names the real
-        // platform-bound state instead of talking past it.
-        Assert.Equal(1, CountOccurrences(cut.Markup, noStudioText));
-        Assert.Contains("Your Telegram is verified, but there's no studio yet to send booking notifications to.", cut.Markup);
-    }
 
     // #5825 — the bug this fixes: a resolved tenant (>=1 studio, or a staff claim) used to skip the
     // platform-binding query entirely, so a person whose platform Telegram IS verified (DEC-101/ADR-0005)
@@ -1081,6 +1008,18 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         item.Click();
     }
 
+    // #7117 — a person with no studio relationship and no role holds nothing to connect or configure: the
+    // channel block is simply absent and the honest note stays (the old per-row "no studio" texts are gone with
+    // the delivery rows they described).
+    [Fact]
+    public void PersonWithNoStudioAndNoRole_SeesNoChannelBlock_OnlyTheNothingToConfigureNote()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, includeTenantClaim: false);
+
+        Assert.Empty(cut.FindAll(".ns-more[data-channel-menu]"));
+        Assert.Single(cut.FindAll("p.ns-note"));
+    }
+
     [Fact]
     public void TheMenuItem_WritesExactlyOneChannel_AndLeavesTheOtherAsItWas()
     {
@@ -1092,8 +1031,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var call = Assert.Single(_client.PlatformSetCalls);
         Assert.Equal(NotificationChannel.Telegram, call.Channel);
         Assert.False(call.IsEnabled);
-        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.StartsWith("Email"));
-        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.StartsWith("Telegram"));
+        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.Trim().StartsWith("Email"));
+        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.Trim().StartsWith("Telegram"));
     }
 
     [Fact]
@@ -1126,18 +1065,24 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".seg"));
     }
 
+    // #7117 — the facet filter is gone: what is listed is a consequence of the roles held, and of the category
+    // the body lives under.
     [Fact]
-    public void TheFacetFilter_ListsOnlyHeldFacets_AndNarrowsTheRows()
+    public void TheAccountScope_ListsTheLearnersNotifications_WithNoFilterControl()
     {
-        var cut = RenderFor(teacher: false, isClient: true, host: true);
+        var cut = RenderFor(teacher: false, isClient: true, host: true, scope: NotificationsScope.Account, openChannelMenu: false);
 
-        var items = cut.FindAll(".seg-item").Select(e => e.TextContent.Trim()).ToList();
-        Assert.Equal(["All", "Student", "Host"], items);
-        Assert.Contains("Someone booked your class", cut.Markup);
+        Assert.Empty(cut.FindAll(".seg-item"));
         Assert.Contains("A seat freed up for you", cut.Markup);
+        Assert.DoesNotContain("Someone booked your class", cut.Markup);
+    }
 
-        cut.FindAll(".seg-item").Single(e => e.TextContent.Trim() == "Host").Click();
+    [Fact]
+    public void TheSpaceScope_ListsTheHostsNotifications_WithNoFilterControl()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, host: true, scope: NotificationsScope.Space, openChannelMenu: false);
 
+        Assert.Empty(cut.FindAll(".seg-item"));
         Assert.Contains("Someone booked your class", cut.Markup);
         Assert.DoesNotContain("A seat freed up for you", cut.Markup);
     }
@@ -1145,7 +1090,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
         bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,
-        bool telegramHasNoBot = false, bool platformTelegramConnected = false, int additionalStudioCount = 0)
+        bool telegramHasNoBot = false, bool platformTelegramConnected = false, int additionalStudioCount = 0,
+        NotificationsScope? scope = null, bool openChannelMenu = true)
     {
         Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null, additionalStudioCount));
         // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
@@ -1182,9 +1128,22 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
-        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+        // #7117 — what is listed is a consequence of the role the category lives under; absent an explicit scope
+        // the fixture picks the one the person's roles lead to (a client → Account, else Teacher, else Space).
+        var resolvedScope = scope ?? (isClient ? NotificationsScope.Account
+            : teacher ? NotificationsScope.Teacher
+            : host ? NotificationsScope.Space
+            : NotificationsScope.Account);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<NotificationsSettingsBody>());
+            .AddChildContent<NotificationsSettingsBody>(c => c.Add(b => b.Scope, resolvedScope)));
+
+        // The channel block's honest-state copy and its actions live in the «⋯» menu; open the first by default.
+        if (openChannelMenu && cut.FindAll(".ns-more[data-channel-menu]").Count > 0)
+            cut.Find(".ns-more[data-channel-menu]").Click();
+
+        return cut;
     }
 
     // #2895 — the tenant-level defaults body (studio-scoped): a tenant claim is all it reads. Staff carry it;

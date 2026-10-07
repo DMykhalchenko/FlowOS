@@ -184,3 +184,20 @@
 .ns-menu-item small { color: var(--sumi-3, #897e6c); font-size: var(--text-xs, 11px); }
 .ns-menu-item[aria-checked="true"] small { color: var(--take-ink); }
 .ns-menu-item:disabled { color: var(--sumi-3); opacity: .6; cursor: not-allowed; }
+
+/* #7117 — the channel block's menu: a muted honest-state line above its items, an anchor item styled like the
+   buttons, and the destructive confirm in the row-action rose. */
+.ns-menu-note {
+    margin: 0;
+    padding: 4px 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    line-height: 1.4;
+    color: var(--sumi-3, #897e6c);
+}
+
+a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
+.ns-menu-item.destructive { color: var(--rose-ink); }
+
+/* Brand glyph beside the channel name: currentColor, so it follows the dot's state text colour. */
+.ns-ch ::deep svg { flex: 0 0 auto; }

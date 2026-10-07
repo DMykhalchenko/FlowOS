@@ -47,6 +47,8 @@ public static class SettingsTree
 
     public const string TeachDisciplines = "teach-disciplines";
     public const string TeacherBookings = "teacher-bookings";
+    // The teacher's own notifications (#7117) — role-scoped: they appear because the role is held, not through a filter.
+    public const string TeacherNotifications = "teacher-notifications";
     // Catalogues moved out of the feed (epic principle: an offering lives in settings, an event stays in the feed).
     // «Плани навчання» (#6954): teacher's own plans. «Сторінки» (#6954): teacher's own Content-Hub pages.
     public const string LearningPaths = "learning-paths";
@@ -111,6 +113,7 @@ public static class SettingsTree
         new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.People"),
         new(GoogleCalendar, SettingsSection.Teacher, "Settings.Section.GoogleCalendar"),
         new(TeacherBookings, SettingsSection.Teacher, "Settings.Section.Bookings"),
+        new(TeacherNotifications, SettingsSection.Teacher, "Settings.Section.Notifications"),
         new(LearningPaths, SettingsSection.Teacher, "Feed.GroupLearningPaths"),
         new(Pages, SettingsSection.Teacher, "Feed.GroupContent"),
         new(PublicFeed, SettingsSection.Teacher, "Settings.Section.PublicFeed"),
