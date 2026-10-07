@@ -268,6 +268,10 @@ public abstract class FlowOSTestContext : BunitContext
         // Page connected in a component test.
         Services.AddScoped<FlowOS.Web.Messenger.IMessengerConnectClient, NullMessengerConnectClient>();
 
+        // #7121 — the person's own Messenger block is hidden until the operator configures the platform Page, which
+        // nothing does in a component test: both surfaces report «not available».
+        Services.AddScoped<FlowOS.Web.Messenger.IPlatformMessengerConnectClient, NullPlatformMessengerConnectClient>();
+
         // #4823 — SecuritySettingsBody asks whether a phone can be verified at all before offering to.
         // Same default-unavailable shape as the two rows above: no platform bot is configured in a
         // component test, which is also the state of every stand until an operator sets a token.
@@ -1130,6 +1134,23 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(false);
     }
+    private sealed class NullPlatformMessengerConnectClient : FlowOS.Web.Messenger.IPlatformMessengerConnectClient
+    {
+        public Task<IReadOnlyList<FlowOS.Modules.Messenger.Application.Queries.PlatformMessengerSurfaceState>> GetAsync(
+            Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Modules.Messenger.Application.Queries.PlatformMessengerSurfaceState>>([
+                new(FlowOS.Modules.Messenger.Domain.Entities.MessengerSurface.Facebook,
+                    FlowOS.Modules.Messenger.Application.Queries.PlatformMessengerConnectionState.NotConnected, null, Available: false),
+                new(FlowOS.Modules.Messenger.Domain.Entities.MessengerSurface.Instagram,
+                    FlowOS.Modules.Messenger.Application.Queries.PlatformMessengerConnectionState.NotConnected, null, Available: false)]);
+
+        public Task<string> ConnectAsync(Guid actorId, FlowOS.Modules.Messenger.Domain.Entities.MessengerSurface surface, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("messenger.platform_page.not_configured");
+
+        public Task DisconnectAsync(Guid actorId, FlowOS.Modules.Messenger.Domain.Entities.MessengerSurface surface, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+    }
+
     private sealed class NullMessengerConnectClient : FlowOS.Web.Messenger.IMessengerConnectClient
     {
         public Task<FlowOS.Web.Messenger.MessengerConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)

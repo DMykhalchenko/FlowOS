@@ -17,12 +17,16 @@ public enum PlatformMessengerConnectionState
 }
 
 /// <param name="Available">The platform account for this surface is configured. When false the person
-/// cannot connect at all; the UI decides whether that reads as «помилка» or hides the row.</param>
+/// cannot connect at all; the UI hides the row.</param>
+/// <param name="DeepLink">The m.me/ig.me link carrying the still-valid code, only while the state is
+/// <see cref="PlatformMessengerConnectionState.AwaitingMessage"/> — regenerated from the stored code, so the
+/// person can reopen the chat without minting (and so revoking) another one.</param>
 public sealed record PlatformMessengerSurfaceState(
     MessengerSurface Surface,
     PlatformMessengerConnectionState State,
     string? DisplayName,
-    bool Available);
+    bool Available,
+    string? DeepLink = null);
 
 public sealed class GetPlatformMessengerStateHandler
 {
@@ -60,8 +64,11 @@ public sealed class GetPlatformMessengerStateHandler
             if (failed is not null)
                 return Project(surface, PlatformMessengerConnectionState.Failed, failed.DisplayName);
 
-            if (rows.Any(b => b.IsAwaitingMessage(now)))
-                return Project(surface, PlatformMessengerConnectionState.AwaitingMessage, null);
+            // A pending code made against ANOTHER account (the operator changed the configured one since) is no
+            // longer awaiting anything: messaging that account with it could never activate the binding.
+            var awaiting = rows.FirstOrDefault(b => b.IsAwaitingMessage(now) && _options.AccountIdFor(surface) == b.PageId);
+            if (awaiting is not null)
+                return Project(surface, PlatformMessengerConnectionState.AwaitingMessage, null, _options.DeepLink(surface, awaiting.Code));
 
             return rows.Any(b => b.Status == PlatformMessengerBindingStatus.Revoked)
                 ? Project(surface, PlatformMessengerConnectionState.Revoked, null)
@@ -69,7 +76,7 @@ public sealed class GetPlatformMessengerStateHandler
         }).ToList();
 
         PlatformMessengerSurfaceState Project(
-            MessengerSurface surface, PlatformMessengerConnectionState state, string? displayName) =>
-            new(surface, state, displayName, _options.IsConfigured(surface));
+            MessengerSurface surface, PlatformMessengerConnectionState state, string? displayName, string? deepLink = null) =>
+            new(surface, state, displayName, _options.IsConfigured(surface), deepLink);
     }
 }

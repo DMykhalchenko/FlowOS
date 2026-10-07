@@ -10,6 +10,8 @@ using FlowOS.Web.Notifications;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
+using FlowOS.Modules.Messenger.Application.Queries;
+using FlowOS.Modules.Messenger.Domain.Entities;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -649,24 +651,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input.ns-row-code-input"));
     }
 
-    // #3858 — three honest states again, same shape as Telegram: no studio Page/IG connection at all
-    // means there is nothing to connect TO, so the row offers no action and no #3708 OAuth-era route.
-    [Fact]
-    public void MessengerUnavailable_ShowsNoAction()
-    {
-        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
-        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
-            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, null)));
-
-        var cut = RenderFor(teacher: false, isClient: true);
-
-        // #3868 — isClient:true resolves a named studio (FakeCrm.TenantNameValue), so the row now names it
-        // rather than saying the generic, unnamed "This studio…".
-        Assert.Contains($"{FakeCrm.TenantNameValue} has not connected a Facebook/Instagram Page yet.", cut.Markup);
-        Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
-        Assert.Empty(cut.FindAll("a.ns-row-action"));
-    }
-
     // #7117 — replaces MultiStudioNote (#5826): a client of several spaces gets a channel row for EACH, not a
     // note that the rest are not shown.
     [Fact]
@@ -689,39 +673,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         Assert.DoesNotContain("other studio", cut.Markup);
     }
-
-    [Fact]
-    public void MessengerConnected_ShowsDisplayNameAndDisconnectAction()
-    {
-        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
-        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
-            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(true, "Ada Lovelace", null)));
-
-        var cut = RenderFor(teacher: false, isClient: true);
-
-        Assert.Contains("Ada Lovelace", cut.Markup);
-        Assert.NotNull(cut.Find(".ns-menu-item[data-action=messenger-disconnect]"));
-    }
-
-    // #3858 — the corrected mechanism: a studio HAS a connected Page, this person has no binding on it
-    // yet, so the row offers the m.me deep link the link-code design mints — not #3708's retired
-    // OAuth-start route.
-    [Fact]
-    public void MessengerConnectable_OffersAnMDotMeDeepLink()
-    {
-        Services.RemoveAll<FlowOS.Web.Messenger.IMessengerConnectClient>();
-        Services.AddSingleton<FlowOS.Web.Messenger.IMessengerConnectClient>(
-            new FakeMessenger(new FlowOS.Web.Messenger.MessengerConnectionDto(false, null, "https://m.me/page-1?ref=abc123")));
-
-        var cut = RenderFor(teacher: false, isClient: true);
-
-        var link = cut.Find("a[href='https://m.me/page-1?ref=abc123']");
-        Assert.NotNull(link);
-        Assert.Empty(cut.FindAll("a[href^='/connect/messenger/']"));
-    }
-
-
-
 
     // #5825 — the bug this fixes: a resolved tenant (>=1 studio, or a staff claim) used to skip the
     // platform-binding query entirely, so a person whose platform Telegram IS verified (DEC-101/ADR-0005)
@@ -879,40 +830,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("booking and waitlist updates arrive here", cut.Markup);
     }
 
-    // The Messenger row's visibility is unaffected by this fix: a dual-hat person IS a CRM client, so
-    // Messenger — which has no host-addressed delivery path — still has something real to offer them and
-    // must keep rendering. Only a pure-staff person (no client relationship at all) sees no row
-    // (APureStaffPerson_SeesNoMessengerRowAtAll above).
-    [Fact]
-    public void ADualHatTeacherWhoIsAlsoAClient_StillSeesTheMessengerRow()
-    {
-        var cut = RenderFor(teacher: true, isClient: true);
-
-        Assert.Contains("Facebook", cut.Markup);
-    }
-
-    // #5603 — a Messenger binding is inherently a studio Page/IG connection (no host-addressed delivery
-    // path exists); a pure-staff person, resolved only via a staff tenant claim with no CRM client
-    // relationship of their own, has nothing this row could ever offer and must not see it at all.
-    [Fact]
-    public void APureStaffPerson_SeesNoMessengerRowAtAll()
-    {
-        var cut = RenderFor(teacher: true, isClient: false);
-
-        Assert.DoesNotContain("Facebook", cut.Markup);
-        Assert.DoesNotContain("Instagram", cut.Markup);
-    }
-
-    // The control: a CRM client still sees the Messenger row (unchanged behaviour for the far more
-    // common audience).
-    [Fact]
-    public void AClientOfTheStudio_StillSeesTheMessengerRow()
-    {
-        var cut = RenderFor(teacher: false, isClient: true);
-
-        Assert.Contains("Facebook", cut.Markup);
-    }
-
     // #5603 — the first category eyebrow ("Ваші сповіщення") carries the no-top-padding modifier the
     // mockup has always shown; every subsequent eyebrow (Transactional, Operational, …) does not.
     [Fact]
@@ -939,12 +856,273 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public Task<bool> HasActivePlatformBindingAsync(Guid actorId, CancellationToken ct) => Task.FromResult(platformConnected);
     }
 
-    private sealed class FakeMessenger(FlowOS.Web.Messenger.MessengerConnectionDto dto) : FlowOS.Web.Messenger.IMessengerConnectClient
-    {
-        public Task<FlowOS.Web.Messenger.MessengerConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken ct)
-            => Task.FromResult(dto);
+    // ── #7121 / DEC-167: the person's own Messenger block ───────────────────────────────────────────────
 
-        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
+    private static PlatformMessengerSurfaceState Surf(
+        MessengerSurface surface, PlatformMessengerConnectionState state, string? name = null, bool available = true, string? link = null) =>
+        new(surface, state, name, available, link);
+
+    private FakePlatformMessenger UsePlatformMessenger(params PlatformMessengerSurfaceState[] surfaces)
+    {
+        var fake = new FakePlatformMessenger(surfaces);
+        Services.RemoveAll<FlowOS.Web.Messenger.IPlatformMessengerConnectClient>();
+        Services.AddSingleton<FlowOS.Web.Messenger.IPlatformMessengerConnectClient>(fake);
+        return fake;
+    }
+
+    private static PlatformMessengerSurfaceState[] Both(
+        PlatformMessengerConnectionState facebook, PlatformMessengerConnectionState instagram) =>
+    [
+        Surf(MessengerSurface.Facebook, facebook),
+        Surf(MessengerSurface.Instagram, instagram),
+    ];
+
+    // Hidden until the operator has configured the platform Page: «помилка» for everyone would be a lie about them.
+    [Fact]
+    public void PlatformMessenger_NotConfigured_HidesTheWholeBlock()
+    {
+        UsePlatformMessenger(
+            Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.NotConnected, available: false),
+            Surf(MessengerSurface.Instagram, PlatformMessengerConnectionState.NotConnected, available: false));
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll("[data-messenger-state]"));
+        Assert.DoesNotContain("Messengers", cut.Markup);
+    }
+
+    // Facebook and Instagram are configured separately, so a block can show exactly one row.
+    [Fact]
+    public void PlatformMessenger_OnlyOneSurfaceConfigured_ShowsOnlyThatRow()
+    {
+        UsePlatformMessenger(
+            Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.NotConnected),
+            Surf(MessengerSurface.Instagram, PlatformMessengerConnectionState.NotConnected, available: false));
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        Assert.Single(cut.FindAll("[data-messenger-state]"));
+        Assert.Contains("Messengers", cut.Markup);
+    }
+
+    // Person-wide, like Quiet hours: the Teacher and Space scopes do not carry it.
+    [Theory]
+    [InlineData(NotificationsScope.Teacher)]
+    [InlineData(NotificationsScope.Space)]
+    public void PlatformMessenger_OutsideTheAccountScope_IsNotShown(NotificationsScope scope)
+    {
+        UsePlatformMessenger(Both(PlatformMessengerConnectionState.Connected, PlatformMessengerConnectionState.Connected));
+
+        var cut = RenderFor(teacher: true, host: true, isClient: false, scope: scope, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll("[data-messenger-state]"));
+    }
+
+    // The five states, each a dot class PLUS words — never colour alone.
+    [Theory]
+    [InlineData(PlatformMessengerConnectionState.NotConnected, "not connected", "ns-ch-off")]
+    [InlineData(PlatformMessengerConnectionState.AwaitingMessage, "waiting for your message", "ns-ch-half")]
+    [InlineData(PlatformMessengerConnectionState.Connected, "connected", "ns-ch-active")]
+    [InlineData(PlatformMessengerConnectionState.Revoked, "disconnected", "ns-ch-off")]
+    [InlineData(PlatformMessengerConnectionState.Failed, "error", "ns-ch-warn")]
+    public void PlatformMessenger_EachState_ShowsItsWordsAndItsDotClass(
+        PlatformMessengerConnectionState state, string words, string dotClass)
+    {
+        UsePlatformMessenger(
+            Surf(MessengerSurface.Facebook, state),
+            Surf(MessengerSurface.Instagram, PlatformMessengerConnectionState.NotConnected, available: false));
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        var badge = cut.Find("[data-messenger-state]");
+        Assert.Contains(words, badge.TextContent);
+        Assert.Contains(dotClass, badge.GetAttribute("class"));
+    }
+
+    [Fact]
+    public void PlatformMessenger_Connected_ShowsTheDisplayName()
+    {
+        UsePlatformMessenger(Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.Connected, name: "Ada Lovelace"));
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        Assert.Contains("Ada Lovelace", cut.Find("[data-messenger-state]").TextContent);
+    }
+
+    // Reading the page mints nothing: a mint revokes the previous pending code.
+    [Fact]
+    public void PlatformMessenger_Rendering_NeverMintsACode()
+    {
+        var fake = UsePlatformMessenger(Both(PlatformMessengerConnectionState.NotConnected, PlatformMessengerConnectionState.NotConnected));
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+        cut.Find("[data-channel-menu='messenger-Facebook']").Click();
+
+        Assert.Empty(fake.Connects);
+    }
+
+    // «Підключити» mints on THAT tap, for THAT surface, and the strip then offers the link as a plain anchor.
+    [Fact]
+    public void PlatformMessenger_Connect_MintsForThatSurface_AndThenOffersTheDeepLink()
+    {
+        var fake = UsePlatformMessenger(Both(PlatformMessengerConnectionState.NotConnected, PlatformMessengerConnectionState.NotConnected));
+        fake.OnConnect = surface => fake.Set(Surf(surface, PlatformMessengerConnectionState.AwaitingMessage, link: "https://ig.me/m/flowos.in.ua?ref=abc"));
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        cut.Find("[data-channel-menu='messenger-Instagram']").Click();
+        cut.Find("[data-action='messenger-connect']").Click();
+
+        Assert.Equal([MessengerSurface.Instagram], fake.Connects);
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.Find("[data-action='messenger-open']");
+            Assert.Equal("https://ig.me/m/flowos.in.ua?ref=abc", link.GetAttribute("href"));
+            Assert.Equal("_blank", link.GetAttribute("target"));
+        });
+        Assert.Equal(PlatformMessengerConnectionState.NotConnected, fake.Current(MessengerSurface.Facebook).State);
+    }
+
+    // A refusal from the domain (the platform Page was un-configured between render and tap) is a message on the
+    // page, never an unhandled exception that kills the circuit.
+    [Fact]
+    public void PlatformMessenger_ARefusedConnect_ShowsAMessage_AndLeavesTheStateAlone()
+    {
+        var fake = UsePlatformMessenger(Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.NotConnected));
+        fake.OnConnect = _ => throw new InvalidOperationException("messenger.platform_page.not_configured");
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+        cut.Find("[data-channel-menu='messenger-Facebook']").Click();
+
+        cut.Find("[data-action='messenger-connect']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-inline-message-error")));
+        Assert.Contains("not connected", cut.Find("[data-messenger-state]").TextContent);
+        Assert.Empty(cut.FindAll("[data-action='messenger-open']"));
+    }
+
+    // The block is an addition to a page that is otherwise fine: if reading it throws, the page still renders.
+    [Fact]
+    public void PlatformMessenger_AFailingRead_DoesNotTakeThePageDown()
+    {
+        var fake = UsePlatformMessenger(Both(PlatformMessengerConnectionState.NotConnected, PlatformMessengerConnectionState.NotConnected));
+        fake.ThrowOnRead = true;
+
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll("[data-messenger-state]"));
+        Assert.NotEmpty(cut.FindAll(".ns-more[data-channel-menu]"));   // the rest of the page is still there
+    }
+
+    // The row does not poll: «Оновити» looks again, and only then does the badge move.
+    [Fact]
+    public void PlatformMessenger_Refresh_ReadsTheStateAgain()
+    {
+        var fake = UsePlatformMessenger(
+            Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.AwaitingMessage, link: "https://m.me/fb?ref=abc"),
+            Surf(MessengerSurface.Instagram, PlatformMessengerConnectionState.NotConnected, available: false));
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+        var readsBefore = fake.Reads;
+        fake.Set(Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.Connected, name: "Ada"));
+
+        Assert.Contains("waiting", cut.Find("[data-messenger-state]").TextContent);
+        cut.Find("[data-channel-menu='messenger-Facebook']").Click();
+        cut.Find("[data-action='messenger-refresh']").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Ada", cut.Find("[data-messenger-state]").TextContent));
+        Assert.Equal(readsBefore + 1, fake.Reads);
+    }
+
+    [Fact]
+    public void PlatformMessenger_Disconnect_AsksToConfirmFirst()
+    {
+        var fake = UsePlatformMessenger(Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.Connected, name: "Ada"));
+        fake.OnDisconnect = surface => fake.Set(Surf(surface, PlatformMessengerConnectionState.Revoked));
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+        cut.Find("[data-channel-menu='messenger-Facebook']").Click();
+
+        cut.Find("[data-action='messenger-disconnect']").Click();
+        Assert.Empty(fake.Disconnects);
+        cut.Find("[data-action='messenger-confirm-disconnect']").Click();
+
+        Assert.Equal([MessengerSurface.Facebook], fake.Disconnects);
+        cut.WaitForAssertion(() => Assert.Contains("disconnected", cut.Find("[data-messenger-state]").TextContent));
+    }
+
+    [Theory]
+    [InlineData(PlatformMessengerConnectionState.Revoked, "Connect again")]
+    [InlineData(PlatformMessengerConnectionState.Failed, "Connect again")]
+    [InlineData(PlatformMessengerConnectionState.NotConnected, "Connect")]
+    public void PlatformMessenger_AwayFromConnected_OffersToConnect(PlatformMessengerConnectionState state, string label)
+    {
+        UsePlatformMessenger(Surf(MessengerSurface.Facebook, state));
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+
+        cut.Find("[data-channel-menu='messenger-Facebook']").Click();
+
+        Assert.Equal(label, cut.Find("[data-action='messenger-connect']").TextContent.Trim());
+    }
+
+    // Facebook/Instagram left the per-space rows: a space row speaks only for what the SPACE can reach.
+    [Fact]
+    public void SpaceChannelRows_NoLongerMentionFacebookOrInstagram()
+    {
+        UsePlatformMessenger(Both(PlatformMessengerConnectionState.NotConnected, PlatformMessengerConnectionState.NotConnected));
+
+        var cut = RenderFor(teacher: false, isClient: true, additionalStudioCount: 1, openChannelMenu: false);
+
+        // Re-find before every click: opening a menu re-renders the body and the earlier elements go stale.
+        var spaceMenus = cut.FindAll(".ns-more[data-channel-menu]")
+            .Select(b => b.GetAttribute("data-channel-menu")!)
+            .Where(k => !k.StartsWith("messenger-"))
+            .ToList();
+        Assert.Equal(2, spaceMenus.Count);
+        foreach (var key in spaceMenus)
+        {
+            cut.Find($".ns-more[data-channel-menu='{key}']").Click();
+            Assert.DoesNotContain("Facebook", cut.Find(".ns-menu").TextContent);
+            Assert.DoesNotContain("Instagram", cut.Find(".ns-menu").TextContent);
+        }
+
+        Assert.Empty(cut.FindAll("[data-action^='messenger-'][data-action$='disconnect']"));
+        Assert.DoesNotContain("Facebook/Instagram", cut.Markup);
+    }
+
+    private sealed class FakePlatformMessenger(IReadOnlyList<PlatformMessengerSurfaceState> initial)
+        : FlowOS.Web.Messenger.IPlatformMessengerConnectClient
+    {
+        private List<PlatformMessengerSurfaceState> _surfaces = [.. initial];
+
+        public int Reads { get; private set; }
+        public bool ThrowOnRead { get; set; }
+        public List<MessengerSurface> Connects { get; } = [];
+        public List<MessengerSurface> Disconnects { get; } = [];
+        public Action<MessengerSurface>? OnConnect { get; set; }
+        public Action<MessengerSurface>? OnDisconnect { get; set; }
+
+        public PlatformMessengerSurfaceState Current(MessengerSurface surface) => _surfaces.Single(s => s.Surface == surface);
+
+        public void Set(PlatformMessengerSurfaceState next) =>
+            _surfaces = [.. _surfaces.Select(s => s.Surface == next.Surface ? next : s)];
+
+        public Task<IReadOnlyList<PlatformMessengerSurfaceState>> GetAsync(Guid actorId, CancellationToken cancellationToken)
+        {
+            Reads++;
+            if (ThrowOnRead) throw new InvalidOperationException("boom");
+            return Task.FromResult<IReadOnlyList<PlatformMessengerSurfaceState>>(_surfaces);
+        }
+
+        public Task<string> ConnectAsync(Guid actorId, MessengerSurface surface, CancellationToken cancellationToken)
+        {
+            Connects.Add(surface);
+            OnConnect?.Invoke(surface);
+            return Task.FromResult($"https://example.test/{surface}");
+        }
+
+        public Task DisconnectAsync(Guid actorId, MessengerSurface surface, CancellationToken cancellationToken)
+        {
+            Disconnects.Add(surface);
+            OnDisconnect?.Invoke(surface);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

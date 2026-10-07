@@ -110,7 +110,7 @@ App Review. Until App Review passes, the flow works only for app roles in develo
 | Type | Scope marker | Purpose |
 |---|---|---|
 | `PlatformMessengerBinding` | `IPlatformOwned` (`PlatformActorId`, no `TenantId`) | One person on one surface. Holds the single-use link code **and** the binding in one aggregate, like `PlatformTelegramBinding`: the actor is known when the code is minted, so a separate code aggregate adds nothing. |
-| platform Page / IG account | none — **configuration + a secret** (`PlatformMessengerOptions`) | The platform Page id, the IG account id and username, and the page access token. Health is read by a health check, as `PlatformTelegramBotOptions` / `PlatformTelegramWebhookHealthCheck` do for the Telegram bot. |
+| platform Page / IG account | none — **configuration + a secret** (`PlatformMessengerOptions`) | The platform Page id, the IG account id and username, and the page access token. Its health would be read by a health check, as `PlatformTelegramBotOptions` / `PlatformTelegramWebhookHealthCheck` do for the Telegram bot — **that check is not built yet** (see *Send path*). |
 
 **The Page is configuration, not an aggregate (owner ruling 2026-10-07).** A credential-holding
 `IPlatformGlobal` aggregate has no precedent — every existing one is a non-secret (`LegalDocument`,
@@ -123,8 +123,8 @@ secrets are, and "one Page per surface" is what a single options object already 
   `FlowOS.Messenger.Credentials.{tenantId}`) is not used for the platform token, so no sentinel `TenantId` and
   no new purpose is needed; the secret reaches the process through the same configuration/sops path as the
   Telegram bot's.
-- **No platform-global aggregate, no `IPlatformGlobal` exception, no Page events.** Page health is a
-  health-check result, not a state transition with an event.
+- **No platform-global aggregate, no `IPlatformGlobal` exception, no Page events.** Page health is meant to be a
+  health-check result, not a state transition with an event; the check itself is still to be built.
 
 `MessengerIdentityBinding`, `MessengerLinkCode`, `MessengerPageConnection` and their migrations are **not
 touched**. Widening the tenant binding would put a null in the `TenantId` its uniqueness and every query
@@ -185,7 +185,7 @@ nor `INullableTenantOwned` with a null tenant (`DomainEventOutboxInterceptor.cs`
 | очікуємо повідомлення | `Pending`, not expired |
 | підключено | `Active` |
 | відкликано | `Revoked` |
-| помилка | `Failed`, **or** the platform Page health check is unhealthy / the Page is not configured (owner: both) |
+| помилка | `Failed`. The owner asked for «помилка» to cover an unhealthy platform Page as well, but there is **no Page health signal yet**, so today it is `Failed` only; a surface that is not configured is hidden, not an error |
 
 `Failed` is set only by a **terminal** send failure on that PSID (recipient blocked, PSID invalid). A
 retryable one (`meta_429`, `meta_503`) never sets it.
@@ -209,8 +209,8 @@ window and tag logic stay per binding via `LastMessageAtUtc`. Concretely, these 
   token — a **platform send path** is needed (an overload or a second port) that reads the page token from
   `PlatformMessengerOptions`.
 - Health: `MarkMessengerPageDegraded/HealthyCommand` (#5024) are keyed `(TenantId, PageId, Surface)` and drive a
-  tenant aggregate, so they are **not** reused. The platform path has no state to mark; unhealthiness comes from
-  a platform Messenger health check, and a terminal send failure marks the *binding* `Failed`.
+  tenant aggregate, so they are **not** reused. The platform path has no state to mark; a terminal send failure marks the *binding* `Failed`, and a failure
+  that is the Page's is logged (a platform Messenger health check is not built yet).
 - `NotificationRecipientReach.ActiveMessengerBindingsAsync` is tenant-keyed; an **actor-keyed, tenant-free**
   lookup is new. `HostChannelReachability` calls the same functions and changes in the same PR.
 - The worker's order is: active platform binding first; if the person has none, fall through to the studio
@@ -256,8 +256,11 @@ a live Page**, same caveat as the existing code-10 mapping), is a fact about the
 551 ("this person isn't available right now") may in practice be transient, a `Failed` binding is recoverable by
 the person's next inbound message, and shows as «помилка» in settings; if the live check shows 551 is mostly
 transient, narrow the mapping rather than the recovery. A rate limit or an outage is not unreachable and leaves
-the binding active. There is no platform Page "connection" to mark Degraded or Healthy — its health is a health
-check's, not a state transition.
+the binding active. There is no platform Page "connection" to mark Degraded or Healthy — its health is meant to be a health
+check's, not a state transition. **That check is not built yet**, so a failure that is the Page's (an expired token,
+a rate limit) is **logged** per attempt by the worker, and that line is the only trace until one exists. The worker
+tries every platform binding the person has, most recently heard from first, before it falls through to the studio
+Page.
 
 ### Web layer
 

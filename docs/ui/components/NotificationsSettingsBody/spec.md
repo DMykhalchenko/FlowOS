@@ -74,7 +74,9 @@ Order, top to bottom:
      over the title. It now sits in its own `.ns-telegram-code` block immediately under the Telegram row,
      the same shape Quiet hours already uses for a control that only appears sometimes (its `.ns-qh-window`
      beneath its own `AssistRow`) — leaving `Trailing` with exactly the Connect link.
-   - **Facebook/Instagram** `AssistRow` — **#3858 correction, restores the three honest states #3854
+   - **Facebook/Instagram** `AssistRow` — **superseded by #7121 for the person-level path (see *Person-level
+     Messenger block*); the text below is the studio-Page flow, kept because it is hidden, not deleted.**
+     **#3858 correction, restores the three honest states #3854
      temporarily collapsed to two.** #3708 shipped a "connectable" state that navigated to a plain Meta
      OAuth login (`/connect/messenger/{surface}/start`) and stored the login's `GET /me` id as the
      binding's Send-API `PageScopedUserId`. #3854 confirmed against Meta's own Messenger Platform docs
@@ -252,22 +254,67 @@ rows. Same shape as every other block: an eyebrow, then one `AssistRow` per spac
 **all** of them, not the first — title = the space name, the detail line = channel indicators, trailing = the
 same «⋯» (44px) that opens the inline strip under the row. The menu carries the honest-state line for the
 channel, then the actions: Telegram connect (deep link) · «Already messaged the bot? Enter the code»
-(reveals below, never in `Trailing`, #5171) · Disconnect (inline confirm); Facebook/Instagram connect /
-Disconnect the same way. Teacher / Space scopes show **one** row for the reader's own practice, Telegram only (a
-Messenger binding is inherently a studio Page/IG connection, #5603).
+(reveals below, never in `Trailing`, #5171) · Disconnect (inline confirm). **Facebook/Instagram are no longer in
+this menu (#7121):** a Messenger binding is the person's own, not a space's, so it has its own block above —
+see *Person-level Messenger block*. Teacher / Space scopes show **one** row for the reader's own practice,
+Telegram only.
 
-- **One connection per space, not per person.** Telegram's binding the dispatcher resolves is tenant-scoped, so
-  each space row connects *its own* bot; Messenger is per-studio Page (DEC-101 / `messenger-identity-binding.md`).
-  A person-level Messenger binding is Zenbook #7121 / DEC-167 and will change this row, not this layout.
-- **Facebook/Instagram is one channel, not a separate control.** The standalone `AssistRow` (#3858) is gone; the
-  client still resolves the surface (Facebook, then Instagram) and the menu offers its connect link. The deferred
-  "two Pages" case stays deferred.
+- **One Telegram connection per space, not per person.** Telegram's binding the dispatcher resolves is
+  tenant-scoped, so each space row connects *its own* bot. Messenger is the opposite and is **not** in these rows
+  any more (#7121 / DEC-167): its binding is the person's, made on the FlowOS-operated platform Page, so repeating
+  it in every space row would ask the person to choose a studio for something that has none.
+- **The studio-Page flow (#3858) is hidden from this body, not deleted.** `IMessengerConnectClient` and its
+  handlers stay registered; where a person has both bindings the platform one wins (the worker prefers it).
+  The «two Pages» case that was deferred here disappears with it.
 - **Brand icons on the surface.** Each channel is named with its glyph from the existing monochrome set in
   `FlowIcon` (`telegram`, `facebook`, `instagram`, `mail`) — simplified silhouettes drawn on the icon grid and
   `currentColor`, **not** the official trademarked marks, so no logo licence applies (the icon comment in
   `FlowIcon.razor` forbids swapping in the official assets). Status is **dot + text + glyph**, never colour:
   active (filled dot) · connectable but off (hollow dot, «· вимкнено») · not connected (dimmed, struck through,
   «· не під’єднано»). Type rows show the same indicators per deliverable channel.
+
+## Person-level Messenger block (#7121, DEC-167)
+
+**Who & where.** Any person who has a Facebook or Instagram account, on a phone first. Lives **only** in
+*Акаунт → Сповіщення* (`Scope = Account`), as the first block under the scope header and above «Сповіщення від
+просторів для навчання». It is person-wide, like Quiet hours and Digest, so Teacher and Space scopes do not
+carry it. **Primary action:** «Підключити». There is no page-level primary action — settings rows are
+self-contained (page-canon §5a).
+
+**Shape.** An eyebrow **«Месенджери»**, then **two independent `AssistRow`s** — Facebook and Instagram — each
+with its own glyph (`FlowIcon facebook` / `instagram`, the existing monochrome set), its own state, and its own
+«⋯» (44px) that opens the same inline strip under the row as every other channel row. No studio is named or
+chosen anywhere in the block.
+
+**State is dot + text + glyph, never colour alone**, and the text is the owner's list:
+
+| State | Indicator | The «⋯» strip carries |
+|---|---|---|
+| не підключено | ○ hollow dot, «не підключено» | note · **Підключити** |
+| очікуємо повідомлення | ◐ half-filled dot, «очікуємо повідомлення» | note · **Відкрити Facebook** (the deep link, `target=_blank`) · **Оновити** · **Скасувати** |
+| підключено | ● filled dot, «підключено · {name}» | note · **Відключити** (inline confirm, same shape as Telegram's) |
+| відкликано | ○ hollow dot, «відкликано» | note · **Підключити знову** |
+| помилка | ● rose dot, «помилка» | note naming the cause · **Підключити знову** |
+
+«Помилка» is a `Failed` binding — a terminal send failure on the person's account (they blocked the Page, or the
+account is gone). It clears by itself when the person writes to the Page again, or by connecting again.
+
+**Interaction.** «Підключити» mints a code **on that tap, never on a read** (a mint revokes the previous pending
+one, so minting per view would kill the link the person just opened) and the row moves to «очікуємо
+повідомлення»; the strip then offers the deep link as a normal anchor. Two taps, deliberately: opening the link
+from the click handler is blocked by browsers' popup rules, and navigating away would drop the page. Completing
+the connection happens in Messenger, not here — FlowOS learns of it from the inbound webhook, so there is no
+in-app confirmation step. **The row does not poll** (owner, 2026-10-07): the strip's **Оновити** re-reads the
+state, and so does reopening the page. Disconnect is FlowOS-side only; Meta has no call to unsubscribe a person.
+
+**When the platform Page is not configured the whole block is hidden** (owner, 2026-10-07) — not shown as
+«помилка» to everyone. A surface counts as configured only when the operator has set every part it needs
+(`Messenger:Platform:*`); Facebook and Instagram are checked separately, so a block can show one row.
+
+**What this does NOT add:** a studio picker, a single combined «Facebook/Instagram» control, polling, a
+manual refresh button on the row itself, or any new page.
+
+Copy: `Notifications.PlatformMessenger.*` in `SharedResource` (en + uk).
 
 Removed with this change: the facet filter and its state (`_facets`, `_facetIndex`, `NsFacet`, `ForFacet`),
 `Notifications.Facet.*`, `Notifications.MultiStudioNote`, the standalone Telegram and Facebook/Instagram rows,
