@@ -43,6 +43,26 @@ public sealed class CatalogBodyTenantReloadTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Rooms_ASlowResponseForTheOldTenant_NeverOverwritesTheNewOne()
+    {
+        var client = Substitute.For<IHostCalendarClient>();
+        Services.AddSingleton(client);
+        var slow = new TaskCompletionSource<IReadOnlyList<HallView>>();
+        client.GetHallsAsync(_first.Value, Arg.Any<CancellationToken>()).Returns(slow.Task);
+        client.GetHallsAsync(_second.Value, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([new HallView(Guid.NewGuid(), "New tenant hall", 10, null, null)]));
+
+        var cut = Render<RoomsSettingsBody>(p => p.Add(c => c.Tenant, _first));
+        cut.Render(p => p.Add(c => c.Tenant, _second));
+        cut.WaitForAssertion(() => Assert.Contains("New tenant hall", cut.Markup));
+
+        slow.SetResult([new HallView(Guid.NewGuid(), "Old tenant hall", 10, null, null)]);
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Old tenant hall", cut.Markup));
+        Assert.Contains("New tenant hall", cut.Markup);
+    }
+
+    [Fact]
     public void Rooms_ARerenderWithTheSameTenant_DoesNotRefetch()
     {
         var client = Substitute.For<IHostCalendarClient>();

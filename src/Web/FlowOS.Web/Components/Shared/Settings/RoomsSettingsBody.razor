@@ -85,10 +85,15 @@
         await LoadAsync();
     }
 
+    private int _loadSeq;
+
     private async Task LoadAsync()
     {
+        var seq = ++_loadSeq;
         if (Tenant is not { } tenant)
         {
+            _halls = [];
+            _failed = false;
             _loading = false;
             return;
         }
@@ -98,16 +103,18 @@
         try
         {
             var halls = await Halls.GetHallsAsync(tenant.Value, CancellationToken.None);
+            if (seq != _loadSeq) return;
             _halls = [.. halls.OrderBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Loading halls for the settings body failed.");
+            if (seq != _loadSeq) return;
             _failed = true;
         }
         finally
         {
-            _loading = false;
+            if (seq == _loadSeq) _loading = false;
         }
     }
 

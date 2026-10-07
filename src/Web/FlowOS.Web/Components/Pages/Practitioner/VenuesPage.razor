@@ -261,7 +261,11 @@
     // #7074 — ?edit= is read on every parameter set, not once at mount: the page stays mounted when the query
     // changes (an in-app link from the Rooms card, a back/forward step), and a read in OnInitializedAsync alone
     // left the sheet deaf to it. Runs after OnInitializedAsync has finished loading, so the first pass sees the halls.
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => ApplyEditParameter();
+
+    // Deferred while a load is in flight and re-run when it ends, so an ?edit= that arrives mid-load (the reload after
+    // a save, a Retry) is applied rather than lost.
+    private void ApplyEditParameter()
     {
         if (EditId == _appliedEditId || _loading) return;
         _appliedEditId = EditId;
@@ -312,7 +316,11 @@
             Logger.LogWarning(ex, "Loading halls failed.");
             _failed = true;
         }
-        finally { _loading = false; }
+        finally
+        {
+            _loading = false;
+            ApplyEditParameter();
+        }
     }
 
     private async Task ReloadAsync()
@@ -349,7 +357,6 @@
     private void ClearEditParameter()
     {
         if (_appliedEditId is null) return;
-        _appliedEditId = null;
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("edit", (Guid?)null), replace: true);
     }
 
