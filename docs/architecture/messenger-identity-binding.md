@@ -231,6 +231,27 @@ unconfigured surface) and `PlatformMessengerInboundHandler`, which `MessengerWeb
 for an entry whose account id is the configured platform one. A code whose PSID is already active for a
 **different** person is rejected, never stolen.
 
+### Send path (shipped, #7121)
+
+`IPlatformMessengerSender` is a port of its own — no `TenantId` — so a platform send can never be mistaken for a
+studio one. `MetaGraphPlatformMessengerSender` reads the token from `PlatformMessengerOptions` (nothing is
+decrypted) and shares the Graph request/response shaping with the studio sender through `MetaSendApi`. It
+refuses, without calling Meta, when the surface is not configured **or** the binding's `PageId` is not the
+configured account: a PSID is valid on one Page only, so an operator who changed the account leaves older
+bindings undeliverable rather than misrouted.
+
+`MessengerNotificationDispatchWorker` asks for the person's platform bindings **first**
+(`NotificationRecipientReach.DeliverablePlatformMessengerBindingsAsync`, keyed on the person alone, most
+recently heard from first) and falls through to the studio path only when there is none; `HostChannelReachability`
+asks the same function, so the request side and the dispatch side agree on who is reachable.
+
+A new failure reason, `RecipientUnreachable` (Meta error 551, or 100 with subcode 2018001 — **not yet verified on
+a live Page**, same caveat as the existing code-10 mapping), is a fact about the recipient: the worker marks the
+**binding** `Failed` and the notification `messenger.recipient_unreachable`, never degrades anything, and the
+retry of the same notification then finds no active platform binding and falls through to the studio path. A
+rate limit or an outage is not that, and leaves the binding active. There is no platform Page "connection" to mark
+Degraded or Healthy — its health is a health check's, not a state transition.
+
 ### Web layer
 
 An actor-only client (working name `IPlatformMessengerConnectClient`: `GetAsync(actorId)`,
