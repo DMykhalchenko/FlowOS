@@ -589,9 +589,6 @@
   <data name="PaymentsSettings.BillingEmailHeading" xml:space="preserve">
     <value>Fiscal receipts</value>
   </data>
-  <data name="PaymentsSettings.BillingEmailIntro" xml:space="preserve">
-    <value>Your FlowOS subscription's fiscal receipt is emailed to this address.</value>
-  </data>
   <data name="PaymentsSettings.BillingEmailLabel" xml:space="preserve">
     <value>Receipt email</value>
   </data>
@@ -676,9 +673,6 @@
   <data name="PaymentsSettings.CredentialLabelPrivatBankKey" xml:space="preserve">
     <value>Signing key</value>
   </data>
-  <data name="PaymentsSettings.ConnectIntroPrivatBankTerminal" xml:space="preserve">
-    <value>Accept card and Apple Pay / Google Pay in person through the PrivatBank «Термінал» app. Enter the merchant ID and signing key from Privat24 for Business.</value>
-  </data>
   <data name="PaymentsSettings.ProviderLabelMonobankTerminal" xml:space="preserve">
     <value>monobank Terminal</value>
   </data>
@@ -687,9 +681,6 @@
   </data>
   <data name="PaymentsSettings.TerminalId" xml:space="preserve">
     <value>Terminal ID</value>
-  </data>
-  <data name="PaymentsSettings.ConnectIntroMonobankTerminal" xml:space="preserve">
-    <value>Accept cards in person on your own phone through the «Термінал by mono» app — no Privat24 for Business account needed. Enter your merchant token from the monobank business cabinet; the terminal ID is verified and picked automatically.</value>
   </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Credential</value>
@@ -714,12 +705,6 @@
   </data>
   <data name="PaymentsSettings.Disconnecting" xml:space="preserve">
     <value>Disconnecting…</value>
-  </data>
-  <data name="PaymentsSettings.ConnectIntroMonobank" xml:space="preserve">
-    <value>Your monobank Acquiring merchant token. Encrypted at rest — only the connection status is shown after saving.</value>
-  </data>
-  <data name="PaymentsSettings.ConnectIntroLiqPay" xml:space="preserve">
-    <value>Your LiqPay merchant private key. Encrypted at rest — only the connection status is shown after saving.</value>
   </data>
   <data name="PaymentsSettings.ErrAlreadyConnected" xml:space="preserve">
     <value>This provider is already connected.</value>
@@ -756,9 +741,6 @@
   </data>
   <data name="PaymentsSettings.OnlineHeading" xml:space="preserve">
     <value>Online payments</value>
-  </data>
-  <data name="PaymentsSettings.OnlineIntro" xml:space="preserve">
-    <value>Take card payments online — at booking time, without a visit to the studio.</value>
   </data>
   <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
     <value>Unlock Pro</value>

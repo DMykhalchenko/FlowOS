@@ -520,6 +520,42 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #7064 — the paid zone is ONE accordion and the free zone is outside it. The positive half (the online group
+    // IS in an open accordion, the terminal and receipt-email groups are NOT) sits in the same run as the
+    // absence checks, so a selector that matched nothing cannot pass them.
+    [Fact]
+    public void OnlineRails_LiveInAnOpenAccordion_TheFreeBlockDoesNot()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = false }, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            var accordion = Assert.Single(cut.FindAll(".fac"));
+            Assert.Contains("fac-open", accordion.ClassName);
+            Assert.Equal("Online payments", accordion.QuerySelector(".fac-label")!.TextContent);
+            Assert.NotNull(accordion.QuerySelector("section.ps-grp[aria-label='Online payments'] a.asr"));
+
+            Assert.Null(accordion.QuerySelector("input[name='billing-contact-email']"));
+            Assert.Null(accordion.QuerySelector("input[name^='connect-PrivatBankTerminal']"));
+            Assert.NotEmpty(cut.FindAll("input[name='billing-contact-email']"));
+            Assert.NotEmpty(cut.FindAll("input[name^='connect-PrivatBankTerminal']"));
+        });
+    }
+
+    // §5b rule 2 — no help caption under a group. The one-way-door warning is a different thing and only renders
+    // for a connected online provider on Free, so a disconnected free studio shows no `.ps-intro` at all.
+    [Fact]
+    public void DisconnectedRails_CarryNoIntroCaptions()
+    {
+        var cut = RenderWith(new FakePaymentProviderConnectionsClient([]) { IsPro = true }, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-Monobank']"));
+            Assert.Empty(cut.FindAll(".ps-intro"));
+        });
+    }
+
     // The control for the test above: the SAME body, same fixture, Pro — the fields come back. Without it a
     // locked assertion passes for any reason the fields could be missing (a failed load, a thrown render).
     [Fact]
