@@ -46,15 +46,17 @@ The **key-gate banner** (#5153) and the **status-banner** line stay ABOVE the se
 children of the body root — the banner is the first thing read on arrival (its own rationale below), and
 the status message reports a round-trip outcome the person needs whichever section it concerned.
 
-**Default-open applies to the two accordions only** and stays caller-computed (FlowAccordion's `Expanded`
-is a plain two-way parameter, never the component's own guess — §4a), unchanged from #7054: a visit with
-**no deep-link** lands with **пароль and Приватність expanded**; a visit that **carries a target** opens
+**Both accordions are COLLAPSED by default (#7147, owner review 2026-10-07 — reverses #7054's
+default-open).** Пароль and Приватність are the long, rarely-opened sections; opening both on every plain
+visit pushed the four sections a person actually came for off the first screen. The state stays
+caller-computed (FlowAccordion's `Expanded` is a plain two-way parameter, never the component's own guess —
+§4a): a visit with **no deep-link** lands with **both collapsed**; a visit that **carries a target** opens
 only the accordion it concerns (`ok=password` · `error=account_locked_out` → пароль). Flat sections have
-no open-state, so a phone/email/привʼязки deep-link just lands on them already visible; it leaves
-**both** accordions collapsed, so the person sees what the redirect was about and nothing else.
+no open-state, so a phone/email/привʼязки deep-link just lands on them already visible, with **both**
+accordions collapsed, so the person sees what the redirect was about and nothing else.
 
 `?active=security` alone is the category route, not a target — it is the «no deep-link» case.
-**Приватність** has no target of its own: it opens only in the no-deep-link case.
+**Приватність** has no target of its own and therefore **never opens by default** — the person opens it.
 
 Accordions are **independent** (multi-open) — opening one never closes the other. There is **no
 within-body locking** during the key gate: the ring and nav-dock lock (`ShellGateState`) already confines
@@ -86,7 +88,7 @@ is how the confirmed state renders — see "Phone verification note" and "Resend
 
 Each fields-together group is **one native form with exactly one submit** (page-canon §5b rule 4): **телефон**
 = new number + current password → «Надіслати код» (then code → «Підтвердити»); **email** = address + current
-password → «Підтвердити»; **пароль** = current + new + confirm → one primary key. No group carries a second
+password → «Підтвердити»; **пароль** = current + new + confirm → one `.sec-edit` key (#7147: the same row-action style and right-aligned placement as the phone/email submits — no longer a standalone `flow-button-primary`). No group carries a second
 «Зберегти», and none of them borrows another group's field.
 
 **Password-field focus, measured before touching CSS (the issue's «перевірити спершу»).** The password
@@ -247,6 +249,17 @@ manager filling the field, that is the remaining suspect and needs a measurement
   email field so the row has a concrete floor to overflow on before wrap kicks in. **Owner ratified
   2026-09-16 (#5731): a badge/toggle pair landing on its own line under the field at 390px, inset with the
   field rather than the row edge, is the intended mobile answer** — not a defect to redesign around.
+
+  **#7147 (owner review 2026-10-07, sketch on the issue) moves both halves of this row's header.** The
+  *badge* sits on the **label line, right after the label text** — passed to `FlowLineField` as its
+  `LabelAddon` (see its spec), so it floats with the label and cannot drift from it; and the *action button*
+  sits on the **input row**, at the row's trailing edge, bottom-aligned with the value's underline
+  (`align-items: flex-end`) — no longer top-aligned against the label line. The `.sec-phone-actions` /
+  `.sec-email-actions` grouping wrapper (#5714) is **gone**: its only job was to keep a badge and a button
+  centred against each other, and they no longer share a line. The same placement applies to the **email**
+  row. The wrap rule survives for the button alone: if the field's floor (`min-width`) no longer leaves
+  room for it, the button drops to its own line under the field — the #5731 ratification covered that
+  case for the pair, and still holds for the button.
 
   **Accessible name carries the full sentence, not the badge's visible word.** `aria-label` on the badge
   is the original «Номер підтверджено.» — shrinking the *visible* text to «Підтверджено» would otherwise
@@ -567,6 +580,10 @@ the provider rows below have, and the same standing the phone row above explicit
   exists is a fact only the browser holds and the server cannot ask, so this is the one control in this
   body decided client-side. Same rule as the provider rows' three honest states below (#3842), applied to
   the one question the server cannot answer — a button that cannot open anything is worse than no button.
+- **No empty state (#7147).** With no passkey registered the section shows its hint and the add button
+  and **nothing else** — the «Ключів доступу ще немає.» line (`SecuritySettings.PasskeysNone`,
+  `.sec-passkey-empty`) is deleted, key and rule included (uk + en). The add button directly under the hint
+  already says there is nothing yet; a sentence restating it is the tautology §4b rung 1 deletes.
 - **Each row says whether the passkey survives the device.** A backed-up credential lives in a synced
   keychain; one that is not is gone with the phone. Nothing else on the row distinguishes two passkeys, so
   without this a person choosing which to remove is choosing blind.
@@ -631,11 +648,17 @@ entirely. Whether the provider is *available* is not a property of the user — 
 `Auth:Social:Facebook:AppId` is set. Resolve it the way `SignInPage` already does: ask
 `IAuthenticationSchemeProvider` whether a scheme of that name exists.
 
-| state | condition | trailing action | detail |
+| state | condition | trailing action | status badge |
 |---|---|---|---|
-| **linked** | the user has a login for this provider | unlink POST (`sec-edit--danger`) | `SecuritySettings.Linked` |
-| **connectable** | not linked · scheme registered | link POST (`sec-edit`) | `SecuritySettings.NotLinked` |
-| **unavailable** | not linked · scheme **not** registered | **none** — the trailing slot is empty | `SecuritySettings.ProviderUnavailable` |
+| **linked** | the user has a login for this provider | unlink POST (`sec-edit--danger`) | `SecuritySettings.Linked` (take tone) |
+| **connectable** | not linked · scheme registered | link POST (`sec-edit`) | `SecuritySettings.NotLinked` (muted tone) |
+| **unavailable** | not linked · scheme **not** registered | **none** — the trailing slot is empty | `SecuritySettings.ProviderUnavailable` (muted tone) |
+
+**The state is a badge on the title line, not a detail line (#7147).** «Google · Не привʼязано» reads as one
+fact on one line, via `AssistRow.TitleAddon` (see its spec); the row is one line tall and its action button
+sits on that same line. Linked is the take-toned `.ctxbadge`; the two not-linked states use the same shape
+in a muted tone (`.sec-badge--muted`), so "nothing is wrong" and "this is connected" stay distinguishable
+without colour alone (the words differ).
 
 The row still renders in the unavailable state rather than disappearing. A provider that vanishes from the
 list answers "is Google linked?" with silence, which reads as *no such feature* — the detail line is the
@@ -655,6 +678,11 @@ Two rules the table encodes rather than leaves to inference:
 
 ## Discrepancies / backlog
 
+- **#7147 adds no `mockup.html` either.** The visual source for that change is the owner's sketched
+  screenshot of the Security tab attached to the issue (a picture of the intended result, drawn by the
+  person who rules on it); the spec's own prose above is the written canon. Drawing a second mockup from
+  the sketch would be a parallel artifact that can only drift from it. Real mockup for this component is
+  still open work, as below.
 - **No `mockup.html` exists for this component, and DEC-152/#6511 does not create one.** Unlike
   `docs/ui/pages/account/sign-in/`, this component was never given a visual mockup — `flowos canon
   SecuritySettingsBody` reports "mockup not found" both before and after this change. Fabricating one
