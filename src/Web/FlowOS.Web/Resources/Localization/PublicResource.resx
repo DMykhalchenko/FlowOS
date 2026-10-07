@@ -3571,9 +3571,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feedback.ErrorMessage" xml:space="preserve">
     <value>Please enter a message.</value>
   </data>
-  <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
-    <value>Practising since (year)</value>
-  </data>
   <data name="Consent.RegionLabel" xml:space="preserve">
     <value>Cookie consent</value>
   </data>
@@ -5018,12 +5015,15 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Remove link</value>
   </data>
   <data name="PersonalInfo.SocialsLabel" xml:space="preserve">
-    <value>My social networks</value>
+    <value>Social links</value>
   </data>
   <data name="PersonalInfo.YourPage" xml:space="preserve">
-    <value>Your page</value>
+    <value>Link to my profile</value>
   </data>
   <data name="PersonalInfo.BioLabel" xml:space="preserve">
-    <value>About you and your practice</value>
+    <value>Write a few sentences about yourself and what you study.</value>
+  </data>
+  <data name="PersonalInfo.OpenPage" xml:space="preserve">
+    <value>Open</value>
   </data>
 </root>

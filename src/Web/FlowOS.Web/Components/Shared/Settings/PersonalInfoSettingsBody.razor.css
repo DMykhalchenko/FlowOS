@@ -9,40 +9,26 @@
     gap: 18px;
 }
 
-/* #7141 — full-width hairline between the identity block and the practice block. The row gap already
-   supplies 18px each side; the margin only nets it down so the line reads as a section break, not a gap. */
-.pinf-divider {
-    width: 100%;
-    margin: -6px 0;
-    border: 0;
-    border-top: 1px solid var(--line);
-}
-
-/* #7115/#7141 — the identity block. Mobile-first: the avatar (80px) takes the left column beside the name and the
-   city stacked under it; the socials run full width below. From 560px the avatar spans the socials row too. */
+/* #7115/#7141/#7145 — the identity block. Mobile-first: the avatar (80px) takes the left column beside the name and the
+   city stacked under it. The gap right of the photo is wider than the 16px it was so the white space around the disc
+   reads even (#7145); the blocks below (bio, socials, profile link) are full-width rows of .pinf-rows. */
 .pinf-top {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
         "avatar name"
-        "avatar city"
-        "socials socials";
-    column-gap: 16px;
+        "avatar city";
+    column-gap: 20px;
     align-items: start;
 }
 
 .pinf-top > .pinf-name { grid-area: name; }
-.pinf-top > .pinf-city { grid-area: city; }
-.pinf-top > .pinf-socials { grid-area: socials; margin-top: 8px; }
+/* #7145 — end-aligned so the city's bottom border is the grid's bottom edge, which is where «Прибрати»'s underline sits (the 112px photo + key can be taller than name+city). */
+.pinf-top > .pinf-city { grid-area: city; align-self: end; }
 .pinf-top > .pinf-avatar { grid-area: avatar; }
 
 @media (min-width: 560px) {
-    .pinf-top {
-        grid-template-areas:
-            "avatar name"
-            "avatar city"
-            "avatar socials";
-    }
+    .pinf-top { column-gap: 24px; }
 }
 
 /* #7141 — label→value rhythm. The shared fields float the label at top:2px over a 44px-tall input, which reads as a
@@ -69,9 +55,11 @@
    mask over square bytes. `::deep` IS REQUIRED: .pinf-avatar-trigger is FlowUpload's own <label>, so it
    carries FlowUpload's b-* scope, not this component's (#2821). */
 .pinf-avatar {
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: space-between;
 }
 
 .pinf-avatar ::deep .fu {
@@ -141,7 +129,7 @@
 @keyframes pinf-spin { to { transform: rotate(360deg); } }
 
 .pinf-avatar-remove {
-    margin-top: -6px; /* #7141 — tuck the key up against the photo; its 44px hit area is unchanged */
+    margin-bottom: -12px; /* #7145 — the 12px bottom padding hangs below the cell, so the underline lands on the city input's bottom border; the 44px hit area is unchanged */
     background: none;
     border: 0;
     padding: 12px 4px;
@@ -208,6 +196,28 @@
     .pinf-url-copy:hover {
         color: var(--take-ink);
     }
+
+    .pinf-url-open:hover {
+        color: var(--sumi);
+    }
+}
+
+/* #7145 — «Відкрити»: the public page in a new tab, same quiet text-key register as «Прибрати». */
+.pinf-url-open {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.pinf-url-open:focus-visible {
+    outline: 2px solid var(--take);
+    border-radius: var(--r-md);
 }
 
 .pinf-url-copy:focus-visible {
