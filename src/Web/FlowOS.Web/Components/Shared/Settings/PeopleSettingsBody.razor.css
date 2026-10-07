@@ -142,3 +142,25 @@
     font-size: 20px;
     color: var(--sumi, #2a2620);
 }
+
+/* Teacher-card indicator (#7118) — mirrors NotificationsSettingsBody's `.ns-ch` (scoped CSS cannot be shared): a
+   dot plus words, never colour alone. */
+.ppl-ch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3, #897e6c);
+}
+
+.ppl-ch::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+}
+
+.ppl-ch-active { color: var(--sumi, #2b2620); }
+.ppl-ch-active::before { background: var(--take, #3f7d5b); border-color: var(--take, #3f7d5b); }

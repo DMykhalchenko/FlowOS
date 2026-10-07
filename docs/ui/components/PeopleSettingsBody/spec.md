@@ -18,7 +18,7 @@
 **One list of the people who stand in a relationship to me, seen from my own seat** (blueprint, *Organising principle*), with filters, indicators and a per-row actions menu. It replaces three
 categories that each showed one slice of it: «Клієнти» (teacher), «Підписники» (teacher and student) and «Канал вчителя» (student).
 
-Reached at `/settings?active=<id>` — a separate category **inside each role section** (owner ruling 1, DEC-162): Викладач → **Контакти** (#7124; the tab label only — the teacher lens is still this component), Простір → Люди, Учень → Люди. Never in «Акаунт». The tree's ids are unique across sections, so the three carry the facet prefix: **`teacher-people`** and **`student-people`** (built), **`space-people`** (built). One component, `Lens="Teacher|Student|Space"`; the Space lens takes the active `Tenant` as a parameter, like the other Space bodies. The old `?active=people` shorthand never existed in code.
+Reached at `/settings?active=<id>` — a separate category **inside each role section** (owner ruling 1, DEC-162): Викладач → **Контакти** (#7124: the tab label only — the teacher lens is still this component), Простір → Люди, Учень → **Викладачі** (#7118: the student's tab names who is in it — teachers only; the space tab stays «Люди»). Never in «Акаунт». The tree's ids are unique across sections, so the three carry the facet prefix: **`teacher-people`** and **`student-people`** (built), **`space-people`** (built). One component, `Lens="Teacher|Student|Space"`; the Space lens takes the active `Tenant` as a parameter, like the other Space bodies. The old `?active=people` shorthand never existed in code.
 «Мої вчителі» / «Мої студії» (outbound follows) stay where they are; they are *who I follow*, this is *who relates to me*.
 
 ## Archetype call — Settings category, not a feed cell
@@ -56,6 +56,7 @@ No dock and no page-level primary action (§4a): every row's menu is self-contai
 - **Detail** — `⟨relation⟩ · ⟨since⟩ · ⟨last act⟩`. **No contact data in rows** (PEOPLE-002): phone / e-mail appear only through the gated `StudentDetail` read.
 - **Indicators** (icon + text, never colour alone), at most three, in this order:
   «Абонемент ⟨план⟩ до ⟨дата⟩» (Space lens only — absent for a studio-less teacher, ruling 6) · «Канал відкрито» · «Приховано» · «Заблоковано» · «Не привʼязано» (CRM client without an account).
+- **Student lens card (#7118).** The same item as a «Сповіщення» channel row — `AssistRow` with the indicators in the detail slot (dot + text, the `ns-ch` shape; scoped CSS cannot be shared, so `ppl-ch` mirrors it) and the ⋯ trailing: **name**, indicator «Канал відкрито», menu «Закрити канал». No relation detail line (every row is a teacher). No new component.
 - **Trailing** — a ⋯ icon button, 44 × 44 hit area, `aria-label` «Дії для ⟨ім'я⟩», `aria-haspopup`. No inline checkbox any more: the old per-row hide toggle becomes a menu action.
 
 ## Actions menu
@@ -81,6 +82,7 @@ Space · Підписники is **read-only** — a studio has no will and cann
 | State | Shown |
 |---|---|
 | **Loading** | skeleton rows with `AssistRow`'s exact dimensions (zero layout shift), 150 ms show-delay |
+| **Empty, student lens** | one short line, `FlowEmptyState` title only, no hint: «Немає викладачів з відкритим каналом» (`People.Empty.Teachers.Title`; the hint key is deleted) |
 | **Empty, per filter** | `FlowEmptyState` that names what creates the relationship — Клієнти: «з'являються після першого спільного заняття»; Учні: «запросіть учня» + link; Підписники: «підписник зʼявляється, коли хтось стежить за вами»; Заблоковані / Приховані: «немає». Never a bare «немає даних». |
 | **Populated** | the row list above |
 | **Error (load)** | `FlowErrorState` with retry; filters stay usable |

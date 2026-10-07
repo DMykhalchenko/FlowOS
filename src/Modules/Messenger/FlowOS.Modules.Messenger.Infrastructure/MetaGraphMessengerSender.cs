@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Registry;
@@ -25,14 +21,6 @@ namespace FlowOS.Modules.Messenger.Infrastructure;
 // rendered text as the message body.
 public sealed class MetaGraphMessengerSender : IMessengerSender
 {
-    // Messenger Platform error codes — see
-    // developers.facebook.com/docs/messenger-platform/reference/send-api/error-codes. Code 10 covers
-    // both "outside the standard messaging window" and "message tag does not permit this send", which
-    // is the closest fit to OutsideWindow this port has; unmapped codes fall through to ProviderError.
-    // Verify against the live Meta App at the #3710 App Review checkpoint before treating this mapping
-    // as final.
-    private const int ErrorCodeOutsideWindow = 10;
-
     private readonly HttpClient _http;
     private readonly IMessengerPageConnectionRepository _connections;
     private readonly IMessengerTemplateRegistry _templates;
@@ -74,83 +62,8 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
 
         var accessToken = _encryption.Decrypt(connection.PageAccessToken, tenantId);
 
-        // Inside the window, a standard RESPONSE send carries no tag at all — Meta rejects a tag on a
-        // RESPONSE message. Outside it, MESSAGE_TAG + the template's tag is the only way to reach the
-        // recipient; the dispatch worker has already refused an unrecognised tag on that path.
-        object payload = isWithinMessagingWindow
-            ? new
-            {
-                recipient = new { id = psid },
-                messaging_type = "RESPONSE",
-                message = new { text = template.Text },
-            }
-            : new
-            {
-                recipient = new { id = psid },
-                messaging_type = "MESSAGE_TAG",
-                tag = template.MessageTag,
-                message = new { text = template.Text },
-            };
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.GraphApiBaseUrl}/{pageId.Value}/messages")
-        {
-            Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json"),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-
-        HttpResponseMessage response;
-        try
-        {
-            response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ProviderErrorCodeMeta);
-        }
-
-        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-        JsonElement root;
-        try
-        {
-            root = JsonDocument.Parse(body).RootElement;
-        }
-        catch (JsonException)
-        {
-            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode));
-        }
-
-        if (root.TryGetProperty("error", out var error))
-        {
-            var code = error.TryGetProperty("code", out var codeProp) && codeProp.TryGetInt32(out var c) ? c : 0;
-            return code switch
-            {
-                ErrorCodeOutsideWindow => MessengerSendResult.Failed(MessengerSendFailureReason.OutsideWindow),
-                _ => MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode)),
-            };
-        }
-
-        if (!response.IsSuccessStatusCode)
-            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode));
-
-        var providerMessageId = root.TryGetProperty("message_id", out var idProp) ? idProp.GetString() : null;
-
-        return providerMessageId is null
-            ? MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode))
-            : MessengerSendResult.Sent(providerMessageId);
+        return await MetaSendApi
+            .PostAsync(_http, _options.GraphApiBaseUrl, pageId, accessToken, psid, template, isWithinMessagingWindow, cancellationToken)
+            .ConfigureAwait(false);
     }
-
-    // #5024 — the classification MarkMessengerPageDegradedCommand's own doc-comment always assumed this
-    // adapter would make: 401/429/503 are connection-health signals (bad/expired token, rate-limited,
-    // provider outage), everything else is a generic provider fault. No HTTP status is available for a
-    // transport-level failure (the request never got a response), hence the separate constant below.
-    private const string ProviderErrorCodeMeta = "meta_error";
-
-    private static string ClassifyProviderErrorCode(HttpStatusCode statusCode) => statusCode switch
-    {
-        HttpStatusCode.Unauthorized => "meta_401",
-        HttpStatusCode.TooManyRequests => "meta_429",
-        HttpStatusCode.ServiceUnavailable => "meta_503",
-        _ => ProviderErrorCodeMeta,
-    };
 }

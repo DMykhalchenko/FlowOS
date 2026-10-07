@@ -2611,9 +2611,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Disciplines.SectionDisciplines" xml:space="preserve">
     <value>Disciplines</value>
   </data>
-  <data name="Disciplines.SectionDisciplines.Learn" xml:space="preserve">
-    <value>Disciplines you learn</value>
-  </data>
   <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
     <value>Disciplines</value>
   </data>
@@ -4986,6 +4983,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Settings.Section.Contacts" xml:space="preserve">
     <value>Contacts</value>
+  </data>
+  <data name="Settings.Section.Teachers" xml:space="preserve">
+    <value>Teachers</value>
   </data>
   <data name="Settings.Section.People" xml:space="preserve">
     <value>People</value>

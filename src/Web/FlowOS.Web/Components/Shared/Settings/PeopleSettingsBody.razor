@@ -66,7 +66,10 @@
     {
         <div class="ppl-empty-state">
             <p class="ppl-muted">@EmptyTitle()</p>
-            <p class="ppl-muted ppl-empty-hint">@EmptyHint()</p>
+            @if (Lens != PeopleLens.Student)
+            {
+                <p class="ppl-muted ppl-empty-hint">@EmptyHint()</p>
+            }
         </div>
     }
     else
@@ -74,7 +77,9 @@
         <div class="ppl-list">
             @foreach (var p in _rows)
             {
-                <AssistRow Icon="@IconOf(p)" Context="@IndicatorsOf(p)" Title="@TitleOf(p)" Detail="@DetailOf(p)">
+                <AssistRow Icon="@IconOf(p)" Context="@(Lens == PeopleLens.Student ? null : IndicatorsOf(p))" Title="@TitleOf(p)"
+                           Detail="@(Lens == PeopleLens.Student ? null : DetailOf(p))"
+                           DetailContent="@ChannelIndicator(p)">
                     <Trailing>
                         @if (p.Actions.Count > 0)
                         {
@@ -427,6 +432,12 @@
         if (p.IsBlocked) parts.Add(Localizer["People.Ind.Blocked"]);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
+
+    // The student's teacher card carries its one state as an indicator (dot + words), the «Сповіщення» channel-row shape.
+    private RenderFragment? ChannelIndicator(PersonRowDto p) =>
+        Lens == PeopleLens.Student && p.ChannelOpen ? ChannelOpenIndicator : null;
+
+    private RenderFragment ChannelOpenIndicator => @<span class="ppl-ch ppl-ch-active">@Localizer["People.Ind.ChannelOpen"]</span>;
 
     private static string Format(DateTimeOffset d) => d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
 

@@ -5,8 +5,8 @@
 | **Type** | `TeacherContactConsent` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor` |
 | **Host** | the header block of the student lens of [`PeopleSettingsBody`](../PeopleSettingsBody/spec.md) (owner ruling 5, DEC-162) |
-| **Issue** | #6560 (DEC-153 piece 1) · moved out of `TeacherChannelSettingsBody` by #6950 |
-| **Status** | shipped, unchanged in behaviour — only its home moved |
+| **Issue** | #6560 (DEC-153 piece 1) · moved out of `TeacherChannelSettingsBody` by #6950 · #7118 |
+| **Status** | shipped; «Взяти з профілю» added by #7118 (DEC-169) |
 
 The grammar below is carried over **verbatim** from the retired `TeacherChannelSettingsBody` spec (the file was
 deleted when «Доступ вчителів» became part of «Люди»; this section is the part of it that was not about the list).
@@ -20,11 +20,7 @@ to disclose. This section is that second half — the consent control only. **No
 a contact to a teacher** — that is `StudentDetail`'s own gated read (#6562), a different task that
 depends on this one and on the platform disclosure audit (#6561).
 
-**Deliberately NOT sourced from the account** (DEC-153 decision #2): the phone/email the student
-signed in with (`SecuritySettingsBody`'s own row) is never itself disclosable. A student who wants
-teachers to reach them re-enters the value here, as its own separate, revocable choice — the same
-reasoning `PersonalInfoSettingsBody`'s `SocialMediaLink` field already lives by (an account fact
-and a disclosed-to-others fact are not the same fact, even when their values happen to match).
+**Sourced from the account only by an explicit action** (DEC-153 decision #2 as refined by DEC-169, #7118): the phone/email the student signed in with (`SecuritySettingsBody`'s own row) is never itself disclosable — having one discloses nothing. When the field for the active segment is **empty** and the account holds a value for it, a «Взяти з профілю» text action sits under the field and copies that value in **once**; the usual commit (blur/change) is what saves it. The two are not linked: a later edit in «Безпека» does not change what teachers see. Social links are not a source. No account value for the segment → the action is absent, not disabled.
 
 **Placement — the top of this category, above the teacher list.** The choice is per-STUDENT, not
 per-teacher-edge (every teacher who currently holds channel-right sees the same disclosed contact,
@@ -47,6 +43,7 @@ when they do" reads as the same subject, not a second, unrelated setting bolted 
   `flow-inline-message-error`, same vocabulary as every other settings category's autosave; the
   segment visually reverts to the last-saved kind (mirrors `PersonalInfoSettingsBody`'s `@key`-bump
   revert on a refused display-name write) rather than staying on a choice that did not actually save.
+- **«Взяти з профілю»** — a flat text action (`tcc-take`, 44 px hit area) under the field, shown only while the field is empty and the account has a value for the active segment (phone ← `FlowOSUser.PhoneNumber`, e-mail ← `FlowOSUser.Email`). Tapping fills the field and saves through the same path as typing; it never saves on segment change.
 - **Hint** — a line under the control naming the scope in plain words: shown only to teachers who
   currently hold channel-right, per `TeacherChannel.ContactHint`. This is the same fact the list
   below demonstrates, said once in words before the list demonstrates it in rows.
@@ -56,7 +53,8 @@ when they do" reads as the same subject, not a second, unrelated setting bolted 
 | State | Handling |
 |---|---|
 | **None (default)** | segment on «Немає», no value field rendered — the state every profile starts in; no disclosure exists until the student sets one |
-| **Phone / Email set** | segment on the matching option, value field pre-filled from the stored value |
+| **Phone / Email set** | segment on the matching option, value field pre-filled from the stored value; no «Взяти з профілю» (the field is not empty) |
+| **Phone / Email chosen, field empty** | «Взяти з профілю» offered when the account has that value; absent otherwise |
 | **Switching segment** | value field swaps instantly (client-side only) — nothing saves until the None segment is committed or the value field itself commits |
 | **Save error** | inline `flow-inline-message-error` above the control; segment reverts to the last-saved kind |
 

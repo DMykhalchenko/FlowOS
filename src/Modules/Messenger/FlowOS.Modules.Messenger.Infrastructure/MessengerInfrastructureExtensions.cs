@@ -91,6 +91,7 @@ public static class MessengerInfrastructureExtensions
 
         services.AddHttpClient<IMetaOAuthClient, MetaGraphOAuthClient>();
         services.AddHttpClient<IMessengerSender, MetaGraphMessengerSender>();
+        services.AddHttpClient<IPlatformMessengerSender, MetaGraphPlatformMessengerSender>();
 
         return services;
     }

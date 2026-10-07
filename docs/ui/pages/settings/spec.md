@@ -66,7 +66,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 
 | Category | `?active=` | Body | Hard-gate | Visibility |
 |---|---|---|---|---|
-| **Дисципліни** (які вивчаю) | `disciplines` | `DisciplineMultiSelect` (student) | **disciplines gate** for a blank Student (first-run) | always |
+| **Дисципліни** — tab label is the bare word, no «які вивчаю» (#7118), and **no filled-check indicator** on the tab (owner 2026-10-07; the information is not moved) | `disciplines` | `DisciplineMultiSelect` (student) | **disciplines gate** for a blank Student (first-run) | always |
 | **Оплата** — saved cards, revoke | `payment-methods` | `StoredPaymentMethodsBody` | — | always |
 
 ### Блок «Викладач» — active-Teacher
@@ -178,7 +178,7 @@ Retired ids have no row: `practice` (removed, #6946) has no entry, so `/practiti
 
 The tree above is the ratified end state. These existing categories are carried into it **as they are** — each one's removal or move belongs to another child of the epic, and dropping them here would have made the feature they serve unreachable in between:
 
-- `student-people` (Учень, **done #6950**) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel only (no filter row, no counters, no follower management — #7056), with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
+- `student-people` (Учень, **done #6950**, tab renamed **«Викладачі»** by #7118 — teacher and space lenses keep «Люди»; amends ruling 1 of DEC-162 for the label only) — the student's «Підписники» and «Доступ вчителів» are ONE «Люди» category (`PeopleSettingsBody Lens=Student`): teachers with an open channel only (no filter row, no counters, no follower management — #7056), with the contact-disclosure consent ([`TeacherContactConsent`](../../components/TeacherContactConsent/spec.md)) above them. The student `followers` and `teacherChannel` ids both land on it.
 - `space-people` (Простір, **done #6950**) — the host's own «Люди» ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), space lens): the studio's CRM clients (paged) · a follower **count** (no identities until #7024). Row actions: «Деактивувати / Активувати клієнта»; «Заблокувати клієнта» and the membership indicator are deferred (see the component spec). Keyed by the active tenant, never by a person. The feed cell «Клієнти» stays a time-axis feed.
 - `teacher-people` (Викладач, **done #6950**; tab renamed **«Контакти»** in the teacher lens only by #7124 — student and space keep «Люди») — «Клієнти» and the teacher's «Підписники» are ONE category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Налаштування платежів» (`teacher-payments`, `space-payments`) and «Підписка і тарифи» (`teacher-subscription`, `space-subscription`) — **two categories, not one «Білінг»** (owner ruling, #7064, **supersedes #6953** and its `BillingSettingsBody`, which is deleted). Acquiring (how the subject receives money) and the platform subscription (what it pays FlowOS) are different payment contexts and were never one task. The subscription tab carries the persistent tariffs link and exists for the independent teacher as well as the Host. The payments tab is a free block (receipt e-mail, terminals) + a paid accordion «Онлайн-оплати», and carries no intro captions (§5b) — see [`PaymentsSettingsBody`](../../components/PaymentsSettingsBody/spec.md) → *Structure* and its [mockup](../../components/PaymentsSettingsBody/mockup.html).
@@ -215,7 +215,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S3 | disciplines (learn) + `/me/settings/disciplines` | Учень → Дисципліни (disciplines gate) | moved |
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
 | S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950; **removed from the student lens by #7056**) | people |
-| S6 | teacherChannel | «Люди» → `student-people` → Вчителі; consent = header block; revoke = «Закрити канал» (done #6950) | people |
+| S6 | teacherChannel | «Викладачі» (`student-people`, #7118) → teachers; consent = header block (+ «Взяти з профілю», DEC-169); revoke = «Закрити канал» (done #6950) | people |
 | S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055), role-scoped (#7117): фасет-фільтр прибрано; рядки вчителя — у Викладач → Сповіщення (`teacher-notifications`), хоста — у Простір → Сповіщення студії; канали з бренд-іконками в «⋯» | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |
 | S9 | privacy (cookie, копія, видалення) | Акаунт → Безпека → Приватність | dedupe |

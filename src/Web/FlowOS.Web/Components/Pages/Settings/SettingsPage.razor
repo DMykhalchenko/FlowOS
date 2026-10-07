@@ -85,8 +85,7 @@ else
                     break;
 
                 case SettingsTree.Disciplines:
-                    <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
-                                                    OnSelectedCountChanged="OnStudentCount" />
+                    <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
                     break;
                 case SettingsTree.PaymentMethods:
                     <StoredPaymentMethodsBody />
@@ -97,8 +96,7 @@ else
                     break;
 
                 case SettingsTree.TeachDisciplines:
-                    <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
-                                                    OnSelectedCountChanged="OnTeacherCount" />
+                    <TeacherDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
                     break;
                 case SettingsTree.TeacherPeople:
                     @* #6950 — «Люди», the teacher lens: clients · students · followers in one list. *@
@@ -240,9 +238,6 @@ else
     // True only when THIS page raised ShellGateState, so leaving it never clears a gate MainLayout holds.
     private bool _ownsShellGate;
 
-    private int _studentSelected;
-    private int _teacherSelected;
-
     private string? _outcome;
     private bool _outcomeIsError;
     private bool _outcomeConsumed;
@@ -375,11 +370,6 @@ else
         _categories = [.. SettingsTree.VisibleFor(_context).Select(node => new SettingsCategory(
             node.Id,
             node.LabelSource == SettingsLabelSource.Admin ? Admin[node.LabelKey].Value : Localizer[node.LabelKey].Value,
-            Filled: node.Id switch
-            {
-                SettingsTree.Disciplines => _studentSelected > 0,
-                _ => false,
-            },
             Locked: _gateCategory is not null && node.Id != _gateCategory,
             Section: node.Section switch
             {
@@ -395,18 +385,6 @@ else
         if (_gateCategory is not null && id != _gateCategory)
             return;
         _active = id;
-    }
-
-    private void OnStudentCount(int count)
-    {
-        _studentSelected = count;
-        RefreshCategories();
-    }
-
-    private void OnTeacherCount(int count)
-    {
-        _teacherSelected = count;
-        RefreshCategories();
     }
 
     // The rule is "whoever renders it, states it once" — keyed on the RESOLVED category, not on the gate. When

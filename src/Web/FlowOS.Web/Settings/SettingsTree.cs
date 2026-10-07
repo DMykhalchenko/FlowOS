@@ -41,8 +41,8 @@ public static class SettingsTree
 
     public const string Disciplines = "disciplines";
     public const string PaymentMethods = "payment-methods";
-    // «Люди» (#6950) — the student lens: teachers with an open channel · followers, with the contact-disclosure
-    // consent above them. It absorbed the student's «Підписники» and «Доступ вчителів».
+    // «Викладачі» (#6950, renamed from «Люди» by #7118) — the student lens: teachers with an open channel, with the
+    // contact-disclosure consent above them. It absorbed the student's «Підписники» and «Доступ вчителів».
     public const string StudentPeople = "student-people";
 
     public const string TeachDisciplines = "teach-disciplines";
@@ -105,9 +105,9 @@ public static class SettingsTree
         new(Notifications, SettingsSection.Account, "Settings.Section.Notifications"),
         new(Appearance, SettingsSection.Account, "Settings.Row.Appearance"),
 
-        new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines.Learn"),
+        new(Disciplines, SettingsSection.Student, "Disciplines.SectionDisciplines"),
         new(PaymentMethods, SettingsSection.Student, "Settings.Section.PaymentMethods"),
-        new(StudentPeople, SettingsSection.Student, "Settings.Section.People"),
+        new(StudentPeople, SettingsSection.Student, "Settings.Section.Teachers"),
 
         new(TeachDisciplines, SettingsSection.Teacher, "Disciplines.SectionDisciplines.Teach"),
         new(TeacherPeople, SettingsSection.Teacher, "Settings.Section.Contacts"),

@@ -7910,7 +7910,7 @@ broken one (#4788).
 - Context: `StudentDetail` (Стрічка → «Учні») is the drill-in of a `TeacherStudentEdge`, which is platform-scoped: a student is a platform actor with no tenant (DEC-011). Nothing carries a teacher-facing contact for that person today. `EventDetail` grants contacts only per class, and its spec makes the disclosure audit (`ContactDisclosure`, Compliance) required in the same change as any widening. But `ContactDisclosure` is `ITenantOwned` with studio-only subject kinds (`ScheduleSlot`, `Payment`), so it cannot record a read whose viewer and subject have no tenant. RES-009/DEC-035 treat the teacher-student edge as a privacy keystone.
 - Decision:
   1. **Gate.** A contact is shown to a teacher only while `TeacherStudentEdge.IsChannelOpen` is true. A revoked channel (`RevokeChannel`, #5329) removes the contact from the sheet immediately; the edge and the row stay.
-  2. **Source is the student's own consent, not the account.** Only a contact the student has explicitly chosen to disclose to their teachers is readable. An account phone or email that exists is NOT thereby disclosable. Absent consent, or absent a contact, the glyph is omitted, not disabled and not «немає».
+  2. **Source is the student's own consent, not the account.** Only a contact the student has explicitly chosen to disclose to their teachers is readable. An account phone or email that exists is NOT thereby disclosable. *(Refined by DEC-169, #7118: the account value may fill the field, but only by the student's explicit action.)* Absent consent, or absent a contact, the glyph is omitted, not disabled and not «немає».
   3. **Audit.** Every read that actually returns a contact writes a disclosure record in the same change, never at key-render time; a refusal writes nothing (the rule `ContactDisclosure` already follows). Because neither viewer nor subject has a tenant, the record is a NEW platform-scoped aggregate (`IPlatformOwned`, guarded by `PlatformScopeInvariantTests`), keyed on viewer actor and student actor, not on the contact value. `ContactDisclosure` is left tenant-owned and unchanged: widening it to `INullableTenantOwned` was rejected because it would blend an audit of studio-client access with an audit of platform-person access.
   4. **Reach.** `StudentDetail` renders `tel:` / `mailto:` reach glyphs from that read, per the edge-fact-row grammar in its spec.
 - Consequences: three separable pieces, filed as their own tasks rather than folded into #6548: the student-side consent surface, the platform-scoped disclosure aggregate with its migration and guard registration, and the `StudentDetail` glyphs plus the query behind them. #6548 itself is spec-first only until those exist. The «No fetch» contract of `StudentDetail` is relaxed for contacts only, and only via that gated read.
@@ -8398,4 +8398,18 @@ broken one (#4788).
   5. Supersedes DEC-163's slice-5b template clause; the online series path is unchanged.
 - Impacted Docs: `docs/domain/commands-and-queries.md`, `docs/domain/events.md`, `docs/domain/bounded-contexts.md`, the scheduling and practitioner-client blueprints, `docs/ui/pages/admin/schedule/new/spec.md`.
 - Risks if Accepted as read: a future need for a template-driven rolling horizon (auto-extending a series) has no aggregate to hang on and starts from its own decision; a database where someone created a template by hand loses it on migration.
+- Next Action: none.
+
+## DEC-169
+- Title: DEC-153 point 2 refined — the account phone or e-mail may fill the disclosure field, but only by the student's explicit action, and disclosing stays a separate choice
+- Status: **RATIFIED BY THE OWNER 2026-10-07** — «телефон и email из «Безпека» принадлежат ученику и могут быть источником», disclosure stays an explicit choice (#7118).
+- Owner: Danylo
+- Related: #7118, #6941 (epic), #6560, DEC-153, DEC-162, `docs/ui/components/TeacherContactConsent/spec.md`
+- Context: DEC-153 point 2 said the source is the student's own consent, «not the account», and `TeacherContactConsent` therefore made a student re-type a number that «Безпека» already holds. The number belongs to the student; typing it again protects nobody and is the step students drop.
+- Decision:
+  1. The account phone and e-mail (from «Безпека») are an allowed **source** for the disclosure field. A «Взяти з профілю» action beside an **empty** field copies the value into it once.
+  2. **Disclosing stays an explicit choice.** Having a number on the account discloses nothing: the student still picks the «Телефон» / «Е-mail» segment and the value is saved only by the field's own commit. The copy is one-time — the two are not linked, and a later edit in «Безпека» does not change what teachers see.
+  3. One source per segment: «Телефон» ← the account phone, «Е-mail» ← the account e-mail. Social links are not a source. When the account has no value for the active segment the action is absent, not disabled.
+  4. The gate (open channel), the audit and the rest of DEC-153 are unchanged. Only the clause «not from the account» becomes «from the account only by explicit action».
+- Impacted Docs: `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`.
 - Next Action: none.

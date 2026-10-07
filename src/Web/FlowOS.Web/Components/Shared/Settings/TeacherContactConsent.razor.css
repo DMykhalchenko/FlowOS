@@ -39,3 +39,27 @@
     .tcc-consent-hint {
         margin-top: 10px;
     }
+
+    /* «Взяти з профілю» (#7118, DEC-169) — a flat text action under an empty field; 44px hit area. */
+    .tcc-take {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--take-ink, #4a6432);
+        cursor: pointer;
+    }
+
+    .tcc-take:focus-visible {
+        outline: 2px solid var(--take, #5e7a3f);
+        outline-offset: -2px;
+    }
+
+    .tcc-take:disabled {
+        opacity: .45;
+        cursor: default;
+    }

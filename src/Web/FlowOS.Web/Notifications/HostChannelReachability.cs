@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -42,15 +43,23 @@ public sealed class HostChannelReachability
     private readonly ITelegramIdentityBindingRepository _telegramBindings;
     private readonly IMessengerIdentityBindingRepository _messengerBindings;
     private readonly IMessengerPageConnectionRepository _messengerPages;
+    private readonly IPlatformMessengerBindingRepository? _platformMessengerBindings;
+    private readonly PlatformMessengerOptions? _platformMessengerOptions;
 
+    // The platform pair is optional so a caller that has no platform Page (a test, a host that never
+    // configured one) keeps the studio-only answer it always had. In production DI supplies both.
     public HostChannelReachability(
         ITelegramIdentityBindingRepository telegramBindings,
         IMessengerIdentityBindingRepository messengerBindings,
-        IMessengerPageConnectionRepository messengerPages)
+        IMessengerPageConnectionRepository messengerPages,
+        IPlatformMessengerBindingRepository? platformMessengerBindings = null,
+        PlatformMessengerOptions? platformMessengerOptions = null)
     {
         _telegramBindings = telegramBindings;
         _messengerBindings = messengerBindings;
         _messengerPages = messengerPages;
+        _platformMessengerBindings = platformMessengerBindings;
+        _platformMessengerOptions = platformMessengerOptions;
     }
 
     /// <summary>
@@ -94,6 +103,18 @@ public sealed class HostChannelReachability
     private async Task<bool> CanReachOnMessengerAsync(
         TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
     {
+        // The SAME order the dispatch worker uses (#7121): the person's platform binding first, the studio
+        // Page only when there is none. Asking only the studio question here would request no Messenger
+        // delivery for a person the worker could in fact reach.
+        if (_platformMessengerBindings is not null && _platformMessengerOptions is not null
+            && (await NotificationRecipientReach
+                .DeliverablePlatformMessengerBindingsAsync(
+                    actorId, _platformMessengerBindings, _platformMessengerOptions, cancellationToken)
+                .ConfigureAwait(false)).Count > 0)
+        {
+            return true;
+        }
+
         var candidates = await NotificationRecipientReach
             .ActiveMessengerBindingsAsync(tenantId, actorId, _messengerBindings, cancellationToken)
             .ConfigureAwait(false);

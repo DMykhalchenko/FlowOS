@@ -156,6 +156,7 @@ public static class DomainErrorCodes
         public const string PageNotConnected = "messenger.page_not_connected";
         public const string OutsideMessagingWindow = "messenger.outside_messaging_window";
         public const string TemplateNotApproved = "messenger.template_not_approved";
+        public const string RecipientUnreachable = "messenger.recipient_unreachable";
     }
 
     public static class Shop
