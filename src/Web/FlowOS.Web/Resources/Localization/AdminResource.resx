@@ -2549,7 +2549,7 @@
     <value>Google Calendar</value>
   </data>
   <data name="GoogleCalendarSettings.Intro" xml:space="preserve">
-    <value>Publish your sessions to your personal Google Calendar and reflect its busy blocks as unavailability — across every studio you work with. Personal event details are never read or stored.</value>
+    <value>Sync your events with Google Calendar</value>
   </data>
   <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
     <value>Not connected</value>

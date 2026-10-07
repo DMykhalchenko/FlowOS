@@ -21,6 +21,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<GoogleCalendarSettingsBody> Logger
+@inject TimeProvider Clock
 
 @if (!GoogleOAuthConfigured)
 {
@@ -43,31 +44,54 @@
     {
         <p class="gcs-loading" aria-busy="true">@Shared["Common.Loading"]</p>
     }
-    else if (_status is null || _status.Status is PractitionerIntegrationStatus.Disconnected)
-    {
-        <div class="gcs-row">
-            <div class="gcs-row-main">
-                <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
-                <span class="v">@Localizer["GoogleCalendarSettings.NotConnected"]</span>
-            </div>
-            @if (GoogleOAuthConfigured)
-            {
-                <a class="gcs-action" href="/connect/practitioner-google-calendar/start">
-                    @Localizer["GoogleCalendarSettings.Connect"]
-                </a>
-            }
-        </div>
-    }
     else
     {
+        var status = EffectiveStatus;
         <div class="gcs-rows">
             <div class="gcs-row">
-                <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
-                <span class="v gcs-state @StateClass(_status.Status)">@StateLabel(_status.Status)</span>
+                <div class="gcs-row-main">
+                    <span class="k">@Localizer["GoogleCalendarSettings.State"]</span>
+                    <span class="v gcs-state @StateClass(status)">@StateLabel(status)</span>
+                </div>
+                @* #7155 — the action sits on the value row, right-aligned (Security settings' placement,
+                   #7147), not on a row of its own. Not-connected and a live Connecting attempt offer the
+                   Connect link: Revoke() rejects Connecting, but InitiateOAuth() is idempotent from it, so
+                   it is never a dead end. Syncing is a transient job-driven state (#4401) with no action of
+                   its own; Disconnect is withheld there because Revoke() rejects it too. *@
+                @if (status is PractitionerIntegrationStatus.Disconnected or PractitionerIntegrationStatus.Connecting)
+                {
+                    @if (GoogleOAuthConfigured)
+                    {
+                        <a class="gcs-action" href="/connect/practitioner-google-calendar/start">
+                            @Localizer["GoogleCalendarSettings.Connect"]
+                        </a>
+                    }
+                }
+                else if (status is PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded or PractitionerIntegrationStatus.Failed)
+                {
+                    <div class="gcs-row-actions">
+                        @* #4746 — Degraded's other way back: RetrySync() wired through, alongside the existing
+                           destructive Disconnect rather than instead of it, since a practitioner who would rather
+                           reconnect from scratch still needs that path. *@
+                        @if (status is PractitionerIntegrationStatus.Degraded)
+                        {
+                            <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Retrying"] : Localizer["GoogleCalendarSettings.Retry"])"
+                                        Icon="refresh"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@_isBusy"
+                                        Click="@RetryAsync" />
+                        }
+                        <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Disconnecting"] : Localizer["GoogleCalendarSettings.Disconnect"])"
+                                    Icon="link_off"
+                                    Style="FlowButtonStyle.Destructive"
+                                    Disabled="@_isBusy"
+                                    Click="@DisconnectAsync" />
+                    </div>
+                }
             </div>
             @* #4746 — tells "reconnect required" (RefreshFailed) apart from "Google is down"
                (ProviderError) instead of one generic Degraded label for both. *@
-            @if (_status.Status is PractitionerIntegrationStatus.Degraded && _status.DegradeReason is { } reason)
+            @if (status is PractitionerIntegrationStatus.Degraded && _status?.DegradeReason is { } reason)
             {
                 <div class="gcs-row">
                     <span class="k">@Localizer["GoogleCalendarSettings.DegradeReasonLabel"]</span>
@@ -75,44 +99,6 @@
                 </div>
             }
         </div>
-
-        @* Connecting: no aggregate action can leave this state except a retried OAuth round-trip
-           (InitiateOAuth() is explicitly idempotent from Connecting — PractitionerIntegration.cs) or the
-           callback that never arrived. Revoke() rejects Connecting, so no Disconnect here — offer the
-           same Connect link as not-connected instead, so an abandoned round-trip (closed tab, denied
-           consent with no callback) isn't a dead end. *@
-        @if (_status.Status is PractitionerIntegrationStatus.Connecting && GoogleOAuthConfigured)
-        {
-            <div class="gcs-actions">
-                <a class="gcs-action" href="/connect/practitioner-google-calendar/start">
-                    @Localizer["GoogleCalendarSettings.Connect"]
-                </a>
-            </div>
-        }
-        @* Syncing is a transient job-driven state (#4401) with no user-facing action of its own — the
-           background job resolves it to Connected/Degraded on its own. Revoke() rejects Syncing too, so
-           Disconnect is deliberately withheld here rather than offered and refused. *@
-        else if (_status.Status is PractitionerIntegrationStatus.Connected or PractitionerIntegrationStatus.Degraded or PractitionerIntegrationStatus.Failed)
-        {
-            <div class="gcs-actions">
-                @* #4746 — Degraded's other way back: RetrySync() wired through, alongside the existing
-                   destructive Disconnect rather than instead of it, since a practitioner who would rather
-                   reconnect from scratch still needs that path. *@
-                @if (_status.Status is PractitionerIntegrationStatus.Degraded)
-                {
-                    <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Retrying"] : Localizer["GoogleCalendarSettings.Retry"])"
-                                Icon="refresh"
-                                Style="FlowButtonStyle.Secondary"
-                                Disabled="@_isBusy"
-                                Click="@RetryAsync" />
-                }
-                <FlowButton Text="@(_isBusy ? Localizer["GoogleCalendarSettings.Disconnecting"] : Localizer["GoogleCalendarSettings.Disconnect"])"
-                            Icon="link_off"
-                            Style="FlowButtonStyle.Destructive"
-                            Disabled="@_isBusy"
-                            Click="@DisconnectAsync" />
-            </div>
-        }
     }
 </section>
 
@@ -132,6 +118,20 @@
     private bool _isError;
     private bool _isBusy;
     private bool _loading = true;
+
+    // The /start endpoint's state cookie lives 10 minutes (PractitionerGoogleCalendarConnectEndpoints), so
+    // after that no OAuth callback can arrive: a Connecting row older than this is an abandoned attempt.
+    internal static readonly TimeSpan ConnectAttemptWindow = TimeSpan.FromMinutes(10);
+
+    // #7155 — Connecting is set by /start BEFORE the redirect to Google, so a closed tab or a denied consent
+    // leaves it there for good. A stale one is shown, and offered, exactly like not-connected.
+    private PractitionerIntegrationStatus EffectiveStatus => _status switch
+    {
+        null => PractitionerIntegrationStatus.Disconnected,
+        { Status: PractitionerIntegrationStatus.Connecting, UpdatedAtUtc: { } at } when Clock.GetUtcNow() - at > ConnectAttemptWindow
+            => PractitionerIntegrationStatus.Disconnected,
+        _ => _status.Status,
+    };
 
     private bool GoogleOAuthConfigured =>
         !string.IsNullOrWhiteSpace(GoogleOAuth.Value.ClientId) && !string.IsNullOrWhiteSpace(GoogleOAuth.Value.ClientSecret);

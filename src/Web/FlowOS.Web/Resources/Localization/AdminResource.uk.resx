@@ -2549,7 +2549,7 @@
     <value>Google Календар</value>
   </data>
   <data name="GoogleCalendarSettings.Intro" xml:space="preserve">
-    <value>Публікує ваші заняття у вашому особистому Google Календарі та відображає його зайняті блоки як недоступність — у всіх просторах, де ви працюєте. Деталі особистих подій ніколи не читаються й не зберігаються.</value>
+    <value>Синхронізуйте ваші події з Google Календарем</value>
   </data>
   <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
     <value>Не підключено</value>

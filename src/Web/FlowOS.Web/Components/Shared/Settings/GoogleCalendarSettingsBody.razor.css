@@ -126,8 +126,10 @@
     outline-offset: 2px;
 }
 
-.gcs-actions {
+/* #7155 — the row's action(s), right-aligned on the value row (Security settings' placement, #7147). */
+.gcs-row-actions {
     display: flex;
+    flex: 0 0 auto;
     gap: 10px;
-    padding: 14px 0 4px;
+    margin-left: auto;
 }
