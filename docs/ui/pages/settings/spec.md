@@ -241,7 +241,7 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 |---|---|---|---|
 | E1 | main (про себе, slug з попередженням, «Практикую з (рік)») | Акаунт → Профіль (slug + year preserved) | profile-absorb (#6958) |
 | E2 | social | Акаунт → Профіль (соцмережі) | profile-absorb |
-| E3 | gallery (до 12, «зробити головним») | **Stays a Profile concern** (own-mode gallery on the hero, §5a #2324); аватар still edited on the profile page | profile-absorb (stays on Profile) |
+| E3 | gallery (до 12, «зробити головним») | **Gallery stays a Profile concern** (own-mode gallery on the hero, §5a #2324); **аватар moves** to Акаунт → Профіль (#7059 — reverses the avatar half of #2324) | gallery: stays on Profile · avatar: profile-absorb |
 
 ### Хост — «Ваш акаунт» (`/admin/settings`)
 
