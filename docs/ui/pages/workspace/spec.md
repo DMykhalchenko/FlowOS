@@ -49,6 +49,16 @@ arrive at it changes.
 - **«Актуальне» key carries no counter (owner 2026-10-06).** The tile used to show the unread-notification badge from `GetRingCountsAsync`; the dock key deliberately shows none, so the ring and the sheet's other tiles remain the only badge surfaces.
 - **Current tile** is unchanged in rule but loses its most common case: over the bare feed (`/me/feed`) no tile is current, because that page is the dock's lit «Актуальне» key; over `/me/feed?group=<id>` that cell's tile is.
 
+### Account tiles — «Профіль» and «Зворотній звʼязок» (#7053, epic #6941, owner 2026-10-07)
+
+**The sheet carries two tiles that are not feed cells: «Профіль» and «Зворотній звʼязок».** They left the header account menu (`FlowAccountMenu`, which keeps only the account — Налаштування · Pro · Платформа · Вийти) and are the **last two tiles of the one flat flow, after the consumer lenses**, for every facet. They are not part of `FeedGroupPolicy` (not a ring cell, not counted, never badged): `LauncherSheet` appends them after `GridRowsFor`, so the policy and its guard tests are untouched.
+
+- **«Профіль»** → `FacetRoutes.Profile(activeFacet)` (`/me/profile` for a Student, `/practitioner/profile` for Teacher/Host) — the same facet-resolved destination the dock key (#6368) and the menu row (#6944) used, so it still agrees with the badge in the header. Icon: the `profile` glyph.
+- **«Зворотній звʼязок»** → `/me/feedback` (`pages/me/feedback/spec.md`, #5404, TRC-UI-FEEDBACK-001). Icon: the `feedback` glyph. Renders for every authenticated user in every facet.
+- Both are ordinary `.ws-tile` links: they navigate and close the sheet, take the **current** ring when the page under the sheet is theirs (`IsCurrent`, path match), and carry `data-track-click="workspace_tile_open"` with their own `data-track-click-tile` id (`profile` / `feedback`) so the #6275 baseline is not skewed — those two ids are new values of an existing event, not a new event.
+- **Tile counts** therefore move by +2 for every facet: Student 3 → 5, Teacher 7 → 9, Host 12 → 14. Rows pack as before (`.ws-row` `flex-wrap`).
+- **The dock stays exactly three keys** — Актуальне · Меню · Календар (`NavDockThreeKeysGuardTests`). Профіль is reached from the sheet, not from a fourth key.
+
 **Owner answers, 2026-09-26 (quoted from #6368; the first two lines are superseded by #6944 above):**
 - How is «Актуальне» reached after the landing? — «Да, так как сейчас»: as a tile in the sheet, as in the workspace grid; not a dock key. *(Superseded: a dock key, not a tile — #6944.)*
 - Dock order — «Порядок такой»: **Календар · Меню · Профіль**. *(Superseded: Актуальне · Меню · Календар — #6944.)*

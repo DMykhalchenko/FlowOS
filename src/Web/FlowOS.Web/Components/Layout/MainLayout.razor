@@ -54,17 +54,18 @@
                                 </span>
                             }
                         </span>
+                        @* #7053 — the role badge, left of the account trigger: the facet switch and the activation
+                           rows (they lived in FlowAccountMenu since #2611/#2890). *@
+                        <FlowRoleBadge AriaLabel="@Localizer["Header.RoleBadge"]"
+                                       HeldFacets="_facets"
+                                       ActivatableFacets="_activatable"
+                                       ActiveFacetValue="_activeFacet" />
                         <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]"
-                                         ProfileLabel="@Localizer["Nav.Profile"]"
                                          SettingsLabel="@Localizer["Nav.Settings"]"
-                                         FeedbackLabel="@Localizer["Nav.Feedback"]"
                                          SignOutLabel="@Localizer["Header.SignOut"]"
-                                         HeldFacets="_facets"
-                                         ActivatableFacets="_activatable"
                                          PlatformLinks="_platformLinks"
                                          ProUpgradeHref="@_proUpgradeHref"
-                                         ProUpgradeLabel="@PublicLocalizer["FeedAssist.ProUpgrade.Title"]"
-                                         ActiveFacetValue="_activeFacet" />
+                                         ProUpgradeLabel="@PublicLocalizer["FeedAssist.ProUpgrade.Title"]" />
                     </Authorized>
                 </AuthorizeView>
             </div>

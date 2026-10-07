@@ -13,29 +13,17 @@
 .item .crest{width:18px;text-align:center;font-size:14px}
 .sep{height:1px;margin:4px 6px;background:var(--line-1)}
 </style></head><body><button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme===`dark`?`light`:`dark`">◐</button>
-<h1>FlowAccountMenu</h1><p class="sub">The header's single account trigger (#2609, #2611, #2890, #5404, #5612) — avatar opens a popover: identity + facet switch (multi-facet only) · activation of un-held facets (#2890) · Профіль (#6944) · Налаштування · platform-admin rows (#5612, PlatformAdmin only) · Зворотній зв'язок · Вийти.</p>
-<div class="topbar"><span class="brand">flow<span class="os">OS</span></span><span class="right"><span class="bell">🔔</span><span class="avatar">D</span></span></div>
+<h1>FlowAccountMenu</h1><p class="sub">The header's account trigger (#2609) — since #7053 only the account: Налаштування · Розблокувати Pro (#6490) · Платформа (#5972, PlatformAdmin only) · Вийти. The role switch/activation moved to FlowRoleBadge; Профіль and Зворотній зв'язок moved to the launcher sheet.</p>
+<div class="topbar"><span class="brand">flow<span class="os">OS</span></span><span class="right"><span class="bell">🔔</span><!-- #7053 — role badge (FlowRoleBadge) sits here --><span class="avatar">◔</span></span></div>
 <div class="wrap">
   <div class="panel">
-    <span class="item current">🎓 Учень <span>✓</span></span>
-    <span class="item">📚 Викладач</span>
-    <div class="sep"></div>
-    <!-- activation of a facet the account does NOT hold yet (#2890) — here: Host not held -->
-    <span class="item activate">＋ Відкрити простір</span>
-    <div class="sep"></div>
-    <!-- #6944 — «Профіль» moved here from the nav-dock, directly above Налаштування -->
-    <span class="item">◔ Профіль</span>
+    <!-- #7053 — switch, activation, Профіль and Зворотній зв'язок left this menu -->
     <span class="item">⚙ Налаштування</span>
+    <!-- #6490 — Pro tenant gate: Host on a non-Pro tenant only -->
+    <span class="item">👑 Розблокувати Pro</span>
     <div class="sep"></div>
-    <!-- #5612 — PlatformLinks, rendered ONLY for an account MainLayout resolved as PlatformAdmin
-         (AuthorizationPolicies.PlatformAdmin); empty (no rows, no hairline) for everyone else -->
-    <span class="item">📄 Юридичні документи</span>
-    <span class="item">🔒 Запити на приватність</span>
-    <span class="item">💳 Підписки</span>
-    <span class="item">👤 Ліди</span>
-    <div class="sep"></div>
-    <!-- #5404 — new row after Налаштування, before the terminal Sign-out hairline -->
-    <span class="item">💬 Зворотній зв'язок</span>
+    <!-- #5972 — PlatformAdmin only -->
+    <span class="item">▦ Платформа</span>
     <div class="sep"></div>
     <span class="item">↪ Вийти</span>
   </div>

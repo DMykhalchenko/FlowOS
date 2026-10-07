@@ -238,6 +238,9 @@
   <data name="Header.Account" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="Header.RoleBadge" xml:space="preserve">
+    <value>Role</value>
+  </data>
   <data name="Header.OpenNav" xml:space="preserve">
     <value>Open navigation menu</value>
   </data>

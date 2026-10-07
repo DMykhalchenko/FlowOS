@@ -424,10 +424,61 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void IsCurrent_MatchesPathAndTheDestinationPickingKeysOnly(string tileHref, string page, bool expected)
         => Assert.Equal(expected, LauncherSheet.IsCurrent(tileHref, page));
 
+    // #7053 — «Профіль» and «Зворотній звʼязок» left the header account menu for the sheet: the last two tiles
+    // of the one flat flow, for every facet. The profile follows the ACTIVE facet (the dock key it replaced
+    // did too, #1928), so it always agrees with the role badge in the header.
+    [Theory]
+    [InlineData(AppFacet.Student, "/me/profile")]
+    [InlineData(AppFacet.Teacher, "/practitioner/profile")]
+    [InlineData(AppFacet.Host, "/practitioner/profile")]
+    public void AccountTiles_AreTheLastTwo_ProfileFollowsTheActiveFacet(AppFacet facet, string profileHref)
+    {
+        var parameters = facet == AppFacet.Student
+            ? Student()
+            : TeacherOrHost(facet == AppFacet.Host
+                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
+                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+
+        var cut = Render(parameters);
+
+        var all = cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Equal([profileHref, LauncherAccountTiles.FeedbackHref], all[^2..]);
+        Assert.Single(cut.FindAll("div.ws-row"));
+    }
+
+    [Fact]
+    public void AccountTiles_AreOrdinaryTiles_WithNoBadge_AndTheirOwnTrackingId()
+    {
+        var cut = Render(Student());
+
+        var profile = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/profile");
+        var feedback = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/feedback");
+
+        Assert.Equal("profile", profile.GetAttribute("data-track-click-tile"));
+        Assert.Equal("feedback", feedback.GetAttribute("data-track-click-tile"));
+        Assert.Empty(profile.QuerySelectorAll(".ws-badge"));
+        Assert.Empty(feedback.QuerySelectorAll(".ws-badge"));
+        Assert.Contains("Profile", profile.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OverTheProfilePage_TheProfileTile_IsCurrent()
+    {
+        var parameters = Student();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/profile");
+
+        var cut = Render(parameters);
+
+        var current = cut.FindAll("a.ws-tile[aria-current=page]");
+        Assert.Equal("/me/profile", Assert.Single(current).GetAttribute("href"));
+    }
+
     // Each row's tile ids, read back from the rendered hrefs («Викладачі» is the public directory, every
     // other cell `?group=<id>`).
     private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
+            .Where(a => !IsAccountTile(a.GetAttribute("href")))
             .Select(a => a.GetAttribute("href") switch
             {
                 "/practitioners" => FeedGroupPolicy.PublicPractitionersTileId,
@@ -437,7 +488,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     private static IReadOnlyList<string?> TileHrefs(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
+        cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).Where(h => !IsAccountTile(h)).ToList();
+
+    // #7053 — «Профіль» and «Зворотній звʼязок» are not feed cells: the feed-cell assertions above read around
+    // them, and the tests below read only them.
+    private static bool IsAccountTile(string? href) =>
+        href is "/me/profile" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref;
 
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student()
     {

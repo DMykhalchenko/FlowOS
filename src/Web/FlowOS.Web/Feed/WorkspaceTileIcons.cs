@@ -62,6 +62,10 @@ public static class WorkspaceTileIcons
         // lucide: id-card — the Student's tile to the public directory (#6696) wears the same glyph as the Host's
         // «Викладачі» cell: one word, one picture, two destinations.
         [FeedGroupPolicy.PublicPractitionersTileId] = "<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
+        // #7053 — «Профіль» / «Зворотній звʼязок» tiles (left the account menu); same glyphs as FlowIcon's
+        // "profile" / "feedback" cases, so the tile and the old row read as one thing.
+        [LauncherAccountTiles.ProfileId] = "<circle cx=\"12\" cy=\"7.5\" r=\"4\"/><path d=\"M4 21C4 17 7.6 14 12 14s8 3 8 7\"/>",
+        [LauncherAccountTiles.FeedbackId] = "<path d=\"M4 5C4 3.9 4.9 3 6 3h12c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H8.5L4 21z\"/><path d=\"M8 8h8\"/><path d=\"M8 11.5h5\"/>",
     };
 
     private static readonly string FallbackPath = "<circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/>";
