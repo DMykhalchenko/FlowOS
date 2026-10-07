@@ -163,4 +163,30 @@ public sealed class MetaGraphPlatformMessengerSenderTests
 
         Assert.Equal(MessengerSendFailureReason.OutsideWindow, result.FailureReason);
     }
+
+    // A proxy can answer 200 with a body that is not an object.
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    public async Task Send_ABodyThatIsNotAJsonObject_IsAProviderError_NotACrash(string body)
+    {
+        var result = await Send(Make(StubHttpMessageHandler.Returning(HttpStatusCode.OK, body)));
+
+        Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
+    }
+
+    // Host shutdown is not a Meta fault: it must propagate, not read as a provider error.
+    [Fact]
+    public async Task Send_WhenTheCallersTokenIsCancelled_Propagates()
+    {
+        using var cts = new CancellationTokenSource();
+        var handler = new StubHttpMessageHandler(_ =>
+        {
+            cts.Cancel();
+            throw new TaskCanceledException();
+        });
+
+        await Assert.ThrowsAsync<TaskCanceledException>(() =>
+            Make(handler).SendAsync("psid-1", FacebookPage, MessengerSurface.Facebook, "booking_confirmed", "uk", true, cts.Token));
+    }
 }

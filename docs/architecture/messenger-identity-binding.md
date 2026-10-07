@@ -245,12 +245,19 @@ bindings undeliverable rather than misrouted.
 recently heard from first) and falls through to the studio path only when there is none; `HostChannelReachability`
 asks the same function, so the request side and the dispatch side agree on who is reachable.
 
+**A failed platform send does not cost the notification.** Whatever the reason — a dead PSID, an expired platform
+token, an outage — the worker still tries the studio Page in the **same attempt** when the person has a
+deliverable one there; only when the studio path has nothing to offer does the platform failure become the
+notification's own (so «недоступно» is never reported for a person the platform Page could in fact reach).
+
 A new failure reason, `RecipientUnreachable` (Meta error 551, or 100 with subcode 2018001 — **not yet verified on
 a live Page**, same caveat as the existing code-10 mapping), is a fact about the recipient: the worker marks the
-**binding** `Failed` and the notification `messenger.recipient_unreachable`, never degrades anything, and the
-retry of the same notification then finds no active platform binding and falls through to the studio path. A
-rate limit or an outage is not that, and leaves the binding active. There is no platform Page "connection" to mark
-Degraded or Healthy — its health is a health check's, not a state transition.
+**binding** `Failed` and the notification `messenger.recipient_unreachable`, and never degrades anything. Because
+551 ("this person isn't available right now") may in practice be transient, a `Failed` binding is recoverable by
+the person's next inbound message, and shows as «помилка» in settings; if the live check shows 551 is mostly
+transient, narrow the mapping rather than the recovery. A rate limit or an outage is not unreachable and leaves
+the binding active. There is no platform Page "connection" to mark Degraded or Healthy — its health is a health
+check's, not a state transition.
 
 ### Web layer
 

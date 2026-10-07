@@ -133,9 +133,11 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         }
 
         // #7121 / DEC-167 — the person's own binding on the platform Page comes FIRST. It has no tenant, so it
-        // is found by the person alone; only when there is none does the studio-Page path below run, exactly
-        // as before. A platform binding that fails terminally is marked Failed, so the retry of the SAME
-        // notification finds none here and falls through to the studio path.
+        // is found by the person alone. If the send there FAILS — a terminal dead PSID, but equally an expired
+        // platform token or an outage — the studio-Page path below is still tried in the SAME attempt: a person
+        // who is reachable some other way must not lose the notification because one Page is unwell. Only when
+        // the studio path has nothing to offer either does the platform failure become the notification's.
+        string? platformFailure = null;
         if (platform is not null)
         {
             var platformCandidates = await NotificationRecipientReach
@@ -144,9 +146,10 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
                 .ConfigureAwait(false);
             if (platformCandidates.Count > 0)
             {
-                return await SendViaPlatformAsync(
-                    notification, platformCandidates[0], templates, platform, markSent, markFailed,
-                    attemptKey, willRetryOnTransientFailure, logger, cancellationToken);
+                platformFailure = await SendViaPlatformAsync(
+                    notification, platformCandidates[0], templates, platform, markSent, attemptKey, cancellationToken);
+                if (platformFailure is null)
+                    return true;
             }
         }
 
@@ -155,6 +158,12 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             .ConfigureAwait(false);
         if (candidates.Count == 0)
         {
+            if (platformFailure is not null)
+            {
+                return await FailAsync(markFailed, notification, attemptKey,
+                    platformFailure, willRetryOnTransientFailure, logger, cancellationToken);
+            }
+
             // #6412 — the person IS known; they simply have no active Messenger binding. Same shape as
             // Email's "address is null": expected, never retried, never MarkFailed.
             return await UndeliverableAsync(markUndeliverable, notification, attemptKey,
@@ -178,7 +187,8 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (chosen is null)
         {
             return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.PageNotConnected, willRetryOnTransientFailure, logger, cancellationToken);
+                platformFailure ?? DomainErrorCodes.Messenger.PageNotConnected,
+                willRetryOnTransientFailure, logger, cancellationToken);
         }
 
         var binding = chosen;
@@ -245,32 +255,26 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
     // and the same outcome mapping, with two differences that are the point: there is no Page connection to
     // mark Degraded or Healthy (the platform Page is configuration, its health is a health check's), and a
     // terminal failure on the recipient's PSID marks the BINDING Failed.
-    private static async Task<bool> SendViaPlatformAsync(
+    //
+    // Returns null once the notification is sent, otherwise the failure code — it does NOT mark the
+    // notification failed itself, because the caller may still deliver it through the studio Page.
+    private static async Task<string?> SendViaPlatformAsync(
         NotificationRequest notification,
         PlatformMessengerBinding binding,
         IMessengerTemplateRegistry templates,
         PlatformMessengerDelivery platform,
         MarkNotificationSentHandler markSent,
-        MarkNotificationFailedHandler markFailed,
         string attemptKey,
-        bool willRetry,
-        ILogger logger,
         CancellationToken cancellationToken)
     {
         var template = templates.Resolve(notification.TemplateKey, binding.LocaleCode ?? "en", notification.Parameters);
         if (template is null)
-        {
-            return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.TemplateNotApproved, willRetry, logger, cancellationToken);
-        }
+            return DomainErrorCodes.Messenger.TemplateNotApproved;
 
         var now = DateTimeOffset.UtcNow;
         var isWithinMessagingWindow = binding.IsWithinMessagingWindow(now);
         if (!isWithinMessagingWindow && !MessengerMessageTags.IsRecognised(template.MessageTag))
-        {
-            return await FailAsync(markFailed, notification, attemptKey,
-                DomainErrorCodes.Messenger.TemplateNotApproved, willRetry, logger, cancellationToken);
-        }
+            return DomainErrorCodes.Messenger.TemplateNotApproved;
 
         var result = await platform.Sender.SendAsync(
             binding.PageScopedUserId!, binding.PageId, binding.Surface, notification.TemplateKey,
@@ -282,20 +286,18 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
                 notification.Id, notification.TenantId, attemptKey,
                 result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
                 cancellationToken);
-            return true;
+            return null;
         }
 
-        // A dead PSID is a fact about the RECIPIENT — recorded on the binding so the next attempt (and the
-        // settings badge «помилка») know, and so a retry falls through to the studio path instead of
-        // hitting the same wall. A rate limit or an outage is not that, and is left alone.
+        // A dead PSID is a fact about the RECIPIENT — recorded on the binding so the next attempt and the
+        // settings badge «помилка» know. A rate limit or an outage is not that, and is left alone.
         if (result.FailureReason == MessengerSendFailureReason.RecipientUnreachable)
         {
             binding.MarkFailed(DomainErrorCodes.Messenger.RecipientUnreachable, now);
             await platform.Bindings.SaveChangesAsync(cancellationToken);
         }
 
-        return await FailAsync(markFailed, notification, attemptKey,
-            MapFailure(result.FailureReason), willRetry, logger, cancellationToken);
+        return MapFailure(result.FailureReason);
     }
 
     // Each provider reason keeps its own code rather than collapsing into DeliveryFailed, because the

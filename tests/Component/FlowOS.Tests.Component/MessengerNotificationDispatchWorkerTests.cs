@@ -892,4 +892,39 @@ public sealed class MessengerNotificationDispatchWorkerTests
 
         Assert.Equal(MessengerSurface.Instagram, Assert.Single(platform.Calls).Surface);
     }
+
+    // A platform failure must not cost the notification when the studio Page can still deliver it.
+    [Theory]
+    [InlineData(MessengerSendFailureReason.RecipientUnreachable, null)]
+    [InlineData(MessengerSendFailureReason.ProviderError, "meta_401")]
+    public async Task Platform_AFailedSend_FallsThroughToTheStudioPage_InTheSameAttempt(
+        MessengerSendFailureReason reason, string? providerCode)
+    {
+        var actor = PlatformActorId.New();
+        var platformBinding = MakePlatformBinding(actor);
+
+        var (outcome, notification, studio, platform) = await RunPlatformAsync(
+            actor, [platformBinding], MakeBinding(actor, insideWindow: true), MessengerSendResult.Failed(reason, providerCode));
+
+        Assert.True(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Single(platform.Calls);
+        Assert.Equal(1, studio.CallCount);
+    }
+
+    // With nothing else to offer, the platform failure is the notification's own — not "undeliverable".
+    [Fact]
+    public async Task Platform_AFailedSend_WithNoStudioPage_FailsTheNotificationWithThePlatformReason()
+    {
+        var actor = PlatformActorId.New();
+
+        var (outcome, notification, studio, _) = await RunPlatformAsync(
+            actor, [MakePlatformBinding(actor)], studioBinding: null,
+            MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, "meta_401"));
+
+        Assert.False(outcome);
+        Assert.Equal(0, studio.CallCount);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+    }
 }

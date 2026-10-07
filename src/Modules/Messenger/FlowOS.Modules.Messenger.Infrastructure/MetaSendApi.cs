@@ -73,22 +73,32 @@ internal static class MetaSendApi
         {
             response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
+                                   && !cancellationToken.IsCancellationRequested)
         {
+            // A caller-side cancellation (host shutdown) is NOT a provider fault and must not read as one — it
+            // would mark a Page Degraded for the process stopping. It propagates instead.
             return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ProviderErrorCodeMeta);
         }
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
-        JsonElement root;
+        JsonDocument document;
         try
         {
-            root = JsonDocument.Parse(body).RootElement;
+            document = JsonDocument.Parse(body);
         }
         catch (JsonException)
         {
             return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode));
         }
+
+        using var _ = document;
+        var root = document.RootElement;
+
+        // A proxy can answer 200 with `[]` or `null`; TryGetProperty would throw on anything but an object.
+        if (root.ValueKind != JsonValueKind.Object)
+            return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode));
 
         if (root.TryGetProperty("error", out var error))
         {
