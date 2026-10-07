@@ -34,7 +34,7 @@
            @onchange="OnChange"
            @oninput="OnInput"
            @attributes="AdditionalAttributes" />
-    <label for="@_id" class="lf-label">@Label</label>
+    <label for="@_id" class="lf-label">@Label@LabelAddon</label>
     <div class="lf-bar" aria-hidden="true"></div>
     @if (Trailing is not null)
     {
@@ -93,6 +93,11 @@
     // drives the floating-label :not(:placeholder-shown) trick and must stay a single space, so any real
     // hint text has to live outside the input.
     [Parameter] public string? Hint { get; set; }
+
+    /// <summary>A status badge on the label line, right after the label text (#7147). Rendered inside the
+    /// label so it floats with it — only for a field that carries a value, since an empty field's label
+    /// rests at input height and the addon would ride down with it.</summary>
+    [Parameter] public RenderFragment? LabelAddon { get; set; }
 
     /// <summary>An action that belongs to this very line — sits at its trailing edge, on the input's baseline
     /// (a map picker on an address, #6650). One quiet icon control; anything bigger is not a trailing action.</summary>

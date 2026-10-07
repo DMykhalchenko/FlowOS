@@ -79,12 +79,12 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             Assert.DoesNotContain("Link Google", cut.Markup);
             Assert.DoesNotContain("Link Facebook", cut.Markup);
 
-            // And it says so rather than sitting silently blank. Read the row's own detail line — the
-            // section header is "Linked accounts", so a substring search over the whole markup would pass
-            // on the header alone and assert nothing.
+            // And it says so rather than sitting silently blank. Read the row's own state badge (#7147 —
+            // it used to be a detail line) — the section header is "Linked accounts", so a substring
+            // search over the whole markup would pass on the header alone and assert nothing.
             Assert.Equal(
                 ["Unavailable", "Unavailable"],
-                cut.FindAll(".sec-list .asr-detail").Select(e => e.TextContent.Trim()));
+                cut.FindAll(".sec-providers .sec-provider-state").Select(e => e.TextContent.Trim()));
         });
     }
 
@@ -103,7 +103,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             // Google connectable, Facebook absent from the deployment — in row order.
             Assert.Equal(
                 ["Not linked", "Unavailable"],
-                cut.FindAll(".sec-list .asr-detail").Select(e => e.TextContent.Trim()));
+                cut.FindAll(".sec-providers .sec-provider-state").Select(e => e.TextContent.Trim()));
         });
     }
 
@@ -123,7 +123,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             Assert.Single(cut.FindAll("form[action=\"/account/unlink-google\"] button.sec-edit"));
             Assert.Equal(
                 ["Linked", "Unavailable"],
-                cut.FindAll(".sec-list .asr-detail").Select(e => e.TextContent.Trim()));
+                cut.FindAll(".sec-providers .sec-provider-state").Select(e => e.TextContent.Trim()));
         });
     }
 
@@ -136,6 +136,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     public void RemainingRows_HaveNoNativeFormOrSaveButton_WherePlainDataWrites()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), []);
+        // #7147 — the password accordion is collapsed by default; the deep-link opens it so its form renders.
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
 
         var cut = RenderBody();
 
@@ -223,6 +225,8 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("social@studio.test"), "social@studio.test"), [],
             userStore: new NoPasswordUserStore());
+        // #7147 — collapsed by default; the deep-link opens the accordion whose form this test inspects.
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
 
         var cut = RenderBody();
 
@@ -408,15 +412,12 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // #5714 — the badge and the toggle button used to be two independent flex items in
-    // .sec-phone-head/.sec-email-head, so a flex-wrap could split them across two lines (badge
-    // beside the field, button wrapped alone) or, at a large enough text scale, wrap them together
-    // but top-align the short badge against the tall (44px, touch-target floor) button — visibly
-    // splitting the pair apart in height. Grouping them into one .sec-phone-actions/.sec-email-actions
-    // wrapper (its own `display: flex; align-items: center`) makes them one flex item to the outer
-    // row and centres them against EACH OTHER regardless of which line the outer wrap puts them on.
+    // #7147 — the confirmed badge rides the LABEL line (inside FlowLineField's <label>, via LabelAddon) and the
+    // «Змінити номер» toggle sits on the input row as a direct child of the head, so the two no longer share a
+    // line or a wrapper. Both halves asserted in one render: a badge that is merely present, or a toggle
+    // that is merely present, would pass either alone.
     [Fact]
-    public void PhoneBadgeAndToggle_ShareOneActionsWrapper_SoTheyStayCentredOnEachOther()
+    public void PhoneBadge_RidesTheLabelLine_AndTheToggleSitsOnTheInputRow()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.PhoneNumber = "+380501110000";
@@ -429,14 +430,16 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var actions = cut.Find(".sec-phone-head .sec-phone-actions");
-            Assert.Contains("ctxbadge", actions.QuerySelector(".sec-phone-verified")!.GetAttribute("class"));
-            Assert.NotNull(actions.QuerySelector(".sec-phone-toggle"));
+            var label = cut.Find(".sec-phone-head label.lf-label");
+            Assert.Contains("ctxbadge", label.QuerySelector(".sec-phone-verified")!.GetAttribute("class"));
+            Assert.Empty(label.QuerySelectorAll(".sec-phone-toggle"));
+            Assert.NotNull(cut.Find(".sec-phone-head > .sec-phone-toggle"));
+            Assert.Empty(cut.FindAll(".sec-phone-actions"));
         });
     }
 
     [Fact]
-    public void EmailBadgeAndToggle_ShareOneActionsWrapper_SoTheyStayCentredOnEachOther()
+    public void EmailBadge_RidesTheLabelLine_AndTheToggleSitsOnTheInputRow()
     {
         var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
         user.EmailConfirmed = true;
@@ -446,9 +449,86 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var actions = cut.Find(".sec-email-head .sec-email-actions");
-            Assert.Contains("ctxbadge", actions.QuerySelector(".sec-email-confirmed")!.GetAttribute("class"));
-            Assert.NotNull(actions.QuerySelector(".sec-email-toggle"));
+            var label = cut.Find(".sec-email-head label.lf-label");
+            Assert.Contains("ctxbadge", label.QuerySelector(".sec-email-confirmed")!.GetAttribute("class"));
+            Assert.Empty(label.QuerySelectorAll(".sec-email-toggle"));
+            Assert.NotNull(cut.Find(".sec-email-head > .sec-email-toggle"));
+            Assert.Empty(cut.FindAll(".sec-email-actions"));
+        });
+    }
+
+    // #7147 — an unconfirmed address carries no badge at all (the resend note says so instead).
+    [Fact]
+    public void EmailBadge_IsAbsent_WhenTheAddressIsNotConfirmed()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        user.EmailConfirmed = false;
+        WireUp(user, []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find(".sec-email-head > .sec-email-toggle"));
+            Assert.Empty(cut.FindAll(".sec-email-head .ctxbadge"));
+        });
+    }
+
+    // #7147 — a provider's state is a badge on the title line; no detail line is left under it, and the
+    // action button is in the same row.
+    [Fact]
+    public void ProviderState_IsABadgeOnTheTitleLine_NotADetailLine()
+    {
+        WireUp(
+            FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            [new UserLoginInfo("Google", "g-123", "Google")],
+            "Google", "Facebook");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var google = cut.FindAll(".sec-providers .asr")[0];
+            Assert.Equal("Linked", google.QuerySelector(".asr-titleline .sec-provider-state")!.TextContent.Trim());
+            Assert.Empty(google.QuerySelectorAll(".asr-detail"));
+            Assert.NotNull(google.QuerySelector(".asr-trailing button.sec-edit"));
+            Assert.Contains("sec-badge--muted",
+                cut.FindAll(".sec-providers .asr")[1].QuerySelector(".sec-provider-state")!.GetAttribute("class"));
+        });
+    }
+
+    // #7147 — with no passkey registered the section is the hint and the add button, nothing else.
+    [Fact]
+    public void Passkeys_HaveNoEmptyStateText()
+    {
+        _fakePasskeys = [];
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".sec-passkeys [data-passkey='register']"));
+            Assert.Empty(cut.FindAll(".sec-passkey-empty"));
+            Assert.DoesNotContain("No passkeys yet", cut.Markup);
+        });
+    }
+
+    // #7147 — the three form submits are the one row-action key, not a standalone primary button.
+    [Fact]
+    public void PasswordSubmit_IsTheRowActionKey_NotAPrimaryButton()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/settings?active=security&ok=password");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var submit = cut.Find("form.sec-pw button[type='submit']");
+            Assert.Contains("sec-edit", submit.GetAttribute("class"));
+            Assert.Contains("sec-submit", submit.GetAttribute("class"));
+            Assert.DoesNotContain("flow-button-primary", submit.GetAttribute("class"));
         });
     }
 
@@ -751,9 +831,9 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // #7116 — no deep-link: both accordions arrive expanded.
+    // #7147 — no deep-link: both accordions arrive COLLAPSED (reverses #7054/#7116's default-open).
     [Fact]
-    public void WithNoDeepLink_BothAccordionsAreExpanded()
+    public void WithNoDeepLink_BothAccordionsAreCollapsed()
     {
         WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("free@studio.test"), "free@studio.test"), []);
 
@@ -761,8 +841,9 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.True(IsExpanded(cut, "Password"));
-            Assert.True(IsExpanded(cut, "Privacy"));
+            Assert.Equal(2, cut.FindAll("button.fac-head").Count);
+            Assert.False(IsExpanded(cut, "Password"));
+            Assert.False(IsExpanded(cut, "Privacy"));
         });
     }
 
@@ -779,14 +860,18 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var markup = cut.Markup;
+            // #7147 — collapsed: the two accordion headers, not their bodies, mark the order.
+            Assert.Equal(2, cut.FindAll("button.fac-head").Count);
+            var firstHead = markup.IndexOf("fac-head", StringComparison.Ordinal);
+            var secondHead = firstHead < 0 ? -1 : markup.IndexOf("fac-head", firstHead + 1, StringComparison.Ordinal);
             var order = new[]
             {
                 markup.IndexOf("name=\"PhoneNumber\"", StringComparison.Ordinal),
                 markup.IndexOf("name=\"Email\"", StringComparison.Ordinal),
                 markup.IndexOf("data-passkey=\"register\"", StringComparison.Ordinal),
                 markup.IndexOf("/account/link-google", StringComparison.Ordinal),
-                markup.IndexOf("name=\"NewPassword\"", StringComparison.Ordinal),
-                markup.IndexOf("Privacy", markup.IndexOf("name=\"NewPassword\"", StringComparison.Ordinal), StringComparison.Ordinal),
+                firstHead,
+                secondHead,
             };
             Assert.All(order, i => Assert.True(i >= 0));
             Assert.Equal(order.OrderBy(i => i), order);

@@ -4495,9 +4495,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="SecuritySettings.PasskeysWhy" xml:space="preserve">
     <value>Sign in with Face ID, Touch ID or your device PIN instead of a code</value>
   </data>
-  <data name="SecuritySettings.PasskeysNone" xml:space="preserve">
-    <value>No passkeys yet.</value>
-  </data>
   <data name="SecuritySettings.PasskeyAdd" xml:space="preserve">
     <value>Add a passkey</value>
   </data>

@@ -31,6 +31,7 @@ Two things separate it from an event row, and both are deliberate:
 | `Menu` | `bool` | The row opens a menu/dialog → `aria-haspopup="dialog"`. |
 | `Trailing` | `RenderFragment?` | **Replaces the chevron.** A «Змінити» button, a switch, a value — this is what turns a navigable row into an inline-action / self-saving settings row (§6a, and the settings law §5a: each row saves itself). |
 | `DetailContent` | `RenderFragment?` | Markup **in place of** `Detail`'s plain text, for a detail that is a set of state indicators rather than a sentence (#7055: the per-channel dots on a notification row). Wins over `Detail` when both are set; rendered as `.asr-detail--rich`, which **wraps** instead of clipping so an indicator suffix is never cut. A sentence still belongs in `Detail`. |
+| `TitleAddon` | `RenderFragment?` | A status badge **on the title line, right after the title** (#7147: «Google · Не привʼязано» on the Security tab) — the state reads as a property of the name rather than as a second line under it. Set, it replaces the detail line's job for that state; the row stays one line tall. The title still truncates first (`min-width: 0`), the badge never does. |
 | `Static` | `bool` | **The row states a fact and offers no action.** No chevron, no link, no trailing control — see *The fact row* below. |
 
 ## A title that does not fit (#5169)
