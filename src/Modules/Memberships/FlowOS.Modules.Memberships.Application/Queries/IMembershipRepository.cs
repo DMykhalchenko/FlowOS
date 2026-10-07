@@ -14,6 +14,10 @@ public interface IMembershipRepository
     // so status must not be filtered: it places the row, it does not select it.
     Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // One round trip for a whole page of clients (#7058): the «Люди» list needs each row's membership and a
+    // per-row GetByClientAsync would be an N+1. Tenant-scoped like every other read here.
+    Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken);
+
     Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken);
 
     // Cross-tenant by design (#2017) — a student's own memberships span studios; the relationship

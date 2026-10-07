@@ -419,6 +419,8 @@
         if (p.ChannelOpen && Lens == PeopleLens.Teacher) parts.Add(Localizer["People.Ind.ChannelOpen"]);
         if (p.IsInactive) parts.Add(Localizer["People.Ind.Inactive"]);
         if (p.IsUnlinked) parts.Add(Localizer["People.Ind.Unlinked"]);
+        if (p.MembershipPlan is not null && p.MembershipUntil is { } until)
+            parts.Add(Localizer["People.Ind.Membership", p.MembershipPlan, Format(until.ToDateTime(TimeOnly.MinValue))]);
         if (p.IsHidden) parts.Add(Localizer["People.Ind.Hidden"]);
         if (p.IsBlocked) parts.Add(Localizer["People.Ind.Blocked"]);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
