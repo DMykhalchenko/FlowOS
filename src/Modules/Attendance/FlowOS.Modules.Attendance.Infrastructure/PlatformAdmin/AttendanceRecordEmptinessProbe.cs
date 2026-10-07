@@ -11,9 +11,10 @@ namespace FlowOS.Modules.Attendance.Infrastructure.PlatformAdmin;
 /// #6064 — closes the exclusion left by <c>AttendanceOccurrenceEmptinessProbe</c>:
 /// <c>attendance_records.client_id</c> is a module-local CRM client id, not an actor id
 /// (docs/ui/pages/platform/users/spec.md → "client-scoped modules go through CRM"). Resolves the actor's
-/// linked CRM client ids first; a resolution that finds none answers <see cref="ProbeAnswer.Unknown"/>,
-/// never <see cref="ProbeAnswer.Zero"/> — the exact case <see cref="ProbeAnswer.Unknown"/>'s own doc
-/// comment names.
+/// linked CRM client ids first. An actor with no linked client has no client id an attendance record could
+/// be filed under, so the answer is <see cref="ProbeAnswer.Zero"/> — answering Unknown here made «Порожній»
+/// unreachable for every account (#7046): an actor with a client is NonZero via <c>CRM.Client</c>, one without
+/// was Unknown here.
 /// </summary>
 public sealed class AttendanceRecordEmptinessProbe : IEmptinessProbe
 {
@@ -32,7 +33,7 @@ public sealed class AttendanceRecordEmptinessProbe : IEmptinessProbe
     {
         var linkedClientIds = await _linkedClientIds.ResolveAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (linkedClientIds.Count == 0)
-            return ProbeAnswer.Unknown;
+            return ProbeAnswer.Zero;
 
         // VO-to-VO Contains (not clientIds.Contains(r.ClientId.Value)) — the same shape
         // EnrollmentRepository.GetByClientIdsAsync uses: a member access on the mapped value object inside

@@ -66,7 +66,7 @@ public sealed class AttendanceRecordEmptinessProbeTests : IClassFixture<OutboxFi
     }
 
     [Fact]
-    public async Task ReturnsUnknown_ForAnActorWithNoLinkedClient()
+    public async Task ReturnsZero_ForAnActorWithNoLinkedClient()
     {
         await using var crmRead = Crm();
         await using var attendanceRead = Attendance();
@@ -75,6 +75,6 @@ public sealed class AttendanceRecordEmptinessProbeTests : IClassFixture<OutboxFi
 
         var answer = await probe.ProbeAsync(PlatformActorId.New(), default);
 
-        Assert.Equal(ProbeAnswer.Unknown, answer);
+        Assert.Equal(ProbeAnswer.Zero, answer);
     }
 }
