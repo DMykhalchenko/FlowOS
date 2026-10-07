@@ -15,6 +15,7 @@
 @using FlowOS.Web.Scheduling
 @inject IStudioInstructorClient Instructors
 @inject IStringLocalizer<AdminResource> Admin
+@inject ILogger<InstructorsSettingsBody> Logger
 
 <div class="instructors-settings-body">
     <AssistRow Icon="plus"
@@ -78,7 +79,18 @@
     private bool _loading = true;
     private bool _failed;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private TenantId? _loadedFor;
+    private bool _loaded;
+
+    // Load once per tenant, in OnParametersSet, so a Tenant that arrives or changes after the first render is not
+    // missed (#7074); a bare re-render with the same Tenant never re-fetches.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -95,8 +107,9 @@
             var instructors = await Instructors.GetInstructorsAsync(tenant, CancellationToken.None);
             _instructors = [.. instructors.OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Loading instructors for the settings body failed.");
             _failed = true;
         }
         finally

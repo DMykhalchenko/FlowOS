@@ -21,6 +21,7 @@
 @inject IMembershipAdminClient Memberships
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
+@inject ILogger<MembershipPlansSettingsBody> Logger
 
 <div class="membership-plans-settings-body">
     <AssistRow Icon="plus"
@@ -68,7 +69,18 @@
     private bool _loading = true;
     private bool _failed;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private TenantId? _loadedFor;
+    private bool _loaded;
+
+    // Load once per tenant, in OnParametersSet, so a Tenant that arrives or changes after the first render is not
+    // missed (#7074); a bare re-render with the same Tenant never re-fetches.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -87,8 +99,9 @@
                 .OrderBy(p => !p.IsActive)
                 .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Loading membership plans for the settings body failed.");
             _failed = true;
         }
         finally

@@ -336,7 +336,7 @@
 
 /* ── Contextual dock ─────────────────────────────────────────── */
 
-.ven-dock {
+.ven-sheet ::deep .ven-dock {
     display: flex;
     align-items: center;
     justify-content: space-between;

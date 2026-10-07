@@ -10,6 +10,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<VenuesPage> Logger
 
 <PageTitle>@Localizer["Venues.Title"]</PageTitle>
 
@@ -41,6 +42,10 @@
     {
         <div class="ven-skel"></div>
         <div class="ven-skel"></div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["Settings.Rooms.LoadError"]" OnRetry="ReloadAsync" />
     }
     else if (_halls.Count == 0 && !_formOpen)
     {
@@ -219,7 +224,9 @@
     private string _settingsHref = "/settings";
     private readonly List<HallView> _halls = [];
     private bool _loading = true;
+    private bool _failed;
     private bool _busy;
+    private Guid? _appliedEditId;
     private string? _notice;
 
     // Form state
@@ -249,6 +256,15 @@
     {
         await ResolveIdentityAsync();
         await LoadAsync();
+    }
+
+    // #7074 — ?edit= is read on every parameter set, not once at mount: the page stays mounted when the query
+    // changes (an in-app link from the Rooms card, a back/forward step), and a read in OnInitializedAsync alone
+    // left the sheet deaf to it. Runs after OnInitializedAsync has finished loading, so the first pass sees the halls.
+    protected override void OnParametersSet()
+    {
+        if (EditId == _appliedEditId || _loading) return;
+        _appliedEditId = EditId;
         if (EditId is { } editId && _halls.FirstOrDefault(h => h.Id == editId) is { } hall)
             OpenEdit(hall);
     }
@@ -277,15 +293,32 @@
 
     private async Task LoadAsync()
     {
-        _loading = true; _halls.Clear();
+        _loading = true; _failed = false; _halls.Clear();
         try
         {
-            if (_tenantId is null) { _loading = false; return; }
+            if (_tenantId is null)
+            {
+                // An undetermined tenant is a failure to load, not an empty studio — it must not read as «no halls».
+                Logger.LogWarning("Loading halls skipped: the signed-in user carries no tenant id.");
+                _failed = true;
+                return;
+            }
+
             var list = await Client.GetHallsAsync(_tenantId.Value, CancellationToken.None);
             _halls.AddRange(list);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading halls failed.");
+            _failed = true;
+        }
         finally { _loading = false; }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await ResolveIdentityAsync();
+        await LoadAsync();
     }
 
     // Creating halls and instructors now lives on the ratified §4a create pages (#1414); VenuesPage keeps
@@ -305,7 +338,20 @@
         _notice = null; _formOpen = true;
     }
 
-    private void CloseForm() { _formOpen = false; _notice = null; }
+    private void CloseForm()
+    {
+        _formOpen = false; _notice = null;
+        ClearEditParameter();
+    }
+
+    // Closing the sheet drops ?edit= from the URL (replacing the entry, not adding one), so a reload or a back step
+    // does not reopen it.
+    private void ClearEditParameter()
+    {
+        if (_appliedEditId is null) return;
+        _appliedEditId = null;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("edit", (Guid?)null), replace: true);
+    }
 
     private Task CloseFormAsync()
     {
@@ -381,6 +427,7 @@
             await Client.UpdateHallAsync(_tenantId.Value, _editHall.Id, name, _fCapacity, equipment, photo, CancellationToken.None);
 
             _formOpen = false;
+            ClearEditParameter();
             await LoadAsync();
         }
         catch (InvalidOperationException ex) { _notice = ex.Message; }
