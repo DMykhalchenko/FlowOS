@@ -8,6 +8,7 @@
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Student
 @inject IStudentClient StudentClient
+@inject IAccountContactClient AccountContact
 @inject IStringLocalizer<AdminResource> Localizer
 
 <div class="tcc-consent">
@@ -42,6 +43,11 @@
                            OnValueChange="OnConsentValueChangedAsync" />
         </div>
     }
+    @if (TakeFromProfileValue() is not null)
+    {
+        <button type="button" class="tcc-take" data-action="take-from-profile" disabled="@_consentSaving"
+                @onclick="TakeFromProfileAsync">@Localizer["TeacherChannel.ContactTake"]</button>
+    }
     <p class="tcc-muted tcc-consent-hint">@Localizer["TeacherChannel.ContactHint"]</p>
 </div>
 
@@ -50,6 +56,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PlatformActorId? _studentId;
+    private AccountContactDto _account = new(null, null);
 
     private string[] ConsentItems =>
     [
@@ -83,6 +90,46 @@
             _phoneValue = profile.DisclosedTeacherPhone;
             _emailValue = profile.DisclosedTeacherEmail;
         }
+
+        var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
+        if (state is null) return;
+        try
+        {
+            _account = await AccountContact.GetOwnAsync(state.User, CancellationToken.None) ?? _account;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Only the optional «Взяти з профілю» shortcut depends on this read; the consent control works without it.
+        }
+    }
+
+    // DEC-169: the account value is offered only while the field for the active segment is empty, and it is only
+    // ever copied — nothing is disclosed until the field commits through the same save as typing.
+    private string? TakeFromProfileValue()
+    {
+        var (current, source) = _activeKind switch
+        {
+            TeacherContactDisclosureKind.Phone => (_phoneValue, _account.Phone),
+            TeacherContactDisclosureKind.Email => (_emailValue, _account.Email),
+            _ => (null, null),
+        };
+        return string.IsNullOrWhiteSpace(current) && !string.IsNullOrWhiteSpace(source) ? source.Trim() : null;
+    }
+
+    private async Task TakeFromProfileAsync()
+    {
+        if (TakeFromProfileValue() is not { } value) return;
+        var kind = _activeKind;
+        if (kind == TeacherContactDisclosureKind.Phone) _phoneValue = value;
+        else _emailValue = value;
+
+        _consentFieldRevision++;
+        await SaveConsentAsync(kind, value);
+        if (_consentError is null) return;
+
+        // A refused write must not leave a value on screen that was never saved.
+        if (kind == TeacherContactDisclosureKind.Phone) _phoneValue = null;
+        else _emailValue = null;
     }
 
     // Switching segments is a local view change, not a save — None is the one exception, since it

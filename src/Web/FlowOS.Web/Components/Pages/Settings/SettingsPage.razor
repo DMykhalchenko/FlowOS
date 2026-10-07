@@ -85,8 +85,7 @@ else
                     break;
 
                 case SettingsTree.Disciplines:
-                    <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)"
-                                                    OnSelectedCountChanged="OnStudentCount" />
+                    <StudentDisciplinesSettingsBody GateActive="@(_gateKind == GateKind.Disciplines)" />
                     break;
                 case SettingsTree.PaymentMethods:
                     <StoredPaymentMethodsBody />
@@ -240,7 +239,6 @@ else
     // True only when THIS page raised ShellGateState, so leaving it never clears a gate MainLayout holds.
     private bool _ownsShellGate;
 
-    private int _studentSelected;
     private int _teacherSelected;
 
     private string? _outcome;
@@ -377,7 +375,6 @@ else
             node.LabelSource == SettingsLabelSource.Admin ? Admin[node.LabelKey].Value : Localizer[node.LabelKey].Value,
             Filled: node.Id switch
             {
-                SettingsTree.Disciplines => _studentSelected > 0,
                 SettingsTree.TeachDisciplines => _teacherSelected > 0,
                 _ => false,
             },
@@ -396,12 +393,6 @@ else
         if (_gateCategory is not null && id != _gateCategory)
             return;
         _active = id;
-    }
-
-    private void OnStudentCount(int count)
-    {
-        _studentSelected = count;
-        RefreshCategories();
     }
 
     private void OnTeacherCount(int count)

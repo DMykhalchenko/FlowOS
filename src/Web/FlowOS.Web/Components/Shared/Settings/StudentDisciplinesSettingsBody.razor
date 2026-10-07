@@ -51,8 +51,6 @@ else if (_savedMessage is not null)
 
     [Parameter] public bool GateActive { get; set; }
 
-    // The page draws the ring's ✓ from this, so it can show «filled» without owning the selection.
-    [Parameter] public EventCallback<int> OnSelectedCountChanged { get; set; }
 
     private static readonly MarkupString GuideGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
@@ -79,8 +77,6 @@ else if (_savedMessage is not null)
             .OrderBy(e => e.Element)
             .ThenBy(e => e.Name)
             .ToList();
-
-        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
     }
 
     private async Task Toggle(string name)
@@ -89,7 +85,6 @@ else if (_savedMessage is not null)
             _selected.Remove(name);
         else if (_selected.Count < DisciplineSelectionLimit.Max)
             _selected.Add(name);
-        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
 
         if (!GateActive)
             await SaveInlineAsync();
@@ -102,7 +97,6 @@ else if (_savedMessage is not null)
                 _selected.Add(entry.Name);
         else
             _selected.Clear();
-        await OnSelectedCountChanged.InvokeAsync(_selected.Count);
 
         if (!GateActive)
             await SaveInlineAsync();

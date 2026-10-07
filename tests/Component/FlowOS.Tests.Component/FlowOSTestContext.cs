@@ -317,6 +317,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
         Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IAccountContactClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
         // #4468 — PractitionerDetail's invite-time picker injects this to load the roster's unlinked
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test

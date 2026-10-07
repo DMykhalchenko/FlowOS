@@ -2614,9 +2614,6 @@
   <data name="Disciplines.SectionDisciplines" xml:space="preserve">
     <value>Дисципліни</value>
   </data>
-  <data name="Disciplines.SectionDisciplines.Learn" xml:space="preserve">
-    <value>Дисципліни, які вивчаю</value>
-  </data>
   <data name="Disciplines.SectionDisciplines.Teach" xml:space="preserve">
     <value>Дисципліни, які викладаю</value>
   </data>
@@ -4974,6 +4971,9 @@
   </data>
   <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
     <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
+  </data>
+  <data name="Settings.Section.Teachers" xml:space="preserve">
+    <value>Викладачі</value>
   </data>
   <data name="Settings.Section.People" xml:space="preserve">
     <value>Люди</value>

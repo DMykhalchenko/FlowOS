@@ -299,6 +299,27 @@ public sealed class PeopleSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    public void StudentLens_Empty_IsOneShortLine_WithNoExplanation()
+    {
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Contains("No teachers with an open channel", Text(cut)));
+        Assert.Empty(cut.FindAll(".ppl-empty-hint"));
+    }
+
+    [Fact]
+    public void StudentLens_TeacherCard_CarriesTheChannelIndicator_AndNoRelationLine()
+    {
+        _client.Rows = [Row("Анна Л.", PersonRelation.TeacherWithChannel, channelOpen: true, actions: [PersonAction.RevokeChannel])];
+
+        var cut = RenderBody(PeopleLens.Student);
+
+        cut.WaitForAssertion(() => Assert.Equal("Channel open", cut.Find(".ppl-ch").TextContent.Trim()));
+        Assert.DoesNotContain("Teacher ·", Text(cut));
+        Assert.Single(cut.FindAll(".ppl-more"));
+    }
+
+    [Fact]
     public void StudentLens_StartsOnTeachers_AndQueriesWithThatRelation()
     {
         var cut = RenderBody(PeopleLens.Student);
