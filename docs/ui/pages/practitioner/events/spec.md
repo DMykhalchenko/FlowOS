@@ -127,8 +127,10 @@ Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this
   disables the dock key.
 - **Clone.** A clone starts «Очно» and does not carry the source's format or link: the owner's edit DTO deliberately does not carry the room link (a secret of the
   slot's owner, DEC-163 rule 6), so a copied online class is re-answered by choosing «Онлайн» again. A known limit, not a decision.
-- **Not here.** The teacher's default format/link (DEC-165) is the next slice and pre-fills this segment; repairing a dead link on an existing class; a series
-  (this page has none).
+- **Pre-fill (DEC-165).** On a create (not a clone) the page reads the teacher's default format and room link once (`IClassDefaultsClient.GetForTeacherAsync`,
+  set in Налаштування → Заняття): a default of Online opens the segment on «Онлайн» with the saved link; a saved link under an in-person default is only
+  waiting in the field when «Онлайн» is chosen, never applied silently. Ordinary form state, nothing written back; a failed read leaves the form as it was.
+- **Not here.** Repairing a dead link on an existing class; a series (this page has none).
 
 ## Behaviour
 
