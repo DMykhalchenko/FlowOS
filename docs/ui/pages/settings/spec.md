@@ -59,7 +59,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 |---|---|---|---|---|
 | **Профіль** — імʼя · фото · локація · соцмережі | `profile` | `PersonalInfoSettingsBody` extended with photo+location+social; absorbs profile-edit main/social (#6958) | **profile gate** via `?active=profile&gate=new-account` | always |
 | **Безпека** — телефон · email · ключі доступу · привʼязки · пароль (accordion) · **Приватність** (accordion; cookie · копія даних · видалення) | `security` | `SecuritySettingsBody` + folds `PrivacySettingsBody` as the Приватність section (#6952) | **key gate** (телефон) — forced category, all else locked (page-canon §5) | always |
-| **Сповіщення** — incoming only: учнівські сповіщення · блок «Сповіщення від просторів для навчання» (канали Telegram / FB-IG через «⋯») · тихі години · дайджест; **role-scoped** (#7117) | `notifications` | `NotificationsSettingsBody` (`Scope=Account`) | — | always |
+| **Сповіщення** — incoming only: учнівські сповіщення · блок «Сповіщення від просторів для навчання» (способи Telegram / FB-IG через «⋯») · тихі години · дайджест; **role-scoped** (#7117) | `notifications` | `NotificationsSettingsBody` (`Scope=Account`) | — | always |
 | **Вигляд** — тема · мова | `appearance` | `AppearanceSettingsBody` | — | always |
 
 ### Блок «Учень» — base facet (always)
@@ -215,8 +215,8 @@ No empty cells: every row has a new home or an explicit "removed because…". Pr
 | S3 | disciplines (learn) + `/me/settings/disciplines` | Учень → Дисципліни (disciplines gate) | moved |
 | S4 | payments «Способи оплати» | Учень → Оплата | moved |
 | S5 | followers (block/unblock) | «Люди» → `student-people` → Підписники (done #6950; **removed from the student lens by #7056**) | people |
-| S6 | teacherChannel | «Викладачі» (`student-people`, #7118) → teachers; consent = header block (+ «Взяти з профілю», DEC-169); revoke = «Закрити канал» (done #6950) | people |
-| S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055), role-scoped (#7117): фасет-фільтр прибрано; рядки вчителя — у Викладач → Сповіщення (`teacher-notifications`), хоста — у Простір → Сповіщення студії; канали з бренд-іконками в «⋯» | dedupe |
+| S6 | teacherChannel | «Викладачі» (`student-people`, #7118) → teachers; consent = header block (+ «Взяти з профілю», DEC-169); revoke = «Закрити доступ» (done #6950) | people |
+| S7 | notifications | Акаунт → Сповіщення — перебудовано (#7055), role-scoped (#7117): фасет-фільтр прибрано; рядки вчителя — у Викладач → Сповіщення (`teacher-notifications`), хоста — у Простір → Сповіщення студії; способи сповіщення з бренд-іконками в «⋯» | dedupe |
 | S8 | appearance | Акаунт → Вигляд | dedupe |
 | S9 | privacy (cookie, копія, видалення) | Акаунт → Безпека → Приватність | dedupe |
 | S0 | `/me/settings/profile` (імʼя нового акаунта) | Акаунт → Профіль via `?active=profile&gate=new-account` | moved (profile gate) |

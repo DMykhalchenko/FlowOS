@@ -1999,9 +1999,6 @@
   <data name="Notifications.RequestAria" xml:space="preserve">
     <value>Запит сповіщення</value>
   </data>
-  <data name="Notifications.Channel" xml:space="preserve">
-    <value>Канал</value>
-  </data>
   <data name="Notifications.Template" xml:space="preserve">
     <value>Шаблон</value>
   </data>
@@ -2028,9 +2025,6 @@
   </data>
   <data name="Notifications.ColRecipient" xml:space="preserve">
     <value>Отримувач</value>
-  </data>
-  <data name="Notifications.ColChannel" xml:space="preserve">
-    <value>Канал</value>
   </data>
   <data name="Notifications.ColCorrelation" xml:space="preserve">
     <value>Кореляція</value>
@@ -6590,7 +6584,7 @@
     <value>Людину повідомлено.</value>
   </data>
   <data name="Users.Ctl.Note.NoChannel" xml:space="preserve">
-    <value>Повідомлення не надіслано: у акаунта немає каналу.</value>
+    <value>Повідомлення не надіслано: у акаунта немає способу сповіщення.</value>
   </data>
   <data name="Users.Ctl.Note.Failed" xml:space="preserve">
     <value>Повідомлення не вдалося надіслати — звʼяжіться з людиною іншим способом.</value>
@@ -7448,7 +7442,7 @@
     <value>Заблокувати підписника</value>
   </data>
   <data name="People.Action.BlockFollower.Hint" xml:space="preserve">
-    <value>Підписник перестає бачити ваші події. Це не закриває канал і не торкається клієнтів.</value>
+    <value>Підписник перестає бачити ваші події. Це не закриває доступ до контактів і не торкається клієнтів.</value>
   </data>
   <data name="People.Action.UnblockFollower" xml:space="preserve">
     <value>Розблокувати</value>
@@ -7493,16 +7487,16 @@
     <value>Немає викладачів, з якими встановлено зв'язок</value>
   </data>
   <data name="People.Action.RevokeChannel" xml:space="preserve">
-    <value>Закрити канал</value>
+    <value>Закрити доступ</value>
   </data>
   <data name="People.Action.RevokeChannel.Hint" xml:space="preserve">
-    <value>Вчитель більше не зможе писати вам через канал. Повернути не можна.</value>
+    <value>Вчитель більше не зможе писати вам і бачити ваші контакти. Повернути не можна.</value>
   </data>
   <data name="People.Confirm.RevokeChannel.Title" xml:space="preserve">
-    <value>Закрити канал?</value>
+    <value>Закрити доступ до ваших контактів?</value>
   </data>
   <data name="People.Confirm.RevokeChannel.Body" xml:space="preserve">
-    <value>{0} назавжди втратить доступ до каналу з вами — відкрити його знову звідси не можна.</value>
+    <value>{0} назавжди втратить доступ до ваших контактів — відкрити його знову звідси не можна.</value>
   </data>
   <data name="People.Error.Action" xml:space="preserve">
     <value>Не вдалося виконати дію. Спробуйте ще раз.</value>
@@ -7541,7 +7535,7 @@
     <value>Заблокувати клієнта</value>
   </data>
   <data name="People.Action.BlockClient.Hint" xml:space="preserve">
-    <value>Клієнта заблоковано у вашій студії. Це не торкається підписників і каналів.</value>
+    <value>Клієнта заблоковано у вашій студії. Це не торкається підписників і доступу до контактів.</value>
   </data>
   <data name="People.Action.UnblockClient" xml:space="preserve">
     <value>Розблокувати клієнта</value>

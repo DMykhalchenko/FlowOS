@@ -1061,7 +1061,7 @@
     <value>Підключення до сповіщень про події навчальних просторів</value>
   </data>
   <data name="Notifications.Channels.Title" xml:space="preserve">
-    <value>Канали</value>
+    <value>Способи сповіщення</value>
   </data>
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
@@ -1133,19 +1133,19 @@
     <value>Нагадування та підказки увімкнені для учасників, які не задали власне налаштування. Підтвердження надходять завжди; рекламні — лише за згодою.</value>
   </data>
   <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
-    <value>Канали за замовчуванням</value>
+    <value>Способи за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.Email" xml:space="preserve">
     <value>Email увімкнено за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
-    <value>Надсилати на email учасникам, які не обрали канал. Підтвердження надходять завжди, незалежно від цього.</value>
+    <value>Надсилати на email учасникам, які не обрали спосіб. Підтвердження надходять завжди, незалежно від цього.</value>
   </data>
   <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
     <value>Telegram увімкнено за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
-    <value>Надсилати в Telegram учасникам, які не обрали канал. Підтвердження надходять завжди, незалежно від цього.</value>
+    <value>Надсилати в Telegram учасникам, які не обрали спосіб. Підтвердження надходять завжди, незалежно від цього.</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHours" xml:space="preserve">
     <value>Тихі години за замовчуванням</value>
@@ -2011,7 +2011,7 @@ Email: {Email}
     <value>Показати давніші</value>
   </data>
   <data name="Notifications.Menu.Open" xml:space="preserve">
-    <value>Канали сповіщення</value>
+    <value>Способи сповіщення</value>
   </data>
   <data name="Notifications.Menu.On" xml:space="preserve">
     <value>Увімкнено</value>
