@@ -149,6 +149,13 @@ not*. Separate type, separate enum, separate name.
 - `Activate` needs `Pending` and an unexpired code; `Revoke` is idempotent; an expired or revoked binding is
   replaced by a **new** code, never reused.
 - **A revoked person who messages the Page again is not silently re-activated** — only a fresh code does it.
+  A `Failed` binding is different: an inbound message from its PSID **recovers** it to `Active` (the person
+  unblocked the Page; the failure was never their choice).
+- A code is honoured only on the Page it was minted against (`messenger.platform_binding.page_mismatch`) — a
+  PSID is valid nowhere else.
+- **Superseding is two saves, not one.** The partial unique indexes are checked per statement and EF does not
+  order the UPDATEs of one `SaveChanges`, so a caller revokes the old `Active` row and saves **first**, then
+  activates the new one.
 - Notifications are delivered only to an `Active` binding, and only when the platform Page is configured for
   that surface.
 
@@ -226,7 +233,7 @@ deliberately corrects that client's behaviour of minting a fresh code on every `
 
 - `PlatformMessengerBinding` has a `PlatformActorId`, so `EmptinessProbeRegistryCoverageTests` requires it in
   `Covered` or `Excluded`, and `PlatformScopeInvariantTests` picks it up — both expected.
-- Error keys go into `DomainErrorCodes.Messenger` as constants.
+- Domain error keys are string literals in the aggregate, like every other Messenger domain type (the domain layer cannot reference `DomainErrorCodes`); the `DomainErrorCodes.Messenger` constants are for application-layer failures only.
 - The partial unique indexes filter on the string status `'Active'`.
 
 ### Meta policy — what is and is not established
