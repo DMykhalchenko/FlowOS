@@ -74,7 +74,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | Category | `?active=` | Body | Hard-gate | Visibility |
 |---|---|---|---|---|
 | **Дисципліни** (які викладаю) | `teach-disciplines` | `DisciplineMultiSelect` (teach) | **disciplines gate** on Teacher activation | active-Teacher |
-| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` + online block (#6957) | — | active-Teacher (online Pro-gated) |
+| **Заняття** — cancellation window for venue-less classes + **online format/link (Pro)** | `teacher-bookings` | `BookingSettingsBody` — window + default online format/link (#6957, #6978) | — | active-Teacher (online Pro-gated) |
 | **Плани навчання** (catalog) | `learning-paths` | `LearningPathsSettingsBody` (#6954) — the teacher's plans; a row opens `LearningPathDetail`, «Редагувати» → editor `/practitioner/learning-paths/new\|{id}` | — | active-Teacher |
 | **Сторінки** (content catalog) | `pages` | `ContentPagesSettingsBody Studio=false` (#6954) — the teacher's platform pages; rows drill into the editor `/practitioner/content/*` | — | active-Teacher |
 | **Google Календар** | `google-calendar` | `GoogleCalendarSettingsBody` | — | active-Teacher |
@@ -179,7 +179,7 @@ The tree above is the ratified end state. These existing categories are carried 
 - `teacher-people` (Викладач, **done #6950**) — «Клієнти» and the teacher's «Підписники» are ONE «Люди» category ([`PeopleSettingsBody`](../../components/PeopleSettingsBody/spec.md), teacher lens); the practitioner `clients` and `followers` ids both land on it. «Практика» is removed (#6946) and «Довіра» became a private feed cell (#6948), so neither is carried.
 - «Біллінг» (`teacher-billing`, `space-billing`) — the subscription body and the payments body are merged into ONE body, `BillingSettingsBody`, a `FlowAccordion` stack with a «Підписка» and a «Платіжна система» section plus a persistent tariffs-link row — done #6953 (see `docs/ui/components/BillingSettingsBody/spec.md`). Still interim within it: «час оплати» and «пробне заняття» stay here (via the payments section) until #6957 splits «Заняття» (`space-bookings`) out — H11's end-state home for them does not exist yet.
 - «Безпека» is a `FlowAccordion` stack (ключі · телефон · email · пароль · привʼязки · Приватність), the privacy body folded in as the last section — done #6952; default-open reworked and the phone-change help line removed in #7054 (see `docs/ui/components/SecuritySettingsBody/spec.md` → *Accordion structure*).
-- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The studio's default online format/link is there since #6957 (DEC-165); the teacher's waits for a venue-less online create.
+- «Заняття» (`teacher-bookings`, `space-bookings`) — both exist since #6957. The teacher's holds its cancellation window; the space's holds the studio's window, час оплати бронювання and пробне заняття. The default online format/link is on both since #6957/#6978 (DEC-165).
 
 ## Which cancellation window applies
 
