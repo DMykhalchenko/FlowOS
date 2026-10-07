@@ -50,7 +50,7 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NoPlans_RendersEmptyState_WithAddRow()
+    public void NoPlans_RendersOnlyTheAddRow_NoEmptyParagraph()
     {
         _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
             .Returns(PagedResult<LearningPathListItemDto>.From([], 0, PageRequest.Of(1, 500)));
@@ -59,7 +59,9 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("No paths yet", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            Assert.Empty(cut.FindAll("[aria-busy]"));
+            Assert.DoesNotContain("No paths yet", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            Assert.Empty(cut.FindAll("p"));
             Assert.Contains("/practitioner/learning-paths/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
         });
     }
@@ -99,8 +101,8 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderBody(studioTenant: null, studio: true);
 
-        cut.WaitForAssertion(() =>
-            Assert.Contains("No paths yet", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[aria-busy]")));
+        Assert.Empty(cut.FindAll("p"));
         _client.DidNotReceiveWithAnyArgs().GetOwnedPathsAsync(default!, default, default!, default);
     }
 

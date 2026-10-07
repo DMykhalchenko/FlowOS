@@ -39,11 +39,7 @@
     {
         <FlowErrorState Title="@Localizer["Settings.Pages.LoadError"]" OnRetry="LoadAsync" />
     }
-    else if (_pages.Count == 0)
-    {
-        <p class="cps-empty">@Localizer["Feed.ContentEmpty"]</p>
-    }
-    else
+    else if (_pages.Count > 0)
     {
         <div class="cps-list" role="list" aria-label="@Localizer[Studio ? "Settings.Section.SpacePages" : "Feed.GroupContent"]">
             @foreach (var p in _pages)

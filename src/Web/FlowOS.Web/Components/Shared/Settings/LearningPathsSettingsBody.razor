@@ -39,11 +39,7 @@
     {
         <FlowErrorState Title="@Localizer["Settings.LearningPaths.LoadError"]" OnRetry="LoadAsync" />
     }
-    else if (_paths.Count == 0)
-    {
-        <p class="lps-empty">@Localizer["Feed.LearningPathsEmpty"]</p>
-    }
-    else
+    else if (_paths.Count > 0)
     {
         <div class="lps-list" role="list" aria-label="@Localizer[Studio ? "Settings.Section.SpaceLearningPaths" : "Feed.GroupLearningPaths"]">
             @foreach (var path in _paths)
