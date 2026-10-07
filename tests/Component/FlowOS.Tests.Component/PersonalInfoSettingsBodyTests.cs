@@ -551,6 +551,139 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
             PracticeSinceYear: practiceSince, SocialLinks: links);
     }
 
+    // #7059 — the avatar is person-level, so the row renders for every role, and its trigger carries the photo.
+    [Fact]
+    public void AvatarRow_RendersTheStoredPhoto_ForAPureStudent_AndOffersRemove()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(
+            new FakePersonAvatarClient(new Dictionary<Guid, string> { [user.Id] = "ref-123" }));
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("/media/ref-123", cut.Find(".pinf-avatar-img").GetAttribute("src"));
+            Assert.Single(cut.FindAll(".pinf-avatar-remove"));
+        });
+    }
+
+    [Fact]
+    public void AvatarRow_WithNoPhoto_ShowsTheInitial_AndNoRemoveKey()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-avatar-initial")));
+        Assert.Empty(cut.FindAll(".pinf-avatar-img"));
+        Assert.Empty(cut.FindAll(".pinf-avatar-remove"));
+    }
+
+    [Fact]
+    public void RemovingTheAvatar_CallsTheClient_AndFallsBackToTheInitial()
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test");
+        WireUp(user);
+        var avatar = new FakePersonAvatarClient(new Dictionary<Guid, string> { [user.Id] = "ref-123" });
+        Services.AddSingleton<FlowOS.Web.Profile.IPersonAvatarClient>(avatar);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-avatar-remove")));
+
+        cut.Find(".pinf-avatar-remove").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, avatar.ClearCalls);
+            Assert.Empty(cut.FindAll(".pinf-avatar-img"));
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+        });
+    }
+
+    // The gallery stays on /practitioner/profile/edit — nothing here may lead into it.
+    [Fact]
+    public void Body_NeverRendersTheGallery_OrALinkIntoIt()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
+        Assert.DoesNotContain("profile/edit", cut.Markup);
+        Assert.Empty(cut.FindAll("[class*='gallery']"));
+    }
+
+    [Fact]
+    public void ProfileUrl_IsShownInFull_WithScheme_AndFollowsTheCommittedHandle()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.EndsWith("/p/maria", cut.Find("[data-testid='profile-url']").TextContent));
+        Assert.StartsWith("http", cut.Find("[data-testid='profile-url']").TextContent);
+
+        // Typing a different handle that fails the check must not move the copied address.
+        cut.Find("input[name='practitioner-slug']").Change("   ");
+        Assert.EndsWith("/p/maria", cut.Find("[data-testid='profile-url']").TextContent);
+    }
+
+    [Fact]
+    public void CopyingTheProfileUrl_WritesTheFullUrl_ToTheClipboard_AndSaysSo()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+        var module = JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<bool>("copyText", _ => true).SetResult(true);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pinf-url-copy")));
+
+        cut.Find(".pinf-url-copy").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var url = cut.Find("[data-testid='profile-url']").TextContent;
+            Assert.Contains(module.Invocations, i => i.Identifier == "copyText" && (string?)i.Arguments[0] == url);
+            Assert.False(string.IsNullOrWhiteSpace(cut.Find(".pinf-url-live").TextContent));
+        });
+    }
+
+    // Facet isolation, both directions (#7059 DoD): a student never sees teacher fields, and a teacher
+    // without the student host flag never sees the student-only link.
+    [Fact]
+    public void StudentFacet_SeesNoTeacherFields_ButGetsTheStudentLink()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"));
+
+        var cut = Render<PersonalInfoSettingsBody>(p => p.Add(c => c.ShowSocialMediaLink, true));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='SocialMediaLink']")));
+        Assert.Empty(cut.FindAll("input[name='practitioner-slug']"));
+        Assert.Empty(cut.FindAll("[data-testid='profile-url']"));
+        Assert.Empty(cut.FindAll(".pinf-url-copy"));
+        Assert.Empty(cut.FindAll("input[name='practitioner-practice-since']"));
+        Assert.Empty(cut.FindAll("textarea[name='practitioner-bio']"));
+        Assert.Empty(cut.FindAll("input[name^='practitioner-social']"));
+    }
+
+    [Fact]
+    public void TeacherFacet_SeesNoStudentLink_WhenTheHostDoesNotAskForIt()
+    {
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"),
+            practitionerClient: new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") });
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='practitioner-slug']")));
+        Assert.Empty(cut.FindAll("input[name='SocialMediaLink']"));
+    }
+
     private void WireUp(
         FlowOSUser? user,
         IPractitionerClient? practitionerClient = null,

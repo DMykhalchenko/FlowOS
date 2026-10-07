@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor` |
 | **Canon** | page-canon §5a (settings row-law) |
 | **Category** | id `personalInfo`, label `Settings.Section.PersonalInfo` («Особисті дані» / "Personal info" — the same value `SecuritySettingsBody`'s own section header used to render, reused under a new key) |
-| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958) |
+| **Status** | live — split out of `SecuritySettingsBody` (#5323); extended with the **practitioner profile block** (handle · practice-since · «про себе» · соцмережі), absorbed from `/practitioner/profile/edit` «Основне»+«Соцмережі» (#6958); **avatar row + full public URL with copy** (#7059) |
 
 Instant-apply line-rows, same law as `StudioSettingsBody`/`SecuritySettingsBody`'s Personal info section
 before it — no dock, no Save button, each row commits on the change that leaves it.
@@ -76,8 +76,8 @@ authenticator. The split line is the owner's own: **authenticators, password, se
 Epic #6941's principle is one `/settings` tree: `/practitioner/profile/edit`'s **«Основне»** (handle +
 practice-since + «про себе») and **«Соцмережі»** categories move here (the «було→стало» rows E1/E2 in
 [`../../pages/settings/spec.md`](../../pages/settings/spec.md)), so the person's profile fields edit in
-the same place as name and city rather than on a separate drum. **Gallery and avatar stay a Profile-page
-concern** (E3, #2324) — they are not here. The block renders **only when the actor has a practitioner
+the same place as name and city rather than on a separate drum. **Gallery stays a Profile-page concern**
+(E3, #2324) — it is not here; the **avatar** is (see *Avatar and the full public URL*, #7059). The block renders **only when the actor has a practitioner
 profile** (`_hasPractitionerProfile`, already known from `OnInitializedAsync`'s own fetch — facet-
 independent, like the display-name/city rows above it, because the profile is the human's regardless of
 which facet is active). A pure student never sees it.
@@ -121,6 +121,40 @@ the profile's *address*, same reasoning the drum used.
   active category to `security` while it holds (page-canon §5a), so anyone who needs that refresh is
   routed through the page that performs it before this category is ever reachable.
 
+## Avatar and the full public URL (#7059)
+
+**Reverses the avatar half of #2324/E3.** #2324 left the avatar editable only on the Profile hero; the owner's
+epic #6941 principle — a person's profile fields edit in exactly one place, settings — now covers the photo
+too (page spec «Профіль» row: «імʼя, фото, локація, соцмережі»). The Profile hero keeps *showing* the avatar and
+keeps its inline control until the Profile spec drops it; two entry points write the same person-level
+field (`IPersonAvatarClient`), so they cannot diverge. **The gallery does not move** — it is unreachable
+from this body by construction (no gallery component, no link into the drum).
+
+Mockup: [`./mockup.html`](./mockup.html).
+
+- **Avatar row — first row of the body, for every role** (the avatar is person-level — `FlowOSUser.AvatarRef`,
+  not a facet field — so a pure student sees it as a practitioner does). The trigger IS the photo (the
+  `StudioSettingsBody` logo / `Profile` avatar pattern, #2933/#4086): a `FlowUpload` with `TriggerContent`,
+  `CropShape.Square` (1:1 bytes, round mask — round is a mask, not a crop), 56 px, ≥ 44 px hit area, spinner veil while busy. Empty state = the person's initial on
+  a paper disc. A quiet «Прибрати» text key (44 px hit area, same as the studio logo's) renders only when a
+  photo exists and returns to the initial disc.
+- **Real upload, same refusals as the hero:** an oversized crop → `ProfileSocial.AvatarTooLarge`, an
+  undecodable file → `ProfileSocial.AvatarUnsupported`, a domain rejection in the user's words, anything
+  else contained as `Common.UnexpectedError` (a bare `return` is indistinguishable from a dead button —
+  #2492/#2666). Success reports through the group-level `flow-inline-message` («Збережено»).
+- **Full public URL + copy — practitioner block, directly under the handle field.** A read-only row shows
+  the complete address with scheme, `https://<host>/p/<slug>`, in the field's own typography so it reads as
+  the value of the handle above it, with a trailing 44 px copy key (`FlowIcon link` → `check` for ~2 s, polite
+  live region «Скопійовано» — the same idiom as `SocialLinks`, which shares `social-links.js`'s `copyText`).
+  It follows the **committed** handle (`_originalSlug`), never the half-typed one: copying a URL that does not
+  resolve yet would be worse than no copy key. The handle's own hint keeps its `<host>/p/` prefix. Absent when
+  the actor has no practitioner profile.
+- **No facet leak, both directions.** The practitioner block (handle · URL · practice-since · «про себе» ·
+  соцмережі) renders only when a practitioner profile exists; the student-only `SocialMediaLink` row renders
+  only when the host page passes `ShowSocialMediaLink` (Student active facet, #4789). A pure student never
+  sees teacher fields and a teacher-only account never sees the student link — asserted in
+  `PersonalInfoSettingsBodyTests`.
+
 ## What stayed in Безпека, and why
 
 Phone, Email, Password and linked providers are **authenticators or credential mechanics**, not identity
@@ -138,7 +172,8 @@ and provider links are literally the sign-in surface. None of it moved. See
   row supersedes `Profile`'s retired inline hero editor and `ProfileBioEditBody`'s «Основне» city field
   (#5602); the practitioner block (#6958) supersedes `ProfileBioEditBody` and `ProfileSocialLinksEditBody`
   outright — both deleted, their «Основне»/«Соцмережі» editing folded into this body's instant-apply
-  rows; `ProfileGalleryEditBody` (gallery) stays on `/practitioner/profile/edit`.
+  rows; `ProfileGalleryEditBody` (gallery) stays on `/practitioner/profile/edit`. The avatar row (#7059)
+supersedes the avatar-edit half of #2324/E3 and of #6958's «avatar stays on the profile page» note.
 
 ## Discrepancies / backlog
 
