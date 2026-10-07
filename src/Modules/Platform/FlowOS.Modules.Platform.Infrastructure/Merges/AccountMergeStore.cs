@@ -30,6 +30,12 @@ internal sealed class AccountMergeStore : IAccountMergeStore
                      || (m.SurvivorAccountId == accountIdB && m.RetiredAccountId == accountIdA)),
             cancellationToken).ConfigureAwait(false);
 
+    public async Task<bool> HasMergeInProgressInvolvingAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await _db.AccountMerges.AnyAsync(
+            m => m.Status == AccountMergeStatus.InProgress
+                 && (m.SurvivorAccountId == accountId || m.RetiredAccountId == accountId),
+            cancellationToken).ConfigureAwait(false);
+
     public async Task<bool> HasPrivilegedRoleConflictAsync(
         Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
     {

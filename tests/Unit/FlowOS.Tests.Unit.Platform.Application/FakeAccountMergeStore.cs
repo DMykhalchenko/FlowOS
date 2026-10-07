@@ -26,6 +26,11 @@ internal sealed class FakeAccountMergeStore : IAccountMergeStore
             && ((m.SurvivorAccountId == accountIdA && m.RetiredAccountId == accountIdB)
                 || (m.SurvivorAccountId == accountIdB && m.RetiredAccountId == accountIdA))));
 
+    public Task<bool> HasMergeInProgressInvolvingAsync(Guid accountId, CancellationToken cancellationToken) =>
+        Task.FromResult(Merges.Any(m =>
+            m.Status == AccountMergeStatus.InProgress
+            && (m.SurvivorAccountId == accountId || m.RetiredAccountId == accountId)));
+
     // EITHER side, not both — the retired account is always disabled regardless of which side holds the
     // role (found in review of #5975/PR #6105: this fake originally mirrored an AND bug in the real store; #6112).
     public Task<bool> HasPrivilegedRoleConflictAsync(

@@ -6700,6 +6700,9 @@
   <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
     <value>This pair has already been merged. Cancel and refresh to see the current state.</value>
   </data>
+  <data name="Users.Repair.Err.identity_repair.survivor_unavailable" xml:space="preserve">
+    <value>The surviving account is retired or its keys are released — pick another survivor.</value>
+  </data>
   <data name="Users.Repair.ReleaseKeys" xml:space="preserve">
     <value>Release keys</value>
   </data>

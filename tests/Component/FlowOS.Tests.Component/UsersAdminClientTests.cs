@@ -382,6 +382,9 @@ public sealed class UsersAdminClientTests
         public Task<bool> HasMergeInProgressAsync(Guid accountIdA, Guid accountIdB, CancellationToken cancellationToken)
             => Task.FromResult(false);
 
+        public Task<bool> HasMergeInProgressInvolvingAsync(Guid accountId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
+
         public Task<bool> HasPrivilegedRoleConflictAsync(Guid survivorAccountId, Guid retiredAccountId, CancellationToken cancellationToken)
             => Task.FromResult(PrivilegedRoleHolders.Contains(survivorAccountId) || PrivilegedRoleHolders.Contains(retiredAccountId));
 

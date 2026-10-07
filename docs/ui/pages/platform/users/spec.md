@@ -278,7 +278,7 @@ phone, email or Telegram id** (the *Audit* rule for terms applies to anything ty
 | `identity_repair.emptiness_unknown` | «Невідомо» — a probe failed, or the control failed |
 | `identity_repair.practitioner_profile_conflict` | A: both accounts hold a practitioner profile (DEC-137 §5) |
 | `identity_repair.role_conflict` | A: both accounts hold a role or a tenant-owner membership (DEC-137 §5) |
-| `identity_repair.merge_in_progress` | A: a merge on this pair is already running — re-run, not re-started |
+| `identity_repair.merge_in_progress` | A: a merge on this pair is already running — re-run, not re-started. C: the duplicate is a party to an in-progress merge with ANOTHER account (#7013) |
 | `identity_repair.not_a_pair` | the value no longer has exactly two accounts |
 | `identity_repair.binding_not_active` | B: the binding was already revoked |
 | `identity_repair.binding_is_only_active` | B: it is the sole active binding for that Telegram user |
@@ -287,6 +287,7 @@ phone, email or Telegram id** (the *Audit* rule for terms applies to anything ty
 | `identity_repair.role_conflict` | C: the **duplicate (phone-keyed) account itself** holds a platform role or `Host` facet — §9 forbids releasing it (same key as A, different side: for A either account, for C the released one) |
 | `identity_repair.already_released` | C: the account's keys were already released — re-run, not a second release |
 | `identity_repair.already_merged` | C: the account was already retired by a merge |
+| `identity_repair.survivor_unavailable` | A: the survivor is itself retired by a merge or has its keys released — it would receive logins and email it cannot sign in with (#7013) |
 
 `identity_repair.account_has_data` (the withdrawn retire-only refusal) is **removed** — DEC-137 makes
 «Має дані» a thing the merge moves, not a refusal. The keys are a proposal for the implementation to

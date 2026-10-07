@@ -173,6 +173,45 @@ public sealed class MergeAccountsHandlerTests
         Assert.False(retired.IsRetiredByMerge);
     }
 
+    // #7013 — the survivor receives the retired account's logins and email; one whose keys were released
+    // (disabled, empty) or that a merge already retired would be handed them with no way to sign in.
+    [Fact]
+    public async Task HandleAsync_WhenTheSurvivorIsKeysReleased_IsRefused_AndWritesNothing()
+    {
+        var survivor = NewUser();
+        var retired = NewUser();
+        survivor.ReleaseKeys(Guid.NewGuid());
+        var (handler, store, audit) = Build(survivor, retired);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None));
+
+        Assert.Equal("identity_repair.survivor_unavailable", ex.Message);
+        Assert.Equal(0, store.SaveCount);
+        Assert.Empty(audit.Entries);
+        Assert.Empty(store.Merges);
+        Assert.Empty(store.MovedLogins);
+        Assert.False(retired.IsRetiredByMerge);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenTheSurvivorIsRetiredByAMerge_IsRefused_AndWritesNothing()
+    {
+        var survivor = NewUser();
+        var retired = NewUser();
+        survivor.RetireForMerge(Guid.NewGuid());
+        var (handler, store, audit) = Build(survivor, retired);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(Merge(survivor.Id, retired.Id), CancellationToken.None));
+
+        Assert.Equal("identity_repair.survivor_unavailable", ex.Message);
+        Assert.Equal(0, store.SaveCount);
+        Assert.Empty(audit.Entries);
+        Assert.Empty(store.Merges);
+        Assert.False(retired.IsRetiredByMerge);
+    }
+
     // #6113 — HasMergeInProgressAsync only excludes InProgress, not Completed, and RetireForMerge never
     // clears PhoneNumber, so a retired account can still surface in the duplicate-phone report and a
     // re-submit (double-click, or a retry after an unrelated failure) must not create a SECOND

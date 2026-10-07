@@ -6700,6 +6700,9 @@
   <data name="Users.Repair.Err.identity_repair.already_merged" xml:space="preserve">
     <value>Цю пару вже об'єднано. Скасуйте та оновіть, щоб побачити поточний стан.</value>
   </data>
+  <data name="Users.Repair.Err.identity_repair.survivor_unavailable" xml:space="preserve">
+    <value>Акаунт-переможець вже об'єднаний або його ключі звільнено — оберіть інший.</value>
+  </data>
   <data name="Users.Repair.ReleaseKeys" xml:space="preserve">
     <value>Звільнити ключі</value>
   </data>
