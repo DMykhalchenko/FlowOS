@@ -68,4 +68,4 @@ Page-canon §8 (#4970) ratified the card grid for exactly this family of self-co
 - No hover-only affordance: the card is a link with a visible `:focus-visible` ring and a `:hover`
   surface shift; touch needs neither.
 
-**Loading (#7074).** The body loads in `OnParametersSetAsync`, once per `Tenant` value: a Tenant that arrives or changes after first render triggers a reload, a re-render with the same Tenant does not. A thrown load is logged (warning, with the exception) and shown as the retry error state — the same contract as the other catalogue bodies (MembershipPlans, Instructors, ContentPages).
+**Loading (#7074).** The body loads in `OnParametersSetAsync`, once per `Tenant` value: a Tenant that arrives or changes after first render triggers a reload, a re-render with the same Tenant does not. A thrown load is logged (warning, with the exception) and shown as the retry error state — the same contract as the other catalogue bodies (MembershipPlans, Instructors, ContentPages). The block lives once, in the `TenantCatalogBody` base class the four bodies inherit (#7112), so a fix reaches all of them.
