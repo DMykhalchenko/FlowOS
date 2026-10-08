@@ -18,14 +18,12 @@
     .fcal-shell--has-panel .fcal-grid       { grid-column: 1; grid-row: 2; }
     .fcal-shell--has-panel .fcal-empty-note { grid-column: 1; }
     .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
-    .fcal-shell--has-panel .fcal-panel      { grid-column: 2; grid-row: 2; }
+    .fcal-shell--has-panel .fcal-panel      { grid-column: 2; }
 
-    /* #6962 — the source legend is a full-width row under the header; grid and panel drop one row only when
-       it exists, so a calendar without followed events keeps its two-row shape (and no empty-row gap). */
-    .fcal-shell--has-panel .fcal-legend { grid-column: 1 / -1; grid-row: 2; }
-    .fcal-shell--has-panel:has(.fcal-legend) { grid-template-rows: auto auto 1fr; }
-    .fcal-shell--has-panel:has(.fcal-legend) .fcal-grid,
-    .fcal-shell--has-panel:has(.fcal-legend) .fcal-panel { grid-row: 3; }
+    /* #7180 — the legend sits under the grid, in the grid's own column; the panel spans both rows beside them. */
+    .fcal-shell--has-panel { grid-template-rows: auto 1fr auto; }
+    .fcal-shell--has-panel .fcal-legend { grid-column: 1; grid-row: 3; }
+    .fcal-shell--has-panel .fcal-panel  { grid-row: 2 / 4; }
 }
 
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
@@ -200,10 +198,20 @@
    so the mark survives a reader who cannot tell the colours apart (§9). */
 .fcal-line--individual { width: 8px; align-self: center; }
 
-/* #6962 — event source on the spine: the PATTERN is the non-colour cue (solid = own, dashed = followed
-   teacher, dotted = followed studio, §9). The kind class still sets the colour for Own; these override it. */
-.fcal-line--src-teacher { background: repeating-linear-gradient(90deg, var(--ai) 0 5px, transparent 5px 8px); }
-.fcal-line--src-studio { background: repeating-linear-gradient(90deg, var(--ouchre) 0 2px, transparent 2px 5px); }
+/* #6962 / #7180 — event source on the spine: every indicator is a SOLID fill (a dashed treatment is reserved for
+   drafts, which do not reach the calendar). The word + shape on the row carry the non-colour cue (§9). */
+.fcal-line--src-teacher { background: var(--blossom); }
+.fcal-line--src-studio { background: var(--sky); }
+
+/* #7180 — Saturday / Sunday: only the day NAME is marked (red), never the cell. */
+/* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
+.fcal-line--past { opacity: .4; }
+
+/* #7180 — a class the viewer ran and has closed: neutral ink, so it reads as settled. */
+.fcal-line--closed { background: var(--sumi-3); }
+
+.fcal-day-hdr--weekend { color: var(--rose-ink); }
+.fcal-week-day--weekend .fcal-week-dayname { color: var(--rose-ink); }
 
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
@@ -649,42 +657,84 @@
     .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
-/* #6962 — the source legend that is also the control. One conditional line under the header; chips keep a
-   44px hit area (canon §1) and a pressed chip is shown, never a border or shadow (§5 law: tone only). */
-.fcal-legend {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0 0 8px;
+/* #6962 / #7180 — the event filter: a titled switch list under the grid (Week: under the header). Each row is a
+   44px native checkbox drawn as a switch, so it is one control for a thumb and a cursor; a ticked switch is shown,
+   never a border or shadow (§5 law: tone only). */
+.fcal-filter {
+    margin: 4px 0 8px;
+    padding: 0;
+    border: none;
+    min-width: 0;
 }
 
-.fcal-chip {
-    display: inline-flex;
+.fcal-filter-title {
+    display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 44px;
-    padding: 0 12px;
-    border: none;
-    border-radius: var(--r-pill);
-    background: transparent;
+    padding: 0 4px;
+    font: 600 11px var(--sans);
+    letter-spacing: .06em;
+    text-transform: uppercase;
     color: var(--sumi-2);
-    font: 12px var(--sans);
+}
+
+.fcal-filter-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+}
+
+.fcal-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 4px;
+    font: 13px var(--sans);
+    color: var(--sumi);
     cursor: pointer;
 }
 
-.fcal-chip[aria-pressed="true"] {
-    background: var(--take-lo);
-    color: var(--sumi);
+.fcal-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
 }
 
-.fcal-chip:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+.fcal-switch-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 18px;
+    border-radius: var(--r-pill);
+    background: var(--line-1);
+    transition: background .15s ease;
 }
 
-.fcal-chip--static {
-    cursor: default;
+.fcal-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--paper-2);
+    transition: transform .15s ease;
+}
+
+.fcal-switch input:checked + .fcal-switch-track { background: var(--take); }
+.fcal-switch input:checked + .fcal-switch-track::after { transform: translateX(14px); }
+.fcal-switch input:focus-visible + .fcal-switch-track { outline: 2px solid var(--take); outline-offset: 2px; }
+.fcal-switch--locked { cursor: default; opacity: .6; }
+
+@media (prefers-reduced-motion: reduce) {
+    .fcal-switch-track, .fcal-switch-track::after { transition: none; }
 }
 
 .fcal-chip-shape {
@@ -693,5 +743,9 @@
     flex: 0 0 auto;
 }
 
-.fcal-chip-shape--teacher { background: var(--ai); transform: rotate(45deg); }
-.fcal-chip-shape--studio { background: var(--ouchre); }
+.fcal-chip-shape--teacher { background: var(--blossom); transform: rotate(45deg); }
+.fcal-chip-shape--studio { background: var(--sky); }
+
+.fcal-chip-swatch { width: 12px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+.fcal-chip-swatch--past { background: var(--take); opacity: .4; }
+.fcal-chip-swatch--closed { background: var(--sumi-3); }

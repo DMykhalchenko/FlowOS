@@ -535,6 +535,9 @@
        is fixed below (#3595). */
     --ai-ink: #385163;
     --sakura:#c08a7a;
+    /* #7180 — calendar source hues: followed teachers pink, followed studios blue (--ouchre reads as a warning). */
+    --blossom: #c25a85;
+    --sky: #3b82c4;
 
     /* Qualitative series — categorical, no inherent meaning (e.g. distinguishing
        N studio columns in the practitioner week-view); never reuse semantic
@@ -809,6 +812,8 @@ body:has(.flow-bottom-bar) {
     /* 3.05:1 on its own 18% wash over the raised paper — the CRM avatar's initials (#3595). */
     --ai-ink: #96acbc;
     --sakura:#c08a7a;
+    --blossom: #e48bab;
+    --sky: #6fb1ea;
 
     /* Qualitative series — dark lightens, same as --take/--ouchre above */
     --series-1: #88a55f;
