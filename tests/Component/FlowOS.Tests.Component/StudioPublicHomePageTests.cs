@@ -111,7 +111,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             cut.WaitForAssertion(() =>
             {
                 var text = cut.Find(".sh-booking-opens-at").TextContent;
-                Assert.Contains("Простір відкривається", text);
+                Assert.Contains("Відкриття", text);
                 Assert.Contains("запис на заняття", text);
                 Assert.Contains("28 серпня", text);
             });

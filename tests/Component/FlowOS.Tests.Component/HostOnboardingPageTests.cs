@@ -284,7 +284,7 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
     [InlineData("en", "What's your studio called?", "Where is your studio?",
         "What disciplines does your space welcome?", "Name your first space", "Next", "Open my studio")]
     [InlineData("uk", "Як називається ваш простір?", "Де розташований ваш простір?",
-        "Для яких дисциплін підходить ваш простір?", "Назвіть свій перший простір", "Далі", "Відкрити")]
+        "Для яких дисциплін підходить ваш простір?", "Назвіть свою першу кімнату", "Далі", "Створити кімнату")]
     public async Task EveryStep_RendersItsCopyInTheResolvedCulture(
         string culture, string step1, string step2, string step3, string step4, string next, string submit)
     {

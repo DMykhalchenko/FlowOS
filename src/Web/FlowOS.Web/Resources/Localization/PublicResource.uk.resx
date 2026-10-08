@@ -95,7 +95,7 @@
     <value>Не вдалося увійти через Google. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.GoogleDisabled" xml:space="preserve">
-    <value>Вхід через Google вимкнено для цього простору.</value>
+    <value>Вхід через Google вимкнено.</value>
   </data>
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Вхід через Google недоступний на цій інсталяції.</value>
@@ -128,7 +128,7 @@
     <value>Не вдалося увійти через Facebook. Спробуйте ще раз.</value>
   </data>
   <data name="SignIn.Error.FacebookDisabled" xml:space="preserve">
-    <value>Вхід через Facebook вимкнено для цього простору.</value>
+    <value>Вхід через Facebook вимкнено.</value>
   </data>
   <data name="SignIn.Error.FacebookLinkFailed" xml:space="preserve">
     <value>Не вдалося прив’язати ваш обліковий запис Facebook.</value>
@@ -586,7 +586,7 @@
     <value>Ваші знання.</value>
   </data>
   <data name="Home.HeroTitleLine3" xml:space="preserve">
-    <value>Ваш простір.</value>
+    <value>Ваша практика.</value>
   </data>
   <data name="Home.CreateYourPractice" xml:space="preserve">
     <value>Створити свою практику</value>
@@ -598,7 +598,7 @@
     <value>Шукаю, у кого вчитися</value>
   </data>
   <data name="Home.RoleEntryHost" xml:space="preserve">
-    <value>Маю простір для навчання</value>
+    <value>Приймаю учнів у себе</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Почніть за один день</value>
@@ -661,7 +661,7 @@
     <value>Будуйте стосунки основані на довірі</value>
   </data>
   <data name="Home.BarrierStep3Sub" xml:space="preserve">
-    <value>Впливайте на якість навчання через інструмент довіри, доступний після кожної спільної події.</value>
+    <value>Після кожного спільного заняття приватно скажіть, чи змінилася ваша довіра, — так ви впливаєте на якість навчання.</value>
   </data>
   <data name="Home.BarrierInstrument1Label" xml:space="preserve">
     <value>Видимість</value>
@@ -715,7 +715,7 @@
     <value>Яка роль Довіри в інструменті?</value>
   </data>
   <data name="Home.FaqA6" xml:space="preserve">
-    <value>Довіра є механізмом реакції та впливу на якість подій. Фіксується разом з подією, запис про зміну довіри неможливо видалити чи змінити.</value>
+    <value>Після кожного заняття ви можете приватно сказати, чи змінилася ваша довіра. Запис фіксується разом із заняттям, його неможливо видалити чи змінити.</value>
   </data>
   <data name="Home.Pricing" xml:space="preserve">
     <value>Тарифи</value>
@@ -763,7 +763,7 @@
     <value>Оплата на місці — готівкою, терміналом ПриватБанку чи monobank Tap-to-Phone, без комісії платформи</value>
   </data>
   <data name="Home.B3Role3" xml:space="preserve">
-    <value>Хост</value>
+    <value>Власник простору</value>
   </data>
   <data name="Home.B3Essence3" xml:space="preserve">
     <value>Простір</value>
@@ -961,7 +961,7 @@
     <value>Оплатити онлайн</value>
   </data>
   <data name="Booking.PayAtStudio" xml:space="preserve">
-    <value>Оплата в просторі</value>
+    <value>Оплата на місці</value>
   </data>
   <data name="Booking.PrepayRequired" xml:space="preserve">
     <value>Це заняття потребує онлайн-передоплати.</value>
@@ -994,7 +994,7 @@
     <value>Платіж обробляється. Місце вже за вами — щойно банк підтвердить оплату, статус оновиться.</value>
   </data>
   <data name="Booking.Pay.Failed" xml:space="preserve">
-    <value>Платіж не пройшов. Місце залишається за вами — оплатіть у просторі.</value>
+    <value>Платіж не пройшов. Місце залишається за вами — оплатіть на місці.</value>
   </data>
   <data name="Booking.Pay.Refunded" xml:space="preserve">
     <value>Кошти повернено.</value>
@@ -1180,7 +1180,7 @@
     <value>Фото портфоліо {0}</value>
   </data>
   <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
-    <value>Практик</value>
+    <value>Викладач</value>
   </data>
   <data name="ProfileSocial.PageTitle" xml:space="preserve">
     <value>Профіль</value>
@@ -1477,7 +1477,7 @@
     <value>Роль і простори</value>
   </data>
   <data name="Settings.Row.RolesNone" xml:space="preserve">
-    <value>Студент</value>
+    <value>Учень</value>
   </data>
   <data name="Settings.Row.Disciplines" xml:space="preserve">
     <value>Дисципліни</value>
@@ -1762,7 +1762,7 @@
     <value>Записи</value>
   </data>
   <data name="Feed.ViewBookingsInterest" xml:space="preserve">
-    <value>Інтерес</value>
+    <value>Запити на заняття</value>
   </data>
   <data name="Feed.EmptyInterest" xml:space="preserve">
     <value>Поки що ніхто не просив вас про заняття.</value>
@@ -1771,7 +1771,7 @@
     <value>Підписки</value>
   </data>
   <data name="Feed.ViewFavoritesInterest" xml:space="preserve">
-    <value>Інтерес</value>
+    <value>Запити на заняття</value>
   </data>
   <data name="Feed.EmptyStudentInterest" xml:space="preserve">
     <value>Тут з’являться ваші запити на заняття. Надіслати запит можна на картці практика.</value>
@@ -1957,7 +1957,7 @@
     <value>Майстер-клас</value>
   </data>
   <data name="Feed.EventTypeIndividual" xml:space="preserve">
-    <value>Індивідуальне</value>
+    <value>Індивідуальне заняття</value>
   </data>
   <data name="Feed.Create" xml:space="preserve">
     <value>Створити</value>
@@ -2062,10 +2062,10 @@
     <value>Далі</value>
   </data>
   <data name="Spaces.Claim" xml:space="preserve">
-    <value>Зайняти</value>
+    <value>Провести тут заняття</value>
   </data>
   <data name="Spaces.Unclaimed" xml:space="preserve">
-    <value>Викладача не призначено</value>
+    <value>Ще без викладача</value>
   </data>
   <data name="NewStudents.Greet" xml:space="preserve">
     <value>Привітати</value>
@@ -2140,19 +2140,19 @@
     <value>ваших дисциплінах</value>
   </data>
   <data name="FeedAssist.Student.HostTitle" xml:space="preserve">
-    <value>…або як Хост</value>
+    <value>Приймати учнів у себе</value>
   </data>
   <data name="FeedAssist.Student.HostDetail" xml:space="preserve">
     <value>Надати простір і умови для занять.</value>
   </data>
   <data name="FeedAssist.Student.TeachTitle" xml:space="preserve">
-    <value>Спробувати як Учитель</value>
+    <value>Почати викладати</value>
   </data>
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
     <value>Діліться практикою: для цього оберіть дисципліни, які викладаєте.</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
-    <value>Стежити</value>
+    <value>Підписатися</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
     <value>Відписатися</value>
@@ -2218,7 +2218,7 @@
     <value>Рекомендація</value>
   </data>
   <data name="Feed.Practitioner.RecommendDirection" xml:space="preserve">
-    <value>Кого кому</value>
+    <value>Хто кого рекомендує</value>
   </data>
   <data name="Feed.Practitioner.RecommendDirection.StudioToPractitioner" xml:space="preserve">
     <value>Простір — цьому викладачу</value>
@@ -2356,7 +2356,7 @@
     <value>Створити заняття</value>
   </data>
   <data name="FeedAssist.CreateVenueless.Title" xml:space="preserve">
-    <value>Провести подію без простору</value>
+    <value>Створити подію</value>
   </data>
   <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
     <value>Нових учнів поки немає</value>
@@ -2413,7 +2413,7 @@
     <value>У вас немає дозволу на перегляд цієї сторінки.</value>
   </data>
   <data name="Forbidden.BackToWorkspace" xml:space="preserve">
-    <value>Назад до робочого простору</value>
+    <value>Назад до стрічки</value>
   </data>
   <data name="Forbidden.SignIn" xml:space="preserve">
     <value>Увійти</value>
@@ -2456,10 +2456,10 @@
     <value>Дослідити — FlowOS</value>
   </data>
   <data name="Discover.Title" xml:space="preserve">
-    <value>Знайдіть практиків</value>
+    <value>Знайдіть викладачів</value>
   </data>
   <data name="Discover.Empty" xml:space="preserve">
-    <value>Практиків не знайдено. Спробуйте змінити фільтри.</value>
+    <value>Викладачів не знайдено. Спробуйте змінити фільтри.</value>
   </data>
   <data name="Discover.FilterByDiscipline" xml:space="preserve">
     <value>Фільтр за дисципліною</value>
@@ -2468,7 +2468,7 @@
     <value>Календар</value>
   </data>
   <data name="Calendar.Empty" xml:space="preserve">
-    <value>У цьому місяці немає подій.</value>
+    <value>У цьому місяці немає занять.</value>
   </data>
   <data name="Calendar.DayClose" xml:space="preserve">
     <value>Закрити</value>
@@ -2525,16 +2525,16 @@
     <value>Викладач</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Спершу почни стежити за викладачем — тоді зможеш запропонувати йому час.</value>
+    <value>Спершу підпишіться на викладача — тоді зможете запропонувати йому час.</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
-    <value>Простір недоступний</value>
+    <value>Сторінка недоступна</value>
   </data>
   <data name="TenantUnavailable.Suspended.Title" xml:space="preserve">
-    <value>Простір призупинено</value>
+    <value>Роботу призупинено</value>
   </data>
   <data name="TenantUnavailable.Suspended.Body" xml:space="preserve">
-    <value>Цей простір призупинено. Зверніться до підтримки, якщо вважаєте це помилкою.</value>
+    <value>Роботу тут призупинено. Зверніться до підтримки, якщо вважаєте це помилкою.</value>
   </data>
   <data name="TenantUnavailable.Suspended.Action" xml:space="preserve">
     <value>Зв’язатись із підтримкою</value>
@@ -2543,7 +2543,7 @@
     <value>Налаштування не завершено</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Body" xml:space="preserve">
-    <value>Налаштування цього простору ще не завершено. Продовжте налаштування, щоб активувати простір.</value>
+    <value>Налаштування ще не завершено. Продовжте їх, щоб усе запрацювало.</value>
   </data>
   <data name="TenantUnavailable.SetupIncomplete.Action" xml:space="preserve">
     <value>Продовжити налаштування</value>
@@ -3089,25 +3089,25 @@
     <value>На головну</value>
   </data>
   <data name="Participants.Settlement.Title" xml:space="preserve">
-    <value>Розрахунок</value>
+    <value>Оплата</value>
   </data>
   <data name="Participants.Settlement.Unsettled" xml:space="preserve">
     <value>не оплачено</value>
   </data>
   <data name="Participants.Settlement.Unsettled.Hint" xml:space="preserve">
-    <value>Нічого не записуємо. Борг лишається за учнем — і він побачить ключ «Оплатити», якщо простір приймає онлайн-оплату.</value>
+    <value>Нічого не записуємо. Борг лишається за учнем — і він побачить кнопку «Оплатити», якщо доступна онлайн-оплата.</value>
   </data>
   <data name="Participants.Settlement.PaidAtDesk" xml:space="preserve">
-    <value>оплачено в просторі</value>
+    <value>оплачено на місці</value>
   </data>
   <data name="Participants.Settlement.PaidAtDesk.Hint" xml:space="preserve">
-    <value>Гроші вже отримано — готівкою або на терміналі. Запишемо як отриманий платіж, ключ «Оплатити» не з’явиться.</value>
+    <value>Гроші вже отримано — готівкою або на терміналі. Запишемо як отриманий платіж, кнопка «Оплатити» не з’явиться.</value>
   </data>
   <data name="Participants.Settlement.Comped" xml:space="preserve">
     <value>безкоштовно</value>
   </data>
   <data name="Participants.Settlement.Comped.Hint" xml:space="preserve">
-    <value>Простір не бере плату за це заняття: запрошений гість, компенсація, хтось зі своїх. Запишемо нульовий рядок, який прямо каже «безкоштовно».</value>
+    <value>За це заняття плату не беруть: запрошений гість, компенсація, хтось зі своїх. Запишемо нульовий рядок, який прямо каже «безкоштовно».</value>
   </data>
   <data name="Participants.SectionLabel" xml:space="preserve">
     <value>Учасники</value>
@@ -3146,7 +3146,7 @@
     <value>Без змін — нічого не записано.</value>
   </data>
   <data name="TrustReflection.SavedMessage" xml:space="preserve">
-    <value>Дякуємо — ваш сигнал збережено ({0}).</value>
+    <value>Дякуємо — вашу відповідь збережено ({0}).</value>
   </data>
   <data name="TrustReflection.SaveFailed" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
@@ -3218,13 +3218,13 @@
     <value>Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається. Не обов’язково змінювати для всіх.</value>
   </data>
   <data name="TrustReflection.Strengthened" xml:space="preserve">
-    <value>Зміцнила</value>
+    <value>Довіра зросла</value>
   </data>
   <data name="TrustReflection.Weakened" xml:space="preserve">
-    <value>Послабила</value>
+    <value>Довіра знизилась</value>
   </data>
   <data name="TrustReflection.Later" xml:space="preserve">
-    <value>Пізніше</value>
+    <value>Відповім пізніше</value>
   </data>
   <data name="Auth.Intent.Teach" xml:space="preserve">
     <value>Створимо вашу практику</value>
@@ -3467,7 +3467,7 @@
     <value>Ви перші у своєму місті</value>
   </data>
   <data name="Conversion.DoneBody" xml:space="preserve">
-    <value>Дякуємо. Ми зберегли ваш контакт і напишемо, щойно поруч буде достатньо практиків, хостів і учнів — щоб стрічка ожила з першого дня.</value>
+    <value>Дякуємо. Ми зберегли ваш контакт і напишемо, щойно поруч буде достатньо викладачів і учнів — щоб стрічка ожила з першого дня.</value>
   </data>
   <data name="Conversion.BackHome" xml:space="preserve">
     <value>На головну</value>
@@ -3737,7 +3737,7 @@
     <value>Створити профіль</value>
   </data>
   <data name="Directory.Feed.Spaces" xml:space="preserve">
-    <value>Навч. простори</value>
+    <value>Де навчають</value>
   </data>
   <data name="Directory.Filters" xml:space="preserve">
     <value>Фільтри</value>
@@ -3830,7 +3830,7 @@
     <value>Зараз немає занять, відкритих до запису.</value>
   </data>
   <data name="Schedule.SpaceAndBookingOpenAt" xml:space="preserve">
-    <value>Простір відкривається {0}. Тоді ж відкриється запис на заняття.</value>
+    <value>Відкриття — {0}. Тоді ж відкриється запис на заняття.</value>
   </data>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
     <value>Повний розклад</value>
@@ -4070,13 +4070,13 @@
     <value>Профіль практика — ваша сторінка, ваш бренд</value>
   </data>
   <data name="Pricing.Free.Cap2" xml:space="preserve">
-    <value>Зв’язок з учнями — залишається з вами, навіть якщо ви підете з простору</value>
+    <value>Зв’язок з учнями — залишається з вами, навіть якщо ви підете</value>
   </data>
   <data name="Pricing.Free.Cap3" xml:space="preserve">
     <value>Базовий розклад і записи</value>
   </data>
   <data name="Pricing.Free.Cap4" xml:space="preserve">
-    <value>Довіра — реєстр дій, без плати</value>
+    <value>Довіра — відгуки після занять, без плати</value>
   </data>
   <data name="Pricing.Free.Cap5" xml:space="preserve">
     <value>Базові сповіщення про записи</value>
@@ -4094,7 +4094,7 @@
     <value>Коли організовувати стає роботою</value>
   </data>
   <data name="Pricing.Pro.Cap2" xml:space="preserve">
-    <value>Досягнення — заохочуйте та мотивуйте клієнтів через гейміфікацію</value>
+    <value>Досягнення — заохочуйте та мотивуйте клієнтів</value>
   </data>
   <data name="Pricing.Pro.Cap3" xml:space="preserve">
     <value>Онлайн-оплати — підключіть LiqPay або Monobank і приймайте картки онлайн</value>
@@ -4232,7 +4232,7 @@
     <value>Запити</value>
   </data>
   <data name="Feed.GroupLeasedHalls" xml:space="preserve">
-    <value>Оренда приміщень</value>
+    <value>Оренда кімнат</value>
   </data>
   <data name="Feed.GroupStudioRelations" xml:space="preserve">
     <value>Простори</value>
@@ -4289,19 +4289,19 @@
     <value>Дисципліни</value>
   </data>
   <data name="HostOnboarding.Step4.Title" xml:space="preserve">
-    <value>Назвіть свій перший простір</value>
+    <value>Назвіть свою першу кімнату</value>
   </data>
   <data name="HostOnboarding.Step4.Subtitle" xml:space="preserve">
-    <value>Де ви проводитимете заняття? Додати інші кімнати або змінити цю можна пізніше в налаштуваннях простору.</value>
+    <value>Де ви проводитимете заняття? Додати інші кімнати або змінити цю можна пізніше в налаштуваннях.</value>
   </data>
   <data name="HostOnboarding.Step4.SpaceName" xml:space="preserve">
-    <value>Назва простору</value>
+    <value>Назва кімнати</value>
   </data>
   <data name="HostOnboarding.Step4.Capacity" xml:space="preserve">
     <value>Місткість</value>
   </data>
   <data name="HostOnboarding.Step4.Submit" xml:space="preserve">
-    <value>Відкрити</value>
+    <value>Створити кімнату</value>
   </data>
   <data name="HostOnboarding.DockLabel" xml:space="preserve">
     <value>Налаштування простору</value>
@@ -4919,13 +4919,13 @@
     <value>Підсумок</value>
   </data>
   <data name="Feed.ViewTrustHistory" xml:space="preserve">
-    <value>Історія актів</value>
+    <value>Історія</value>
   </data>
   <data name="Feed.TrustPrivate" xml:space="preserve">
     <value>Бачите тільки ви</value>
   </data>
   <data name="Feed.TrustOpenTitle" xml:space="preserve">
-    <value>Відкрити реєстр довіри</value>
+    <value>Відкрити мою репутацію</value>
   </data>
   <data name="Feed.TrustOpening" xml:space="preserve">
     <value>Відкриваємо…</value>
@@ -4934,10 +4934,10 @@
     <value>Не вдалося відкрити реєстр. Спробуйте ще раз.</value>
   </data>
   <data name="Feed.TrustEarnedHint" xml:space="preserve">
-    <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та просторами.</value>
+    <value>Довіра зростає, коли ви проводите заняття, залишаєте відгуки й берете на себе спільну відповідальність.</value>
   </data>
   <data name="Feed.TrustBelowFloorHint" xml:space="preserve">
-    <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
+    <value>Рейтинг на мінімумі. Нові позитивні дії спершу компенсують попередні втрати.</value>
   </data>
   <data name="Settings.Section.Contacts" xml:space="preserve">
     <value>Контакти</value>
