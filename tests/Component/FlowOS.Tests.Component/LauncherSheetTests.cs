@@ -21,20 +21,21 @@ namespace FlowOS.Tests.Component;
 public sealed class LauncherSheetTests : FlowOSTestContext
 {
     [Fact]
-    public void Student_RendersFeedTiles_PlusPublicPractitionersExtra()
+    public void Student_RendersFeedTiles_WithoutThePublicPractitionersLink()
     {
         var cut = Render(Student());
 
-        // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання») +
-        // «Викладачі» → /practitioners (1, #6696), less «Обране», which #6368 keeps as a ring cell only, and
-        // less «Актуальне», which #6944 made a dock key = 3.
+        // StudentRankOrder: Актуальне · Навчання · Обране · Досліджуйте (4, #5246 adds «Навчання»), less
+        // «Обране», which #6368 keeps as a ring cell only, and less «Актуальне», which #6944 made a dock key
+        // = 2. #7202 took the «Викладачі» → /practitioners tile (#6696) out; with «Профіль» and
+        // «Зворотній звʼязок» the sheet is four tiles.
         var hrefs = TileHrefs(cut);
-        Assert.Equal(3, hrefs.Count);
+        Assert.Equal(2, hrefs.Count);
         Assert.DoesNotContain("/me/feed", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
         Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
         Assert.Contains($"/me/feed?group={FeedGroupPolicy.DiscoverId}", hrefs);
-        Assert.Contains("/practitioners", hrefs);
+        Assert.DoesNotContain("/practitioners", hrefs);
         Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
     }
 
@@ -220,8 +221,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         // phone's second line), so the four tiles are one line at every width.
         var row = Assert.Single(rows);
         Assert.Equal(
-            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.PublicPractitionersTileId,
-             FeedGroupPolicy.EnrollmentsId],
+            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.EnrollmentsId],
             row);
     }
 
@@ -318,7 +318,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         var cut = Render(Student());
 
-        Assert.Equal(3, TileHrefs(cut).Count);
+        Assert.Equal(2, TileHrefs(cut).Count);
+        Assert.Equal(4, cut.FindAll("a.ws-tile").Count);
         Assert.Empty(cut.FindAll("section.ws-up"));
         Assert.Empty(cut.FindAll(".fc-card"));
     }
@@ -474,16 +475,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/me/profile", Assert.Single(current).GetAttribute("href"));
     }
 
-    // Each row's tile ids, read back from the rendered hrefs («Викладачі» is the public directory, every
-    // other cell `?group=<id>`).
+    // Each row's tile ids, read back from the rendered hrefs (every cell is `?group=<id>`).
     private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
             .Where(a => !IsAccountTile(a.GetAttribute("href")))
-            .Select(a => a.GetAttribute("href") switch
-            {
-                "/practitioners" => FeedGroupPolicy.PublicPractitionersTileId,
-                var href => href!["/me/feed?group=".Length..],
-            })
+            .Select(a => a.GetAttribute("href")!["/me/feed?group=".Length..])
             .ToArray())];
 
     private static IReadOnlyList<string?> TileHrefs(

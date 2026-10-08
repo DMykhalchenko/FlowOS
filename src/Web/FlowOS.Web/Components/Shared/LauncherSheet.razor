@@ -225,29 +225,11 @@
                 $"/me/feed?group={g.Id}"))
             .ToList();
 
-        // Student is the only sparse role (3 feed cells) — its own genuinely-unsurfaced page
-        // (Дисципліни) is added. Teacher/Host get nothing extra: they were never sparse.
-        //
-        // `roles` always carries FlowOSRoles.Student (ActiveFacetRoles.EffectiveRolesAsync — everyone
-        // is a consumer, the facet is not activated, it is simply had), so testing `roles.Contains`
-        // here would add the extra tile to a Teacher/Host grid too. The question is which facet is
-        // ACTIVE right now, not which roles are held — Facets.Active null means unresolved, which
-        // reads as the consumer/Student view, same convention EffectiveRolesAsync itself uses.
-        var isStudent = Facets.Active is null or AppFacet.Student;
-        // #6275 — null (unresolved) reads as the consumer/Student view, same convention `isStudent`
-        // above already uses; lowercased to match GA4's own snake_case parameter-value convention.
+        // #6275 — null (unresolved) reads as the consumer/Student view, same convention
+        // EffectiveRolesAsync uses; lowercased to match GA4's own snake_case parameter-value convention.
         // Committed alongside _tiles/_blocks below, behind the same generation guard — not here,
         // where a superseded run could still overwrite it ahead of a newer run's own commit.
         var activeFacetName = (Facets.Active ?? AppFacet.Student).ToString().ToLowerInvariant();
-        if (isStudent)
-        {
-            tiles.Add(new Tile(
-                FeedGroupPolicy.PublicPractitionersTileId,
-                Localizer["Workspace.ExtraPractitioners"].Value,
-                // #6696 — the public directory, on LandingLayout. Disciplines used to be this tile; they are
-                // reachable in settings (Налаштування → Дисципліни).
-                "/practitioners"));
-        }
 
         // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,
         // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
