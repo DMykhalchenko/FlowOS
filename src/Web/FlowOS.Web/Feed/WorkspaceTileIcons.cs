@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components;
 namespace FlowOS.Web.Feed;
 
 // The Workspace grid's own line-glyph set (docs/ui/pages/workspace/spec.md, mockup.html), one per
-// FeedGroupPolicy id plus the page's own "public-practitioners" extra tile. Kept local to the Workspace feature
+// FeedGroupPolicy id. Kept local to the Workspace feature
 // rather than folded into FlowIcon.razor's shared switch: every path here exists to reproduce the
 // ratified mockup exactly, not to be a general-purpose icon another surface would reach for.
 //
@@ -61,7 +61,6 @@ public static class WorkspaceTileIcons
         // same path for visual continuity.
         // lucide: id-card — the Student's tile to the public directory (#6696) wears the same glyph as the Host's
         // «Викладачі» cell: one word, one picture, two destinations.
-        [FeedGroupPolicy.PublicPractitionersTileId] = "<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
         // #7053 — «Профіль» / «Зворотній звʼязок» tiles (left the account menu); same glyphs as FlowIcon's
         // "profile" / "feedback" cases, so the tile and the old row read as one thing.
         [LauncherAccountTiles.ProfileId] = "<circle cx=\"12\" cy=\"7.5\" r=\"4\"/><path d=\"M4 21C4 17 7.6 14 12 14s8 3 8 7\"/>",

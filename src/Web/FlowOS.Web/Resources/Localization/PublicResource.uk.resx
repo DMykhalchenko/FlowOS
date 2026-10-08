@@ -4447,9 +4447,6 @@
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
   </data>
-  <data name="Workspace.ExtraPractitioners" xml:space="preserve">
-    <value>Викладачі</value>
-  </data>
   <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
     <value>Увійти ключем доступу</value>
   </data>
