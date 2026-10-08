@@ -57,6 +57,16 @@ past its `RemovalDeadline`** — the "remove" lifecycle stage is not optional, a
 deadline cannot decay silently into a dead mechanism (the `IsAtLeastAsync` case below is exactly that
 failure mode).
 
+**Declaring a flag also changes two lists outside `ReleaseFlags`.** flowos-ops forwards each declared flag into
+every stand compose from `deploy/flowos/release-flags.txt`, a copy of `ReleaseFlags.All` (flowos-ops#2261); a
+flag missing from it ships unforwarded and so dark forever (flowos-ops#2258). That file is not in this repo,
+so a mirror sits beside the unit tests: `tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ops-release-flags.txt`.
+`ReleaseFlagOpsListTests` fails when the mirror differs from the `Name`s in `ReleaseFlags.All`, and also when the
+mirror differs from the flowos-ops file, if a checkout is present (`FLOWOS_OPS_DIR`, else the sibling
+`../flowos-ops`; skipped otherwise, so CI without that checkout checks only the first half). When you declare or
+remove a flag, change `ReleaseFlags.cs`, `ops-release-flags.txt` and flowos-ops `deploy/flowos/release-flags.txt`
+together.
+
 **Both states are tested.** `ReleaseFlagGateTests` exercises the off (default and explicit) and on
 states; any real flag's on/off paths get the same treatment, because users meet the off state in
 production until the flip. A hotfix never depends on a flag's position (`docs/process/feature-flags.md`).
