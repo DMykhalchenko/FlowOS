@@ -167,7 +167,7 @@ public sealed class OnlineJoinClientTests
         var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, attendee, CancellationToken.None);
 
         Assert.Equal(OnlineJoinState.Revealed, result.State);
-        Assert.Empty(booking.DomainEvents.OfType<object>().Where(e => e.GetType().Name.Contains("Attend", StringComparison.Ordinal)));
+        Assert.DoesNotContain(booking.DomainEvents, e => e.GetType().Name.Contains("Attend", StringComparison.Ordinal));
         foreach (var call in _bookings.ReceivedCalls().Concat(_slots.ReceivedCalls()))
         {
             var name = call.GetMethodInfo().Name;
