@@ -408,19 +408,22 @@ device across a desk or counter. Today's one caller is `/admin/payments/checkout
   inherit that decision from the overlay.
 - **Dismissal is §4d's contract**: swipe-down on a phone, the scrim / backdrop tap, and — from 640px — Escape. There is no × in the overlay. Nothing to confirm or discard on the way out.
 
-### 4a-event. Event form — group order, Pro lock, add-from-picker (#7170)
+### 4a-event. Event form — control order, organiser, Pro lock, all-at-once validation (#7170, #7208)
 
-The three event forms (`/admin/schedule/new` + `{SlotId}/edit`, `/practitioner/events/new`, `/practitioner/events/{SlotId}/edit`) share ONE control order, so a control sits in the same place on all of them. Each group is a small caption (`FlowFormGroup`: a muted label over a hairline — a heading for the lines under it, not a card, so §0 still holds):
+The three event forms (`/admin/schedule/new` + `{SlotId}/edit`, `/practitioner/events/new`, `/practitioner/events/{SlotId}/edit`) share ONE control order, so a control sits in the same place on all of them. **There are no group captions** (#7208, owner ruling 2026-10-08): the five small `FlowFormGroup` headings that used to introduce the groups («Що», «Коли», «Де та з ким», «Умови», «Оформлення») were removed — each labelled only the one to three lines under it, and a flat form of line-fields (§0) does not need a heading for every pair of lines. The order, which is what #7170 actually ratified, is unchanged except for the first two rows:
 
-1. **Що** — Тип (where the form has it), Дисципліна.
-2. **Коли** — the timing block (`EventTimingFields`), then series recurrence when the form is a series.
-3. **Де та з ким** — **Формат** first (it decides what follows), then Викладач (where the form has it), then Простір (offline) / Посилання (online) / Адреса (venue-less offline).
-4. **Умови** — Місткість, Ціна, Учасники.
-5. **Оформлення** — Опис, Обкладинка.
+1. **Організатор** (where the person has a choice — see [`EventCreateModeSwitch`](components/EventCreateModeSwitch/spec.md)), then **Викладач** (where the form has it): who organises and who teaches are two answers, and they sit together so the difference is visible.
+2. **Тип** (where the form has it), **Дисципліна**.
+3. The timing block (`EventTimingFields`), then series recurrence when the form is a series.
+4. **Формат** (it decides what follows), then Простір (offline) / Посилання (online) / Адреса (venue-less offline).
+5. Місткість, Ціна, Учасники.
+6. Опис, Обкладинка.
 
-A form without a control simply skips it; the order of the rest does not change, and a group with no control left is not drawn.
+A form without a control simply skips it; the order of the rest does not change. The two `FlowAccordion`s of the studio form (Учасники, Оформлення — #5844) stay as they are.
 
-**A Pro function is shown, never hidden.** A control the person's plan does not include is drawn disabled with a «Pro» badge (the `FlowSegmented` `LockedIndex` + `LockedHint` treatment — the online Формат today) and a line under the group that links to the plan page. The server refusal (`platform.pro_required`) stays as the backstop; the badge is the courtesy that spares a person filling the whole form to learn it on Save. The entitlement is the slot OWNER's (the studio's, or the practitioner's own for a venue-less event), not the caller's.
+**A Pro function is shown, never hidden.** A control the organiser's plan does not include is drawn disabled with a «Pro» badge (the `FlowSegmented` `LockedIndex` + `LockedHint` treatment — the online Формат today) and a line under it that **names whose plan is needed** and links to the plan page: «Потрібен Pro «<назва>»» for the studio as organiser, «Потрібен ваш особистий Pro» for the person. The server refusal (`platform.pro_required`) stays as the backstop; the badge is the courtesy that spares a person filling the whole form to learn it on Save. The entitlement is the slot OWNER's — the organiser's — not the caller's.
+
+**Save reports every missing required field at once** (#7208). The dock's confirm key stays active (#3650) and pressing it with problems does not stop at the first one: all the missing or invalid required fields are listed in the form's status line together, one short sentence each, so the person fixes them in one pass. It is still validation on Save, never an inert key.
 
 **`OptionPicker`'s add action is set apart from the options.** In inline mode the «Додати …» action is its own row under the chips: a `--line-1` hairline spanning the chips, then the action left-aligned in the accent ink with a plus — so it cannot be read as one more name to choose (it used to be a small text link at the chips' right edge and merged with them; a dashed chip in the option row, tried in #6727, read as a value). Sheet mode is unchanged.
 

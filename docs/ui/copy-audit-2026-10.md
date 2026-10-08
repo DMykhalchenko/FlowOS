@@ -40,8 +40,8 @@ Format: key — current → recommended. Columns of rejected alternatives are in
 | Key | Current | Recommended |
 |---|---|---|
 | `FeedAssist.CreateVenueless.Title` | Провести подію без простору | **Створити подію** *(owner ruling 2026-10-08: shorten to the generic verb — «Створити подію» / «Додати подію» — because the specifics (studio or own address) are chosen inside the form by `EventCreateModeSwitch`)* |
-| `EventMode.Solo` / `EventMode.Studio` | Без простору / У просторі | За власною адресою / У приміщенні *(describe where, not whose; the code comments in `EventCreateModeSwitch.razor` and `CreateSlotPage.razor` still say «У студії / Без студії» — stale, update with the pass)* |
-| `EventMode.SoloLocked` | лише заняття | Недоступно для серій і майстер-класів |
+| `EventMode.Solo` / `EventMode.Studio` | Без простору / У просторі | **Superseded by #7208 (owner ruling 2026-10-08): the control is «Організатор»** with the studio's name and the person's own name as segments — see `docs/ui/components/EventCreateModeSwitch/spec.md`. The row below is kept as history: *(describe where, not whose; the code comments in `EventCreateModeSwitch.razor` and `CreateSlotPage.razor` still say «У студії / Без студії» — stale, update with the pass)* |
+| `EventMode.SoloLocked` | лише заняття | **Removed by #7208:** the personal organiser's form simply does not offer series or masterclass |
 | `CreateVenuelessEvent.FormAria` / `EditVenuelessEvent.FormAria` | Створення / Редагування події без простору | …події з власною адресою |
 | `CreateVenuelessEvent.Location` | Адреса * | Де відбудеться * |
 | `Practitioner.NoStudio` | Без простору | Show nothing, or «За власною адресою» |

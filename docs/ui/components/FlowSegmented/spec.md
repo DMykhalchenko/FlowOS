@@ -40,8 +40,9 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 
 - **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), the feed's **period scope** «Сьогодні · Тиждень · Усе» (`FlowFeedToolbar`, #6172), a cell's **sub-view axis** (`FlowFeedToolbar`, component-canon §6a-subview, #6267), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
 
-- **Form mode switch, navigating (#6615).** `Filled`, two items, at the top of both create-event pages («У студії | Без студії»). Selecting an item navigates to the sibling page (`replace`); it never navigates on focus. It carries an `AriaLabel` because a radiogroup needs a name.
+- **Form mode switch, navigating (#6615).** `Filled`, two items, at the top of both create-event pages («Організатор»: the studio's name | the person's own name — see `EventCreateModeSwitch`). Selecting an item navigates to the sibling page (`replace`); it never navigates on focus. It carries an `AriaLabel` because a radiogroup needs a name.
 
 ## Discrepancies / backlog
 
 - **Overlaps with Tabs** (§2 tabs = moving line-underline on the active tab) and with the **FlowFeedGroupBar ring** (also "active + moving indicator"). Segment = fixed small set with a sliding bar; ring = wrap-around peek drum. Confirm they stay distinct or share a moving-indicator base. (#1882/#1886)
+- **`Truncate` (#7208).** For items that are names: the row is split evenly, a long item ends in an ellipsis and its full text is the button's `title`. Off by default.

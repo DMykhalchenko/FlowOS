@@ -76,7 +76,6 @@ else if (_model is not null)
         }
 
         <section aria-label="@Localizer["EditVenuelessEvent.FormAria"]">
-            <FlowFormGroup Title="@Localizer["Form.Group.What"]" />
             <OptionPicker TValue="string"
                           Label="@Localizer["CreateVenuelessEvent.Discipline"]"
                           Name="event-discipline"
@@ -89,7 +88,6 @@ else if (_model is not null)
                 <DataAnnotationsValidator />
 
                 @* #6650 — same header-as-name and Дата · Початок | Тривалість block as the create page. *@
-                <FlowFormGroup Title="@Localizer["Form.Group.When"]" />
                 <EventTimingFields NamePrefix="event"
                                    Min="@MinStart"
                                    @bind-Start="_formModel.Start"
@@ -97,7 +95,6 @@ else if (_model is not null)
 
                 @if (!string.IsNullOrWhiteSpace(_model.Location))
                 {
-                    <FlowFormGroup Title="@Localizer["Form.Group.Where"]" />
                     <FlowLineField Label="@Localizer["CreateVenuelessEvent.Location"]"
                                    Name="event-location"
                                    Disabled="true"
@@ -105,7 +102,6 @@ else if (_model is not null)
                                    Hint="@Localizer["EditVenuelessEvent.LocationLockedHint"].Value" />
                 }
 
-                <FlowFormGroup Title="@Localizer["Form.Group.Terms"]" />
                 <FlowFieldRow>
                     <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
                                    Name="event-capacity"
@@ -117,7 +113,6 @@ else if (_model is not null)
                                    @bind-Value="_price" />
                 </FlowFieldRow>
 
-                <FlowFormGroup Title="@Localizer["Form.Group.Details"]" />
                 <FlowTextarea Label="@Localizer["CreateVenuelessEvent.Description"]"
                               Name="event-description"
                               Rows="2"

@@ -7,11 +7,13 @@ using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
-// #6615 — one «Додати подію» entry; a person with a studio AND the Teacher role chooses «У студії / Без студії»
-// inside the form. Everyone else has no choice and must see no control.
+// #6615 → #7208 — one «Додати подію» entry; a person with a studio AND the Teacher role chooses the ORGANISER
+// («Організатор»: the studio's name | their own name) inside the form. Everyone else has no choice and must see
+// no control.
 public sealed class EventCreateModeSwitchTests : FlowOSTestContext
 {
     private static readonly Guid TenantId = Guid.NewGuid();
@@ -54,7 +56,7 @@ public sealed class EventCreateModeSwitchTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ChoosingNoStudio_NavigatesToTheVenuelessForm_CarryingOnlyTheDate()
+    public void ChoosingTheOwnName_NavigatesToTheVenuelessForm_CarryingOnlyTheDate()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/schedule/new?date=2026-10-12&type=class");
@@ -66,7 +68,7 @@ public sealed class EventCreateModeSwitchTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ChoosingStudioFromTheVenuelessForm_NavigatesToTheStudioForm()
+    public void ChoosingTheStudioName_FromTheVenuelessForm_NavigatesToTheStudioForm()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/practitioner/events/new");
@@ -77,26 +79,71 @@ public sealed class EventCreateModeSwitchTests : FlowOSTestContext
         Assert.EndsWith("/admin/schedule/new", nav.Uri);
     }
 
-    // No venue-less series or masterclass exists, so the page must not let the choice silently downgrade one.
     [Fact]
-    public void WhileASeriesIsSelected_NoStudioCannotBeChosen()
+    public void TheSegmentsAreTheStudiosNameAndThePersonsOwnName_UnderTheOrganiserLabel()
     {
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new?type=series");
-        var cut = RenderSwitch(studioForm: true, FlowOSRoles.Teacher, tenant: true, soloLocked: true);
+        var cut = RenderSwitch(studioForm: true, FlowOSRoles.Teacher, tenant: true, studioName: "Синтез", ownName: "Марія Коваленко");
 
-        var solo = cut.FindAll(".seg-item")[1];
-        Assert.Contains("seg-locked", solo.ClassName);
-        solo.Click();
-
-        Assert.EndsWith("/admin/schedule/new?type=series", nav.Uri);
+        var items = cut.FindAll(".seg-item");
+        Assert.Equal("Синтез", items[0].TextContent.Trim());
+        Assert.Equal("Марія Коваленко", items[1].TextContent.Trim());
+        Assert.Contains("Organiser", cut.Find(".seg-label").TextContent);
     }
 
+    // A long name is cut by CSS, so its full text must still be reachable: it is the button's title.
+    [Fact]
+    public void ALongName_KeepsItsFullTextAsTheTitle_AndTheRowTruncates()
+    {
+        const string longName = "Центр усвідомленого руху «Лотос» (Дніпро)";
+        var cut = RenderSwitch(studioForm: true, FlowOSRoles.Teacher, tenant: true, studioName: longName, ownName: "Марія");
+
+        Assert.Equal(longName, cut.FindAll(".seg-item")[0].GetAttribute("title"));
+        Assert.Contains("seg-truncate", cut.Find(".seg").ClassName);
+    }
+
+    // A failed or empty name read must not remove a choice the person has.
+    [Fact]
+    public void WithoutNames_TheControlStaysUsable_WithTheFallbacks()
+    {
+        var cut = RenderSwitch(studioForm: true, FlowOSRoles.Teacher, tenant: true, studioName: null, ownName: null);
+
+        var items = cut.FindAll(".seg-item");
+        Assert.Equal(2, items.Count);
+        Assert.Equal("Space", items[0].TextContent.Trim());
+        Assert.Equal("Me", items[1].TextContent.Trim());
+    }
+
+    // No venue-less series or masterclass exists, but the personal form simply does not offer them, so the
+    // control never locks: a person on a series chooses themselves and lands on the form that has no such choice.
+    [Fact]
+    public void WhileASeriesIsSelected_ChoosingTheOwnName_IsNotLocked_AndLeavesTheTypeBehind()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new?type=series&date=2026-10-12");
+        var cut = RenderSwitch(studioForm: true, FlowOSRoles.Teacher, tenant: true);
+
+        var own = cut.FindAll(".seg-item")[1];
+        Assert.DoesNotContain("seg-locked", own.ClassName);
+        own.Click();
+
+        Assert.EndsWith("/practitioner/events/new?date=2026-10-12", nav.Uri);
+    }
+
+    private static FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto ProfileNamed(string displayName) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), displayName, "slug", "Active", [], [], null, null, DateTimeOffset.UtcNow);
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSwitch(
-        bool studioForm, string role, bool tenant, bool hidden = false, bool soloLocked = false)
+        bool studioForm, string role, bool tenant, bool hidden = false, string? studioName = null, string? ownName = null)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, "Person"), new(ClaimTypes.Role, role) };
         if (tenant) claims.Add(new Claim("tenant_id", TenantId.ToString()));
+        if (studioName is not null) claims.Add(new Claim("studio_name", studioName));
+        var actor = Guid.NewGuid();
+        claims.Add(new Claim("platform_actor_id", actor.ToString()));
+        if (ownName is not null)
+            Services.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>()
+                .GetOwnProfileAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto?>(ProfileNamed(ownName)));
         var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -104,6 +151,6 @@ public sealed class EventCreateModeSwitchTests : FlowOSTestContext
             .AddChildContent<EventCreateModeSwitch>(child => child
                 .Add(c => c.IsStudioForm, studioForm)
                 .Add(c => c.Hidden, hidden)
-                .Add(c => c.SoloLocked, soloLocked)));
+                ));
     }
 }

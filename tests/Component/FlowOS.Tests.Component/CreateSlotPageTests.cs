@@ -1860,7 +1860,22 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var locked = cut.Find(".seg-locked");
         Assert.True(locked.HasAttribute("disabled"));
         Assert.Contains("Pro", locked.TextContent);
-        Assert.Contains("Online classes are part of Pro.", cut.Markup);
+        // #7208 — the hint names whose plan is needed: the studio's (the name is not readable in this test, so the neutral fallback).
+        Assert.Contains("Pro for “Space” is required.", cut.Find(".cs-pro-hint").TextContent);
+    }
+
+    // #7208 — Save reports EVERY missing required field at once; the dock key stays live (#3650).
+    [Fact]
+    public void SavingWithNothingChosen_ReportsDisciplineAndTeacher_Together()
+    {
+        var cut = RenderPage();
+
+        cut.Find("form").Submit();
+
+        var status = cut.Find("p[role='status']").TextContent;
+        Assert.Contains("Choose a discipline", status);
+        Assert.Contains("Choose a teacher", status);
+        Assert.False(_scheduleClient.CreateCalled);
     }
 
     // #7170 — and with Pro nothing is locked.

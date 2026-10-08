@@ -7522,26 +7522,14 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>Не вдалося визначити адресу для цієї точки. Введіть адресу й виберіть точку на мапі ще раз.</value>
   </data>
-  <data name="Form.Group.What" xml:space="preserve">
-    <value>Що</value>
-  </data>
-  <data name="Form.Group.When" xml:space="preserve">
-    <value>Коли</value>
-  </data>
-  <data name="Form.Group.Where" xml:space="preserve">
-    <value>Де та з ким</value>
-  </data>
-  <data name="Form.Group.Terms" xml:space="preserve">
-    <value>Умови</value>
-  </data>
-  <data name="Form.Group.Details" xml:space="preserve">
-    <value>Оформлення</value>
-  </data>
   <data name="CreateSlot.ProBadge" xml:space="preserve">
     <value>Pro</value>
   </data>
-  <data name="CreateSlot.ProFormatHint" xml:space="preserve">
-    <value>Онлайн-заняття — у плані Pro.</value>
+  <data name="CreateSlot.ProFormatHintOrganiser" xml:space="preserve">
+    <value>Потрібен Pro «{0}».</value>
+  </data>
+  <data name="CreateSlot.ProFormatHintOwn" xml:space="preserve">
+    <value>Потрібен ваш особистий Pro.</value>
   </data>
   <data name="CreateSlot.AddHallCta" xml:space="preserve">
     <value>Додати кімнату</value>

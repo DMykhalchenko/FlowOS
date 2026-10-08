@@ -30,6 +30,7 @@
 @inject FlowOS.Web.Billing.ISubscriptionBillingClient Billing
 @inject IPaymentProviderConnectionsClient Payments
 @inject IClassDefaultsClient DefaultsClient
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject IHostLeaseClient HostLeases
 @inject IBookingAdminClient BookingClient
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmClient
@@ -95,10 +96,24 @@
                  TitleEditable="true"
                  OnTitleChanged="OnPanelTitleChanged">
 
-    @* #6615 — «У студії / Без студії», the first row of the create form; hidden in edit mode and for anyone with
-       no choice (see EventCreateModeSwitch). A series or masterclass has no venue-less form, so «Без студії»
-       is locked while one is selected. *@
-    <EventCreateModeSwitch IsStudioForm="true" Hidden="@IsEdit" SoloLocked="@(EffectiveType != "class")" />
+    @* #6615 → #7208 — «Організатор», the first row of the create form; hidden in edit mode and for anyone with no
+       choice (see EventCreateModeSwitch). «Викладач» sits right under it: on this form the organiser and the
+       teacher are two answers. Choosing the personal organiser opens the practitioner form, which offers neither
+       series nor masterclass, so those choices are not offered there rather than locked here. *@
+    <EventCreateModeSwitch IsStudioForm="true" Hidden="@IsEdit" />
+
+            @* Викладач (#3261, raised by #7208) — required: a class is taught by someone, and the studio's own roster is
+               who that can be. Required in the Web layer only; ScheduleSlot.InstructorId stays nullable at the domain. *@
+            <OptionPicker TValue="string"
+                          Label="@Localizer["CreateSlot.Instructor"]"
+                          Name="slot-instructor"
+                          Options="_instructorOptions"
+                          Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
+                          Required="true"
+                          OnAddNew="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)"
+                          AddNewLabel="@Localizer["CreateSlot.NeedsInstructorCta"]"
+                          @bind-Value="_selectedInstructorId"
+                          @bind-Value:after="OnInstructorChanged" />
 
     @if (State == CreateSlotState.Forbidden)
     {
@@ -184,7 +199,6 @@
                own selected value's content width (the "six different right edges" defect). .op-row
                replaces .select-row's fixed-width flex-wrap with an even 50/50 split, matching this
                page's other post-#5844 two-up rows. *@
-            <FlowFormGroup Title="@Localizer["Form.Group.What"]" />
             <div class="op-row">
                 @if (_isHost)
                 {
@@ -225,7 +239,6 @@
                    courtesy — day granularity, not minute — the domain guard is what actually enforces
                    it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
                    already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
-                <FlowFormGroup Title="@Localizer["Form.Group.When"]" />
                 <FlowDateTimeField Name="slot-date"
                                    Label="@Localizer["CreateSlot.Date"]"
                                    Prefilled="_prefilled"
@@ -343,7 +356,6 @@
                    which (unlike TrailingAction) works identically in both Inline and Sheet mode — no
                    separate mobile-native fallback is needed any more, so the old .cs-add-instructor note
                    below is retired along with it. *@
-                <FlowFormGroup Title="@Localizer["Form.Group.Where"]" />
                 @* #6978 / DEC-163 — Формат: where the class happens is either a room or a link. Create-only
                    (INV-SCH-011 fixes the format at creation); a series carries it too (DEC-163 slice 5: one
                    link for every occurrence), a recurring TEMPLATE does not. The segment sits directly above the «хто · де» pair it
@@ -355,23 +367,11 @@
                     @if (!_ownerIsPro)
                     {
                         <p class="cs-pro-hint">
-                            @Localizer["CreateSlot.ProFormatHint"]
+                            @(OwnerProHint)
                             <a class="flow-btn-link" href="@UpgradeHref">@Localizer["CreateSlot.UpgradeToPro"]</a>
                         </p>
                     }
                 }
-
-                <div class="op-row">
-                    <OptionPicker TValue="string"
-                                  Label="@Localizer["CreateSlot.Instructor"]"
-                                  Name="slot-instructor"
-                                  Options="_instructorOptions"
-                                  Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
-                                  Required="true"
-                                  OnAddNew="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)"
-                                  AddNewLabel="@Localizer["CreateSlot.NeedsInstructorCta"]"
-                                  @bind-Value="_selectedInstructorId"
-                                  @bind-Value:after="OnInstructorChanged" />
 
                     @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
                        way to is not a class. Every studio has a space by default, so this never dead-ends a
@@ -398,7 +398,6 @@
                                       @bind-Value="_selectedHallId"
                                       @bind-Value:after="OnHallChanged" />
                     }
-                </div>
 
                 @* The mismatch HINT (page-canon §6c C). The space declares which practices belong in it;
                    scheduling a different one is allowed and merely SAID — "the system surfaces matches and
@@ -413,7 +412,6 @@
                     </p>
                 }
 
-                <FlowFormGroup Title="@Localizer["Form.Group.Terms"]" />
                 @* #5606 — Місткість is no longer a form field: the hall already carries the number
                    (#2530/#2534), and an editable-but-defaulted field only invited silent drift with
                    nothing to explain it later. It is shown, read-only, next to Ціна; a narrow "Змінити"
@@ -511,7 +509,6 @@
                     </FlowAccordion>
                 }
 
-                <FlowFormGroup Title="@Localizer["Form.Group.Details"]" />
                 @* Опис + Обкладинка (#2247/#2095) — OPTIONAL fields, placed AFTER the required cluster
                    (Дисципліна · Назва · Початок/Кінець · Зал · Місткість, plus series config) per #2825:
                    required before optional.
@@ -683,6 +680,12 @@
     // after a refusal. Unknown (the read failed) is NOT «not Pro»: the segment stays open and the server's
     // platform.pro_required stays the backstop.
     private bool _ownerIsPro = true;
+    private string? _studioName;
+
+    // The organiser on this form is always the studio, so the plan the hint asks for is the studio's (#7208).
+    private string OwnerProHint => Localizer[
+        "CreateSlot.ProFormatHintOrganiser",
+        string.IsNullOrWhiteSpace(_studioName) ? Shared["EventMode.StudioFallback"].Value : _studioName.Trim()].Value;
     private const int OnlineFormatIndex = 1;
     private bool CanChooseFormat => !IsEdit;
     private bool IsOnline => CanChooseFormat && _formatIndex == 1;
@@ -1265,6 +1268,17 @@
             {
                 Logger.LogWarning(ex, "Reading the studio plan for the Pro format lock failed for tenant {TenantId}", _tenantId);
             }
+
+            // #7208 — the Pro hint names whose plan is needed. A failed read keeps the neutral fallback; the hint
+            // is a courtesy, the server refusal is the gate.
+            try
+            {
+                _studioName = (await StudioSettings.GetAsync(_tenantId.Value, CancellationToken.None))?.Name;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Reading the studio name for the Pro hint failed for tenant {TenantId}", _tenantId);
+            }
         }
 
         if (_tenantId is not null && !_hallsLoaded)
@@ -1734,85 +1748,55 @@
 
     private async Task CreateSlotAsync(bool openForBooking)
     {
-        if (!TryParseUtc(_model.Start, out var start))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.InvalidStartDate"];
-            return;
-        }
-        if (!TryParseUtc(_model.End, out var end) || end <= start)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.InvalidEndDate"];
-            return;
-        }
-        // #2507 — a class without a practice is nobody's class: it reaches no student's feed (the
-        // discipline hard-filters discovery, #2500). The dock's confirm key is already inert without
-        // one, but the EditForm can be submitted directly (Enter in a field), so the rule is enforced
-        // here too — as a validation message, never a crash.
+        // #7208 — every missing or invalid required field is reported at once, one short sentence each, so the
+        // person fixes them in a single pass. The dock's confirm key stays active (#3650): this is validation on
+        // Save, never an inert key. The EditForm can also be submitted directly (Enter in a field), so the rules
+        // are enforced here, as messages and never as a crash.
+        var problems = new List<string>();
+        var startOk = TryParseUtc(_model.Start, out var start);
+        if (!startOk)
+            problems.Add(Localizer["CreateSlot.InvalidStartDate"]);
+        if (!TryParseUtc(_model.End, out var end) || (startOk && end <= start))
+            problems.Add(Localizer["CreateSlot.InvalidEndDate"]);
+        // #2507 — a class without a practice is nobody's class: it reaches no student's feed (the discipline
+        // hard-filters discovery, #2500).
         if (string.IsNullOrWhiteSpace(_selectedDiscipline))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.DisciplineRequired"];
-            return;
-        }
-        // #2534 — a class happens somewhere. The dock's confirm key is already inert without a space, but
-        // the EditForm can be submitted directly (Enter in a field), so the rule is enforced here too — as
-        // a validation message, never a crash. Note this is the REQUIREMENT, not the mismatch hint: a space
-        // that does not welcome the practice still saves (§6c C).
-        // #5606 — Hall is checked BEFORE Capacity now: capacity is derived from the selected hall, so
-        // there is nothing to derive it from until a hall is confirmed chosen.
-        if (IsOnline)
-        {
-            if (string.IsNullOrWhiteSpace(_meetingLink))
-            {
-                _isSuccess = false;
-                _message = Localizer["CreateSlot.MeetingLinkRequired"];
-                return;
-            }
-        }
-        else if (string.IsNullOrWhiteSpace(_selectedHallId))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.SpaceRequired"];
-            return;
-        }
-        // #3261 — a class is taught by someone. Same shape as the two rules above: the dock's confirm key is
-        // already inert without an instructor, but the EditForm can be submitted directly (Enter in a field),
-        // so it is enforced here too — a validation message, never a crash.
+            problems.Add(Localizer["CreateSlot.DisciplineRequired"]);
+        // #2534 — a class happens somewhere: a link when online, otherwise a space. This is the REQUIREMENT, not
+        // the mismatch hint — a space that does not welcome the practice still saves (§6c C).
+        var venueMissing = IsOnline ? string.IsNullOrWhiteSpace(_meetingLink) : string.IsNullOrWhiteSpace(_selectedHallId);
+        if (venueMissing)
+            problems.Add(Localizer[IsOnline ? "CreateSlot.MeetingLinkRequired" : "CreateSlot.SpaceRequired"]);
+        // #3261 — a class is taught by someone.
         if (string.IsNullOrWhiteSpace(_selectedInstructorId))
+            problems.Add(Localizer["CreateSlot.InstructorRequired"]);
+        // #5606 — Місткість is EffectiveCapacity (the hall's own number, capped by an optional narrower override).
+        // Without a venue there is nothing to derive it from, so it is not reported on top of the missing venue.
+        var capacity = 0;
+        if (!venueMissing)
         {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.InstructorRequired"];
-            return;
-        }
-        // #5606 — Місткість is no longer typed; it is EffectiveCapacity (the hall's own number, capped
-        // by an optional narrower override). A hall is confirmed selected above, so this can only be
-        // null/non-positive if the hall data itself is malformed.
-        if (EffectiveCapacity is not { } capacity || capacity <= 0)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.InvalidCapacity"];
-            return;
+            if (EffectiveCapacity is { } effective && effective > 0)
+                capacity = effective;
+            else
+                problems.Add(Localizer["CreateSlot.InvalidCapacity"]);
         }
         // Form-level guard: never create a slot we couldn't book the picked participants into.
-        if (_participants.Count > capacity)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.TooManyParticipants"];
-            return;
-        }
+        if (capacity > 0 && _participants.Count > capacity)
+            problems.Add(Localizer["CreateSlot.TooManyParticipants"]);
         // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
         long? priceKopecks = null;
         if (!string.IsNullOrWhiteSpace(_price))
         {
             if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
-            {
-                _isSuccess = false;
-                _message = Localizer["CreateSlot.InvalidPrice"];
-                return;
-            }
-            priceKopecks = Money.FromUah(priceUah).Kopecks;
+                problems.Add(Localizer["CreateSlot.InvalidPrice"]);
+            else
+                priceKopecks = Money.FromUah(priceUah).Kopecks;
+        }
+        if (problems.Count > 0)
+        {
+            _isSuccess = false;
+            _message = string.Join(" ", problems);
+            return;
         }
         if (_tenantId is null) return;
 
@@ -1824,7 +1808,7 @@
         {
             Guid? hallId = !IsOnline && Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             Guid? instructorId = Guid.TryParse(_selectedInstructorId, out var parsedInstructor) ? parsedInstructor : null;
-            var discipline = _selectedDiscipline.Trim();
+            var discipline = _selectedDiscipline!.Trim();
             var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
             // #2095 — uploads the pending file (if one was picked) via MediaUploadService and returns its
             // URL; otherwise keeps whatever's already on the form (the existing image on edit, or null).

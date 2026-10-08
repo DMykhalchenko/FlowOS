@@ -16,7 +16,7 @@ public static class EventCreateRoute
 
     public static string Href(bool hasTenant) => hasTenant ? Studio : Venueless;
 
-    // #6615 — the other create form, for the in-form «У студії / Без студії» switch. Only `?date=` travels;
+    // #6615 — the other create form, for the in-form «Організатор» control. Only `?date=` travels;
     // anything longer (a description) would belong in a holder, not a URL.
     public static string Sibling(bool toStudio, string? date)
     {

@@ -11,7 +11,7 @@
 {
     <span class="seg-label">@Label</span>
 }
-<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @(HasActive ? "" : "seg-none") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
+<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @(HasActive ? "" : "seg-none") @(Truncate ? "seg-truncate" : "") @Class" role="radiogroup" aria-label="@(AriaLabel ?? Label)">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;
@@ -22,6 +22,7 @@
                 role="radio"
                 aria-checked="@(on ? "true" : "false")"
                 disabled="@locked"
+                title="@(Truncate ? Items[idx] : null)"
                 @onclick="() => SetActive(idx)">
             @Items[idx]
             @if (locked && !string.IsNullOrWhiteSpace(LockedHint))
@@ -62,6 +63,11 @@
 
     /// <summary>Small hint badge shown on the locked option (e.g. "незабаром" / "coming soon").</summary>
     [Parameter] public string? LockedHint { get; set; }
+
+    /// <summary>The items share the row equally and a long one is cut with an ellipsis, its full text kept as
+    /// the button's <c>title</c> — for items that are names (the organiser control, #7208), whose length the form
+    /// does not control. Off by default: a fixed label never needs it.</summary>
+    [Parameter] public bool Truncate { get; set; }
 
     [Parameter] public string? Class { get; set; }
 

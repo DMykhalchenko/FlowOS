@@ -37,6 +37,9 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
 .flow-dock-key + .flow-dock-key { border-left:1px solid var(--line-1); }
 .flow-dock-key:hover, .flow-dock-key:focus-visible { background:var(--paper-deep); outline:none; }
 .flow-dock-key-primary { color:var(--take); }
+.seg-row { display:flex; gap:6px; }
+.seg-row span { flex:1 1 0; min-width:0; padding:6px 14px; border-radius:9px; border:1px solid var(--line-1); color:var(--sumi-2); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+.seg-row .on { border-color:var(--take); background:var(--take-lo); color:var(--take); }
 </style>
 </head>
 <body>
@@ -54,7 +57,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 2p
   <h1 class="page-title" data-view="invalid"></h1>
   <p class="page-subtitle">Нова подія</p>
 
-  <div class="flow-field" role="radiogroup" aria-label="Де проходить подія?" style="display:flex;gap:6px"><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">У студії</span><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">Без студії</span></div>
+  <div class="flow-field"><label>Організатор</label><div class="seg-row" role="radiogroup" aria-label="Хто організовує подію?"><span title="Синтез">Синтез</span><span class="on" title="Марія Коваленко">Марія Коваленко</span></div></div>
 
   <div class="flow-field" role="radiogroup" aria-label="Тип події" style="display:flex;gap:6px"><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Заняття</span><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">Індивідуальне</span></div>
 

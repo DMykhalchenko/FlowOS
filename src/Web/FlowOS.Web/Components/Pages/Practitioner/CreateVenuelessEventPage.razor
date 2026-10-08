@@ -70,7 +70,6 @@
         @* #6766 — the one choice this form gains: «Заняття» (the default) or «Індивідуальне». The same
            OptionPicker the studio form's Тип uses, offering the two types a venue-less event can be (no
            series, no masterclass here). Individual fixes the seat count at one. *@
-        <FlowFormGroup Title="@Localizer["Form.Group.What"]" />
         <OptionPicker TValue="string"
                       Label="@Localizer["CreateVenuelessEvent.EventType"]"
                       Name="event-type"
@@ -94,7 +93,6 @@
             @* #6650 — the «Назва» line-field is retired: the panel header is the name (TitleEditable), composed
                from Дисципліна until the practitioner types their own — the studio form's rule (#5606). Дата ·
                Початок | Тривалість is the studio form's block, shared as EventTimingFields. *@
-            <FlowFormGroup Title="@Localizer["Form.Group.When"]" />
             <EventTimingFields NamePrefix="event"
                                Min="@MinStart"
                                Prefilled="_prefilled"
@@ -102,7 +100,6 @@
                                @bind-Start="_model.Start"
                                @bind-End="_model.End" />
 
-            <FlowFormGroup Title="@Localizer["Form.Group.Where"]" />
             @* #6978 / DEC-163 — Формат: where the class happens is an address or a link. Create-only (INV-SCH-011); an
                Individual session may be online too (DEC-171); online swaps Адреса for the room link below. First of «Де та з ким»
                because it decides what follows (#7170); the online segment is Pro-locked while the plan lacks it. *@
@@ -111,7 +108,7 @@
             @if (!_ownerIsPro)
             {
                 <p class="cve-pro-hint">
-                    @Localizer["CreateSlot.ProFormatHint"]
+                    @Localizer["CreateSlot.ProFormatHintOwn"]
                     <a class="flow-btn-link" href="/pricing">@Localizer["CreateSlot.UpgradeToPro"]</a>
                 </p>
             }
@@ -177,7 +174,6 @@
                                Disabled="true" />
             }
 
-            <FlowFormGroup Title="@Localizer["Form.Group.Terms"]" />
             <FlowFieldRow>
                 <FlowLineField Label="@Localizer["CreateVenuelessEvent.Capacity"]"
                                Name="event-capacity"
@@ -190,7 +186,6 @@
                                @bind-Value="_price" />
             </FlowFieldRow>
 
-            <FlowFormGroup Title="@Localizer["Form.Group.Details"]" />
             <FlowTextarea Label="@Localizer["CreateVenuelessEvent.Description"]"
                           Name="event-description"
                           Rows="2"
@@ -663,59 +658,38 @@
     private async Task CreateAsync()
     {
         _proRequired = false;
-        if (!TryParseWallClock(_model.Start, out var start))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateVenuelessEvent.InvalidStartDate"];
-            return;
-        }
-        if (!TryParseWallClock(_model.End, out var end) || end <= start)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateVenuelessEvent.InvalidEndDate"];
-            return;
-        }
+        // #7208 — every missing or invalid required field is reported at once, one short sentence each; the dock key
+        // stays active (#3650), so this is validation on Save and never an inert key.
+        var problems = new List<string>();
+        var startOk = TryParseWallClock(_model.Start, out var start);
+        if (!startOk)
+            problems.Add(Localizer["CreateVenuelessEvent.InvalidStartDate"]);
+        if (!TryParseWallClock(_model.End, out var end) || (startOk && end <= start))
+            problems.Add(Localizer["CreateVenuelessEvent.InvalidEndDate"]);
         if (string.IsNullOrWhiteSpace(_model.Title))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateVenuelessEvent.TitleRequired"];
-            return;
-        }
+            problems.Add(Localizer["CreateVenuelessEvent.TitleRequired"]);
         if (IsOnline && string.IsNullOrWhiteSpace(_meetingLink))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateSlot.MeetingLinkRequired"];
-            return;
-        }
+            problems.Add(Localizer["CreateSlot.MeetingLinkRequired"]);
         if (!IsOnline && string.IsNullOrWhiteSpace(_model.Location))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateVenuelessEvent.LocationRequired"];
-            return;
-        }
+            problems.Add(Localizer["CreateVenuelessEvent.LocationRequired"]);
         if (string.IsNullOrWhiteSpace(_selectedDiscipline))
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateVenuelessEvent.DisciplineRequired"];
-            return;
-        }
+            problems.Add(Localizer["CreateVenuelessEvent.DisciplineRequired"]);
         if (!int.TryParse(_capacity, NumberStyles.Integer, CultureInfo.InvariantCulture, out var capacity) || capacity <= 0)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateVenuelessEvent.InvalidCapacity"];
-            return;
-        }
+            problems.Add(Localizer["CreateVenuelessEvent.InvalidCapacity"]);
 
         long? priceKopecks = null;
         if (!string.IsNullOrWhiteSpace(_price))
         {
             if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
-            {
-                _isSuccess = false;
-                _message = Localizer["CreateVenuelessEvent.InvalidPrice"];
-                return;
-            }
-            priceKopecks = Money.FromUah(priceUah).Kopecks;
+                problems.Add(Localizer["CreateVenuelessEvent.InvalidPrice"]);
+            else
+                priceKopecks = Money.FromUah(priceUah).Kopecks;
+        }
+        if (problems.Count > 0)
+        {
+            _isSuccess = false;
+            _message = string.Join(" ", problems);
+            return;
         }
 
         var actorId = await GetActorIdAsync();
@@ -731,11 +705,11 @@
             // creating a second one — the form stays open on failure, so a second Save is expected.
             _savedSlotId ??= (await ScheduleClient.CreateVenuelessSlotAsync(
                 actorId.Value,
-                _model.Title.Trim(),
+                _model.Title!.Trim(),
                 start,
                 end,
                 capacity,
-                _selectedDiscipline.Trim(),
+                _selectedDiscipline!.Trim(),
                 IsOnline ? null : _model.Location!.Trim(),
                 IsOnline ? null : _geoLocation,
                 priceKopecks,

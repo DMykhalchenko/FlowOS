@@ -151,6 +151,21 @@
     font-weight: 600;
 }
 
+/* Names, not labels (#7208): the row is split evenly and a long name ends in an ellipsis instead of pushing the
+   other segment off a 390px screen. */
+.seg-filled.seg-truncate {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+.seg-filled.seg-truncate .seg-item {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Locked option — a deferred choice: muted, not selectable, carries a small "soon" badge. */
 .seg-item.seg-locked {
     opacity: .55;
