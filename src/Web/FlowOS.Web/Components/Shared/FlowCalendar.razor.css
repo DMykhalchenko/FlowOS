@@ -20,9 +20,9 @@
     .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
     .fcal-shell--has-panel .fcal-panel      { grid-column: 2; }
 
-    /* #7180 — the legend sits under the grid, in the grid's own column; the panel spans both rows beside them. */
+    /* #7180 / #7192 — the filter sits under the grid, in the grid's own column; the panel spans both rows beside them. */
     .fcal-shell--has-panel { grid-template-rows: auto 1fr auto; }
-    .fcal-shell--has-panel .fcal-legend { grid-column: 1; grid-row: 3; }
+    .fcal-shell--has-panel .fcal-filter { grid-column: 1; grid-row: 3; }
     .fcal-shell--has-panel .fcal-panel  { grid-row: 2 / 4; }
 }
 
@@ -657,9 +657,9 @@
     .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
-/* #6962 / #7180 — the event filter: a titled switch list under the grid (Week: under the header). Each row is a
-   44px native checkbox drawn as a switch, so it is one control for a thumb and a cursor; a ticked switch is shown,
-   never a border or shadow (§5 law: tone only). */
+/* #6962 / #7192 — the event filter: a titled row of tags under the grid (Week: under the header). Each tag is a pill
+   button with a 44px hit area (canon §1); a pressed tag is shown, drawn by tone — never a border or shadow
+   (§5 law: tone only). */
 .fcal-filter {
     margin: 4px 0 8px;
     padding: 0;
@@ -681,60 +681,31 @@
 .fcal-filter-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 20px;
+    gap: 6px;
 }
 
-.fcal-switch {
-    position: relative;
+.fcal-chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     min-height: 44px;
-    padding: 0 4px;
-    font: 13px var(--sans);
-    color: var(--sumi);
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--sumi-2);
+    font: 12px var(--sans);
     cursor: pointer;
 }
 
-.fcal-switch input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
+.fcal-chip[aria-pressed="true"] {
+    background: var(--take-lo);
+    color: var(--sumi);
 }
 
-.fcal-switch-track {
-    position: relative;
-    flex: 0 0 auto;
-    width: 32px;
-    height: 18px;
-    border-radius: var(--r-pill);
-    background: var(--line-1);
-    transition: background .15s ease;
-}
-
-.fcal-switch-track::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--paper-2);
-    transition: transform .15s ease;
-}
-
-.fcal-switch input:checked + .fcal-switch-track { background: var(--take); }
-.fcal-switch input:checked + .fcal-switch-track::after { transform: translateX(14px); }
-.fcal-switch input:focus-visible + .fcal-switch-track { outline: 2px solid var(--take); outline-offset: 2px; }
-.fcal-switch--locked { cursor: default; opacity: .6; }
-
-@media (prefers-reduced-motion: reduce) {
-    .fcal-switch-track, .fcal-switch-track::after { transition: none; }
+.fcal-chip:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
 }
 
 .fcal-chip-shape {
