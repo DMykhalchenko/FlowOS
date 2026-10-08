@@ -10,13 +10,9 @@ namespace FlowOS.Web.Components.Shared;
 // #3992 defect: a peeking group could not show that it had items. The active/peek difference is tone
 // (FlowRing.razor.css), never presence.
 //
-// Cue is the one decoration that is NOT about the cell's own data but about where it leads — the
-// two-level ring's descend/return marks (§6a-group, #4800). It follows the same per-cell, tone-not-
-// presence rule as the rest: a peeking section still shows that it opens.
 public sealed record FlowRingItem(
     string Id,
     string Label,
     int? Count = null,
     bool Filled = false,
-    bool Locked = false,
-    FlowRingCue Cue = FlowRingCue.None);
+    bool Locked = false);

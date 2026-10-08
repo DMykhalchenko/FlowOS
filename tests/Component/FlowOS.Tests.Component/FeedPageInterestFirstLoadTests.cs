@@ -131,6 +131,6 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         }
 
         private static FeedGroup Bind(FeedGroupDescriptor d) => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty,
-            d.SectionId, d.ViewId, d.SubViews is { Count: > 0 } v ? [.. v.Select(Bind)] : null);
+            d.ViewId, d.SubViews is { Count: > 0 } v ? [.. v.Select(Bind)] : null);
     }
 }

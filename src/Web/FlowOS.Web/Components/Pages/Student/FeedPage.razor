@@ -2061,19 +2061,13 @@
         // Label from each group's own LabelKey — the single source (#2120). A local id→label switch used
         // to duplicate this and silently fell through to the raw id for any group it forgot (my-teachers /
         // my-studios showed "my-studios" instead of «Мої студії»).
-        // The section (§6a-group, #4800) is carried through localized, so the ring adapter needs no
-        // access to FeedGroupPolicy — and stays null on a short ring, which is what keeps the student's
-        // three-cell ring exactly what it was.
         // #5942 — the tabs are built WITHOUT counts and RefreshRingCountsAsync fills them in from the
         // store once the active cell has loaded. The badge is the one decoration whose whole job is
         // «something here is outstanding», so it must be re-read whenever the operator may have settled
         // one — not resolved once when the ring is built and left to rot for the rest of the circuit.
         _tabs = [.. _groups.Select(g => new FlowFeedTab(
             g.Id,
-            Localizer[g.LabelKey].Value,
-            Section: g.SectionId is null
-                ? null
-                : new FlowRingSection(g.SectionId, Localizer[FeedGroupPolicy.SectionLabelKey(g.SectionId)].Value)))];
+            Localizer[g.LabelKey].Value))];
         // Default active is «Актуальне» — the fixed centre anchor (#2902, §6a), resolved by id, NOT by
         // list position: the ring is now laid out centre-anchored (Актуальне physically mid-ring with
         // frequency fanning outward), so _groups[0] is a low-frequency EDGE cell, not the anchor. A ?group=
