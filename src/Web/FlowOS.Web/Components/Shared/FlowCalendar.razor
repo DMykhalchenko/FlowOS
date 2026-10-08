@@ -421,12 +421,21 @@
         Rebuild();
     }
 
-    private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items) =>
-        _hiddenSources.Count == 0 && !_hidePast && !_hideClosed
+    private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items)
+    {
+        // #7193 — a Creator (teacher/host) calendar is that role's own projection: a followed teacher's or studio's
+        // event is a student-role event and never belongs on it, whatever the loader handed over. The loader is
+        // the first line (it no longer adds them); this is the second, so a host that passes a wider loader still
+        // cannot show a Creator someone else's schedule.
+        if (Role == CalendarRole.Creator)
+            items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own)];
+
+        return _hiddenSources.Count == 0 && !_hidePast && !_hideClosed
             ? items
             : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource)
                 && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow)
                 && !(_hideClosed && IsClosed(i)))];
+    }
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
     {
