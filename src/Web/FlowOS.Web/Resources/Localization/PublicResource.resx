@@ -4801,11 +4801,14 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="BookingSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Enter the number of hours, e.g. 4.</value>
   </data>
-  <data name="BookingSettings.GroupStudents" xml:space="preserve">
-    <value>For students</value>
-  </data>
   <data name="BookingSettings.GroupOnline" xml:space="preserve">
-    <value>Online classes · Pro</value>
+    <value>Online</value>
+  </data>
+  <data name="BookingSettings.UpgradeShort" xml:space="preserve">
+    <value>Upgrade</value>
+  </data>
+  <data name="BookingSettings.SetDefault" xml:space="preserve">
+    <value>Set as default</value>
   </data>
   <data name="BookingSettings.ProBadge" xml:space="preserve">
     <value>Pro</value>

@@ -37,6 +37,7 @@ fill, no shadow — matching every other §4a field boundary.
 | `Count` | `int?` | `null` | Renders a live `· N` after the label (e.g. `Учасники · 0`). Omitted (`null`) when the section carries no count. |
 | `Expanded` | `bool` | `false` | Collapsed/expanded state — caller-owned (`@bind-Expanded`), not internal, so a page can compute its own default-open logic (edit-mode-with-existing-data, #5844 open question 5) rather than the component guessing. |
 | `ExpandedChanged` | `EventCallback<bool>` | — | Fires on header click with the new state. |
+| `HeaderAside` | `RenderFragment?` | `null` | Content right-aligned in the header, left of the `±` glyph (#7157) — a status pill, a short hint, a link. It sits **beside** the header button, not inside it (a link in a `<button>` is invalid), laid over the header row's right end; the label keeps the left. Keep it one short line — it shares the row with the label on a 390px screen. |
 
 Slots (`RenderFragment`): `ChildContent` — the section's body, rendered only while `Expanded` (the
 collapsed state renders no markup for its body at all, not a `display:none` block — a collapsed
@@ -60,6 +61,8 @@ override of its own.
 ## Consumers
 
 - `CreateSlotPage` (`docs/ui/pages/admin/schedule/new/spec.md`, #5844) — first consumer; §4a create/edit form.
+- `BookingSettingsBody` (`../BookingSettingsBody/spec.md`, #7157) — the only consumer of `HeaderAside`: the
+  «Онлайн» panel tells the Pro requirement on the right of its header.
 - `SecuritySettingsBody` (`../SecuritySettingsBody/spec.md`, #6952) — first §5a **settings-category**
   consumer: «Безпека» groups six concerns into sections, default-open caller-computed from the
   account-key gate and arriving redirect codes. Extends the primitive beyond §4a forms without changing

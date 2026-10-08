@@ -290,7 +290,7 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
         {
             Assert.Equal(string.Empty, cut.Find(LinkField).GetAttribute("value") ?? string.Empty);
             Assert.Contains("opt-chip--sel", PickerField(cut, "Default class format").QuerySelectorAll(".opt-chip")
-                .First(c => c.TextContent.Contains("In person")).ClassName);
+                .First(c => c.TextContent.Contains("Offline")).ClassName);
         });
     }
 
@@ -316,7 +316,7 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-label")));
 
-        PickChip(PickerField(cut, "Default class format"), "In person");
+        PickChip(PickerField(cut, "Default class format"), "Offline");
 
         cut.WaitForAssertion(() => _defaults.Received(1).SetForStudioAsync(
             _tenant, new ClassDefaults(null, null), Arg.Any<CancellationToken>()));
@@ -375,7 +375,7 @@ public sealed class SpaceBookingSettingsBodyTests : FlowOSTestContext
             Assert.Contains("Pro", message.TextContent);
             Assert.Equal("/admin/settings/billing/plans", message.QuerySelector("a")!.GetAttribute("href"));
             Assert.Contains("opt-chip--sel", PickerField(cut, "Default class format").QuerySelectorAll(".opt-chip")
-                .First(c => c.TextContent.Contains("In person")).ClassName);
+                .First(c => c.TextContent.Contains("Offline")).ClassName);
             Assert.False(cut.Find(LinkField).HasAttribute("disabled"));
         });
     }

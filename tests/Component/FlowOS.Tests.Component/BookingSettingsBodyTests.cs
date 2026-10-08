@@ -89,10 +89,12 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // #6957 / DEC-165 / #6978 — the format and room link /practitioner/events/new opens with. Pro is asked by the
-    // handler at the write, so a refusal must revert the control, say why and offer the way out.
+    // #6957 / DEC-165 / #6978 / #7157 — the format and room link /practitioner/events/new opens with. The format is
+    // two switches over one stored value; Pro is asked by the handler at the write, so a refusal must revert the
+    // switches, say why and offer the way out.
     private const string LinkField = "input[name='default-meeting-link']";
-    private const string FormatLabel = "Default class format";
+    private const string OfflineSwitch = "button[name='default-offline']";
+    private const string OnlineSwitch = "button[name='default-online']";
 
     private readonly IClassDefaultsClient _defaults = Substitute.For<IClassDefaultsClient>();
 
@@ -106,11 +108,11 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         return cut;
     }
 
-    // #7124 — the online defaults sit in a collapsed panel (the second one); open it to reach the controls.
+    // #7157 — online is the page's one accordion and opens collapsed; open it to reach the link and its switch.
     private static void OpenOnlineGroup(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fac-head").Count));
-        cut.FindAll(".fac-head")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fac-head")));
+        cut.Find(".fac-head").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(LinkField)));
     }
 
@@ -123,6 +125,9 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton(billing);
     }
 
+    private static bool IsOn(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string switchSelector) =>
+        cut.Find(switchSelector).GetAttribute("aria-checked") == "true";
+
     [Fact]
     public void WithoutPro_TheOnlineControlsAreVisibleButInert_MarkedPro_WithAnUpgradeLink()
     {
@@ -133,9 +138,12 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         OpenOnlineGroup(cut);
 
         Assert.Equal("Pro", cut.Find(".bks-pro-badge").TextContent.Trim());
-        Assert.Equal("/pricing", cut.Find(".bks-pro-note a").GetAttribute("href"));
+        Assert.Equal("/pricing", cut.Find(".fac-aside a").GetAttribute("href"));
+        Assert.Equal("Upgrade", cut.Find(".fac-aside a").TextContent.Trim());
+        // the aside sits beside the header button, never inside it
+        Assert.Empty(cut.FindAll(".fac-head a"));
         Assert.True(cut.Find(LinkField).HasAttribute("disabled"));
-        Assert.All(FormatPicker(cut).QuerySelectorAll(".opt-chip"), chip => Assert.True(chip.HasAttribute("disabled")));
+        Assert.True(cut.Find(OnlineSwitch).HasAttribute("disabled"));
     }
 
     [Fact]
@@ -148,7 +156,7 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         OpenOnlineGroup(cut);
 
         cut.Find(LinkField).Change("https://meet.example.com/my-room");
-        FormatPicker(cut).QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains("Online")).Click();
+        cut.Find(OnlineSwitch).Click();
 
         _defaults.DidNotReceiveWithAnyArgs().SetForTeacherAsync(default, default!, default);
     }
@@ -161,24 +169,32 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".bks-pro-badge"));
         Assert.False(cut.Find(LinkField).HasAttribute("disabled"));
+        Assert.False(cut.Find(OnlineSwitch).HasAttribute("disabled"));
     }
 
     [Fact]
-    public void TheCancellationWindowGroup_OpensExpanded_AndTheOnlineGroupCollapsed()
+    public void TheOfflinePart_IsNotAnAccordion_AndOnlineIsTheOnlyOne_Collapsed()
     {
         var cut = RenderBody(new SpyPolicyClient());
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fac-head").Count));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fac-head")));
 
-        var heads = cut.FindAll(".fac-head");
-        Assert.Equal("true", heads[0].GetAttribute("aria-expanded"));
-        Assert.Equal("false", heads[1].GetAttribute("aria-expanded"));
+        Assert.Equal("false", cut.Find(".fac-head").GetAttribute("aria-expanded"));
+        Assert.Equal("Online", cut.Find(".fac-label").TextContent.Trim());
+        // the window and the offline switch sit outside any accordion body
+        Assert.Empty(cut.FindAll(".fac input[name='cancellation-window-hours']"));
+        Assert.Empty(cut.FindAll($".fac {OfflineSwitch}"));
+        Assert.NotEmpty(cut.FindAll(OfflineSwitch));
     }
 
-    private static AngleSharp.Dom.IElement FormatPicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll(".op-label").First(l => l.TextContent.Contains(FormatLabel)).ParentElement!;
+    [Fact]
+    public void ThereIsNoFormatPicker_AnymoreThanTheOldGroupCaption()
+    {
+        var cut = RenderWithDefaults(ClassDefaults.None);
 
-    private static bool IsSelected(AngleSharp.Dom.IElement picker, string option) =>
-        picker.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains(option)).ClassName!.Contains("opt-chip--sel");
+        Assert.Empty(cut.FindAll("[name='default-class-format']"));
+        Assert.Empty(cut.FindAll(".opt-chip"));
+        Assert.DoesNotContain("For students", cut.Markup);
+    }
 
     [Fact]
     public void ShowsTheStoredDefaultFormatAndLink()
@@ -186,27 +202,68 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         var cut = RenderWithDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/my-room"));
 
         Assert.Equal("https://meet.example.com/my-room", cut.Find(LinkField).GetAttribute("value"));
-        Assert.True(IsSelected(FormatPicker(cut), "Online"));
+        Assert.True(IsOn(cut, OnlineSwitch));
+        Assert.False(IsOn(cut, OfflineSwitch));
     }
 
     [Fact]
-    public void NothingStored_ReadsAsInPerson_WithAnEmptyLink()
+    public void NothingStored_ReadsAsOffline_WithAnEmptyLink()
     {
         var cut = RenderWithDefaults(ClassDefaults.None);
 
         Assert.Equal(string.Empty, cut.Find(LinkField).GetAttribute("value") ?? string.Empty);
-        Assert.True(IsSelected(FormatPicker(cut), "In person"));
+        Assert.True(IsOn(cut, OfflineSwitch));
+        Assert.False(IsOn(cut, OnlineSwitch));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExactlyOneSwitchIsOn_AndTheOnOneCannotBeSwitchedOff(bool online)
+    {
+        var cut = RenderWithDefaults(online ? new ClassDefaults(ClassFormat.Online, null) : ClassDefaults.None);
+
+        Assert.NotEqual(IsOn(cut, OfflineSwitch), IsOn(cut, OnlineSwitch));
+        var on = cut.Find(online ? OnlineSwitch : OfflineSwitch);
+        var off = cut.Find(online ? OfflineSwitch : OnlineSwitch);
+        Assert.True(on.HasAttribute("disabled"));
+        Assert.False(off.HasAttribute("disabled"));
+
+        on.Click();
+
+        _defaults.DidNotReceiveWithAnyArgs().SetForTeacherAsync(default, default!, default);
     }
 
     [Fact]
-    public void PickingOnline_CommitsTheFormatForTheSignedInActor_KeepingTheStoredLink()
+    public void SwitchingOnlineOn_CommitsTheFormatForTheSignedInActor_KeepingTheStoredLink_AndTurnsOfflineOff()
     {
         var cut = RenderWithDefaults(new ClassDefaults(null, "https://meet.example.com/my-room"));
 
-        FormatPicker(cut).QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains("Online")).Click();
+        cut.Find(OnlineSwitch).Click();
 
-        cut.WaitForAssertion(() => _defaults.Received(1).SetForTeacherAsync(
-            Actor, new ClassDefaults(ClassFormat.Online, "https://meet.example.com/my-room"), Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() =>
+        {
+            _defaults.Received(1).SetForTeacherAsync(
+                Actor, new ClassDefaults(ClassFormat.Online, "https://meet.example.com/my-room"), Arg.Any<CancellationToken>());
+            Assert.True(IsOn(cut, OnlineSwitch));
+            Assert.False(IsOn(cut, OfflineSwitch));
+        });
+    }
+
+    [Fact]
+    public void SwitchingOfflineOn_ClearsTheStoredFormat_KeepingTheLink_AndTurnsOnlineOff()
+    {
+        var cut = RenderWithDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/my-room"));
+
+        cut.Find(OfflineSwitch).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            _defaults.Received(1).SetForTeacherAsync(
+                Actor, new ClassDefaults(null, "https://meet.example.com/my-room"), Arg.Any<CancellationToken>());
+            Assert.True(IsOn(cut, OfflineSwitch));
+            Assert.False(IsOn(cut, OnlineSwitch));
+        });
     }
 
     [Fact]
@@ -241,20 +298,21 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithoutPro_TheRefusalCarriesAnUpgradePath_AndTheRowStaysUsable()
+    public void WithoutPro_TheRefusalCarriesAnUpgradePath_AndTheSwitchesRevert()
     {
         _defaults.SetForTeacherAsync(Actor, Arg.Any<ClassDefaults>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException(DomainErrorCodes.Platform.ProRequired));
         var cut = RenderWithDefaults(ClassDefaults.None);
 
-        FormatPicker(cut).QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains("Online")).Click();
+        cut.Find(OnlineSwitch).Click();
 
         cut.WaitForAssertion(() =>
         {
             var message = cut.Find("p.flow-inline-message-error");
             Assert.Contains("Pro", message.TextContent);
             Assert.Equal("/pricing", message.QuerySelector("a")!.GetAttribute("href"));
-            Assert.True(IsSelected(FormatPicker(cut), "In person"));
+            Assert.True(IsOn(cut, OfflineSwitch));
+            Assert.False(IsOn(cut, OnlineSwitch));
             Assert.False(cut.Find(LinkField).HasAttribute("disabled"));
         });
     }
