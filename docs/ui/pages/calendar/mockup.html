@@ -97,9 +97,16 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .nav-dock .key:last-child { border-right:none; }
 .nav-dock .key[aria-current="page"] { color:var(--take); }
 
-/* #6962 — event sources. Spine PATTERN (solid / dashed / dotted) + a shape and a WORD on the row: colour is never the only signal (§9). */
-.cal-spine--teacher { background:repeating-linear-gradient(90deg, var(--ai) 0 5px, transparent 5px 8px); }
-.cal-spine--studio { background:repeating-linear-gradient(90deg, var(--ouchre) 0 2px, transparent 2px 5px); }
+/* #6962 — event sources. Solid spines; the row carries a shape and a WORD (§9). */
+.cal-spine--teacher { background:var(--ai); }
+.cal-spine--studio { background:var(--ouchre); }
+/* #7180 — every indicator is a solid fill; the past recedes by tone, Saturday/Sunday are tinted. */
+.cal-spine--past { opacity:.4; }
+.cal-cell--weekend { background:color-mix(in srgb, var(--ouchre) 10%, transparent); }
+.cal-dow span.cal-dow--weekend { color:var(--ouchre); }
+.src-swatch { width:12px; height:8px; border-radius:2px; flex:0 0 auto; }
+.src-swatch--past { background:var(--take); opacity:.4; }
+.src-swatch--weekend { background:color-mix(in srgb, var(--ouchre) 28%, transparent); }
 .src-legend { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
 .src-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; border-radius:var(--r-pill); background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
 .src-chip[aria-pressed="true"] { background:var(--take-lo); color:var(--sumi); }
@@ -274,19 +281,21 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-panel narrow-frame" data-state="sources">
   <div class="cal-shell">
     <div class="cal-head"><button class="cal-nav" type="button" aria-label="Попередній місяць">‹</button><span class="cal-month">Жовтень 2026</span><button class="cal-nav" type="button" aria-label="Наступний місяць">›</button></div>
-    <!-- Legend = control. Shown only when the window holds a followed event; «Моє» is static, the other two toggle (all pressed = default). -->
+    <div class="cal-dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span class="cal-dow--weekend">Сб</span><span class="cal-dow--weekend">Нд</span></div>
+    <div class="cal-grid">
+      <div class="cal-cell cal-cell--weekend"><span class="cal-num">5</span><div class="cal-spines"><div class="cal-spine cal-spine--class cal-spine--past"></div></div></div>
+      <div class="cal-cell cal-cell--weekend cal-cell--today"><span class="cal-num">6</span></div>
+      <div class="cal-cell cal-cell--selected"><span class="cal-num">7</span><div class="cal-spines"><div class="cal-spine cal-spine--class"></div><div class="cal-spine cal-spine--teacher"></div><div class="cal-spine cal-spine--studio"></div></div></div>
+      <div class="cal-cell"><span class="cal-num">8</span><div class="cal-spines"><div class="cal-spine cal-spine--teacher"></div></div></div>
+      <div class="cal-cell"><span class="cal-num">9</span><div class="cal-spines"><div class="cal-spine cal-spine--studio"></div></div></div>
+    </div>
+    <!-- #7180 — Month: the legend sits UNDER the grid (Week keeps it under the header). Source chips only with a followed event; Минуле / Вихідні always. -->
     <div class="src-legend" role="group" aria-label="Джерела подій">
       <span class="src-chip src-chip--static"><span class="src-mark src-mark--own"></span>Моє</span>
       <button class="src-chip" type="button" aria-pressed="true"><span class="src-mark src-mark--teacher"></span>Викладачі</button>
       <button class="src-chip" type="button" aria-pressed="true"><span class="src-mark src-mark--studio"></span>Студії</button>
-    </div>
-    <div class="cal-dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
-    <div class="cal-grid">
-      <div class="cal-cell"><span class="cal-num">5</span><div class="cal-spines"><div class="cal-spine cal-spine--class"></div></div></div>
-      <div class="cal-cell cal-cell--today"><span class="cal-num">6</span></div>
-      <div class="cal-cell cal-cell--selected"><span class="cal-num">7</span><div class="cal-spines"><div class="cal-spine cal-spine--class"></div><div class="cal-spine cal-spine--teacher"></div><div class="cal-spine cal-spine--studio"></div></div></div>
-      <div class="cal-cell"><span class="cal-num">8</span><div class="cal-spines"><div class="cal-spine cal-spine--teacher"></div></div></div>
-      <div class="cal-cell"><span class="cal-num">9</span><div class="cal-spines"><div class="cal-spine cal-spine--studio"></div></div></div>
+      <span class="src-chip src-chip--static"><span class="src-swatch src-swatch--past"></span>Минуле</span>
+      <span class="src-chip src-chip--static"><span class="src-swatch src-swatch--weekend"></span>Вихідні</span>
     </div>
     <div style="margin-top:12px; border-top:1px solid var(--line-1);">
       <div class="fd-item"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-title">Анастасій Скиба</div><div class="fd-det">Зал 1 · Хатха</div></div><div class="fd-side"><span class="fd-when">09:00</span><span class="fd-src"><span class="src-mark src-mark--own"></span>Моє</span></div></div>

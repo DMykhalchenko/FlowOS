@@ -18,14 +18,12 @@
     .fcal-shell--has-panel .fcal-grid       { grid-column: 1; grid-row: 2; }
     .fcal-shell--has-panel .fcal-empty-note { grid-column: 1; }
     .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
-    .fcal-shell--has-panel .fcal-panel      { grid-column: 2; grid-row: 2; }
+    .fcal-shell--has-panel .fcal-panel      { grid-column: 2; }
 
-    /* #6962 — the source legend is a full-width row under the header; grid and panel drop one row only when
-       it exists, so a calendar without followed events keeps its two-row shape (and no empty-row gap). */
-    .fcal-shell--has-panel .fcal-legend { grid-column: 1 / -1; grid-row: 2; }
-    .fcal-shell--has-panel:has(.fcal-legend) { grid-template-rows: auto auto 1fr; }
-    .fcal-shell--has-panel:has(.fcal-legend) .fcal-grid,
-    .fcal-shell--has-panel:has(.fcal-legend) .fcal-panel { grid-row: 3; }
+    /* #7180 — the legend sits under the grid, in the grid's own column; the panel spans both rows beside them. */
+    .fcal-shell--has-panel { grid-template-rows: auto 1fr auto; }
+    .fcal-shell--has-panel .fcal-legend { grid-column: 1; grid-row: 3; }
+    .fcal-shell--has-panel .fcal-panel  { grid-row: 2 / 4; }
 }
 
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
@@ -155,6 +153,10 @@
 .fcal-cell--other .fcal-cell-num { color: var(--sumi-3, #6a6153); }
 .fcal-cell-num--today { color: var(--take-ink); font-weight: 700; }   /* today = take number (§5) */
 
+/* #7180 — Saturday / Sunday are tinted by colour: a tone plane, never a border or shadow (§5). The today and
+   selected lifts are declared after it and win. */
+.fcal-cell--weekend { background: color-mix(in srgb, var(--ouchre) 10%, transparent); }
+
 /* Active date lifted by TONE only — a raised tonal plane, never a border or shadow (§5). */
 .fcal-cell--selected {
     background: var(--paper-2);
@@ -200,10 +202,16 @@
    so the mark survives a reader who cannot tell the colours apart (§9). */
 .fcal-line--individual { width: 8px; align-self: center; }
 
-/* #6962 — event source on the spine: the PATTERN is the non-colour cue (solid = own, dashed = followed
-   teacher, dotted = followed studio, §9). The kind class still sets the colour for Own; these override it. */
-.fcal-line--src-teacher { background: repeating-linear-gradient(90deg, var(--ai) 0 5px, transparent 5px 8px); }
-.fcal-line--src-studio { background: repeating-linear-gradient(90deg, var(--ouchre) 0 2px, transparent 2px 5px); }
+/* #6962 / #7180 — event source on the spine: every indicator is a SOLID fill (a dashed treatment is reserved for
+   drafts, which do not reach the calendar). The word + shape on the row carry the non-colour cue (§9). */
+.fcal-line--src-teacher { background: var(--ai); }
+.fcal-line--src-studio { background: var(--ouchre); }
+
+/* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
+.fcal-line--past { opacity: .4; }
+
+.fcal-day-hdr--weekend { color: var(--ouchre); }
+.fcal-week-day--weekend .fcal-week-dayname { color: var(--ouchre); }
 
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
@@ -695,3 +703,7 @@
 
 .fcal-chip-shape--teacher { background: var(--ai); transform: rotate(45deg); }
 .fcal-chip-shape--studio { background: var(--ouchre); }
+
+.fcal-chip-swatch { width: 12px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+.fcal-chip-swatch--past { background: var(--take); opacity: .4; }
+.fcal-chip-swatch--weekend { background: color-mix(in srgb, var(--ouchre) 28%, transparent); }

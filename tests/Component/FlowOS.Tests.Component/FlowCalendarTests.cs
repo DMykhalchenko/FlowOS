@@ -917,7 +917,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         MakeItem(title, StudioToday) with { SourceValue = source };
 
     [Fact]
-    public async Task Sources_Spines_CarryAPatternPerSource()
+    public async Task Sources_Spines_AreSolidAndCarryTheirSourceClass()
     {
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -932,22 +932,71 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Sources_Legend_IsAbsentWhenTheHostDidNotOptIn()
+    public async Task Sources_Chips_AreAbsentWhenTheHostDidNotOptIn()
     {
         var cut = RenderSources([Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
 
-        Assert.Empty(cut.FindAll(".fcal-legend"));
+        Assert.Empty(cut.FindAll("button.fcal-chip"));
         Assert.Empty(cut.FindAll(".csm"));
     }
 
     [Fact]
-    public async Task Sources_Legend_IsAbsentWhenNothingIsFollowed()
+    public async Task Sources_Chips_AreAbsentWhenNothingIsFollowed()
     {
         var cut = RenderSources([Sourced("own", CalendarEventSource.Own)]);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
 
-        Assert.Empty(cut.FindAll(".fcal-legend"));
+        Assert.Empty(cut.FindAll("button.fcal-chip"));
+        Assert.Empty(cut.FindAll(".fcal-chip--static .csm"));
+    }
+
+    // ── Day marks and legend placement (#7180) ──────────────────────────────────
+
+    [Fact]
+    public async Task Legend_InMonth_SitsUnderTheGrid_AndNamesPastAndWeekend()
+    {
+        var cut = RenderSources([Sourced("own", CalendarEventSource.Own)], allow: false);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+
+        var legend = cut.Find(".fcal-legend");
+        Assert.Equal("fcal-grid", legend.PreviousElementSibling!.ClassName);
+        Assert.Equal(2, legend.QuerySelectorAll(".fcal-chip-swatch").Length);
+    }
+
+    [Fact]
+    public async Task Legend_InWeek_StaysUnderTheHeader()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Sourced("own", CalendarEventSource.Own)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+
+        Assert.Equal("fcal-header", cut.Find(".fcal-legend").PreviousElementSibling!.ClassName);
+    }
+
+    [Fact]
+    public async Task Weekend_SaturdayAndSunday_AreTintedInCellsAndHeader()
+    {
+        var cut = RenderSources([Sourced("own", CalendarEventSource.Own)], allow: false);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var cells = cut.FindAll(".fcal-cell");
+        Assert.Equal(cells.Count / 7 * 2, cells.Count(c => c.ClassList.Contains("fcal-cell--weekend")));
+        var headers = cut.FindAll(".fcal-day-hdr");
+        Assert.Equal([5, 6], headers.Select((h, i) => (h, i)).Where(x => x.h.ClassList.Contains("fcal-day-hdr--weekend")).Select(x => x.i).ToArray());
+    }
+
+    [Fact]
+    public async Task PastEvents_RecedeOnTheSpine_AndFutureOnesDoNot()
+    {
+        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
+        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
+        var cut = RenderSources([ended, upcoming], allow: false);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+
+        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
+        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--past"));
     }
 
     [Fact]

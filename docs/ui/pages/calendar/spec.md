@@ -33,16 +33,24 @@ Since #5943 the grid mixes three kinds of event, and a student cannot tell whose
 | Source | Meaning | Spine (Month cell) | Row word | Hideable |
 |---|---|---|---|---|
 | `Own` | the viewer's own booking, or a class the viewer teaches/hosts | solid, `--take` (unchanged) | «Моє» | never |
-| `FollowedTeacher` | an open slot of a teacher the student follows | **dashed**, `--ai` | «Викладач» | yes |
-| `FollowedStudio` | an open slot of a studio the student follows | **dotted**, `--ouchre` | «Студія» | yes |
+| `FollowedTeacher` | an open slot of a teacher the student follows | solid, `--ai` | «Викладач» | yes |
+| `FollowedStudio` | an open slot of a studio the student follows | solid, `--ouchre` | «Студія» | yes |
 
-- **Not colour alone (component-canon §9).** Each source has a *pattern* on the spine (solid / dashed / dotted — the individual-session short dash of #6767 still rides on top as a length) and a *word* plus a small shape (● own, ◆ teacher, ■ studio) on the row. The word is `--sumi` neutral text, so it survives the depth ladder (§6a-ink) and AA in both themes; only the shape carries the colour.
+- **Not colour alone (component-canon §9).** **Every indicator is a solid fill (#7180, owner 2026-10-08) — dashed and dotted spines are retired; a dashed treatment is reserved for drafts, which do not reach the calendar today.** The spine carries colour (and the #6767 individual-session short length); the non-colour cue lives on the row: a *word* plus a small shape (● own, ◆ teacher, ■ studio). The word is `--sumi` neutral text, so it survives the depth ladder (§6a-ink) and AA in both themes; only the shape carries the colour.
 - **Where the word shows.** `CalendarDayRow` (Month day-panel): under the time, in the `cdr-side` column, next to the #6767 type word. `FlowCard` (Week): beside the existing «Заброньовано» label, which stays (#5943). `EventDetail` is unchanged.
 - **`Own` is the default**, so a teacher or host with no follows sees no change: no marker, no legend, no toggle. A teacher's own classes and their studio's events are both `Own` (the facets are one grid, owner answered «три источника»). **Measured live (#6962):** the aggregate loader merges the Student group for every facet, so a Teacher-facet account that also follows people DOES have followed events in its grid. The owner's ruling «toggle for students only» was given on the opposite premise, so the legend is wired to the Consumer facet only for now and the Teacher/Host case is an open question on the PR — not decided silently.
-- **Legend = control.** A one-line strip under the header, rendered **only when the loaded window contains a followed event**: «● Моє» (static) and two toggle chips «◆ Викладачі» / «■ Студії» (`aria-pressed`, 44px hit area). A pressed chip shows that source; un-pressed hides its events from the grid, the day-panel and the Week list alike. It is one extra line of chrome, conditional — there is no existing row in the header to fold it into without moving the centred period label and the Тиждень/Місяць toggle (open design question for the owner on the PR).
+- **Legend = control.** Since #7180 it sits **under the month grid** (Month) and **under the header** (Week), and renders whenever the calendar is loaded outside range-pick. Source chips — «● Моє» (static) and two toggle chips «◆ Викладачі» / «■ Студії» (`aria-pressed`, 44px hit area) — appear **only when the host opts in and the loaded window contains a followed event**; the two static day marks below always appear. A pressed chip shows that source; un-pressed hides its events from the grid, the day-panel and the Week list alike. In Month the legend costs no header chrome: it is the line under the grid.
 - **State.** Default: all shown. Remembered per device (`localStorage` key `flowos-calendar-sources`, mirrored to a 1-year cookie like `feed-prefs.js`), read once per circuit; a failed read means "all shown". Not stored server-side.
 - **Filter, not query.** The data is already loaded; hiding is a client-side filter over `LoadItems`' result. **The allowlist is unchanged** — `IsCalendarEventRole` still admits only the three event groups, a followed PERSON never reaches the grid (#2937), `DefaultActiveFeedStoreMergeTests` stays green. A tracked slot the student has booked becomes `Own` (it is a commitment now), exactly as the booked badge already treats it.
 - **Where the source is stamped.** `DefaultActiveFeedStore.ActualAsync` — the one place that knows which leg a tracked row came from (followed teachers → `FollowedTeacher`, followed studios → `FollowedStudio`, the actor-follow leg → `FollowedTeacher`). The component never infers it.
+
+### Day marks — past and weekend (#7180)
+
+Two static marks, explained by the legend, never togglable:
+
+- **Past.** An event whose `EndUtc` is before now draws a muted spine (`fcal-line--past`, tone only — the colour and the source word stay, the line recedes) in the Month cell. Week rows already carry the §6c past-mark; unchanged.
+- **Weekend.** Saturday and Sunday are tinted by colour: Month — the cell plane (`fcal-cell--weekend`) and the column header; Week — the day-name label (`fcal-week-day--weekend`). The tint is a tone plane, never a border or shadow (§5), and it yields to the today / selected lift.
+- Legend entries: «Минуле» (muted bar) and «Вихідні» (tinted square), static chips.
 
 ## Component inventory
 

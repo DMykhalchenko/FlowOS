@@ -49,21 +49,9 @@
         </div>
     </div>
 
-    @if (ShowLegend)
+    @if (ShowLegend && _mode == CalendarMode.Week)
     {
-        @* #6962 — legend = control. Only when the loaded window holds a followed event; «Моє» is static, the two
-           followed sources toggle (aria-pressed = shown). Spec: pages/calendar/spec.md → Event sources. *@
-        <div class="fcal-legend" role="group" aria-label="@Localizer["Calendar.SourcesLabel"]">
-            <span class="fcal-chip fcal-chip--static"><CalendarSourceMark Source="CalendarEventSource.Own" /></span>
-            <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
-                    @onclick="() => ToggleSource(CalendarEventSource.FollowedTeacher)">
-                <span class="fcal-chip-shape fcal-chip-shape--teacher" aria-hidden="true"></span>@Localizer["Calendar.SourceTeachers"]
-            </button>
-            <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
-                    @onclick="() => ToggleSource(CalendarEventSource.FollowedStudio)">
-                <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
-            </button>
-        </div>
+        @LegendStrip
     }
 
     @if (_state == CalState.Loading)
@@ -107,9 +95,9 @@
             <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
         }
         <div class="fcal-grid">
-            @foreach (var hdr in DayHeaders)
+            @foreach (var (hdr, col) in DayHeaders.Select((h, i) => (h, i)))
             {
-                <div class="fcal-day-hdr">@hdr</div>
+                <div class="fcal-day-hdr @(col >= 5 ? "fcal-day-hdr--weekend" : "")">@hdr</div>
             }
             @foreach (var cell in _cells)
             {
@@ -117,7 +105,7 @@
                 var isSelected = _panelDay?.Date == c.Date;
                 var rangeClass = RangeMode ? RangeCellClass(c.Date) : "";
                 var disabled = RangeMode && IsOutsideBounds(c.Date);
-                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @rangeClass"
+                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(IsWeekend(c.Date.DayOfWeek) ? "fcal-cell--weekend" : "") @(isSelected ? "fcal-cell--selected" : "") @rangeClass"
                      role="button"
                      tabindex="@(disabled ? "-1" : "0")"
                      aria-label="@c.Date.ToString("d MMMM")"
@@ -138,7 +126,7 @@
                         <div class="fcal-lines" aria-hidden="true">
                             @foreach (var it in c.Items.Take(DesktopMaxLines))
                             {
-                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it))"></span>
+                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it) + PastLineClass(it))"></span>
                             }
                             @if (c.Items.Count > MobileMaxLines)
                             {
@@ -153,6 +141,11 @@
                 </div>
             }
         </div>
+
+        @if (ShowLegend)
+        {
+            @LegendStrip
+        }
 
         @if (_panelDay is not null)
         {
@@ -254,7 +247,7 @@
             @foreach (var day in _weekDays.Where(d => d.Items.Count > 0))
             {
                 var d = day;
-                <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "")">
+                <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "") @(IsWeekend(d.Date.DayOfWeek) ? "fcal-week-day--weekend" : "")">
                     <button type="button"
                             class="fcal-week-dayhdr @(_selectedWeekDay == d.Date ? "fcal-week-dayhdr--sel" : "")"
                             aria-label="@d.Date.ToString("d MMMM")"
@@ -365,8 +358,38 @@
 
     private bool IsHidden(CalendarEventSource source) => _hiddenSources.Contains(source);
 
-    private bool ShowLegend => AllowSourceFilter && !RangeMode && _state == CalState.Loaded
-        && _loaded.Any(i => i.CalendarSource != CalendarEventSource.Own);
+    // #7180 — the legend always explains the day marks (past, weekend); the source chips join it only for a host that
+    // opted in and a window that holds a followed event.
+    private bool ShowLegend => !RangeMode && _state == CalState.Loaded;
+
+    private bool ShowSourceChips => AllowSourceFilter && _loaded.Any(i => i.CalendarSource != CalendarEventSource.Own);
+
+    private static bool IsWeekend(DayOfWeek day) => day is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    private static string PastLineClass(TItem item) => item.EndUtc < DateTimeOffset.UtcNow ? " fcal-line--past" : "";
+
+    // #6962 / #7180 — legend = control: Month draws it under the grid, Week under the header. «Моє» is static, the two
+    // followed sources toggle (aria-pressed = shown); «Минуле» and «Вихідні» only name the day marks.
+    // Spec: pages/calendar/spec.md → Event sources, Day marks.
+    private RenderFragment LegendStrip => __builder =>
+    {
+        <div class="fcal-legend" role="group" aria-label="@Localizer["Calendar.SourcesLabel"]">
+            @if (ShowSourceChips)
+            {
+                <span class="fcal-chip fcal-chip--static"><CalendarSourceMark Source="CalendarEventSource.Own" /></span>
+                <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
+                        @onclick="() => ToggleSource(CalendarEventSource.FollowedTeacher)">
+                    <span class="fcal-chip-shape fcal-chip-shape--teacher" aria-hidden="true"></span>@Localizer["Calendar.SourceTeachers"]
+                </button>
+                <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
+                        @onclick="() => ToggleSource(CalendarEventSource.FollowedStudio)">
+                    <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
+                </button>
+            }
+            <span class="fcal-chip fcal-chip--static"><span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]</span>
+            <span class="fcal-chip fcal-chip--static"><span class="fcal-chip-swatch fcal-chip-swatch--weekend" aria-hidden="true"></span>@Localizer["Calendar.LegendWeekend"]</span>
+        </div>
+    };
 
     private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items) =>
         _hiddenSources.Count == 0 ? items : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource))];
