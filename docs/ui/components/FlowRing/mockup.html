@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlowRing — one primitive, three uses</title>
+<title>FlowRing — one primitive, two uses</title>
 <!-- Consolidation B1: FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing. Horizontal wrap ring:
      the RING ROTATES — clicking a peek slides the whole track by one position (labels move together,
      carousel), the new centre arriving from the edge. Flat, NO 3D: off-centre cells recede via
@@ -10,9 +10,8 @@
      opt out of its parent's opacity, so the de-emphasis lives in the ink and scale carries depth.
      This mockup is itself the эталон for the ring rotation — the whole .track translates
      (.track{transition:transform}, see place() below). Active centred, crisp, lit. Fixed stripe separators,
-     wrap-around. Cell decoration: count (feed) | ✓ filled (settings) | lock (gated) | chevron (§6a-group).
-     Use 3 (#4800): a ring past ~7 cells becomes TWO rings — the top one carries a cell per section, and
-     the section ring wraps THROUGH its parent, so the way back sits at the seam and costs no new gesture.
+     wrap-around. Cell decoration: count (feed) | ✓ filled (settings) | lock (gated).
+     One flat ring only: the two-level "Use 3" (§6a-group, #4800) was removed by owner ruling 2026-10-08 (#7184).
      CLICK a peek to ratchet. Tokens mirrored from radzen-theme.css (light + dark). -->
 <style>
 :root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#6a6153;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.34);--sep:rgba(137,126,108,.6)}
@@ -59,20 +58,13 @@ h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 .chk{width:15px;height:15px;stroke:var(--take);fill:none;stroke-width:2.1}
 .lk{width:13px;height:13px;stroke:var(--sumi-4);fill:none;stroke-width:1.9}
 .cell.locked{cursor:not-allowed}
-/* §6a-group navigation cues (#4800): a chevron AFTER the label = the way down into a section,
-   BEFORE it = the way back to the parent. A glyph, never colour alone (§9); tone follows the
-   cell's own depth exactly as the label does, so a peeking section still shows it can be opened. */
-.nav{width:11px;height:11px;stroke:var(--sumi-3);fill:none;stroke-width:2.2;flex:0 0 auto}
-.cell.d0 .nav{stroke:var(--sumi)}
-.cell.d2 .nav{stroke:var(--sumi-4)}
-.par .lbl{font-weight:600}
 /* Fixed-height stripe separators (px, not % — a % collapses to 0 on the auto-height row). */
 .stripe{flex:0 0 1px;width:1px;height:20px;background:var(--sep);border-radius:1px;align-self:center}
 @media (prefers-reduced-motion:reduce){.track,.cell{transition:none}}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
-<h1>FlowRing — one primitive, three uses</h1>
-<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. The <b>ring rotates</b> — click a peek and the whole track slides one position (labels move together, new centre arrives from the edge). <b>Flat, no 3D tilt</b> — off-centre cells recede via scale + a quieter ink (§6a: rotation must never distort the text; opacity would composite the label below AA — #3571). Active centred, lit. Fixed stripe separators, wrap-around. Cell = count / ✓ / lock. <b>Use 3</b> adds the two-level ring (§6a-group, #4800): sections on top, the way back living at the section ring's own wrap seam.</p>
+<h1>FlowRing — one primitive, two uses</h1>
+<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. The <b>ring rotates</b> — click a peek and the whole track slides one position (labels move together, new centre arrives from the edge). <b>Flat, no 3D tilt</b> — off-centre cells recede via scale + a quieter ink (§6a: rotation must never distort the text; opacity would composite the label below AA — #3571). Active centred, lit. Fixed stripe separators, wrap-around. Cell = count / ✓ / lock.</p>
 
 <h2>Use 1 · Стрічка feed-groups (cell = count)</h2>
 <div class="stage"><div class="ring" id="feed"><div class="track"></div></div>
@@ -82,11 +74,6 @@ h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 <h2>Use 2 · settings-category drum (cell = ✓ filled / lock)</h2>
 <div class="stage"><div class="ring" id="settings"><div class="track"></div></div>
   <div class="cap">Профіль · Дисципліни · Безпека · Сповіщення(🔒) — filled shows ✓, locked sibling shows lock (inert). Same flat rotation.</div>
-</div>
-
-<h2>Use 3 · two-level feed ring — sections (§6a-group, #4800)</h2>
-<div class="stage"><div class="ring" id="groups"><div class="track"></div></div>
-  <div class="cap">Top ring = «Актуальне» + one cell per section (chevron after the label = opens). Click a section → its cells, with «⌃ section» sitting at the WRAP SEAM: ratchet past either end and you land on the way back, in one step, with no new gesture. Returning does not change the feed — only a leaf does.</div>
 </div>
 
 <script>
@@ -147,61 +134,6 @@ function rebase(id,data){
 
 build('feed',feed); build('settings',sett);
 
-/* ---- Use 3: the two-level ring -------------------------------------------------------------
-   The PRIMITIVE is unchanged — it renders whatever cell list it is handed. Everything below is
-   the ADAPTER: which section is open, what each section last showed, and the parent cell that
-   the section ring wraps through. */
-const CHEV='<svg class="nav" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';   // way down
-const BACK='<svg class="nav" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; // way back
-const TAX=[
-  {id:'community',l:'Спільнота',cells:[{l:'Досліджуй'},{l:'Обране'},{l:'Сторінки'},{l:'Досягнення'}]},
-  {id:'people',   l:'Люди',     cells:[{l:'Клієнти',c:6},{l:'Черга',c:2},{l:'Викладачі'},{l:'Сповіщення'}]},
-  {id:'actual',   l:'Актуальне', c:12},                       // no section — a top-ring leaf (§6a-group r4)
-  {id:'money',    l:'Фінанси',    cells:[{l:'Оплати',c:4},{l:'Замовлення'},{l:'Абонементи'},{l:'Види абонементів'},{l:'Товари'}]},
-  {id:'classes',  l:'Графік',   cells:[{l:'Студія'},{l:'Заняття'},{l:'Бронювання',c:3},{l:'Оренда'}]},
-];
-const remembered={}; // section id → index of the leaf last read there
-let open=null;       // the descended section, or null for the top ring
-
-function sum(cells){ const t=cells.reduce((a,x)=>a+(x.c||0),0); return t||null; }
-
-function levelData(){
-  if(!open) return TAX.map(s=>({l:s.l, c:s.cells?sum(s.cells):s.c, sec:!!s.cells, id:s.id}));
-  const s=TAX.find(x=>x.id===open);
-  return [...s.cells.map(c=>({l:c.l,c:c.c})), {l:s.l, par:true}]; // parent sits at the wrap seam
-}
-
-function renderLevel(startIdx){
-  const data=levelData();
-  buildGrouped(data,startIdx);
-}
-
-function buildGrouped(data,startIdx){
-  const track=document.querySelector('#groups .track');
-  const n=data.length; let html='';
-  for(let copy=0;copy<3;copy++) data.forEach((it,i)=>{
-    const abs=copy*n+i;
-    if(abs)html+='<span class="stripe"></span>';
-    html+='<div class="cell'+(it.par?' par':'')+'" data-abs="'+abs+'" data-i="'+i+'">'
-        + (it.par?BACK:'') + '<span class="lbl">'+it.l+'</span>'
-        + (it.c!=null?'<span class="badge">'+it.c+'</span>':'')
-        + (it.sec?CHEV:'') + '</div>';
-  });
-  track.innerHTML=html;
-  pos.groups=n+(startIdx||0);
-  track.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{
-    const it=data[+c.dataset.i];
-    if(it.par){ const back=TAX.findIndex(s=>s.id===open); open=null; renderLevel(back); return; }
-    if(it.sec){ open=it.id; renderLevel(remembered[it.id]||0); return; }
-    if(open) remembered[open]=+c.dataset.i;
-    pos.groups=+c.dataset.abs; place('groups',data,true);
-    setTimeout(()=>rebase('groups',data),320);
-  });
-  place('groups',data,false);
-}
-
-renderLevel(TAX.findIndex(s=>s.id==='actual'));
-
 /* ---- §6a-gesture (#4770): swipe / horizontal wheel / ←→ — three triggers, ONE ratchet ------------
    Every path below moves pos by exactly ±1 and then plays the same slide a peek tap plays. Nothing
    reads distance or velocity except to decide WHETHER to fire. A vertical wheel is left alone so the
@@ -212,7 +144,6 @@ function ratchet(id,data,dir){
   const n=data.length;
   pos[id]+=dir;
   place(id,data,true);
-  if(id==='groups'&&open){ const i=((pos[id]%n)+n)%n; if(!data[i].par) remembered[open]=i; }
   setTimeout(()=>rebase(id,data),SLIDE);
 }
 
@@ -247,7 +178,6 @@ function bindGesture(id,dataFn){
 
 bindGesture('feed',()=>feed);
 bindGesture('settings',()=>sett);
-bindGesture('groups',levelData);
 
-addEventListener('resize',()=>{place('feed',feed,false);place('settings',sett,false);place('groups',levelData(),false)});
+addEventListener('resize',()=>{place('feed',feed,false);place('settings',sett,false)});
 </script></body></html>

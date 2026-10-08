@@ -439,8 +439,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // away — through the very threshold that exists to stop that.
         groups = FoldSubViews(groups, resolved);
 
-        var placement = FeedGroupPolicy.Arrange([.. groups.Select(g => g.Id)], roles);
-        return [.. placement.Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })];
+        return [.. FeedGroupPolicy.Arrange([.. groups.Select(g => g.Id)], roles).Select(id => groups.First(g => g.Id == id))];
     }
 
     // The counts §6a's badge renders (#6257, owner rulings 2026-09-25): per cell, the UNREAD notifications
@@ -755,7 +754,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private static FeedGroup Bind(
         FeedGroupDescriptor d,
         Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> loader)
-        => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, loader, d.SectionId, d.ViewId);
+        => new(d.Id, d.LabelKey, d.AllowsCreate, d.Role, loader, d.ViewId);
 
     // The bound sub-views of one parent share its Id and sit adjacent in `groups`; they become ONE ring cell
     // whose own content is its first bound view, labelled with the parent's name. A view whose guard failed

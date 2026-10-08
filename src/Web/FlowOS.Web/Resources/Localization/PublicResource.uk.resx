@@ -1551,18 +1551,6 @@
   <data name="Feed.Retry" xml:space="preserve">
     <value>Спробувати знову</value>
   </data>
-  <data name="Feed.SectionMoney" xml:space="preserve">
-    <value>Фінанси</value>
-  </data>
-  <data name="Feed.SectionPeople" xml:space="preserve">
-    <value>Люди</value>
-  </data>
-  <data name="Feed.SectionClasses" xml:space="preserve">
-    <value>Графік</value>
-  </data>
-  <data name="Feed.SectionCommunity" xml:space="preserve">
-    <value>Спільнота</value>
-  </data>
   <data name="Feed.GroupActual" xml:space="preserve">
     <value>Актуальне</value>
   </data>

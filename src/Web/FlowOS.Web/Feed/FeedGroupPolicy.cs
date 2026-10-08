@@ -190,67 +190,6 @@ public static class FeedGroupPolicy
         AllSubView(ScheduleId),
     ];
 
-    // ---- §6a-group sections (#4800) -----------------------------------------------------------
-    //
-    // A practitioner facet resolves up to 18 cells into ONE ring that moves one cell per ratchet, which
-    // put «Клієнти» eight ratchets from «Актуальне». Past ~7 cells a ring is a corridor, so the cells are
-    // partitioned and the ring becomes two levels (component-canon §6a-group).
-
-    public const string SectionMoney = "money";
-    public const string SectionPeople = "people";
-    public const string SectionClasses = "classes";
-    public const string SectionCommunity = "community";
-
-    // The threshold is the RULE, not a per-facet switch: grouping is something a ring grows into. A
-    // student's three cells (#2903, ring == dock) fall under it and resolve to the flat ring they always
-    // were — byte-for-byte, through the same ArrangeAroundCentre call as before.
-    public const int GroupingThreshold = 7;
-
-    // Which section a cell belongs to. «Актуальне» is deliberately absent: a cell with no section stays
-    // on the TOP ring as itself (§6a-group rule 4), which is how the anchor keeps its single tap.
-    private static readonly Dictionary<string, string> SectionById = new()
-    {
-        [PaymentsId] = SectionMoney,
-        [OrdersId] = SectionMoney,
-        [MembershipsId] = SectionMoney,
-
-        [ClientsId] = SectionPeople,
-        [NewStudentsId] = SectionPeople,
-        [PractitionersId] = SectionPeople,
-        [NotificationsId] = SectionPeople,
-        // #6296 (merges #5655's «Запити» and #5953's «Оренда приміщень») — the studio-side mirror «Практики»
-        // sits here, and both sub-views ask the same question from the other end (which studios might I
-        // work with), so the merged cell belongs beside it rather than in «Заняття»: even the lease
-        // sub-view is about a relationship, not (yet) a class or a named hall to file it under.
-        [StudioRelationsId] = SectionPeople,
-        // #6948 — a mirror of the practitioner's own standing with the people they work with, so it files
-        // beside «Студії» and «Учні» rather than in a section of its own.
-        [TrustId] = SectionPeople,
-
-        [StudioId] = SectionClasses,
-        [ScheduleId] = SectionClasses,
-        [BookingsId] = SectionClasses,
-        [HostLeasesId] = SectionClasses,
-        // #5246 — the student's enrolments cell. In practice the student facet's cell count never crosses
-        // GroupingThreshold, so this entry is inert today; recorded for the day it does rather than left to
-        // be guessed at then. («Шляхи» no longer files here — it left the feed for settings, #6954.)
-        [EnrollmentsId] = SectionClasses,
-
-        [DiscoverId] = SectionCommunity,
-        [FavoritesId] = SectionCommunity,
-        // «Сторінки» left SectionCommunity with its feed cell (#6954) — it is a settings catalogue now.
-    };
-
-    // The section's own label key, resolved by the ring adapter through the same localizer the cells use.
-    public static string SectionLabelKey(string sectionId) => sectionId switch
-    {
-        SectionMoney => "Feed.SectionMoney",
-        SectionPeople => "Feed.SectionPeople",
-        SectionClasses => "Feed.SectionClasses",
-        SectionCommunity => "Feed.SectionCommunity",
-        _ => sectionId,
-    };
-
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
         var groups = new List<FeedGroupDescriptor>();
@@ -497,32 +436,20 @@ public static class FeedGroupPolicy
         // a graceful degradation, not a crash, and the accepted trade-off of the move.
 
         // PROVISIONAL. Resolve emits every descriptor a facet COULD have; the store then drops the ones
-        // whose tenant/Pro guard fails, so the set that reaches the ring is a subset of this one and its
-        // layout is decided there (DefaultActiveFeedStore.GetGroupsAsync → Arrange). Laying out here as
-        // well keeps Resolve honest for its own callers and tests, and costs one cheap re-arrange.
-        return Arrange([.. groups.Select(g => g.Id)], roles)
-            .Select(p => groups.First(g => g.Id == p.Id) with { SectionId = p.SectionId })
-            .ToList();
+        // whose tenant/Pro guard fails, so the set that reaches the ring is a subset of this one. The order
+        // does not depend on which cells survive (it is a fan-out over the rank list), but Arrange is re-run
+        // over the surviving set in the store so a dropped cell never leaves a gap in the fan.
+        return [.. Arrange([.. groups.Select(g => g.Id)], roles).Select(id => groups.First(g => g.Id == id))];
     }
 
-    // Arrange(ids, roles) — the ring layout for the cells that ACTUALLY EXIST, which is the only set the
-    // layout may be decided on. Both levels come out of one call: the returned order is the ring's order,
-    // and each cell's SectionId is null when it sits on the top ring in its own right.
-    //
-    // This is a separate entry point from Resolve because the two answer different questions and the
-    // difference is load-bearing (#4800 review). Resolve says what a FACET could see — 17 cells for a
-    // teacher — while the store binds only what an ACTOR can be given: a dependent teacher with no tenant
-    // of their own gets six. Deciding «is this ring long enough to need sections?» on the first number
-    // sections the second one, which is how a six-cell ring acquired a four-cell top level and put
-    // «Обране» a descent away — the exact regression the threshold exists to prevent, arrived at through
-    // the threshold. A rule evaluated against a set nobody will see is not the rule it looks like.
-    public static IReadOnlyList<FeedGroupPlacement> Arrange(
-        IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
+    // Arrange(ids, roles) — the ring order for the cells that ACTUALLY EXIST: one flat ring, «Актуальне»
+    // centred and frequency fanning outward (the #2902 law). The two-level sectioned arrangement of
+    // §6a-group (#4800) was removed by owner ruling 2026-10-08 (#7184), so this is the only layout.
+    public static IReadOnlyList<string> Arrange(IReadOnlyList<string> ids, IReadOnlyCollection<string> roles)
     {
         var rankOrder = RankOrderFor(roles);
 
-        // A cell absent from the rank list keeps a stable position after the ranked ones, in input order —
-        // the same fallback the pre-#4800 arranger used, expressed over ids.
+        // A cell absent from the rank list keeps a stable position after the ranked ones, in input order.
         var order = new Dictionary<string, int>(ids.Count);
         for (var i = 0; i < ids.Count; i++)
             order.TryAdd(ids[i], i);
@@ -533,12 +460,7 @@ public static class FeedGroupPolicy
             return i < 0 ? rankOrder.Length + order[id] : i;
         }
 
-        // Under the threshold the ring is a ring: one level, anchor centred, frequency fanning outward —
-        // the #2902 law applied to the cells themselves, exactly as before this issue.
-        return ids.Count <= GroupingThreshold
-            ? [.. FanOutFromCentre([.. ids.OrderBy(Rank).Select(id => (IReadOnlyList<string>)[id])])
-                    .Select(id => new FeedGroupPlacement(id, null))]
-            : ArrangeInSections(ids, Rank);
+        return FanOutFromCentre([.. ids.OrderBy(Rank)]);
     }
 
     // Per-facet rank order (index = rank; index 0 is the centre anchor «Актуальне»). The sequence within a
@@ -586,8 +508,7 @@ public static class FeedGroupPolicy
         // «pro-upgrade» is on the host list: an append leaves every existing cell at its current position
         // relative to «Актуальне», and what is in flight between me and the studios is the
         // lowest-frequency thing a practitioner reads (checked when they wonder, not daily). Being
-        // worst-ranked inside «Люди» also leaves that section's own best rank — «Учні» at rank 2 —
-        // untouched, so the top ring is byte-for-byte what FeedGroupOrderTests already pins.
+        // worst-ranked also leaves «Учні» at rank 2 untouched, so the ring is what FeedGroupOrderTests pins.
         StudioRelationsId,
         // #6948 — appended for the same reason: last, so every existing cell keeps its position relative to
         // «Актуальне». It is a mirror, not a job, and the least often opened.
@@ -608,7 +529,7 @@ public static class FeedGroupPolicy
 
     // GridRowsFor(ids, roles) — the workspace grid's rows, top-down (#6264, owner sketch 2026-09-25:
     // «без груп и линий»). The grid is not the ring: it has no centre, no swipe and no sections, so it
-    // takes neither Arrange's fan-out nor its SectionIds. Each facet reads work first and the consumer
+    // does not take Arrange's fan-out. Each facet reads work first and the consumer
     // lenses LAST, because the grid is bottom-anchored and the last row is the one under the thumb.
     //
     // #6490 — the business cells are ONE flat, packed flow, not one row per owner-sketch cluster, and
@@ -723,51 +644,24 @@ public static class FeedGroupPolicy
         : roles.Contains(FlowOSRoles.Teacher) ? TeacherRankOrder
         : StudentRankOrder;
 
-    // The fan: unit 0 is the centre anchor, the rest alternate outward — odd index to the right side,
-    // even to the left (reversed so the left arm reads centre-outward too). A "unit" is one top-ring cell:
-    // a section with its own cells, or a lone cell as a list of one. One implementation serves both
-    // levels, which is what makes the #2902 anchor law survive the level change rather than be restated.
-    private static List<string> FanOutFromCentre(List<IReadOnlyList<string>> units)
+    // The fan: index 0 is the centre anchor, the rest alternate outward — odd index to the right side,
+    // even to the left (reversed so the left arm reads centre-outward too).
+    private static List<string> FanOutFromCentre(List<string> ranked)
     {
-        if (units.Count <= 1)
-            return [.. units.SelectMany(u => u)];
+        if (ranked.Count <= 1)
+            return ranked;
 
-        var left = new List<IReadOnlyList<string>>();
-        var right = new List<IReadOnlyList<string>>();
-        for (var i = 1; i < units.Count; i++)
+        var left = new List<string>();
+        var right = new List<string>();
+        for (var i = 1; i < ranked.Count; i++)
         {
             if (i % 2 == 1)
-                right.Add(units[i]);
+                right.Add(ranked[i]);
             else
-                left.Add(units[i]);
+                left.Add(ranked[i]);
         }
 
         left.Reverse();
-        return [.. left.SelectMany(u => u), .. units[0], .. right.SelectMany(u => u)];
-    }
-
-    // Two-level arrangement (§6a-group). The output is still ONE flat list — the ring adapter slices it
-    // by section — but its order now carries both levels: top-level units in ring order, and each
-    // section's own cells contiguous behind its first one, in rank order.
-    //
-    // A section's rank is DERIVED from its highest-ranked cell rather than hand-maintained in a second
-    // list. That is not a shortcut: it is what keeps the #2902 promise at the top level. A host lives in
-    // «Оплати», so «Фінанси» must be «Актуальне»'s neighbour; a teacher lives in «Розклад», so the same
-    // fan-out yields «Графік» there instead — from one rank list, with nothing to keep in sync.
-    private static IReadOnlyList<FeedGroupPlacement> ArrangeInSections(
-        IReadOnlyList<string> ids, Func<string, int> rank)
-    {
-        var sectionOf = ids.ToDictionary(id => id, id => SectionById.GetValueOrDefault(id));
-
-        // One unit per top-level ring cell: a section with its cells in rank order, or a section-less cell
-        // standing for itself. The unit's key is its best rank, so sections and lone cells rank on one scale.
-        var units = ids
-            .GroupBy(id => sectionOf[id] ?? "\u0000" + id)
-            .Select(g => (Key: g.Min(rank), Cells: (IReadOnlyList<string>)[.. g.OrderBy(rank)]))
-            .OrderBy(u => u.Key)
-            .ToList();
-
-        return [.. FanOutFromCentre([.. units.Select(u => u.Cells)])
-                    .Select(id => new FeedGroupPlacement(id, sectionOf[id]))];
+        return [.. left, ranked[0], .. right];
     }
 }

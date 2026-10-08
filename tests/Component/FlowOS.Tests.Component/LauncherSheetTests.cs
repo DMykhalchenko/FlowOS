@@ -573,7 +573,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {
             IReadOnlyList<FeedGroup> groups = [.. FeedGroupPolicy.Resolve(roles)
-                .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty, d.SectionId))];
+                .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty))];
             return Task.FromResult(groups);
         }
 

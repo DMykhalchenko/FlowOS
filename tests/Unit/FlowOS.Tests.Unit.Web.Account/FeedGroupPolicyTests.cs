@@ -12,12 +12,8 @@ namespace FlowOS.Tests.Unit.Web.Account;
 // exercise the pure function's facet blocks directly — production always includes Student (see the
 // [Student, …] centre = «Актуальне» invariant covered by FeedGroupOrderTests).
 //
-// #4800 — every facet here is past the ~7-cell threshold, so the ring is TWO levels (§6a-group) and the
-// anchor law governs the TOP one. Resolve's flat list is the section arrangement: units in ring order,
-// each section's cells contiguous behind it in plain rank order. The consequence for this file is that
-// «what is centred» is a question about the top-ring projection (TopRingCentre below), never about an
-// index into the flat list — those two were the same sentence before this issue and are not now. #4835
-// migrated the three order assertions here that still spoke the old law and left main red.
+// #7184 — the ring is one flat ring (§6a-group superseded), so «what is centred» is the middle index of
+// Resolve's list (RingCentre below).
 public sealed class FeedGroupPolicyTests
 {
     [Fact]
@@ -170,18 +166,17 @@ public sealed class FeedGroupPolicyTests
     }
 
     // The ring's answer for the same two shapes: Resolve arranges the DESCRIPTORS, so tenant-gated
-    // binding cannot move the outcome — 9 or 10 cells are both past GroupingThreshold (7) and sectioned.
+    // binding cannot move the outcome. Since #7184 the ring is one flat ring whatever its length.
     [Fact]
-    public void Resolve_Teacher_RingIsSectioned_WithOrWithoutTheProCell()
+    public void Resolve_Teacher_RingIsFlat_WithOrWithoutTheProCell()
     {
         string[] roles = [FlowOSRoles.Student, FlowOSRoles.Teacher];
         var groups = FeedGroupPolicy.Resolve(roles);
 
-        // #6948 +1 «Довіра», 9 → 10. #6954 −2 «Сторінки»/«Навч. плани» (moved to settings), 10 → 8 —
-        // still past GroupingThreshold (7), so the Teacher ring stays two-level.
+        // #6948 +1 «Довіра», 9 → 10. #6954 −2 «Сторінки»/«Навч. плани» (moved to settings), 10 → 8.
+        // #7184: eight cells, one flat ring — no section, no descent to reach any of them.
         Assert.Equal(8, groups.Count);
-        Assert.True(groups.Count > FeedGroupPolicy.GroupingThreshold);
-        Assert.Contains(groups, g => g.SectionId is not null);
+        Assert.Equal(groups.Count, groups.Select(g => g.Id).Distinct().Count());
     }
 
     [Fact]
@@ -229,12 +224,9 @@ public sealed class FeedGroupPolicyTests
         // unaffected (still best-ranked by «Учні» at 2); «Графік» loses «Оренда приміщень» entirely, since
         // the merged cell now files under «Люди» rather than «Графік» (component-canon §6a-subview note
         // on this fold — both sub-views ask "who might I work with").
-        // #6945 −1 «Досягнення» (hidden until #6274), 8 → 7: that is no longer past GroupingThreshold, so
-        // the Teacher ring is the flat fan (no sections) about «Розклад» — «Розклад» still sits dead centre.
-        // #6948 +1 «Довіра», 7 → 8: past GroupingThreshold again, so the Teacher ring is two-level (§6a-group,
-        // owner ruling on #7028) and «Довіра» files under «Люди» beside «Студії» and «Учні».
-        // #6954 −2 «Сторінки»/«Шляхи» (moved to the settings tree), 8 → 6: below GroupingThreshold (7) again,
-        // so the Teacher ring is the flat fan (no sections) about «Розклад».
+        // #6945 −1 «Досягнення» (hidden until #6274), 8 → 7. #6948 +1 «Довіра», 7 → 8.
+        // #6954 −2 «Сторінки»/«Шляхи» (moved to the settings tree), 8 → 6. The ring is the flat fan about
+        // «Розклад» (and, since #7184, it is flat at any length).
         Assert.Equal(6, groups.Count);
         Assert.Equal(
             [
@@ -242,10 +234,8 @@ public sealed class FeedGroupPolicyTests
                 FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.TrustId,
             ],
             ids);
-        // Flat fan now (6 < GroupingThreshold): no sections, so «Довіра» carries no SectionId.
-        Assert.Null(groups.Single(g => g.Id == FeedGroupPolicy.TrustId).SectionId);
-        // Flat fan → the top-ring centre is the «Розклад» CELL itself, not a section.
-        Assert.Equal(FeedGroupPolicy.ScheduleId, TopRingCentre(groups));
+        // Flat fan → the ring centre is the «Розклад» cell itself.
+        Assert.Equal(FeedGroupPolicy.ScheduleId, RingCentre(groups));
 
         // Create affordances: «Розклад» allows create (the CreateMenu's event types).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
@@ -311,16 +301,18 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(9, groups.Count);
         Assert.Equal(
             [
-                FeedGroupPolicy.StudioId, FeedGroupPolicy.BookingsId,
-                FeedGroupPolicy.HostLeasesId,
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
-                FeedGroupPolicy.MembershipsId,
-                FeedGroupPolicy.ClientsId, FeedGroupPolicy.NotificationsId,
+                // #7184 — one flat fan about «Оплати» (rank 0 here, as this host-only call carries no Student
+                // role and so no «Актуальне»): clients, bookings, memberships, practitioners to the right,
+                // studio, orders, notifications, host-leases (reversed) to the left.
+                FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.OrdersId,
+                FeedGroupPolicy.StudioId,
+                FeedGroupPolicy.PaymentsId,
+                FeedGroupPolicy.ClientsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.MembershipsId,
                 FeedGroupPolicy.PractitionersId,
             ],
             ids);
 
-        Assert.Equal(FeedGroupPolicy.SectionMoney, TopRingCentre(groups));
+        Assert.Equal(FeedGroupPolicy.PaymentsId, RingCentre(groups));
 
         // «Студія» allows create (event types); «Клієнти» does NOT (#3223 — the «Додати подію» menu creates
         // a class, not a client; see the teacher test).
@@ -430,38 +422,14 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(FeedGroupPolicy.DiscoverId, ids);
         Assert.DoesNotContain(FeedGroupPolicy.ProUpgradeId, ids);
 
-        // #4800 — the anchor law moved UP a level, so this is no longer a claim about the flat list.
-        // A section's cells are contiguous and sections have different sizes, so the flat list's middle
-        // index is not the anchor's position and asserting on it says nothing: here «Актуальне» sits at
-        // index 9 of 22 purely because «Спільнота» and «Люди» happen to hold nine cells between them.
-        // What §6a-group actually promises is that the TOP ring — one entry per section, plus every
-        // section-less cell standing for itself — is centred on «Актуальне». That is what is asserted.
-        Assert.Equal(FeedGroupPolicy.ActualId, TopRingCentre(groups));
-
-        // And the level below still holds its own law: inside a section, plain rank order, no anchor.
-        var money = ids.Where(id => groups.First(g => g.Id == id).SectionId == FeedGroupPolicy.SectionMoney);
-        Assert.Equal(
-            [
-                FeedGroupPolicy.PaymentsId, FeedGroupPolicy.OrdersId,
-                FeedGroupPolicy.MembershipsId,
-            ],
-            money);
+        // #7184 — one flat ring: the #2902 anchor law governs every feed group directly, so «Актуальне»
+        // is the ring's own centre cell.
+        Assert.Equal(FeedGroupPolicy.ActualId, RingCentre(groups));
     }
 
-    // The top ring, as the adapter builds it: walk the arranged list and take each unit once — a
-    // section by its id, a section-less cell by its own. Its centre is what the #2902 anchor law now
-    // governs (§6a-group), which is why every «what is centred» assertion above goes through here
-    // rather than indexing the flat list.
-    private static string TopRingCentre(IReadOnlyList<FeedGroupDescriptor> groups)
-    {
-        var units = new List<string>();
-        foreach (var g in groups)
-        {
-            var unit = g.SectionId ?? g.Id;
-            if (!units.Contains(unit)) units.Add(unit);
-        }
-        return units[(units.Count - 1) / 2];
-    }
+    // The ring's centre cell — the one the #2902 anchor law governs.
+    private static string RingCentre(IReadOnlyList<FeedGroupDescriptor> groups) =>
+        groups[(groups.Count - 1) / 2].Id;
 
     [Fact]
     public void Resolve_NoFacetRoles_YieldsEmpty()
