@@ -59,6 +59,12 @@ thing under two names. «Додати подію» and an empty-cell «Ство�
 cell renders the first and the provider's create cards are dropped beside it (`FeedPage.ResolveAssist`). The test
 is the behaviour (the destination or the handler), not the wording.
 
+## Avatar glyph size (#7181)
+
+The glyph is drawn at **26px inside the 44px disc** (was 19px, which left the disc mostly empty and the glyph
+hard to read — owner, 2026-10-08). 26px is the `md` optical tier of `FlowIcon`; the disc, its ring and its
+size are unchanged.
+
 ## Which icon means what (#7181)
 
 The avatar glyph is the only thing that tells two rows apart at a glance, so it names the **function**, not the
