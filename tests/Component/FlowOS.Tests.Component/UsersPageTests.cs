@@ -498,7 +498,7 @@ public sealed class UsersPageTests : FlowOSTestContext
 
         cut.Find(".acs button.acs-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("No message sent: the account has no channel.", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("No message sent: the account has no way to be notified.", cut.Markup));
     }
 
     [Fact]

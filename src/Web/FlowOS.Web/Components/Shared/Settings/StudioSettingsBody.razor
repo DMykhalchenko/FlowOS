@@ -34,6 +34,7 @@
    AdminResource that could drift from them. *@
 @inject IStringLocalizer<PublicResource> PublicLocalizer
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 @inject IConfiguration Configuration
 @inject ILogger<StudioSettingsBody> Logger
 @implements IAsyncDisposable
@@ -52,22 +53,6 @@
     }
     else
     {
-        @if (NapMissingFields(_settings).Count == 0)
-        {
-            <div class="ssb-status ssb-status--ok" role="status">
-                <span class="dot" aria-hidden="true"></span>
-                <span>@Localizer["StudioSettings.AllComplete"]</span>
-            </div>
-        }
-        else
-        {
-            <div class="ssb-status ssb-status--warn" role="status">
-                <span class="dot" aria-hidden="true"></span>
-                <span>@Localizer["StudioSettings.CompleteFollowing"]</span>
-                <span class="miss">@string.Join(", ", NapMissingFields(_settings))</span>
-            </div>
-        }
-
         @if (_saveError is not null)
         {
             <p class="ssb-msg ssb-msg--save" role="alert">@_saveError</p>
@@ -88,10 +73,33 @@
            affordance, and #2933 already paid for its two traps (InputFile's non-working `disabled`, and
            the crop a masked slot makes mandatory). Square crop so one asset serves both public masks —
            the front door's squircle and the schedule header's circle. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.LogoHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.LogoHeading"]</span>
-            </div>
+        @* #7060 — ONE address field. Street and city used to be two fields (the second a locality-only
+           PlaceSuggestField, #3886), which asked an owner to type one place twice. The row now shows
+           «вулиця, місто» as one line; the stored shape (StreetAddress / AddressLocality / coordinates) is
+           unchanged — AddressLine composes it, OnAddressLineChanged splits it back.
+
+           Address + Places Autocomplete (#3519). The suggestions are an ACCELERATOR, not a gate: this stays a
+           line-field that saves the text it was given, so a studio Google does not know saves free text exactly
+           as before. The map pin (AddressMapPicker, the same trailing action the venue-less event form seats on
+           its address line, #6650) is the second accelerator — it too only ever fills the field. The menu items
+           are our own .ssb-opt rows — the same vocabulary as the timezone select below — because Google's
+           .pac-container attaches to document.body with its own stylesheet and would be the one unstyled
+           control here. Street + city + coordinates + timezone are ONE atomic group: one commit (§5b rule 4). *@
+        @* #5447 — what the studio is, in its own words, for the public front door. A textarea and not a
+           line-field because it is a paragraph a person writes, the same shape the practitioner's «Про себе»
+           uses (ProfileBioEditBody). Label «Опис», not the heading's own word (page-canon §5b rule 1), and no
+           caption under it (rule 2): the length bound speaks only when it is exceeded — see _aboutError. *@
+        @* #5499 — the studio's own accounts elsewhere, shown on `/s/{slug}`. Same shared value object and
+           canon order as the practitioner side (#5514), now ONE component for both — SocialLinks (#7051) validates a
+           handle or a link per network before it raises a change, and THIS tab has no dock (#2648): each change
+           commits itself, same as every other field on this body. *@
+        @* #7160 — rebuilt on PersonalInfoSettingsBody's grammar (spec → Layout): one identity block (logo left,
+           name then address beside it), then About / socials / the public link full width, then the flat details
+           rows. The studio name is READ-ONLY: IStudioSettingsClient has no rename (open question in the spec).
+           Address and timezone are still ONE atomic commit (§5b rule 4) although they no longer share a group:
+           each commit reads the other's current value. *@
+        <div class="ssb-top">
+            <div class="ssb-top-logo">
             <div class="ssb-logo">
                 <FlowUpload Label="@Localizer["StudioSettings.LogoUploadLabel"]"
                             TriggerClass="ssb-logo-trigger"
@@ -133,94 +141,14 @@
             {
                 <p class="ssb-msg" role="alert">@_logoError</p>
             }
-        </section>
-
-        @* #5447 — what the studio is, in its own words, for the public front door. A textarea and not a
-           line-field because it is a paragraph a person writes, the same shape the practitioner's «Про себе»
-           uses (ProfileBioEditBody). Label «Опис», not the heading's own word (page-canon §5b rule 1), and no
-           caption under it (rule 2): the length bound speaks only when it is exceeded — see _aboutError. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.AboutHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.AboutHeading"]</span>
             </div>
-            @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
-               (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
-               saving nothing — the value would survive the tab and vanish with the circuit. *@
-            <div class="ssb-field @(_aboutError is not null ? "ssb-field--err" : "")">
-                <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
-                              Name="studio-about"
-                              Rows="6"
-                              Value="@_about"
-                              OnValueChange="@(e => OnField(v => _about = v, e))" />
-                @if (_aboutError is not null)
-                {
-                    <p class="ssb-msg" role="alert">@_aboutError</p>
-                }
+            <div class="ssb-top-name">
+                <FlowLineField Label="@Localizer["StudioSettings.NameLabel"]"
+                               Name="studio-name"
+                               Disabled="true"
+                               Value="@_settings.Name" />
             </div>
-        </section>
-
-        @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
-           public page already composes (spec → Gallery). Same shared drum, own-mode, as the
-           practitioner's ProfileGalleryEditBody: this body already owns file-upload UX (the logo row
-           above), so the gallery gets its own section here rather than a second settings category. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
-            </div>
-
-            @if (_galleryMessage is not null)
-            {
-                <p class="@GalleryMessageClass" role="@(_galleryMessageIsError ? "alert" : "status")">@_galleryMessage</p>
-            }
-
-            @if (_galleryRefs.Count == 0 && !_galleryUploading)
-            {
-                <p class="ssb-empty">@Localizer["MediaLibrary.Empty"]</p>
-            }
-
-            <Gallery Items="GalleryImageSrcs"
-                     Label="@Localizer["StudioSettings.GalleryHeading"].Value"
-                     Alt="@Localizer["StudioSettings.GalleryHeading"].Value"
-                     Editable="true"
-                     OnRemove="RemoveGalleryItemAsync"
-                     Removing="@_galleryRemoving"
-                     FocusRef="@_defaultGalleryRef"
-                     OnSetDefault="ToggleGalleryDefaultAsync"
-                     SettingDefault="@_gallerySettingDefault"
-                     Uploading="_galleryUploading"
-                     OnUpload="UploadGalleryItemAsync"
-                     OnCropped="UploadGalleryCroppedAsync"
-                     OnUnsupported="ShowGalleryUnsupported"
-                     OnTooLarge="ShowGalleryTooLarge"
-                     MaxBytes="MaxGalleryFileBytes"
-                     CanAddMore="_galleryRefs.Count < MaxGalleryItems"
-                     RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
-                     RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
-                     UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
-                     AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
-                     MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
-                     SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
-                     ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
-                     SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
-                     DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
-        </section>
-
-        @* #7060 — ONE address field. Street and city used to be two fields (the second a locality-only
-           PlaceSuggestField, #3886), which asked an owner to type one place twice. The row now shows
-           «вулиця, місто» as one line; the stored shape (StreetAddress / AddressLocality / coordinates) is
-           unchanged — AddressLine composes it, OnAddressLineChanged splits it back.
-
-           Address + Places Autocomplete (#3519). The suggestions are an ACCELERATOR, not a gate: this stays a
-           line-field that saves the text it was given, so a studio Google does not know saves free text exactly
-           as before. The map pin (AddressMapPicker, the same trailing action the venue-less event form seats on
-           its address line, #6650) is the second accelerator — it too only ever fills the field. The menu items
-           are our own .ssb-opt rows — the same vocabulary as the timezone select below — because Google's
-           .pac-container attaches to document.body with its own stylesheet and would be the one unstyled
-           control here. Street + city + coordinates + timezone are ONE atomic group: one commit (§5b rule 4). *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.LocationHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.LocationHeading"]</span>
-            </div>
+            <div class="ssb-top-addr">
             <div class="ssb-ac" @ref="_streetFieldRef">
                 <FlowLineField Label="@Localizer["StudioSettings.Address"]"
                                Name="street-address"
@@ -259,6 +187,47 @@
                     </div>
                 }
             </div>
+            </div>
+        </div>
+
+        <div class="ssb-rows">
+            @* Value + OnField, never @bind-Value: this tab commits a row on the change that leaves it
+               (#2648, no «Зберегти» to press), and a two-way bind would update the local field while
+               saving nothing — the value would survive the tab and vanish with the circuit. *@
+            <div class="ssb-field @(_aboutError is not null ? "ssb-field--err" : "")">
+                <FlowTextarea Label="@Localizer["StudioSettings.AboutLabel"]"
+                              Name="studio-about"
+                              Rows="6"
+                              Placeholder="@PublicLocalizer["ProfileBioEdit.Placeholder", StudioAbout.MaxLength]"
+                              Value="@_about"
+                              OnValueChange="@(e => OnField(v => _about = v, e))" />
+                @if (_aboutError is not null)
+                {
+                    <p class="ssb-msg" role="alert">@_aboutError</p>
+                }
+            </div>
+
+            <div class="ssb-socials" role="group" aria-labelledby="ssb-socials-label">
+                <span class="ssb-label" id="ssb-socials-label">@Localizer["StudioSettings.SocialsLabel"]</span>
+            <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
+            </div>
+
+            @if (PublicUrl is { } publicUrl)
+            {
+                <div class="ssb-public" role="group" aria-labelledby="ssb-public-label">
+                    <span class="ssb-label" id="ssb-public-label">@Localizer["StudioSettings.PublicPage"]</span>
+                    <div class="ssb-url">
+                        <span class="ssb-url-value" data-testid="studio-url">@publicUrl</span>
+                        <button type="button" class="ssb-url-copy"
+                                aria-label="@PublicLocalizer["SocialLinks.Copy"].Value"
+                                @onclick="CopyPublicUrlAsync">
+                            <FlowIcon Name="@(_urlCopied ? "check" : "link")" Size="18" Decorative="true" />
+                        </button>
+                        <a class="ssb-url-open" href="@publicUrl" target="_blank" rel="noopener">@Localizer["StudioSettings.OpenPage"]</a>
+                    </div>
+                    <p class="ssb-url-live" role="status">@(_urlCopied ? PublicLocalizer["SocialLinks.Copied"].Value : string.Empty)</p>
+                </div>
+            }
 
             @* Timezone: custom canon-menu select — the trigger is a line (no box) and the dropdown
                ITEMS are canon-styled line-rows, never a native <select>/<option> (browsers render
@@ -304,12 +273,6 @@
             {
                 <p class="ssb-msg ssb-msg--note" role="status">@_pinNote</p>
             }
-        </section>
-
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.ContactsHeading"]">
-            <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.ContactsHeading"]</span>
-            </div>
             <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
                 <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
                                Name="telephone"
@@ -333,17 +296,52 @@
                     <p class="ssb-msg" role="alert">@_gbpError</p>
                 }
             </div>
-        </section>
+        </div>
 
-        @* #5499 — the studio's own accounts elsewhere, shown on `/s/{slug}`. Same shared value object and
-           canon order as the practitioner side (#5514), now ONE component for both — SocialLinks (#7051) validates a
-           handle or a link per network before it raises a change, and THIS tab has no dock (#2648): each change
-           commits itself, same as every other field on this body. *@
-        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.SocialLinksHeading"]">
+        @* #5501 — the studio's own curated front-door photos, additive to the per-hall photos the
+           public page already composes (spec → Gallery). Same shared drum, own-mode, as the
+           practitioner's ProfileGalleryEditBody: this body already owns file-upload UX (the logo row
+           above), so the gallery gets its own section here rather than a second settings category. *@
+        <section class="ssb-grp" aria-label="@Localizer["StudioSettings.GalleryHeading"]">
             <div class="ssb-grp-head">
-                <span class="lbl">@Localizer["StudioSettings.SocialLinksHeading"]</span>
+                <span class="lbl">@Localizer["StudioSettings.GalleryHeading"]</span>
             </div>
-            <SocialLinks Links="_socialLinks" NamePrefix="studio-social" OnChanged="OnSocialLinkChangedAsync" />
+
+            @if (_galleryMessage is not null)
+            {
+                <p class="@GalleryMessageClass" role="@(_galleryMessageIsError ? "alert" : "status")">@_galleryMessage</p>
+            }
+
+            @if (_galleryRefs.Count == 0 && !_galleryUploading)
+            {
+                <p class="ssb-empty">@Localizer["MediaLibrary.Empty"]</p>
+            }
+
+            <Gallery Items="GalleryImageSrcs"
+                     Label="@Localizer["StudioSettings.GalleryHeading"].Value"
+                     Alt="@Localizer["StudioSettings.GalleryHeading"].Value"
+                     Editable="true"
+                     OnRemove="RemoveGalleryItemAsync"
+                     Removing="@_galleryRemoving"
+                     FocusRef="@_defaultGalleryRef"
+                     OnSetDefault="ToggleGalleryDefaultAsync"
+                     SettingDefault="@_gallerySettingDefault"
+                     Uploading="_galleryUploading"
+                     OnUpload="UploadGalleryItemAsync"
+                     OnCropped="UploadGalleryCroppedAsync"
+                     OnUnsupported="ShowGalleryUnsupported"
+                     OnTooLarge="ShowGalleryTooLarge"
+                     MaxBytes="MaxGalleryFileBytes"
+                     CanAddMore="_galleryRefs.Count < MaxGalleryItems"
+                     RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
+                     RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
+                     UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
+                     AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
+                     MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
+                     SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
+                     ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
+                     SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
+                     DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
         </section>
 
         @if (_googleConfigured || _facebookConfigured)
@@ -443,6 +441,17 @@
     private double? _longitude;
 
     private ElementReference _streetFieldRef;
+    // #7160 — the public-page link row. The slug is the first segment of every public URL the studio owns
+    // (#2510); a studio that has none yet has nothing to link to, so the row is simply not rendered.
+    private string? _publicSlug;
+    private bool _urlCopied;
+    private int _copyTicket;
+    private IJSObjectReference? _socialModule;
+
+    private string? PublicUrl => string.IsNullOrWhiteSpace(_publicSlug)
+        ? null
+        : $"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/s/{_publicSlug}";
+
     private IJSObjectReference? _placesModule;
     private IJSObjectReference? _placesHandle;
     // #3583 — the real re-entrancy latch: set before the import is awaited, so a re-render arriving
@@ -599,7 +608,11 @@
     private async Task LoadAsync()
     {
         if (_tenantId is null) return;
-        _settings = await SettingsClient.GetAsync(_tenantId.Value, CancellationToken.None);
+        var settingsTask = SettingsClient.GetAsync(_tenantId.Value, CancellationToken.None);
+        var slugTask = SettingsClient.GetSlugAsync(_tenantId.Value, CancellationToken.None);
+        await Task.WhenAll(settingsTask, slugTask);
+        _settings = settingsTask.Result;
+        _publicSlug = slugTask.Result;
         if (_settings is not null)
         {
             _streetAddress = _settings.StreetAddress ?? string.Empty;
@@ -867,9 +880,36 @@
 
             if (_placesModule is not null)
                 await _placesModule.DisposeAsync();
+
+            if (_socialModule is not null)
+                await _socialModule.DisposeAsync();
         });
 
         _selfRef?.Dispose();
+    }
+
+    private async Task CopyPublicUrlAsync()
+    {
+        if (PublicUrl is not { } url) return;
+        try
+        {
+            _socialModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+            // No Clipboard API (insecure context) or refused: the full URL is selectable in the row, which is the fallback.
+            if (!await _socialModule.InvokeAsync<bool>("copyText", url))
+                return;
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        var ticket = ++_copyTicket;
+        _urlCopied = true;
+        StateHasChanged();
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        // Only the latest click may clear the confirmation; an earlier timer finishing mid-way would cut it short.
+        if (ticket == _copyTicket)
+            _urlCopied = false;
     }
 
     private void ToggleTzMenu() => _tzMenuOpen = !_tzMenuOpen;
@@ -1161,16 +1201,6 @@
                 _saveError = message;
                 break;
         }
-    }
-
-    private List<string> NapMissingFields(StudioSettingsDto settings)
-    {
-        var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(settings.Name)) missing.Add(Localizer["StudioSettings.MissingStudioName"]);
-        if (string.IsNullOrWhiteSpace(settings.StreetAddress)) missing.Add(Localizer["StudioSettings.MissingStreetAddress"]);
-        if (string.IsNullOrWhiteSpace(settings.AddressLocality)) missing.Add(Localizer["StudioSettings.MissingCity"]);
-        if (string.IsNullOrWhiteSpace(settings.Telephone)) missing.Add(Localizer["StudioSettings.MissingPhone"]);
-        return missing;
     }
 
     private async Task<TenantId?> ResolveTenantIdAsync()

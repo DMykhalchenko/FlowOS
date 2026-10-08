@@ -95,13 +95,13 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Attendance.InvalidStateTransition] = "Цю дію з відвідуваністю зараз не можна виконати.",
 
-        [DomainErrorCodes.Notification.ChannelNotConfigured] = "Канал сповіщень не налаштовано.",
+        [DomainErrorCodes.Notification.ChannelNotConfigured] = "Спосіб сповіщення не налаштовано.",
         [DomainErrorCodes.Notification.DuplicateRequest] = "Такий запит на сповіщення вже надіслано.",
         [DomainErrorCodes.Notification.RecipientNotResolved] = "Не вдалося визначити отримувача сповіщення.",
         [DomainErrorCodes.Notification.DeliveryFailed] = "Не вдалося доставити сповіщення.",
         [DomainErrorCodes.Notification.NotFound] = "Сповіщення не знайдено.",
-        [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього каналу сповіщень.",
-        [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього каналу сповіщень.",
+        [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього способу сповіщення.",
+        [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього способу сповіщення.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "Сторінку Facebook або Instagram не підключено.",
         [DomainErrorCodes.Messenger.OutsideMessagingWindow] = "Минуло понад 24 години з останнього повідомлення — Messenger не дозволяє надіслати це сповіщення.",

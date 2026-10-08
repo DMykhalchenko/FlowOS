@@ -2119,7 +2119,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Connected since</value>
   </data>
   <data name="NewStudents.Channel" xml:space="preserve">
-    <value>Channel</value>
+    <value>Contact access</value>
   </data>
   <data name="NewStudents.ChannelOpen" xml:space="preserve">
     <value>Open</value>
