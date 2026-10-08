@@ -32,6 +32,11 @@ the studio home had no such step and passed nothing, so every home card showed t
 `InstructorId` (carried on `AvailableSlotDto`) to the teachers it already holds and reuses that teacher's rendered face; a
 teacher without a photo, and a slot with no instructor, keep the initial.
 
+**Online class (#7178, DEC-163).** `PublicClassSlot.Format` is `InPerson` | `Online`. An online class has no hall, so the facts group gains a
+«Місце» row reading «Онлайн» (`FlowEventFacts Online`) instead of leaving the card looking placeless; the booking card (`/s/{Slug}/book/{Id}`)
+says the same. The book link is unchanged — it never depended on a hall. The meeting link does not travel to this surface at all (DEC-163 п.4):
+only the format does; the link is for a confirmed participant.
+
 A **cancelled** card keeps the start and duration rows (struck with the card), drops the fill and price rows, and its footer says
 «Скасовано»; a **started** one keeps start, duration and price, drops the fill row, and its footer says «Запис закрито». An individual
 session (#6767) passes `Individual` to the group: the «Учасник» row with «Вільно»/«Зайнято», no dots, no ratio, and no book link once taken.

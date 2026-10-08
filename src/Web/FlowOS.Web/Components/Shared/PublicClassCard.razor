@@ -13,6 +13,7 @@
     var urgent = !cancelled && !started && available <= FillingUpThreshold;
     var individual = Slot.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
     var free = !(Slot.PriceKopecks is > 0);
+    var online = Slot.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 }
 <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
     @* #5445 — the cover the projection has carried since #3884: a leading thumbnail, not a band (this surface is
@@ -56,7 +57,7 @@
         <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Slot.BookedCount" Capacity="@Slot.Capacity"
                         ShowFill="@(!cancelled && !started)" Individual="@individual"
                         IndividualText="@Localizer[available == 0 ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
-                        PriceFree="@free" Price="@FactPrice" />
+                        PriceFree="@free" Price="@FactPrice" Online="@online" />
         <div class="cls-card-footer"><PublicClassCapacity Slot="@Slot" Slug="@Slug" BookingOpen="@BookingOpen" ShowFill="false" /></div>
 </div>
 

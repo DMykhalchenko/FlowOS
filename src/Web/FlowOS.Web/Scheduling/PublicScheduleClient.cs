@@ -55,7 +55,12 @@ public sealed record PublicSlotDetail(
     string? InstructorAvatarUrl = null,
     string? StudioLogoUrl = null,
     // #6767 — ScheduleEventType name; BookingPage's fill row says «Індивідуальне» for a one-seat session.
-    string EventType = "Class");
+    string EventType = "Class",
+    // #7178 / DEC-163 — "InPerson" | "Online"; the booking card's «Місце» row reads «Онлайн». Never the link.
+    string Format = "InPerson")
+{
+    public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
+}
 
 // #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
 // (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
@@ -329,7 +334,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
-            slot.EventType.ToString());
+            slot.EventType.ToString(), slot.Format.ToString());
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 
