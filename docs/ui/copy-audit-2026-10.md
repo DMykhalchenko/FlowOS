@@ -17,7 +17,7 @@ Related: #7185 (this audit), #6941 (vocabulary epic), #6957, #6978 (touch the sa
 
 | # | Concept | Words in use today | Recommendation |
 |---|---|---|---|
-| V1 | The organisation a teacher joins / owns | простір, студія, хост, навчальний простір, робочий простір | **студія**. Drop «простір» and «хост» from visible text |
+| V1 | The organisation a teacher joins / owns | простір, студія, хост, навчальний простір, робочий простір | **простір** is the ratified term; **do not swap it back to «студія»** *(owner ruling 2026-10-08: «Простір» replaced «Студія» on purpose — the product grew from personal in-person practices to online classes and more disciplines, and «студія» no longer fits; the leftover «студія» strings are the stale ones).* Policy: **minimise the word** — rephrase the sentence so it is not needed; keep «Простір» only where it names the entity (switcher, nav, role label), decided by context, not by a rule. Drop «хост» and «робочий простір» as before |
 | V2 | The physical room inside it | кімната, приміщення, зал, простір, місце | **кімната** for the room; «Оренда кімнати» for the lease family; «зал» only if a hall is meant |
 | V3 | The thing that is taught | подія, заняття, слот, сесія, урок, клас, візит | **заняття**. Keep «подія» only for a one-off outside a studio if that distinction is wanted; drop слот / сесія / урок |
 | V4 | Taking a seat | запис, бронювання, заявка, запитано | **запис / записатися** |
@@ -40,25 +40,31 @@ Format: key — current → recommended. Columns of rejected alternatives are in
 | Key | Current | Recommended |
 |---|---|---|
 | `FeedAssist.CreateVenueless.Title` | Провести подію без простору | **Створити подію** *(owner ruling 2026-10-08: shorten to the generic verb — «Створити подію» / «Додати подію» — because the specifics (studio or own address) are chosen inside the form by `EventCreateModeSwitch`)* |
-| `EventMode.Solo` / `EventMode.Studio` | Без простору / У просторі | Не в студії / У студії *(code comments in `EventCreateModeSwitch.razor` and `CreateSlotPage.razor` already call it «У студії / Без студії»)* |
+| `EventMode.Solo` / `EventMode.Studio` | Без простору / У просторі | За власною адресою / У приміщенні *(describe where, not whose; the code comments in `EventCreateModeSwitch.razor` and `CreateSlotPage.razor` still say «У студії / Без студії» — stale, update with the pass)* |
 | `EventMode.SoloLocked` | лише заняття | Недоступно для серій і майстер-класів |
 | `CreateVenuelessEvent.FormAria` / `EditVenuelessEvent.FormAria` | Створення / Редагування події без простору | …події з власною адресою |
 | `CreateVenuelessEvent.Location` | Адреса * | Де відбудеться * |
-| `Practitioner.NoStudio` | Без простору | Без студії |
+| `Practitioner.NoStudio` | Без простору | Show nothing, or «За власною адресою» |
 | `VenuelessBooking.*` | «подія» | «заняття» |
-| `Home.RoleEntryHost` / `Home.HeroTitleLine3` | Маю простір для навчання / Ваш простір. | Маю студію чи зал / Ваша практика. |
+| `Home.RoleEntryHost` / `Home.HeroTitleLine3` | Маю простір для навчання / Ваш простір. | Приймаю учнів у себе / Ваша практика. |
 
 **Consequence of the ruling:** «подія» stays as the umbrella noun for this creation flow, so V3 below is narrowed — «заняття» for a class that has a studio/room, «подія» for the create-flow entry point and the venue-less form. Check that the entry point does not now duplicate `FeedAssist.Create.Title` «Створити заняття» next to it (one verb, one noun per card).
 
 **To check:** `CreateSlot.Hall` / `CreateSlot.SpaceRequired` make a room mandatory in the studio form; confirm the venue-less route is the only way around it, otherwise the button contradicts the form.
 
-### 2.2 «Простір» as the studio (V1) — mechanical pass
+### 2.2 «Простір» — minimise and rephrase, no mechanical pass (V1)
 
-Shared: `Header.Studio`, `Space.Studio`, `Nav.Platform.Studios` Простір/Простори → **Студія/Студії**; `Header.NoStudio` «Простір не вибрано» → «Оберіть студію»; `Nav.StudioSettings` → «Налаштування студії»; `Space.Spaces` «Ваші простори» → «Ваші студії»; `Space.Active` → «Поточна студія»; `Activate.Studio.Title` «Простір / Хост» → «Студія»; `Facet.Host` «Хост» → «Власник студії»; `Notifications.Spaces.Title` → «Сповіщення від студій»; `PrivacySettings.ConfirmDeletionBody` «не лише цей простір» → «не лише дані в цій студії»; `WhatsNew.FilterStudio` «Просторам» → «Студіям»; `Error.BoundaryBody` «робочого простору» → «на головну»; `PaymentsSettings.Timing*` «Оплата в просторі» → «Оплата на місці».
+*Owner ruling 2026-10-08: do not replace «простір» with «студія» (see V1). There is no template fix; rewrite each place so the word is not needed, and keep it only where the entity itself is named. Proposals below are candidates — the exact wording of the exceptions is the owner's.*
 
-Admin: about **45 `*.ForbiddenBody`** («Щоб керувати клієнтами, спершу оберіть простір.») → one template «Спершу оберіть студію у меню вгорі, щоб …», with a button to the switcher; `Settings.StudioLabel` / `Settings.Intro`; `StudioSettings.Eyebrow`; `Payments.StudioLabel`; `Plans.Lead`; `Practitioners.*`; the ~14 platform `*.DeniedBody` «Лідами керує платформа, а не простір» → «Ця сторінка лише для команди FlowOS».
+**Keep (the entity is the subject; context decides):** `Header.Studio`, `Space.Studio`, `Space.Spaces` «Ваші простори», `Nav.Platform.Studios`, `Header.NoStudio` «Простір не вибрано», the role label in `TrustLedger.Role.*` / `TrustReflection.Role*` / `Detail.RoleStudio`, `Facet.Host` → «Власник простору».
 
-Public: `Register.DefaultStudioName` «Мій простір» → «Моя студія»; `Directory.*` «навчальні простори» → «студії»; `Booking.PayAtStudio` / `Booking.Pay.Failed` «Оплата в просторі» → «Оплата на місці» (`Detail.PayFactAtStudio` already says it); `SignIn.Error.*Disabled` «для цього простору» → drop; `TenantUnavailable.*`; `Schedule.SpaceAndBookingOpenAt`; `Pricing.Free.Cap2` «піти з простору»; `Forbidden.BackToWorkspace` → «Назад до стрічки».
+**Rephrase so the word goes away:**
+
+Shared: `Nav.StudioSettings` → «Налаштування» (the nav group already shows where you are); `Space.Active` → «Поточний»; `Activate.Studio.Title` «Простір / Хост» → a verb phrase, e.g. «Приймати учнів у себе»; `Notifications.Spaces.Title` → «Сповіщення за джерелами»; `PrivacySettings.ConfirmDeletionBody` «не лише цей простір» → «не лише тут, а й усюди у FlowOS»; `WhatsNew.FilterStudio` «Просторам» → «Для власників»; `Error.BoundaryBody` «робочого простору» → «на головну»; `PaymentsSettings.Timing*` «Оплата в просторі» → «Оплата на місці».
+
+Admin: about **45 `*.ForbiddenBody`** («Щоб керувати клієнтами, спершу оберіть простір.») → one template «Спершу оберіть, де ви працюєте, у меню вгорі», with a button to the switcher *(the switcher label is a kept exception, so the template may also say «простір» once — owner's call)*; `Settings.StudioLabel` / `Settings.Intro`; `StudioSettings.Eyebrow`; `Payments.StudioLabel`; `Plans.Lead`; `Practitioners.*` → read each in its page and drop the noun where the page title already carries it; the ~14 platform `*.DeniedBody` «Лідами керує платформа, а не простір» → «Ця сторінка лише для команди FlowOS».
+
+Public: `Register.DefaultStudioName` «Мій простір» → «Моя практика»; `Directory.*` «навчальні простори» → «де навчають» / «Куди піти вчитися»; `Booking.PayAtStudio` / `Booking.Pay.Failed` «Оплата в просторі» → «Оплата на місці» (`Detail.PayFactAtStudio` already says it); `SignIn.Error.*Disabled` «для цього простору» → drop; `TenantUnavailable.*`, `Schedule.SpaceAndBookingOpenAt`, `Pricing.Free.Cap2` «піти з простору» → rephrase without the noun; `Forbidden.BackToWorkspace` → «Назад до стрічки».
 
 ### 2.3 The room (V2)
 
@@ -66,7 +72,7 @@ Public: `Register.DefaultStudioName` «Мій простір» → «Моя ст
 |---|---|---|
 | `QuickAdd.HallTitle` / `CreateSlot.AddHallCta` | Новий простір / Додати простір | Нова кімната / Додати кімнату |
 | `HostOnboarding.Step4.Title` / `SpaceName` / `Submit` | Назвіть свій перший простір / Назва простору / Відкрити | Назвіть свою першу кімнату / Назва кімнати / Створити кімнату *(same flow, Step 1 uses «простір» for the studio)* |
-| `Spaces.PageTitle` | Мої кімнати *(it lists studios)* | Де я викладаю |
+| `Spaces.PageTitle` | Мої кімнати *(it lists spaces)* | Де я викладаю |
 | `Feed.GroupLeasedHalls` / `HostLeasesPropose` | Оренда приміщень / Запропонувати приміщення | Оренда кімнат / Запропонувати кімнату |
 | `ProposeHostLease.WholeVenue` / `State.HostLease.WholeVenue` | Увесь простір | Усі кімнати |
 | `CreateSlot.MeetingLink` | Посилання на кімнату *(online)* | Посилання на онлайн-зустріч |
@@ -77,7 +83,7 @@ Public: `Register.DefaultStudioName` «Мій простір» → «Моя ст
 
 ### 2.5 Role words (V5, V6)
 
-`Space.Teacher` «Вчитель» → «Викладач»; `Activate.Teacher.Action` «Стати вчителем» → «Почати викладати»; `FeedAssist.Student.TeachTitle` «Спробувати як Учитель» → «Почати викладати»; `FeedAssist.Student.HostTitle` «…або як Хост» → «Відкрити свою студію»; `Home.B3Role3` «Хост» → «Власник студії»; `Conversion.DoneBody` «хостів» → «студій»; `TrustLedger.Role.Host/Student` → «Студія / Учень»; `TrustReflection.Role*` / `Detail.RoleStudio` «Простір» → «Студія»; `Settings.Row.RolesNone` «Студент» → «Учень»; `SessionInterest.StudentFallback` → «Учень»; `Discover.Title/Empty`, `PractitionerPublic.Role*` «практик» → «викладач»; `Profile.CreateTitle` «профіль практика» → «профіль викладача»; `Detail.HostToo`, `Detail.RosterHost*` «організатор/хост» → одна форма.
+`Space.Teacher` «Вчитель» → «Викладач»; `Activate.Teacher.Action` «Стати вчителем» → «Почати викладати»; `FeedAssist.Student.TeachTitle` «Спробувати як Учитель» → «Почати викладати»; `FeedAssist.Student.HostTitle` «…або як Хост» → «Приймати учнів у себе»; `Home.B3Role3` «Хост» → «Власник простору»; `Conversion.DoneBody` «хостів» → rephrase without the noun; `TrustLedger.Role.Host/Student` → «Простір / Учень» (kept exception); `TrustReflection.Role*` / `Detail.RoleStudio` «Простір» → keep; `Settings.Row.RolesNone` «Студент» → «Учень»; `SessionInterest.StudentFallback` → «Учень»; `Discover.Title/Empty`, `PractitionerPublic.Role*` «практик» → «викладач»; `Profile.CreateTitle` «профіль практика» → «профіль викладача»; `Detail.HostToo`, `Detail.RosterHost*` «організатор/хост» → одна форма.
 
 ### 2.6 Trust, ledger, billing, platform jargon (V8)
 
@@ -137,7 +143,7 @@ Public: `Register.DefaultStudioName` «Мій простір» → «Моя ст
 ### 2.9 Other high-value single strings
 
 - `Activate.Title` «Розширте свою присутність у FlowOS» → «Чим ви ще займаєтеся?»
-- `Header.StudioClaimMissing` «Дані простору відсутні» → «Не вдалося завантажити дані студії. Увійдіть знову»; `Header.SignedOut` «Не авторизовано» → «Ви не ввійшли».
+- `Header.StudioClaimMissing` «Дані простору відсутні» → «Не вдалося завантажити дані. Увійдіть знову»; `Header.SignedOut` «Не авторизовано» → «Ви не ввійшли».
 - `Spaces.Claim` «Зайняти» → «Провести тут заняття».
 - `Feed.ViewBookingsInterest` / `Feed.ViewFavoritesInterest` «Інтерес» → «Запити на заняття».
 - `Feed.Practitioner.RecommendDirection` «Кого кому» → «Хто кого рекомендує».
@@ -146,7 +152,7 @@ Public: `Register.DefaultStudioName` «Мій простір» → «Моя ст
 - `Detail.Conduct/StartClass/FinishClass` three lifecycle verbs → merge.
 - `Detail.CancelWarning` «вплинути на довіру» → state the consequence plainly.
 - `Participants.Settlement.*` «Розрахунок / Comped / ключ «Оплатити»» → «Оплата / Безкоштовно / кнопка «Оплатити»».
-- `FindSpace.*` «простори, які вітають ваші дисципліни» → «Студії, які приймають викладачів вашого напряму».
+- `FindSpace.*` «простори, які вітають ваші дисципліни» → «Де приймають викладачів вашого напряму».
 - `HostLease.*Waived` «Прощено» → «Звільнено від оплати»; `HostLease.UseClasses` «за дозволом» → «в межах оренди».
 - `Roles.Role.PlatformOwner` «Власник» → «Власник платформи» (collides with studio owner).
 - `Common.Previous/Next` «Попередня / Далі» → «Назад / Далі».
@@ -166,4 +172,4 @@ Public: `Register.DefaultStudioName` «Мій простір» → «Моя ст
 
 1. Owner rules on §1 (V1–V13). V1–V3 unblock about 80% of §2.
 2. Split the approved wording into follow-up tasks by surface (Shared+navigation, Public feed/booking, Admin forms, platform pages), each as a single resx pass with the affected `.razor`/test strings updated.
-3. Add the ruled terms to `design-policy.md` → *Canonical terms* so the next author inherits them; consider a guard test for banned visible words («слот», «простір» as studio).
+3. Add the ruled terms to `design-policy.md` → *Canonical terms* so the next author inherits them; consider a guard test for banned visible words («слот», «хост»). No guard for «простір»/«студія»: per the 2026-10-08 ruling the term is kept or dropped by context, which a word list cannot judge.
