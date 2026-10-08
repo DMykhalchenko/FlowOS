@@ -446,6 +446,7 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
   is the control that OPENED its sheet, toggling, exactly as before. The sign-in door's «інші способи» key was
   the same shape until DEC-156 removed it; its email sheet is opened by a row on the door and has no dock key
   of its own.)
+- **A sheet that leaves a gesture surface visible above it shares the swipe with it (#6963).** The calendar's phone day-panel pushes the grid into the top half instead of covering it (§5), so the grid is both a paging surface (horizontal swipe turns the month) and the sheet's outside: a downward swipe there closes the sheet like the scrim tap does. Direction separates them — down closes, sideways pages — so the close gesture is never swallowed by the page-turn.
 - **A sheet may never leave a person without an exit.** The two means above are not optional per sheet: a
   sheet that cannot be swiped (content that scrolls horizontally, a map that takes the gesture) still closes
   by the scrim tap, and a sheet whose scrim is covered by something else is a defect.
