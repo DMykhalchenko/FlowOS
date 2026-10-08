@@ -78,3 +78,7 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 - **`FlowFeed<TItem>` host removed (#1944)** — the assist barrel is placed by the FeedPage drum; older "composed by FlowFeed" text is corrected here.
 - One **ratified-but-unbuilt** feed (`crm-reminders`) will define its own assist buttons when built. (#1886) *(narrowed, canon-rot sweep #2460: `payments` **is built** — `Feed/FeedGroupPolicy.cs:14,53-54`, #2326; `bookings` is built and carries the Teacher-facet set above, #6647.)*
 - Related: #1886 (feed system) · #1943 (sparse-fill).
+
+## Cards carry no caption (#7162)
+
+A card is an `AssistRow` titled by the act; `FeedAssistCard`/`FeedAssistCardView` have no detail field and the `FeedAssist.*Detail` keys are deleted (component-canon §4b, `AssistRow/spec.md` → *Detail: a fact, not a caption*). A cell that already renders the «Додати подію» row drops the provider's create cards (one act, one row).

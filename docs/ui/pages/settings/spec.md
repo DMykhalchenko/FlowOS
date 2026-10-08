@@ -112,6 +112,13 @@ These gaps were not covered by the registry; the epic delegates them to the team
 - **Editor/Form** (link-out to the plan / membership / content / product editors, unchanged)
 - No DrumFeed/Feed/Calendar on this page.
 
+## Row captions (#7162)
+
+A settings row's `Detail` states a fact or a state in at most 40 characters (uk) or is absent; an explanation lives
+in the row's own expanded detail or on the page it links to, never in a clipped caption. The rule and its guard are
+in `components/AssistRow/spec.md` → *Detail: a fact, not a caption*; the long quiet-hours, digest, public-calendar
+and tenant-default captions were deleted under it.
+
 ## Required states
 
 `loading` · `empty` · `ready` · `error` · `permission-denied` · **gate-hold** (hard-gate: forced category, all other ring items locked, prominent gate banner) — see page-canon §5 / §8.

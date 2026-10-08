@@ -24,7 +24,7 @@ Two things separate it from an event row, and both are deliberate:
 | `Icon` | `string` *(required)* | `FlowIcon` name for the neutral action avatar. |
 | `Title` | `string` *(required)* | The take-coloured action title. **Truncates with an ellipsis** — see *A title that does not fit* below. |
 | `Context` | `string?` | Eyebrow above the title. |
-| `Detail` | `string?` | Detail line under the title. |
+| `Detail` | `string?` | A **fact or state** under the title, at most **40 characters** (uk), one line — see *Detail: a fact, not a caption* below. An action row has none. |
 | `Href` | `string?` | Navigation target — used when `OnClick` is not set. |
 | `OnClick` | `EventCallback` | When set, the row renders as a `<button>` instead of an `<a>`. |
 | `Submit` | `bool` | The row is a `<button type="submit">` that posts the surrounding `<form method="post">` (#2760) — the third row-law verb (navigate / handle / **submit**), for a full-page POST that must run *before* any circuit connects (a facet activation that refreshes the auth cookie server-side, which an `OnClick` circuit callback cannot). Mutually exclusive with `OnClick`. |
@@ -34,6 +34,30 @@ Two things separate it from an event row, and both are deliberate:
 | `DetailContent` | `RenderFragment?` | Markup **in place of** `Detail`'s plain text, for a detail that is a set of state indicators rather than a sentence (#7055: the per-channel dots on a notification row). Wins over `Detail` when both are set; rendered as `.asr-detail--rich`, which **wraps** instead of clipping so an indicator suffix is never cut. A sentence still belongs in `Detail`. |
 | `TitleAddon` | `RenderFragment?` | A status badge **on the title line, right after the title** (#7147: «Google · Не привʼязано» on the Security tab) — the state reads as a property of the name rather than as a second line under it. Set, it replaces the detail line's job for that state; the row stays one line tall. The title still truncates first (`min-width: 0`), the badge never does. |
 | `Static` | `bool` | **The row states a fact and offers no action.** No chevron, no link, no trailing control — see *The fact row* below. |
+
+## Detail: a fact, not a caption (#7162)
+
+`Detail` is clipped to one line (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`), so a sentence
+longer than the row shows its first words and an ellipsis — on a phone it is simply not read. The rule that
+follows (owner ruling 2026-10-08, component-canon §4b):
+
+- **An action row has no `Detail`.** A row with an `Href` or an `OnClick` — «Додати подію», «Запросити учня»,
+  «Знайти заняття» — is titled by the act. What the person needs before or while acting is on the page it
+  opens.
+- **A `Detail` states a fact or a state, in at most 40 characters of uk text** (it fits one line at 360px beside
+  the avatar and chevron): a status, a count, a value. Longer is deleted, or shortened to the fact it carries —
+  never to a slightly shorter sentence that still clips.
+- **`DetailContent` is exempt**: it wraps by design (indicator dots, a suffix), and a sentence still belongs in
+  `Detail`.
+- **Guard:** `AssistRowDetailBudgetGuardTests` resolves every `Detail="@…Localizer/Shared["Key"]"` on an
+  `AssistRow` to its uk value and fails above the budget.
+
+## One act, one row per feed (#7162)
+
+A feed — one cell of the ring, or one day panel of the calendar — never shows two assist rows that do the same
+thing under two names. «Додати подію» and an empty-cell «Створити заняття» both open the same create form; the
+cell renders the first and the provider's create cards are dropped beside it (`FeedPage.ResolveAssist`). The test
+is the behaviour (the destination or the handler), not the wording.
 
 ## A title that does not fit (#5169)
 

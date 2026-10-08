@@ -505,24 +505,24 @@ The inventory covers every always-visible authored sentence on the practitioner 
 | «Сторінки» | `Feed.ContentCreateHint` / `…Own` | Опублікувати нову (власну) сторінку студії | **Delete** (restates the title) |
 | «Навч. плани» | `Feed.LearningPathsCreateHint` | Створити новий план навчання | **Delete** |
 | «Товари» | `Feed.ProductsCreateHint` | Додати товар до магазину | **Delete** |
-| «Повідомлення» | `Feed.NotificationsSendHint` | Надіслати повідомлення всім у списку | **Keep**: the audience scope |
+| «Повідомлення» | `Feed.NotificationsSendHint` | Надіслати повідомлення всім у списку | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason (the audience scope) belongs to the destination |
 | «Бронювання» → «Черга» | `Feed.WaitlistJoinHint` | Додати людину до черги очікування | **Delete** |
 | «Замовлення» | `Feed.OrdersPlaceHint` | Оформити замовлення вручну | **Move** «вручну» to the form head |
 | «Абонементи» | `Feed.MembershipsNewHint` | Продати абонемент клієнту | **Delete** |
-| «Розклад» → «Чернетки»/«Усі» | `Feed.SlotsNewHint` | Запланувати одне заняття | **Keep** while «Імпортувати розклад» sits beside it: it is what tells the two rows apart |
+| «Розклад» → «Чернетки»/«Усі» | `Feed.SlotsNewHint` | Запланувати одне заняття | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the two rows are told apart by their titles |
 | «Розклад» → «Чернетки»/«Усі» | `Feed.SlotsImportHint` | Вставте таблицю з Google Таблиць, Excel або Telegram | **Move**: the import page already says it (`ImportSchedule.Subtitle`), so this becomes a delete here |
 | «Бронювання» | `Feed.BookingsNewHint` | Записати клієнта на заняття вручну | **Move** «вручну» to the form head |
 | «Клієнти» | `Feed.ClientsNewHint` | Додати клієнта до студії | **Delete** |
-| «Оренда» | `Feed.HostLeasesProposeHint` | Запропонувати практикові час у приміщенні | **Keep**: an offer to someone else (§4b names this row) |
+| «Оренда» | `Feed.HostLeasesProposeHint` | Запропонувати практикові час у приміщенні | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason (an offer to someone else (§4b names this row)) belongs to the destination |
 | «в календар» terminus | `Feed.ToCalendarSub` | далі — історія в календарі | **Delete** (`SubLabel` is optional) |
 | empty-cell assist eyebrows | `FeedAssist.Ctx.Start` / `.Team` / `.Relationships` | Почати / Команда / Зв’язки | **Delete** |
 | empty-cell assist eyebrow | `FeedAssist.Ctx.Upgrade` | Pro | **Keep**: a tier marker, i.e. state |
 | empty-cell assist | `FeedAssist.Create.Detail` | Тип, час, дні — учні зможуть бронювати. | **Delete.** Moved to the create form head by #6272, then deleted there too (#6313): the form's fields are the type, time and days |
-| empty-cell assist | `FeedAssist.Host.InviteDetail` | Додайте до команди зареєстрованого або позаштатного викладача. | **Keep**: «позаштатного» is non-obvious |
-| empty-cell assist | `FeedAssist.Practitioner.JoinDetail` | Прийняти запрошення або знайти простір як ведучий. | **Keep**: two paths behind one row |
-| empty «Викладачі» | `FeedAssist.Practitioners.EmptyDetail` | Тут видно лише викладачів тих дисциплін… | **Keep**: it explains an empty cell (a filter state) |
+| empty-cell assist | `FeedAssist.Host.InviteDetail` | Додайте до команди зареєстрованого або позаштатного викладача. | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason («позаштатного» is non-obvious) belongs to the destination |
+| empty-cell assist | `FeedAssist.Practitioner.JoinDetail` | Прийняти запрошення або знайти простір як ведучий. | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason (two paths behind one row) belongs to the destination |
+| empty «Викладачі» | `FeedAssist.Practitioners.EmptyDetail` | Тут видно лише викладачів тих дисциплін… | **Delete (#7162).** Owner ruling 2026-10-08: an action row keeps no caption; the former reason (it explains an empty cell (a filter state)) belongs to the destination |
 
-Tally over the 25 rows: 10 delete (the eyebrow row covers three keys), 2 retitle, 6 move, 7 keep.
+Tally over the 25 rows: 16 delete (the eyebrow row covers three keys), 2 retitle, 6 move, 1 keep («Pro», a tier marker). **#7162 turned the six assist-row Keeps into deletes** — an action row carries no `Detail` at all.
 
 **Side findings, left out of #6271's scope and filed separately:**
 - `title=` attributes that carry information nothing else shows (`FlowDock.razor:27`, `PracticeSettingsBody.razor:31,39`, `SeoPreviewCard.razor:26`, `CollaborationsPage.razor:91`). These are §1a defects, filed as #6289.

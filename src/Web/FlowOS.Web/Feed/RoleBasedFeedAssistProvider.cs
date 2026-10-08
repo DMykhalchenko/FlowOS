@@ -40,32 +40,32 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // #6272 — no context eyebrow: it restated the card's own context (§4b's "no obvious section
     // eyebrows" clause), so it is deleted rather than resolved to a key.
     private static readonly FeedAssistCard StudentDiscover = new(
-        "search", "", "FeedAssist.Student.FindTitle", "FeedAssist.Student.FindDetail", Routes.Discover);
+        "search", "", "FeedAssist.Student.FindTitle", Routes.Discover);
 
     // #2781 — an empty «Обране» when the student DOES follow people: the ones they follow simply have
     // nothing open right now. The move is NOT "find more" (StudentDiscover, which is only right when they
     // follow no one) — it is to look wider meanwhile, so it points at Discover with an honest "they're
     // quiet" message rather than telling a subscribed student to go subscribe again.
     private static readonly FeedAssistCard FavoritesQuiet = new(
-        "search", "", "FeedAssist.Favorites.QuietTitle", "FeedAssist.Favorites.QuietDetail", Routes.Discover);
+        "search", "", "FeedAssist.Favorites.QuietTitle", Routes.Discover);
 
-    // #4757 — no kicker eyebrow above these two: the owner asked for the title + one-line detail
-    // alone on the Schedule feed tab's quick-action cards, without "Дія" / "Співпраця" above them.
+    // #4757 — no kicker eyebrow above these two: the owner asked for the title
+    // alone on the Schedule feed tab's quick-action cards (#7162: no detail line either), without "Дія" / "Співпраця" above them.
     private static readonly FeedAssistCard PractitionerJoinStudio = new(
-        "studio-collaboration", "", "FeedAssist.Practitioner.JoinTitle", "FeedAssist.Practitioner.JoinDetail", Routes.FindSpace);
+        "studio-collaboration", "", "FeedAssist.Practitioner.JoinTitle", Routes.FindSpace);
 
     // #6272 — the detail ("Тип, час, дні — учні зможуть бронювати.") moved to the create form's own
     // head (CreateSlotPage), the destination this card already opens — component-canon §4b rung 3.
     private static readonly FeedAssistCard CreateClass = new(
-        "add", "", "FeedAssist.Create.Title", "", Routes.CreateClass);
+        "add", "", "FeedAssist.Create.Title", Routes.CreateClass);
 
     // #6479 — the venue-less sibling: a practitioner card, never offered to a Host (a studio account
     // already has a venue by definition).
     private static readonly FeedAssistCard CreateVenuelessClass = new(
-        "add", "", "FeedAssist.CreateVenueless.Title", "", Routes.CreateVenuelessClass);
+        "add", "", "FeedAssist.CreateVenueless.Title", Routes.CreateVenuelessClass);
 
     private static readonly FeedAssistCard HostInviteTeacher = new(
-        "clients", "", "FeedAssist.Host.InviteTitle", "FeedAssist.Host.InviteDetail", Routes.Practitioners);
+        "clients", "", "FeedAssist.Host.InviteTitle", Routes.Practitioners);
 
     private static readonly FeedAssistLink ChangeDisciplines = new(
         "FeedAssist.Student.ChangeDisciplines", Routes.StudentDisciplines);
@@ -75,7 +75,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // says both. A hard filter with a silent empty state would be the worst of both worlds — the feed
     // would look broken rather than filtered, and the student would have no way to tell the difference.
     private static readonly FeedAssistCard DiscoverWidenDisciplines = new(
-        "search", "", "FeedAssist.Discover.EmptyTitle", "FeedAssist.Discover.EmptyDetail", Routes.StudentDisciplines);
+        "search", "", "FeedAssist.Discover.EmptyTitle", Routes.StudentDisciplines);
 
     // #2724 — the studio's «Практики» cell is hard-filtered by the practices the STUDIO welcomes, exactly
     // as Discover is by the student's. Same reasoning, one cell over: a filtered cell with a generic empty
@@ -85,7 +85,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // cannot reach this cell. A studio with none is held at the disciplines hard-gate and never renders a
     // feed — checked live, not assumed. A card for it would be a key behind a door nobody can open.
     private static readonly FeedAssistCard StudioWidenDisciplines = new(
-        "search", "", "FeedAssist.Practitioners.EmptyTitle", "FeedAssist.Practitioners.EmptyDetail", Routes.StudioDisciplines);
+        "search", "", "FeedAssist.Practitioners.EmptyTitle", Routes.StudioDisciplines);
 
     // #3183's «Розблокувати Pro» assist card was retired as a ring cell by #6490 (moved to
     // FlowAccountMenu, which reuses "FeedAssist.ProUpgrade.Title" as its own label — see MainLayout).

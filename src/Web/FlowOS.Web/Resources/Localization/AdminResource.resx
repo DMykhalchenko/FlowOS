@@ -7537,9 +7537,6 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>We could not work out an address for this point. Enter the address, then pick the point again.</value>
   </data>
-  <data name="PublicCalendarFeed.NotConnectedDetail" xml:space="preserve">
-    <value>Visitors can subscribe to your published sessions in their own calendar.</value>
-  </data>
   <data name="Form.Group.What" xml:space="preserve">
     <value>What</value>
   </data>

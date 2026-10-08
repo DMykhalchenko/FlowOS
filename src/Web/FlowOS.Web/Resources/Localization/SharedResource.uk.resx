@@ -1108,9 +1108,6 @@
   <data name="Notifications.Digest.Enable" xml:space="preserve">
     <value>Щоденний дайджест</value>
   </data>
-  <data name="Notifications.Digest.Hint" xml:space="preserve">
-    <value>Об’єднувати другорядні оновлення в один щоденний лист замість окремих повідомлень.</value>
-  </data>
   <data name="Notifications.Digest.Subject" xml:space="preserve">
     <value>Ваш дайджест FlowOS</value>
   </data>
@@ -1129,32 +1126,20 @@
   <data name="Notifications.TenantDefaults.Operational" xml:space="preserve">
     <value>Операційні сповіщення увімкнені за замовчуванням</value>
   </data>
-  <data name="Notifications.TenantDefaults.OperationalHint" xml:space="preserve">
-    <value>Нагадування та підказки увімкнені для учасників, які не задали власне налаштування. Підтвердження надходять завжди; рекламні — лише за згодою.</value>
-  </data>
   <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
     <value>Способи за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.Email" xml:space="preserve">
     <value>Email увімкнено за замовчуванням</value>
   </data>
-  <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
-    <value>Надсилати на email учасникам, які не обрали спосіб. Підтвердження надходять завжди, незалежно від цього.</value>
-  </data>
   <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
     <value>Telegram увімкнено за замовчуванням</value>
-  </data>
-  <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
-    <value>Надсилати в Telegram учасникам, які не обрали спосіб. Підтвердження надходять завжди, незалежно від цього.</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHours" xml:space="preserve">
     <value>Тихі години за замовчуванням</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHoursEnable" xml:space="preserve">
     <value>Тихі години вночі</value>
-  </data>
-  <data name="Notifications.TenantDefaults.QuietHoursHint" xml:space="preserve">
-    <value>Для учасників, які не задали власні тихі години. Термінові сповіщення надходять завжди; підтверджень це не стосується.</value>
   </data>
   <data name="Email.collaboration.invited.Subject" xml:space="preserve">
     <value>Вас запросили до співпраці</value>
@@ -1547,9 +1532,6 @@ Email: {Email}
   </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Плани й тарифи</value>
-  </data>
-  <data name="Billing.Tariffs.LinkDetail" xml:space="preserve">
-    <value>Порівняти плани і відкрити сторінку тарифів</value>
   </data>
   <data name="Subscription.Trialing.Meta" xml:space="preserve">
     <value>Залишилось {0} дн. · завершується {1}</value>

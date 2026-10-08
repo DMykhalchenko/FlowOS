@@ -74,8 +74,7 @@ else
         <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
         <div class="ns-list ns-digest">
             <AssistRow Icon="mail"
-                       Title="@Shared["Notifications.Digest.Enable"].Value"
-                       Detail="@Shared["Notifications.Digest.Hint"].Value">
+                       Title="@Shared["Notifications.Digest.Enable"].Value">
                 <Trailing>
                     <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
                                   Disabled="@_digestSaving"
