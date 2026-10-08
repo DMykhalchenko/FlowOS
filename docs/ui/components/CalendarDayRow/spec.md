@@ -31,12 +31,14 @@ The **Month-mode calendar day-panel's own row** — a deliberately trimmed relat
 | `Detail` | `string?` | — | `hall · discipline` — replaces `FlowCard`'s practice-name detail line for this row only (owner-confirmed #6495: the class/practice name is dropped) |
 | `Time` | `string` | — | Plain `HH:mm`, always shown when the item has a time |
 | `TypeLabel` | `string?` | `null` | **#6767.** The session's type word, set to «Індивідуальне» for an `IEventFeedItem.IsIndividual` row and `null` otherwise. Drawn under the time (`cdr-type`, 11px, `--sumi`) — a plain word, the row's only type mark. A group class carries none: the absence of the word is the default, as on `FlowCard` |
+| `Source` | `CalendarEventSource` | `Own` | **#6962.** Which source the event belongs to; drives the shape's colour (`● --take` / `◆ --ai` / `■ --ouchre`). |
+| `SourceLabel` | `string?` | `null` | **#6962.** The source word («Моє» / «Викладач» / «Студія»), `--sumi` text beside the shape, drawn in `cdr-side` under the time. `null` → no marker (a host without a source filter, e.g. a creator's calendar, passes none). |
 | `OnOpen` | `EventCallback` | — | Selecting the row — same contract as `FlowCard.OnOpen`; the host still opens `EventDetail` via `FlowMasterDetail`, unchanged |
 
 Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — none of these render on this row):
 
 - **No relative-day label** (`fc-rwhen`) — the day is already named once, in the day-panel's own header (`.fcal-panel-date`); a per-row relative-day label is pure repetition.
-- **No booking/tracked distinction** (`fc-booked-label`, #5943) — drop from this row entirely; the distinction between a booked commitment and a followed teacher's tracked class is one tap away in `EventDetail`'s own booking-state block.
+- **No «Заброньовано» label** (`fc-booked-label`, #5943) — still dropped from this row; since #6962 the booked-vs-followed distinction is carried by the **source word** («Моє» / «Викладач» / «Студія») instead, and `EventDetail`'s booking-state block stays the authority.
 - **No capacity dots**, **no past-mark**, **no payment mark**, **no lifecycle/occurrence-status indicator** — the owner's follow-up ask for a lifecycle indicator (открыто/происходит/ждет закрытия/закрито, built on `Attendance.OccurrenceStatus`) needs new cross-cutting data plumbing `IEventFeedItem` does not carry today (no `TenantId`/`SlotId` on the 29-implementer shared feed-item contract) and is **split out as a follow-up** rather than silently expanded into this task (per #6495's own "split out if implementation shows it doesn't fit here" note).
 
 ## Composition & law

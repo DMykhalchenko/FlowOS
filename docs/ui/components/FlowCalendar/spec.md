@@ -69,6 +69,19 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 **Mockup:** the pages/calendar mockup carries the short spine; [`./mockup.html`](./mockup.html) the labelled rows.
 
+## Event sources (#6962)
+
+`IEventFeedItem.CalendarSource` (`CalendarEventSource`: `Own` default · `FollowedTeacher` · `FollowedStudio`) is read in four places; the table of colours, patterns and words is in [`pages/calendar/spec.md` → *Event sources*](../../pages/calendar/spec.md).
+
+- **Month cell spine** — `fcal-line--src-teacher` (dashed, `--ai`) / `fcal-line--src-studio` (dotted, `--ouchre`); `Own` keeps today's solid kind-coloured line. Stack order, the 5-line cap and «+N» are unchanged; hidden sources are filtered out *before* the cap.
+- **Month day-panel row** — `CalendarDayRow` gets `SourceLabel` + `Source` (its spec).
+- **Week row** — `FlowCard` draws the same word + shape beside «Заброньовано».
+- **Legend strip** — rendered under `.fcal-header` only when a followed event is in the loaded window and `RangeMode` is off; `Own` chip static, the other two `aria-pressed` toggles. State: all shown, persisted per device (`wwwroot/js/calendar-prefs.js`).
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `AllowSourceFilter` | `bool` | `false` | **#6962.** The host opts in to the legend strip. `/calendar` passes `true` for the student (Consumer) facet only; creators and `/discover` pass nothing and see no change. |
+
 ## Assist rows — a row is offered only when its action is possible (#6832)
 
 **Rule (owner request 2026-10-02):** an `AssistRow` in the day-panel renders only when the action it offers can succeed. A row whose action would be refused, or that is not about the open day at all, is **absent** — never shown disabled. The rule is stated **once per action** as a predicate in `FlowCalendar` (`CanCreateOnPanelDay`, `CanFindOnPanelDay`, `CanProposeOnPanelDay`), each tied to the domain rule it mirrors; the markup does not repeat `!PanelDayIsPast` checks.
