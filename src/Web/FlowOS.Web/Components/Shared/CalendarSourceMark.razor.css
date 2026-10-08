@@ -17,5 +17,5 @@
 }
 
 .csm-shape--own { border-radius: 50%; background: var(--take); }
-.csm-shape--teacher { background: var(--ai); transform: rotate(45deg); }
-.csm-shape--studio { background: var(--ouchre); }
+.csm-shape--teacher { background: var(--blossom); transform: rotate(45deg); }
+.csm-shape--studio { background: var(--sky); }
