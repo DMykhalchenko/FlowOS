@@ -368,12 +368,13 @@
 
     private static string PastLineClass(TItem item) => item.EndUtc < DateTimeOffset.UtcNow ? " fcal-line--past" : "";
 
-    // #6962 / #7180 — legend = control: Month draws it under the grid, Week under the header. «Моє» is static, the two
-    // followed sources toggle (aria-pressed = shown); «Минуле» and «Вихідні» only name the day marks.
-    // Spec: pages/calendar/spec.md → Event sources, Day marks.
+    // #6962 / #7180 — «Типи подій»: the legend IS the filter. Every chip carries its own indicator and toggles
+    // (aria-pressed = shown); «Моє» is the one static mark, own events are never hideable. Month draws it under the
+    // grid, Week under the header. Spec: pages/calendar/spec.md → Event types.
     private RenderFragment LegendStrip => __builder =>
     {
-        <div class="fcal-legend" role="group" aria-label="@Localizer["Calendar.SourcesLabel"]">
+        <div class="fcal-legend" role="group" aria-label="@Localizer["Calendar.EventTypes"]">
+            <span class="fcal-legend-title">@Localizer["Calendar.EventTypes"]</span>
             @if (ShowSourceChips)
             {
                 <span class="fcal-chip fcal-chip--static"><CalendarSourceMark Source="CalendarEventSource.Own" /></span>
@@ -386,13 +387,25 @@
                     <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
                 </button>
             }
-            <span class="fcal-chip fcal-chip--static"><span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]</span>
-            <span class="fcal-chip fcal-chip--static"><span class="fcal-chip-swatch fcal-chip-swatch--weekend" aria-hidden="true"></span>@Localizer["Calendar.LegendWeekend"]</span>
+            <button type="button" class="fcal-chip" aria-pressed="@((!_hidePast).ToString().ToLower())" @onclick="TogglePast">
+                <span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]
+            </button>
         </div>
     };
 
+    // «Минуле» hides events that have ended; session-only (the persisted choice is the followed sources').
+    private bool _hidePast;
+
+    private void TogglePast()
+    {
+        _hidePast = !_hidePast;
+        Rebuild();
+    }
+
     private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items) =>
-        _hiddenSources.Count == 0 ? items : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource))];
+        _hiddenSources.Count == 0 && !_hidePast
+            ? items
+            : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource) && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow))];
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
     {

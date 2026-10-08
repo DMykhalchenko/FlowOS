@@ -155,7 +155,7 @@
 
 /* #7180 — Saturday / Sunday are tinted by colour: a tone plane, never a border or shadow (§5). The today and
    selected lifts are declared after it and win. */
-.fcal-cell--weekend { background: color-mix(in srgb, var(--ouchre) 10%, transparent); }
+.fcal-cell--weekend { background: color-mix(in srgb, var(--sumi) 9%, transparent); }
 
 /* Active date lifted by TONE only — a raised tonal plane, never a border or shadow (§5). */
 .fcal-cell--selected {
@@ -205,13 +205,13 @@
 /* #6962 / #7180 — event source on the spine: every indicator is a SOLID fill (a dashed treatment is reserved for
    drafts, which do not reach the calendar). The word + shape on the row carry the non-colour cue (§9). */
 .fcal-line--src-teacher { background: var(--ai); }
-.fcal-line--src-studio { background: var(--ouchre); }
+.fcal-line--src-studio { background: var(--wisteria); }
 
 /* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
 .fcal-line--past { opacity: .4; }
 
-.fcal-day-hdr--weekend { color: var(--ouchre); }
-.fcal-week-day--weekend .fcal-week-dayname { color: var(--ouchre); }
+.fcal-day-hdr--weekend { color: var(--sumi); }
+.fcal-week-day--weekend .fcal-week-dayname { color: var(--sumi); }
 
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
@@ -691,6 +691,14 @@
     outline-offset: -2px;
 }
 
+.fcal-legend-title {
+    font: 600 10px var(--sans);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    margin-right: 4px;
+}
+
 .fcal-chip--static {
     cursor: default;
 }
@@ -702,8 +710,7 @@
 }
 
 .fcal-chip-shape--teacher { background: var(--ai); transform: rotate(45deg); }
-.fcal-chip-shape--studio { background: var(--ouchre); }
+.fcal-chip-shape--studio { background: var(--wisteria); }
 
 .fcal-chip-swatch { width: 12px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
 .fcal-chip-swatch--past { background: var(--take); opacity: .4; }
-.fcal-chip-swatch--weekend { background: color-mix(in srgb, var(--ouchre) 28%, transparent); }

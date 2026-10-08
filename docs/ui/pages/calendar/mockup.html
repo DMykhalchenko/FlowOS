@@ -99,14 +99,15 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 /* #6962 — event sources. Solid spines; the row carries a shape and a WORD (§9). */
 .cal-spine--teacher { background:var(--ai); }
-.cal-spine--studio { background:var(--ouchre); }
+:root { --wisteria:#a595c4; }
+.cal-spine--studio { background:var(--wisteria); }
 /* #7180 — every indicator is a solid fill; the past recedes by tone, Saturday/Sunday are tinted. */
 .cal-spine--past { opacity:.4; }
-.cal-cell--weekend { background:color-mix(in srgb, var(--ouchre) 10%, transparent); }
-.cal-dow span.cal-dow--weekend { color:var(--ouchre); }
+.cal-cell--weekend { background:color-mix(in srgb, var(--sumi) 9%, transparent); }
+.cal-dow span.cal-dow--weekend { color:var(--sumi); }
 .src-swatch { width:12px; height:8px; border-radius:2px; flex:0 0 auto; }
 .src-swatch--past { background:var(--take); opacity:.4; }
-.src-swatch--weekend { background:color-mix(in srgb, var(--ouchre) 28%, transparent); }
+.src-title { font:600 10px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); margin-right:4px; }
 .src-legend { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
 .src-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; border-radius:var(--r-pill); background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
 .src-chip[aria-pressed="true"] { background:var(--take-lo); color:var(--sumi); }
@@ -114,7 +115,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .src-mark { width:8px; height:8px; flex:0 0 auto; }
 .src-mark--own { border-radius:50%; background:var(--take); }
 .src-mark--teacher { background:var(--ai); transform:rotate(45deg); }
-.src-mark--studio { background:var(--ouchre); }
+.src-mark--studio { background:var(--wisteria); }
 .fd-side { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
 .fd-src { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--sumi); }
 </style>
@@ -289,13 +290,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="cal-cell"><span class="cal-num">8</span><div class="cal-spines"><div class="cal-spine cal-spine--teacher"></div></div></div>
       <div class="cal-cell"><span class="cal-num">9</span><div class="cal-spines"><div class="cal-spine cal-spine--studio"></div></div></div>
     </div>
-    <!-- #7180 — Month: the legend sits UNDER the grid (Week keeps it under the header). Source chips only with a followed event; Минуле / Вихідні always. -->
-    <div class="src-legend" role="group" aria-label="Джерела подій">
+    <!-- #7180 — Month: the legend sits UNDER the grid (Week keeps it under the header). Source chips only with a followed event; Минуле always. All chips are filters. -->
+    <div class="src-legend" role="group" aria-label="Типи подій"><span class="src-title">Типи подій</span>
       <span class="src-chip src-chip--static"><span class="src-mark src-mark--own"></span>Моє</span>
       <button class="src-chip" type="button" aria-pressed="true"><span class="src-mark src-mark--teacher"></span>Викладачі</button>
       <button class="src-chip" type="button" aria-pressed="true"><span class="src-mark src-mark--studio"></span>Студії</button>
-      <span class="src-chip src-chip--static"><span class="src-swatch src-swatch--past"></span>Минуле</span>
-      <span class="src-chip src-chip--static"><span class="src-swatch src-swatch--weekend"></span>Вихідні</span>
+      <button class="src-chip" type="button" aria-pressed="true"><span class="src-swatch src-swatch--past"></span>Минуле</button>
     </div>
     <div style="margin-top:12px; border-top:1px solid var(--line-1);">
       <div class="fd-item"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-title">Анастасій Скиба</div><div class="fd-det">Зал 1 · Хатха</div></div><div class="fd-side"><span class="fd-when">09:00</span><span class="fd-src"><span class="src-mark src-mark--own"></span>Моє</span></div></div>

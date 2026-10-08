@@ -2518,8 +2518,8 @@
   <data name="Calendar.LegendPast" xml:space="preserve">
     <value>Минуле</value>
   </data>
-  <data name="Calendar.LegendWeekend" xml:space="preserve">
-    <value>Вихідні</value>
+  <data name="Calendar.EventTypes" xml:space="preserve">
+    <value>Типи подій</value>
   </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>
