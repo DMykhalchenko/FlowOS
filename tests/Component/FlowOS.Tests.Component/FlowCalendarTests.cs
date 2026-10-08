@@ -28,7 +28,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Month_WhenEmpty_StillRendersGridWithQuietNote()
+    public async Task Month_WhenEmpty_StillRendersGrid_WithNoNote()
     {
         var cut = RenderMonth([]);
 
@@ -36,7 +36,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.Equal(7, cut.FindAll(".fcal-day-hdr").Count);
         Assert.True(cut.FindAll(".fcal-cell").Count >= 28);
-        Assert.Single(cut.FindAll(".fcal-empty-note"));
+        Assert.Empty(cut.FindAll(".fcal-empty-note"));
         Assert.Empty(cut.FindAll(".fcal-empty"));
     }
 

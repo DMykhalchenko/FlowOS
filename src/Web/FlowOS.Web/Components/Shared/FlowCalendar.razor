@@ -88,12 +88,8 @@
     }
     else if (_mode == CalendarMode.Month)
     {
-        @* The grid always renders so the calendar keeps its shape and navigation when empty;
-           the empty message is a quiet note above it, not a replacement for the grid. *@
-        @if (!RangeMode && _cells.All(c => c.Items.Count == 0))
-        {
-            <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
-        }
+        @* The grid always renders so the calendar keeps its shape and navigation when empty; an empty month
+           says nothing (#7180) — the bare grid is the message. *@
         <div class="fcal-grid">
             @foreach (var (hdr, col) in DayHeaders.Select((h, i) => (h, i)))
             {
