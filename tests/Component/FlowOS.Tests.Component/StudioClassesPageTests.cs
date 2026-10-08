@@ -676,6 +676,23 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     // So the studio clock is FIXED at an instant where the two answers differ by a day and by a WEEK:
     // 22:30 UTC on Thursday is 00:30 Kyiv on FRIDAY. A slot on that studio Friday renders only if the
     // grid is anchored in studio time; anchored on the process day it falls outside the rendered week.
+    // #7178 / DEC-163 — an online class has no hall, so the card says «Онлайн» where the place would be, still books,
+    // and a card for an in-person class says nothing of the sort. The meeting link never reaches this surface.
+    [Fact]
+    public void OnlineSlot_SaysOnline_AndStillBooks()
+    {
+        var online = Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open) with { Format = "Online" };
+        var inPerson = Slot(FillingId, capacity: 10, booked: 3, PublicClassStatus.Open);
+        var cut = RenderPage(online, inPerson);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        var onlineCard = cut.FindAll(".cls-card").Single(c => c.InnerHtml.Contains($"/book/{OpenId}", StringComparison.Ordinal));
+        var inPersonCard = cut.FindAll(".cls-card").Single(c => c.InnerHtml.Contains($"/book/{FillingId}", StringComparison.Ordinal));
+        Assert.Contains("Online", onlineCard.QuerySelector(".fef")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Online", inPersonCard.QuerySelector(".fef")!.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(onlineCard.QuerySelector("a.cls-book-btn"));
+    }
+
     [Fact]
     public void WeekGrid_AnchorsOnTheStudioDay_NotOnTheProcessDay()
     {

@@ -484,6 +484,54 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("A gentle morning practice for all levels.", cut.Find(".bk-slot-desc").TextContent);
     }
 
+    // #7178 / DEC-163 — the booking card's «Місце» row reads «Онлайн» for an online class; the join link is never here.
+    [Fact]
+    public void OnlineClass_StatesOnline_InTheFactGroup()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
+    }
+
+    // The control is the in-person case below: the same studio address DOES offer a route, so the empty result is the online rule.
+    [Fact]
+    public void OnlineClass_OffersNoRouteToTheStudio()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, Format: "Online");
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+
+        cut.WaitForAssertion(() => Assert.Contains("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-slot-directions"));
+    }
+
+    [Fact]
+    public void InPersonClass_OffersARouteToTheStudio()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(), napProfile: Nap);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-slot-directions")));
+    }
+
+    [Fact]
+    public void InPersonClass_StatesNoOnlinePlace()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void NoDescription_RendersNoBlock()
     {
