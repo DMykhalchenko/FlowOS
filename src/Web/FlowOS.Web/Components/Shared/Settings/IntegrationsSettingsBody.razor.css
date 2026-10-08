@@ -4,13 +4,6 @@
    boxed .flow-panel form cards. One group per provider; a line-row per capability with an inline destructive
    Revoke action. */
 
-.isb-intro {
-    margin: 4px 0 8px;
-    font-size: 12px;
-    color: var(--sumi-3);
-    line-height: 1.5;
-}
-
 .isb-loading,
 .isb-empty {
     padding: 8px 0;

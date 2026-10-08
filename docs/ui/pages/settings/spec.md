@@ -112,12 +112,19 @@ These gaps were not covered by the registry; the epic delegates them to the team
 - **Editor/Form** (link-out to the plan / membership / content / product editors, unchanged)
 - No DrumFeed/Feed/Calendar on this page.
 
-## Row captions (#7162)
+## Row captions and small-print paragraphs (#7162, #7172)
 
 A settings row's `Detail` states a fact or a state in at most 40 characters (uk) or is absent; an explanation lives
 in the row's own expanded detail or on the page it links to, never in a clipped caption. The rule and its guard are
 in `components/AssistRow/spec.md` → *Detail: a fact, not a caption*; the long quiet-hours, digest, public-calendar
 and tenant-default captions were deleted under it.
+
+The same rule covers a paragraph in a settings body (#7172): a small-print `<p>` under a section heading or above the
+rows is deleted by default, because the heading and the rows already say what the section is. A line stays only when it
+carries a fact the person cannot get from the control itself — e.g. Telegram's «токен від @BotFather» (where the token
+comes from). Deleted under it: the Messenger, Integrations, Google Calendar and Telegram-announcement-channels intros.
+Not covered: state and gate prose (the gate banner §5, `ProLocked…`, load/empty/error messages) — those report a state,
+not a caption.
 
 ## Required states
 

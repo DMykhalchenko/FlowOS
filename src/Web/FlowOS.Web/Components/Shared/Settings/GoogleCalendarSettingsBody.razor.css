@@ -28,13 +28,6 @@
     background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
 }
 
-.gcs-intro {
-    margin: 4px 0 12px;
-    font-size: 12px;
-    color: var(--sumi-3);
-    line-height: 1.5;
-}
-
 .gcs-loading {
     padding: 8px 0;
     font-size: 13px;

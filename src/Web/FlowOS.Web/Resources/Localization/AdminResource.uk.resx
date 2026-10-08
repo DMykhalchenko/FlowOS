@@ -2251,9 +2251,6 @@
   <data name="StudioSettings.SocialHeading" xml:space="preserve">
     <value>Соціальний вхід</value>
   </data>
-  <data name="StudioSettings.SocialIntro" xml:space="preserve">
-    <value>Увімкніть або вимкніть соціальний вхід для кожного налаштованого провайдера. Вимкнення провайдера блокує нові входи через нього, але не видаляє вже прив’язані облікові записи.</value>
-  </data>
   <data name="StudioSettings.Enabled" xml:space="preserve">
     <value>Увімкнено</value>
   </data>
@@ -2398,9 +2395,6 @@
   <data name="TelegramSettings.AnnouncementChannelsHeading" xml:space="preserve">
     <value>Групи для оголошень</value>
   </data>
-  <data name="TelegramSettings.AnnouncementChannelsIntro" xml:space="preserve">
-    <value>Додайте цього бота в групу, де вже є ваші клієнти, а потім підтвердьте це тут — оголошення простору (нове заняття, зміна розкладу, вільне місце) надходитимуть у цю групу.</value>
-  </data>
   <data name="TelegramSettings.GenerateCode" xml:space="preserve">
     <value>Згенерувати код</value>
   </data>
@@ -2524,9 +2518,6 @@
   <data name="GoogleCalendarSettings.Heading" xml:space="preserve">
     <value>Google Календар</value>
   </data>
-  <data name="GoogleCalendarSettings.Intro" xml:space="preserve">
-    <value>Синхронізуйте ваші події з Google Календарем</value>
-  </data>
   <data name="GoogleCalendarSettings.NotConnected" xml:space="preserve">
     <value>Не підключено</value>
   </data>
@@ -2595,9 +2586,6 @@
   </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
     <value>Щоб налаштувати Messenger, спершу оберіть простір.</value>
-  </data>
-  <data name="MessengerSettings.Intro" xml:space="preserve">
-    <value>Підключіть сторінку Facebook або професійний акаунт Instagram простору, щоб надсилати сповіщення учасникам у Messenger.</value>
   </data>
   <data name="MessengerSettings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -3735,9 +3723,6 @@
   </data>
   <data name="IntegrationsSettings.ForbiddenBody" xml:space="preserve">
     <value>У вас немає доступу до інтеграцій простору.</value>
-  </data>
-  <data name="IntegrationsSettings.Intro" xml:space="preserve">
-    <value>Підключайте зовнішні провайдери та стежте за їхнім станом. Google вже доступний; інші провайдери — незабаром.</value>
   </data>
   <data name="IntegrationsSettings.Loading" xml:space="preserve">
     <value>Завантаження інтеграцій…</value>
