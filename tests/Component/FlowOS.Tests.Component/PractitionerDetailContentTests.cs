@@ -98,17 +98,16 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".prd-divider"));
     }
 
-    // #6839 — the social keys left this sheet. The row still CARRIES the links (the public pages render them
-    // from the same DTO); the sheet must not draw them.
+    // #7218 — the social keys are back, as keys of the one key group (owner ruling 2026-10-08, reversing #6839).
     [Fact]
-    public void SocialLinks_Present_AreNotRenderedInTheSheet()
+    public void SocialLinks_Present_AreRenderedAsKeys_OfTheKeyGroup()
     {
         IReadOnlyList<SocialLinkDto> links = [new SocialLinkDto("Instagram", "https://instagram.com/olena")];
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(socialLinks: links)));
 
+        var key = Assert.Single(cut.FindAll("a[href='https://instagram.com/olena']"));
+        Assert.Contains("prd-key-social", key.ClassName);
         Assert.Empty(cut.FindAll(".prd-socials"));
-        Assert.Empty(cut.FindAll(".prd-social"));
-        Assert.Empty(cut.FindAll("a[href='https://instagram.com/olena']"));
     }
 
     [Fact]

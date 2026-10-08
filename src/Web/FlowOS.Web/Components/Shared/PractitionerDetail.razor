@@ -295,12 +295,7 @@
                     @if (ShowProfileKey) { @ProfileKey }
                     @foreach (var social in Practitioner.SocialLinks ?? [])
                     {
-                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
-                        <a class="prd-key prd-key-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
-                           aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Practitioner.DisplayName, networkLabel]">
-                            <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
-                            <span class="prd-key-cap fkr-cap">@networkLabel</span>
-                        </a>
+                        @SocialKey(social)
                     }
                     <FlowKeyRowToggle ControlsId="prd-plate-keys" />
                     @if (ShowFollowKey) { @FollowKey }
@@ -311,6 +306,10 @@
         {
             <div class="prd-keys-solo">
                 @if (ShowProfileKey) { @ProfileKey }
+                @foreach (var social in Practitioner.SocialLinks ?? [])
+                {
+                    @SocialKey(social)
+                }
                 @if (ShowFollowKey) { @FollowKey }
             </div>
         }
@@ -439,6 +438,12 @@
     private bool ShowFollowKey => !IsStudio && _actor is not null;
 
     private int KeyCount => (ShowProfileKey ? 1 : 0) + (Practitioner.SocialLinks?.Count ?? 0) + (ShowFollowKey ? 1 : 0);
+
+    private RenderFragment SocialKey(SocialLinkDto social) => @<a class="prd-key prd-key-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                                                                  aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Practitioner.DisplayName, Localizer[$"SocialNetwork.{social.Network}"]]">
+        <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+        <span class="prd-key-cap fkr-cap">@Localizer[$"SocialNetwork.{social.Network}"]</span>
+    </a>;
 
     private RenderFragment ProfileKey => @<a class="prd-key prd-key-link" data-key href="@($"/p/{Practitioner.Slug}")">
         <FlowIcon Name="profile" Size="18" Decorative="true" />

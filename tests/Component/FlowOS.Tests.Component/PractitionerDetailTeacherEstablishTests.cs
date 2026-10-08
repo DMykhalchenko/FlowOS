@@ -168,6 +168,18 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.NotNull(cut.Find(".prd-keys [data-key-toggle]"));
     }
 
+    // The review's catch: a lone network (no slug, no follow for a studio viewer) is the solo key, not dropped.
+    [Fact]
+    public void StudioViewer_WithOneNetworkAndNoSlug_RendersThatNetworkAsTheSoloKey()
+    {
+        var cut = Render<PractitionerDetail>(p => p
+            .Add(c => c.Practitioner, Row(Guid.NewGuid(), socials: [new("Instagram", "https://instagram.com/olena")]))
+            .Add(c => c.StudioTenantId, new TenantId(Guid.NewGuid())));
+
+        Assert.Empty(cut.FindAll(".prd-keys"));
+        Assert.Equal("https://instagram.com/olena", Assert.Single(cut.FindAll(".prd-keys-solo .prd-key-social")).GetAttribute("href"));
+    }
+
     // A lone key is §3's solo action, never a plate of one.
     [Fact]
     public void ActorViewer_WithoutSlug_FollowIsTheSoloKey()
