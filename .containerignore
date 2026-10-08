@@ -28,9 +28,10 @@ node_modules
 _archive
 secrets
 
-# docs/ is 42 MB and the build needs exactly one file from it (the Solar icon registry the Web csproj
-# embeds); the Containerfile's targeted COPY already says so. Excluding the tree and re-including that
+# docs/ is 42 MB and the build needs two things from it (the Solar icon registry and the release changelog
+# files, both of which the Web csproj embeds); the Containerfile's targeted COPY already says so. Excluding the tree and re-including that
 # one path keeps the promise the comment makes. If the negation is ever mis-scoped the build FAILS at
 # that COPY rather than shipping a subtly different image — a safe way to be wrong.
 docs
 !docs/ui/icon-registry.solar.reference.json
+!docs/changelog/*.md
