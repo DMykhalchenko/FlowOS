@@ -256,20 +256,14 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
       <div class="lf"><textarea class="lf-input lf-ta" rows="4" placeholder=" ">Невелика студія в центрі Києва.</textarea><label class="lf-label">Опис</label><span class="lf-bar"></span></div>
       <div class="lbl-sm">Посилання на соцмережі</div>
       <div class="sl-keys"><span class="k set">IG</span><span class="k">TG</span><span class="k">FB</span><span class="k">TT</span><span class="k">YT</span><span class="k">VB</span><span class="k set">WWW</span></div>
-      <div class="lbl-sm">Посилання на сторінку студії</div>
-      <div class="pub-url"><span class="pub-url-v">https://flowos.in.ua/s/potik</span><button class="pub-copy" aria-label="Скопіювати">⧉</button><a class="pub-open" href="#">Відкрити</a></div>
-      <div class="lf lf-has-select tz">
-        <button type="button" class="lf-value">Europe/Kyiv</button>
-        <label class="lf-label" style="top:2px;font-size:11px;color:var(--sumi-3)">Часовий пояс</label>
-        <span class="lf-chev">v</span><span class="lf-bar"></span>
-        <div class="lf-menu">
-          <div class="lf-opt sel">Europe/Kyiv</div>
-          <div class="lf-opt">UTC</div>
-          <div class="lf-opt">America/New_York</div>
-        </div>
-        <div class="lf-msg" data-err="tz" style="display:none">Невідомий часовий пояс.</div>
-      </div>
-      <p class="lf-msg pick-note" data-note="pick" style="display:none">Не вдалося визначити адресу для цієї точки. Введіть адресу — і точка збережеться разом із нею.</p>
+    </div>
+
+    <section class="grp">
+      <div class="grp-head"><span class="lbl">Галерея</span></div>
+      <div class="gal"><span class="ph def">◆</span><span class="ph"></span><span class="ph"></span><span class="ph add">+</span></div>
+    </section>
+
+    <div class="flow-rows">
       <div class="lf tel-err">
         <input class="lf-input" type="tel" placeholder=" "><label class="lf-label">Телефон</label><span class="lf-bar"></span>
       </div>
@@ -278,11 +272,6 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         <div class="lf-msg" data-err="gbp" style="display:none">Некоректне посилання на профіль.</div>
       </div>
     </div>
-
-    <section class="grp">
-      <div class="grp-head"><span class="lbl">Галерея</span></div>
-      <div class="gal"><span class="ph def">◆</span><span class="ph"></span><span class="ph"></span><span class="ph add">+</span></div>
-    </section>
 
     <!-- Sign-in providers — line-rows + Switch, no pill badge -->
     <section class="grp">
@@ -310,6 +299,24 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         <button class="feed-arow-toggle aact">Увімкнути</button>
       </div>
     </section>
+
+    <div class="flow-rows">
+      <div class="lf lf-has-select tz">
+        <button type="button" class="lf-value">Europe/Kyiv</button>
+        <label class="lf-label" style="top:2px;font-size:11px;color:var(--sumi-3)">Часовий пояс</label>
+        <span class="lf-chev">v</span><span class="lf-bar"></span>
+        <div class="lf-menu">
+          <div class="lf-opt sel">Europe/Kyiv</div>
+          <div class="lf-opt">UTC</div>
+          <div class="lf-opt">America/New_York</div>
+        </div>
+        <div class="lf-msg" data-err="tz" style="display:none">Невідомий часовий пояс.</div>
+      </div>
+      <p class="lf-msg pick-note" data-note="pick" style="display:none">Не вдалося визначити адресу для цієї точки. Введіть адресу — і точка збережеться разом із нею.</p>
+
+      <div class="lbl-sm">Посилання на сторінку студії</div>
+      <div class="pub-url"><span class="pub-url-v">https://flowos.in.ua/s/potik</span><button class="pub-copy" aria-label="Скопіювати">⧉</button><a class="pub-open" href="#">Відкрити</a></div>
+    </div>
 
     <!-- Connected state + Regenerate warning (hidden section for the mockup toggle) -->
     <section class="grp" id="feed-connected" style="display:none">
