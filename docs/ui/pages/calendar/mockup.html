@@ -107,9 +107,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .src-swatch { width:12px; height:8px; border-radius:2px; flex:0 0 auto; }
 .src-swatch--past { background:var(--take); opacity:.4; }
 .src-filter { border:none; margin:4px 0 8px; padding:0; }
-.src-ftitle { font:600 11px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-2); padding:0 4px; }
-.src-tags { display:flex; flex-wrap:wrap; gap:6px; }
-.tag { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; border-radius:99px; background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
+.src-ftitle { font:600 11px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-2); padding:0 4px 8px; }
+.src-tags { display:flex; flex-wrap:wrap; gap:14px 6px; }
+.tag { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:0 12px; border:none; border-radius:99px; background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
+.tag::after { content:""; position:absolute; inset:-8px 0; }
 .tag[aria-pressed="true"] { background:var(--take-lo); color:var(--sumi); }
 .src-title { font:600 10px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); margin-right:4px; }
 .src-legend { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }

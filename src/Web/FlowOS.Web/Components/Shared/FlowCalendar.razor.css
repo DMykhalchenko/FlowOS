@@ -671,7 +671,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 0 4px;
+    padding: 0 4px 8px;
     font: 600 11px var(--sans);
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -681,14 +681,17 @@
 .fcal-filter-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 14px 6px;
 }
 
+/* The pill is compact (28px) but its hit area is still 44px: the ::after reaches 8px past it on each side, and
+   the row gap above (14px) keeps the reaches of two wrapped rows from overlapping. */
 .fcal-chip {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 44px;
+    min-height: 28px;
     padding: 0 12px;
     border: none;
     border-radius: var(--r-pill);
@@ -696,6 +699,12 @@
     color: var(--sumi-2);
     font: 12px var(--sans);
     cursor: pointer;
+}
+
+.fcal-chip::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
 }
 
 .fcal-chip[aria-pressed="true"] {
