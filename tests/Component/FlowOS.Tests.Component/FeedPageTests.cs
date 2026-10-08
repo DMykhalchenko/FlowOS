@@ -1494,16 +1494,18 @@ public sealed class FeedPageTests : FlowOSTestContext
     // no tenant must not be offered the first (it is a 403), and keeps the second.
     // #6615 — and one create card per person: a tenant holder makes the studio / no-studio choice inside the
     // form, so they are offered the studio card only.
+    // #7162 — and one create act per feed: the cell already renders the «Додати подію» row, so the provider's
+    // create cards beside it are the same act under a second name and are dropped.
     [Theory]
-    [InlineData(false, false, true)]
-    [InlineData(true, true, false)]
-    public void EmptyCreatorFeed_AssistCards_OneCreateCardPerPerson(bool withTenant, bool studioCard, bool venuelessCard)
+    [InlineData(false, "/practitioner/events/new")]
+    [InlineData(true, "/admin/schedule/new")]
+    public void EmptyCreatorFeed_OffersOneCreateRow(bool withTenant, string createHref)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new FixedAssistProvider(new FeedAssistSet(
         [
-            new FeedAssistCard("add", "", "FeedAssist.Create.Title", "", "/admin/schedule/new"),
-            new FeedAssistCard("add", "", "FeedAssist.CreateVenueless.Title", "", "/practitioner/events/new"),
+            new FeedAssistCard("add", "", "FeedAssist.Create.Title", "/admin/schedule/new"),
+            new FeedAssistCard("add", "", "FeedAssist.CreateVenueless.Title", "/practitioner/events/new"),
         ])));
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
@@ -1520,11 +1522,9 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        // Wait for whichever create card the person keeps — the venue-less one is gone for a tenant holder.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(
-            withTenant ? "a[href='/admin/schedule/new']" : "a[href='/practitioner/events/new']")));
-        Assert.Equal(venuelessCard, cut.FindAll("a[href='/practitioner/events/new']").Count > 0);
-        Assert.Equal(studioCard, cut.FindAll(".fd-assist a[href='/admin/schedule/new'], .fa a[href='/admin/schedule/new']").Count > 0);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll($"a[href='{createHref}']")));
+        Assert.Single(cut.FindAll("a[href='/admin/schedule/new'], a[href='/practitioner/events/new']"));
+        Assert.Empty(cut.FindAll(".fa a[href='/admin/schedule/new'], .fa a[href='/practitioner/events/new']"));
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider

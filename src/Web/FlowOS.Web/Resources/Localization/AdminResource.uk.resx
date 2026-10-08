@@ -7537,7 +7537,4 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>Не вдалося визначити адресу для цієї точки. Введіть адресу й виберіть точку на мапі ще раз.</value>
   </data>
-  <data name="PublicCalendarFeed.NotConnectedDetail" xml:space="preserve">
-    <value>Відвідувачі зможуть підписатися на опубліковані заняття у своєму календарі.</value>
-  </data>
 </root>

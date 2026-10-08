@@ -8,5 +8,4 @@ public sealed record FeedAssistCard(
     string Icon,
     string ContextKey,
     string TitleKey,
-    string DetailKey,
     string NavigateTo);
