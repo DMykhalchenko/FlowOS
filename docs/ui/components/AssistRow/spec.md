@@ -59,6 +59,51 @@ thing under two names. «Додати подію» and an empty-cell «Ство�
 cell renders the first and the provider's create cards are dropped beside it (`FeedPage.ResolveAssist`). The test
 is the behaviour (the destination or the handler), not the wording.
 
+## Which icon means what (#7181)
+
+The avatar glyph is the only thing that tells two rows apart at a glance, so it names the **function**, not the
+surface. `plus` had become the default for every row that adds, invites, proposes or imports (19 uses, measured
+2026-10-08); `bell` stood for a surface, a channel and a notification type alike. The rule: **one function, one
+glyph; two functionally different rows never share one without a stated reason.** `plus` means *create a new
+thing of this list's kind* and nothing else.
+
+| Function | Glyph (semantic name) | Replaces | Note |
+|---|---|---|---|
+| Create a new item of the list's own kind (event, path, page, product, plan, slot, booking, client, room, instructor) | `plus` | — | the only use of `plus` |
+| Invite a person (student, practitioner) | `person_add` | `plus` | |
+| Share / copy an invite link | `share` → `check` once copied | — | unchanged |
+| Propose a time | `schedule` | — | unchanged |
+| Propose a lease to a host | `collaboration-lease` *(new)* | `plus` | a collaboration kind — see the handshake family below |
+| Find a class / widen a search | `search` | — | unchanged |
+| Join a waitlist | `waitlist` | `plus` | |
+| Place an order | `shopping_cart` | `plus` | |
+| Import slots | `import` *(new)* | `content` | |
+| Record a payment | `receipt` | `plus` | |
+| Start a checkout | `payment` | — | unchanged |
+| Rent charges | `collaboration-rent` *(new)* | `payment` | a collaboration kind |
+| Collaborations (the list) | `studio-collaboration` — a **handshake** | two circles | owner ruling 2026-10-08: everything collaboration is a handshake |
+| Join a studio as practitioner | `collaboration-join` *(new)* — handshake + plus | `studio-collaboration` | |
+| Connect a calendar | `calendar` | — | unchanged |
+| Bind an external account (Google, Facebook, provider) | `link` | — | shared on purpose: one function, different providers |
+| Passkey | `key` *(new)* | `link` | |
+| Locked behind Pro (shop, payments) | `lock` | `lock_open` | `lock_open` on a locked row said the opposite |
+| Pro tariffs | `crown` | — | unchanged |
+| **Inbox** (header entry, `/me/notifications`, its empty state) | `inbox` *(new; the `mail` envelope drawing)* | `bell` | |
+| Notification type / alert | `bell` | — | `bell` now means an alert, never the inbox |
+| Quiet hours | `moon` | `bell` | |
+| Digest | `digest` *(new)* | `mail` | |
+| Email channel | `mail` | — | same envelope as the inbox on purpose: email *is* the inbox's channel |
+| Telegram channel | `telegram` | `send`, `bell` | |
+| Operational defaults | `settings` | `bell` | |
+| Notification space (a studio's rows) | `home` | `bell` | the studio logo, when there is one, still replaces it via `ImageSrc` |
+| Send notifications | `send` | — | unchanged |
+
+**The handshake family.** Collaboration glyphs share one handshake outline and differ only by a corner mark: none (the list), a plus (join), a building (lease), a coin (rent charges). A new collaboration kind adds a mark, never a second base glyph. The outline is Lucide's *handshake* (ISC licence, compatible with Apache-2.0) redrawn as inline strokes.
+
+New names are added to the icon registry as thin-line, no-fill bodies under **semantic** names (FlowIcon spec §8),
+never a Solar glyph name at a call site. A glyph taken from the Solar *linear* set carries its licence (MIT,
+`@iconify-json/solar`, already the registry's declared source) in the registry's `_meta`.
+
 ## A title that does not fit (#5169)
 
 **The title clips to one line and ends in an ellipsis** — the same `white-space: nowrap; overflow:

@@ -15,7 +15,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 ```
 ┌ top-bar ───────────────────────────────────────────┐  system strip (not section nav)
-│  flowOS · роль (display)        [search][bell]│[you]│
+│  flowOS · роль (display)        [search][inbox]│[you]│
 ├ content ───────────────────────────────────────────┤  feed / master-detail
 │                                                     │
 │            ⌂ floating nav-dock ⌂                    │  Актуальне · Меню · Календар

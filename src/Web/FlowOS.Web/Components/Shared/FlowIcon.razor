@@ -559,10 +559,77 @@ else
             <path d="M5,19 C5,15.5 8,13 12,13 C16,13 19,15.5 19,19" fill="none"/>
             break;
 
+        @* #7181 — everything about a studio↔practitioner collaboration is a HANDSHAKE; the corner mark
+           says which kind (join = plus, lease = a building, rent = a coin). The handshake outline is
+           Lucide's "handshake" (ISC licence, compatible with Apache-2.0; https://lucide.dev/license),
+           redrawn here as inline strokes like every other glyph in this file. *@
         case "studio-collaboration":
-            <circle cx="6"  cy="12" r="3"/>
-            <circle cx="18" cy="12" r="3"/>
-            <line x1="9" y1="12" x2="15" y2="12"/>
+        case "collaboration":
+            <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+            <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+            <path d="m21 3 1 11h-2"/>
+            <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+            <path d="M3 4h8"/>
+            break;
+
+        case "collaboration-join":
+            <g transform="scale(.78)">
+                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+                <path d="m21 3 1 11h-2"/>
+                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+                <path d="M3 4h8"/>
+            </g>
+            <circle cx="18.5" cy="18.5" r="4.5" fill="var(--paper, #fff)"/>
+            <path d="M18.5 16v5M16 18.5h5"/>
+            break;
+
+        case "collaboration-lease":
+            <g transform="scale(.78)">
+                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+                <path d="m21 3 1 11h-2"/>
+                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+                <path d="M3 4h8"/>
+            </g>
+            <path d="M13 22v-6l4-3 4 3v6z" fill="var(--paper, #fff)"/>
+            <path d="M16 22v-3h2v3"/>
+            break;
+
+        case "collaboration-rent":
+            <g transform="scale(.78)">
+                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+                <path d="m21 3 1 11h-2"/>
+                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+                <path d="M3 4h8"/>
+            </g>
+            <circle cx="18" cy="18" r="4.5" fill="var(--paper, #fff)"/>
+            <circle cx="18" cy="18" r="1.6"/>
+            break;
+
+        case "inbox":
+            @* #7181 — the notifications entry. The same envelope as `mail`: the email channel IS the inbox's channel. *@
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <polyline points="3.5,7.5 12,13 20.5,7.5" fill="none"/>
+            break;
+
+        case "key":
+            <circle cx="8" cy="15" r="4"/>
+            <path d="M11 12 L20 3 M16 7 L19 10 M13.5 9.5 L16 12" fill="none"/>
+            break;
+
+        case "digest":
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+            <line x1="8" y1="9" x2="16" y2="9"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+            break;
+
+        case "import":
+            <path d="M4 15 V19 C4 19.55 4.45 20 5 20 L19 20 C19.55 20 20 19.55 20 19 V15" fill="none"/>
+            <line x1="12" y1="4" x2="12" y2="15"/>
+            <polyline points="7.5,10.5 12,15 16.5,10.5" fill="none"/>
             break;
 
         // ── Trust and reputation ───────────────────────────────────────────

@@ -42,7 +42,7 @@ else
            rest of the settings surface. *@
         <div class="ns-cat ns-cat-first">@Shared["Notifications.QuietHours.Title"]</div>
         <div class="ns-list ns-quiet-hours">
-            <AssistRow Icon="bell"
+            <AssistRow Icon="moon"
                        Title="@Shared["Notifications.QuietHours.Enable"].Value"
                        Detail="@Shared["Notifications.QuietHours.Hint"].Value">
                 <Trailing>
@@ -73,7 +73,7 @@ else
            Inline-save toggle (off / daily). *@
         <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
         <div class="ns-list ns-digest">
-            <AssistRow Icon="mail"
+            <AssistRow Icon="digest"
                        Title="@Shared["Notifications.Digest.Enable"].Value">
                 <Trailing>
                     <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
@@ -102,7 +102,7 @@ else
                 var key = $"messenger-{surface.Surface}";
                 var open = _channelMenu == key;
                 var surfaceName = PlatformSurfaceName(surface.Surface);
-                <AssistRow Icon="bell" Title="@surfaceName">
+                <AssistRow Icon="home" Title="@surfaceName">
                     <DetailContent>
                         <span class="ns-chans">
                             <span class="ns-ch @PlatformStateClass(surface.State)" data-messenger-state="@surface.State">
@@ -183,7 +183,7 @@ else
                 @* #7149 — the studio's logo in the avatar disc (the bell is the fallback); the indicator is icon +
                    label only and draws a channel only once it is connected — a not-connected Telegram is told in
                    the «⋯» menu. *@
-                <AssistRow Icon="bell" ImageSrc="@row.LogoUrl" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
+                <AssistRow Icon="home" ImageSrc="@row.LogoUrl" Title="@(row.Name ?? Shared["Notifications.Channels.Title"].Value)">
                     <DetailContent>
                         <span class="ns-chans ns-chans-end">
                             @if (row.Telegram?.IsConnected == true)
