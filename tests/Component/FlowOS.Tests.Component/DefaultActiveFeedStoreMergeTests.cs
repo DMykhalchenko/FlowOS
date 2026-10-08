@@ -1,6 +1,7 @@
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Student;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -85,6 +86,29 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(bookingId, item.BookingId);       // booked badge preserved
         Assert.Equal("Olena", item.InstructorName);    // rich instructor NOT blanked by the sparse booking
         Assert.Equal(12, item.CapacityTotal);
+    }
+
+    // #6962 — the leg a tracked row came from is its calendar source; a booked twin is a commitment (Own).
+    [Fact]
+    public void WithSource_StampsOnlyTheTrackedSlotShapes_AndABookedTwinReturnsToOwn()
+    {
+        var slotId = Guid.NewGuid();
+        var teacherRow = new StudentFeedItemDto(slotId, "Vinyasa", Now.AddDays(1), Now.AddDays(1).AddHours(1), "Studio", "Olena");
+        var studioRow = new DiscoverySlotFeedItemDto(
+            Guid.NewGuid(), "Hatha", Now.AddDays(2), Now.AddDays(2).AddHours(1), "Studio", "studio", "Ira", 10, null, null, null);
+
+        var stamped = DefaultActiveFeedStore.WithSource([teacherRow], CalendarEventSource.FollowedTeacher).Single();
+        var stampedStudio = DefaultActiveFeedStore.WithSource([studioRow], CalendarEventSource.FollowedStudio).Single();
+        Assert.Equal(CalendarEventSource.FollowedTeacher, stamped.CalendarSource);
+        Assert.Equal(CalendarEventSource.FollowedStudio, stampedStudio.CalendarSource);
+        Assert.Equal(CalendarEventSource.Own, teacherRow.CalendarSource);
+
+        var commitment = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: null, capacity: 0, bookingId: Guid.NewGuid());
+        var merged = Assert.Single(DefaultActiveFeedStore.MergeActual([commitment], [stamped]));
+        Assert.Equal(CalendarEventSource.Own, merged.CalendarSource);
+
+        var openOnly = Assert.Single(DefaultActiveFeedStore.MergeActual([], [stamped]));
+        Assert.Equal(CalendarEventSource.FollowedTeacher, openOnly.CalendarSource);
     }
 
     // #3288 — two CONFIRMED bookings on one slot killed the whole «Актуальне»: the merge keyed a

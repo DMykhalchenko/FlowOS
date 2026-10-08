@@ -42,7 +42,9 @@ public sealed record StudentFeedItemDto(
     Guid? BookingId = null,
     string? DisciplineElement = null,
     // #6833 — see IEventFeedItem.SeriesMore.
-    int SeriesMore = 0) : IEventFeedItem
+    int SeriesMore = 0,
+    // #6962 — see IEventFeedItem.CalendarSource.
+    CalendarEventSource CalendarSource = CalendarEventSource.Own) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

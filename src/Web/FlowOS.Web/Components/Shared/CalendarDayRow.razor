@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* CalendarDayRow — the light interactive sibling of FlowFeedItem (fc-card), component-canon §6, #6495.
    Scoped to FlowCalendar's Month-mode day-panel only: photo + teacher name primary, hall + discipline
-   secondary, plain HH:mm time. No depth ladder, no capacity, no booking/tracked label, no relative-day
+   secondary, plain HH:mm time. No depth ladder, no capacity, no «Заброньовано» label (the source word replaces it, #6962), no relative-day
    label — all owner-confirmed drops (see docs/ui/components/CalendarDayRow/spec.md). *@
 
 <div class="cdr"
@@ -24,7 +24,7 @@
             <div class="cdr-detail">@Detail</div>
         }
     </div>
-    @if (!string.IsNullOrEmpty(Time) || !string.IsNullOrEmpty(TypeLabel))
+    @if (!string.IsNullOrEmpty(Time) || !string.IsNullOrEmpty(TypeLabel) || ShowSource)
     {
         <div class="cdr-side">
             @if (!string.IsNullOrEmpty(Time))
@@ -34,6 +34,10 @@
             @if (!string.IsNullOrEmpty(TypeLabel))
             {
                 <span class="cdr-type">@TypeLabel</span>
+            }
+            @if (ShowSource)
+            {
+                <CalendarSourceMark Source="@Source" />
             }
         </div>
     }
@@ -60,6 +64,11 @@
 
     // #6767 — «Індивідуальне» for a one-to-one session, null for a group class (absence is the default).
     [Parameter] public string? TypeLabel { get; set; }
+
+    // #6962 — which source the event belongs to, drawn as shape + word under the time. Off unless the host
+    // runs a source filter (the student's calendar): a creator's rows carry no marker.
+    [Parameter] public CalendarEventSource Source { get; set; }
+    [Parameter] public bool ShowSource { get; set; }
 
     [Parameter] public EventCallback OnOpen { get; set; }
 

@@ -193,6 +193,11 @@
    so the mark survives a reader who cannot tell the colours apart (§9). */
 .fcal-line--individual { width: 8px; align-self: center; }
 
+/* #6962 — event source on the spine: the PATTERN is the non-colour cue (solid = own, dashed = followed
+   teacher, dotted = followed studio, §9). The kind class still sets the colour for Own; these override it. */
+.fcal-line--src-teacher { background: repeating-linear-gradient(90deg, var(--ai) 0 5px, transparent 5px 8px); }
+.fcal-line--src-studio { background: repeating-linear-gradient(90deg, var(--ouchre) 0 2px, transparent 2px 5px); }
+
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
     font-family: var(--num, var(--sans));
@@ -636,3 +641,50 @@
     .fcal-week-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
+
+/* #6962 — the source legend that is also the control. One conditional line under the header; chips keep a
+   44px hit area (canon §1) and a pressed chip is shown, never a border or shadow (§5 law: tone only). */
+.fcal-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 8px;
+}
+
+.fcal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--sumi-2);
+    font: 12px var(--sans);
+    cursor: pointer;
+}
+
+.fcal-chip[aria-pressed="true"] {
+    background: var(--take-lo);
+    color: var(--sumi);
+}
+
+.fcal-chip:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+.fcal-chip--static {
+    cursor: default;
+}
+
+.fcal-chip-shape {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+}
+
+.fcal-chip-shape--teacher { background: var(--ai); transform: rotate(45deg); }
+.fcal-chip-shape--studio { background: var(--ouchre); }

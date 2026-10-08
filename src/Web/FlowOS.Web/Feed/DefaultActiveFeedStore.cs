@@ -583,7 +583,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, tenantId, trackedFrom, to)).ConfigureAwait(false);
         // #6833 — the feed (not the calendar) shows a repeated tracked class once, as its next occurrence.
         // Own commitments are never folded, and a tracked row the student has booked keeps its own slot.
-        IReadOnlyList<IEventFeedItem> tracked = [.. trackedTeachers, .. trackedStudios, .. trackedFollowed];
+        // #6962 — the leg a tracked row came from is the only place its source is known; stamped here so the
+        // calendar colour-codes it and the student can hide it. A booked twin becomes Own in MergeActual.
+        IReadOnlyList<IEventFeedItem> tracked =
+        [
+            .. WithSource(trackedTeachers, CalendarEventSource.FollowedTeacher),
+            .. WithSource(trackedStudios, CalendarEventSource.FollowedStudio),
+            .. WithSource(trackedFollowed, CalendarEventSource.FollowedTeacher),
+        ];
         if (nearestOnly)
         {
             var bookedSlots = commitments.Where(c => c.BookingId.HasValue).Select(c => c.Id).ToHashSet();
@@ -693,6 +700,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var ownOnly = commitments.Where(c => !trackedSlots.Contains(c.Id));
         return merged.Concat(ownOnly).DistinctBy(i => i.Id).ToList();
     }
+
+    // #6962 — only the two tracked-slot DTOs carry a source; any other shape passes through as Own.
+    internal static IEnumerable<IEventFeedItem> WithSource(IEnumerable<IEventFeedItem> items, CalendarEventSource source) =>
+        items.Select(i => i switch
+        {
+            StudentFeedItemDto d => d with { CalendarSource = source },
+            DiscoverySlotFeedItemDto d => d with { CalendarSource = source },
+            _ => i,
+        });
 
     // Re-projects a tracked (open-slot) item as booked — keeps its richer instructor/capacity/avatar
     // projection while flagging the student's booking so the card renders the booked badge.

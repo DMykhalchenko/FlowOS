@@ -905,6 +905,131 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains($"date={today:yyyy-MM-dd}", uri);
     }
 
+    // ── Event sources (#6962) ───────────────────────────────────────────────────
+
+    private IRenderedComponent<FlowCalendar<TestCalItem>> RenderSources(TestCalItem[] items, bool allow = true) =>
+        Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.AllowSourceFilter, allow)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+
+    private static TestCalItem Sourced(string title, CalendarEventSource source) =>
+        MakeItem(title, StudioToday) with { SourceValue = source };
+
+    [Fact]
+    public async Task Sources_Spines_CarryAPatternPerSource()
+    {
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher),
+            Sourced("studio", CalendarEventSource.FollowedStudio)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 3);
+
+        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
+        Assert.Single(lines, l => !l.ClassList.Contains("fcal-line--src-teacher") && !l.ClassList.Contains("fcal-line--src-studio"));
+        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--src-teacher"));
+        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--src-studio"));
+    }
+
+    [Fact]
+    public async Task Sources_Legend_IsAbsentWhenTheHostDidNotOptIn()
+    {
+        var cut = RenderSources([Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
+
+        Assert.Empty(cut.FindAll(".fcal-legend"));
+        Assert.Empty(cut.FindAll(".csm"));
+    }
+
+    [Fact]
+    public async Task Sources_Legend_IsAbsentWhenNothingIsFollowed()
+    {
+        var cut = RenderSources([Sourced("own", CalendarEventSource.Own)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
+
+        Assert.Empty(cut.FindAll(".fcal-legend"));
+    }
+
+    [Fact]
+    public async Task Sources_HidingFollowedTeachers_RemovesOnlyThoseEvents_AndTogglesBack()
+    {
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher),
+            Sourced("studio", CalendarEventSource.FollowedStudio)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+        var teachers = cut.FindAll("button.fcal-chip")[0];
+        Assert.Equal("true", teachers.GetAttribute("aria-pressed"));
+
+        teachers.Click();
+
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+        Assert.Empty(cut.FindAll(".fcal-line--src-teacher"));
+        Assert.Single(cut.FindAll(".fcal-line--src-studio"));
+        Assert.Equal("false", cut.FindAll("button.fcal-chip")[0].GetAttribute("aria-pressed"));
+        // The legend survives hiding everything it controls, or the choice could never be undone.
+        Assert.Single(cut.FindAll(".fcal-legend"));
+
+        cut.FindAll("button.fcal-chip")[0].Click();
+
+        Assert.Equal(3, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+    }
+
+    [Fact]
+    public async Task Sources_OwnEvents_AreNeverHideable()
+    {
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+
+        // Exactly two toggles (teachers, studios); «Моє» is a static label, not a button.
+        Assert.Equal(2, cut.FindAll("button.fcal-chip").Count);
+        cut.FindAll("button.fcal-chip").ToList().ForEach(b => b.Click());
+
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+    }
+
+    [Fact]
+    public async Task Sources_AStoredChoice_HidesThoseEventsOnFirstPaint()
+    {
+        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        prefs.Setup<string[]>("getHidden").SetResult(["FollowedStudio"]);
+
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("studio", CalendarEventSource.FollowedStudio)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line")));
+        Assert.Equal("false", cut.FindAll("button.fcal-chip")[1].GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public async Task Sources_DayPanelRows_NameTheirSourceInWords()
+    {
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher),
+            Sourced("studio", CalendarEventSource.FollowedStudio)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+        cut.Find(".fcal-cell--today").Click();
+
+        var words = cut.FindAll(".cdr .csm-word").Select(w => w.TextContent).ToList();
+        Assert.Equal(["Mine", "Teacher", "Studio"], words);
+    }
+
+    [Fact]
+    public async Task Sources_WithoutOptIn_DayPanelRowsCarryNoMarker()
+    {
+        var cut = RenderSources([Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+        cut.Find(".fcal-cell--today").Click();
+
+        Assert.NotEmpty(cut.FindAll(".cdr"));
+        Assert.Empty(cut.FindAll(".csm"));
+    }
+
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(
         TestCalItem[] items,
         Func<DateOnly, Task>? onDateClick = null,
@@ -1021,9 +1146,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         int CapacityTotal, int? CapacityBooked,
         Guid? BookingId, FeedItemKind Kind,
         string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false,
-        bool IndividualFlag = false) : IEventFeedItem
+        bool IndividualFlag = false,
+        CalendarEventSource SourceValue = CalendarEventSource.Own) : IEventFeedItem
     {
         bool IEventFeedItem.IsIndividual => IndividualFlag;
+        CalendarEventSource IEventFeedItem.CalendarSource => SourceValue;
         bool IEventFeedItem.SubjectIsEventInTime => InTime;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;

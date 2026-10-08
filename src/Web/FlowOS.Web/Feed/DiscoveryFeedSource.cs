@@ -199,7 +199,9 @@ public sealed record DiscoverySlotFeedItemDto(
     // #6767 — see IEventFeedItem.IsIndividual.
     bool IsIndividual = false,
     // #6833 — see IEventFeedItem.SeriesMore.
-    int SeriesMore = 0) : IEventFeedItem
+    int SeriesMore = 0,
+    // #6962 — see IEventFeedItem.CalendarSource.
+    CalendarEventSource CalendarSource = CalendarEventSource.Own) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
