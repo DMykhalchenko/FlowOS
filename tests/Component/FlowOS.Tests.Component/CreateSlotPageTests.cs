@@ -1802,17 +1802,50 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     // #3261 — a studio with nobody on the roster must not face a required field it cannot fill. The
-    // affordance is inline (unlike the space-less Teacher's whole-panel swap, #2763) so everything
-    // already typed survives the trip.
+    // affordance is inline (unlike the space-less Teacher's whole-panel swap, #2763). #7170: it opens a sheet
+    // over the form rather than navigating, so everything already typed is kept.
     [Fact]
-    public void AnEmptyRoster_OffersToAddATeacher()
+    public void AnEmptyRoster_OffersToAddATeacher_AndOpensASheetInsteadOfLeavingTheForm()
     {
         _instructorClient.NoInstructors = true;
 
         var cut = RenderPage();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var before = navigation.Uri;
 
-        Assert.Contains("/practitioner/instructors/new", cut.Markup);
-        Assert.Contains("Add a teacher", cut.Markup);
+        Assert.DoesNotContain("/practitioner/instructors/new", cut.Markup);
+        cut.FindAll("a.op-static-link").First(a => a.TextContent.Contains("Add a teacher")).Click();
+
+        Assert.Equal(before, navigation.Uri);
+        Assert.Contains("New teacher", cut.Markup);
+        Assert.NotEmpty(cut.FindAll("[name='quick-instructor-name'], #quick-instructor-name"));
+    }
+
+    // #7170 — the online format is a Pro function: shown, locked, badged — not hidden — while the plan lacks it.
+    [Fact]
+    public void WithoutPro_TheOnlineFormatIsLockedAndBadged()
+    {
+        var billing = NSubstitute.Substitute.For<FlowOS.Web.Billing.ISubscriptionBillingClient>();
+        billing.GetForTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(
+            new FlowOS.Web.Billing.SubscriptionBillingView(
+                FlowOS.Web.Billing.SubscriptionViewState.Free, null, null, null, null, null, CancelRequested: false, GrantsPro: false)));
+        Services.AddScoped(_ => billing);
+
+        var cut = RenderPage();
+
+        var locked = cut.Find(".seg-locked");
+        Assert.True(locked.HasAttribute("disabled"));
+        Assert.Contains("Pro", locked.TextContent);
+        Assert.Contains("Online classes are part of Pro.", cut.Markup);
+    }
+
+    // #7170 — and with Pro nothing is locked.
+    [Fact]
+    public void WithPro_TheOnlineFormatIsNotLocked()
+    {
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll(".seg-locked"));
     }
 
     // #6603 — rostering a studio's teachers is a host act. A studio's own Teacher reaches this form with the

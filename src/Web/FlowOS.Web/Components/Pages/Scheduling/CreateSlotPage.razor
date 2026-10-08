@@ -27,6 +27,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
 @inject IStudioInstructorClient InstructorClient
+@inject FlowOS.Web.Billing.ISubscriptionBillingClient Billing
 @inject IPaymentProviderConnectionsClient Payments
 @inject IClassDefaultsClient DefaultsClient
 @inject IHostLeaseClient HostLeases
@@ -183,6 +184,7 @@
                own selected value's content width (the "six different right edges" defect). .op-row
                replaces .select-row's fixed-width flex-wrap with an even 50/50 split, matching this
                page's other post-#5844 two-up rows. *@
+            <FlowFormGroup Title="@Localizer["Form.Group.What"]" />
             <div class="op-row">
                 @if (_isHost)
                 {
@@ -223,6 +225,7 @@
                    courtesy — day granularity, not minute — the domain guard is what actually enforces
                    it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
                    already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
+                <FlowFormGroup Title="@Localizer["Form.Group.When"]" />
                 <FlowDateTimeField Name="slot-date"
                                    Label="@Localizer["CreateSlot.Date"]"
                                    Prefilled="_prefilled"
@@ -230,7 +233,8 @@
                                    Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
                                    Min="@MinStart"
                                    @bind-Value="_model.Start"
-                                   @bind-Value:after="OnStartChanged" />
+                                   @bind-Value:after="OnStartChanged"
+                                   @bind-PendingTime="_pendingTime" />
 
                 @* #5844 — Початок | Тривалість, two-up (collapses below the same 640px `sm` breakpoint
                    every other two-up row on this page already uses — reconciled to that existing token
@@ -246,7 +250,8 @@
                                        TimeOnlyMode="true"
                                        MinuteStep="5"
                                        @bind-Value="_model.Start"
-                                       @bind-Value:after="OnStartChanged" />
+                                       @bind-Value:after="OnStartChanged"
+                                       @bind-PendingTime="_pendingTime" />
 
                     @* TS-001 §3 N1 — Тривалість is an ORDERED NUMERIC SCALE, explicitly excluded from
                        routing through OptionPicker itself; it reuses `.opt-inline`/`.opt-chip` directly
@@ -301,6 +306,29 @@
                     </FlowFieldRow>
                 }
 
+                @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
+                   Щомісяця) + an «ends by» toggle: a count OR an until-date. The Start field above is
+                   the first occurrence; the series client generates the rest sharing one group id. *@
+                @if (IsSeries)
+                {
+                    <FlowSegmented Label="@Localizer["CreateSlot.Frequency"]" Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" />
+                    <FlowSegmented Label="@Localizer["CreateSlot.SeriesEndMode"]" Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" />
+                    @if (_endModeIndex == 0)
+                    {
+                        <FlowLineField Label="@Localizer["CreateSlot.EndByCount"]"
+                                       Name="series-count"
+                                       Type="number"
+                                       @bind-Value="_seriesCount" />
+                    }
+                    else
+                    {
+                        <FlowLineField Label="@Localizer["CreateSlot.EndByDate"]"
+                                       Name="series-until"
+                                       Type="date"
+                                       @bind-Value="_seriesUntil" />
+                    }
+                }
+
                 @* #5844 — Викладач now sits BEFORE Простір, reversing #3261's original "де · хто"
                    (where · who) order. Restated rationale (component-canon §4a): teacher is the scarcer
                    resource — a studio has a default space almost always, who is teaching is a real
@@ -315,13 +343,22 @@
                    which (unlike TrailingAction) works identically in both Inline and Sheet mode — no
                    separate mobile-native fallback is needed any more, so the old .cs-add-instructor note
                    below is retired along with it. *@
+                <FlowFormGroup Title="@Localizer["Form.Group.Where"]" />
                 @* #6978 / DEC-163 — Формат: where the class happens is either a room or a link. Create-only
                    (INV-SCH-011 fixes the format at creation); a series carries it too (DEC-163 slice 5: one
                    link for every occurrence), a recurring TEMPLATE does not. The segment sits directly above the «хто · де» pair it
                    re-answers: online swaps Простір for the link. *@
                 @if (CanChooseFormat)
                 {
-                    <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex" />
+                    <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex"
+                                   LockedIndex="@(_ownerIsPro ? null : OnlineFormatIndex)" LockedHint="@Localizer["CreateSlot.ProBadge"]" />
+                    @if (!_ownerIsPro)
+                    {
+                        <p class="cs-pro-hint">
+                            @Localizer["CreateSlot.ProFormatHint"]
+                            <a class="flow-btn-link" href="@UpgradeHref">@Localizer["CreateSlot.UpgradeToPro"]</a>
+                        </p>
+                    }
                 }
 
                 <div class="op-row">
@@ -331,9 +368,8 @@
                                   Options="_instructorOptions"
                                   Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
                                   Required="true"
-                                  OnAddNew="@(_isHost ? EventCallback.Factory.Create(this, GoToAddInstructor) : default)"
+                                  OnAddNew="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)"
                                   AddNewLabel="@Localizer["CreateSlot.NeedsInstructorCta"]"
-                                  AddNewHref="@(_isHost ? $"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}" : null)"
                                   @bind-Value="_selectedInstructorId"
                                   @bind-Value:after="OnInstructorChanged" />
 
@@ -357,6 +393,8 @@
                                       Options="_hallOptions"
                                       Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
                                       Required="true"
+                                      OnAddNew="@(_tenantId is not null ? EventCallback.Factory.Create(this, () => _addHallOpen = true) : default)"
+                                      AddNewLabel="@Localizer["CreateSlot.AddHallCta"]"
                                       @bind-Value="_selectedHallId"
                                       @bind-Value:after="OnHallChanged" />
                     }
@@ -375,6 +413,7 @@
                     </p>
                 }
 
+                <FlowFormGroup Title="@Localizer["Form.Group.Terms"]" />
                 @* #5606 — Місткість is no longer a form field: the hall already carries the number
                    (#2530/#2534), and an editable-but-defaulted field only invited silent drift with
                    nothing to explain it later. It is shown, read-only, next to Ціна; a narrow "Змінити"
@@ -472,29 +511,7 @@
                     </FlowAccordion>
                 }
 
-                @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
-                   Щомісяця) + an «ends by» toggle: a count OR an until-date. The Start field above is
-                   the first occurrence; the series client generates the rest sharing one group id. *@
-                @if (IsSeries)
-                {
-                    <FlowSegmented Label="@Localizer["CreateSlot.Frequency"]" Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" />
-                    <FlowSegmented Label="@Localizer["CreateSlot.SeriesEndMode"]" Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" />
-                    @if (_endModeIndex == 0)
-                    {
-                        <FlowLineField Label="@Localizer["CreateSlot.EndByCount"]"
-                                       Name="series-count"
-                                       Type="number"
-                                       @bind-Value="_seriesCount" />
-                    }
-                    else
-                    {
-                        <FlowLineField Label="@Localizer["CreateSlot.EndByDate"]"
-                                       Name="series-until"
-                                       Type="date"
-                                       @bind-Value="_seriesUntil" />
-                    }
-                }
-
+                <FlowFormGroup Title="@Localizer["Form.Group.Details"]" />
                 @* Опис + Обкладинка (#2247/#2095) — OPTIONAL fields, placed AFTER the required cluster
                    (Дисципліна · Назва · Початок/Кінець · Зал · Місткість, plus series config) per #2825:
                    required before optional.
@@ -576,7 +593,18 @@
     }
 </FlowCreatePanel>
 
+@if (_addInstructorOpen && _tenantId is { } addInstructorTenant)
+{
+    <QuickAddInstructorSheet TenantId="addInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
+}
+
+@if (_addHallOpen && _tenantId is { } addHallTenant)
+{
+    <QuickAddHallSheet TenantId="addHallTenant.Value" OnCreated="OnHallAdded" OnClose="@(() => { _addHallOpen = false; })" />
+}
+
 @code {
+    private string? _pendingTime;   // a time picked before any date survives the date pick (#7170)
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -651,6 +679,11 @@
     private string? _onlineCapacity = "10";
     private bool _proRequired;
 
+    // #7170 — drawn from the slot owner's plan so the online segment shows its «Pro» lock BEFORE Save instead of
+    // after a refusal. Unknown (the read failed) is NOT «not Pro»: the segment stays open and the server's
+    // platform.pro_required stays the backstop.
+    private bool _ownerIsPro = true;
+    private const int OnlineFormatIndex = 1;
     private bool CanChooseFormat => !IsEdit && !IsIndividual;
     private bool IsOnline => CanChooseFormat && _formatIndex == 1;
     private string UpgradeHref => _tenantId is null ? "/pricing" : "/admin/settings/billing/plans";
@@ -691,10 +724,28 @@
     private string? _selectedInstructorId;
     private bool _instructorsLoaded;
 
-    // #5606, carried into OptionPicker's OnAddNew (#5844 follow-up) — navigating away is the whole
-    // mechanism for v1, in both Inline and Sheet mode alike; no round-trip pre-selection.
-    private void GoToAddInstructor() =>
-        Navigation.NavigateTo($"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}");
+    // #7170 — «Додати викладача» / «Додати простір» open a sheet over the form instead of navigating away
+    // (#5606's v1 mechanism), so nothing typed is lost; the new entry is selected on success.
+    private bool _addInstructorOpen;
+    private bool _addHallOpen;
+
+    private async Task OnInstructorAdded(StudioInstructorDto created)
+    {
+        _addInstructorOpen = false;
+        if (_tenantId is not { } tenantId) return;
+        await LoadInstructorsAsync(tenantId);
+        _selectedInstructorId = created.Id.ToString();
+        await OnInstructorChanged();
+    }
+
+    private async Task OnHallAdded(Guid hallId)
+    {
+        _addHallOpen = false;
+        if (_tenantId is not { } tenantId) return;
+        await LoadHallsAsync(tenantId);
+        _selectedHallId = hallId.ToString();
+        await OnHallChanged();
+    }
 
     // Дисципліна (#2154) — the Practitioner discipline taxonomy read by the Web host; option value =
     // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
@@ -1205,6 +1256,15 @@
             // ?type=series still gets a one-off class, exactly as before — it is enforced on the way out
             // (EffectiveType/IsSeries and the save path), not by editing the request on the way in.
             _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
+
+            try
+            {
+                _ownerIsPro = (await Billing.GetForTenantAsync(_tenantId.Value, CancellationToken.None)).GrantsPro;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Reading the studio plan for the Pro format lock failed for tenant {TenantId}", _tenantId);
+            }
         }
 
         if (_tenantId is not null && !_hallsLoaded)

@@ -1108,9 +1108,6 @@
   <data name="Notifications.Digest.Enable" xml:space="preserve">
     <value>Daily digest</value>
   </data>
-  <data name="Notifications.Digest.Hint" xml:space="preserve">
-    <value>Batch low-priority updates into one daily email instead of separate messages.</value>
-  </data>
   <data name="Notifications.Digest.Subject" xml:space="preserve">
     <value>Your FlowOS digest</value>
   </data>
@@ -1129,32 +1126,20 @@
   <data name="Notifications.TenantDefaults.Operational" xml:space="preserve">
     <value>Operational notifications on by default</value>
   </data>
-  <data name="Notifications.TenantDefaults.OperationalHint" xml:space="preserve">
-    <value>Reminders and nudges are on for members who haven't set their own preference. Receipts always send; promos stay opt-in.</value>
-  </data>
   <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
     <value>Default methods</value>
   </data>
   <data name="Notifications.TenantDefaults.Email" xml:space="preserve">
     <value>Email on by default</value>
   </data>
-  <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
-    <value>Send over email for members who haven't chosen a method. Receipts always send regardless.</value>
-  </data>
   <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
     <value>Telegram on by default</value>
-  </data>
-  <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
-    <value>Send over Telegram for members who haven't chosen a method. Receipts always send regardless.</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHours" xml:space="preserve">
     <value>Default quiet hours</value>
   </data>
   <data name="Notifications.TenantDefaults.QuietHoursEnable" xml:space="preserve">
     <value>Hold non-urgent notifications overnight</value>
-  </data>
-  <data name="Notifications.TenantDefaults.QuietHoursHint" xml:space="preserve">
-    <value>For members who set no quiet hours of their own. Urgent notifications always come through; receipts are unaffected.</value>
   </data>
   <data name="Email.collaboration.invited.Subject" xml:space="preserve">
     <value>You have been invited to collaborate</value>
@@ -1574,9 +1559,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Billing.Tariffs.Link" xml:space="preserve">
     <value>Plans and pricing</value>
-  </data>
-  <data name="Billing.Tariffs.LinkDetail" xml:space="preserve">
-    <value>Compare plans and open the pricing page</value>
   </data>
   <data name="Subscription.Trialing.Meta" xml:space="preserve">
     <value>{0} days left · ends {1}</value>

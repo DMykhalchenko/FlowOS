@@ -588,3 +588,7 @@ decision they can reverse; an absent binding means there was never anywhere to w
   `NotificationChannel.Messenger` as a `Channel` or `SecondaryChannel` — a practitioner has no switch for the
   Messenger leg of their own booking notification, on any framing. Noticed while auditing #5603's Facebook/
   Instagram gating; not fixed here — it is a send-side gap, not a rendering one, and belongs in its own bug.
+
+## Row captions (#7162)
+
+`Notifications.Digest.Hint` and the four `Notifications.TenantDefaults.*Hint` captions are deleted; the quiet-hours caption stays at its #7149 length (27 characters, inside the 40-character `Detail` budget of `AssistRow/spec.md`).

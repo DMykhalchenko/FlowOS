@@ -1752,9 +1752,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.NotificationsSend" xml:space="preserve">
     <value>Send message</value>
   </data>
-  <data name="Feed.NotificationsSendHint" xml:space="preserve">
-    <value>Message everyone in this list at once</value>
-  </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>Queued</value>
   </data>
@@ -1887,9 +1884,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.SlotsNew" xml:space="preserve">
     <value>New class</value>
   </data>
-  <data name="Feed.SlotsNewHint" xml:space="preserve">
-    <value>Schedule a single class</value>
-  </data>
   <data name="SlotStatus.Draft" xml:space="preserve">
     <value>Draft</value>
   </data>
@@ -1983,20 +1977,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.InvitePersonal.Title" xml:space="preserve">
     <value>Invite a student</value>
   </data>
-  <data name="Feed.InvitePersonal.Detail" xml:space="preserve">
-    <value>A personal link for one person</value>
-  </data>
-  <data name="Feed.InviteStudents.Detail" xml:space="preserve">
-    <value>Share a link to your profile</value>
-  </data>
   <data name="Feed.InviteStudents.Copied" xml:space="preserve">
     <value>Link copied</value>
   </data>
   <data name="Feed.OwnProfile.Title" xml:space="preserve">
     <value>My public profile</value>
-  </data>
-  <data name="Feed.OwnProfile.Detail" xml:space="preserve">
-    <value>How students will see you</value>
   </data>
   <data name="Feed.AddEvent" xml:space="preserve">
     <value>Add event</value>
@@ -2343,26 +2328,14 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Nobody teaches your practices yet</value>
   </data>
-  <data name="FeedAssist.Practitioners.EmptyDetail" xml:space="preserve">
-    <value>Only practitioners of the practices your studio welcomes are shown here. Welcome more, and more people will fit.</value>
-  </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>No practitioners of your disciplines yet</value>
-  </data>
-  <data name="FeedAssist.Discover.EmptyDetail" xml:space="preserve">
-    <value>The feed is formed by the practices you chose. Add a discipline to widen it.</value>
   </data>
   <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
     <value>Find practitioners and studios</value>
   </data>
-  <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
-    <value>See who teaches nearby — and book your first class.</value>
-  </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Nothing open right now</value>
-  </data>
-  <data name="FeedAssist.Favorites.QuietDetail" xml:space="preserve">
-    <value>The people you follow have no upcoming classes yet. Explore what else is on meanwhile.</value>
   </data>
   <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
     <value>You have no classes yet</value>
@@ -2379,9 +2352,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Join a studio</value>
   </data>
-  <data name="FeedAssist.Practitioner.JoinDetail" xml:space="preserve">
-    <value>Accept an invitation or find a space as an instructor.</value>
-  </data>
   <data name="FeedAssist.Host.Headline" xml:space="preserve">
     <value>The schedule is empty</value>
   </data>
@@ -2390,9 +2360,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Invite a teacher</value>
-  </data>
-  <data name="FeedAssist.Host.InviteDetail" xml:space="preserve">
-    <value>A registered or freelance teacher into the roster.</value>
   </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Create a class</value>
@@ -2551,23 +2518,14 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Find a class</value>
   </data>
-  <data name="Calendar.FindClassHint" xml:space="preserve">
-    <value>See what's on this day and book one</value>
-  </data>
   <data name="Calendar.Propose" xml:space="preserve">
     <value>Propose a session</value>
-  </data>
-  <data name="Calendar.ProposeHint" xml:space="preserve">
-    <value>Pick a practitioner and a time — it's a request, not a booking</value>
   </data>
   <data name="Calendar.ProposePractitioner" xml:space="preserve">
     <value>Practitioner</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
     <value>Follow a practitioner first, then you can propose a time to them.</value>
-  </data>
-  <data name="Calendar.AddEventHint" xml:space="preserve">
-    <value>Schedule a class on this day</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Studio Unavailable</value>
@@ -4288,9 +4246,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Offer a space</value>
   </data>
-  <data name="Feed.HostLeasesProposeHint" xml:space="preserve">
-    <value>Offer time in a space to a practitioner</value>
-  </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Set up your studio</value>
   </data>
@@ -4971,9 +4926,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.TrustOpenTitle" xml:space="preserve">
     <value>Open the trust ledger</value>
-  </data>
-  <data name="Feed.TrustOpenDetail" xml:space="preserve">
-    <value>The acts that move your trust will appear here.</value>
   </data>
   <data name="Feed.TrustOpening" xml:space="preserve">
     <value>Opening…</value>

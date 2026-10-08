@@ -185,3 +185,7 @@ Consequences that come with B, accepted rather than hidden:
 - **Migration is incremental, not a flag-day rewrite.** `FlowSelect` stays documented in
   component-canon §2 until its last call site migrates; this spec and that one coexist deliberately
   during the transition.
+
+## Inline add action (#7170)
+
+In inline mode the add action («Додати …», `OnAddNew`) is its own row under a `--line-1` hairline spanning the chips, left-aligned in the accent ink with a plus. At the chips' right edge as a small link it merged with the names; as a dashed chip in the option row (#6727) it read as one more value. Canon: `component-canon.md` §4a-event. Sheet mode is unchanged. The event forms pass `OnAddNew` for Викладач and Простір, which open a sheet instead of navigating.

@@ -520,12 +520,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains("/discover", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // #4799/component-canon §4b — both day-menu assist rows were title-only until this ruling made a
-    // Detail hint mandatory for an action not self-evident from icon+title alone.
+    // #7162/component-canon §4b — an action row is titled by the act and carries no caption (#4799's mandatory
+    // hint is retired: it clipped to one line and was not readable on a phone).
     [Theory]
     [InlineData(CalendarRole.Creator)]
     [InlineData(CalendarRole.Consumer)]
-    public async Task Month_DayMenuAssistRow_CarriesAMandatoryHint(CalendarRole role)
+    public async Task Month_DayMenuAssistRow_CarriesNoCaption(CalendarRole role)
     {
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)], role: role);
@@ -533,8 +533,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
 
-        var detail = cut.Find(".asr .asr-detail");
-        Assert.NotEmpty(detail.TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".asr"));
+        Assert.Empty(cut.FindAll(".asr .asr-detail"));
     }
 
     // The assist row is the LAST menu item and appears even on an empty day (§5 · §6a — never a dead end).

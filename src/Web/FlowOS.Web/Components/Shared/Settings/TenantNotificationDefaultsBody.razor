@@ -32,8 +32,7 @@ else if (_tenantId != Guid.Empty)
     <div class="tnd-cat">@Shared["Notifications.TenantDefaults.Title"]</div>
     <div class="tnd-list">
         <AssistRow Icon="bell"
-                   Title="@Shared["Notifications.TenantDefaults.Operational"].Value"
-                   Detail="@Shared["Notifications.TenantDefaults.OperationalHint"].Value">
+                   Title="@Shared["Notifications.TenantDefaults.Operational"].Value">
             <Trailing>
                 <FlowCheckbox Value="@_defaults.OperationalEnabled"
                               Disabled="@_saving"
@@ -45,8 +44,7 @@ else if (_tenantId != Guid.Empty)
     <div class="tnd-cat">@Shared["Notifications.TenantDefaults.Channels"]</div>
     <div class="tnd-list">
         <AssistRow Icon="mail"
-                   Title="@Shared["Notifications.TenantDefaults.Email"].Value"
-                   Detail="@Shared["Notifications.TenantDefaults.EmailHint"].Value">
+                   Title="@Shared["Notifications.TenantDefaults.Email"].Value">
             <Trailing>
                 <FlowCheckbox Value="@_defaults.EmailEnabledByDefault"
                               Disabled="@_saving"
@@ -54,8 +52,7 @@ else if (_tenantId != Guid.Empty)
             </Trailing>
         </AssistRow>
         <AssistRow Icon="send"
-                   Title="@Shared["Notifications.TenantDefaults.Telegram"].Value"
-                   Detail="@Shared["Notifications.TenantDefaults.TelegramHint"].Value">
+                   Title="@Shared["Notifications.TenantDefaults.Telegram"].Value">
             <Trailing>
                 <FlowCheckbox Value="@_defaults.TelegramEnabledByDefault"
                               Disabled="@_saving"
@@ -70,8 +67,7 @@ else if (_tenantId != Guid.Empty)
     <div class="tnd-cat">@Shared["Notifications.TenantDefaults.QuietHours"]</div>
     <div class="tnd-list tnd-quiet-hours">
         <AssistRow Icon="bell"
-                   Title="@Shared["Notifications.TenantDefaults.QuietHoursEnable"].Value"
-                   Detail="@Shared["Notifications.TenantDefaults.QuietHoursHint"].Value">
+                   Title="@Shared["Notifications.TenantDefaults.QuietHoursEnable"].Value">
             <Trailing>
                 <FlowCheckbox Value="@_defaults.QuietHoursEnabled"
                               Disabled="@_qhSaving"

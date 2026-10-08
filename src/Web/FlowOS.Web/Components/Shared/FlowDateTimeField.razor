@@ -293,7 +293,23 @@
             // control DISPLAYS too, or it keeps drawing the date it last held over a value that is empty. _time
             // stays: it is only ever written back together with a date the person picks.
             _date = null;
+            // A time chosen BEFORE any date has nowhere to live in the bound value; the sibling field holds it
+            // (PendingTime) so the date picked next does not overwrite it with the 09:00 default (#7170).
+            if (TimeOnly.TryParse(PendingTime, CultureInfo.InvariantCulture, DateTimeStyles.None, out var pending))
+                _time = pending.ToString("HH:mm", CultureInfo.InvariantCulture);
         }
+    }
+
+    /// <summary>
+    /// The time half while no date is chosen yet. Two fields bound to one Value (Дата / Початок) cannot carry a time
+    /// in a value that has no date, so the one that owns the time reports it here and the other adopts it (#7170).
+    /// </summary>
+    [Parameter] public string? PendingTime { get; set; }
+    [Parameter] public EventCallback<string?> PendingTimeChanged { get; set; }
+
+    private void RememberPendingTime()
+    {
+        if (_date is null) _ = PendingTimeChanged.InvokeAsync(_time);
     }
 
     private void Toggle()
@@ -343,6 +359,7 @@
     {
         _time = string.IsNullOrWhiteSpace(value) ? "09:00" : value;
         Commit();
+        RememberPendingTime();
     }
 
     // #3301 — the desktop popup's 24h HH:MM select-pair. _time ("HH:mm") stays the single source of
@@ -374,6 +391,7 @@
         var h = e.Value?.ToString();
         _time = $"{(string.IsNullOrWhiteSpace(h) ? "09" : h)}:{TimeMinute}";
         if (_date is not null) Commit();
+        RememberPendingTime();
     }
 
     private void OnMinuteChanged(ChangeEventArgs e)
@@ -381,6 +399,7 @@
         var m = e.Value?.ToString();
         _time = $"{TimeHour}:{(string.IsNullOrWhiteSpace(m) ? "00" : m)}";
         if (_date is not null) Commit();
+        RememberPendingTime();
     }
 
     private void Commit()

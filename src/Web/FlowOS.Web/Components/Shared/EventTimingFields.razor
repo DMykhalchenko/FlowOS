@@ -17,7 +17,8 @@
                        Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
                        Min="@Min"
                        @bind-Value="Start"
-                       @bind-Value:after="OnStartChangedAsync" />
+                       @bind-Value:after="OnStartChangedAsync"
+                       @bind-PendingTime="_pendingTime" />
 
     <FlowFieldRow>
         <FlowDateTimeField Name="@($"{NamePrefix}-start")"
@@ -25,7 +26,8 @@
                            TimeOnlyMode="true"
                            MinuteStep="5"
                            @bind-Value="Start"
-                           @bind-Value:after="OnStartChangedAsync" />
+                           @bind-Value:after="OnStartChangedAsync"
+                           @bind-PendingTime="_pendingTime" />
 
         <div class="etf-duration flow-field">
             <span class="etf-duration-label">@Localizer["CreateSlot.Duration"]</span>
@@ -94,6 +96,7 @@
 
     private string _durationMinutes = "60";
     private bool _manualEnd;
+    private string? _pendingTime;   // a time picked before any date (#7170)
 
     // A stored length that is not one of the standard chips is shown as an extra chip rather than
     // silently rounded to the nearest standard one — the same "never rewrite a value someone chose" rule

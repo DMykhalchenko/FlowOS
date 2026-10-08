@@ -1755,9 +1755,6 @@
   <data name="Feed.NotificationsSend" xml:space="preserve">
     <value>Надіслати повідомлення</value>
   </data>
-  <data name="Feed.NotificationsSendHint" xml:space="preserve">
-    <value>Надіслати повідомлення всім у списку</value>
-  </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>У черзі</value>
   </data>
@@ -1890,9 +1887,6 @@
   <data name="Feed.SlotsNew" xml:space="preserve">
     <value>Нове заняття</value>
   </data>
-  <data name="Feed.SlotsNewHint" xml:space="preserve">
-    <value>Запланувати одне заняття</value>
-  </data>
   <data name="SlotStatus.Draft" xml:space="preserve">
     <value>Чернетка</value>
   </data>
@@ -1986,20 +1980,11 @@
   <data name="Feed.InvitePersonal.Title" xml:space="preserve">
     <value>Запросити учня</value>
   </data>
-  <data name="Feed.InvitePersonal.Detail" xml:space="preserve">
-    <value>Особисте посилання для однієї людини</value>
-  </data>
-  <data name="Feed.InviteStudents.Detail" xml:space="preserve">
-    <value>Поділіться посиланням на свій профіль</value>
-  </data>
   <data name="Feed.InviteStudents.Copied" xml:space="preserve">
     <value>Посилання скопійовано</value>
   </data>
   <data name="Feed.OwnProfile.Title" xml:space="preserve">
     <value>Мій публічний профіль</value>
-  </data>
-  <data name="Feed.OwnProfile.Detail" xml:space="preserve">
-    <value>Так вас бачитимуть учні</value>
   </data>
   <data name="Feed.AddEvent" xml:space="preserve">
     <value>Додати подію</value>
@@ -2346,26 +2331,14 @@
   <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
     <value>Поки ніхто не веде заняття з ваших дисциплін</value>
   </data>
-  <data name="FeedAssist.Practitioners.EmptyDetail" xml:space="preserve">
-    <value>Тут видно лише викладачів тих дисциплін, які приймає ваш простір. Додайте дисципліни — і людей стане більше.</value>
-  </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>Поки нікого з обраних практик</value>
-  </data>
-  <data name="FeedAssist.Discover.EmptyDetail" xml:space="preserve">
-    <value>Стрічка формується за практиками, які ви обрали. Додайте дисципліну, щоб розширити її.</value>
   </data>
   <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
     <value>Знайти практиків і простори</value>
   </data>
-  <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
-    <value>Подивіться, хто веде заняття поруч, і запишіться на перше.</value>
-  </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Зараз нічого немає</value>
-  </data>
-  <data name="FeedAssist.Favorites.QuietDetail" xml:space="preserve">
-    <value>У тих, за ким ви стежите, поки немає найближчих занять. Погляньте, що є ще.</value>
   </data>
   <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
     <value>Ваших занять ще немає</value>
@@ -2382,9 +2355,6 @@
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Долучитися до простору</value>
   </data>
-  <data name="FeedAssist.Practitioner.JoinDetail" xml:space="preserve">
-    <value>Прийняти запрошення або знайти простір як ведучий.</value>
-  </data>
   <data name="FeedAssist.Host.Headline" xml:space="preserve">
     <value>Розклад порожній</value>
   </data>
@@ -2393,9 +2363,6 @@
   </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Запросити викладача</value>
-  </data>
-  <data name="FeedAssist.Host.InviteDetail" xml:space="preserve">
-    <value>Додайте до команди зареєстрованого або позаштатного викладача.</value>
   </data>
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Створити заняття</value>
@@ -2554,23 +2521,14 @@
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
-  <data name="Calendar.FindClassHint" xml:space="preserve">
-    <value>Переглянути заняття цього дня та забронювати</value>
-  </data>
   <data name="Calendar.Propose" xml:space="preserve">
     <value>Запропонувати заняття</value>
-  </data>
-  <data name="Calendar.ProposeHint" xml:space="preserve">
-    <value>Обери викладача й час — це запит, а не бронювання</value>
   </data>
   <data name="Calendar.ProposePractitioner" xml:space="preserve">
     <value>Викладач</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
     <value>Спершу почни стежити за викладачем — тоді зможеш запропонувати йому час.</value>
-  </data>
-  <data name="Calendar.AddEventHint" xml:space="preserve">
-    <value>Запланувати заняття на цей день</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Простір недоступний</value>
@@ -4291,9 +4249,6 @@
   <data name="Feed.HostLeasesPropose" xml:space="preserve">
     <value>Запропонувати приміщення</value>
   </data>
-  <data name="Feed.HostLeasesProposeHint" xml:space="preserve">
-    <value>Запропонувати практикові час у приміщенні</value>
-  </data>
   <data name="HostOnboarding.PageTitle" xml:space="preserve">
     <value>Налаштування простору</value>
   </data>
@@ -4974,9 +4929,6 @@
   </data>
   <data name="Feed.TrustOpenTitle" xml:space="preserve">
     <value>Відкрити реєстр довіри</value>
-  </data>
-  <data name="Feed.TrustOpenDetail" xml:space="preserve">
-    <value>Тут з’являтимуться акти вашої довіри.</value>
   </data>
   <data name="Feed.TrustOpening" xml:space="preserve">
     <value>Відкриваємо…</value>

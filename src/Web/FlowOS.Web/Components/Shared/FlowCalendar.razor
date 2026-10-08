@@ -216,14 +216,12 @@
                         {
                             <AssistRow Icon="plus"
                                        Title="@Localizer["Feed.AddEvent"]"
-                                       Detail="@Localizer["Calendar.AddEventHint"]"
                                        OnClick="OpenCreate" />
                         }
                         @if (CanFindOnPanelDay)
                         {
                             <AssistRow Icon="search"
                                        Title="@Localizer["Calendar.FindClass"]"
-                                       Detail="@Localizer["Calendar.FindClassHint"]"
                                        OnClick="OpenFind" />
                         }
                         @* #6667 — the student's second assist: the same session-interest signal a practitioner card
@@ -232,7 +230,6 @@
                         {
                             <AssistRow Icon="schedule"
                                        Title="@Localizer["Calendar.Propose"]"
-                                       Detail="@Localizer["Calendar.ProposeHint"]"
                                        OnClick="OpenPropose" />
                         }
                         @if (_proposeSentDay == _panelDay.Date && Role != CalendarRole.Creator)

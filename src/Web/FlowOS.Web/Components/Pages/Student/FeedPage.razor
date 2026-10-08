@@ -177,17 +177,14 @@
                    on the assist-row law (component-canon §6a). *@
                 <AssistRow Icon="plus"
                            Title="@Localizer["Feed.InvitePersonal.Title"]"
-                           Detail="@Localizer["Feed.InvitePersonal.Detail"]"
                            Href="/practitioner/students/invite" />
                 @if (_ownProfileSlug is not null)
                 {
                     <AssistRow Icon="@(_inviteLinkCopied ? "check" : "share")"
                                Title="@Localizer[_inviteLinkCopied ? "Feed.InviteStudents.Copied" : "Feed.InviteStudents.Title"]"
-                               Detail="@Localizer["Feed.InviteStudents.Detail"]"
                                OnClick="ShareOwnProfileAsync" />
                     <AssistRow Icon="profile"
                                Title="@Localizer["Feed.OwnProfile.Title"]"
-                               Detail="@Localizer["Feed.OwnProfile.Detail"]"
                                Href="@OwnProfilePath" />
                 }
             }
@@ -585,7 +582,6 @@
                         {
                             <AssistRow Icon="trust"
                                        Title="@Localizer["Feed.TrustOpenTitle"]"
-                                       Detail="@Localizer["Feed.TrustOpenDetail"]"
                                        OnClick="OpenTrustLedgerAsync" />
                         }
                         @if (_trustOpenError is not null)
@@ -687,7 +683,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="send"
                                Title="@Localizer["Feed.NotificationsSend"]"
-                               Detail="@Localizer["Feed.NotificationsSendHint"]"
                                Menu="true"
                                OnClick="OpenSendSheet" />
                     @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
@@ -883,7 +878,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.SlotsNew"]"
-                               Detail="@Localizer["Feed.SlotsNewHint"]"
                                Href="/admin/schedule/new" />
                     @* #4338 — the bulk alternative, next to the one-at-a-time create. A studio onboarding
                        already has its schedule in a spreadsheet or a Telegram message; retyping it class by
@@ -1072,7 +1066,6 @@
                 <div class="fd-ct">
                     <AssistRow Icon="plus"
                                Title="@Localizer["Feed.HostLeasesPropose"]"
-                               Detail="@Localizer["Feed.HostLeasesProposeHint"]"
                                Href="/practitioner/host-leases/new" />
                     @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
@@ -1797,6 +1790,9 @@
         string? LinkHref,
         IReadOnlyList<FeedAssistCardView> Cards);
 
+    private static bool IsEventCreate(string route)
+        => route is EventCreateRoute.Studio or EventCreateRoute.Venueless;
+
     private AssistView? ResolveAssist(FeedAssistContext context)
     {
         if (_active is null)
@@ -1820,8 +1816,11 @@
                 // #6615 — one create card per person: a tenant holder makes the studio / no-studio choice inside
                 // the form, so the venue-less card is only for an account with no tenant.
                 .Where(c => _tenantId is null || c.NavigateTo != EventCreateRoute.Venueless)
+                // One create affordance per feed: where the cell already renders the «Додати подію» row
+                // (AllowsCreate), a create card beside it would be the same act under a second name.
+                .Where(c => _active.AllowsCreate != true || !IsEventCreate(c.NavigateTo))
                 .Select(c => new FeedAssistCardView(
-                c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, Localizer[c.DetailKey].Value, c.NavigateTo))]);
+                c.Icon, Localizer[c.ContextKey].Value, Localizer[c.TitleKey].Value, c.NavigateTo))]);
     }
 
     // #5948 — memoised on the list instance: it is read once per row, and _items is replaced (never
