@@ -10,9 +10,9 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
 {
     private static readonly IReadOnlyList<FeedAssistCardView> ThreeCards =
     [
-        new("room", "Нова роль", "…або як Хост", "Простір для занять.", "/activate"),
-        new("teacher-profile", "Нова роль", "Спробувати як Учитель", "Ділитися практикою.", "/activate"),
-        new("search", "Почати", "Знайти практиків і студії", "Хто веде поруч.", "/discover"),
+        new("room", "Нова роль", "…або як Хост", "/activate"),
+        new("teacher-profile", "Нова роль", "Спробувати як Учитель", "/activate"),
+        new("search", "Почати", "Знайти практиків і студії", "/discover"),
     ];
 
     [Fact]
