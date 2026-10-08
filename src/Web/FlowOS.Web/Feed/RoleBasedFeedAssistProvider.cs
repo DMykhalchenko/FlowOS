@@ -52,7 +52,7 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // #4757 — no kicker eyebrow above these two: the owner asked for the title
     // alone on the Schedule feed tab's quick-action cards (#7162: no detail line either), without "Дія" / "Співпраця" above them.
     private static readonly FeedAssistCard PractitionerJoinStudio = new(
-        "studio-collaboration", "", "FeedAssist.Practitioner.JoinTitle", Routes.FindSpace);
+        "collaboration-join", "", "FeedAssist.Practitioner.JoinTitle", Routes.FindSpace);
 
     // #6272 — the detail ("Тип, час, дні — учні зможуть бронювати.") moved to the create form's own
     // head (CreateSlotPage), the destination this card already opens — component-canon §4b rung 3.

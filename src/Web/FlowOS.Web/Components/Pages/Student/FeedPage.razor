@@ -158,7 +158,7 @@
                supersedes — see docs/ui/pages/practitioner/rent-charges/spec.md. *@
             @if (_active?.Role == FeedRole.LeasedHalls)
             {
-                <AssistRow Icon="payment"
+                <AssistRow Icon="collaboration-rent"
                            Title="@AdminLocalizer["RentCharges.Title"]"
                            Href="/practitioner/rent-charges" />
             }
@@ -175,7 +175,7 @@
                    (#6652) leads and needs no profile; the two rows that hand out the teacher's public profile
                    follow only when one exists. The CRM «Запросити як учня» flow is Host-only (#6502). Rows sit
                    on the assist-row law (component-canon §6a). *@
-                <AssistRow Icon="plus"
+                <AssistRow Icon="person_add"
                            Title="@Localizer["Feed.InvitePersonal.Title"]"
                            Href="/practitioner/students/invite" />
                 @if (_ownProfileSlug is not null)
@@ -219,7 +219,7 @@
             @* #6498 — rent-charges assist row (persistent, same as on the empty sub-view above). *@
             @if (_active?.Role == FeedRole.LeasedHalls)
             {
-                <AssistRow Icon="payment"
+                <AssistRow Icon="collaboration-rent"
                            Title="@AdminLocalizer["RentCharges.Title"]"
                            Href="/practitioner/rent-charges" />
             }
@@ -435,7 +435,7 @@
                        rather than rely on the guard alone. *@
                     @if (_actualFacet != FeedRole.Teacher)
                     {
-                        <AssistRow Icon="plus"
+                        <AssistRow Icon="receipt"
                                    Title="@AdminLocalizer["Feed.PaymentsRecord"]"
                                    Menu="true"
                                    OnClick="OpenRecord" />
@@ -736,7 +736,7 @@
                        studio would get a key that does nothing. *@
                     @if (_actualFacet == FeedRole.Host)
                     {
-                        <AssistRow Icon="plus"
+                        <AssistRow Icon="waitlist"
                                    Title="@Localizer["Feed.WaitlistJoin"]"
                                    Menu="true"
                                    OnClick="OpenWaitlistJoin" />
@@ -777,7 +777,7 @@
                    cancelled. PENDING orders sit above «зараз» (what the operator has yet to settle);
                    confirmed and cancelled are history below. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
+                    <AssistRow Icon="shopping_cart"
                                Title="@Localizer["Feed.OrdersPlace"]"
                                Href="/admin/shop/orders/new" />
                     @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
@@ -883,7 +883,7 @@
                        already has its schedule in a spreadsheet or a Telegram message; retyping it class by
                        class is the largest cost of the first day (#4335). It lives here because this cell is
                        where a host already goes to see and add classes. *@
-                    <AssistRow Icon="content"
+                    <AssistRow Icon="import"
                                Title="@Localizer["Feed.SlotsImport"]"
                                Href="/admin/schedule/import" />
                     @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
@@ -1064,7 +1064,7 @@
                    (Proposed) and «Завершити» (Active, reason first) are dock keys there. «Прийняти» is
                    NOT — only the grantee answers (DEC-032/DEC-098), on /practitioner/host-leases. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="plus"
+                    <AssistRow Icon="collaboration-lease"
                                Title="@Localizer["Feed.HostLeasesPropose"]"
                                Href="/practitioner/host-leases/new" />
                     @{ var rows = Visible.OfType<HostLeaseFeedItem>().Cast<IEventFeedItem>().ToList(); }
@@ -1264,7 +1264,7 @@
                    state a dead end. *@
                 @* #6844 — find-space stays reachable once a request is in flight; the empty state's card comes
                    from the assist provider, which this populated branch never reaches. *@
-                <AssistRow Icon="studio-collaboration"
+                <AssistRow Icon="collaboration-join"
                            Title="@Localizer["FeedAssist.Practitioner.JoinTitle"]"
                            Href="@RoleBasedFeedAssistProvider.Routes.FindSpace" />
                 <div class="fd-ct">
