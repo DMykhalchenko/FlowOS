@@ -913,6 +913,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.AllowSourceFilter, allow)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
 
+    private static IReadOnlyList<AngleSharp.Dom.IElement> SourceSwitches(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
+        [.. cut.FindAll("label.fcal-switch").Where(l => l.QuerySelector(".fcal-chip-shape") is not null).Select(l => l.QuerySelector("input")!)];
+
+    private static AngleSharp.Dom.IElement PastSwitch(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
+        cut.FindAll("label.fcal-switch").Single(l => l.QuerySelector(".fcal-chip-swatch--past") is not null).QuerySelector("input")!;
+
     private static TestCalItem Sourced(string title, CalendarEventSource source) =>
         MakeItem(title, StudioToday) with { SourceValue = source };
 
@@ -948,7 +954,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
 
         Assert.Empty(cut.FindAll(".fcal-chip-shape"));
-        Assert.Empty(cut.FindAll(".fcal-chip--static .csm"));
+        Assert.Empty(cut.FindAll("label.fcal-switch--locked .csm"));
     }
 
     // ── Day marks and legend placement (#7180) ──────────────────────────────────
@@ -957,12 +963,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     public async Task Legend_InMonth_SitsUnderTheGrid_AsTheEventTypesControl()
     {
         var cut = RenderSources([Sourced("own", CalendarEventSource.Own)], allow: false);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
-        var legend = cut.Find(".fcal-legend");
+        var legend = cut.Find(".fcal-filter");
         Assert.Equal("fcal-grid", legend.PreviousElementSibling!.ClassName);
-        Assert.Single(legend.QuerySelectorAll(".fcal-legend-title"));
-        Assert.Equal("true", legend.QuerySelector("button.fcal-chip")!.GetAttribute("aria-pressed"));
+        Assert.Single(legend.QuerySelectorAll(".fcal-filter-title"));
+        Assert.True(PastSwitch(cut).HasAttribute("checked"));
     }
 
     [Fact]
@@ -971,9 +977,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Sourced("own", CalendarEventSource.Own)])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
-        Assert.Equal("fcal-header", cut.Find(".fcal-legend").PreviousElementSibling!.ClassName);
+        Assert.Equal("fcal-header", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
     }
 
     [Fact]
@@ -995,12 +1001,35 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderSources([ended, upcoming], allow: false);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
 
-        cut.Find("button.fcal-chip").Click();
+        PastSwitch(cut).Change(false);
         Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
-        Assert.Equal("false", cut.Find("button.fcal-chip").GetAttribute("aria-pressed"));
+        Assert.False(PastSwitch(cut).HasAttribute("checked"));
 
-        cut.Find("button.fcal-chip").Click();
+        PastSwitch(cut).Change(true);
         Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+    }
+
+    [Fact]
+    public async Task ClosedSwitch_IsOfferedToCreatorsOnly_AndHidesClosedClasses()
+    {
+        TestCalItem[] items = [Sourced("closed", CalendarEventSource.Own) with { ClosedCount = 5 }, Sourced("open", CalendarEventSource.Own)];
+
+        var student = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await student.WaitForStateAsync(() => student.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+        Assert.Empty(student.FindAll(".fcal-chip-swatch--closed"));
+
+        var host = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await host.WaitForStateAsync(() => host.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+        Assert.Single(host.FindAll(".fcal-line--closed"));
+
+        host.FindAll("label.fcal-switch").Single(l => l.QuerySelector(".fcal-chip-swatch--closed") is not null).QuerySelector("input")!.Change(false);
+        Assert.Single(host.FindAll(".fcal-cell--today .fcal-line"));
+        Assert.Empty(host.FindAll(".fcal-line--closed"));
     }
 
     [Fact]
@@ -1022,20 +1051,20 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             Sourced("own", CalendarEventSource.Own),
             Sourced("teacher", CalendarEventSource.FollowedTeacher),
             Sourced("studio", CalendarEventSource.FollowedStudio)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
-        var teachers = cut.FindAll("button.fcal-chip")[0];
-        Assert.Equal("true", teachers.GetAttribute("aria-pressed"));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
+        var teachers = SourceSwitches(cut)[0];
+        Assert.True(teachers.HasAttribute("checked"));
 
-        teachers.Click();
+        teachers.Change(false);
 
         Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
         Assert.Empty(cut.FindAll(".fcal-line--src-teacher"));
         Assert.Single(cut.FindAll(".fcal-line--src-studio"));
-        Assert.Equal("false", cut.FindAll("button.fcal-chip")[0].GetAttribute("aria-pressed"));
+        Assert.False(SourceSwitches(cut)[0].HasAttribute("checked"));
         // The legend survives hiding everything it controls, or the choice could never be undone.
-        Assert.Single(cut.FindAll(".fcal-legend"));
+        Assert.Single(cut.FindAll(".fcal-filter"));
 
-        cut.FindAll("button.fcal-chip")[0].Click();
+        SourceSwitches(cut)[0].Change(true);
 
         Assert.Equal(3, cut.FindAll(".fcal-cell--today .fcal-line").Count);
     }
@@ -1046,12 +1075,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
             Sourced("teacher", CalendarEventSource.FollowedTeacher)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
         // Exactly two toggles (teachers, studios); «Моє» is a static label, not a button.
-        var sourceToggles = cut.FindAll("button.fcal-chip").Where(b => b.QuerySelector(".fcal-chip-shape") is not null).ToList();
+        var sourceToggles = SourceSwitches(cut);
         Assert.Equal(2, sourceToggles.Count);
-        sourceToggles.ForEach(b => b.Click());
+        // «Моє» is the one locked row.
+        Assert.Single(cut.FindAll("input[role=switch][disabled]"));
+        foreach (var toggle in sourceToggles) toggle.Change(false);
 
         Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
     }
@@ -1065,10 +1096,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
             Sourced("studio", CalendarEventSource.FollowedStudio)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line")));
-        Assert.Equal("false", cut.FindAll("button.fcal-chip")[1].GetAttribute("aria-pressed"));
+        Assert.False(SourceSwitches(cut)[1].HasAttribute("checked"));
     }
 
     [Fact]
@@ -1084,9 +1115,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
         cut.Render(p => p.Add(c => c.AllowSourceFilter, true));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
-        cut.Find("button.fcal-chip").Click();
+        SourceSwitches(cut)[0].Change(false);
 
         var saved = Assert.Single(prefs.Invocations, i => i.Identifier == "setHidden");
         Assert.Equal(["FollowedTeacher"], Assert.IsType<string[]>(saved.Arguments[0]));
@@ -1234,10 +1265,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Guid? BookingId, FeedItemKind Kind,
         string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false,
         bool IndividualFlag = false,
-        CalendarEventSource SourceValue = CalendarEventSource.Own) : IEventFeedItem
+        CalendarEventSource SourceValue = CalendarEventSource.Own,
+        int? ClosedCount = null) : IEventFeedItem
     {
         bool IEventFeedItem.IsIndividual => IndividualFlag;
         CalendarEventSource IEventFeedItem.CalendarSource => SourceValue;
+        int? IEventFeedItem.RunAttendedCount => ClosedCount;
         bool IEventFeedItem.SubjectIsEventInTime => InTime;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;

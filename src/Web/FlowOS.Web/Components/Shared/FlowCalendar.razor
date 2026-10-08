@@ -126,7 +126,7 @@
                         <div class="fcal-lines" aria-hidden="true">
                             @foreach (var it in c.Items.Take(DesktopMaxLines))
                             {
-                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it) + PastLineClass(it))"></span>
+                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it) + PastLineClass(it) + ClosedLineClass(it))"></span>
                             }
                             @if (c.Items.Count > MobileMaxLines)
                             {
@@ -366,35 +366,65 @@
 
     private static bool IsWeekend(DayOfWeek day) => day is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
+    private static string ClosedLineClass(TItem item) => IsClosed(item) ? " fcal-line--closed" : "";
+
     private static string PastLineClass(TItem item) => item.EndUtc < DateTimeOffset.UtcNow ? " fcal-line--past" : "";
 
-    // #6962 / #7180 — «Типи подій»: the legend IS the filter. Every chip carries its own indicator and toggles
-    // (aria-pressed = shown); «Моє» is the one static mark, own events are never hideable. Month draws it under the
-    // grid, Week under the header. Spec: pages/calendar/spec.md → Event types.
+    // #6962 / #7180 — «Фільтр подій»: a labelled switch list; every row carries its indicator and is a native
+    // checkbox (role="switch") that shows/hides that kind of event — one 44px row works the same under a thumb and
+    // a cursor. «Моє» is the one row that cannot be switched off (own events are never hideable), so it renders
+    // checked and disabled. Month draws it under the grid, Week under the header.
+    // Spec: pages/calendar/spec.md → Event filter.
     private RenderFragment LegendStrip => __builder =>
     {
-        <div class="fcal-legend" role="group" aria-label="@Localizer["Calendar.EventTypes"]">
-            <span class="fcal-legend-title">@Localizer["Calendar.EventTypes"]</span>
-            @if (ShowSourceChips)
-            {
-                <span class="fcal-chip fcal-chip--static"><CalendarSourceMark Source="CalendarEventSource.Own" /></span>
-                <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
-                        @onclick="() => ToggleSource(CalendarEventSource.FollowedTeacher)">
-                    <span class="fcal-chip-shape fcal-chip-shape--teacher" aria-hidden="true"></span>@Localizer["Calendar.SourceTeachers"]
-                </button>
-                <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
-                        @onclick="() => ToggleSource(CalendarEventSource.FollowedStudio)">
-                    <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
-                </button>
-            }
-            <button type="button" class="fcal-chip" aria-pressed="@((!_hidePast).ToString().ToLower())" @onclick="TogglePast">
-                <span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]
-            </button>
-        </div>
+        <fieldset class="fcal-filter">
+            <legend class="fcal-filter-title"><FlowIcon Name="filter" Size="14" />@Localizer["Calendar.EventFilter"]</legend>
+            <div class="fcal-filter-list">
+                @if (ShowSourceChips)
+                {
+                    <label class="fcal-switch fcal-switch--locked">
+                        <input type="checkbox" role="switch" checked disabled />
+                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                        <CalendarSourceMark Source="CalendarEventSource.Own" />
+                    </label>
+                    <label class="fcal-switch">
+                        <input type="checkbox" role="switch" checked="@(!IsHidden(CalendarEventSource.FollowedTeacher))"
+                               @onchange="() => ToggleSource(CalendarEventSource.FollowedTeacher)" />
+                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                        <span class="fcal-chip-shape fcal-chip-shape--teacher" aria-hidden="true"></span>@Localizer["Calendar.SourceTeachers"]
+                    </label>
+                    <label class="fcal-switch">
+                        <input type="checkbox" role="switch" checked="@(!IsHidden(CalendarEventSource.FollowedStudio))"
+                               @onchange="() => ToggleSource(CalendarEventSource.FollowedStudio)" />
+                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                        <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
+                    </label>
+                }
+                <label class="fcal-switch">
+                    <input type="checkbox" role="switch" checked="@(!_hidePast)" @onchange="TogglePast" />
+                    <span class="fcal-switch-track" aria-hidden="true"></span>
+                    <span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]
+                </label>
+                @if (ShowClosedSwitch)
+                {
+                    <label class="fcal-switch">
+                        <input type="checkbox" role="switch" checked="@(!_hideClosed)" @onchange="ToggleClosed" />
+                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                        <span class="fcal-chip-swatch fcal-chip-swatch--closed" aria-hidden="true"></span>@Localizer["Calendar.LegendClosed"]
+                    </label>
+                }
+            </div>
+        </fieldset>
     };
 
-    // «Минуле» hides events that have ended; session-only (the persisted choice is the followed sources').
+    // «Завершені» hides events that have ended; «Закриті» (teachers and hosts only) hides classes the viewer ran
+    // and already closed. Both are session-only — the persisted choice is the followed sources'.
     private bool _hidePast;
+    private bool _hideClosed;
+
+    private bool ShowClosedSwitch => Role == CalendarRole.Creator && _loaded.Any(IsClosed);
+
+    private static bool IsClosed(TItem item) => item.RunAttendedCount is not null;
 
     private void TogglePast()
     {
@@ -402,10 +432,18 @@
         Rebuild();
     }
 
+    private void ToggleClosed()
+    {
+        _hideClosed = !_hideClosed;
+        Rebuild();
+    }
+
     private IReadOnlyList<TItem> Visible(IReadOnlyList<TItem> items) =>
-        _hiddenSources.Count == 0 && !_hidePast
+        _hiddenSources.Count == 0 && !_hidePast && !_hideClosed
             ? items
-            : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource) && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow))];
+            : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource)
+                && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow)
+                && !(_hideClosed && IsClosed(i)))];
 
     private static string SourceLineClass(TItem item) => item.CalendarSource switch
     {
