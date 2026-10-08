@@ -19,6 +19,13 @@
     .fcal-shell--has-panel .fcal-empty-note { grid-column: 1; }
     .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
     .fcal-shell--has-panel .fcal-panel      { grid-column: 2; grid-row: 2; }
+
+    /* #6962 — the source legend is a full-width row under the header; grid and panel drop one row only when
+       it exists, so a calendar without followed events keeps its two-row shape (and no empty-row gap). */
+    .fcal-shell--has-panel .fcal-legend { grid-column: 1 / -1; grid-row: 2; }
+    .fcal-shell--has-panel:has(.fcal-legend) { grid-template-rows: auto auto 1fr; }
+    .fcal-shell--has-panel:has(.fcal-legend) .fcal-grid,
+    .fcal-shell--has-panel:has(.fcal-legend) .fcal-panel { grid-row: 3; }
 }
 
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
