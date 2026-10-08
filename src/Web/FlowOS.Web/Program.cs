@@ -111,6 +111,7 @@ builder.Host.UseSerilog((ctx, cfg) =>
     cfg.ReadFrom.Configuration(ctx.Configuration)
        .Enrich.FromLogContext()
        .Enrich.WithProperty("Application", "FlowOS.Web")
+       .Enrich.With<QueryStringRedactionEnricher>()
        .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter());
 
     // Export logs via OTLP when an endpoint is configured (Aspire dashboard, etc.). The console
