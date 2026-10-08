@@ -34,8 +34,6 @@ else
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    <p class="isb-intro">@Localizer["IntegrationsSettings.Intro"]</p>
-
     @if (_items is null)
     {
         <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>

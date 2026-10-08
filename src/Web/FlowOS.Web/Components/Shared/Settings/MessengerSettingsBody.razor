@@ -39,8 +39,6 @@ else
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    <p class="msb-intro">@Localizer["MessengerSettings.Intro"]</p>
-
     @if (_statuses is null)
     {
         <p class="msb-loading" aria-busy="true">@Localizer["MessengerSettings.Loading"]</p>
