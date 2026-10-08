@@ -44,6 +44,7 @@
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
                               ProposeStep="@(_menuRole == CalendarRole.Consumer ? ProposeStep : null)"
+                              AllowSourceFilter="@(_menuRole == CalendarRole.Consumer)"
                               EmptyMessage="@Localizer["Calendar.Empty"]" />
             </Master>
             <Detail>

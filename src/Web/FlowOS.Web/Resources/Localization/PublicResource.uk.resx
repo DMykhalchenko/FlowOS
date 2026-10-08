@@ -2497,6 +2497,24 @@
   <data name="Calendar.ModeMonth" xml:space="preserve">
     <value>Місяць</value>
   </data>
+  <data name="Calendar.SourcesLabel" xml:space="preserve">
+    <value>Джерела подій</value>
+  </data>
+  <data name="Calendar.SourceOwn" xml:space="preserve">
+    <value>Моє</value>
+  </data>
+  <data name="Calendar.SourceTeacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Calendar.SourceStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Calendar.SourceTeachers" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="Calendar.SourceStudios" xml:space="preserve">
+    <value>Студії</value>
+  </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>
   </data>

@@ -162,6 +162,10 @@
         {
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
+        @if (ShowSource)
+        {
+            <CalendarSourceMark Source="@Item.CalendarSource" />
+        }
         }
         @* #5622 — whether the SEAT is paid for, orthogonal to whether it happened (_showPastMark above)
            or is still ahead (fc-booked-label above): a refund can land on a class already attended, and
@@ -209,6 +213,9 @@
     /// and the single «зараз» focus, so the card emits no fc-depth/fc-focus of its own (else every row,
     /// all Depth=0, reads as focus). #1943.
     [Parameter] public bool BeltManaged { get; set; }
+
+    /// <summary>#6962 — draw the calendar source marker (shape + word). Only the student's calendar Week list sets it.</summary>
+    [Parameter] public bool ShowSource { get; set; }
     /// True when the row sits in a LIVING STREAM (the client/student feed, #3334) rather than a dated
     /// timeline: the «зараз» drum is retired for a flat list, so the ended-class past-mark (fc-card--past
     /// grayscale + «Відбулося», §6c) has no opacity-ladder to route around and is suppressed — a finished

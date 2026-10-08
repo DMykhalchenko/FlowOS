@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #6962 — shape + word per calendar source. Mockup: docs/ui/pages/calendar/mockup.html (.fd-src). */
+
+.csm {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--sumi);
+    white-space: nowrap;
+}
+
+.csm-shape {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+}
+
+.csm-shape--own { border-radius: 50%; background: var(--take); }
+.csm-shape--teacher { background: var(--ai); transform: rotate(45deg); }
+.csm-shape--studio { background: var(--ouchre); }

@@ -126,6 +126,11 @@ public interface IEventFeedItem : IFeedItem
     // every repeat. Defaults 0 (nothing folded, nothing drawn): only the three tracked-slot projections
     // that FeedSeriesCollapse can fold carry it.
     int SeriesMore => 0;
+
+    // #6962 — whose event this is, for the calendar's colour-coding and the student's show/hide filter.
+    // Defaults Own: only the tracked (followed) legs of «Актуальне» stamp anything else, and a tracked slot
+    // the student has booked is Own again (AsBooked re-projects it as a commitment).
+    CalendarEventSource CalendarSource => CalendarEventSource.Own;
 }
 
 // #6845 — see IEventFeedItem.StatusTone.

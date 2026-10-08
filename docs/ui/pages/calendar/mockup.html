@@ -96,6 +96,20 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .nav-dock .key { display:flex; flex-direction:column; align-items:center; gap:2px; border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:10px 22px; cursor:pointer; border-right:1px solid var(--line); }
 .nav-dock .key:last-child { border-right:none; }
 .nav-dock .key[aria-current="page"] { color:var(--take); }
+
+/* #6962 — event sources. Spine PATTERN (solid / dashed / dotted) + a shape and a WORD on the row: colour is never the only signal (§9). */
+.cal-spine--teacher { background:repeating-linear-gradient(90deg, var(--ai) 0 5px, transparent 5px 8px); }
+.cal-spine--studio { background:repeating-linear-gradient(90deg, var(--ouchre) 0 2px, transparent 2px 5px); }
+.src-legend { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
+.src-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; border-radius:var(--r-pill); background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
+.src-chip[aria-pressed="true"] { background:var(--take-lo); color:var(--sumi); }
+.src-chip--static { cursor:default; }
+.src-mark { width:8px; height:8px; flex:0 0 auto; }
+.src-mark--own { border-radius:50%; background:var(--take); }
+.src-mark--teacher { background:var(--ai); transform:rotate(45deg); }
+.src-mark--studio { background:var(--ouchre); }
+.fd-side { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+.fd-src { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--sumi); }
 </style>
 </head>
 <body>
@@ -109,6 +123,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="menu-student" aria-pressed="false" onclick="showState('menu-student')">Day → menu (student, +Знайти)</button>
   <button data-state="feed" aria-pressed="false" onclick="showState('feed')">Type picked → feed of the day</button>
   <button data-state="wide" aria-pressed="false" onclick="showState('wide')">Wide — master-detail</button>
+  <button data-state="sources" aria-pressed="false" onclick="showState('sources')">Student — event sources (#6962)</button>
 </div>
 
 <div class="state-panel is-active narrow-frame" data-state="grid">
@@ -252,6 +267,31 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="mi mi--assist">
       <div class="mi-sq"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></div>
       <div class="mi-body"><div class="mi-title">Створити заняття</div><div class="mi-sub">на цю дату</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel narrow-frame" data-state="sources">
+  <div class="cal-shell">
+    <div class="cal-head"><button class="cal-nav" type="button" aria-label="Попередній місяць">‹</button><span class="cal-month">Жовтень 2026</span><button class="cal-nav" type="button" aria-label="Наступний місяць">›</button></div>
+    <!-- Legend = control. Shown only when the window holds a followed event; «Моє» is static, the other two toggle (all pressed = default). -->
+    <div class="src-legend" role="group" aria-label="Джерела подій">
+      <span class="src-chip src-chip--static"><span class="src-mark src-mark--own"></span>Моє</span>
+      <button class="src-chip" type="button" aria-pressed="true"><span class="src-mark src-mark--teacher"></span>Викладачі</button>
+      <button class="src-chip" type="button" aria-pressed="true"><span class="src-mark src-mark--studio"></span>Студії</button>
+    </div>
+    <div class="cal-dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+    <div class="cal-grid">
+      <div class="cal-cell"><span class="cal-num">5</span><div class="cal-spines"><div class="cal-spine cal-spine--class"></div></div></div>
+      <div class="cal-cell cal-cell--today"><span class="cal-num">6</span></div>
+      <div class="cal-cell cal-cell--selected"><span class="cal-num">7</span><div class="cal-spines"><div class="cal-spine cal-spine--class"></div><div class="cal-spine cal-spine--teacher"></div><div class="cal-spine cal-spine--studio"></div></div></div>
+      <div class="cal-cell"><span class="cal-num">8</span><div class="cal-spines"><div class="cal-spine cal-spine--teacher"></div></div></div>
+      <div class="cal-cell"><span class="cal-num">9</span><div class="cal-spines"><div class="cal-spine cal-spine--studio"></div></div></div>
+    </div>
+    <div style="margin-top:12px; border-top:1px solid var(--line-1);">
+      <div class="fd-item"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-title">Анастасій Скиба</div><div class="fd-det">Зал 1 · Хатха</div></div><div class="fd-side"><span class="fd-when">09:00</span><span class="fd-src"><span class="src-mark src-mark--own"></span>Моє</span></div></div>
+      <div class="fd-item"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-title">Харитина Мамій</div><div class="fd-det">Зал 2 · Виньяса</div></div><div class="fd-side"><span class="fd-when">18:00</span><span class="fd-src"><span class="src-mark src-mark--teacher"></span>Викладач</span></div></div>
+      <div class="fd-item"><div class="fd-av fd-av--wood">S</div><div class="fd-body"><div class="fd-title">Sunrise Yoga</div><div class="fd-det">Зал 1 · Медитація</div></div><div class="fd-side"><span class="fd-when">20:00</span><span class="fd-src"><span class="src-mark src-mark--studio"></span>Студія</span></div></div>
     </div>
   </div>
 </div>

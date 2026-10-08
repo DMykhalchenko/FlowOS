@@ -95,6 +95,11 @@ public abstract class FlowOSTestContext : BunitContext
         // fail on the unplanned import. Loose because the gesture itself needs a real touch device —
         // FlowCalendarTests drives the JSInvokable it calls instead.
         JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        // #6962 — FlowCalendar reads the hidden followed sources on first render when the host opts in; "none
+        // hidden" is the default, and a test that wants a stored choice re-plans getHidden itself.
+        var calendarPrefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        calendarPrefs.Setup<string[]>("getHidden").SetResult([]);
+        calendarPrefs.SetupVoid("setHidden", _ => true).SetVoidResult();
         // SocialLinks (#7051) asks for focus on the field a key click just opened; any body that hosts it (the personal
         // and studio profile) would otherwise fail on an unplanned import the moment a test opens a key.
         JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
