@@ -125,7 +125,7 @@
                instead of falling into the generic assist-barrel-or-Feed.Empty path here.
                #5246 — LearningPaths joins the exclusion list here for the same reason, and fixes a real
                (if harmless) gap found while adding it: #5243 already gave «Шляхи» its own self-contained
-               `_items.Count == 0` empty message (Feed.LearningPathsEmpty) further down, but never added
+               `_items.Count == 0` empty message further down (the string was later removed with the catalogue move, #7159), but never added
                the role to this exclusion, so the OUTER generic branch fired first on an empty tenant path
                set and that inner message was unreachable dead code — the generic Feed.Empty/assist-barrel
                rendered in its place instead, never wrong, just never the more specific string #5243 wrote.

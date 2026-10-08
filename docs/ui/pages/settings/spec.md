@@ -103,7 +103,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Підписка і тарифи** — план · спосіб оплати · особа що підписує + КЕП · історія рахунків | `space-subscription` | `SubscriptionSettingsBody` (tenant subject); link to `/admin/settings/billing/plans` | — | Host |
 | **Сповіщення студії** — типові налаштування студії + (#7117) the host's own notifications about the space (payment received, closing escalation) | `space-notification-defaults` | `TenantNotificationDefaultsBody` + `NotificationsSettingsBody` (`Scope=Space`) | — | Host |
 
-«Магазин», «Абонементи», «Плани навчання», «Сторінки» are the four catalogs migrating out of the feed (principle below). The pricing/plan-comparison page stays its own route, linked from Біллінг.
+«Магазин», «Абонементи», «Плани навчання», «Сторінки» are the four catalogs migrating out of the feed (principle below). **Empty catalogue (#7159):** «Сторінки», «Сторінки студії», «Плани навчання» and «Плани навчання студії» render no empty-state sentence — only the create row, which already says what to do next (same call as the passkeys list, #7147). A load failure still shows the error state. The pricing/plan-comparison page stays its own route, linked from Біллінг.
 
 ## Component inventory
 

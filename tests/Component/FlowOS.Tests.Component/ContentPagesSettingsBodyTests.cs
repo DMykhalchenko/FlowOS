@@ -68,7 +68,7 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NoPages_RendersEmptyState_WithAddRow()
+    public void NoPages_RendersOnlyTheAddRow_NoEmptyParagraph()
     {
         _teacher.GetPagesAsync(Arg.Any<PlatformActorId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(PagedResult<ContentPageListItemDto>.From([], 0, PageRequest.Of(1, 200)));
@@ -77,8 +77,10 @@ public sealed class ContentPagesSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("No pages yet", string.Concat(cut.Nodes.Select(n => n.TextContent)));
-            // The add-row survives an empty catalogue.
+            Assert.Empty(cut.FindAll("[aria-busy]"));
+            Assert.DoesNotContain("No pages yet", string.Concat(cut.Nodes.Select(n => n.TextContent)));
+            Assert.Empty(cut.FindAll("p"));
+            // The add-row is the whole empty state.
             Assert.Contains("/practitioner/content/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
         });
     }

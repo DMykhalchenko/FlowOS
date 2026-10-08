@@ -1623,9 +1623,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.GroupContent" xml:space="preserve">
     <value>Pages</value>
   </data>
-  <data name="Feed.ContentEmpty" xml:space="preserve">
-    <value>No pages yet.</value>
-  </data>
   <data name="Feed.ContentCreate" xml:space="preserve">
     <value>Create page</value>
   </data>
@@ -1640,9 +1637,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.GroupLearningPaths" xml:space="preserve">
     <value>Paths</value>
-  </data>
-  <data name="Feed.LearningPathsEmpty" xml:space="preserve">
-    <value>No paths yet.</value>
   </data>
   <data name="Feed.LearningPathsCreate" xml:space="preserve">
     <value>Create a path</value>
