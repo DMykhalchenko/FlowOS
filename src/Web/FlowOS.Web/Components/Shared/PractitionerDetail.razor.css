@@ -86,7 +86,8 @@
 
 .prd-hero-title {
     font-family: var(--serif);
-    font-size: 26px;
+    font-size: 19px;
+    font-weight: 600;
     color: var(--sumi);
     margin: 0;
     line-height: 1.15;
@@ -270,7 +271,7 @@
 
 .prd-keys-wrap ::deep .prd-keys {
     width: 100%;
-    max-width: 300px;
+    max-width: 420px;
 }
 
 .prd-key {

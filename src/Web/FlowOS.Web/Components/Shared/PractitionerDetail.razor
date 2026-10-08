@@ -281,27 +281,37 @@
         <p class="prd-bio">@Practitioner.Bio</p>
     }
 
-    @* #6839 — «Переглянути» and «Стежити» as ONE key group where the social row used to be (owner ruling
-       2026-10-02: they MOVED out of the hero, each appears once). Two keys group on a FlowPlate (component-canon
-       §4 «Grouped actions»); a lone key is §3's one solo action, never a plate of one. Follow stays the
-       non-studio viewer's, unchanged (spec.md → "The key group"). *@
-    @if (ShowProfileKey || ShowFollowKey)
+    @* #7218 — ONE key group, owner ruling 2026-10-08 (supersedes #6839's two-key plate): «Сторінка» · the
+       practitioner's social networks · the bell (follow). N keys on a FlowPlate in the pub-ak language, folded by
+       the shared key-row script when they do not fit (component-canon §3b, components/FlowKeyRow/spec.md). The
+       bell is pinned, so it never folds. A lone key is §3's solo action, never a plate of one. *@
+    @if (KeyCount > 0)
     {
         <hr class="prd-divider" aria-hidden="true" />
-        @if (ShowProfileKey && ShowFollowKey)
+        @if (KeyCount > 1)
         {
             <div class="prd-keys-wrap">
-                <FlowPlate Class="prd-keys" Role="group" AriaLabel="@Localizer["Feed.Practitioner.KeysAria"]">
-                    @ProfileKey
-                    @FollowKey
+                <FlowPlate Class="prd-keys" Role="toolbar" AriaLabel="@Localizer["Feed.Practitioner.KeysAria"]" id="prd-plate-keys" data-key-row>
+                    @if (ShowProfileKey) { @ProfileKey }
+                    @foreach (var social in Practitioner.SocialLinks ?? [])
+                    {
+                        var networkLabel = Localizer[$"SocialNetwork.{social.Network}"];
+                        <a class="prd-key prd-key-social" data-key href="@social.Url" target="_blank" rel="me noopener noreferrer"
+                           aria-label="@Localizer["PractitionerPublic.SocialLinkAria", Practitioner.DisplayName, networkLabel]">
+                            <FlowIcon Name="@social.Network.ToLowerInvariant()" Size="18" Decorative="true" />
+                            <span class="prd-key-cap fkr-cap">@networkLabel</span>
+                        </a>
+                    }
+                    <FlowKeyRowToggle ControlsId="prd-plate-keys" />
+                    @if (ShowFollowKey) { @FollowKey }
                 </FlowPlate>
             </div>
         }
         else
         {
             <div class="prd-keys-solo">
-                @ProfileKey
-                @FollowKey
+                @if (ShowProfileKey) { @ProfileKey }
+                @if (ShowFollowKey) { @FollowKey }
             </div>
         }
     }
@@ -309,8 +319,8 @@
     @if (Practitioner.Studios.Count > 0)
     {
         <hr class="prd-divider" aria-hidden="true" />
-        <section class="prd-studios" aria-label="@Localizer["PractitionerPublic.ActionStudios"]">
-            <h2 class="prd-studios-heading">@Localizer["PractitionerPublic.ActionStudios"]</h2>
+        <section class="prd-studios" aria-label="@Localizer["Feed.Practitioner.TeachesAt"]">
+            <h2 class="prd-studios-heading">@Localizer["Feed.Practitioner.TeachesAt"]</h2>
             <ul class="prd-studio-list">
                 @* #6337 — an identity chip per studio: its own logo (squircle = place, component-canon §6;
                    the initial when no logo is set) beside its name, the same compact link shape as the
@@ -357,16 +367,19 @@
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
     }
 
-    @if (Practitioner.Classes.Count == 0)
-    {
-        <p class="prd-empty">@Localizer["Feed.Practitioner.NoClasses"]</p>
-    }
-    else
-    {
-        <div class="prd-rows">
-            @foreach (var c in VisibleClasses)
-            {
-                var slot = c;
+    @* #7218 — the nearest class only, under its own caption (owner ruling 2026-10-08): the «ще N» expander and
+       the multi-class list are gone (#6316 superseded); the full schedule is on the practitioner's page and in
+       the calendar. The read stays the soonest-first list, only the render takes the head of it. *@
+    <section class="prd-next" aria-label="@Localizer["Feed.Practitioner.NextClass"]">
+        <h2 class="prd-studios-heading">@Localizer["Feed.Practitioner.NextClass"]</h2>
+        @if (Practitioner.Classes.Count == 0)
+        {
+            <p class="prd-empty">@Localizer["Feed.Practitioner.NoClasses"]</p>
+        }
+        else
+        {
+            var slot = Practitioner.Classes[0];
+            <div class="prd-rows">
                 <button type="button" class="prd-row" @onclick="@(() => OpenClass(slot.SlotId))">
                     <span class="prd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
                     <span class="prd-row-tx">
@@ -376,19 +389,9 @@
                     <span class="prd-row-rt">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
                     <span class="prd-row-go"><FlowIcon Name="chevron-right" Size="18" /></span>
                 </button>
-            }
-        </div>
-        @* #6316 — unbounded before this: a daily-recurring class produced 7+ identical rows, pushing
-           the identity content above out of view. The read stays unbounded (a feed-window concern, not
-           this sheet's); only the RENDER caps to the nearest class, same cap-plus-expand shape as
-           PractitionerPublicProfilePage's Sessions region (spec.md → "Upcoming classes — bounded"). *@
-        @if (!_classesExpanded && Practitioner.Classes.Count > ClassesInitialCap)
-        {
-            <button type="button" class="prd-classes-more" @onclick="() => _classesExpanded = true">
-                @Localizer["Feed.Practitioner.ShowMoreClasses", Practitioner.Classes.Count - ClassesInitialCap]
-            </button>
+            </div>
         }
-    }
+    </section>
 </div>
 
 @code {
@@ -435,30 +438,27 @@
 
     private bool ShowFollowKey => !IsStudio && _actor is not null;
 
-    private RenderFragment ProfileKey => @<a class="prd-key prd-key-link" href="@($"/p/{Practitioner.Slug}")">
+    private int KeyCount => (ShowProfileKey ? 1 : 0) + (Practitioner.SocialLinks?.Count ?? 0) + (ShowFollowKey ? 1 : 0);
+
+    private RenderFragment ProfileKey => @<a class="prd-key prd-key-link" data-key href="@($"/p/{Practitioner.Slug}")">
         <FlowIcon Name="profile" Size="18" Decorative="true" />
-        <span class="prd-key-cap">@Localizer["Feed.Practitioner.ViewProfile"]</span>
+        <span class="prd-key-cap fkr-cap">@Localizer["Feed.Practitioner.ViewProfile"]</span>
     </a>;
 
-    private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" aria-pressed="@(_isFollowing ? "true" : "false")"
+    private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" data-key data-key-pinned aria-pressed="@(_isFollowing ? "true" : "false")"
                                                   disabled="@_busy" @onclick="ToggleFollowAsync">
-        <FlowIcon Name="@(_isFollowing ? "remove" : "plus")" Size="18" Decorative="true" />
-        <span class="prd-key-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>
+        <FlowIcon Name="bell" Size="18" Decorative="true" />
+        <span class="prd-key-cap fkr-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>
     </button>;
 
     private static string StudioInitial(string name) =>
         name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
 
-    // #6316 — the nearest class only, plus «ще N» for the rest (spec.md → "Upcoming classes — bounded").
-    // Sized to ONE row, unlike PractitionerPublicProfilePage's SessionsInitialCap (5): the ask here is
-    // the soonest class, not a second short list.
+    // #7218 — the main class list is the nearest class only (no cap constant, no expander); this cap now sizes
+    // only the studio relationship region's subset below (spec.md → "Relationship").
     private const int ClassesInitialCap = 1;
-    private bool _classesExpanded;
-    private IEnumerable<PractitionerClassDto> VisibleClasses =>
-        _classesExpanded ? Practitioner.Classes : Practitioner.Classes.Take(ClassesInitialCap);
 
-    // #6420 — same cap-plus-expand shape, applied to the relationship region's studio-scoped subset
-    // (spec.md → "Relationship"), independent of the unscoped list's own expand state above.
+    // #6420 — cap-plus-expand on the relationship region's studio-scoped subset (spec.md → "Relationship").
     private bool _relClassesExpanded;
     private IEnumerable<PractitionerClassDto> VisibleStudioClasses =>
         _relClassesExpanded ? Practitioner.StudioClasses : Practitioner.StudioClasses.Take(ClassesInitialCap);
@@ -565,7 +565,6 @@
         _busy = false;
         _selectedInstructorId = null;
         _unlinkedInstructors = [];
-        _classesExpanded = false;
         _relClassesExpanded = false;
         _askingEnd = false;
         _endReasonCode = null;

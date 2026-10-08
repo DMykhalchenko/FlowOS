@@ -200,8 +200,8 @@
 
 /* #6962 / #7180 — event source on the spine: every indicator is a SOLID fill (a dashed treatment is reserved for
    drafts, which do not reach the calendar). The word + shape on the row carry the non-colour cue (§9). */
-.fcal-line--src-teacher { background: var(--blossom); }
-.fcal-line--src-studio { background: var(--sky); }
+.fcal-line--src-teacher { background: var(--sakura); }
+.fcal-line--src-studio { background: var(--wave); }
 
 /* #7180 — Saturday / Sunday: only the day NAME is marked (red), never the cell. */
 /* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
@@ -662,8 +662,9 @@
    (§5 law: tone only). */
 .fcal-filter {
     margin: 4px 0 8px;
-    padding: 0;
+    padding: var(--space-3) 0 0;
     border: none;
+    border-top: 1px solid var(--line);
     min-width: 0;
 }
 
@@ -686,10 +687,9 @@
 
 /* The pill is compact (28px) but its hit area is still 44px: the ::after reaches 8px past it on each side, and
    the row gap above (14px) keeps the reaches of two wrapped rows from overlapping.
-   #7197 — colour is the BORDER, never anything inside the tag: a pressed tag draws its category colour as a 1.5px
-   border with no fill, an unpressed one keeps a neutral border. The border is always there, so pressing shifts
-   nothing. A named exception to the §5 tone-only law: it carries a category, not a selection state, and the word
-   in the tag is the non-colour cue (§9). */
+   #7218 — colour is a soft FILL (supersedes #7197's border): a pressed tag is a tonal plane of its category colour
+   (`color-mix`, ~24%), an unpressed one a quiet neutral plane. The 1.5px border stays, transparent, so pressing
+   shifts nothing and the tag keeps its size. The word in the tag is the non-colour cue (§9). */
 .fcal-chip {
     --fcal-chip-colour: var(--take);
     position: relative;
@@ -697,16 +697,16 @@
     align-items: center;
     min-height: 28px;
     padding: 0 12px;
-    border: 1.5px solid var(--line-1);
+    border: 1.5px solid transparent;
     border-radius: var(--r-pill);
-    background: transparent;
+    background: color-mix(in srgb, var(--sumi-3) 12%, transparent);
     color: var(--sumi-2);
     font: 12px var(--sans);
     cursor: pointer;
 }
 
-.fcal-chip--teacher { --fcal-chip-colour: var(--blossom); }
-.fcal-chip--studio { --fcal-chip-colour: var(--sky); }
+.fcal-chip--teacher { --fcal-chip-colour: var(--sakura); }
+.fcal-chip--studio { --fcal-chip-colour: var(--wave); }
 .fcal-chip--past { --fcal-chip-colour: var(--take); }
 .fcal-chip--closed { --fcal-chip-colour: var(--sumi-3); }
 
@@ -717,7 +717,7 @@
 }
 
 .fcal-chip[aria-pressed="true"] {
-    border-color: var(--fcal-chip-colour);
+    background: color-mix(in srgb, var(--fcal-chip-colour) 24%, transparent);
     color: var(--sumi);
 }
 

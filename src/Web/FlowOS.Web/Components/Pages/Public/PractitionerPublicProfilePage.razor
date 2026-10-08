@@ -124,7 +124,7 @@ else
                     <button class="pub-ak" disabled="@_followBusy" @onclick="ToggleFollowAsync"
                             data-key data-key-pinned aria-label="@FollowCaption"
                             aria-pressed="@(_isFollowing ? "true" : "false")">
-                        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="18" Decorative="true" />
+                        <FlowIcon Name="bell" Size="18" Decorative="true" />
                         <span class="fkr-cap">@FollowCaption</span>
                     </button>
                 }

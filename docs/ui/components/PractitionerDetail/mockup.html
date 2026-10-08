@@ -56,7 +56,8 @@
     letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-2)}
   .prd-disc{white-space:nowrap}
   .prd-disc+.prd-disc::before{content:'·';margin:0 .5em;color:var(--sumi-3)}
-  .prd-hero-title{font-family:var(--serif);font-size:26px;line-height:1.15;margin:0;color:var(--sumi);font-weight:600}
+  .prd-hero-title{font-family:var(--serif);font-size:19px;line-height:1.15;margin:0;color:var(--sumi);font-weight:600}
+  .prd-row{display:flex;justify-content:space-between;gap:12px;font:14px var(--sans);color:var(--sumi);padding:8px 0}
   .prd-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
   .prd-hero-sub{font-size:13px;color:var(--sumi-2)}
   /* #6839 key group — FlowPlate, pub-ak language: glyph over caption, equal width, a hairline between */
@@ -352,12 +353,18 @@
       <hr class="prd-divider" aria-hidden="true">
       <div class="fp" role="group" aria-label="Дії з профілем">
         <a class="prd-key" href="#"><span class="g" aria-hidden="true">◉</span><span>Переглянути</span></a>
-        <button class="prd-key" aria-pressed="false"><span class="g" aria-hidden="true">+</span><span>Стежити</span></button>
+        <a class="prd-key" href="#"><span class="g" aria-hidden="true">in</span><span>Instagram</span></a>
+        <a class="prd-key" href="#"><span class="g" aria-hidden="true">tg</span><span>Telegram</span></a>
+        <button class="prd-key" aria-pressed="false"><span class="g" aria-hidden="true">🔔</span><span>Стежити</span></button>
       </div>
       <hr class="prd-divider" aria-hidden="true">
-      <section aria-label="Студії">
-        <h2 class="prd-studios-h">Студії</h2>
+      <section aria-label="Веде заняття">
+        <h2 class="prd-studios-h">Веде заняття</h2>
         <a class="prd-studio" href="#"><i aria-hidden="true">С</i><span>Синтез</span></a>
+      </section>
+      <section aria-label="Найближче заняття">
+        <h2 class="prd-studios-h">Найближче заняття</h2>
+        <div class="prd-row"><span>Хатха для початківців</span><span>пʼятниця, 9 жовтня · 10:00</span></div>
       </section>
     </div>
     <div class="dock" role="toolbar" aria-label="Дії">

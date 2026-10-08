@@ -26,7 +26,7 @@ The family spec governs how this sheet *behaves*. What it *shows* is its own, be
 | **City** | `City` | the existing location-pin line, directly under the name |
 | **Disciplines** | `Disciplines` | **under the city** (`.prd-hero-ctx`): ONE line of plain text in one ink, what does not fit is not shown (#6891 — *Disciplines in the hero*, below) |
 
-**The hero is three lines: name, city, disciplines (#6891).** The «практикує N років» and «N занять» lines are gone from this sheet — owner request, 2026-10-02. Neither was withdrawn as a fact: the own-profile hero still states both (`ProfileHeroClient`, `ProfileSocial.PracticeYears` / `ProfileSocial.Classes`), and the practitioner still declares `PracticeSinceYear` in settings. They stop being shown *here* only, so the Discover sheet answers "who is this?" with a name, a place and a craft and nothing that reads as a score.
+**The hero name is 19px serif, weight 600 (#7218, owner request 2026-10-08) — the person-focus hero of an event-context sheet, the SAME size and weight as `EventDetail`'s teacher `<h1>` and `SlotDetail`'s.** It was 26px (the `StudentDetail`/`SpaceDetail` entity-hero size), which read as out of proportion when this sheet opens from an event card straight after the 19px teacher row. **The hero is three lines: name, city, disciplines (#6891).** The «практикує N років» and «N занять» lines are gone from this sheet — owner request, 2026-10-02. Neither was withdrawn as a fact: the own-profile hero still states both (`ProfileHeroClient`, `ProfileSocial.PracticeYears` / `ProfileSocial.Classes`), and the practitioner still declares `PracticeSinceYear` in settings. They stop being shown *here* only, so the Discover sheet answers "who is this?" with a name, a place and a craft and nothing that reads as a score.
 
 ### Where the data comes from — and where it must not
 
@@ -301,7 +301,7 @@ Order, **every block divided from the next** (#6891 — *Dividers*, below): hero
 | element | source | rule |
 |---|---|---|
 | **Practice block** | `Bio` | a single paragraph, same copy and styling family as `pub-bio` on the public page. **Never dropped (#6891):** when `Bio` is blank the block shows a placeholder line in the quiet ink (`--sumi-3`), so the divider rhythm does not change with the data and a visitor sees that the description is *missing*, not that the sheet is broken. Placeholder copy — uk **«Опис практики ще не додано»**, en **«No practice description yet»** (`Feed.Practitioner.BioPlaceholder`); it states a fact and does not apologise (the same posture as `Feed.Practitioner.NoClasses`). |
-| **Where they teach** | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One **identity chip** per studio, linking to `/s/{TenantSlug}`: the studio's own logo (`Tenant.LogoRef`, a squircle `FlowAvatar` at 24px — squircle = place, component-canon §6; the name's initial when no logo is set) beside its name. Chips wrap inline, the same compact link shape as the social links above (no fill, no border, a tonal plane on hover only — §0), not one full-width bulleted row per studio (#6337). Absent when the practitioner has no linked roster entry anywhere. |
+| **Where they teach** («Веде заняття», #7218 — was «Простори», which names rooms; the key is `Feed.Practitioner.TeachesAt`, no longer the public page's shared `PractitionerPublic.ActionStudios`) | roster linkage (`IStudioInstructorRepository.GetByLinkedActorIdsAsync`, DEC-032 consent) | the same data the feed ROW's own sub-line already reads (`Feed.Practitioner.NowTeachesAt`) — not a second, parallel "active collaboration" read. One **identity chip** per studio, linking to `/s/{TenantSlug}`: the studio's own logo (`Tenant.LogoRef`, a squircle `FlowAvatar` at 24px — squircle = place, component-canon §6; the name's initial when no logo is set) beside its name. Chips wrap inline, the same compact link shape as the social links above (no fill, no border, a tonal plane on hover only — §0), not one full-width bulleted row per studio (#6337). Absent when the practitioner has no linked roster entry anywhere. |
 | **Link to full profile** | `Slug` | **Moved by #6839 into the key group** (*The key group*, below) — it is no longer in the hero. Its words stay #6420's: visible «Переглянути» (`Feed.Practitioner.ViewProfile`), never icon-only; to `/p/{Slug}`; present whenever the profile has a slug. History: #6337 icon-only → #6420 visible words → #6659 small text link on the hero's meta line → #6839 a key of the group. Applies identically on the anonymous `/p/{slug}` context (`PractitionerPublicProfilePage`), which keeps its own plate. |
 
 ### Where the data comes from — extends the existing rule, does not relax it
@@ -316,22 +316,12 @@ the `Tenant` the source already loads once per distinct studio (#6337, no new qu
 depends on (`FollowedPeopleFeedSource`) or a new equivalent call added to Discover's own source
 (which did not previously consult it at all).
 
-## Upcoming classes — bounded, not unbounded (#6316)
+## Upcoming classes — the nearest one only (#7218, supersedes #6316)
 
-`Classes` was rendered as a flat, unbounded `@foreach`: a practitioner with a daily recurring class
-produced 7+ near-identical rows, pushing the identity content above out of view and the hero's own
-title toward the top edge on scroll. The read itself stays unbounded (the `[from, to)` window is a
-feed concern, `FeedWindowPolicy`, not this sheet's) — only the **render** is capped, the same
-cap-plus-expand shape `PractitionerPublicProfilePage`'s Sessions region already established
-(`SessionsInitialCap`/`_sessionsExpanded`), sized to **one** row here rather than five: the ask is
-"the nearest class, plus «ще» for the rest," not a second short list.
+Owner ruling 2026-10-08: the sheet shows **the nearest class and nothing else**, under its own caption **«Найближче заняття»** (`Feed.Practitioner.NextClass`) — the same small-uppercase section label as the «Веде заняття» caption above it (`.prd-studios-heading`). The «ще N» control and the multi-class list are gone: the full schedule is on the practitioner's page and in the calendar. #6316 had capped the render to one row plus an expander; the expander (and the render of more than one row) is removed. The read stays soonest-first; only `Classes[0]` is drawn.
 
-- Renders exactly the soonest class (`Classes[0]`) when not expanded.
-- A «ще N» control (`Feed.Practitioner.ShowMoreClasses`, the same counted phrasing as
-  `Calendar.MoreEvents`'s "ще {0}" — a fresh key rather than reusing that one, so a future edit to the
-  calendar's own overflow label cannot silently reword this unrelated sheet) reveals the rest when
-  `Classes.Count > 1`.
-- «Поки без занять» is unchanged for the zero-classes case.
+- With no upcoming class the caption stays and «Поки без занять» (`Feed.Practitioner.NoClasses`) sits under it.
+- The studio **relationship** region's own studio-scoped class list (the host's view, `StudioClasses`) is a different list and keeps its cap-plus-«ще N» (`Feed.Practitioner.ShowMoreClasses`) — not part of this ruling.
 
 ## Compact identity block (#6659)
 
@@ -345,25 +335,19 @@ The dock key formerly labelled «Запросити на заняття» (`Feed
 
 **`PractitionerDetail` is out of scope for [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — decided, not omitted.** The grammar is for *record sheets* (one record, its state, its facts). This is a public-profile sheet: a person's identity, offerings and relationship actions, with no single record state to put in a badge and no fact rows to caption. If its relationship state («Ви навчаєтесь у …», «Запит надіслано») is ever wanted as a badge, that is a fresh design decision for this sheet, not a borrow.
 
-## The key group — «Переглянути» and «Стежити» (#6839)
+## The key group — «Сторінка», social networks, the bell (#7218, supersedes #6839)
 
-Owner rulings (2026-10-02): the two keys **move out of the hero entirely** — one place, never duplicated (ruling a) — into a **group of keys where the social row was**, below the bio.
+Owner ruling 2026-10-08: ONE group of keys below the bio, in this order — **«Переглянути»** (the profile page; `Slug` present) · **the practitioner's social networks** (`PractitionerFeedItemDto.SocialLinks`, one key per network, glyph over caption, opens in a new tab with `rel="me"`) · **the bell** (follow / stop following; the non-studio viewer's key, `!IsStudio && _actor is not null`, icon `bell` — #7218 item 7, one subscription icon everywhere). This reverses #6839, which had moved the social row out and left two keys on their own plate.
 
-- **Two keys group on a `FlowPlate`** (component-canon §4 *Grouped actions* (a) — never full-width single buttons): `.prd-keys`, `role="group"`, `aria-label` = `Feed.Practitioner.KeysAria`, max 300px, centred. The keys are the `pub-ak` shape the public plate already ratified — glyph (`FlowIcon` 18) over a 10px/600 caption, equal width, a hairline between, **≥ 44px** tall, take-ink; hover is `--take-lo`, focus-visible a 2px `--take` ring. **«Переглянути»** (`profile` glyph) is a link to `/p/{Slug}`, first; **«Стежити»** (`plus` → `remove` once following — the glyph names the ACTION the key performs, never the state, so `check` («subscribed») must not sit on «Відписатися», #6887; «Відписатися» is its word then, `--sumi-2`) is a `<button>` with `aria-pressed`, `disabled` while busy.
-- **A lone key is not a plate.** §4: a surface with only one action is §3's solo action — take-coloured, normal weight, no fill (`.prd-keys-solo`). That is the studio viewer (no follow) and a profile with no slug.
-- **Gating unchanged.** «Переглянути» is present when the row has a `Slug`. «Стежити» stays the **non-studio viewer's** key (`!IsStudio && _actor is not null`, the branch that used to add the dock key) — and follow state, the busy disable and `ToggleFollowAsync` are exactly as before. The dock is untouched.
-- **Not adding:** a second place for either key (the hero has none now), a «Галерея»/social substitute, an overflow ladder ([`FlowKeyRow`](../FlowKeyRow/spec.md) is for runs of N equal keys; two keys never overflow a 300px plate).
+- **N keys on a `FlowPlate` with `data-key-row`**, the pub-ak language (glyph over caption, equal width, a hairline between), max 420px, centred. The shared key-row script folds the keys that do not fit behind a «…» toggle (`FlowKeyRowToggle`, [`FlowKeyRow`](../FlowKeyRow/spec.md)); the **bell is `data-key-pinned`**, so it never folds. The toggle sits between the networks and the bell.
+- **No socials:** page + bell (the two-key plate of #6839, unchanged). **A single key** (no slug, no networks, or a studio viewer with no networks) is §3's solo action, never a plate of one.
+- **Gating unchanged.** «Переглянути» needs a `Slug`; the bell is withheld from a studio viewer; networks are the practitioner's public ones and show for every viewer.
+- Heading history (#6839's own text, superseded): the two keys «Переглянути» · «Стежити» on a 300px plate.
 
-**#6835 reconciled:** the social row is gone from this sheet, so the key-row overflow contract applies only to the surfaces that still render one (`/p/{slug}`, `/s/{slug}`).
+## Resolved — social-network buttons beside the keys (#6891 → #7218)
 
-## Dividers — every block is divided from the next (#6891)
+The open question is answered by the owner (2026-10-08): the networks return, inside the key group above, together with «Переглянути» and the bell.
 
-Owner request (2026-10-02). The blocks below the hero read as one run of text and keys; each is now separated from the next by a rule, **in this order**: hero → *(rule)* → practice block → *(rule)* → key group → *(rule)* → «Студії».
+## Open — what «Веде заняття» shows for a teacher who organises on their own (#7218)
 
-- **No new rule.** The vocabulary is the sheet's own: the hero already ends in a fading hairline (`linear-gradient(90deg, var(--line-1) 0 70%, transparent)`), so *that* is the first rule — after the hero, before the practice block — and the two inner rules are the same hairline, drawn as `.prd-divider` (`aria-hidden`, 1px, same gradient). One rule, three places; not a second line style.
-- **A rule sits only between two blocks that both exist.** The practice block always exists (placeholder above), so the rule before the key group and the rule before «Студії» are each drawn exactly when their following block is — never a rule at the end of the run and never two in a row. The conditional regions that sit between hero and practice block (a recipient recommendation, an in-body step, the studio's relationship, «Ваші рекомендації») keep their place and are not themselves bounded by rules; they are state, not a fixed block of the sheet.
-- **Spacing:** the shell's 16px gap above and below the rule — the same rhythm the hero's rule already has, so the three read as equal.
-
-## Open — social-network buttons beside the keys (#6891)
-
-The owner suggests combining the action keys with the practitioner's social-network buttons. **What exists:** `SocialLinks` is on `PractitionerProfileDto` and still travels on `PractitionerFeedItemDto` (the issue's "none appear in the DTO" does not hold — they are there, undrawn since #6839). **What is decided here:** nothing is added. #6839's owner ruling removed the social row from this sheet and moved the keys into their own plate; reversing that is a design decision with a shape question (one plate of N equal keys → [`FlowKeyRow`](../FlowKeyRow/spec.md)'s overflow ladder, not the two-key plate) that this issue does not settle. **Follow-up, pending the owner's word** on whether the links return at all; until then the key group stays «Переглянути» · «Стежити».
+The block lists the studios the practitioner teaches at (roster linkage, DEC-032). A teacher who runs venue-less events as their own organiser has no studio, so the block is simply **absent** today and the sheet says nothing about where they teach. **Decided here: nothing is added.** Owner flagged 2026-10-08 that this needs thought. Options for the owner, recommendation first: (a) show the **places of their upcoming events** as plain, non-link chips — a city or «Онлайн», read from the same already-loaded `Classes`, no new read; (b) a single quiet «Самостійно» chip; (c) keep it absent. Recommendation (a): it answers «where does this person teach» truthfully for both kinds of teacher and needs no new data. Until the owner picks, the block stays absent for a studio-less teacher.

@@ -2167,9 +2167,16 @@ a {
    container, so it travelled ~16px through .flow-content's padding-top before settling (#2962). Zero the
    top padding so it pins flush under the app header from the first pixel of scroll. Only padding-top —
    the calendar keeps its own centred max-width + side gutters (.cal-shell), so it is not the full-bleed
-   edge-to-edge surface the feed/settings rings are; the dock/bottom padding also stays. */
+   edge-to-edge surface the feed/settings rings are.
+
+   #7218 — the bottom reserve opts out of the fade ramp, as the feed's does above. The reserve is for content
+   that scrolls under the dock; the calendar's content is the grid plus the filter tags, and on a ~700px phone
+   it ended well above the dock yet still scrolled, because `padding-bottom` (dock + 72px ramp) counted toward
+   the scroll height — measured 2026-10-09: flow-content 698 against 646 with every row already visible. It now
+   clears the pill's own footprint and nothing more, so it scrolls only when the rows genuinely do not fit. */
 .flow-content:has(.cal-shell) {
     padding-top: 0;
+    padding-bottom: calc(var(--space-4) + var(--dock-h));
 }
 
 /* #3949 — the profile identity hero (Profile.razor.css .pf-hero) is sticky, same law as the calendar's

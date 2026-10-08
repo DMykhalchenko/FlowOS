@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
@@ -20,10 +21,10 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
 {
     private static readonly Guid TeacherActorId = Guid.NewGuid();
 
-    private static PractitionerFeedItemDto Row(Guid actorId, string slug = "") => new(
+    private static PractitionerFeedItemDto Row(Guid actorId, string slug = "", IReadOnlyList<SocialLinkDto>? socials = null) => new(
         actorId, "Олена", AvatarRef: null, Disciplines: ["Hatha"], Element: "Wood",
         City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
-        SubLine: "Поки без занять", ProfileId: null, CollaborationStatus: null, Slug: slug);
+        SubLine: "Поки без занять", ProfileId: null, CollaborationStatus: null, Slug: slug, SocialLinks: socials);
 
     private sealed class FakeTeacherStudentEdgeClient(
         bool alreadyStudent = false, Action<PlatformActorId, PlatformActorId>? onEstablish = null)
@@ -139,13 +140,32 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         var cut = RenderDetail(Row(Guid.NewGuid(), slug: "olena"), viewerIsTeacher: false);
 
         var group = Assert.Single(cut.FindAll(".prd-keys"));
-        Assert.Equal("group", group.GetAttribute("role"));
+        Assert.Equal("toolbar", group.GetAttribute("role"));
         Assert.Equal(
             ["View", "Follow"],
             group.QuerySelectorAll(".prd-key").Select(k => k.TextContent.Trim()));
         Assert.Single(cut.FindAll(".prd-key-link"));
         Assert.Single(cut.FindAll(".prd-follow"));
         Assert.Empty(cut.FindAll(".prd-keys-solo"));
+    }
+
+    // #7218 — one group: the page, the practitioner's networks, then the bell; the bell is pinned so it never folds.
+    [Fact]
+    public void ActorViewer_WithSocials_KeyGroupIsPageThenNetworksThenBell()
+    {
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient());
+        SocialLinkDto[] socials = [new("Instagram", "https://instagram.com/olena"), new("Telegram", "https://t.me/olena")];
+
+        var cut = RenderDetail(Row(Guid.NewGuid(), slug: "olena", socials: socials), viewerIsTeacher: false);
+
+        var keys = Assert.Single(cut.FindAll(".prd-keys")).QuerySelectorAll("[data-key]:not([data-key-toggle])").ToList();
+        Assert.Equal(4, keys.Count);
+        Assert.Contains("prd-key-link", keys[0].ClassName);
+        Assert.All(keys.Skip(1).Take(2), k => Assert.Contains("prd-key-social", k.ClassName));
+        Assert.Equal("https://instagram.com/olena", keys[1].GetAttribute("href"));
+        Assert.Contains("prd-follow", keys[3].ClassName);
+        Assert.NotNull(keys[3].GetAttribute("data-key-pinned"));
+        Assert.NotNull(cut.Find(".prd-keys [data-key-toggle]"));
     }
 
     // A lone key is §3's solo action, never a plate of one.

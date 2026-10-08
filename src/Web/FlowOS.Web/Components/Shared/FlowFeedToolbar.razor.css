@@ -11,7 +11,9 @@
        calibrated to it, and on a cell with no time axis it holds nothing — so its height must not come from
        what it holds, or switching cells moves the whole feed. 48px is what the collapsed search row it
        replaced measured (30px row + 2×9px padding), so the pinned stack is unchanged by #6172. */
-    height: 48px;
+    /* #7218 — 44px (was 48): the segments inside are 44px, the hit-area floor, so 44 is the smallest plate that
+       holds them; the 4px above and below them were the loose gap under the dots. */
+    height: 44px;
     box-sizing: border-box;
     padding: 0 12px;
     /* Full-bleed like the ring — fused to it above, an edge-to-edge band (Smith 2026-07-07).
