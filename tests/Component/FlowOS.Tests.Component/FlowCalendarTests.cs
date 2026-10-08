@@ -1127,6 +1127,37 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(["FollowedTeacher"], Assert.IsType<string[]>(saved.Arguments[0]));
     }
 
+    // #7193 — each role sees its own projection: a Creator (teacher/host) calendar never shows followed events.
+    [Fact]
+    public async Task Creator_NeverShowsFollowedEvents_EvenWhenTheLoaderHandsThemOver()
+    {
+        TestCalItem[] items = [
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher),
+            Sourced("studio", CalendarEventSource.FollowedStudio)];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.AllowSourceFilter, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
+
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+        Assert.Empty(cut.FindAll(".fcal-line--src-teacher"));
+        Assert.Empty(cut.FindAll(".fcal-line--src-studio"));
+    }
+
+    [Fact]
+    public async Task Consumer_StillShowsFollowedEvents_SoOnlyTheCreatorProjectionNarrows()
+    {
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+
+        Assert.Single(cut.FindAll(".fcal-line--src-teacher"));
+    }
+
     [Fact]
     public async Task Sources_DayPanelRows_NameTheirSourceInWords()
     {

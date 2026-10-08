@@ -229,48 +229,6 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.False(DefaultActiveFeedStore.IsCalendarEventRole(FeedRole.Practitioners));
     }
 
-    // #7143 — a Student+Teacher user's own bookings vanished from the calendar while the Teacher facet was
-    // active: «Актуальне» is facet-scoped (its loader returns only led classes there), and the calendar read
-    // that same loader. Pinned for every facet a user can wear, through the facet ResolveActualFacet derives
-    // from the roles the session actually carries (ResolveRoles adds only the ACTIVE facet's role).
-    [Fact]
-    public void CalendarNeedsOwnBookings_WhenTheActiveFacetIsNotStudent()
-    {
-        var teacher = DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Teacher], hasTenant: false);
-        var host = DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Host], hasTenant: true);
-        var student = DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student], hasTenant: false);
-
-        Assert.True(DefaultActiveFeedStore.CalendarNeedsOwnBookings(teacher));
-        Assert.True(DefaultActiveFeedStore.CalendarNeedsOwnBookings(host));
-        // The Student facet's loader already folds the bookings in (ActualAsync) — adding them again would
-        // only be deduped away, so the extra read is skipped.
-        Assert.False(DefaultActiveFeedStore.CalendarNeedsOwnBookings(student));
-        Assert.False(DefaultActiveFeedStore.CalendarNeedsOwnBookings(FeedRole.Practitioners));
-    }
-
-    // #7143 — the bookings are added to a calendar that already holds the led/hosted events. A slot the actor
-    // both leads and has booked must keep the row that carries the BookingId, or its «Заброньовано» label is
-    // lost; every other event survives untouched and nothing renders twice.
-    [Fact]
-    public void MergeOwnBookings_KeepsTheBookingRowForASlotAlsoLed_AndEveryOtherEvent()
-    {
-        var bothSlot = Guid.NewGuid();
-        var ledOnly = Guid.NewGuid();
-        var bookedOnly = Guid.NewGuid();
-        var bookingId = Guid.NewGuid();
-        var booking = Item(bothSlot, "Pilates", Now.AddHours(3), instructor: "Me", capacity: 10, bookingId: bookingId);
-        var booked = Item(bookedOnly, "Yoga", Now.AddHours(5), instructor: "Olena", capacity: 8, bookingId: Guid.NewGuid());
-        var led = Item(bothSlot, "Pilates", Now.AddHours(3), instructor: "Me", capacity: 10, bookingId: null);
-        var ledElse = Item(ledOnly, "Stretch", Now.AddHours(4), instructor: "Me", capacity: 6, bookingId: null);
-
-        var merged = DefaultActiveFeedStore.MergeOwnBookings([booking, booked], [led, ledElse]);
-
-        Assert.Equal(3, merged.Count);
-        Assert.Equal(bookingId, merged.Single(i => i.Id == bothSlot).BookingId);
-        Assert.Contains(merged, i => i.Id == bookedOnly);
-        Assert.Contains(merged, i => i.Id == ledOnly);
-    }
-
     private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId)
         => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId);
 
