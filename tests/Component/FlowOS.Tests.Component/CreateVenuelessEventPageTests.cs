@@ -276,16 +276,14 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[name=event-meeting-link]"));
     }
 
-    // The IsOnline guard is all that stops a one-seat session being sent online with no address: switching to
-    // «Індивідуальне» after choosing «Онлайн» must save in person, with the address and no link.
+    // DEC-171 — a one-seat session may be online: it keeps its single seat, sends the link and no address.
     [Fact]
-    public async Task ChoosingOnline_ThenIndividual_SavesInPerson_WithNoLink()
+    public async Task ChoosingOnline_ThenIndividual_SavesOnline_WithTheLinkAndNoAddress()
     {
         _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
         SetTitle(cut, "Сесія");
-        cut.Find("[name=event-location]").Change("Парк Шевченка");
         ChooseFormat(cut, 1);
         cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
 
@@ -296,20 +294,20 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastEventType);
-            Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastFormat);
-            Assert.Null(_scheduleClient.LastMeetingLink);
-            Assert.Equal("Парк Шевченка", _scheduleClient.LastLocation);
+            Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+            Assert.Equal("https://meet.example.com/room", _scheduleClient.LastMeetingLink);
+            Assert.Null(_scheduleClient.LastLocation);
         });
     }
 
     [Fact]
-    public void AnIndividualSession_HasNoFormatChoice()
+    public void AnIndividualSession_OffersTheFormatChoice()
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo("/practitioner/events/new?type=individual");
 
         var cut = RenderPage();
 
-        Assert.DoesNotContain(cut.FindComponents<FlowSegmented>(), c => c.Instance.Items.Contains("Online"));
+        Assert.Contains(cut.FindComponents<FlowSegmented>(), c => c.Instance.Items.Contains("Online"));
     }
 
     // #6577 — /practitioner/schedule is the studio-collaboration calendar and is empty for a studio-less

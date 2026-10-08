@@ -8428,3 +8428,17 @@ broken one (#4788).
   5. Removing a disclosed value is the same write as saving it empty (no confirm dialog): it narrows what teachers see.
 - Impacted Docs: `docs/ui/components/TeacherContactConsent/spec.md`, `docs/ui/components/PeopleSettingsBody/spec.md`.
 - Next Action: none.
+
+## DEC-171
+- Title: DEC-163 refined — an Individual (one-seat) session may be online; the format segment is no longer hidden for it
+- Status: **RATIFIED BY THE OWNER 2026-10-08** — «разрешить» in session, on the finding that the create forms hid «Формат» for «Індивідуальне».
+- Owner: Danylo
+- Related: #6978, #6766, DEC-163, DEC-094, DEC-163 item 1 and 5, `docs/ui/pages/practitioner/events/new/spec.md`, `docs/ui/pages/admin/schedule/new/spec.md`
+- Context: DEC-163 left "on-demand / recorded / 1:1" to #5443. That reads as private on-demand sessions, not as a ban on a live one-seat session at a link. The domain and the handlers never forbade `Online` with `EventType.Individual`; only the two create forms hid the segment, so a practitioner could not offer the most common online shape — a live one-to-one.
+- Decision:
+  1. **`Format` is orthogonal to `EventType`, as DEC-163 item 1 already says.** An Individual slot may be `Online`; INV-SCH-006 (one seat) and INV-SCH-007 (by invitation) hold unchanged, and INV-SCH-008..012 apply as for a class.
+  2. **Both create forms offer «Формат» for «Індивідуальне»** (`/practitioner/events/new`, `/admin/schedule/new`). Still create-only (INV-SCH-011). An online Individual sends the link and no address or hall; the seat count stays locked at one.
+  3. **Nothing else changes.** The Pro gate is the slot owner's, as in DEC-163 item 5; the link is seen only by the confirmed participant (the named student, once booked) and the host, in the DEC-163 window; it never travels in an event, a feed or a reminder.
+  4. **Still out of scope:** recorded / on-demand sessions (#5443).
+- Impacted Docs: the two page specs above.
+- Next Action: none.

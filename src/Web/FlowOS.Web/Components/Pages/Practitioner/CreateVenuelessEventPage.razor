@@ -103,20 +103,17 @@
                                @bind-End="_model.End" />
 
             <FlowFormGroup Title="@Localizer["Form.Group.Where"]" />
-            @* #6978 / DEC-163 — Формат: where the class happens is an address or a link. Create-only (INV-SCH-011) and
-               never for an Individual session; online swaps Адреса for the room link below. First of «Де та з ким»
+            @* #6978 / DEC-163 — Формат: where the class happens is an address or a link. Create-only (INV-SCH-011); an
+               Individual session may be online too (DEC-171); online swaps Адреса for the room link below. First of «Де та з ким»
                because it decides what follows (#7170); the online segment is Pro-locked while the plan lacks it. *@
-            @if (CanChooseFormat)
+            <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex"
+                           LockedIndex="@(_ownerIsPro ? null : 1)" LockedHint="@Localizer["CreateSlot.ProBadge"]" />
+            @if (!_ownerIsPro)
             {
-                <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex"
-                               LockedIndex="@(_ownerIsPro ? null : 1)" LockedHint="@Localizer["CreateSlot.ProBadge"]" />
-                @if (!_ownerIsPro)
-                {
-                    <p class="cve-pro-hint">
-                        @Localizer["CreateSlot.ProFormatHint"]
-                        <a class="flow-btn-link" href="/pricing">@Localizer["CreateSlot.UpgradeToPro"]</a>
-                    </p>
-                }
+                <p class="cve-pro-hint">
+                    @Localizer["CreateSlot.ProFormatHint"]
+                    <a class="flow-btn-link" href="/pricing">@Localizer["CreateSlot.UpgradeToPro"]</a>
+                </p>
             }
 
             @if (IsOnline)
@@ -250,8 +247,7 @@
     // #7170 — the practitioner's own plan (a venue-less event is owned by them), read once so the online segment shows
     // its «Pro» lock before Save. A failed read leaves it open: unknown is not «not Pro», the server still refuses.
     private bool _ownerIsPro = true;
-    private bool CanChooseFormat => !IsIndividual;
-    private bool IsOnline => CanChooseFormat && _formatIndex == 1;
+    private bool IsOnline => _formatIndex == 1;
 
     private bool _isLoading;
     private bool _isSuccess;
