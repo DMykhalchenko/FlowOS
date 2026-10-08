@@ -364,6 +364,7 @@
     private IReadOnlyList<TItem> _loaded = [];
     private readonly HashSet<CalendarEventSource> _hiddenSources = [];
     private IJSObjectReference? _prefsModule;
+    private bool _prefsRead;
 
     private bool IsHidden(CalendarEventSource source) => _hiddenSources.Contains(source);
 
@@ -389,7 +390,8 @@
         {
             try
             {
-                await _prefsModule.InvokeVoidAsync("setHidden", _hiddenSources.Select(h => h.ToString()).ToArray());
+                // A string[] passed bare binds to `params object[]` and is spread into separate arguments.
+                await _prefsModule.InvokeVoidAsync("setHidden", (object)_hiddenSources.Select(h => h.ToString()).ToArray());
             }
             catch (JSException) { }
             catch (JSDisconnectedException) { }
@@ -703,9 +705,15 @@
                 "import", $"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
             _self = DotNetObjectReference.Create(this);
             await _swipeModule.InvokeVoidAsync("attach", _shell, _self);
+        }
 
-            if (AllowSourceFilter)
-                await ReadHiddenSourcesAsync();
+        // Not tied to firstRender: the host may only switch the filter on after its own state resolves
+        // (CalendarPage resolves the viewer's role asynchronously), and a read skipped on the first render
+        // would leave the module unloaded and the student's choice neither read nor saved.
+        if (AllowSourceFilter && !_prefsRead)
+        {
+            _prefsRead = true;
+            await ReadHiddenSourcesAsync();
         }
 
         if (_focusPanelOnRender && _panelDay is not null)

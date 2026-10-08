@@ -1006,6 +1006,27 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Sources_AFilterSwitchedOnAfterFirstRender_StillSavesTheChoice()
+    {
+        // CalendarPage resolves the viewer's role asynchronously, so the opt-in can arrive after the first render.
+        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        prefs.Setup<string[]>("getHidden").SetResult([]);
+        prefs.SetupVoid("setHidden", _ => true).SetVoidResult();
+
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
+        cut.Render(p => p.Add(c => c.AllowSourceFilter, true));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-legend").Count == 1);
+
+        cut.Find("button.fcal-chip").Click();
+
+        var saved = Assert.Single(prefs.Invocations, i => i.Identifier == "setHidden");
+        Assert.Equal(["FollowedTeacher"], Assert.IsType<string[]>(saved.Arguments[0]));
+    }
+
+    [Fact]
     public async Task Sources_DayPanelRows_NameTheirSourceInWords()
     {
         var cut = RenderSources([
