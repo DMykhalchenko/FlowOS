@@ -81,6 +81,10 @@ COPY config/ ./config/
 # Solar icon registry embedded as a resource by FlowOS.Web.csproj (TRC-ICON-ADAPTER-001).
 # Only this file is needed from docs/ — targeted copy keeps build context minimal.
 COPY docs/ui/icon-registry.solar.reference.json ./docs/ui/icon-registry.solar.reference.json
+# Release changelog (#6974): FlowOS.Web.csproj embeds docs/changelog/*.md for /me/whats-new. Without this COPY the
+# glob matches nothing and the page silently shows "no updates yet" — the build still succeeds. The COPY
+# itself fails when docs/changelog is absent from the context (.containerignore re-includes it).
+COPY docs/changelog/ ./docs/changelog/
 
 # The `test -f` is the guard for the paragraph above, and it is part of THIS RUN deliberately: it must
 # fail the build, and a separate RUN would both weaken that and re-introduce DL3059. If the property
