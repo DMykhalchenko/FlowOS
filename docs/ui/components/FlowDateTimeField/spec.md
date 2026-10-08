@@ -45,3 +45,7 @@ control empty passes a `Placeholder` (`CreateSlot.DatePlaceholder`, «Обері
 ## Discrepancies
 
 - **The desktop time control (`.dtf-time-sel`, the 24h `HH:MM` select-pair) is `min-height: 32px` — below §1's 44px touch-target law.** It sits inside the **desktop-only** popup, where a mouse is the pointer, so in practice it is not a thumb target — but §1 states the rule without a device exception, and the architecture touch-target guard passes only because it does not read this file. Recorded, not silently fixed: either the § grows an explicit "pointer-precision" exception, or the control grows to 44px. **The code and the § disagree today, and this spec says so rather than documenting the code as if it were canon** — which is the entire point of the audit that produced it (#2442). (Was `.dtf-time-input`, a native `<input type="time">`, until #3301 replaced it with the deterministic-24h select-pair.)
+
+## `PendingTime` — a time chosen before any date (#7170)
+
+Two fields bound to one `Value` (Дата in `DateOnlyMode`, Початок in `TimeOnlyMode`) cannot carry a time in a value that has no date, so a time picked first was dropped and the date pick wrote the 09:00 default over it. `PendingTime` / `PendingTimeChanged` (HH:mm) let the field that owns the time report it and the sibling adopt it while `Value` is empty. With a date set it is inert: picking another day keeps the time, as `Commit` always did. `EventTimingFields` and `CreateSlotPage` bind one string to both fields.

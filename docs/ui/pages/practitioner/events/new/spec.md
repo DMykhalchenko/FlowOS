@@ -245,3 +245,8 @@ Second slice of #6763. The form gains one choice, **Тип події** — «З
 - Web client: `IScheduleAdminClient.CreateVenuelessSlotAsync` (`src/Web/FlowOS.Web/Scheduling/
   ScheduleAdminClient.cs`) — a sibling to `CreateSlotAsync`, not a widened overload (see "Why a NEW
   page" above for the matching reasoning on the page side).
+
+
+## #7170 — group order and Pro lock
+
+Same order as `/admin/schedule/new` (canon `component-canon.md` §4a-event): **Що** (Тип, Дисципліна) → **Коли** (timing) → **Де та з ким** (Формат, then Посилання / Адреса) → **Умови** (Місткість, Ціна) → **Оформлення** (Опис). Формат moves from above Дисципліна to the head of **Де та з ким**. The online segment is locked with the «Pro» badge when the practitioner has no Pro. The time set survives a date change (see `EventTimingFields`).

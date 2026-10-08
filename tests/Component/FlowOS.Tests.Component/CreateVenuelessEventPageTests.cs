@@ -871,6 +871,33 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.FindAll("button.dtf-day:not([disabled]):not(.dtf-day--other)").Last().Click();
     }
 
+    // #7170 — online is a Pro function: locked and badged, never hidden, while the practitioner's plan lacks it.
+    [Fact]
+    public void WithoutPro_TheOnlineFormatIsLockedAndBadged()
+    {
+        var billing = NSubstitute.Substitute.For<FlowOS.Web.Billing.ISubscriptionBillingClient>();
+        billing.GetForPractitionerAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()).Returns(Task.FromResult(
+            new FlowOS.Web.Billing.SubscriptionBillingView(
+                FlowOS.Web.Billing.SubscriptionViewState.Free, null, null, null, null, null, CancelRequested: false, GrantsPro: false)));
+        Services.AddScoped(_ => billing);
+
+        var cut = RenderPage();
+
+        var locked = cut.Find(".seg-locked");
+        Assert.True(locked.HasAttribute("disabled"));
+        Assert.Contains("Pro", locked.TextContent);
+    }
+
+    // #7170 — the shared group order: Формат now heads «Де та з ким», after the timing block.
+    [Fact]
+    public void FormatSegment_SitsAfterTheTimingBlock()
+    {
+        var cut = RenderPage();
+
+        var markup = cut.Markup;
+        Assert.True(markup.IndexOf("etf", StringComparison.Ordinal) < markup.IndexOf("seg-filled", StringComparison.Ordinal));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

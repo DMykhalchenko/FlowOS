@@ -1,0 +1,102 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Scheduling
+@using FlowOS.Modules.Scheduling.Application.Queries
+@inject IStudioInstructorClient Client
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<QuickAddInstructorSheet> Logger
+
+@* «Додати викладача» from inside the event form (component-canon §4a-event, #7170). The same two fields as
+   /practitioner/instructors/new — name and an optional photo — in a sheet, so the form behind it keeps what
+   was typed. An instructor has no update command (set once at creation), which is why the photo is offered
+   here and not left for later. *@
+<FlowSheet Label="@Localizer["QuickAdd.InstructorTitle"]" OnClose="OnClose">
+    <div class="qa-sheet">
+        <div class="qa-title">@Localizer["QuickAdd.InstructorTitle"]</div>
+
+        <FlowLineField Label="@Localizer["CreateInstructor.Name"]" Name="quick-instructor-name" @bind-Value="_name" />
+
+        <div class="qa-photo">
+            @if (_preview is not null)
+            {
+                <img src="@_preview" alt="@Localizer["CreateInstructor.AvatarAlt"]" class="qa-preview" />
+            }
+            <FlowUpload Label="@Localizer["CreateInstructor.AddAvatar"].Value"
+                        CropShape="CropShape.Square"
+                        OnCropped="HandleCropped"
+                        OnTooLarge="@(_ => _message = Localizer["CreateInstructor.FileTooLarge"])"
+                        OnUnsupported="@(() => _message = Localizer["CreateInstructor.PhotoUploadError"])" />
+        </div>
+
+        @if (_message is not null)
+        {
+            <p class="qa-message" role="alert">@_message</p>
+        }
+
+        <FlowPlate Class="qa-dock">
+            <button type="button" class="qa-btn" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">
+                <FlowIcon Name="plus" Size="17" />
+                <span>@(_busy ? "…" : Localizer["QuickAdd.Add"])</span>
+            </button>
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    /// <summary>Raised with the new instructor once it is saved; the caller selects it and closes the sheet.</summary>
+    [Parameter, EditorRequired] public EventCallback<StudioInstructorDto> OnCreated { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string? _name;
+    private string? _message;
+    private bool _busy;
+    private byte[]? _bytes;
+    private string? _contentType;
+    private string? _preview;
+
+    private void HandleCropped(CroppedImage image)
+    {
+        _message = null;
+        _bytes = image.Bytes;
+        _contentType = image.ContentType;
+        _preview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            string? avatarUrl = null;
+            if (_bytes is not null && _contentType is not null)
+            {
+                using var ms = new MemoryStream(_bytes);
+                avatarUrl = await Client.UploadInstructorAvatarAsync(TenantId.Value, _contentType, ms, CancellationToken.None);
+            }
+
+            var created = await Client.CreateAsync(TenantId, _name.Trim(), avatarUrl, CancellationToken.None);
+            await OnCreated.InvokeAsync(created);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Quick-adding a studio instructor failed for tenant {TenantId}", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

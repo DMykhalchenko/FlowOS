@@ -1,0 +1,105 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Practitioner
+@using FlowOS.BuildingBlocks.Application.Errors
+@inject IHostCalendarClient Client
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<QuickAddHallSheet> Logger
+
+@* «Додати простір» from inside the event form (component-canon §4a-event, #7170): the fields of
+   /practitioner/venues/new in a sheet, so the form behind it keeps what was typed. *@
+<FlowSheet Label="@Localizer["QuickAdd.HallTitle"]" OnClose="OnClose">
+    <div class="qa-sheet">
+        <div class="qa-title">@Localizer["QuickAdd.HallTitle"]</div>
+
+        <FlowLineField Label="@Localizer["CreateHall.Name"]" Name="quick-hall-name" @bind-Value="_name" />
+        <FlowLineField Label="@Localizer["CreateHall.Capacity"]" Name="quick-hall-capacity" Type="number" @bind-Value="_capacity" />
+        <FlowLineField Label="@Localizer["CreateHall.Equipment"]" Name="quick-hall-equipment" @bind-Value="_equipment" />
+
+        <div class="qa-photo">
+            @if (_preview is not null)
+            {
+                <img src="@_preview" alt="@Localizer["CreateHall.PhotoAlt"]" class="qa-preview qa-preview--wide" />
+            }
+            <FlowUpload Label="@Localizer["CreateHall.AddPhoto"].Value"
+                        CropShape="CropShape.Wide"
+                        OnCropped="HandleCropped"
+                        OnTooLarge="@(_ => _message = Localizer["CreateHall.FileTooLarge"])"
+                        OnUnsupported="@(() => _message = Localizer["CreateHall.PhotoUploadError"])" />
+        </div>
+
+        @if (_message is not null)
+        {
+            <p class="qa-message" role="alert">@_message</p>
+        }
+
+        <FlowPlate Class="qa-dock">
+            <button type="button" class="qa-btn" disabled="@(_busy || !CanSave)" @onclick="SaveAsync">
+                <FlowIcon Name="plus" Size="17" />
+                <span>@(_busy ? "…" : Localizer["QuickAdd.Add"])</span>
+            </button>
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    /// <summary>Raised with the new hall's id once it is saved; the caller reloads the halls, selects it and closes.</summary>
+    [Parameter, EditorRequired] public EventCallback<Guid> OnCreated { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string? _name;
+    private string? _capacity;
+    private string? _equipment;
+    private string? _message;
+    private bool _busy;
+    private byte[]? _bytes;
+    private string? _contentType;
+    private string? _preview;
+
+    private bool CanSave => !string.IsNullOrWhiteSpace(_name) && int.TryParse(_capacity, out var c) && c > 0;
+
+    private void HandleCropped(CroppedImage image)
+    {
+        _message = null;
+        _bytes = image.Bytes;
+        _contentType = image.ContentType;
+        _preview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave || !int.TryParse(_capacity, out var capacity)) return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            string? photoUrl = null;
+            if (_bytes is not null && _contentType is not null)
+            {
+                using var ms = new MemoryStream(_bytes);
+                photoUrl = await Client.UploadHallPhotoAsync(TenantId, _contentType, ms, CancellationToken.None);
+            }
+
+            var equipment = string.IsNullOrWhiteSpace(_equipment) ? null : _equipment.Trim();
+            var id = await Client.CreateHallAsync(TenantId, _name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
+            await OnCreated.InvokeAsync(id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Quick-adding a hall failed for tenant {TenantId}", TenantId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

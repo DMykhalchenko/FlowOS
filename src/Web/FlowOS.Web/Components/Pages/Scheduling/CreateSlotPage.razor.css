@@ -243,3 +243,10 @@
 ::deep .flow-field-two:has(.cs-stepper) .lf-label {
     font-size: var(--text-xs, 11px);
 }
+
+/* #7170 — the line under the Формат segment when online is a Pro function the plan does not include. */
+.cs-pro-hint {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--sumi-3);
+}

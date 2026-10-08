@@ -7537,4 +7537,37 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>We could not work out an address for this point. Enter the address, then pick the point again.</value>
   </data>
+  <data name="Form.Group.What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="Form.Group.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Form.Group.Where" xml:space="preserve">
+    <value>Where and who</value>
+  </data>
+  <data name="Form.Group.Terms" xml:space="preserve">
+    <value>Terms</value>
+  </data>
+  <data name="Form.Group.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="CreateSlot.ProBadge" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="CreateSlot.ProFormatHint" xml:space="preserve">
+    <value>Online classes are part of Pro.</value>
+  </data>
+  <data name="CreateSlot.AddHallCta" xml:space="preserve">
+    <value>Add a space</value>
+  </data>
+  <data name="QuickAdd.InstructorTitle" xml:space="preserve">
+    <value>New teacher</value>
+  </data>
+  <data name="QuickAdd.HallTitle" xml:space="preserve">
+    <value>New space</value>
+  </data>
+  <data name="QuickAdd.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
 </root>

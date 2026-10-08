@@ -147,3 +147,8 @@ reaching this page always means arriving via a specific event's own detail first
   `CancelVenuelessSlotAsync` — siblings to the tenant-scoped methods, matching
   `CreateVenuelessSlotAsync`'s own precedent (a sibling method, not a widened overload — see "Why a
   NEW page" above for the matching reasoning on the page side).
+
+
+## #7170 — group order
+
+The persisted fields follow the shared order (canon `component-canon.md` §4a-event): **Що** (Дисципліна) → **Коли** (timing) → **Де та з ким** (read-only Адреса) → **Умови** (Місткість, Ціна) → **Оформлення** (Опис). Формат is create-only (INV-SCH-011), so it is not drawn here and no Pro marker applies.

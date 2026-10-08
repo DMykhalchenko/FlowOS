@@ -42,3 +42,8 @@ it onto this component is a follow-up.
 
 Validation messages for the two datetimes: the pages check start/end in their own save path and report inline (the component binds to its own
 parameters, not to the page's `EditContext` model).
+
+
+## Time survives the date (#7170)
+
+Дата and Початок are two `FlowDateTimeField`s bound to one `Start` string, and a string without a date cannot hold a time. The time a person set first used to be dropped, and picking the date wrote the 09:00 default over it. Now the field that owns the time reports it through `PendingTime` (bound to a field of this component, shared by both), and the date field adopts it while `Start` is still empty. With a date already set nothing changes: picking another day keeps the time, as `Commit` always did.
