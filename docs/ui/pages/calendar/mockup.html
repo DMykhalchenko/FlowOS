@@ -103,8 +103,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .cal-spine--studio { background:var(--wisteria); }
 /* #7180 — every indicator is a solid fill; the past recedes by tone, Saturday/Sunday are tinted. */
 .cal-spine--past { opacity:.4; }
-.cal-cell--weekend { background:color-mix(in srgb, var(--sumi) 9%, transparent); }
-.cal-dow span.cal-dow--weekend { color:var(--sumi); }
+.cal-dow span.cal-dow--weekend { color:var(--rose-ink, #8d3d28); }
 .src-swatch { width:12px; height:8px; border-radius:2px; flex:0 0 auto; }
 .src-swatch--past { background:var(--take); opacity:.4; }
 .src-title { font:600 10px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); margin-right:4px; }
@@ -284,8 +283,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="cal-head"><button class="cal-nav" type="button" aria-label="Попередній місяць">‹</button><span class="cal-month">Жовтень 2026</span><button class="cal-nav" type="button" aria-label="Наступний місяць">›</button></div>
     <div class="cal-dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span class="cal-dow--weekend">Сб</span><span class="cal-dow--weekend">Нд</span></div>
     <div class="cal-grid">
-      <div class="cal-cell cal-cell--weekend"><span class="cal-num">5</span><div class="cal-spines"><div class="cal-spine cal-spine--class cal-spine--past"></div></div></div>
-      <div class="cal-cell cal-cell--weekend cal-cell--today"><span class="cal-num">6</span></div>
+      <div class="cal-cell"><span class="cal-num">5</span><div class="cal-spines"><div class="cal-spine cal-spine--class cal-spine--past"></div></div></div>
+      <div class="cal-cell cal-cell--today"><span class="cal-num">6</span></div>
       <div class="cal-cell cal-cell--selected"><span class="cal-num">7</span><div class="cal-spines"><div class="cal-spine cal-spine--class"></div><div class="cal-spine cal-spine--teacher"></div><div class="cal-spine cal-spine--studio"></div></div></div>
       <div class="cal-cell"><span class="cal-num">8</span><div class="cal-spines"><div class="cal-spine cal-spine--teacher"></div></div></div>
       <div class="cal-cell"><span class="cal-num">9</span><div class="cal-spines"><div class="cal-spine cal-spine--studio"></div></div></div>

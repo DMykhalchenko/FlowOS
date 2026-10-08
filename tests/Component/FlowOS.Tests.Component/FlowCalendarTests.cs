@@ -977,13 +977,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Weekend_SaturdayAndSunday_AreTintedInCellsAndHeader()
+    public async Task Weekend_SaturdayAndSunday_MarkOnlyTheColumnNames()
     {
         var cut = RenderSources([Sourced("own", CalendarEventSource.Own)], allow: false);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
 
-        var cells = cut.FindAll(".fcal-cell");
-        Assert.Equal(cells.Count / 7 * 2, cells.Count(c => c.ClassList.Contains("fcal-cell--weekend")));
+        Assert.Empty(cut.FindAll(".fcal-cell--weekend"));
         var headers = cut.FindAll(".fcal-day-hdr");
         Assert.Equal([5, 6], headers.Select((h, i) => (h, i)).Where(x => x.h.ClassList.Contains("fcal-day-hdr--weekend")).Select(x => x.i).ToArray());
     }

@@ -105,7 +105,7 @@
                 var isSelected = _panelDay?.Date == c.Date;
                 var rangeClass = RangeMode ? RangeCellClass(c.Date) : "";
                 var disabled = RangeMode && IsOutsideBounds(c.Date);
-                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(IsWeekend(c.Date.DayOfWeek) ? "fcal-cell--weekend" : "") @(isSelected ? "fcal-cell--selected" : "") @rangeClass"
+                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @rangeClass"
                      role="button"
                      tabindex="@(disabled ? "-1" : "0")"
                      aria-label="@c.Date.ToString("d MMMM")"
@@ -358,7 +358,7 @@
 
     private bool IsHidden(CalendarEventSource source) => _hiddenSources.Contains(source);
 
-    // #7180 — the legend always explains the day marks (past, weekend); the source chips join it only for a host that
+    // #7180 — the legend always carries the past filter; the source chips join it only for a host that
     // opted in and a window that holds a followed event.
     private bool ShowLegend => !RangeMode && _state == CalState.Loaded;
 

@@ -153,10 +153,6 @@
 .fcal-cell--other .fcal-cell-num { color: var(--sumi-3, #6a6153); }
 .fcal-cell-num--today { color: var(--take-ink); font-weight: 700; }   /* today = take number (§5) */
 
-/* #7180 — Saturday / Sunday are tinted by colour: a tone plane, never a border or shadow (§5). The today and
-   selected lifts are declared after it and win. */
-.fcal-cell--weekend { background: color-mix(in srgb, var(--sumi) 9%, transparent); }
-
 /* Active date lifted by TONE only — a raised tonal plane, never a border or shadow (§5). */
 .fcal-cell--selected {
     background: var(--paper-2);
@@ -207,11 +203,12 @@
 .fcal-line--src-teacher { background: var(--ai); }
 .fcal-line--src-studio { background: var(--wisteria); }
 
+/* #7180 — Saturday / Sunday: only the day NAME is marked (red), never the cell. */
 /* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
 .fcal-line--past { opacity: .4; }
 
-.fcal-day-hdr--weekend { color: var(--sumi); }
-.fcal-week-day--weekend .fcal-week-dayname { color: var(--sumi); }
+.fcal-day-hdr--weekend { color: var(--rose-ink); }
+.fcal-week-day--weekend .fcal-week-dayname { color: var(--rose-ink); }
 
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
