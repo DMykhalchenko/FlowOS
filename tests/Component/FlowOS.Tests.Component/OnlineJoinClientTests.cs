@@ -151,6 +151,31 @@ public sealed class OnlineJoinClientTests
         Assert.Equal(OnlineJoinState.Revealed, result.State);
     }
 
+    // DEC-163 item 9 — opening the link is not evidence of presence. The client's container holds no Attendance
+    // service, so a reveal that touched one would throw; and it must only ever READ the booking and the slot.
+    [Fact]
+    public async Task RevealingTheLink_WritesNothing_AndCreatesNoPresence()
+    {
+        var owner = PlatformActorId.New();
+        var slot = StoredOnlineSlot(tenant: null, owner: SlotOwner.Practitioner(owner));
+        var attendee = PlatformActorId.New();
+        var booking = BookingAggregate.CreateForVenuelessEvent(attendee, new BookingSlotId(slot.Id.Value),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        _bookings.FindByActorSubjectAsync(attendee, Arg.Any<CancellationToken>()).Returns([booking]);
+
+        var result = await ClientAt(InWindow).GetAsync(slot.Id.Value, attendee, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+        Assert.DoesNotContain(booking.DomainEvents, e => e.GetType().Name.Contains("Attend", StringComparison.Ordinal));
+        foreach (var call in _bookings.ReceivedCalls().Concat(_slots.ReceivedCalls()))
+        {
+            var name = call.GetMethodInfo().Name;
+            Assert.True(name.StartsWith("Find", StringComparison.Ordinal) || name.StartsWith("Get", StringComparison.Ordinal),
+                $"revealing the link called the non-read method {name}");
+        }
+    }
+
     [Fact]
     public async Task PractitionerOwner_SeesTheLinkEarly_WithNoBooking()
     {
