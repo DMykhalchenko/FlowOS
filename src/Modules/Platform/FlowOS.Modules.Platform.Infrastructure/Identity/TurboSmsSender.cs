@@ -109,6 +109,14 @@ public sealed class TurboSmsSender : ISmsSender
             return false;
         }
 
+        // An accepted send used to leave no line at all (flowos-ops#2262),
+        // so "TurboSMS accepted it but it never arrived" read exactly like "no send was attempted". The
+        // message id is what TurboSMS support and its delivery report are looked up by. Recipient and text
+        // are deliberately NOT logged — the text IS the one-time code.
+        _logger.LogInformation(
+            "TurboSMS accepted the message: {ResponseStatus} ({ResponseCode}), message id {MessageId}.",
+            body!.ResponseStatus, body.ResponseCode, body.ResponseResult?.FirstOrDefault()?.MessageId);
+
         return true;
     }
 
@@ -122,5 +130,9 @@ public sealed class TurboSmsSender : ISmsSender
 
     private sealed record TurboSmsSendResponse(
         [property: JsonPropertyName("response_code")] int ResponseCode,
-        [property: JsonPropertyName("response_status")] string? ResponseStatus);
+        [property: JsonPropertyName("response_status")] string? ResponseStatus,
+        [property: JsonPropertyName("response_result")] IReadOnlyList<TurboSmsRecipientResult>? ResponseResult = null);
+
+    private sealed record TurboSmsRecipientResult(
+        [property: JsonPropertyName("message_id")] string? MessageId);
 }
