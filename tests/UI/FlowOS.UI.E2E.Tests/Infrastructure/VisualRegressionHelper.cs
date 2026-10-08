@@ -74,7 +74,7 @@ public static class VisualRegressionHelper
                 if (b != a)
                 {
                     diffCount++;
-                    diffImage[x, y] = Color.Red.ToPixel<Rgba32>();
+                    diffImage[x, y] = Color.Red;
                 }
                 else
                 {
