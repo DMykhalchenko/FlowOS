@@ -366,10 +366,10 @@
 
     private static string PastLineClass(TItem item) => item.EndUtc < DateTimeOffset.UtcNow ? " fcal-line--past" : "";
 
-    // #6962 / #7180 — «Фільтр подій»: a labelled switch list; every row carries its indicator and is a native
-    // checkbox (role="switch") that shows/hides that kind of event — one 44px row works the same under a thumb and
-    // a cursor. «Моє» is the one row that cannot be switched off (own events are never hideable), so it renders
-    // checked and disabled. Month draws it under the grid, Week under the header.
+    // #6962 / #7192 — «Фільтр подій»: a labelled row of tags; every tag carries its indicator and is a button
+    // (aria-pressed) that shows/hides that kind of event — a pressed tag is shown. There is no «Моє» control: own
+    // events can never be hidden, so a locked control for them changed nothing. Month draws it under the grid,
+    // Week under the header.
     // Spec: pages/calendar/spec.md → Event filter.
     private RenderFragment LegendStrip => __builder =>
     {
@@ -378,36 +378,23 @@
             <div class="fcal-filter-list">
                 @if (ShowSourceChips)
                 {
-                    <label class="fcal-switch fcal-switch--locked">
-                        <input type="checkbox" role="switch" checked disabled />
-                        <span class="fcal-switch-track" aria-hidden="true"></span>
-                        <CalendarSourceMark Source="CalendarEventSource.Own" />
-                    </label>
-                    <label class="fcal-switch">
-                        <input type="checkbox" role="switch" checked="@(!IsHidden(CalendarEventSource.FollowedTeacher))"
-                               @onchange="() => ToggleSource(CalendarEventSource.FollowedTeacher)" />
-                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                    <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
+                            @onclick="() => ToggleSource(CalendarEventSource.FollowedTeacher)">
                         <span class="fcal-chip-shape fcal-chip-shape--teacher" aria-hidden="true"></span>@Localizer["Calendar.SourceTeachers"]
-                    </label>
-                    <label class="fcal-switch">
-                        <input type="checkbox" role="switch" checked="@(!IsHidden(CalendarEventSource.FollowedStudio))"
-                               @onchange="() => ToggleSource(CalendarEventSource.FollowedStudio)" />
-                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
+                            @onclick="() => ToggleSource(CalendarEventSource.FollowedStudio)">
                         <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
-                    </label>
+                    </button>
                 }
-                <label class="fcal-switch">
-                    <input type="checkbox" role="switch" checked="@(!_hidePast)" @onchange="TogglePast" />
-                    <span class="fcal-switch-track" aria-hidden="true"></span>
+                <button type="button" class="fcal-chip" aria-pressed="@((!_hidePast).ToString().ToLower())" @onclick="TogglePast">
                     <span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]
-                </label>
-                @if (ShowClosedSwitch)
+                </button>
+                @if (ShowClosedChip)
                 {
-                    <label class="fcal-switch">
-                        <input type="checkbox" role="switch" checked="@(!_hideClosed)" @onchange="ToggleClosed" />
-                        <span class="fcal-switch-track" aria-hidden="true"></span>
+                    <button type="button" class="fcal-chip" aria-pressed="@((!_hideClosed).ToString().ToLower())" @onclick="ToggleClosed">
                         <span class="fcal-chip-swatch fcal-chip-swatch--closed" aria-hidden="true"></span>@Localizer["Calendar.LegendClosed"]
-                    </label>
+                    </button>
                 }
             </div>
         </fieldset>
@@ -418,7 +405,7 @@
     private bool _hidePast;
     private bool _hideClosed;
 
-    private bool ShowClosedSwitch => Role == CalendarRole.Creator && _loaded.Any(IsClosed);
+    private bool ShowClosedChip => Role == CalendarRole.Creator && _loaded.Any(IsClosed);
 
     private static bool IsClosed(TItem item) => item.RunAttendedCount is not null;
 
