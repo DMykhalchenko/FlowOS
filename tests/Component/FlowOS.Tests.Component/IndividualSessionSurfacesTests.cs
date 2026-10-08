@@ -53,7 +53,7 @@ public sealed class IndividualSessionSurfacesTests : FlowOSTestContext
         {
             var cut = Render<FlowCard>(p => p.Add(c => c.Item, Item(individual: true)).Add(c => c.OnOpen, EventCallback.Empty));
 
-            Assert.Equal("Індивідуальне", cut.Find(".fc-cap-individual").TextContent.Trim());
+            Assert.Equal("Індивідуальне заняття", cut.Find(".fc-cap-individual").TextContent.Trim());
             Assert.Empty(cut.FindAll(".fc-dot"));
             Assert.Empty(cut.FindAll(".fc-cap-count"));
             Assert.Empty(cut.FindAll(".fc-cap-full"));
@@ -103,7 +103,7 @@ public sealed class IndividualSessionSurfacesTests : FlowOSTestContext
     // ── FlowFillDots (the public classes page's indicator) ───────────────────────────────────────────
 
     [Theory]
-    [InlineData(0, ".ffd-individual", "Індивідуальне")]
+    [InlineData(0, ".ffd-individual", "Індивідуальне заняття")]
     [InlineData(1, ".ffd-full", "Заповнено")]
     public void FlowFillDots_IndividualSession_SaysTheTypeWord_OrFull_NeverDotsAndARatio(int booked, string selector, string text)
     {

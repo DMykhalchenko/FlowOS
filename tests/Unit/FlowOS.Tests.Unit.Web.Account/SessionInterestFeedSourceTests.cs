@@ -69,7 +69,7 @@ public sealed class SessionInterestFeedSourceTests
         var row = Assert.Single(await new SessionInterestFeedSource(new FakeClient([Row(DateTimeOffset.UtcNow.AddDays(1), studentName: null)]), Studio)
             .GetAsync(Actor, CancellationToken.None));
 
-        Assert.Equal("Студент", row.Title);
+        Assert.Equal("Учень", row.Title);
         Assert.DoesNotContain(row.Id.ToString(), row.Title);
     }
 

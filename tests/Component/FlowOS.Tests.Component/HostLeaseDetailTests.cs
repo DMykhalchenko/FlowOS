@@ -231,12 +231,12 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
         var cut = RenderDetail(new FakeHostLeaseClient(), lease, charges: charges);
 
-        cut.WaitForAssertion(() => Assert.Equal("6", RowRight(cut, "Занять за дозволом")));
+        cut.WaitForAssertion(() => Assert.Equal("6", RowRight(cut, "Занять в межах оренди")));
         Assert.NotNull(RowRight(cut, "Нараховано"));
         Assert.NotNull(RowRight(cut, "Сплачено"));
         Assert.NotNull(RowRight(cut, "Очікує оплати"));
         // A zero share is omitted, never a «0,00 ₴» row.
-        Assert.Null(RowRight(cut, "Прощено"));
+        Assert.Null(RowRight(cut, "Звільнено від оплати"));
         Assert.Equal(TenantGuid, charges.LastTenant?.Value);
         Assert.Equal(lease.Id, charges.LastLease?.Value);
     }

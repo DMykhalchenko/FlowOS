@@ -80,7 +80,7 @@
     <value>Досягнення</value>
   </data>
   <data name="Plans.FeatureAchievementsDetail" xml:space="preserve">
-    <value>Заохочуйте та мотивуйте клієнтів через гейміфікацію.</value>
+    <value>Заохочуйте та мотивуйте клієнтів через досягнення.</value>
   </data>
   <data name="Plans.ComingSoon" xml:space="preserve">
     <value>Повне порівняння можливостей — незабаром.</value>
@@ -143,7 +143,7 @@
     <value>Новий клієнт</value>
   </data>
   <data name="ClientList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати клієнтами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати клієнтами.</value>
   </data>
   <data name="ClientList.SearchAria" xml:space="preserve">
     <value>Пошук клієнтів</value>
@@ -182,7 +182,7 @@
     <value>До списку клієнтів</value>
   </data>
   <data name="ClientDetail.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати клієнтами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати клієнтами.</value>
   </data>
   <data name="ClientDetail.Loading" xml:space="preserve">
     <value>Завантаження клієнта...</value>
@@ -206,7 +206,7 @@
     <value>Телефон</value>
   </data>
   <data name="ClientDetail.GdprConsent" xml:space="preserve">
-    <value>Згода на обробку даних (GDPR)</value>
+    <value>Клієнт погоджується на обробку даних</value>
   </data>
   <data name="ClientDetail.Erased" xml:space="preserve">
     <value>Видалено</value>
@@ -410,7 +410,7 @@
     <value>До списку клієнтів</value>
   </data>
   <data name="CreateClient.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати клієнтами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати клієнтами.</value>
   </data>
   <data name="CreateClient.FormAria" xml:space="preserve">
     <value>Створення клієнта</value>
@@ -425,7 +425,7 @@
     <value>Необов’язково</value>
   </data>
   <data name="CreateClient.GdprNote" xml:space="preserve">
-    <value>Згода на обробку даних (GDPR) реєструється від імені клієнта під час створення.</value>
+    <value>Згода клієнта на обробку даних реєструється від його імені під час створення.</value>
   </data>
   <data name="CreateClient.CreateClient" xml:space="preserve">
     <value>Створити</value>
@@ -461,7 +461,7 @@
     <value>Нове бронювання</value>
   </data>
   <data name="BookingList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати бронюваннями, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати бронюваннями.</value>
   </data>
   <data name="BookingList.FilterAria" xml:space="preserve">
     <value>Пошук бронювань за клієнтом</value>
@@ -482,7 +482,7 @@
     <value>ID бронювання</value>
   </data>
   <data name="BookingList.SlotId" xml:space="preserve">
-    <value>ID слота</value>
+    <value>ID заняття</value>
   </data>
   <data name="BookingList.Requested" xml:space="preserve">
     <value>Запит</value>
@@ -494,7 +494,7 @@
     <value>напр. 2025-06-10T09:00:00Z</value>
   </data>
   <data name="BookingList.ReasonCodePlaceholder" xml:space="preserve">
-    <value>напр. client.request</value>
+    <value>Наприклад, клієнт попросив</value>
   </data>
   <data name="BookingList.Cancelled" xml:space="preserve">
     <value>Бронювання скасовано.</value>
@@ -521,7 +521,7 @@
     <value>До бронювань</value>
   </data>
   <data name="CreateBooking.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати бронюваннями, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати бронюваннями.</value>
   </data>
   <data name="CreateBooking.FormAria" xml:space="preserve">
     <value>Створення бронювання</value>
@@ -548,7 +548,7 @@
     <value>Заповнено</value>
   </data>
   <data name="CreateBooking.AtCapacity" xml:space="preserve">
-    <value>Цей слот заповнено. Клієнта можна додати до списку очікування.</value>
+    <value>Це заняття заповнено. Клієнта можна додати до списку очікування.</value>
   </data>
   <data name="CreateBooking.CreateBooking" xml:space="preserve">
     <value>Створити</value>
@@ -563,7 +563,7 @@
     <value>Список очікування</value>
   </data>
   <data name="Waitlist.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати списком очікування, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати списком очікування.</value>
   </data>
   <data name="Waitlist.LookupAria" xml:space="preserve">
     <value>Пошук запису в списку очікування</value>
@@ -611,7 +611,7 @@
     <value>Покинути список очікування</value>
   </data>
   <data name="Waitlist.JoinAria" xml:space="preserve">
-    <value>Приєднання до списку очікування для слота</value>
+    <value>Приєднання до списку очікування для заняття</value>
   </data>
   <data name="Waitlist.AddToWaitlist" xml:space="preserve">
     <value>Додати до списку очікування</value>
@@ -620,7 +620,7 @@
     <value>Приєднатися до списку очікування</value>
   </data>
   <data name="Waitlist.NoEntryFound" xml:space="preserve">
-    <value>Активного запису в списку очікування для цього клієнта та слота не знайдено.</value>
+    <value>Активного запису в списку очікування для цього клієнта та заняття не знайдено.</value>
   </data>
   <data name="Waitlist.JoinedAtPosition" xml:space="preserve">
     <value>Додано до списку очікування, місце №{0}.</value>
@@ -632,13 +632,13 @@
     <value>Нова подія</value>
   </data>
   <data name="CreateSlot.Title" xml:space="preserve">
-    <value>Нова подія</value>
+    <value>Нове заняття</value>
   </data>
   <data name="CreateSlot.BackToSchedule" xml:space="preserve">
     <value>До розкладу</value>
   </data>
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
-    <value>Щоб створити заняття, потрібен простір — приєднайтеся до наявного або відкрийте власний.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб створити заняття.</value>
   </data>
   <data name="CreateSlot.ForbiddenCta" xml:space="preserve">
     <value>Переглянути варіанти</value>
@@ -653,7 +653,7 @@
     <value>Додати кімнату</value>
   </data>
   <data name="CreateSlot.FormAria" xml:space="preserve">
-    <value>Створення слота розкладу</value>
+    <value>Створення заняття</value>
   </data>
   <data name="CreateSlot.Description" xml:space="preserve">
     <value>Опис</value>
@@ -698,7 +698,7 @@
     <value>Створити</value>
   </data>
   <data name="CreateSlot.Created" xml:space="preserve">
-    <value>Слот «{0}» створено ({1}).</value>
+    <value>Заняття «{0}» створено ({1}).</value>
   </data>
   <data name="CreateSlot.InvalidStartDate" xml:space="preserve">
     <value>Дата початку некоректна.</value>
@@ -719,7 +719,7 @@
     <value>Онлайн</value>
   </data>
   <data name="CreateSlot.MeetingLink" xml:space="preserve">
-    <value>Посилання на кімнату</value>
+    <value>Посилання на онлайн-зустріч</value>
   </data>
   <data name="CreateSlot.MeetingLinkRequired" xml:space="preserve">
     <value>Додайте посилання на кімнату — онлайн-заняття відбувається за цією адресою.</value>
@@ -839,7 +839,7 @@
     <value>Учасників більше, ніж дозволяє місткість. Скоротіть список або збільште місткість.</value>
   </data>
   <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
-    <value>Слот створено. Заброньовано {0} з {1}; {2} не вдалося забронювати.</value>
+    <value>Заняття створено. Заброньовано {0} з {1}; {2} не вдалося забронювати.</value>
   </data>
   <data name="CreateSlot.SeriesTitle" xml:space="preserve">
     <value>Нова серія</value>
@@ -908,16 +908,16 @@
     <value>Розклад</value>
   </data>
   <data name="ScheduleList.NewSlot" xml:space="preserve">
-    <value>Новий слот</value>
+    <value>Нове заняття</value>
   </data>
   <data name="ScheduleList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати розкладом, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати розкладом.</value>
   </data>
   <data name="ScheduleList.Loading" xml:space="preserve">
-    <value>Завантаження слотів...</value>
+    <value>Завантаження занять...</value>
   </data>
   <data name="ScheduleList.EmptyBody" xml:space="preserve">
-    <value>Слотів розкладу ще немає. Створіть перший, щоб почати.</value>
+    <value>Занять у розкладі ще немає. Створіть перше, щоб почати.</value>
   </data>
   <data name="ContentBlock.Heading" xml:space="preserve">
     <value>Заголовок</value>
@@ -986,7 +986,7 @@
     <value>Скасовано</value>
   </data>
   <data name="ScheduleList.ListAria" xml:space="preserve">
-    <value>Список слотів розкладу</value>
+    <value>Список занять розкладу</value>
   </data>
   <data name="ScheduleList.Start" xml:space="preserve">
     <value>Початок</value>
@@ -1004,16 +1004,16 @@
     <value>Перевірити</value>
   </data>
   <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
-    <value>напр. studio.closure</value>
+    <value>Наприклад, клієнт попросив</value>
   </data>
   <data name="ScheduleList.SlotOpened" xml:space="preserve">
-    <value>Слот відкрито для запису.</value>
+    <value>Заняття відкрито для запису.</value>
   </data>
   <data name="ScheduleList.SlotCancelled" xml:space="preserve">
-    <value>Слот скасовано.</value>
+    <value>Заняття скасовано.</value>
   </data>
   <data name="ScheduleList.InspectorAria" xml:space="preserve">
-    <value>Деталі слота</value>
+    <value>Деталі заняття</value>
   </data>
   <data name="ScheduleList.ColTitle" xml:space="preserve">
     <value>Назва</value>
@@ -1052,7 +1052,7 @@
     <value>Товар не знайдено.</value>
   </data>
   <data name="ProductList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати магазином, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати магазином.</value>
   </data>
   <data name="ProductList.ListAria" xml:space="preserve">
     <value>Список товарів</value>
@@ -1097,7 +1097,7 @@
     <value>До товарів</value>
   </data>
   <data name="CreateProduct.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати магазином, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати магазином.</value>
   </data>
   <data name="CreateProduct.FormAria" xml:space="preserve">
     <value>Форма створення товару</value>
@@ -1160,7 +1160,7 @@
     <value>Новий вид абонемента</value>
   </data>
   <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати видами абонементів, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати видами абонементів.</value>
   </data>
   <data name="CreateMembershipPlan.FormAria" xml:space="preserve">
     <value>Форма створення виду абонемента</value>
@@ -1193,7 +1193,7 @@
     <value>Створити</value>
   </data>
   <data name="CreateMembershipPlan.CoversIndividual" xml:space="preserve">
-    <value>Індивідуальні сесії</value>
+    <value>Індивідуальні заняття</value>
   </data>
   <data name="CreateMembershipPlan.CoversIndividualNo" xml:space="preserve">
     <value>Не покриває</value>
@@ -1232,7 +1232,7 @@
     <value>Створити замовлення</value>
   </data>
   <data name="OrderList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати магазином, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати магазином.</value>
   </data>
   <data name="OrderList.ListAria" xml:space="preserve">
     <value>Список замовлень</value>
@@ -1271,7 +1271,7 @@
     <value>До замовлень</value>
   </data>
   <data name="PlaceOrder.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати магазином, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати магазином.</value>
   </data>
   <data name="PlaceOrder.FormAria" xml:space="preserve">
     <value>Форма створення замовлення</value>
@@ -1301,7 +1301,7 @@
     <value>Надіслати посилання на оплату</value>
   </data>
   <data name="PaymentList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати платежами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати платежами.</value>
   </data>
   <data name="PaymentList.FilterAria" xml:space="preserve">
     <value>Фільтрувати платежі</value>
@@ -1346,7 +1346,7 @@
     <value>До платежів</value>
   </data>
   <data name="Checkout.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати платежами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати платежами.</value>
   </data>
   <data name="Checkout.NoRailTitle" xml:space="preserve">
     <value>Немає підключеного онлайн-провайдера</value>
@@ -1505,7 +1505,7 @@
     <value>Абонемент не знайдено.</value>
   </data>
   <data name="MembershipList.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати абонементами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати абонементами.</value>
   </data>
   <data name="MembershipList.FilterAria" xml:space="preserve">
     <value>Пошук абонементів за клієнтом</value>
@@ -1529,7 +1529,7 @@
     <value>Призупинити абонемент</value>
   </data>
   <data name="MembershipList.ReasonCodePlaceholder" xml:space="preserve">
-    <value>напр. client.request</value>
+    <value>Наприклад, клієнт попросив</value>
   </data>
   <data name="MembershipList.Suspending" xml:space="preserve">
     <value>Призупинення...</value>
@@ -1568,7 +1568,7 @@
     <value>До абонементів</value>
   </data>
   <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати абонементами, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати абонементами.</value>
   </data>
   <data name="CreateMembership.SelectClient" xml:space="preserve">
     <value>Вибрати клієнта</value>
@@ -1622,7 +1622,7 @@
     <value>Нова сторінка</value>
   </data>
   <data name="ContentHub.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати контентом, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати контентом.</value>
   </data>
   <data name="ContentHub.Loading" xml:space="preserve">
     <value>Завантаження сторінок...</value>
@@ -1706,7 +1706,7 @@
     <value>Назад до контенту</value>
   </data>
   <data name="CreateContent.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати контентом, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати контентом.</value>
   </data>
   <data name="CreateContent.FormAria" xml:space="preserve">
     <value>Форма створення сторінки контенту</value>
@@ -1763,7 +1763,7 @@
     <value>Назад до контенту</value>
   </data>
   <data name="EditContent.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати контентом, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати контентом.</value>
   </data>
   <data name="EditContent.Loading" xml:space="preserve">
     <value>Завантаження сторінки...</value>
@@ -2027,7 +2027,7 @@
     <value>Отримувач</value>
   </data>
   <data name="Notifications.ColCorrelation" xml:space="preserve">
-    <value>Кореляція</value>
+    <value>Про що</value>
   </data>
   <data name="Notifications.ColRequested" xml:space="preserve">
     <value>Запитано</value>
@@ -2072,13 +2072,13 @@
     <value>Бронювання — Немає майбутніх</value>
   </data>
   <data name="Notifications.Template.ScheduleUpcomingSlots" xml:space="preserve">
-    <value>Розклад — Майбутні слоти</value>
+    <value>Розклад — Майбутні заняття</value>
   </data>
   <data name="Notifications.Template.ScheduleNoSlots" xml:space="preserve">
-    <value>Розклад — Немає слотів</value>
+    <value>Розклад — Немає занять</value>
   </data>
   <data name="Notifications.CorrelationKey.Default" xml:space="preserve">
-    <value>Кореляційний ключ</value>
+    <value>Про що</value>
   </data>
   <data name="Notifications.CorrelationKey.BookingRef" xml:space="preserve">
     <value>Номер бронювання</value>
@@ -2093,7 +2093,7 @@
     <value>Досягнення</value>
   </data>
   <data name="Gamification.ForbiddenBody" xml:space="preserve">
-    <value>Щоб керувати досягненнями, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати досягненнями.</value>
   </data>
   <data name="Gamification.LookupAria" xml:space="preserve">
     <value>Пошук досягнень за клієнтом</value>
@@ -2126,7 +2126,7 @@
     <value>Налаштування</value>
   </data>
   <data name="Settings.Intro" xml:space="preserve">
-    <value>Керуйте конфігурацією та інтеграціями вашого простору.</value>
+    <value>Керуйте конфігурацією та інтеграціями.</value>
   </data>
   <data name="Settings.StudioLabel" xml:space="preserve">
     <value>Простір</value>
@@ -2186,7 +2186,7 @@
     <value>Налаштування простору</value>
   </data>
   <data name="StudioSettings.ForbiddenBody" xml:space="preserve">
-    <value>Щоб змінити налаштування простору, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб змінити налаштування.</value>
   </data>
   <data name="StudioSettings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -2309,7 +2309,7 @@
     <value>Telegram-бот</value>
   </data>
   <data name="TelegramSettings.ForbiddenBody" xml:space="preserve">
-    <value>Щоб налаштувати Telegram, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб налаштувати Telegram.</value>
   </data>
   <data name="TelegramSettings.StatusAria" xml:space="preserve">
     <value>Стан підключення</value>
@@ -2585,7 +2585,7 @@
     <value>З’єднання з Google Календарем більше немає. Оновіть сторінку.</value>
   </data>
   <data name="MessengerSettings.ForbiddenBody" xml:space="preserve">
-    <value>Щоб налаштувати Messenger, спершу оберіть простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб налаштувати Messenger.</value>
   </data>
   <data name="MessengerSettings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -2657,7 +2657,7 @@
     <value>Завантаження…</value>
   </data>
   <data name="Profile.CreateTitle" xml:space="preserve">
-    <value>Створіть профіль практика</value>
+    <value>Створіть профіль викладача</value>
   </data>
   <data name="Profile.CreateIntro" xml:space="preserve">
     <value>Налаштуйте свій профіль, щоб почати проводити заняття у FlowOS.</value>
@@ -2813,7 +2813,7 @@
     <value>Збереження…</value>
   </data>
   <data name="Collaborations.ReasonCode" xml:space="preserve">
-    <value>Код причини</value>
+    <value>Причина</value>
   </data>
   <data name="Collaborations.ReasonCodePlaceholder" xml:space="preserve">
     <value>напр. studio.closed</value>
@@ -2870,7 +2870,7 @@
     <value>У цьому діапазоні немає занять із відкритим бронюванням.</value>
   </data>
   <data name="Spaces.PageTitle" xml:space="preserve">
-    <value>Мої кімнати</value>
+    <value>Де я викладаю</value>
   </data>
   <data name="Spaces.Title" xml:space="preserve">
     <value>Мої кімнати</value>
@@ -2900,19 +2900,19 @@
     <value>Переглянути мій розклад</value>
   </data>
   <data name="Spaces.TakeSlot" xml:space="preserve">
-    <value>Взяти слот</value>
+    <value>Вести це заняття</value>
   </data>
   <data name="Spaces.StudioLabel" xml:space="preserve">
     <value>Простір {0}</value>
   </data>
   <data name="Spaces.OpenSlotsAria" xml:space="preserve">
-    <value>Відкриті слоти в {0}</value>
+    <value>Відкриті заняття в {0}</value>
   </data>
   <data name="Spaces.OpenSlotsEmpty" xml:space="preserve">
-    <value>Наразі немає відкритих слотів.</value>
+    <value>Наразі немає відкритих занять.</value>
   </data>
   <data name="Spaces.Claim" xml:space="preserve">
-    <value>Взяти</value>
+    <value>Провести тут заняття</value>
   </data>
   <data name="Spaces.Claiming" xml:space="preserve">
     <value>Беремо…</value>
@@ -2921,10 +2921,10 @@
     <value>Тепер ви ведете «{0}».</value>
   </data>
   <data name="TrustLedger.PageTitle" xml:space="preserve">
-    <value>Реєстр довіри</value>
+    <value>Моя репутація</value>
   </data>
   <data name="TrustLedger.Title" xml:space="preserve">
-    <value>Реєстр довіри</value>
+    <value>Моя репутація</value>
   </data>
   <data name="TrustLedger.Loading" xml:space="preserve">
     <value>Завантаження…</value>
@@ -2963,13 +2963,13 @@
     <value>Актів записано</value>
   </data>
   <data name="TrustLedger.ActHistory" xml:space="preserve">
-    <value>Історія актів</value>
+    <value>Історія</value>
   </data>
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та просторами.</value>
   </data>
   <data name="TrustLedger.BelowFloorHint" xml:space="preserve">
-    <value>Ваша довіра лежить на нулі. Останні акти послабили її сильніше, ніж це видно, — наступні ваші акти спершу покриють цю різницю, і лише тоді напрям зміниться.</value>
+    <value>Рейтинг на мінімумі. Нові позитивні дії спершу компенсують попередні втрати.</value>
   </data>
   <data name="TrustLedger.ByRole" xml:space="preserve">
     <value>Довіра за роллю</value>
@@ -2984,13 +2984,13 @@
     <value>{0} актів</value>
   </data>
   <data name="TrustLedger.Role.Host" xml:space="preserve">
-    <value>Хост</value>
+    <value>Простір</value>
   </data>
   <data name="TrustLedger.Role.Teacher" xml:space="preserve">
     <value>Викладач</value>
   </data>
   <data name="TrustLedger.Role.Student" xml:space="preserve">
-    <value>Студент</value>
+    <value>Учень</value>
   </data>
   <data name="TrustLedger.EdgeKind.Knowledge" xml:space="preserve">
     <value>Знання</value>
@@ -3125,7 +3125,7 @@
     <value>Написати {0}</value>
   </data>
   <data name="Payments.OpenClientCard" xml:space="preserve">
-    <value>Відкрити картку {0} в CRM</value>
+    <value>Відкрити картку {0} у розділі «Клієнти»</value>
   </data>
   <data name="RentCharge.Subline" xml:space="preserve">
     <value>Оренда приміщення</value>
@@ -3572,7 +3572,7 @@
     <value>Форма нового приміщення</value>
   </data>
   <data name="CreateHall.ForbiddenBody" xml:space="preserve">
-    <value>Для керування приміщеннями потрібен простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати приміщеннями.</value>
   </data>
   <data name="CreateHall.Name" xml:space="preserve">
     <value>Назва</value>
@@ -3623,7 +3623,7 @@
     <value>Форма нового викладача</value>
   </data>
   <data name="CreateInstructor.ForbiddenBody" xml:space="preserve">
-    <value>Для керування викладачами потрібен простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати викладачами.</value>
   </data>
   <data name="CreateInstructor.Name" xml:space="preserve">
     <value>Ім’я</value>
@@ -3662,7 +3662,7 @@
     <value>Форма запрошення до співпраці</value>
   </data>
   <data name="InviteCollaboration.ForbiddenBody" xml:space="preserve">
-    <value>Для запрошень до співпраці потрібен простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб запрошувати до співпраці.</value>
   </data>
   <data name="InviteCollaboration.Handle" xml:space="preserve">
     <value>Псевдонім практика</value>
@@ -3722,7 +3722,7 @@
     <value>Інтеграції</value>
   </data>
   <data name="IntegrationsSettings.ForbiddenBody" xml:space="preserve">
-    <value>У вас немає доступу до інтеграцій простору.</value>
+    <value>У вас немає доступу до інтеграцій.</value>
   </data>
   <data name="IntegrationsSettings.Loading" xml:space="preserve">
     <value>Завантаження інтеграцій…</value>
@@ -3842,13 +3842,13 @@
     <value>Жодної версії ще немає</value>
   </data>
   <data name="Legal.EmptyBody" xml:space="preserve">
-    <value>/privacy та /terms зараз показують «документ недоступний». Створіть першу версію, щоб ці сторінки почали працювати.</value>
+    <value>Сторінки «Політика приватності» та «Умови користування» зараз показують «документ недоступний». Створіть першу версію, щоб ці сторінки почали працювати.</value>
   </data>
   <data name="Legal.DeniedHeading" xml:space="preserve">
     <value>Ці документи належать платформі</value>
   </data>
   <data name="Legal.DeniedBody" xml:space="preserve">
-    <value>Політику приватності та умови користування веде платформа, а не простір. Якщо вам потрібно їх змінити — зверніться до власника платформи.</value>
+    <value>Ця сторінка лише для команди FlowOS. Якщо вам потрібно змінити політику приватності чи умови користування — зверніться до власника платформи.</value>
   </data>
   <data name="Legal.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -3950,7 +3950,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PrivacyQueue.DeniedBody" xml:space="preserve">
-    <value>Запитами на приватність керує платформа, а не простір. Запит стосується всього акаунта людини, який охоплює кілька просторів.</value>
+    <value>Ця сторінка лише для команди FlowOS. Запит стосується всього акаунта людини, а не одного місця.</value>
   </data>
   <data name="PrivacyQueue.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -4019,7 +4019,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="ConversionLeadQueue.DeniedBody" xml:space="preserve">
-    <value>Лідами керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="ConversionLeadQueue.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -4094,7 +4094,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="FeedbackQueue.DeniedBody" xml:space="preserve">
-    <value>Відгуками керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="FeedbackQueue.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -4133,7 +4133,7 @@
     <value>Заняття</value>
   </data>
   <data name="ImportSchedule.ForbiddenBody" xml:space="preserve">
-    <value>Не вдалося визначити простір, тому розклад імпортувати неможливо.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб імпортувати розклад.</value>
   </data>
   <data name="ImportSchedule.FormatLead" xml:space="preserve">
     <value>Порядок колонок:</value>
@@ -4358,7 +4358,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="SubscriptionLedger.DeniedBody" xml:space="preserve">
-    <value>Підписками на FlowOS керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="SubscriptionLedger.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -4469,7 +4469,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="SubscriptionDetail.DeniedBody" xml:space="preserve">
-    <value>Підписками на FlowOS керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="SubscriptionDetail.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -4826,7 +4826,7 @@
     <value>Використання</value>
   </data>
   <data name="HostLease.UseClasses" xml:space="preserve">
-    <value>Занять за дозволом</value>
+    <value>Занять в межах оренди</value>
   </data>
   <data name="HostLease.UseNone" xml:space="preserve">
     <value>Занять ще не було</value>
@@ -4841,7 +4841,7 @@
     <value>Очікує оплати</value>
   </data>
   <data name="HostLease.UseWaived" xml:space="preserve">
-    <value>Прощено</value>
+    <value>Звільнено від оплати</value>
   </data>
   <data name="HostLease.UseLoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити використання</value>
@@ -4862,7 +4862,7 @@
     <value>очікує оплати</value>
   </data>
   <data name="HostLease.ClassCharge.Waived" xml:space="preserve">
-    <value>прощено</value>
+    <value>звільнено від оплати</value>
   </data>
   <data name="HostLeases.PageTitle" xml:space="preserve">
     <value>Оренда приміщень</value>
@@ -4913,7 +4913,7 @@
     <value>Пропозиція оренди приміщення</value>
   </data>
   <data name="ProposeHostLease.ForbiddenBody" xml:space="preserve">
-    <value>Пропонувати оренду приміщення може лише простір.</value>
+    <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб пропонувати оренду приміщення.</value>
   </data>
   <data name="ProposeHostLease.Grantee" xml:space="preserve">
     <value>Практик</value>
@@ -4928,7 +4928,7 @@
     <value>Приміщення</value>
   </data>
   <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
-    <value>Увесь простір</value>
+    <value>Усі кімнати</value>
   </data>
   <data name="ProposeHostLease.From" xml:space="preserve">
     <value>З</value>
@@ -4973,13 +4973,13 @@
     <value>Знайти простір</value>
   </data>
   <data name="FindSpace.Subtitle" xml:space="preserve">
-    <value>Простори, де вітають ваші дисципліни.</value>
+    <value>Де приймають викладачів вашого напряму.</value>
   </data>
   <data name="FindSpace.NoDisciplinesConfigured" xml:space="preserve">
-    <value>Вкажіть свої дисципліни, щоб знайти простори, які їх вітають.</value>
+    <value>Вкажіть свої дисципліни, щоб побачити, де приймають викладачів вашого напряму.</value>
   </data>
   <data name="FindSpace.NoStudiosFound" xml:space="preserve">
-    <value>Наразі немає просторів, які вітають ваші дисципліни. Спробуйте змінити їх.</value>
+    <value>Наразі немає місць, де приймають викладачів вашого напряму. Спробуйте змінити дисципліни.</value>
   </data>
   <data name="FindSpace.EditProfile" xml:space="preserve">
     <value>Редагувати профіль</value>
@@ -5060,7 +5060,7 @@
     <value>Поручитися за {0}?</value>
   </data>
   <data name="Instructors.PorukaConfirmBody" xml:space="preserve">
-    <value>Поручившись за цю людину, простір ставить на кін власну Довіру. Запис у реєстрі довіри неможливо скасувати: його можна лише компенсувати наступними діями. Поручитися можна лише один раз.</value>
+    <value>Ви публічно ручаєтеся за цього викладача. Скасувати поруку не можна.</value>
   </data>
   <data name="Instructors.PorukaConfirmConfirm" xml:space="preserve">
     <value>Поручитися</value>
@@ -5150,7 +5150,7 @@
     <value>Завершено</value>
   </data>
   <data name="State.HostLease.WholeVenue" xml:space="preserve">
-    <value>увесь простір</value>
+    <value>усі кімнати</value>
   </data>
   <data name="State.HostLease.Free" xml:space="preserve">
     <value>безкоштовно</value>
@@ -5216,7 +5216,7 @@
     <value>Групове</value>
   </data>
   <data name="SessionInterest.StudentFallback" xml:space="preserve">
-    <value>Студент</value>
+    <value>Учень</value>
   </data>
   <data name="SessionInterest.Acknowledge" xml:space="preserve">
     <value>Підтвердити</value>
@@ -5234,10 +5234,10 @@
     <value>Підтверджено. Далі — створіть сесію на цей час: форму буде заповнено.</value>
   </data>
   <data name="SessionInterest.CreateSession" xml:space="preserve">
-    <value>Створити сесію</value>
+    <value>Створити заняття</value>
   </data>
   <data name="SessionInterest.OpenSession" xml:space="preserve">
-    <value>Відкрити сесію</value>
+    <value>Відкрити заняття</value>
   </data>
   <data name="CollaborationRequest.StateLabel" xml:space="preserve">
     <value>очікує відповіді</value>
@@ -5330,7 +5330,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PlatformHome.DeniedBody" xml:space="preserve">
-    <value>Цією сторінкою керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="PlatformHome.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -5414,7 +5414,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="Users.DeniedBody" xml:space="preserve">
-    <value>Користувачами платформи керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="Users.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -5477,7 +5477,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="Studios.DeniedBody" xml:space="preserve">
-    <value>Просторами керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="Studios.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -5723,7 +5723,7 @@
     <value>Цей розділ належить платформі</value>
   </data>
   <data name="Audit.DeniedBody" xml:space="preserve">
-    <value>Журнал операторів платформи не входить до вашого простору.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="Audit.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -6095,7 +6095,7 @@
     <value>Це сторінка платформи</value>
   </data>
   <data name="Roles.DeniedBody" xml:space="preserve">
-    <value>Вона доступна лише адміністраторам платформи, а не простору.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="Roles.DeniedBack" xml:space="preserve">
     <value>Назад</value>
@@ -6128,7 +6128,7 @@
     <value>Адміністратор</value>
   </data>
   <data name="Roles.Role.PlatformOwner" xml:space="preserve">
-    <value>Власник</value>
+    <value>Власник платформи</value>
   </data>
   <data name="Roles.Effect.SupportAdmin" xml:space="preserve">
     <value>Підтримка зможе переглядати дані платформи (лише читання).</value>
@@ -6251,7 +6251,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PractDir.DeniedBody" xml:space="preserve">
-    <value>Практиками керує платформа, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="PractDir.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -6758,7 +6758,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PlatformNotifications.DeniedBody" xml:space="preserve">
-    <value>Цю сторінку бачить команда підтримки платформи і вище, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="PlatformNotifications.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -6788,7 +6788,7 @@
     <value>Повторити</value>
   </data>
   <data name="PlatformIntegrations.Heading" xml:space="preserve">
-    <value>Інтеграції та воркери</value>
+    <value>Інтеграції та фонові процеси</value>
   </data>
   <data name="PlatformIntegrations.Sub" xml:space="preserve">
     <value>між просторами</value>
@@ -6800,7 +6800,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PlatformIntegrations.DeniedBody" xml:space="preserve">
-    <value>Цю сторінку бачить команда підтримки платформи і вище, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="PlatformIntegrations.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -6848,7 +6848,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="PlatformMetrics.DeniedBody" xml:space="preserve">
-    <value>Метрики платформи бачить команда підтримки і вище, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="PlatformMetrics.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -6947,7 +6947,7 @@
     <value>Доступ лише для платформи</value>
   </data>
   <data name="Outbox.DeniedBody" xml:space="preserve">
-    <value>Цю сторінку бачить команда підтримки і вище, а не простір.</value>
+    <value>Ця сторінка лише для команди FlowOS.</value>
   </data>
   <data name="Outbox.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
@@ -7040,7 +7040,7 @@
     <value>Назва кроку</value>
   </data>
   <data name="LearningPathEditor.StepLesson" xml:space="preserve">
-    <value>Урок</value>
+    <value>Заняття</value>
   </data>
   <data name="LearningPathEditor.StepRequired" xml:space="preserve">
     <value>Обов'язковий</value>
@@ -7148,7 +7148,7 @@
     <value>Кінець *</value>
   </data>
   <data name="CreateVenuelessEvent.Location" xml:space="preserve">
-    <value>Адреса *</value>
+    <value>Де відбудеться *</value>
   </data>
   <data name="CreateVenuelessEvent.LocationPlaceholder" xml:space="preserve">
     <value>напр., Парк Шевченка, головний вхід</value>
@@ -7184,7 +7184,7 @@
     <value>Створення…</value>
   </data>
   <data name="CreateVenuelessEvent.FormAria" xml:space="preserve">
-    <value>Створення події без простору</value>
+    <value>Створення події з власною адресою</value>
   </data>
   <data name="CreateVenuelessEvent.TitleRequired" xml:space="preserve">
     <value>Вкажіть назву події.</value>
@@ -7217,7 +7217,7 @@
     <value>Збереження…</value>
   </data>
   <data name="EditVenuelessEvent.FormAria" xml:space="preserve">
-    <value>Редагування події без простору</value>
+    <value>Редагування події з власною адресою</value>
   </data>
   <data name="EditVenuelessEvent.NotFound" xml:space="preserve">
     <value>Подію не знайдено.</value>
@@ -7544,13 +7544,13 @@
     <value>Онлайн-заняття — у плані Pro.</value>
   </data>
   <data name="CreateSlot.AddHallCta" xml:space="preserve">
-    <value>Додати простір</value>
+    <value>Додати кімнату</value>
   </data>
   <data name="QuickAdd.InstructorTitle" xml:space="preserve">
     <value>Новий викладач</value>
   </data>
   <data name="QuickAdd.HallTitle" xml:space="preserve">
-    <value>Новий простір</value>
+    <value>Нова кімната</value>
   </data>
   <data name="QuickAdd.Add" xml:space="preserve">
     <value>Додати</value>

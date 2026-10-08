@@ -85,7 +85,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeClient(), Item(studentName: null));
 
-        Assert.Equal("Студент", cut.Find(".sid-hero-title").TextContent.Trim());
+        Assert.Equal("Учень", cut.Find(".sid-hero-title").TextContent.Trim());
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         Assert.Contains(keys, k => k.IconName == "back-arrow");
         var create = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
         Assert.Equal("plus", create.IconName);
-        Assert.Equal("Створити сесію", create.Label);
+        Assert.Equal("Створити заняття", create.Label);
     }
 
     // Going back is what drops the answered row from the inbox, as the answer itself used to.
@@ -346,7 +346,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         Assert.Equal(2, keys.Count);
         var open = Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
         Assert.Equal("calendar", open.IconName);
-        Assert.Equal("Відкрити сесію", open.Label);
+        Assert.Equal("Відкрити заняття", open.Label);
 
         await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
 
