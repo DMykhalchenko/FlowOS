@@ -1813,13 +1813,13 @@ Email: {Email}
     <value>Зворотний зв’язок</value>
   </data>
   <data name="MeFeedback.Subtitle" xml:space="preserve">
-    <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
+    <value>FlowOS прагне ставати кращим і щиро вітає ваш зворотний зв’язок. Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
   </data>
   <data name="MeFeedback.NotifyLabel" xml:space="preserve">
     <value>Сповістити мене тут, коли ми це розглянемо</value>
   </data>
   <data name="MeFeedback.EmailHint" xml:space="preserve">
-    <value>Ми відповімо, використовуючи ім’я та email вашого акаунта, — вводити їх ще раз не потрібно.</value>
+    <value>Ми відповімо на ім’я та email вашого акаунта — вводити їх ще раз не потрібно.</value>
   </data>
   <data name="MeFeedback.MessageLabel" xml:space="preserve">
     <value>Повідомлення</value>
