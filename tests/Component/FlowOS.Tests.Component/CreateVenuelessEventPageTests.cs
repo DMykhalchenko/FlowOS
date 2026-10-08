@@ -884,6 +884,24 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         var locked = cut.Find(".seg-locked");
         Assert.True(locked.HasAttribute("disabled"));
         Assert.Contains("Pro", locked.TextContent);
+        // #7208 — the hint names whose plan is needed: here the practitioner's own.
+        Assert.Contains("Your own Pro plan is required.", cut.Find(".cve-pro-hint").TextContent);
+    }
+
+    // #7208 — Save reports EVERY missing required field at once, not one per attempt; the key stays live (#3650).
+    [Fact]
+    public void SavingAnEmptyForm_ReportsEveryMissingField_Together()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water"), ("Yin", "Earth")]);
+        var cut = RenderPage();
+
+        cut.Find("form").Submit();
+
+        var status = cut.Find("p[role=status]").TextContent;
+        Assert.Contains("Give the event a title.", status);
+        Assert.Contains("Add an address", status);
+        Assert.Contains("Choose a discipline", status);
+        Assert.False(_scheduleClient.CreateVenuelessCalled);
     }
 
     // #7170 — the shared group order: Формат now heads «Де та з ким», after the timing block.

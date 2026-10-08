@@ -1864,16 +1864,16 @@ Email: {Email}
     <value>Інтеграції та воркери</value>
   </data>
   <data name="EventMode.Aria" xml:space="preserve">
-    <value>Де проходить подія?</value>
+    <value>Хто організовує подію?</value>
   </data>
-  <data name="EventMode.Studio" xml:space="preserve">
-    <value>У приміщенні</value>
+  <data name="EventMode.Label" xml:space="preserve">
+    <value>Організатор</value>
   </data>
-  <data name="EventMode.Solo" xml:space="preserve">
-    <value>За власною адресою</value>
+  <data name="EventMode.StudioFallback" xml:space="preserve">
+    <value>Простір</value>
   </data>
-  <data name="EventMode.SoloLocked" xml:space="preserve">
-    <value>Недоступно для серій і майстер-класів</value>
+  <data name="EventMode.SelfFallback" xml:space="preserve">
+    <value>Я</value>
   </data>
   <data name="Picker.SlotLabel" xml:space="preserve">
     <value>Подія</value>
