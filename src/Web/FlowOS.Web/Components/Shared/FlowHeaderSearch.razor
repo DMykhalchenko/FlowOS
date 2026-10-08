@@ -75,10 +75,6 @@ else
                         {
                             <button type="button" class="hs-row" @onclick="() => OpenCell(cell.Id, null)">
                                 <span class="hs-nm">@Localizer[cell.LabelKey]</span>
-                                @if (cell.SectionId is not null)
-                                {
-                                    <span class="hs-path">@Localizer[FeedGroupPolicy.SectionLabelKey(cell.SectionId)]</span>
-                                }
                                 <span class="hs-go" aria-hidden="true">›</span>
                             </button>
                         }

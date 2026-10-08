@@ -7,9 +7,8 @@
    siblings that show the lock glyph. FlowFeedGroupBar and SettingsCategoryDrum are thin adapters
    over this component and carry no geometry of their own.
 
-   The ring stays FLAT and STATELESS about levels: the two-level grouping of §6a-group (#4800) is the
-   ADAPTER's state machine, and all the primitive knows of it is one per-cell cue (FlowRingCue) drawn
-   as a chevron. That boundary is the same one that already lets one ring serve two unrelated hosts.
+   The ring is FLAT: one wrapping list of cells. The two-level grouping of §6a-group (#4800) was
+   removed by owner ruling 2026-10-08 (#7184).
 
    §6a-gesture (#4770) — the ratchet has THREE triggers and one mechanism: the peek taps below, ←/→ on
    this root, and a swipe / horizontal wheel recognised in js/flow-ring.js. All three land on GoPrev /
@@ -24,20 +23,7 @@
    this spec's own "Cell decoration by data present" line. The peek/active DIFFERENCE is tone, not
    presence, and it lives in the CSS: a peek shows a bare muted numeral, the active the filled take
    pill — exactly as the mockup scopes `.cell.d0 .badge`. *@
-@* The two-level ring's cues (§6a-group, #4800) are decorations like the rest — per cell, active or
-   peeking, differing only in tone. They are SPLIT into a leading and a trailing fragment because the
-   two point opposite ways and must sit on the side they point to: a section's chevron follows its
-   label (the way down is forward), the parent's precedes it (the way back is behind). One fragment
-   with both inside would render the return chevron after the word it returns from. *@
 @{
-    RenderFragment<FlowRingItem> Lead = item =>
-        @<text>
-            @if (item.Cue == FlowRingCue.Parent)
-            {
-                <span class="fr-nav fr-nav--up" aria-hidden="true">@BackGlyph</span>
-            }
-        </text>;
-
     RenderFragment<FlowRingItem> Decoration = item =>
         @<text>
             @if (item.Count is > 0)
@@ -47,10 +33,6 @@
             @if (item.Filled)
             {
                 <span class="fr-check" aria-hidden="true">@CheckGlyph</span>
-            }
-            @if (item.Cue == FlowRingCue.Section)
-            {
-                <span class="fr-nav fr-nav--in" aria-hidden="true">@IntoGlyph</span>
             }
         </text>;
 }
@@ -79,7 +61,6 @@
             @if (PrevItem.Locked)
             {
                 <div class="fr-peek fr-prev fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
-                    @Lead(PrevItem)
                     <span class="fr-peek-label">@PrevItem.Label</span>
                     @Decoration(PrevItem)
                     <span class="fr-lkic">@LockGlyph</span>
@@ -89,7 +70,6 @@
             {
                 <button type="button" class="fr-peek fr-prev" role="tab" aria-selected="false"
                         @onclick="GoPrev" aria-label="@PrevPeekLabel">
-                    @Lead(PrevItem)
                     <span class="fr-peek-label">@PrevItem.Label</span>
                     @Decoration(PrevItem)
                 </button>
@@ -98,29 +78,11 @@
         }
 
         @* The centre cell is inert by design — it is the thing you are already reading, so there is
-           nothing to activate. A SECTION cell at the centre is the one exception, and it has to be:
-           after a return you are on the top ring with the section you came from centred, wearing a
-           chevron that says «opens». A glyph promising an action the element cannot perform is worse
-           than no glyph, and the alternative — re-entering by ratcheting away and back — costs two
-           moves to undo one (#4800 review). So a section at the centre is a button, and tapping it
-           descends again, landing on the cell it remembers. *@
-        @if (Active.Cue == FlowRingCue.Section)
-        {
-            <button type="button" class="fr-active fr-active--sec" role="tab" aria-selected="true"
-                    @key="ActiveIndex" @onclick="() => OnActivate.InvokeAsync(Active.Id)">
-                @Lead(Active)
-                <span class="fr-active-label">@Active.Label</span>
-                @Decoration(Active)
-            </button>
-        }
-        else
-        {
-            <div class="fr-active" role="tab" aria-selected="true" @key="ActiveIndex">
-                @Lead(Active)
-                <span class="fr-active-label">@Active.Label</span>
-                @Decoration(Active)
-            </div>
-        }
+           nothing to activate. *@
+        <div class="fr-active" role="tab" aria-selected="true" @key="ActiveIndex">
+            <span class="fr-active-label">@Active.Label</span>
+            @Decoration(Active)
+        </div>
 
         @if (Items.Count > 1)
         {
@@ -128,7 +90,6 @@
             @if (NextItem.Locked)
             {
                 <div class="fr-peek fr-next fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
-                    @Lead(NextItem)
                     <span class="fr-peek-label">@NextItem.Label</span>
                     @Decoration(NextItem)
                     <span class="fr-lkic">@LockGlyph</span>
@@ -138,7 +99,6 @@
             {
                 <button type="button" class="fr-peek fr-next" role="tab" aria-selected="false"
                         @onclick="GoNext" aria-label="@NextPeekLabel">
-                    @Lead(NextItem)
                     <span class="fr-peek-label">@NextItem.Label</span>
                     @Decoration(NextItem)
                 </button>
@@ -266,15 +226,6 @@
     private static readonly MarkupString LockGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
         "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
-
-    // Chevrons, stroked like the lock and check above so all four cues read as one family.
-    private static readonly MarkupString IntoGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\">" +
-        "<path d=\"M9 5l7 7-7 7\"/></svg>");
-
-    private static readonly MarkupString BackGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\">" +
-        "<path d=\"M15 5l-7 7 7 7\"/></svg>");
 
     private static readonly MarkupString CheckGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\">" +

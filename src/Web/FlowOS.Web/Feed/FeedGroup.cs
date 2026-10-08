@@ -10,7 +10,6 @@ public sealed record FeedGroup(
     bool AllowsCreate,
     FeedRole Role,
     Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Loader,
-    string? SectionId = null,
     string? ViewId = null,
     IReadOnlyList<FeedGroup>? SubViews = null)
 {

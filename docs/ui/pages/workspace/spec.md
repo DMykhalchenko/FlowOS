@@ -230,7 +230,7 @@ now speak the dock's key language, the same button-group family §0 names:
 «Без груп и линий»).** The grid has **no section headers, no hairlines and no section counts** for
 any facet. It is a set of **explicit rows** read top-down, with nothing between them but the row gap.
 This supersedes *Grouping and count badges (#6138)* → *Sections* and *Header pairing* below for the
-grid; the ring keeps its sections (§6a-group) — only the grid stops drawing them.
+grid; the ring has no sections either since §6a-group was superseded (#7184).
 
 The owner's Host sketch, top to bottom:
 

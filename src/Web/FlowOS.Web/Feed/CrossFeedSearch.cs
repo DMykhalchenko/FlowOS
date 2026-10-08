@@ -12,7 +12,6 @@ namespace FlowOS.Web.Feed;
 public sealed record CrossFeedHit(
     string GroupId,
     string LabelKey,
-    string? SectionId,
     int Count,
     IReadOnlyList<IEventFeedItem> Top,
     string? ViewId = null,
@@ -78,7 +77,7 @@ public sealed class CrossFeedSearch(IServiceScopeFactory scopes, ILogger<CrossFe
                 .OrderByDescending(i => i.FeedTime)
                 .ToList();
             if (matches.Count > 0)
-                hits.Add(new CrossFeedHit(cell.Id, cell.LabelKey, cell.SectionId, matches.Count, [.. matches.Take(TopPerCell)],
+                hits.Add(new CrossFeedHit(cell.Id, cell.LabelKey, matches.Count, [.. matches.Take(TopPerCell)],
                     // The default sub-view is written as no ?view= at all (component-canon §6a-subview).
                     cell.HasSubViews && group != cell.SubViews![0] ? group.ViewId : null,
                     cell.HasSubViews ? group.LabelKey : null));
