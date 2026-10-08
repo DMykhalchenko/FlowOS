@@ -544,9 +544,6 @@
   <data name="MyNotifications.MarkRead" xml:space="preserve">
     <value>Позначити прочитаним</value>
   </data>
-  <data name="MyNotifications.Delivery.Sent" xml:space="preserve">
-    <value>Надіслано через {0}</value>
-  </data>
   <data name="MyNotifications.Delivery.Failed" xml:space="preserve">
     <value>Не доставлено через {0}</value>
   </data>

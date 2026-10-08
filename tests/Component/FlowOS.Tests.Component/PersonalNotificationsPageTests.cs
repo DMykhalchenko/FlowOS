@@ -168,10 +168,37 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
-    // #6279 — one event carried on three channels is ONE card: channels sharing a state join into one
-    // sentence, and a failed channel keeps its own line, first, with its reason under it.
+    // #7212 — a card delivered everywhere says nothing about delivery, but still carries its time.
     [Fact]
-    public void OneEventOnThreeChannels_IsOneCard_WithChannelsSharingAStateJoinedIntoOneSentence()
+    public void CardDeliveredOnEveryChannel_StatesNoDelivery_AndKeepsItsTime()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.InApp.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Sent", DateTimeOffset.UtcNow, IsRead: false,
+                Deliveries:
+                [
+                    new NotificationDeliveryDto(NotificationChannel.Telegram.ToString(), "Sent", WillRetry: false, FailureCode: null),
+                    new NotificationDeliveryDto(NotificationChannel.Email.ToString(), "Sent", WillRetry: false, FailureCode: null),
+                ])
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".mn-card"));
+            Assert.Empty(cut.FindAll(".mn-delivery"));
+            Assert.Single(cut.FindAll(".mn-time"));
+        });
+    }
+
+    // #6279 — one event carried on three channels is ONE card, and a failed channel keeps its own line,
+    // first, with its reason under it. #7212 — the delivered channels state nothing.
+    [Fact]
+    public void OneEventOnThreeChannels_IsOneCard_WithOnlyTheFailedChannelStated()
     {
         var actorId = Guid.NewGuid();
         _notificationsClient.NotificationsByActor[actorId] =
@@ -193,7 +220,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         {
             Assert.Single(cut.FindAll(".mn-card"));
             var lines = cut.FindAll(".mn-delivery").Select(e => e.TextContent.Trim()).ToList();
-            Assert.Equal(["Not delivered via Messenger", "Sent via Telegram, Email"], lines);
+            Assert.Equal(["Not delivered via Messenger"], lines);
             Assert.Single(cut.FindAll(".mn-delivery-reason"));
             Assert.Single(cut.FindAll(".mn-time"));
         });
