@@ -8442,3 +8442,20 @@ broken one (#4788).
   4. **Still out of scope:** recorded / on-demand sessions (#5443).
 - Impacted Docs: the two page specs above.
 - Next Action: none.
+
+## DEC-172
+- Title: The create-event switch names the ORGANISER, not the place; section captions and the one-error-at-a-time validation go
+- Status: **RATIFIED BY THE OWNER 2026-10-08** — in session, on the finding that «У приміщенні | За власною адресою» next to the online Pro lock read as «Pro depends on the address».
+- Owner: Danylo
+- Related: #7208, #7209 (the deferred cases), #6941 (epic), #6615, #7170, #3650, DEC-163 item 5, DEC-094, DEC-171, `docs/ui/components/EventCreateModeSwitch/spec.md`, `docs/ui/component-canon.md` §4a-event
+- Context: The switch chooses between the studio form and the person's own form. What differs is not the address (a consequence) but **who organises**, which also decides whose Pro the online format asks for (DEC-163 item 5). The copy audit of 2026-10-08 had chosen «describe where, not whose»; the owner reversed it the same day, after seeing the lock next to the place wording.
+- Decision:
+  1. **The control is «Організатор».** Two segments: the studio's name and the creating person's own name. Long names truncate with an ellipsis and stay recognisable; fallbacks «Простір» / «Я». The word «студія» is not used in the control's wording.
+  2. **It renders only where there is a choice** (tenant claim AND Teacher role), exactly as before. Where there is none it renders nothing; the Pro hint names whose plan is needed.
+  3. **«Викладач» sits with it** on the studio form (organiser and teacher are two answers there); the practitioner form has no «Викладач».
+  4. **Series and masterclass are hidden, not locked,** for the personal organiser (`SoloLocked` and its hint are removed): the personal form offers Заняття and Індивідуальне only. Series/masterclass for a personal organiser are planned later.
+  5. **The five section captions are removed** on the create and edit forms of both pages; the control order of #7170 is unchanged. The two existing accordions stay.
+  6. **Save reports every missing required field at once.** The dock key stays active (#3650).
+  7. **Deferred, as the epic #7209:** a personal organiser naming a rented space, a teacher inside another studio (organiser = the host), and a person with several studios (a picker of N+1 organisers).
+- Impacted Docs: `docs/ui/components/EventCreateModeSwitch/spec.md` (new), both create-page specs, the practitioner edit spec, `docs/ui/component-canon.md` §4a-event, `docs/ui/copy-audit-2026-10.md`, `docs/ui/page-canon.md`, `docs/ui/components/FlowSegmented/spec.md`, `docs/ui/pages/me/feed/spec.md`.
+- Next Action: implementation in #7208.

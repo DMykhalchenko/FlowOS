@@ -35,8 +35,8 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
 .flow-key:hover, .flow-key:active, .flow-key:focus-visible { background:var(--paper-deep); outline:none; }
 .flow-key-primary { color:var(--take); font-weight:400; }
 .ffg { margin:22px 0 4px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); }
-.seg-row { display:flex; gap:6px; flex-wrap:wrap; }
-.seg-row span { padding:6px 14px; border-radius:9px; border:1px solid var(--line-1); color:var(--sumi-2); font-size:13px; }
+.seg-row { display:flex; gap:6px; }
+.seg-row span { flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; padding:6px 14px; border-radius:9px; border:1px solid var(--line-1); color:var(--sumi-2); font-size:13px; }
 .seg-row .on { border-color:var(--take); background:var(--take-lo); color:var(--take); }
 .seg-row .locked { opacity:.55; }
 .seg-row .pro { margin-left:6px; font-size:10.5px; padding:1px 6px; border:1px solid var(--take); border-radius:999px; color:var(--take); }
@@ -60,30 +60,26 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
   <div class="crumb">← Розклад</div>
   <h1 class="page-title">New slot</h1>
   <section class="flow-panel">
-    <div class="flow-field" role="radiogroup" aria-label="Де проходить подія?" style="display:flex;gap:6px"><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">У студії</span><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Без студії</span></div>
+    <div class="flow-field"><label>Організатор</label><div class="seg-row" role="radiogroup" aria-label="Хто організовує подію?"><span class="on" title="Синтез">Синтез</span><span title="Марія Коваленко">Марія Коваленко</span></div></div>
+    <div class="flow-field"><label>Викладач *</label>
+      <div class="op-names"><span>Олена Ковальчук</span><span>Марта Іваненко</span><span>Андрій Мельник</span></div>
+      <div class="op-add">+ Додати викладача</div>
+    </div>
     <div class="flow-field" role="radiogroup" aria-label="Тип події" style="display:flex;gap:6px;flex-wrap:wrap"><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Заняття</span><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Серія занять</span><span style="padding:6px 14px;border-radius:9px;color:var(--sumi-3)">Майстер-клас</span><span style="padding:6px 14px;border-radius:9px;background:var(--take-lo);color:var(--take-ink)">Індивідуальне</span></div>
-    <h3 class="ffg">Що</h3>
     <div class="flow-field"><label>Title</label><input value="Ashtanga — Morning flow"></div>
-    <h3 class="ffg">Коли</h3>
     <div class="flow-field-range-group">
       <div class="flow-field-range flow-field"><label>Start</label><input value="2026-07-02T07:00"></div>
       <span style="color:var(--sumi-3);">→</span>
       <div class="flow-field-range flow-field"><label>End</label><input value="2026-07-02T08:00"></div>
     </div>
     <p class="flow-field-help">Times are studio time.</p>
-    <!-- #7170 — shared group order (component-canon §4a-event): Що · Коли · Де та з ким · Умови · Оформлення.
+    <!-- #7170 — shared group order (component-canon §4a-event): no group captions (#7208): Організатор · Викладач · Тип · Дисципліна · Коли · Формат · Умови · Опис.
          Формат heads «Де та з ким»; online is Pro-locked (disabled + «Pro» badge) when the plan lacks it;
          the picker's add action is its own row under a hairline, in the accent ink; it opens a sheet. -->
-    <h3 class="ffg">Де та з ким</h3>
     <div class="flow-field"><label>Формат</label>
       <div class="seg-row"><span class="on">Офлайн</span><span class="locked">Онлайн <i class="pro">Pro</i></span></div>
-      <p class="pro-hint">Онлайн-заняття — у плані Pro. <a href="#">Перейти на Pro</a></p>
+      <p class="pro-hint">Потрібен Pro «Синтез». <a href="#">Перейти на Pro</a></p>
     </div>
-    <div class="flow-field"><label>Викладач *</label>
-      <div class="op-names"><span>Олена Ковальчук</span><span>Марта Іваненко</span><span>Андрій Мельник</span></div>
-      <div class="op-add">+ Додати викладача</div>
-    </div>
-    <h3 class="ffg">Умови</h3>
     <div class="flow-field" data-view="invalid"><label>Capacity</label><input value="0"><div class="flow-error">Capacity must be a positive number.</div></div>
     <div class="flow-field" data-view="ready"><label>Capacity</label><input value="1" disabled><p class="flow-field-help">Індивідуальне: одне місце. Один учасник — або без імені, тоді сесія відкрита.</p></div>
     <div class="flow-field" data-view="ready"><label>Учасники · 1 <span style="color:var(--sumi-3)">· із запиту</span></label><input value="Марта Дорошенко" readonly></div>

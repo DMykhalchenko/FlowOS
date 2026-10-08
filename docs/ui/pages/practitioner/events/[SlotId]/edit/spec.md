@@ -151,4 +151,4 @@ reaching this page always means arriving via a specific event's own detail first
 
 ## #7170 — group order
 
-The persisted fields follow the shared order (canon `component-canon.md` §4a-event): **Що** (Дисципліна) → **Коли** (timing) → **Де та з ким** (read-only Адреса) → **Умови** (Місткість, Ціна) → **Оформлення** (Опис). Формат is create-only (INV-SCH-011), so it is not drawn here and no Pro marker applies.
+The persisted fields follow the shared order (canon `component-canon.md` §4a-event): Дисципліна → timing → read-only Адреса → Місткість, Ціна → Опис, with **no group captions** (#7208 removed them on the create and edit forms alike). Формат is create-only (INV-SCH-011), so it is not drawn here and no Pro marker applies.

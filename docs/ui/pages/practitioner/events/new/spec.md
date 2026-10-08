@@ -49,7 +49,7 @@ to fork.
 mechanism (`geo-suggest.js`/`places-autocomplete.js` + `Geo:SuggestionProvider`, same mechanism as `StudioSettingsBody`'s own
 street-address row, #3519/#3529/#3537 — see #6506) on the same field · `FlowFieldRow` (Місткість/Ціна two-up) · `FlowTextarea` (Опис, optional).
 
-**Field order (#6650), one shape with `/admin/schedule/new`:** «У студії | Без студії» · Дисципліна · Дата · Початок | Тривалість ·
+**Field order (#6650, reordered by #7208), one shape with `/admin/schedule/new`, with no group captions:** «Організатор» · Тип події · Дисципліна · Дата · Початок | Тривалість ·
 [Кінець, behind «змінити вручну»] · Адреса (the studio form's Простір slot) · Місткість | Ціна · Опис.
 
 ## Field set — deliberately smaller than the Event/class field set (component-canon §4a)
@@ -169,7 +169,7 @@ until Save.
 
 ## Studio / no-studio choice (#6615)
 
-**«У студії | Без студії» (#6615, owner ruling 2026-09-29):** a person who has BOTH a studio tenant and the Teacher role makes the choice **inside the form**, with one «Додати подію» entry everywhere. This page carries the mirror of the toggle on `/admin/schedule/new`: the first row of the form is the same two-segment `FlowSegmented`, «Без студії» selected, and choosing «У студії» navigates (`replace`) to `/admin/schedule/new`, carrying `?date=`. Visibility is the same rule — a person with a tenant claim and the Teacher role; a tenant-less teacher sees no toggle and lands here exactly as before, and a Host-only person cannot open this page at all (policy Practitioner). The choice is made in the form, so the feed no longer offers a second create card to a person who has a studio: one create entry per person — a tenant holder gets the studio card, a tenant-less teacher gets this page's card.
+**Organiser choice (#6615 → #7208, DEC-172).** This page carries the mirror of the control on `/admin/schedule/new`: the first row is **«Організатор»**, the same two-segment `FlowSegmented` (the studio's name | the person's own name), the person's own name selected, and choosing the studio navigates (`replace`) to `/admin/schedule/new`, carrying `?date=`. Full spec: [`EventCreateModeSwitch`](../../../../components/EventCreateModeSwitch/spec.md). Visibility is the same rule — a tenant claim and the Teacher role; a tenant-less teacher sees no control and lands here exactly as before, and a Host-only person cannot open this page at all (policy Practitioner). There is no «Викладач» field here: the creator is the teacher (`SlotOwner.Practitioner`). One create entry per person — a tenant holder gets the studio card, a tenant-less teacher gets this page's card.
 
 ## Entry point — the Teacher creator feed's empty-state assist (ratified here)
 
@@ -228,8 +228,8 @@ Second slice of #6763. The form gains one choice, **Тип події** — «З
   block (not refactored in #6650 — folding it onto the shared component is a follow-up, not a reason to keep two shapes).
 - **Header-as-name — adopted (#6650).** The earlier reason for keeping «Назва» a body field (the composition's second half is a tenant roster's
   Викладач, which has no equivalent here) is answered by composing from Дисципліна alone, as the studio form already does when no instructor
-  is known. The «Без студії — ви єдиний власник цієї події» subtitle is retired with it: the «У студії | Без студії» switch on the first row already
-  states which form this is.
+  is known. The «Без студії — ви єдиний власник цієї події» subtitle is retired with it: the «Організатор» control on the first row already
+  states who organises, where there is a choice.
 - Обкладинка (cover image) is out of scope — see the field table above.
 - «Locked after save» is enforced on the edit page (#6538) — see that section above.
 
@@ -249,4 +249,4 @@ Second slice of #6763. The form gains one choice, **Тип події** — «З
 
 ## #7170 — group order and Pro lock
 
-Same order as `/admin/schedule/new` (canon `component-canon.md` §4a-event): **Що** (Тип, Дисципліна) → **Коли** (timing) → **Де та з ким** (Формат, then Посилання / Адреса) → **Умови** (Місткість, Ціна) → **Оформлення** (Опис). Формат moves from above Дисципліна to the head of **Де та з ким**. The online segment is locked with the «Pro» badge when the practitioner has no Pro. The time set survives a date change (see `EventTimingFields`).
+Same order as `/admin/schedule/new` (canon `component-canon.md` §4a-event): Організатор → Тип, Дисципліна → timing → Формат, then Посилання / Адреса → Місткість, Ціна → Опис, **with no group captions since #7208**. The online segment is locked with the «Pro» badge when the practitioner has no Pro, and the line under it says «Потрібен ваш особистий Pro». The time set survives a date change (see `EventTimingFields`).
