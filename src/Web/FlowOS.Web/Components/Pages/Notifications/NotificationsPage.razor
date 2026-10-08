@@ -69,7 +69,17 @@
                                delivery stated: channels sharing a state join into ONE sentence («Надіслано
                                через Telegram, Email»), each other state has its own line, failed first. The
                                time rides on the first line only. *@
+                            @* #7212 — a DELIVERED channel states nothing: «Надіслано через Telegram, Email» told
+                               the reader no fact they act on and read as an unexplained email. Only the states
+                               that need attention (failed, retrying, undeliverable, pending) keep a line, so a
+                               card that arrived everywhere carries just its time. *@
                             @{ var lines = DeliveryLines(notification); }
+                            @if (lines.Count == 0)
+                            {
+                                <span class="mn-card-meta">
+                                    <span class="mn-time">@StudioTime.ToDisplay(notification.RequestedAtUtc).ToString("t", CultureInfo.CurrentCulture)</span>
+                                </span>
+                            }
                             @for (var i = 0; i < lines.Count; i++)
                             {
                                 var line = lines[i];
@@ -235,6 +245,7 @@
                 { DeliveryConfirmed: true } => DeliveryKind.Sent,
                 _ => DeliveryKind.Pending,
             })
+            .Where(g => g.Key != DeliveryKind.Sent)
             .OrderBy(g => g.Key)
             .Select(g =>
             {
@@ -244,7 +255,6 @@
                     DeliveryKind.Failed => Localizer["MyNotifications.Delivery.Failed", channels],
                     DeliveryKind.Retrying => Localizer["MyNotifications.Delivery.Retrying", channels],
                     DeliveryKind.Undeliverable => Localizer["MyNotifications.Delivery.Undeliverable", channels],
-                    DeliveryKind.Sent => Localizer["MyNotifications.Delivery.Sent", channels],
                     _ => Localizer["MyNotifications.Delivery.Pending", channels],
                 };
                 IReadOnlyList<string> reasons = g.Key is DeliveryKind.Failed or DeliveryKind.Retrying or DeliveryKind.Undeliverable

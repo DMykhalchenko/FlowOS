@@ -544,9 +544,6 @@
   <data name="MyNotifications.MarkRead" xml:space="preserve">
     <value>Mark read</value>
   </data>
-  <data name="MyNotifications.Delivery.Sent" xml:space="preserve">
-    <value>Sent via {0}</value>
-  </data>
   <data name="MyNotifications.Delivery.Failed" xml:space="preserve">
     <value>Not delivered via {0}</value>
   </data>
