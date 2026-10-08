@@ -406,6 +406,24 @@ device across a desk or counter. Today's one caller is `/admin/payments/checkout
   inherit that decision from the overlay.
 - **Dismissal is §4d's contract**: swipe-down on a phone, the scrim / backdrop tap, and — from 640px — Escape. There is no × in the overlay. Nothing to confirm or discard on the way out.
 
+### 4a-event. Event form — group order, Pro lock, add-from-picker (#7170)
+
+The three event forms (`/admin/schedule/new` + `{SlotId}/edit`, `/practitioner/events/new`, `/practitioner/events/{SlotId}/edit`) share ONE control order, so a control sits in the same place on all of them. Each group is a small caption (`FlowFormGroup`: a muted label over a hairline — a heading for the lines under it, not a card, so §0 still holds):
+
+1. **Що** — Тип (where the form has it), Дисципліна.
+2. **Коли** — the timing block (`EventTimingFields`), then series recurrence when the form is a series.
+3. **Де та з ким** — **Формат** first (it decides what follows), then Викладач (where the form has it), then Простір (offline) / Посилання (online) / Адреса (venue-less offline).
+4. **Умови** — Місткість, Ціна, Учасники.
+5. **Оформлення** — Опис, Обкладинка.
+
+A form without a control simply skips it; the order of the rest does not change, and a group with no control left is not drawn.
+
+**A Pro function is shown, never hidden.** A control the person's plan does not include is drawn disabled with a «Pro» badge (the `FlowSegmented` `LockedIndex` + `LockedHint` treatment — the online Формат today) and a line under the group that links to the plan page. The server refusal (`platform.pro_required`) stays as the backstop; the badge is the courtesy that spares a person filling the whole form to learn it on Save. The entitlement is the slot OWNER's (the studio's, or the practitioner's own for a venue-less event), not the caller's.
+
+**`OptionPicker`'s add action is set apart from the options.** In inline mode the «Додати …» action is its own row under the chips: a `--line-1` hairline spanning the chips, then the action left-aligned in the accent ink with a plus — so it cannot be read as one more name to choose (it used to be a small text link at the chips' right edge and merged with them; a dashed chip in the option row, tried in #6727, read as a value). Sheet mode is unchanged.
+
+**Adding a teacher or a space never leaves the form.** «Додати викладача» / «Додати простір» open a `FlowSheet` (§4d) holding the same fields as the create page (instructor: name + optional photo; space: name, capacity, equipment, optional photo); on success the sheet closes and the new entry is already selected, so everything typed on the form is kept. The standalone create pages stay for the roster/venues lists. The empty-picker first-run path (no halls at all → `_requiresSpaceOnboarding`) keeps its page link.
+
 ## 4d. Sheet close contract (#6831, owner request + rulings 2026-10-02)
 
 **Every sheet closes by the same two means, and neither is a button: swipe-down on a phone, a tap on the

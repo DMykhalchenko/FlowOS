@@ -415,3 +415,14 @@ Second slice of #6763. The existing **Тип події** `OptionPicker` gains a
 
 - ~~**Time-zone reasoning may diverge from the list page**~~ — **CONFIRMED and fixed** (#3058, then #3750). It was a real defect, and this line is worth keeping as a record of how it went: the discrepancy was written down here, correctly, complete with the observation that the form's own "studio time" copy contradicted the code — and then carried for two releases as "not confirmed from this spec pass alone", because nobody ran the one measurement that would have settled it. Opening a class and pressing save was all it took. **A spec that names a suspicion and stops is only as good as whoever measures it**; if a line like this appears again, the next step is a measurement, not another pass.
 - No skeleton/loading state needed here (the form is synchronous-ready on load) — consistent with page-canon, not a gap.
+
+
+## #7170 — group order, Pro lock, add-from-picker, time kept on date change
+
+Canon: `component-canon.md` §4a-event. On this form:
+
+- Controls follow the shared group order: **Що** (Тип, Дисципліна) → **Коли** (Дата · Початок | Тривалість, series) → **Де та з ким** (Формат, Викладач, Простір / Посилання) → **Умови** (Місткість, Ціна, Учасники) → **Оформлення** (Опис, Обкладинка). Before, Тип/Дисципліна sat above the `EditForm` while the rest was inside it, and Формат floated between the time block and Викладач.
+- Online Формат is Pro: when the slot owner (the studio, or the practitioner for a venue-less one) has no Pro, the «Онлайн» segment is locked with the «Pro» badge and an upgrade link under the group.
+- **Викладач** and **Простір** pickers both carry the add action. It opens a sheet (`QuickAddInstructorSheet`, `QuickAddHallSheet`) instead of navigating — the paragraph above that says the form «survives the trip» is superseded: nothing is left, there is no trip. The new entry is selected on success.
+- The add action in inline mode is its own row under a hairline, in the accent ink with a plus (not a small text link at the chips' edge).
+- Changing Дата never changes the time already set. A time chosen BEFORE any date is held (`FlowDateTimeField.PendingTime`) and applied when the date is picked, instead of the 09:00 default.

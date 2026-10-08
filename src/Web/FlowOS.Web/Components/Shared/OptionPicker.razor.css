@@ -146,16 +146,23 @@
     border-top: 1px solid var(--line-1);
 }
 
-/* #6727 — Inline's add action: a text link on its own row at the right edge, 44px hit area. Not a chip —
-   as a dashed chip in the option row it read as one more value to pick. */
+/* #6727, restated #7170 — Inline's add action sits on its own row, under a hairline that spans the chips
+   (the same set-apart the sheet's add row uses), left-aligned with the names and in the accent ink with a
+   plus. At the right edge as a bare small link it merged with the values above; as a dashed chip in the
+   option row (the #6727 trial) it read as one more value. A rule above + its own row is neither. 44px hit
+   area. */
 .op-add {
     display: flex;
-    width: fit-content;
+    width: 100%;
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    margin-left: auto;
-    font-size: 12.5px;
+    margin-top: 10px;
+    padding-top: 2px;
+    border-top: 1px solid var(--line-1);
+    color: var(--take-ink);
+    font-size: 13.5px;
+    font-weight: 500;
 }
 .op-sheet-opt button ::deep svg { color: var(--take-ink); flex: 0 0 auto; }
 
