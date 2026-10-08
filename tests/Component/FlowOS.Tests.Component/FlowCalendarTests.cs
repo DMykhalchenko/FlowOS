@@ -914,10 +914,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
 
     private static IReadOnlyList<AngleSharp.Dom.IElement> SourceChips(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
-        [.. cut.FindAll("button.fcal-chip").Where(b => b.QuerySelector(".fcal-chip-shape") is not null)];
+        [.. cut.FindAll("button.fcal-chip").Where(b => b.ClassList.Contains("fcal-chip--teacher") || b.ClassList.Contains("fcal-chip--studio"))];
 
     private static AngleSharp.Dom.IElement PastChip(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
-        cut.FindAll("button.fcal-chip").Single(b => b.QuerySelector(".fcal-chip-swatch--past") is not null);
+        cut.FindAll("button.fcal-chip").Single(b => b.ClassList.Contains("fcal-chip--past"));
 
     private static bool Pressed(AngleSharp.Dom.IElement chip) => chip.GetAttribute("aria-pressed") == "true";
 
@@ -945,7 +945,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderSources([Sourced("teacher", CalendarEventSource.FollowedTeacher)], allow: false);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
 
-        Assert.Empty(cut.FindAll(".fcal-chip-shape"));
+        Assert.Empty(cut.FindAll(".fcal-chip--teacher, .fcal-chip--studio"));
         Assert.Empty(cut.FindAll(".csm"));
     }
 
@@ -955,7 +955,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderSources([Sourced("own", CalendarEventSource.Own)]);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 1);
 
-        Assert.Empty(cut.FindAll(".fcal-chip-shape"));
+        Assert.Empty(cut.FindAll(".fcal-chip--teacher, .fcal-chip--studio"));
         Assert.Empty(cut.FindAll(".fcal-filter .csm"));
     }
 
@@ -1020,7 +1020,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
         await student.WaitForStateAsync(() => student.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-        Assert.Empty(student.FindAll(".fcal-chip-swatch--closed"));
+        Assert.Empty(student.FindAll(".fcal-chip--closed"));
 
         var host = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
@@ -1029,7 +1029,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await host.WaitForStateAsync(() => host.FindAll(".fcal-cell--today .fcal-line").Count == 2);
         Assert.Single(host.FindAll(".fcal-line--closed"));
 
-        host.FindAll("button.fcal-chip").Single(b => b.QuerySelector(".fcal-chip-swatch--closed") is not null).Click();
+        host.FindAll("button.fcal-chip").Single(b => b.ClassList.Contains("fcal-chip--closed")).Click();
         Assert.Single(host.FindAll(".fcal-cell--today .fcal-line"));
         Assert.Empty(host.FindAll(".fcal-line--closed"));
     }
@@ -1069,6 +1069,25 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         SourceChips(cut)[0].Click();
 
         Assert.Equal(3, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+    }
+
+    // #7197 — colour is the tag's border, never anything inside it: a tag carries only its word.
+    [Fact]
+    public async Task FilterTags_CarryOnlyTheirWord_ColourLivesOnTheModifierClass()
+    {
+        var cut = RenderSources([
+            Sourced("own", CalendarEventSource.Own),
+            Sourced("teacher", CalendarEventSource.FollowedTeacher),
+            Sourced("studio", CalendarEventSource.FollowedStudio)]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
+
+        var tags = cut.FindAll(".fcal-filter button.fcal-chip");
+        Assert.Equal(3, tags.Count);
+        Assert.All(tags, t => Assert.Empty(t.QuerySelectorAll("*")));
+        Assert.All(tags, t => Assert.False(string.IsNullOrWhiteSpace(t.TextContent)));
+        Assert.Single(tags, t => t.ClassList.Contains("fcal-chip--teacher"));
+        Assert.Single(tags, t => t.ClassList.Contains("fcal-chip--studio"));
+        Assert.Single(tags, t => t.ClassList.Contains("fcal-chip--past"));
     }
 
     [Fact]

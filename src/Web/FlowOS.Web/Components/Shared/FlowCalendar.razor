@@ -378,22 +378,22 @@
             <div class="fcal-filter-list">
                 @if (ShowSourceChips)
                 {
-                    <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
+                    <button type="button" class="fcal-chip fcal-chip--teacher" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedTeacher)).ToString().ToLower())"
                             @onclick="() => ToggleSource(CalendarEventSource.FollowedTeacher)">
-                        <span class="fcal-chip-shape fcal-chip-shape--teacher" aria-hidden="true"></span>@Localizer["Calendar.SourceTeachers"]
+                        @Localizer["Calendar.SourceTeachers"]
                     </button>
-                    <button type="button" class="fcal-chip" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
+                    <button type="button" class="fcal-chip fcal-chip--studio" aria-pressed="@((!IsHidden(CalendarEventSource.FollowedStudio)).ToString().ToLower())"
                             @onclick="() => ToggleSource(CalendarEventSource.FollowedStudio)">
-                        <span class="fcal-chip-shape fcal-chip-shape--studio" aria-hidden="true"></span>@Localizer["Calendar.SourceStudios"]
+                        @Localizer["Calendar.SourceStudios"]
                     </button>
                 }
-                <button type="button" class="fcal-chip" aria-pressed="@((!_hidePast).ToString().ToLower())" @onclick="TogglePast">
-                    <span class="fcal-chip-swatch fcal-chip-swatch--past" aria-hidden="true"></span>@Localizer["Calendar.LegendPast"]
+                <button type="button" class="fcal-chip fcal-chip--past" aria-pressed="@((!_hidePast).ToString().ToLower())" @onclick="TogglePast">
+                    @Localizer["Calendar.LegendPast"]
                 </button>
                 @if (ShowClosedChip)
                 {
-                    <button type="button" class="fcal-chip" aria-pressed="@((!_hideClosed).ToString().ToLower())" @onclick="ToggleClosed">
-                        <span class="fcal-chip-swatch fcal-chip-swatch--closed" aria-hidden="true"></span>@Localizer["Calendar.LegendClosed"]
+                    <button type="button" class="fcal-chip fcal-chip--closed" aria-pressed="@((!_hideClosed).ToString().ToLower())" @onclick="ToggleClosed">
+                        @Localizer["Calendar.LegendClosed"]
                     </button>
                 }
             </div>

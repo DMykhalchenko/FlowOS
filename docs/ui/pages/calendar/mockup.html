@@ -109,9 +109,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .src-filter { border:none; margin:4px 0 8px; padding:0; }
 .src-ftitle { font:600 11px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-2); padding:0 4px 8px; }
 .src-tags { display:flex; flex-wrap:wrap; gap:14px 6px; }
-.tag { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:0 12px; border:none; border-radius:99px; background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
+.tag { position:relative; display:inline-flex; align-items:center; min-height:28px; padding:0 12px; border:1.5px solid var(--line-1); border-radius:99px; background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
 .tag::after { content:""; position:absolute; inset:-8px 0; }
-.tag[aria-pressed="true"] { background:var(--take-lo); color:var(--sumi); }
+.tag[aria-pressed="true"] { border-color:var(--tag-c, var(--take)); color:var(--sumi); }
+.tag--teacher { --tag-c:var(--blossom); } .tag--studio { --tag-c:var(--sky); } .tag--past { --tag-c:var(--take); } .tag--closed { --tag-c:var(--sumi-3); }
 .src-title { font:600 10px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); margin-right:4px; }
 .src-legend { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
 .src-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; border-radius:var(--r-pill); background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
@@ -298,9 +299,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <!-- #7192 — Month: the filter sits UNDER the grid (Week keeps it under the header). Tags (aria-pressed) are the filter: source tags only with a followed event; Завершені always; Закриті for teachers/hosts. No «Моє»: own events are never hideable. -->
     <fieldset class="src-filter"><legend class="src-ftitle">▾ Фільтр подій</legend>
       <div class="src-tags">
-      <button type="button" class="tag" aria-pressed="true"><span class="src-mark src-mark--teacher"></span>Викладачі</button>
-      <button type="button" class="tag" aria-pressed="true"><span class="src-mark src-mark--studio"></span>Студії</button>
-      <button type="button" class="tag" aria-pressed="true"><span class="src-swatch src-swatch--past"></span>Завершені</button>
+      <button type="button" class="tag tag--teacher" aria-pressed="true">Викладачі</button>
+      <button type="button" class="tag tag--studio" aria-pressed="true">Студії</button>
+      <button type="button" class="tag tag--past" aria-pressed="true">Завершені</button>
       </div>
     </fieldset>
     <div style="margin-top:12px; border-top:1px solid var(--line-1);">

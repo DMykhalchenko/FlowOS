@@ -685,21 +685,30 @@
 }
 
 /* The pill is compact (28px) but its hit area is still 44px: the ::after reaches 8px past it on each side, and
-   the row gap above (14px) keeps the reaches of two wrapped rows from overlapping. */
+   the row gap above (14px) keeps the reaches of two wrapped rows from overlapping.
+   #7197 — colour is the BORDER, never anything inside the tag: a pressed tag draws its category colour as a 1.5px
+   border with no fill, an unpressed one keeps a neutral border. The border is always there, so pressing shifts
+   nothing. A named exception to the §5 tone-only law: it carries a category, not a selection state, and the word
+   in the tag is the non-colour cue (§9). */
 .fcal-chip {
+    --fcal-chip-colour: var(--take);
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     min-height: 28px;
     padding: 0 12px;
-    border: none;
+    border: 1.5px solid var(--line-1);
     border-radius: var(--r-pill);
     background: transparent;
     color: var(--sumi-2);
     font: 12px var(--sans);
     cursor: pointer;
 }
+
+.fcal-chip--teacher { --fcal-chip-colour: var(--blossom); }
+.fcal-chip--studio { --fcal-chip-colour: var(--sky); }
+.fcal-chip--past { --fcal-chip-colour: var(--take); }
+.fcal-chip--closed { --fcal-chip-colour: var(--sumi-3); }
 
 .fcal-chip::after {
     content: "";
@@ -708,24 +717,11 @@
 }
 
 .fcal-chip[aria-pressed="true"] {
-    background: var(--take-lo);
+    border-color: var(--fcal-chip-colour);
     color: var(--sumi);
 }
 
 .fcal-chip:focus-visible {
     outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline-offset: 2px;
 }
-
-.fcal-chip-shape {
-    width: 8px;
-    height: 8px;
-    flex: 0 0 auto;
-}
-
-.fcal-chip-shape--teacher { background: var(--blossom); transform: rotate(45deg); }
-.fcal-chip-shape--studio { background: var(--sky); }
-
-.fcal-chip-swatch { width: 12px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
-.fcal-chip-swatch--past { background: var(--take); opacity: .4; }
-.fcal-chip-swatch--closed { background: var(--sumi-3); }
