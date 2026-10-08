@@ -458,7 +458,8 @@ else
     // not carry it, and rather than widen that DTO this reads the same profile the classes page reads,
     // keyed on this route's own slug — one source of truth for a studio's address across both surfaces.
     private StudioNapProfile? _nap;
-    private string? DirectionsUrl => StudioDirections.BuildUrl(_nap);
+    // #7178 — an online class happens nowhere: a route to the studio's address would send the student to an empty room.
+    private string? DirectionsUrl => Slot?.IsOnline == true ? null : StudioDirections.BuildUrl(_nap);
 
     // Rendered inside every state's slot card, defined once — the card markup is already repeated per
     // state, and a link that appears on three of four states would read as a bug, not a decision. The
@@ -537,7 +538,7 @@ else
     private RenderFragment SlotWhen => @<text>
         @if (Slot is not null)
         {
-            <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" ShowFill="false" />
+            <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" ShowFill="false" Online="@Slot.IsOnline" />
         }
     </text>;
 
@@ -546,7 +547,7 @@ else
         {
             <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Booked" Capacity="@Slot.Capacity"
                             Individual="@IsIndividual" IndividualText="@Localizer[IsFull ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
-                            PriceFree="@(!IsPriced)" Price="@FactPrice" />
+                            PriceFree="@(!IsPriced)" Price="@FactPrice" Online="@(Slot.IsOnline)" />
         }
     </text>;
 

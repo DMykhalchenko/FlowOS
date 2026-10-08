@@ -72,7 +72,8 @@ public sealed class GetPublicClassCalendarHandler
                 slot.Discipline,
                 slot.HallId is { } hallId && namesByHallId.TryGetValue(hallId.Value, out var hallName) ? hallName : null,
                 slot.HallId?.Value,
-                EventType: slot.EventType.ToString()));
+                EventType: slot.EventType.ToString(),
+                Format: slot.Format.ToString()));
         }
 
         return result;
@@ -134,4 +135,7 @@ public sealed record PublicClassSlot(
     // it in one batch per window. Null = no linked actor or no photo; the view then draws the initial.
     string? TeacherAvatarRef = null,
     // #6767 — ScheduleEventType name; the public classes page draws «Індивідуальне» in place of the fill dots.
-    string EventType = "Class");
+    string EventType = "Class",
+    // #7178 / DEC-163 — "InPerson" | "Online". Online: the card says «Онлайн» where a hall would be. Only the format
+    // travels, never the meeting link (DEC-163 п.4: the link is for a confirmed participant, not a public card).
+    string Format = "InPerson");

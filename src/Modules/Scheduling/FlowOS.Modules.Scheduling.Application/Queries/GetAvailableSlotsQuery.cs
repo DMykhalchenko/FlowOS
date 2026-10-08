@@ -51,7 +51,8 @@ public sealed class GetAvailableSlotsHandler
                     slot.PriceKopecks,
                     slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null,
                     slot.EventType.ToString(),
-                    slot.InstructorId?.Value));
+                    slot.InstructorId?.Value,
+                    slot.Format.ToString()));
         }
 
         return result;
@@ -121,4 +122,6 @@ public sealed record AvailableSlotDto(
     string EventType = "Class",
     // #6926 — the roster instructor behind InstructorName, so a caller that already holds the studio's teachers can draw
     // the face (the photo is the PERSON's, FlowOSUser.AvatarRef, which Scheduling cannot read). Null = no instructor.
-    Guid? InstructorId = null);
+    Guid? InstructorId = null,
+    // #7178 / DEC-163 — "InPerson" | "Online", so the studio-home card says «Онлайн». Never the meeting link.
+    string Format = "InPerson");
