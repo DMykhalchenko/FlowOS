@@ -426,7 +426,7 @@
                        buttons move _capacityOverride by 1 within [1, SelectedHallCapacity]. It carries
                        ".flow-field" only for FlowFieldRow's own two-up divider/flex rule (§4a —
                        recognises ".flow-field"/".lf"/".dtf" and nothing else). *@
-                    @if (IsOnline)
+                    @if (IsOnline && !IsIndividual)
                     {
                         @* DEC-163 rule 7 — no hall, so no hall ceiling: the capacity is the host's own room. *@
                         <FlowLineField Label="@Localizer["CreateSlot.Capacity"]"
@@ -684,7 +684,7 @@
     // platform.pro_required stays the backstop.
     private bool _ownerIsPro = true;
     private const int OnlineFormatIndex = 1;
-    private bool CanChooseFormat => !IsEdit && !IsIndividual;
+    private bool CanChooseFormat => !IsEdit;
     private bool IsOnline => CanChooseFormat && _formatIndex == 1;
     private string UpgradeHref => _tenantId is null ? "/pricing" : "/admin/settings/billing/plans";
 

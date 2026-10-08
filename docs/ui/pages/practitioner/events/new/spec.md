@@ -115,8 +115,8 @@ accept it without a tenant (`CreateScheduleSlotCommand` with `TenantId: null` an
 Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this page was the only missing caller.
 
 - **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Офлайн | Онлайн», «Офлайн» selected, directly under
-  «Заняття | Індивідуальне» and above Дисципліна's address-bearing block it re-answers. Only for a **create** of a **class**: never for an
-  Individual session (a one-seat session at an address stays as it is), and never on `/practitioner/events/{SlotId}/edit` (INV-SCH-011 fixes the format at creation).
+  «Заняття | Індивідуальне» and above Дисципліна's address-bearing block it re-answers. Only for a **create**, for a class **and** for an
+  Individual session (DEC-171: a one-seat session may be online; the seat stays locked at one), and never on `/practitioner/events/{SlotId}/edit` (INV-SCH-011 fixes the format at creation).
 - **Online swaps the address for a link.** Адреса (suggestions, map pin) is replaced by one required `FlowLineField` «Посилання на кімнату»
   (`name="event-meeting-link"`, `type="url"`). The aggregate refuses an address, a coordinate or a hall on an online class
   (`schedule.online_class_has_no_venue`, INV-SCH-010), so the page sends **no location and no coordinate** while online; the typed address is kept in the

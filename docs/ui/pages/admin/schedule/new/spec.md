@@ -375,9 +375,10 @@ A class whose venue is a link. The create form answers «де» one of two ways,
 directly above the «Викладач | Простір» pair it re-answers.
 
 - **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Офлайн | Онлайн», «Офлайн»
-  selected. It renders only when the form is a **create** of a **class, master class or series**
-  (`CanChooseFormat`): never in edit (INV-SCH-011 fixes the format at creation — a host cancels and
-  recreates), never for an Individual session. A **series** carries the format too (DEC-163 slice 5): one
+  selected. It renders only when the form is a **create** (`CanChooseFormat`), for a **class, master class, series or
+  Individual session** (DEC-171): never in edit (INV-SCH-011 fixes the format at creation — a host cancels and
+  recreates). An online Individual keeps its capacity stepper locked at one; the host-typed online capacity
+  field is for the other types. A **series** carries the format too (DEC-163 slice 5): one
   link for every occurrence, no hall, the Pro gate asked once for the whole series.
 - **Online swaps the room for a link.** Простір (and its mismatch hint) is replaced by one required
   `FlowLineField` «Посилання на кімнату» (`name="slot-meeting-link"`, `type="url"`) in the same

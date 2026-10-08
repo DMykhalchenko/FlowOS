@@ -1281,6 +1281,30 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(40, _scheduleClient.LastCapacity);
     }
 
+    // DEC-171 — a one-seat session may be online too: no hall, the link, and the seat count stays locked at one
+    // (the host-typed online capacity field is for groups).
+    [Fact]
+    public void OnlineIndividual_CreatesWithLinkAndNoHall_AtOneSeat()
+    {
+        var cut = RenderPage(type: "individual");
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+
+        Assert.Empty(cut.FindAll("[name='slot-hall']"));
+        Assert.Empty(cut.FindAll("[name='slot-capacity-online']"));
+        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/one-to-one");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastCreateEventType);
+        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+        Assert.Equal("https://meet.example.com/one-to-one", _scheduleClient.LastMeetingLink);
+        Assert.Null(_scheduleClient.LastHallId);
+        Assert.Equal(1, _scheduleClient.LastCapacity);
+    }
+
     [Fact]
     public void OnlineClass_WithoutALink_IsRefusedBeforeTheClientIsCalled()
     {
