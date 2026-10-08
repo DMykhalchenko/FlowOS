@@ -3494,7 +3494,7 @@
     <value>Зворотний зв’язок</value>
   </data>
   <data name="Feedback.Subtitle" xml:space="preserve">
-    <value>Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
+    <value>FlowOS прагне ставати кращим і щиро вітає ваш зворотний зв’язок. Помітили щось не так або маєте ідею? Напишіть нам — ми читаємо кожне повідомлення.</value>
   </data>
   <data name="Feedback.NameLabel" xml:space="preserve">
     <value>Ім’я (необов’язково)</value>
