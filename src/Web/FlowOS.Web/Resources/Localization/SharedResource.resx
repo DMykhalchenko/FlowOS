@@ -1546,7 +1546,7 @@ Submitted: {SubmittedAt}</value>
     <value>Subscription cancelled</value>
   </data>
   <data name="Subscription.Free.Meta" xml:space="preserve">
-    <value>FlowOS core features. Pro unlocks Shop, Achievements and more.</value>
+    <value>FlowOS core features. Pro unlocks Shop, online classes and more.</value>
   </data>
   <data name="Subscription.Free.UnlockPro" xml:space="preserve">
     <value>Unlock Pro</value>

@@ -24,7 +24,7 @@ Blueprint: *"The product describes plans on a comparison surface (capabilities �
 The non-Pro experience is **show-but-gate, never hidden, never a dead 403** (`packaging-pricing-entitlement-ux.md` §Locked/Unavailable Feature UI States). For FlowOS's ring-of-cells IA specifically, the owner ruled **"in-ring Unlock-Pro affordance"**:
 
 - **Per-feature Pro cells stay ABSENT from the ring** for a non-Pro studio (Shop's «Товари»/«Замовлення» #3181, Gamification's «Досягнення» #3182) — the ring is *"commitments you have"*, and a cell you cannot act on is not a commitment. This is already shipped and is **not** reworked.
-- Instead, one persistent **«🔒 Розблокувати Pro»** **assist row** appears in the ring for a non-Pro studio, → this page. It is a canonical **assist row** (`component-canon.md` §6a — a suggested action marked by its title's `--take` colour, sitting inline in the stream), **not** a new component and **not** a dead per-feature cell. It names what Pro unlocks (Магазин · Досягнення …) and carries the forward-nav to this comparison.
+- Instead, one persistent **«🔒 Розблокувати Pro»** **assist row** appears in the ring for a non-Pro studio, → this page. It is a canonical **assist row** (`component-canon.md` §6a — a suggested action marked by its title's `--take` colour, sitting inline in the stream), **not** a new component and **not** a dead per-feature cell. It names what Pro unlocks (Магазин · Онлайн-заняття …) and carries the forward-nav to this comparison.
 
 This satisfies the blueprint's *"the path to unlock is discoverable"* while keeping the ring honest (zero dead cells). The precedent for "shown, not hidden — lock glyph in the drum" is the first-run disciplines hard-gate (`page-canon.md` §First-run); this is the entitlement analogue on a different axis.
 
@@ -44,7 +44,7 @@ gets the same subscription whichever surface sold it:
 | Capability | Order | Why |
 |---|---|---|
 | **Online payments** — connect LiqPay or Monobank | 1st | The gate a visitor of THIS page actually hit — `PaymentProviderConnectionsClient.IsProAsync` (#4337) is what routes the in-ring «Розблокувати Pro» assist row here. Naming it first matches why the visitor arrived. |
-| **Achievements** | 2nd | `AchievementsFeedSource` / `GamificationTriggerService` (#3182). |
+| **Online classes** — a class with a room link instead of an address, link visible only to booked clients | 2nd | `CreateScheduleSlotHandler` / `CreateSlotSeriesHandler` Pro gate (#6978/DEC-163). Same inclusions and exclusions as `/pricing` spec §What Pro actually unlocks. Achievements left the list (#6960). |
 
 **Shop is absent, deliberately, matching `/pricing` (#4894).** `ShopAdminClient` (#3181) gates
 correctly, but Shop has no public-facing surface (#4765) and a card checkout is refused without a
@@ -53,7 +53,7 @@ not sit beside a subscription it justifies. Restore it here at the same moment i
 `/pricing`, never on one surface alone — a second silent divergence between the two surfaces is
 exactly the failure this section exists to prevent.
 
-Wording reuses `/pricing`'s ratified copy (`Pricing.Pro.Cap3`/`Pricing.Pro.Cap2`), split into a
+Wording reuses `/pricing`'s ratified copy (`Pricing.Pro.Cap3`/`Pricing.Pro.Cap2` — Cap2 is Online classes since #6960), split into a
 name + one-line detail to fit this page's feature-list markup — not re-authored, so the two
 surfaces read as the same claim rather than a paraphrase of it.
 

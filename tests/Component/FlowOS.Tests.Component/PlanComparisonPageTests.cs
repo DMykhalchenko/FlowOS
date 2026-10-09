@@ -173,7 +173,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
     // #5366 — the feature list named Shop (removed from Pro's offer by #4894) and omitted online
     // payments (the gate that actually routes a visitor to this page, #4337), diverging from /pricing's
-    // Pro set in both directions. Pins the corrected, matching set — same two capabilities, online
+    // Pro set in both directions. Pins the corrected, matching set — same two capabilities (online payments, online classes; Achievements left, #6960), online
     // payments first — so a future edit that reintroduces the mismatch fails here rather than being
     // found by a third reader (spec §Pro capability list).
     [Fact]
@@ -186,8 +186,9 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var names = cut.FindAll(".pc-feature-name").Select(n => n.TextContent).ToArray();
-            Assert.Equal(["Online payments", "Achievements"], names);
+            Assert.Equal(["Online payments", "Online classes"], names);
             Assert.DoesNotContain("Shop", cut.Markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("Achievements", cut.Markup, StringComparison.Ordinal);
         });
     }
 

@@ -57,7 +57,7 @@ configuration (below); the free-tier capability list is the *ratified* functiona
 
 There are two tiers: **Безкоштовно** and **Pro**. Pro's 500 ₴ / 2700 ₴ / 5000 ₴ are the **month, six-month
 and year prices of the same subscription** (the #4166 stacked period list), and it unlocks online
-payments, Shop and Achievements **together**.
+payments and online classes (and Shop, once it is sellable) **together**.
 
 **This corrects DEC-088, which read those three numbers as three cumulative tiers** (Старт 500 /
 Розвиток 2500 / Бізнес 5000, each monthly) and was ratified on that reading. The owner corrected it on
@@ -98,7 +98,21 @@ teacher; never a raw list), so they are unchanged. `Home.HeroNote`'s own-data-ex
 | Capability | The gate that makes it true |
 |---|---|
 | **Online payments** — connect LiqPay or Monobank | `PaymentProviderConnectionsClient.IsProAsync` → `PaymentsSettingsBody`, on `PaymentProviderRail.IsOnline` (#4337) |
-| **Achievements** | `AchievementsFeedSource` / `GamificationTriggerService` (#3182) |
+| **Online classes** — a class with a room link (Zoom, Meet, Jitsi…) instead of an address; the link is visible only to booked clients | `CreateScheduleSlotHandler` / `CreateSlotSeriesHandler` (`EnsureOwnerIsProAsync`, `platform.pro_required`, #6978/DEC-163) and the default format/link save in «Заняття» (`SetTenantClassDefaultsCommand`, `SetPractitionerClassDefaultsCommand`) |
+
+**Achievements left the promise (#6960).** `AchievementsFeedSource` / `GamificationTriggerService` still
+check `IsProAsync` today, but Achievements is no longer a thing the page sells beside the price — the
+list names online payments and online classes only. The gate in code and this copy disagree until the
+owner decides whether the gate is lifted; see the open question on #6960.
+
+**Online classes — what the line covers and does not.** Under Pro: *creating* an online class (single or
+series) and saving the default format/link; the owner of a studio pays for a studio, a studio-less teacher
+for their own Pro (never «Pro if either is»). NOT under Pro: booking an existing online class, cancelling,
+paying, the owner viewing or repairing the link; after Pro lapses existing online classes stay online and
+bookable — only new creation is refused. A live one-seat «Індивідуальне» online session is included
+(DEC-171). The page must NOT promise: recordings / on-demand, private 1:1 booking by availability (#5443),
+hybrid format, automatic room creation (FlowOS neither opens nor verifies the link), or regular/recurring
+online templates (no screen creates a `RecurringSchedule` yet).
 
 **Shop is gated but not listed here (#4894).** `ShopAdminClient` (#3181) is built and entitlement-checks
 correctly, but two things outside the code block a Pro subscriber from actually using it today: Shop has
@@ -124,8 +138,8 @@ cards at all"*, which is false and is exactly the kind of claim this page exists
 the free rows — a card that re-lists six inherited rows reads as six *more* things.
 
 **The tier lists are the SHIPPED GATE, not the long-term boundary — and the distinction is load-bearing here.**
-`IProEntitlementQuery` gates three capabilities today — the online payment-provider connect (#4337),
-Shop (#3181) and Achievements (#3182) — which is what `/admin/settings/billing/plans` has always
+`IProEntitlementQuery` gates four capabilities today — the online payment-provider connect (#4337), online-class creation (#6978),
+online classes (#6978), Shop (#3181) and Achievements (#3182, unlisted since #6960) — which is what `/admin/settings/billing/plans` has always
 named; `pro/` currently holds a `LICENSE` and a `README` and no code. §2's automation axis (cross-room scheduling, bookkeeping, analytics,
 white-label, integrations at scale) describes where the kernel/Pro line is *drawn*, not what is
 behind it yet. The first cut of this page listed that axis and so **advertised five unbuilt
@@ -314,7 +328,7 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 ## Discrepancies / backlog
 
 - **Pro is priced against two listed capabilities plus Shop once it is sellable, not the blueprint's
-  axis** — see above. Its price must be justifiable by online payments + Achievements alone until Shop
+  axis** — see above. Its price must be justifiable by online payments + online classes alone until Shop
   returns; Shop's entitlement gate already exists and does not need to be raised, only unblocked
   (#4765 public surface, DEC-084/085 fiscalization path). Raising the *listed* set further as `pro/`
   fills is a decision with its own consequence (existing subscribers), not a free move.

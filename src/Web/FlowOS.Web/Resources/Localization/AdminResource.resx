@@ -76,11 +76,11 @@
   <data name="Plans.FeatureOnlinePaymentsDetail" xml:space="preserve">
     <value>Connect LiqPay or Monobank and take cards online.</value>
   </data>
-  <data name="Plans.FeatureAchievementsName" xml:space="preserve">
-    <value>Achievements</value>
+  <data name="Plans.FeatureOnlineClassesName" xml:space="preserve">
+    <value>Online classes</value>
   </data>
-  <data name="Plans.FeatureAchievementsDetail" xml:space="preserve">
-    <value>Reward and motivate your clients with gamification.</value>
+  <data name="Plans.FeatureOnlineClassesDetail" xml:space="preserve">
+    <value>A class with a room link (Zoom, Meet, Jitsi…) instead of an address; only booked clients see the link.</value>
   </data>
   <data name="Plans.ComingSoon" xml:space="preserve">
     <value>The full capability comparison is coming soon.</value>

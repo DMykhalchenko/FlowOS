@@ -39,7 +39,7 @@
 
     @* #5366 — the shipped Pro set (IProEntitlementQuery), same order as /pricing (spec §Pro capability
        list): online payments first — it's the gate that routes a visitor to this page in the first
-       place (#4337) — then achievements (#3182). Shop is deliberately absent here, matching /pricing
+       place (#4337) — then online classes (#6978; Achievements left the promise, #6960). Shop is deliberately absent here, matching /pricing
        (#4894): ShopAdminClient gates correctly, but no tenant can act on the entitlement today (no
        public storefront, #4765; fiscalization gate, docs/domain/shop.md:89). Restore it here the same
        moment it returns to /pricing, never on one surface alone. *@
@@ -52,10 +52,10 @@
             </div>
         </li>
         <li class="pc-feature">
-            <FlowIcon Name="achievement" Size="22" />
+            <FlowIcon Name="link" Size="22" />
             <div class="pc-feature-text">
-                <span class="pc-feature-name">@Localizer["Plans.FeatureAchievementsName"]</span>
-                <span class="pc-feature-detail">@Localizer["Plans.FeatureAchievementsDetail"]</span>
+                <span class="pc-feature-name">@Localizer["Plans.FeatureOnlineClassesName"]</span>
+                <span class="pc-feature-detail">@Localizer["Plans.FeatureOnlineClassesDetail"]</span>
             </div>
         </li>
     </ul>
