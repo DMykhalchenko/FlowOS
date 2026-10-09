@@ -48,9 +48,13 @@
     min-width: 0;
 }
 
+/* #7226 — one line, like the title and detail: a long studio name wrapped and broke the row height. */
 .cdr-eyebrow {
     font-size: 11px;
     color: var(--sumi-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .cdr-title {

@@ -24,9 +24,13 @@
             <div class="cdr-detail">@Detail</div>
         }
     </div>
-    @if (!string.IsNullOrEmpty(Time) || !string.IsNullOrEmpty(TypeLabel) || ShowSource)
+    @if (!string.IsNullOrEmpty(Time) || !string.IsNullOrEmpty(TypeLabel) || ShowsSourceChip)
     {
         <div class="cdr-side">
+            @if (ShowsSourceChip)
+            {
+                <CalendarSourceMark Source="@Source" />
+            }
             @if (!string.IsNullOrEmpty(Time))
             {
                 <span class="cdr-time">@Time</span>
@@ -34,10 +38,6 @@
             @if (!string.IsNullOrEmpty(TypeLabel))
             {
                 <span class="cdr-type">@TypeLabel</span>
-            }
-            @if (ShowSource)
-            {
-                <CalendarSourceMark Source="@Source" />
             }
         </div>
     }
@@ -69,6 +69,8 @@
     // runs a source filter (the student's calendar): a creator's rows carry no marker.
     [Parameter] public CalendarEventSource Source { get; set; }
     [Parameter] public bool ShowSource { get; set; }
+
+    private bool ShowsSourceChip => ShowSource && Source != CalendarEventSource.Own;
 
     [Parameter] public EventCallback OnOpen { get; set; }
 

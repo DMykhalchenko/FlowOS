@@ -71,6 +71,11 @@
            fabrication, not a formatting detail. *@
         @* #6845 — the status mark sits ABOVE the time in every cell that sets it (owner ruling 2026-10-02,
            one right-column order everywhere): status · time · then the marks below. *@
+        @* #7226 — the source chip heads the right column: the row's top-right corner. *@
+        @if (ShowSource)
+        {
+            <CalendarSourceMark Source="@Item.CalendarSource" />
+        }
         @if (!string.IsNullOrEmpty(Item.StatusSuffix))
         {
             @* #6108 — a STATUS-axis cell's settled mark. NOT the eyebrow (#5948's HideEyebrow drops that
@@ -162,10 +167,6 @@
         {
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
-        @if (ShowSource)
-        {
-            <CalendarSourceMark Source="@Item.CalendarSource" />
-        }
         }
         @* #5622 — whether the SEAT is paid for, orthogonal to whether it happened (_showPastMark above)
            or is still ahead (fc-booked-label above): a refund can land on a class already attended, and
@@ -214,7 +215,7 @@
     /// all Depth=0, reads as focus). #1943.
     [Parameter] public bool BeltManaged { get; set; }
 
-    /// <summary>#6962 — draw the calendar source marker (shape + word). Only the student's calendar Week list sets it.</summary>
+    /// <summary>#6962/#7226 — draw the calendar source chip (followed teacher / studio; nothing for own). Only the student's calendar Week list sets it.</summary>
     [Parameter] public bool ShowSource { get; set; }
     /// True when the row sits in a LIVING STREAM (the client/student feed, #3334) rather than a dated
     /// timeline: the «зараз» drum is retired for a flat list, so the ended-class past-mark (fc-card--past

@@ -362,6 +362,8 @@ the guest marker) only.
 
 **A row's eyebrow may be row DATA, and then it must not collapse (#6845).** `FeedEyebrowPolicy` drops the eyebrow when it says the same thing on every loaded row (#5948), which is right when the eyebrow is chrome (a studio name the header already states). Where the eyebrow is the row's own subject — the bookings row's event title — a constant value is information nobody else on screen supplies: a cell holding three bookings of one class would hide which class. `IEventFeedItem.EyebrowIsRowData` (default `false`) opts a projection out; one row saying it is enough to keep the tier for the whole set.
 
+**The calendar's source chip heads the column, above the status (#7226).** Only where the host sets `FlowCard.ShowSource` (the student's calendar Week list): a followed teacher's or studio's row carries the `CalendarSourceMark` chip («Викладач» / «Студія») as the column's FIRST item — the row's top-right corner — then status · time · the rest as above. It is the one pill-with-fill on the row, and a **named exception** to the "never a pill, never a fill" rule above, by owner ruling (2026-10-09, #7226): it is the «Фільтр подій» tag's own swatch at row scale, so the row and the filter that hides it share one vocabulary. An `Own` row and every non-calendar cell are unchanged. Rules: [`pages/calendar` → Event sources](../../pages/calendar/spec.md).
+
 **The day word is gone (#6862).** Split from #6845 so the two could be reverted independently: `fc-rwhen` is removed from `FlowCard` for every cell, and the day dividers took over its job (see *When* above).
 
 ## A figure as the essence (#6846)

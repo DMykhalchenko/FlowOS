@@ -366,9 +366,13 @@
     .fcal-shell--panel-default .fcal-panel { display: none; }
 }
 
-/* Wide: the day-detail is the master-detail side column, separated by a single vertical line. */
+/* Wide: the day-detail is the master-detail side column, separated by a single vertical line. It spans the
+   grid and filter rows of a shell with no fixed height, so its content would set those rows and a busy day
+   would stretch the month grid (#7226): `contain: size` gives it no intrinsic height — it takes the rows'
+   height and scrolls inside. */
 @media (min-width: 768px) {
     .fcal-panel {
+        contain: size;
         align-self: stretch;
         border-left: 1px solid var(--line-1);
         animation: fcal-panel-in .15s ease;
@@ -419,15 +423,6 @@
    .fcal-week-item below) no longer applies here. Week-mode's own ladder is unchanged — see
    .fcal-week-item below, which still uses those keyframes. */
 
-/* Empty day-detail — a quiet note; the role assist row below still offers the next step (§6a). */
-.fcal-panel-empty-msg {
-    margin: 0;
-    padding: var(--space-6) var(--space-4);
-    font-family: var(--sans);
-    font-size: 13px;
-    color: var(--sumi-3);
-    text-align: center;
-}
 
 /* The day-panel's role-specific assist rows now render through the shared AssistRow component (#2906)
    — the same create-trigger vocabulary the feed uses — so the bespoke .fcal-assist / .fcal-type-*

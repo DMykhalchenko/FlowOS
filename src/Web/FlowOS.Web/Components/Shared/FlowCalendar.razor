@@ -172,30 +172,23 @@
                            interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
                            one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
                            Week-mode below keeps FlowCard unchanged. *@
-                        @if (_panelDay.Items.Count == 0)
+                        @* #7226 — an empty day renders no note: the header names the day, the assist rows below
+                           are the next step. *@
+                        @foreach (var item in _panelDay.Items)
                         {
-                            @* An empty day is not a dead end — the role assist row below always offers a
-                               next step (§6a), so the empty state is just a quiet note. *@
-                            <p class="fcal-panel-empty-msg">@Localizer["Calendar.DayEmpty"]</p>
-                        }
-                        else
-                        {
-                            @foreach (var item in _panelDay.Items)
-                            {
-                                var it = item;
-                                <CalendarDayRow Element="@it.AccentElement"
-                                                HasDiscipline="@it.HasDiscipline"
-                                                Initial="@RowInitial(it)"
-                                                AvatarRef="@it.InstructorPhotoUrl"
-                                                Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
-                                                Title="@RowEssence(it)"
-                                                Detail="@RowDetail(it)"
-                                                Time="@RowTime(it)"
-                                                TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
-                                                ShowSource="@AllowSourceFilter"
-                                                Source="@it.CalendarSource"
-                                                OnOpen="@(() => SelectItem(it))" />
-                            }
+                            var it = item;
+                            <CalendarDayRow Element="@it.AccentElement"
+                                            HasDiscipline="@it.HasDiscipline"
+                                            Initial="@RowInitial(it)"
+                                            AvatarRef="@it.InstructorPhotoUrl"
+                                            Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
+                                            Title="@RowEssence(it)"
+                                            Detail="@RowDetail(it)"
+                                            Time="@RowTime(it)"
+                                            TypeLabel="@(it.IsIndividual ? Localizer["Feed.EventTypeIndividual"].Value : null)"
+                                            ShowSource="@AllowSourceFilter"
+                                            Source="@it.CalendarSource"
+                                            OnOpen="@(() => SelectItem(it))" />
                         }
 
                         @* Role-specific assist on the SHARED AssistRow row-law (#2906, #3304); why each is gated: spec → Assist rows (#6832). *@
@@ -235,9 +228,10 @@
         @* Week — the animated scroll-timeline drum barrel (canon §4a · §6a), the same wheel as the
            Стрічка feed (FeedPage): day-grouped sections whose item ROWS recede and fade with scroll,
            the row centred in the scrollport is the focus. Items selectable → OnItemSelected. *@
-        @if (_weekDays.All(d => d.Items.Count == 0))
+        @* #7226 — the note is the host's to give; no fallback text. *@
+        @if (!string.IsNullOrEmpty(EmptyMessage) && _weekDays.All(d => d.Items.Count == 0))
         {
-            <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
+            <p class="fcal-empty-note">@EmptyMessage</p>
         }
         <div class="fcal-week@(_weekDays.All(d => d.Items.Count == 0) ? " fcal-week--empty" : "")">
             @foreach (var day in _weekDays.Where(d => d.Items.Count > 0))

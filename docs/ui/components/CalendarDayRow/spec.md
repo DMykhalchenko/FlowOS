@@ -48,10 +48,11 @@ Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — non
 - **The row owns its side gutter: `padding: 12px var(--space-4)` (16px), the same inset as the panel header (`.fcal-panel-hdr`) and the assist row (`AssistRow`, 14px 16px) it sits between (#6605).** It was `12px 4px`, copied from the mockup, whose `.shell` supplied the other 12px — the live day-panel has no such wrapper, so on a phone the avatar and the time sat 4px from the sheet edge while the title above them sat 16px in. The mockup now takes the gutter from the row, not from its frame, so it can no longer hide the difference.
 - Row law: avatar · body (`Eyebrow` when shown · `Title` essence · `Detail` secondary) · trailing (`Time`), hairline bottom border only — no card fill/frame/shadow, matching `ProfileEventRow`'s composition.
 - Colour is never the only signal (§9).
+- **Every text line is one line (#7226).** The eyebrow (studio name), the title and the detail each truncate with an ellipsis (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`). The eyebrow alone lacked it, so a long studio name wrapped and broke the row height (owner report, 2026-10-09).
 
 ## States
 
-`default` only. The day-panel owns empty/loading states (`FlowCalendar`'s existing `Calendar.DayEmpty`/skeleton), unchanged.
+`default` only. The day-panel owns loading (`FlowCalendar`'s skeleton). An empty day renders no row and no note — `Calendar.DayEmpty` is deleted (#7226).
 
 ## Discrepancies / backlog
 
