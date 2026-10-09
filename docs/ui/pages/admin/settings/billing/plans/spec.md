@@ -23,7 +23,7 @@ Blueprint: *"The product describes plans on a comparison surface (capabilities �
 
 The non-Pro experience is **show-but-gate, never hidden, never a dead 403** (`packaging-pricing-entitlement-ux.md` §Locked/Unavailable Feature UI States). For FlowOS's ring-of-cells IA specifically, the owner ruled **"in-ring Unlock-Pro affordance"**:
 
-- **Per-feature Pro cells stay ABSENT from the ring** for a non-Pro studio (Shop's «Товари»/«Замовлення» #3181, Gamification's «Досягнення» #3182) — the ring is *"commitments you have"*, and a cell you cannot act on is not a commitment. This is already shipped and is **not** reworked.
+- **Per-feature Pro cells stay ABSENT from the ring** for a non-Pro studio (Shop's «Товари»/«Замовлення» #3181; «Досягнення» is no longer Pro, #6960, and is hidden from the ring for every studio until #6274) — the ring is *"commitments you have"*, and a cell you cannot act on is not a commitment. This is already shipped and is **not** reworked.
 - Instead, one persistent **«🔒 Розблокувати Pro»** **assist row** appears in the ring for a non-Pro studio, → this page. It is a canonical **assist row** (`component-canon.md` §6a — a suggested action marked by its title's `--take` colour, sitting inline in the stream), **not** a new component and **not** a dead per-feature cell. It names what Pro unlocks (Магазин · Онлайн-заняття …) and carries the forward-nav to this comparison.
 
 This satisfies the blueprint's *"the path to unlock is discoverable"* while keeping the ring honest (zero dead cells). The precedent for "shown, not hidden — lock glyph in the drum" is the first-run disciplines hard-gate (`page-canon.md` §First-run); this is the entitlement analogue on a different axis.
@@ -85,7 +85,7 @@ surfaces read as the same claim rather than a paraphrase of it.
 
 - **Not the billing account** (`/admin/settings/billing`, #3184): payment method, invoice history, cancellation.
 - **Not the lifecycle states**: Trial countdown, Past-due grace, Suspended read-only, Cancelled "active until <date>", Limit-reached meters — all need live subscription server-state (#3180, unbuilt). They render on the billing account / the gated features themselves, not on this comparison surface. Tracked as separate #3183 slices behind #3180.
-- **Not the security boundary**: entitlement is enforced server-side (the Shop/Gamification endpoint filters, #3181/#3182). This surface is discovery + affordance only.
+- **Not the security boundary**: entitlement is enforced server-side (the Shop endpoint filters, #3181). This surface is discovery + affordance only.
 
 ## Discrepancies / backlog
 

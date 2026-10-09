@@ -66,7 +66,7 @@ readings — **the code had never once behaved the way DEC-088 described**:
 
 | DEC-088 said | The code does | Where |
 |---|---|---|
-| Each tier unlocks strictly more than the one below | Every gate is **plan-agnostic** — `IsProAsync` → `Subscription.GrantsPro` reads `Status` and never `Plan` | `ShopAdminClient`, `AchievementsFeedSource`, `GamificationTriggerService`, `ProEntitlementEndpointFilter`, `PaymentProviderConnectionsClient` |
+| Each tier unlocks strictly more than the one below | Every gate is **plan-agnostic** — `IsProAsync` → `Subscription.GrantsPro` reads `Status` and never `Plan` | `ShopAdminClient`, `ProEntitlementEndpointFilter` (Shop), `PaymentProviderConnectionsClient` |
 | Розвиток costs 2500 ₴/month | Renewal charged **500 ₴ flat for every plan**, regardless of the period bought — **fixed by #4531/DEC-093**: renewal now prices by the subject's own `BillingPeriod` (`SubscriptionPlanPricing.PriceFor`), matching the period purchased. `PlatformBillingOptions.MonthlyPriceUah` is removed. | `InitiateSubscriptionChargeCommand` |
 | A tier-rank check enforces the ladder | `GrantsAtLeast` / `IsAtLeastAsync` (#4476) has **zero call sites** | grep, control: `IsProAsync` has 29 |
 
@@ -100,10 +100,8 @@ teacher; never a raw list), so they are unchanged. `Home.HeroNote`'s own-data-ex
 | **Online payments** — connect LiqPay or Monobank | `PaymentProviderConnectionsClient.IsProAsync` → `PaymentsSettingsBody`, on `PaymentProviderRail.IsOnline` (#4337) |
 | **Online classes** — a class with a room link (Zoom, Meet, Jitsi…) instead of an address; the link is visible only to booked clients | `CreateScheduleSlotHandler` / `CreateSlotSeriesHandler` (`EnsureOwnerIsProAsync`, `platform.pro_required`, #6978/DEC-163) and the default format/link save in «Заняття» (`SetTenantClassDefaultsCommand`, `SetPractitionerClassDefaultsCommand`) |
 
-**Achievements left the promise (#6960).** `AchievementsFeedSource` / `GamificationTriggerService` still
-check `IsProAsync` today, but Achievements is no longer a thing the page sells beside the price — the
-list names online payments and online classes only. The gate in code and this copy disagree until the
-owner decides whether the gate is lifted; see the open question on #6960.
+**Achievements are free (#6960, DEC-173).** The Pro gate on Gamification was lifted by the owner: points,
+achievements and the leaderboard accrue and read for every studio, and the page does not sell them.
 
 **Online classes — what the line covers and does not.** Under Pro: *creating* an online class (single or
 series) and saving the default format/link; the owner of a studio pays for a studio, a studio-less teacher
@@ -138,8 +136,8 @@ cards at all"*, which is false and is exactly the kind of claim this page exists
 the free rows — a card that re-lists six inherited rows reads as six *more* things.
 
 **The tier lists are the SHIPPED GATE, not the long-term boundary — and the distinction is load-bearing here.**
-`IProEntitlementQuery` gates four capabilities today — the online payment-provider connect (#4337), online-class creation (#6978),
-online classes (#6978), Shop (#3181) and Achievements (#3182, unlisted since #6960) — which is what `/admin/settings/billing/plans` has always
+`IProEntitlementQuery` gates three capabilities today — the online payment-provider connect (#4337), online-class creation (#6978),
+online classes (#6978) and Shop (#3181; Achievements left in #6960) — which is what `/admin/settings/billing/plans` has always
 named; `pro/` currently holds a `LICENSE` and a `README` and no code. §2's automation axis (cross-room scheduling, bookkeeping, analytics,
 white-label, integrations at scale) describes where the kernel/Pro line is *drawn*, not what is
 behind it yet. The first cut of this page listed that axis and so **advertised five unbuilt

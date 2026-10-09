@@ -1467,14 +1467,10 @@ app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
 app.MapPlatformBillingEndpoints();
-// #3182 — Gamification (achievements + points/leaderboard/rewards) is a Pro capability, like Shop (#3181).
-// Every one of its tenant-scoped admin endpoints is gated by ProEntitlementEndpointFilter — a non-Pro
-// studio gets 403 platform.pro_required before any handler runs. This is the real security boundary; the
-// feed cell's nav-absence is only UX on top. Grouped here rather than per-endpoint because the two sets
-// don't share one route prefix (unlike Shop's /products and /orders, which self-group).
-var proGamification = app.MapGroup("").AddEndpointFilter<ProEntitlementEndpointFilter>();
-proGamification.MapAchievementEndpoints();
-proGamification.MapGamificationPointsEndpoints();
+// Gamification (achievements + points/leaderboard/rewards) is free for every studio (#6960): it was a Pro
+// capability under #3182 until the owner lifted the gate. Each endpoint carries its own authorization.
+app.MapAchievementEndpoints();
+app.MapGamificationPointsEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();
 app.MapDataExportDownloadEndpoints();

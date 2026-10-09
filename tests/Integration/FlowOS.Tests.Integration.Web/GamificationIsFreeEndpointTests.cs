@@ -20,17 +20,15 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// #3182 — Gamification (achievements + points/leaderboard/rewards) is a Pro capability, gated FIRST by
-/// <c>ProEntitlementEndpointFilter</c> on every one of its tenant-scoped admin endpoints. A non-Pro studio
-/// must be refused at the DOOR (403 platform.pro_required) before any handler runs; a Pro studio passes
-/// exactly as before. This is the mirror of <see cref="ShopProGatingEndpointTests"/> for the Gamification
-/// endpoint groups — the entitlement→subscription decision itself is unit-tested in Platform.Application
-/// (#3179), so a toggleable fake stands in for it.
+/// #6960 — Gamification (achievements + points/leaderboard/rewards) is NOT a Pro capability: the owner lifted
+/// the gate that #3182 put on it. A studio with no Pro subscription reaches every one of its doors exactly as
+/// a Pro one does; the entitlement answer must not change the response. (Shop keeps its gate —
+/// <see cref="ShopProGatingEndpointTests"/>.)
 ///
-/// <para>Red-proofed: the same request that returns non-403 for a Pro subject returns 403 for a non-Pro one,
-/// differing only in the entitlement answer — not a test that can pass while the gate is open.</para>
+/// <para>Red-proofed against the old behaviour: with the filter back on the group, the non-Pro request below
+/// is answered 403 platform.pro_required.</para>
 /// </summary>
-public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFactory factory) : IClassFixture<GamificationGatingWebFactory>
+public sealed class GamificationIsFreeEndpointTests(GamificationGatingWebFactory factory) : IClassFixture<GamificationGatingWebFactory>
 {
     private readonly GamificationGatingWebFactory _factory = Fresh(factory);
 
@@ -48,13 +46,9 @@ public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFact
     private static readonly Guid Tenant = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
     // A door from EACH endpoint file — /achievements (AchievementEndpoints) and /gamification/*
-    // (GamificationPointsEndpoints) — so a filter dropped from either mapping fails here. All are mapped on
-    // the SAME `MapGroup("").AddEndpointFilter<ProEntitlementEndpointFilter>()`, so the POST mutations
-    // (/gamification/rewards define+grant) carry the identical gate by construction; they are not listed
-    // because their extra `.RequireAuthorization(admin-policy)` runs BEFORE the endpoint filter, so a
-    // simple test principal is challenged at that policy rather than reaching the Pro gate — a different
-    // refusal that would not exercise this gate.
-    public static TheoryData<string, string> GatedRoutes => new()
+    // (GamificationPointsEndpoints). The POST mutations carry an admin policy that a simple test principal
+    // is challenged at, which would not exercise entitlement either way, so they are not listed.
+    public static TheoryData<string, string> Routes => new()
     {
         { "GET", "/achievements?clientId=00000000-0000-0000-0000-000000000001&page=1&pageSize=20" },
         { "GET", "/gamification/points?clientId=00000000-0000-0000-0000-000000000001" },
@@ -63,66 +57,34 @@ public sealed class GamificationProGatingEndpointTests(GamificationGatingWebFact
     };
 
     [Theory]
-    [MemberData(nameof(GatedRoutes))]
-    public async Task NonProStudio_IsRefusedAtEveryGamificationDoor(string method, string path)
+    [MemberData(nameof(Routes))]
+    public async Task NonProStudio_IsNotRefusedAtAnyGamificationDoor(string method, string path)
     {
         _factory.Entitlement.IsPro = false;
         using var client = Client();
 
         var response = await client.SendAsync(Request(new HttpMethod(method), path));
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Contains("platform.pro_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.DoesNotContain("platform.pro_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
-    // #4901 — the first act at a Gamification door is one of the trial's triggers: a non-Pro studio that has
-    // never had a subscription gets one on this very request and passes, rather than being refused outright.
     [Fact]
-    public async Task NonProStudio_WithNoPriorSubscription_GrantsATrialAndPassesTheDoor()
+    public async Task ProStudio_StillPassesTheSameDoor()
     {
-        _factory.Entitlement.IsPro = false;
-        _factory.TrialGrant.CanGrant = true;
+        _factory.Entitlement.IsPro = true;
         using var client = Client();
 
+        // GET /gamification/rewards has no required query params and reads the (empty) reward catalogue.
         var response = await client.SendAsync(Request(HttpMethod.Get, "/gamification/rewards"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    // The «Досягнення» ring cell is hidden for EVERY studio until the gamification model of #6274 lands
+    // (#6945), whatever its entitlement — so lifting the Pro gate must not make it appear early.
     [Fact]
-    public async Task ProStudio_PassesTheSameDoorThatRefusesANonProOne()
-    {
-        _factory.Entitlement.IsPro = true;
-        using var client = Client();
-
-        // GET /gamification/rewards has no required query params and reads the (empty) reward catalogue —
-        // the control: same route, same auth, only the entitlement answer differs, now let through to 200.
-        var response = await client.SendAsync(Request(HttpMethod.Get, "/gamification/rewards"));
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task WithoutATenantClaim_TheGateSaysTenantContextRequired_NotProRequired()
-    {
-        _factory.Entitlement.IsPro = true;
-        using var client = Client();
-
-        var request = new HttpRequestMessage(HttpMethod.Get, "/gamification/rewards");
-        request.Headers.Add(MediaTestAuthHandler.AuthHeader, "1"); // authenticated, but no tenant header
-
-        var response = await client.SendAsync(request);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("tenant.context_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
-    }
-
-    // The feed cell + nav door (DoD): the «Досягнення» cell reaches its data through a loader delegate bound
-    // by DefaultActiveFeedStore, NOT through the HTTP endpoint above — so if the store's `&& isProSubject`
-    // guard were ever dropped, a non-Pro studio would see the cell (and its nav tab) with the endpoint filter
-    // none the wiser. These resolve the REAL store and assert the cell's presence tracks entitlement.
-    [Fact]
-    public async Task NonProStudio_HasNoAchievementsCellInTheRing_SoNoGamificationNavTab()
+    public async Task NonProStudio_HasNoAchievementsCellInTheRing_UntilTheModelOf6274()
     {
         _factory.Entitlement.IsPro = false;
         using var scope = _factory.Services.CreateScope();

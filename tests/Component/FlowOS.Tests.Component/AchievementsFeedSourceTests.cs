@@ -1,11 +1,8 @@
-using FlowOS.BuildingBlocks.Application.Entitlements;
-using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Gamification;
 using FlowOS.Web.Localization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Xunit;
 
@@ -91,18 +88,6 @@ public sealed class AchievementsFeedSourceTests
         Assert.Empty(await source.GetAsync(TenantId, From, To, CancellationToken.None));
     }
 
-    [Fact]
-    public async Task A_NonPro_Studio_Has_No_Achievements_Cell_EvenWhenUnlocksExist()
-    {
-        // #3182 — Gamification is Pro-gated: a non-Pro studio's «Досягнення» cell is empty (absent from the
-        // ring), even though an unlock row exists here. The read gate stands on its own; the accrual is
-        // gated too, so in production a non-Pro tenant never has rows to begin with.
-        var source = Source(isPro: false,
-            new TenantAchievementView(Guid.NewGuid(), Guid.NewGuid(), "FirstBooking", "Daria Koval", To.AddDays(-1)));
-
-        Assert.Empty(await source.GetAsync(TenantId, From, To, CancellationToken.None));
-    }
-
     // #5698 — a face present/absent pair: the row's subject is the client who earned it.
     [Fact]
     public async Task GetAsync_AClientWithAFace_CarriesItOnTheRow()
@@ -128,27 +113,13 @@ public sealed class AchievementsFeedSourceTests
     }
 
     private static AchievementsFeedSource Source(params TenantAchievementView[] views) =>
-        BuildSource(true, null, views);
+        BuildSource(null, views);
 
     private static AchievementsFeedSource Source(IReadOnlyDictionary<Guid, string>? faces, params TenantAchievementView[] views) =>
-        BuildSource(true, faces, views);
+        BuildSource(faces, views);
 
-    // #3586 — the Pro gate is resolved per load from a child scope (ADR-0014), not constructor-injected,
-    // so the double now has to be reached through a container rather than handed straight in.
-    private static AchievementsFeedSource Source(bool isPro, params TenantAchievementView[] views) =>
-        BuildSource(isPro, null, views);
-
-    private static AchievementsFeedSource BuildSource(bool isPro, IReadOnlyDictionary<Guid, string>? faces, TenantAchievementView[] views)
-    {
-        var services = new ServiceCollection();
-        services.AddScoped<IProEntitlementQuery>(_ => new FakeProEntitlement(isPro));
-        var provider = services.BuildServiceProvider();
-        return new AchievementsFeedSource(
-            new FakeGamificationAdminClient(views),
-            Localizer(),
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            new FakePersonAvatarClient(faces));
-    }
+    private static AchievementsFeedSource BuildSource(IReadOnlyDictionary<Guid, string>? faces, TenantAchievementView[] views) =>
+        new(new FakeGamificationAdminClient(views), Localizer(), new FakePersonAvatarClient(faces));
 
     // The REAL resource set (same ResourcesPath the app configures — the "Localization" segment comes from
     // PublicResource's own namespace), so a missing or renamed key fails this test rather than passing
@@ -169,15 +140,5 @@ public sealed class AchievementsFeedSourceTests
         public Task<IReadOnlyList<TenantAchievementView>> GetInWindowAsync(
             TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult(_views);
-    }
-
-    private sealed class FakeProEntitlement : IProEntitlementQuery
-    {
-        private readonly bool _isPro;
-        public FakeProEntitlement(bool isPro) => _isPro = isPro;
-        public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(_isPro);
-        public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(_isPro);
-        public Task<bool> IsAtLeastAsync(TenantId tenant, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<bool> IsAtLeastAsync(PlatformActorId actor, ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }
