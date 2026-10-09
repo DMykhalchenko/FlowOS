@@ -64,6 +64,11 @@
     color: var(--take-ink);
 }
 
+/* #6960 — a long detail line must not squeeze the icon (the online-classes row did at 390px). */
+.pc-feature > ::deep svg {
+    flex-shrink: 0;
+}
+
 .pc-feature:last-child {
     border-bottom: none;
 }
