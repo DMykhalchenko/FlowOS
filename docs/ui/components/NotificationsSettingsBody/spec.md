@@ -360,6 +360,11 @@ from the click handler is blocked by browsers' popup rules, and navigating away 
 the connection happens in Messenger, not here — FlowOS learns of it from the inbound webhook, so there is no
 in-app confirmation step. **The row does not poll** (owner, 2026-10-07): the strip's **Оновити** re-reads the
 state, and so does reopening the page. Disconnect is FlowOS-side only; Meta has no call to unsubscribe a person.
+**Because the row does not poll, it says so (#7216).** The «очікуємо повідомлення» note names the refresh as the
+next step: «…Ця сторінка сама не оновлюється: після надсилання поверніться й натисніть «Оновити»…» — the button label
+is passed in, not repeated, so the two cannot drift. The earlier note ended «після цього підключення завершиться»,
+true on the server and false on an open page: on prod (2026-10-08) the binding was active while the open page kept
+saying «очікуємо», and the owner connected again several times believing it had failed.
 
 **When the platform Page is not configured the whole block is hidden** (owner, 2026-10-07) — not shown as
 «помилка» to everyone. A surface counts as configured only when the operator has set every part it needs

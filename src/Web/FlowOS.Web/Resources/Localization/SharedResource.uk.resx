@@ -2050,7 +2050,7 @@ Email: {Email}
     <value>Підключіть {0}, щоб отримувати сповіщення тут. Ви відкриєте чат зі сторінкою FlowOS і напишете їй перше повідомлення.</value>
   </data>
   <data name="Notifications.PlatformMessenger.Note.Awaiting" xml:space="preserve">
-    <value>Відкрийте чат зі сторінкою FlowOS і надішліть їй будь-яке повідомлення — після цього підключення завершиться.</value>
+    <value>Відкрийте чат зі сторінкою FlowOS і надішліть їй будь-яке повідомлення. Ця сторінка сама не оновлюється: після надсилання поверніться й натисніть «{0}», щоб побачити підключення.</value>
   </data>
   <data name="Notifications.PlatformMessenger.Note.Connected" xml:space="preserve">
     <value>Сповіщення надходять у {0}.</value>
