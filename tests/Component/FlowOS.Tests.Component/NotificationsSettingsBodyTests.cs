@@ -1136,6 +1136,25 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Equal(readsBefore + 1, fake.Reads);
     }
 
+    // #7216 — the row does not poll, so the waiting note must say that the page will not change by itself and name
+    // the action that shows the connection. It used to promise «the connection completes then», which the open page
+    // never showed, and a person connected again and again believing it had failed.
+    [Fact]
+    public void PlatformMessenger_AwaitingNote_NamesTheRefreshAction()
+    {
+        UsePlatformMessenger(
+            Surf(MessengerSurface.Facebook, PlatformMessengerConnectionState.AwaitingMessage, link: "https://m.me/fb?ref=abc"),
+            Surf(MessengerSurface.Instagram, PlatformMessengerConnectionState.NotConnected, available: false));
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+        cut.Find("[data-channel-menu='messenger-Facebook']").Click();
+
+        var note = cut.Find(".ns-menu-note").TextContent;
+        var refresh = cut.Find("[data-action='messenger-refresh']").TextContent.Trim();
+
+        Assert.Contains($"“{refresh}”", note);
+        Assert.Contains("does not update by itself", note);
+    }
+
     [Fact]
     public void PlatformMessenger_Disconnect_AsksToConfirmFirst()
     {

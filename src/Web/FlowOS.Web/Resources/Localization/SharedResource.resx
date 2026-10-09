@@ -2077,7 +2077,7 @@ Submitted: {SubmittedAt}</value>
     <value>Connect {0} to receive notifications there. You will open a chat with the FlowOS page and write it a first message.</value>
   </data>
   <data name="Notifications.PlatformMessenger.Note.Awaiting" xml:space="preserve">
-    <value>Open the chat with the FlowOS page and send it any message — the connection completes then.</value>
+    <value>Open the chat with the FlowOS page and send it any message. This page does not update by itself: after sending, come back and tap “{0}” to see the connection.</value>
   </data>
   <data name="Notifications.PlatformMessenger.Note.Connected" xml:space="preserve">
     <value>Notifications arrive in {0}.</value>

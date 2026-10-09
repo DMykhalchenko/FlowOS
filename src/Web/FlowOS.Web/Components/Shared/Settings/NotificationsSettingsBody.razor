@@ -530,7 +530,8 @@ else
         return surface.State switch
         {
             PlatformMessengerConnectionState.Connected => Shared["Notifications.PlatformMessenger.Note.Connected", name].Value,
-            PlatformMessengerConnectionState.AwaitingMessage => Shared["Notifications.PlatformMessenger.Note.Awaiting"].Value,
+            PlatformMessengerConnectionState.AwaitingMessage => Shared["Notifications.PlatformMessenger.Note.Awaiting",
+                Shared["Notifications.PlatformMessenger.Refresh"].Value].Value,
             PlatformMessengerConnectionState.Revoked => Shared["Notifications.PlatformMessenger.Note.Revoked", name].Value,
             PlatformMessengerConnectionState.Failed => Shared["Notifications.PlatformMessenger.Note.Failed"].Value,
             _ => Shared["Notifications.PlatformMessenger.Note.NotConnected", name].Value,
