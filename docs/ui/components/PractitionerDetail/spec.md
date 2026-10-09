@@ -344,6 +344,14 @@ Owner ruling 2026-10-08: ONE group of keys below the bio, in this order — **«
 - **Gating unchanged.** «Переглянути» needs a `Slug`; the bell is withheld from a studio viewer; networks are the practitioner's public ones and show for every viewer.
 - Heading history (#6839's own text, superseded): the two keys «Переглянути» · «Стежити» on a 300px plate.
 
+## Dividers — every block is divided from the next (#6891)
+
+Owner request (2026-10-02). The blocks below the hero read as one run of text and keys; each is now separated from the next by a rule, **in this order**: hero → *(rule)* → practice block → *(rule)* → key group → *(rule)* → «Студії».
+
+- **No new rule.** The vocabulary is the sheet's own: the hero already ends in a fading hairline (`linear-gradient(90deg, var(--line-1) 0 70%, transparent)`), so *that* is the first rule — after the hero, before the practice block — and the two inner rules are the same hairline, drawn as `.prd-divider` (`aria-hidden`, 1px, same gradient). One rule, three places; not a second line style.
+- **A rule sits only between two blocks that both exist.** The practice block always exists (placeholder above), so the rule before the key group and the rule before «Студії» are each drawn exactly when their following block is — never a rule at the end of the run and never two in a row. The conditional regions that sit between hero and practice block (a recipient recommendation, an in-body step, the studio's relationship, «Ваші рекомендації») keep their place and are not themselves bounded by rules; they are state, not a fixed block of the sheet.
+- **Spacing:** the shell's 16px gap above and below the rule — the same rhythm the hero's rule already has, so the three read as equal.
+
 ## Resolved — social-network buttons beside the keys (#6891 → #7218)
 
 The open question is answered by the owner (2026-10-08): the networks return, inside the key group above, together with «Переглянути» and the bell.

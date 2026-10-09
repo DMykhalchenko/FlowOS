@@ -290,7 +290,7 @@
         <hr class="prd-divider" aria-hidden="true" />
         @if (KeyCount > 1)
         {
-            <div class="prd-keys-wrap">
+            <div class="prd-keys-wrap" @key="Practitioner.ActorId">
                 <FlowPlate Class="prd-keys" Role="toolbar" AriaLabel="@Localizer["Feed.Practitioner.KeysAria"]" id="prd-plate-keys" data-key-row>
                     @if (ShowProfileKey) { @ProfileKey }
                     @foreach (var social in Practitioner.SocialLinks ?? [])
@@ -445,12 +445,12 @@
         <span class="prd-key-cap fkr-cap">@Localizer[$"SocialNetwork.{social.Network}"]</span>
     </a>;
 
-    private RenderFragment ProfileKey => @<a class="prd-key prd-key-link" data-key href="@($"/p/{Practitioner.Slug}")">
+    private RenderFragment ProfileKey => @<a class="prd-key prd-key-link" data-key href="@($"/p/{Practitioner.Slug}")" aria-label="@Localizer["Feed.Practitioner.ViewProfile"]">
         <FlowIcon Name="profile" Size="18" Decorative="true" />
         <span class="prd-key-cap fkr-cap">@Localizer["Feed.Practitioner.ViewProfile"]</span>
     </a>;
 
-    private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" data-key data-key-pinned aria-pressed="@(_isFollowing ? "true" : "false")"
+    private RenderFragment FollowKey => @<button type="button" class="prd-key prd-follow" data-key data-key-pinned aria-label="@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])" aria-pressed="@(_isFollowing ? "true" : "false")"
                                                   disabled="@_busy" @onclick="ToggleFollowAsync">
         <FlowIcon Name="bell" Size="18" Decorative="true" />
         <span class="prd-key-cap fkr-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>

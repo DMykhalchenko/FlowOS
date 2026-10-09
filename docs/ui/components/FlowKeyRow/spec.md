@@ -52,7 +52,7 @@ The row carries `data-key-row`, `data-key-count`, and marks each hideable key `d
 |---|---|---|
 | `/p/{slug}` | [`pages/p/[slug]/spec.md`](../../pages/p/[slug]/spec.md) | `pub-plate` — Follow and Share pinned, social keys hideable |
 | `/s/{slug}` | [`pages/s/[Slug]/spec.md`](../../pages/s/[Slug]/spec.md) | `sh-social` — every key hideable |
-| `PractitionerDetail` | [`../PractitionerDetail/spec.md`](../PractitionerDetail/spec.md) | its social row is removed by #6839 — **not** migrated here |
+| `PractitionerDetail` | [`../PractitionerDetail/spec.md`](../PractitionerDetail/spec.md) | the key group of #7218: «Переглянути» · the networks · the bell (pinned), `data-key-row` with `FlowKeyRowToggle` |
 
 **Not rows of this shape:** `Home.razor`'s footer accounts are word links in a nav cluster (no glyph, no equal width); `StudioSettingsBody` / `ProfileSocialLinksEditBody` are forms of line-fields. Neither is touched.
 

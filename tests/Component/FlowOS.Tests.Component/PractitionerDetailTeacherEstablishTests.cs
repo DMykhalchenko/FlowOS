@@ -166,6 +166,8 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         Assert.Contains("prd-follow", keys[3].ClassName);
         Assert.NotNull(keys[3].GetAttribute("data-key-pinned"));
         Assert.NotNull(cut.Find(".prd-keys [data-key-toggle]"));
+        // Review (#7222): when the row collapses its captions a key must keep its accessible name.
+        Assert.All(keys, k => Assert.False(string.IsNullOrWhiteSpace(k.GetAttribute("aria-label"))));
     }
 
     // The review's catch: a lone network (no slug, no follow for a studio viewer) is the solo key, not dropped.

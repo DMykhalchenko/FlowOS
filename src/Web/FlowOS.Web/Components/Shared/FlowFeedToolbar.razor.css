@@ -35,7 +35,7 @@
 .ftb-read-all {
     position: absolute;
     right: 12px;
-    top: 2px;
+    top: 0;
     width: 44px;
     height: 44px;
     display: inline-flex;
@@ -60,7 +60,7 @@
 
 .ftb-read-all:active { background: var(--paper-2); }
 
-/* The segments are 44px tall (the hit-area floor), inside the 48px plate. */
+/* The segments are 44px tall (the hit-area floor), inside the 44px plate (#7218). */
 .ftb ::deep .ftb-period .seg-item {
     min-height: 44px;
     min-width: 76px;

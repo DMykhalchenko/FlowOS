@@ -132,6 +132,7 @@ Modules (nav + cards):
   memberships       (card/pass; Large adds visit pips)   ← replace the + fallback
   payments          (card; Large adds two coins + line)  ← replace the + fallback
   notifications      (bell; Large adds clapper + ring arc) ← replace the + fallback
+                     the SAME bell is the follow / subscribe glyph on every surface (#7218): /p, /s, the PractitionerDetail key group
   content-hub       (page/doc; Large adds text lines)     ← replace the + fallback
   gamification      (trophy/star; Large adds base + shine)
   shop              (storefront/bag; Large adds awning + door)

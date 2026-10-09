@@ -669,6 +669,11 @@
 }
 
 .fcal-filter-title {
+    /* #7218 — a <legend> is drawn THROUGH its fieldset's top border, so the hairline used to start beside the title.
+       Floated full-width the legend becomes an ordinary block inside the padding box: the rule sits above it. */
+    float: left;
+    width: 100%;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -680,6 +685,7 @@
 }
 
 .fcal-filter-list {
+    clear: both;
     display: flex;
     flex-wrap: wrap;
     gap: 14px 6px;

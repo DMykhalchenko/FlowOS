@@ -294,12 +294,16 @@
     transition: background .1s ease;
 }
 
-.prd-key:has(+ .prd-key) { border-radius: 12px 0 0 12px; }
+/* #7218 — general-sibling, not adjacent: the key row's «…» toggle sits between the last link and the bell, so
+   `.prd-key + .prd-key` never matched the bell and the plate had no hairline before it. */
+.prd-key:has(~ .prd-key) { border-radius: 12px 0 0 12px; }
 
-.prd-key + .prd-key {
+.prd-key ~ .prd-key {
     border-left: 1px solid var(--line);
     border-radius: 0 12px 12px 0;
 }
+
+.prd-key ~ .prd-key:has(~ .prd-key) { border-radius: 0; }
 
 .prd-follow[aria-pressed="true"] { color: var(--sumi-2); }
 .prd-key:disabled { opacity: .4; cursor: default; }
