@@ -1519,7 +1519,7 @@ Email: {Email}
     <value>Підписку скасовано</value>
   </data>
   <data name="Subscription.Free.Meta" xml:space="preserve">
-    <value>Основні можливості FlowOS. Pro відкриває Магазин, Досягнення та інше.</value>
+    <value>Основні можливості FlowOS. Pro відкриває онлайн-оплати та онлайн-заняття.</value>
   </data>
   <data name="Subscription.Free.UnlockPro" xml:space="preserve">
     <value>Розблокувати Pro</value>

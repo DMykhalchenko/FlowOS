@@ -174,8 +174,8 @@ public sealed class PricingPageTests : FlowOSTestContext
     // The defect this pins was live in the first cut of this page: it advertised the open-core
     // blueprint's long-term automation axis (cross-room scheduling, bookkeeping, analytics,
     // white-label, integrations at scale) as though it were purchasable. `pro/` holds a LICENSE and a
-    // README; `IProEntitlementQuery` gates the online payment-provider connect (#4337), Shop (#3181)
-    // and Achievements (#3182) and nothing else. A capability named beside an amount is a claim the
+    // README; `IProEntitlementQuery` gates the online payment-provider connect (#4337), online-class
+    // creation (#6978), Shop (#3181) and Achievements (#3182, unlisted since #6960) and nothing else. A capability named beside an amount is a claim the
     // product must answer for — and this page exists partly to be read by an acquirer, who checks
     // exactly that.
     [Fact]
@@ -187,7 +187,13 @@ public sealed class PricingPageTests : FlowOSTestContext
 
         Assert.Equal(2, cut.FindAll(".pr-tier-pro .pr-cap").Count);
         Assert.Contains("Online payments", cut.Markup, StringComparison.Ordinal);
-        Assert.Contains("Achievements", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Online classes", cut.Markup, StringComparison.Ordinal);
+
+        // #6960 — Achievements left the Pro promise, and the page must not promise what #6978/DEC-171
+        // excludes: recordings, 1:1 booking by availability (#5443), hybrid, automatic rooms.
+        Assert.DoesNotContain("Achievements", cut.Find(".pr-tier-pro").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("recording", cut.Find(".pr-tier-pro").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("hybrid", cut.Find(".pr-tier-pro").TextContent, StringComparison.OrdinalIgnoreCase);
 
         // Pro sells the ONLINE rail only. PaymentProviderRail.IsOnline is false for PrivatBankTerminal
         // — paying at the studio stays free (owner ruling on the #4337 PR) — so the terminal must be

@@ -8459,3 +8459,17 @@ broken one (#4788).
   7. **Deferred, as the epic #7209:** a personal organiser naming a rented space, a teacher inside another studio (organiser = the host), and a person with several studios (a picker of N+1 organisers).
 - Impacted Docs: `docs/ui/components/EventCreateModeSwitch/spec.md` (new), both create-page specs, the practitioner edit spec, `docs/ui/component-canon.md` §4a-event, `docs/ui/copy-audit-2026-10.md`, `docs/ui/page-canon.md`, `docs/ui/components/FlowSegmented/spec.md`, `docs/ui/pages/me/feed/spec.md`.
 - Next Action: implementation in #7208.
+
+## DEC-173
+- Title: Gamification (achievements, points, leaderboard, rewards) leaves Pro and is free for every studio
+- Status: **RATIFIED BY THE OWNER 2026-10-09** — «достижения выносим из-под Pro» in session, while updating the pricing copy (#6960).
+- Owner: Danylo
+- Related: #6960, #3182, #6274, #6945, DEC-094, the one-subscription decision (online payments, Shop, Gamification) it narrows
+- Context: #3182 made Gamification a Pro capability beside Shop and online payments. It had no tier-defining value and had already been taken out of the feed ring until the gamification model of #6274 lands, so the Pro promise on the pricing pages named something a Pro studio could not see.
+- Decision:
+  1. **Pro now unlocks online payments (#4337), Shop (#3181) and online classes (#6978).** Gamification is not among them.
+  2. **The three gates are removed:** `ProEntitlementEndpointFilter` on the achievement and gamification-points endpoint groups, the entitlement check in `AchievementsFeedSource`, and the one in `GamificationTriggerService` (points and the first-booking achievement accrue for every studio).
+  3. **Unchanged:** the «Досягнення» ring cell stays hidden for every studio until #6274 (#6945); `ProCutoverGrandfatherBackfill` still lists Gamification tables as adoption evidence for the earlier Pro cutover (history, not a gate).
+  4. **Copy:** `/pricing`, `/admin/settings/billing/plans` and `Subscription.Free.Meta` stop naming Achievements; Shop stays out of the two pricing pages (#4894) and out of `Free.Meta` so the three surfaces agree.
+- Impacted Docs: `docs/ui/pages/pricing/spec.md`, `docs/ui/pages/admin/settings/billing/plans/spec.md`.
+- Next Action: none.

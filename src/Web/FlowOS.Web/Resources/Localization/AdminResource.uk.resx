@@ -76,11 +76,11 @@
   <data name="Plans.FeatureOnlinePaymentsDetail" xml:space="preserve">
     <value>Підключіть LiqPay або Monobank і приймайте оплату карткою онлайн.</value>
   </data>
-  <data name="Plans.FeatureAchievementsName" xml:space="preserve">
-    <value>Досягнення</value>
+  <data name="Plans.FeatureOnlineClassesName" xml:space="preserve">
+    <value>Онлайн-заняття</value>
   </data>
-  <data name="Plans.FeatureAchievementsDetail" xml:space="preserve">
-    <value>Заохочуйте та мотивуйте клієнтів через досягнення.</value>
+  <data name="Plans.FeatureOnlineClassesDetail" xml:space="preserve">
+    <value>Заняття з посиланням на кімнату (Zoom, Meet, Jitsi…) замість адреси; посилання бачать лише записані клієнти.</value>
   </data>
   <data name="Plans.ComingSoon" xml:space="preserve">
     <value>Повне порівняння можливостей — незабаром.</value>
