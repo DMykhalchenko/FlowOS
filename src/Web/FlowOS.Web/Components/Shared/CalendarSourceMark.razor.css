@@ -1,21 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #6962 — shape + word per calendar source. Mockup: docs/ui/pages/calendar/mockup.html (.fd-src). */
+/* #7226 — word chip per calendar source, the filter tag's soft fill at row scale. Mockup: docs/ui/pages/calendar/mockup.html (.src-chip). */
 
 .csm {
+    --csm-colour: var(--sakura);
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 11px;
+    height: 18px;
+    padding: 0 7px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--csm-colour) 24%, transparent);
     color: var(--sumi);
+    font: 11px/1 var(--sans);
     white-space: nowrap;
 }
 
-.csm-shape {
-    width: 8px;
-    height: 8px;
-    flex: 0 0 auto;
-}
-
-.csm-shape--own { border-radius: 50%; background: var(--take); }
-.csm-shape--teacher { background: var(--sakura); transform: rotate(45deg); }
-.csm-shape--studio { background: var(--wave); }
+.csm--studio { --csm-colour: var(--wave); }

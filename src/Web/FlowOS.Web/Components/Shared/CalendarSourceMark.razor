@@ -1,28 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-@* #6962 — the calendar's per-source marker: a small SHAPE (● own, ◆ teacher, ■ studio) plus the source WORD.
-   The shape carries the colour; the word is neutral --sumi text, so the marker survives the depth ladder
-   (§6a-ink) and is never colour alone (§9). See docs/ui/pages/calendar/spec.md → Event sources. *@
-<span class="csm">
-    <span class="csm-shape csm-shape--@ShapeClass" aria-hidden="true"></span>
-    <span class="csm-word">@Word</span>
-</span>
+@* #7226 — the calendar's per-source chip: the source WORD on a soft tonal plane of its category colour, drawn like a
+   pressed «Фільтр подій» tag and placed at the top of the row's right column. It replaced #6962's coloured shape
+   (● ◆ ■). Own is the default look and renders nothing. The word is the non-colour cue (§9). See
+   docs/ui/pages/calendar/spec.md → Event sources. *@
+@if (Source != CalendarEventSource.Own)
+{
+    <span class="csm csm--@ChipClass">@Word</span>
+}
 
 @code {
     [Parameter, EditorRequired] public CalendarEventSource Source { get; set; }
 
-    private string ShapeClass => Source switch
-    {
-        CalendarEventSource.FollowedTeacher => "teacher",
-        CalendarEventSource.FollowedStudio => "studio",
-        _ => "own",
-    };
+    private string ChipClass => Source == CalendarEventSource.FollowedStudio ? "studio" : "teacher";
 
-    private string Word => Source switch
-    {
-        CalendarEventSource.FollowedTeacher => Localizer["Calendar.SourceTeacher"],
-        CalendarEventSource.FollowedStudio => Localizer["Calendar.SourceStudio"],
-        _ => Localizer["Calendar.SourceOwn"],
-    };
+    private string Word => Source == CalendarEventSource.FollowedStudio
+        ? Localizer["Calendar.SourceStudio"]
+        : Localizer["Calendar.SourceTeacher"];
 }

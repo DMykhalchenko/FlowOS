@@ -297,10 +297,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-panel"));
     }
 
-    // An empty day is not a dead end: it shows a quiet note and no class rows — the role assist row
-    // below (covered separately) still offers the next step (§6a).
+    // #7226 — an empty day opens a panel with its header and no note and no class rows; the role assist
+    // row below (covered separately) is the next step. The header is the control: the panel did open.
     [Fact]
-    public async Task Month_EmptyDay_ShowsQuietNote_NoClassRows()
+    public async Task Month_EmptyDay_ShowsNoNote_NoClassRows()
     {
         var cut = RenderMonth([]);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -310,7 +310,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".fcal-panel-empty-msg"));
+            Assert.Single(cut.FindAll(".fcal-panel .fcal-panel-date"));
+            Assert.Empty(cut.FindAll(".fcal-panel p"));
             Assert.Empty(cut.FindAll(".fcal-panel .cdr"));
         });
     }
@@ -706,15 +707,30 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains(expected, marked[0].TextContent);
     }
 
+    // #7226 — no fallback text: an empty week with no host message renders the barrel and no note.
     [Fact]
-    public async Task Week_WhenEmpty_StillRendersBarrelWithQuietNote()
+    public async Task Week_WhenEmpty_WithoutMessage_RendersBarrelAndNoNote()
     {
         var cut = RenderWeek([]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
 
         Assert.NotEmpty(cut.FindAll(".fcal-week"));
-        Assert.Single(cut.FindAll(".fcal-empty-note"));
+        Assert.Empty(cut.FindAll(".fcal-empty-note"));
+    }
+
+    // The control: a host that passes a message (SchedulePage) still gets it.
+    [Fact]
+    public async Task Week_WhenEmpty_WithMessage_RendersThatNote()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.EmptyMessage, "Nothing scheduled.")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+
+        Assert.Equal("Nothing scheduled.", Assert.Single(cut.FindAll(".fcal-empty-note")).TextContent);
     }
 
     [Fact]
@@ -1177,8 +1193,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fcal-line--src-teacher"));
     }
 
+    // #7226 — a followed row carries a word chip at the top of its right column (above the time); an own row
+    // carries none. The own row's time is the control: the side column rendered, the chip is absent from it.
     [Fact]
-    public async Task Sources_DayPanelRows_NameTheirSourceInWords()
+    public async Task Sources_DayPanelRows_NameTheirSourceInAChip_OwnRowsCarryNone()
     {
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -1187,8 +1205,38 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
         cut.Find(".fcal-cell--today").Click();
 
-        var words = cut.FindAll(".cdr .csm-word").Select(w => w.TextContent).ToList();
-        Assert.Equal(["Mine", "Teacher", "Studio"], words);
+        var words = cut.FindAll(".cdr .csm").Select(w => w.TextContent).ToList();
+        Assert.Equal(["Teacher", "Studio"], words);
+
+        var sides = cut.FindAll(".cdr .cdr-side");
+        Assert.Equal(3, sides.Count);
+        Assert.Empty(sides[0].QuerySelectorAll(".csm"));
+        Assert.NotNull(sides[0].QuerySelector(".cdr-time"));
+        Assert.All(sides.Skip(1), s => Assert.True(s.FirstElementChild!.ClassList.Contains("csm")));
+        Assert.Empty(cut.FindAll(".csm-shape"));
+    }
+
+    // #7226 — the Week list's FlowCard rows carry the same chip, first in .fc-right (above the time); an own
+    // row carries none. The own row's time is the control: the right column rendered, the chip is absent.
+    [Fact]
+    public async Task Sources_WeekRows_CarryTheChipFirstInTheRightColumn_OwnRowsCarryNone()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.AllowSourceFilter, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([
+                Sourced("own", CalendarEventSource.Own),
+                Sourced("teacher", CalendarEventSource.FollowedTeacher),
+                Sourced("studio", CalendarEventSource.FollowedStudio)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count == 3);
+
+        Assert.Equal(["Teacher", "Studio"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
+
+        var rights = cut.FindAll(".fcal-week-item .fc-right");
+        Assert.Equal(3, rights.Count);
+        var own = rights.Single(r => r.QuerySelector(".csm") is null);
+        Assert.NotNull(own.QuerySelector(".fc-rtime"));
+        Assert.All(rights.Where(r => r != own), r => Assert.True(r.FirstElementChild!.ClassList.Contains("csm")));
     }
 
     [Fact]
