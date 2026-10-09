@@ -315,7 +315,7 @@
         }
     }
 
-    @if (Practitioner.Studios.Count > 0)
+    @if (Practitioner.Studios.Count > 0 || TeachesSolo)
     {
         <hr class="prd-divider" aria-hidden="true" />
         <section class="prd-studios" aria-label="@Localizer["Feed.Practitioner.TeachesAt"]">
@@ -326,6 +326,11 @@
                    social links above rather than a full-width bulleted row. CorePortion 1.0: below its
                    icon-size threshold FlowAvatar shrinks the core to 30% to leave room for the discipline
                    swatch, and a studio chip has no aura — at 24px that left the logo a speck. *@
+                @if (TeachesSolo)
+                {
+                    @* #7221 — a teacher with no studio and a class of their own: one static chip, no logo, no link. *@
+                    <li><span class="prd-studio prd-studio--static"><span class="prd-studio-title">@Localizer["Feed.Practitioner.TeachesSolo"]</span></span></li>
+                }
                 @foreach (var studio in Practitioner.Studios)
                 {
                     <li>
@@ -461,6 +466,8 @@
 
     // #7218 — the main class list is the nearest class only (no cap constant, no expander); this cap now sizes
     // only the studio relationship region's subset below (spec.md → "Relationship").
+    private bool TeachesSolo => Practitioner.Studios.Count == 0 && Practitioner.Classes.Count > 0;
+
     private const int ClassesInitialCap = 1;
 
     // #6420 — cap-plus-expand on the relationship region's studio-scoped subset (spec.md → "Relationship").
