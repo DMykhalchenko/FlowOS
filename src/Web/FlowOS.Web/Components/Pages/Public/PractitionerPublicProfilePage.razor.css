@@ -192,6 +192,9 @@
 @media (hover: hover) {
     .pub-ak:hover:not(:disabled) { background: var(--take-lo); }
 }
+/* #7218 — the follow glyph is the bell in both states, so the pressed state is carried by ink as well as the caption. */
+.pub-ak[aria-pressed="true"] { color: var(--sumi-2); }
+
 .pub-ak:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 .pub-ak:disabled { opacity: .4; cursor: default; }
 

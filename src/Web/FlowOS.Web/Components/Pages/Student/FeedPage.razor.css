@@ -13,7 +13,7 @@
     /* NO flex gap (#3299): the direct children are now the pinned header cluster — the ring band (.fr)
        and its indicator-dots row (.fgb-dots), which FlowFeedGroupBar renders as SEPARATE roots — the
        search plate (.ftb), and the master-detail split. These must stack FLUSH: the sticky offsets
-       (.fgb-dots top:38, .ftb top:55) are calibrated for flush stacking, and a gap here reopened space
+       (.fgb-dots top:38, .ftb top:51 since #7218, was 55) are calibrated for flush stacking, and a gap here reopened space
        above and below the dots row (they read as loose padding) and misaligned the pinned stack. The
        list provides its own top separation via .fd's padding-block-start. Before the ring+search were
        hoisted out of the master (#3299) this gap was dormant — the shell had a single child. */
@@ -39,7 +39,7 @@
    the flattened ring band read as a stray hairline rail under the app header; the dots, sticky at
    top:38px, no longer had 38px of ring above them — and a sticky `top` PUSHES A BOX DOWN when its
    natural position sits above the threshold, so they detached into a row floating 22px clear of the
-   ring; and the search (sticky top:55px) was pushed over the top of the split, clipping the detail
+   ring; and the search (sticky top:51px, was 55 before #7218) was pushed over the top of the split, clipping the detail
    card's own top edge — breaking #3300's no-clip contract from OUTSIDE the component that owns it.
    The general rule: a sticky stack whose offsets are hardcoded to a neighbour's height requires that
    neighbour's height to be FIXED. Otherwise one shrinking box silently dislocates every plate below it,
@@ -112,7 +112,8 @@
     background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
     margin-top: 0;
     padding-top: 4px;
-    padding-bottom: 6px;
+    /* #7218 — was 6px: the band is 13px now (4 + 7 + 2) and the plate below pins at top: 51 (38 + 13), still flush. */
+    padding-bottom: 2px;
 }
 
 /* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
@@ -123,10 +124,10 @@
        only the ring stayed (#1984). top = the ring's rendered height (.fr: 10px symmetric padding + a
        ~37px active cell ≈ 39px, per the ring-flush); a hair under so the two --paper-1 plates meet flush. */
     position: sticky;
-    /* Pins below BOTH the ring (top:0, ~38px) and the now-pinned indicator-dots band (~17px), so the
+    /* Pins below BOTH the ring (top:0, ~38px) and the now-pinned indicator-dots band (~13px since #7218), so the
        three plates stack flush with no gap (#2936). Was 39px — the ring height only — which left the
        dots row (#2904) shoved between the ring and the search. */
-    top: 55px;
+    top: 51px;
     z-index: 1;
     /* Opaque plate so rows scrolling up vanish cleanly UNDER the search (the feed's top boundary);
        no drop-shadow — the drum no longer tucks under it, and shadow-for-depth is off-canon (§0.2).

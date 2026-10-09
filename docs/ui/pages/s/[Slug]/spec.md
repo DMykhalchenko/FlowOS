@@ -272,6 +272,8 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > has no dock (#2648: every row saves itself), unlike `/practitioner/profile/edit`'s batch form, so
    > there is no batch command here, only `SetTenantSocialLinkCommand` per row.
    > **Follow «Стежити» (#6668) — the studio-follow lives HERE, not in `EventDetail`.** Until revision 3
+   >
+   > **#7218 — its glyph is the bell** (`bell` in both states, was `add` / `check`); the word and `aria-pressed` carry the state.
    > of `components/EventDetail/spec.md` the studio-follow sat on the class detail's header; the owner moved
    > it to the studio's own page, where the follow is about the place itself. It is a quiet text action in
    > the identity cluster — on the kind line, «Студія · йога-простір · **+ Стежити**» — **not** a key beside

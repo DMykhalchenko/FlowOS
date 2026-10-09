@@ -98,17 +98,16 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".prd-divider"));
     }
 
-    // #6839 — the social keys left this sheet. The row still CARRIES the links (the public pages render them
-    // from the same DTO); the sheet must not draw them.
+    // #7218 — the social keys are back, as keys of the one key group (owner ruling 2026-10-08, reversing #6839).
     [Fact]
-    public void SocialLinks_Present_AreNotRenderedInTheSheet()
+    public void SocialLinks_Present_AreRenderedAsKeys_OfTheKeyGroup()
     {
         IReadOnlyList<SocialLinkDto> links = [new SocialLinkDto("Instagram", "https://instagram.com/olena")];
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(socialLinks: links)));
 
+        var key = Assert.Single(cut.FindAll("a[href='https://instagram.com/olena']"));
+        Assert.Contains("prd-key-social", key.ClassName);
         Assert.Empty(cut.FindAll(".prd-socials"));
-        Assert.Empty(cut.FindAll(".prd-social"));
-        Assert.Empty(cut.FindAll("a[href='https://instagram.com/olena']"));
     }
 
     [Fact]
@@ -203,27 +202,25 @@ public sealed class PractitionerDetailContentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".prd-classes-more"));
     }
 
+    // #7218 — the nearest class only: no expander, no further rows, under its own caption.
     [Fact]
-    public void MultipleUpcomingClasses_RendersOnlyTheNearestOne_PlusShowMoreWithRemainingCount()
+    public void MultipleUpcomingClasses_RendersOnlyTheNearestOne_AndNoExpander()
     {
         var classes = new[] { Class(1), Class(2), Class(3) };
         var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(classes: classes)));
 
         Assert.Single(cut.FindAll(".prd-row"));
         Assert.Equal("Клас 1", cut.Find(".prd-row-title").TextContent);
-        var more = cut.Find(".prd-classes-more");
-        Assert.Contains("2", more.TextContent);
+        Assert.Empty(cut.FindAll(".prd-classes-more"));
+        Assert.Contains("Next class", cut.Find(".prd-next .prd-studios-heading").TextContent);
     }
 
     [Fact]
-    public void ShowMoreClasses_Clicked_RevealsTheRestAndRemovesTheControl()
+    public void NoUpcomingClasses_KeepsTheCaption_WithTheEmptyLine()
     {
-        var classes = new[] { Class(1), Class(2), Class(3) };
-        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(classes: classes)));
+        var cut = Render<PractitionerDetail>(p => p.Add(c => c.Practitioner, Row(classes: Array.Empty<PractitionerClassDto>())));
 
-        cut.Find(".prd-classes-more").Click();
-
-        Assert.Equal(3, cut.FindAll(".prd-row").Count);
-        Assert.Empty(cut.FindAll(".prd-classes-more"));
+        Assert.Empty(cut.FindAll(".prd-row"));
+        Assert.Single(cut.FindAll(".prd-next .prd-empty"));
     }
 }

@@ -75,12 +75,12 @@
 }
 
 @media (max-width: 420px) {
-    .frb-chev {
-        display: none;
-    }
-
     .frb-trigger {
         padding-inline: 10px;
+    }
+
+    .frb-label {
+        max-width: 7em;
     }
 }
 

@@ -112,7 +112,7 @@ else
                 <p class="sh-follow-row">
                     <button type="button" class="sh-follow" disabled="@_followBusy" @onclick="ToggleFollowAsync"
                             aria-pressed="@(_isFollowing ? "true" : "false")">
-                        <FlowIcon Name="@(_isFollowing ? "check" : "add")" Size="16" />
+                        <FlowIcon Name="bell" Size="16" />
                         <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
                     </button>
                 </p>

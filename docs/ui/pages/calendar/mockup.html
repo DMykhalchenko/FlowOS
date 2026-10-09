@@ -98,21 +98,20 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .nav-dock .key[aria-current="page"] { color:var(--take); }
 
 /* #6962 — event sources. Solid spines; the row carries a shape and a WORD (§9). */
-.cal-spine--teacher { background:var(--blossom); }
-:root { --blossom:#e48bab; --sky:#6fb1ea; }
-.cal-spine--studio { background:var(--sky); }
+.cal-spine--teacher { background:var(--sakura); }
+.cal-spine--studio { background:var(--wave); }
 /* #7180 — every indicator is a solid fill; the past recedes by tone, Saturday/Sunday are tinted. */
 .cal-spine--past { opacity:.4; }
 .cal-dow span.cal-dow--weekend { color:var(--rose-ink, #8d3d28); }
 .src-swatch { width:12px; height:8px; border-radius:2px; flex:0 0 auto; }
 .src-swatch--past { background:var(--take); opacity:.4; }
-.src-filter { border:none; margin:4px 0 8px; padding:0; }
+.src-filter { border:none; border-top:1px solid var(--line); margin:4px 0 8px; padding:12px 0 0; }
 .src-ftitle { font:600 11px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-2); padding:0 4px 8px; }
 .src-tags { display:flex; flex-wrap:wrap; gap:14px 6px; }
-.tag { position:relative; display:inline-flex; align-items:center; min-height:28px; padding:0 12px; border:1.5px solid var(--line-1); border-radius:99px; background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
+.tag { position:relative; display:inline-flex; align-items:center; min-height:28px; padding:0 12px; border:1.5px solid transparent; border-radius:99px; background:color-mix(in srgb, var(--sumi-3) 12%, transparent); color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
 .tag::after { content:""; position:absolute; inset:-8px 0; }
-.tag[aria-pressed="true"] { border-color:var(--tag-c, var(--take)); color:var(--sumi); }
-.tag--teacher { --tag-c:var(--blossom); } .tag--studio { --tag-c:var(--sky); } .tag--past { --tag-c:var(--take); } .tag--closed { --tag-c:var(--sumi-3); }
+.tag[aria-pressed="true"] { background:color-mix(in srgb, var(--tag-c, var(--take)) 24%, transparent); color:var(--sumi); }
+.tag--teacher { --tag-c:var(--sakura); } .tag--studio { --tag-c:var(--wave); } .tag--past { --tag-c:var(--take); } .tag--closed { --tag-c:var(--sumi-3); }
 .src-title { font:600 10px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-3); margin-right:4px; }
 .src-legend { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
 .src-chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; border-radius:var(--r-pill); background:transparent; color:var(--sumi-2); font:12px var(--sans); cursor:pointer; }
@@ -120,8 +119,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .src-chip--static { cursor:default; }
 .src-mark { width:8px; height:8px; flex:0 0 auto; }
 .src-mark--own { border-radius:50%; background:var(--take); }
-.src-mark--teacher { background:var(--blossom); transform:rotate(45deg); }
-.src-mark--studio { background:var(--sky); }
+.src-mark--teacher { background:var(--sakura); transform:rotate(45deg); }
+.src-mark--studio { background:var(--wave); }
 .fd-side { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
 .fd-src { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--sumi); }
 </style>
