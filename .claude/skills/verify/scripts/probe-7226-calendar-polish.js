@@ -87,6 +87,31 @@ async function openBusiestDay(send) {
       fs.writeFileSync(path.join(OUT, `cal7226-${w}-${theme}.png`), Buffer.from(shot.data, 'base64'));
     }
   }
+  // Week mode (FlowCard rows): the same chip, first in .fc-right; own rows carry none.
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    await setDeviceMetrics(send, w, h);
+    await setTheme(send, BASE, 'light');
+    await nav(send, `${BASE}/calendar`, 3500);
+    await evaluate(send, `[...document.querySelectorAll('.fcal-header button, .fcal-header [role=radio]')].find(b => b.textContent.trim() === 'Тиждень')?.click()`);
+    await sleep(1500);
+    await evaluate(send, `[...document.querySelectorAll('button')].find(b => b.textContent.includes('Прийняти всі'))?.click()`);
+    await sleep(500);
+    const wk = JSON.parse(await evaluate(send, `(() => {
+      const rights = [...document.querySelectorAll('.fcal-week-item .fc-right')];
+      return JSON.stringify({
+        rows: rights.length,
+        chips: [...document.querySelectorAll('.fcal-week-item .csm')].map(c => c.textContent.trim()),
+        chipFirst: rights.filter(r => r.querySelector('.csm')).every(r => r.firstElementChild.classList.contains('csm')),
+        shapes: document.querySelectorAll('.csm-shape').length,
+      });
+    })()`));
+    report[`week-${w}`] = wk;
+    console.log('week', w, JSON.stringify(wk));
+    const first = await evaluate(send, `(() => { const c = document.querySelector('.fcal-week-item .csm'); if (c) c.scrollIntoView({block:'center'}); return !!c; })()`);
+    await sleep(800);
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(OUT, `cal7226-week-${w}.png`), Buffer.from(shot.data, 'base64'));
+  }
   fs.writeFileSync(path.join(OUT, 'cal7226-report.json'), JSON.stringify(report, null, 2));
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

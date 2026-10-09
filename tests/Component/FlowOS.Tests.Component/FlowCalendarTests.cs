@@ -1216,6 +1216,29 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".csm-shape"));
     }
 
+    // #7226 — the Week list's FlowCard rows carry the same chip, first in .fc-right (above the time); an own
+    // row carries none. The own row's time is the control: the right column rendered, the chip is absent.
+    [Fact]
+    public async Task Sources_WeekRows_CarryTheChipFirstInTheRightColumn_OwnRowsCarryNone()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.AllowSourceFilter, true)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([
+                Sourced("own", CalendarEventSource.Own),
+                Sourced("teacher", CalendarEventSource.FollowedTeacher),
+                Sourced("studio", CalendarEventSource.FollowedStudio)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count == 3);
+
+        Assert.Equal(["Teacher", "Studio"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
+
+        var rights = cut.FindAll(".fcal-week-item .fc-right");
+        Assert.Equal(3, rights.Count);
+        var own = rights.Single(r => r.QuerySelector(".csm") is null);
+        Assert.NotNull(own.QuerySelector(".fc-rtime"));
+        Assert.All(rights.Where(r => r != own), r => Assert.True(r.FirstElementChild!.ClassList.Contains("csm")));
+    }
+
     [Fact]
     public async Task Sources_WithoutOptIn_DayPanelRowsCarryNoMarker()
     {

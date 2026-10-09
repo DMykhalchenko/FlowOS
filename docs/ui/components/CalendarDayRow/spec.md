@@ -31,14 +31,14 @@ The **Month-mode calendar day-panel's own row** — a deliberately trimmed relat
 | `Detail` | `string?` | — | `hall · discipline` — replaces `FlowCard`'s practice-name detail line for this row only (owner-confirmed #6495: the class/practice name is dropped) |
 | `Time` | `string` | — | Plain `HH:mm`, always shown when the item has a time |
 | `TypeLabel` | `string?` | `null` | **#6767.** The session's type word, set to «Індивідуальне» for an `IEventFeedItem.IsIndividual` row and `null` otherwise. Drawn under the time (`cdr-type`, 11px, `--sumi`) — a plain word, the row's only type mark. A group class carries none: the absence of the word is the default, as on `FlowCard` |
-| `Source` | `CalendarEventSource` | `Own` | **#6962.** Which source the event belongs to; drives the shape's colour (`● --take` / `◆ --sakura` / `■ --wave`). |
-| `SourceLabel` | `string?` | `null` | **#6962.** The source word («Моє» / «Викладач» / «Студія»), `--sumi` text beside the shape, drawn in `cdr-side` under the time. `null` → no marker (a host without a source filter, e.g. a creator's calendar, passes none). |
+| `Source` | `CalendarEventSource` | `Own` | **#6962 / #7226.** Which source the event belongs to; picks the chip's word and tint («Викладач» on `--sakura`, «Студія» on `--wave`). `Own` draws no chip. |
+| `ShowSource` | `bool` | `false` | **#6962 / #7226.** Draw the source chip (`CalendarSourceMark`) as the FIRST item of `cdr-side` — the row's top-right corner, above the time. Set only by a host that runs a source filter (the student's calendar); a creator's calendar passes `false`, so it never has a chip. |
 | `OnOpen` | `EventCallback` | — | Selecting the row — same contract as `FlowCard.OnOpen`; the host still opens `EventDetail` via `FlowMasterDetail`, unchanged |
 
 Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — none of these render on this row):
 
 - **No relative-day label** (`fc-rwhen`) — the day is already named once, in the day-panel's own header (`.fcal-panel-date`); a per-row relative-day label is pure repetition.
-- **No «Заброньовано» label** (`fc-booked-label`, #5943) — still dropped from this row; since #6962 the booked-vs-followed distinction is carried by the **source word** («Моє» / «Викладач» / «Студія») instead, and `EventDetail`'s booking-state block stays the authority.
+- **No «Заброньовано» label** (`fc-booked-label`, #5943) — still dropped from this row; the booked-vs-followed distinction is carried by the **source chip** instead («Викладач» / «Студія» on a followed row, none on an own row — #6962, reshaped by #7226), and `EventDetail`'s booking-state block stays the authority.
 - **No capacity dots**, **no past-mark**, **no payment mark**, **no lifecycle/occurrence-status indicator** — the owner's follow-up ask for a lifecycle indicator (открыто/происходит/ждет закрытия/закрито, built on `Attendance.OccurrenceStatus`) needs new cross-cutting data plumbing `IEventFeedItem` does not carry today (no `TenantId`/`SlotId` on the 29-implementer shared feed-item contract) and is **split out as a follow-up** rather than silently expanded into this task (per #6495's own "split out if implementation shows it doesn't fit here" note).
 
 ## Composition & law
