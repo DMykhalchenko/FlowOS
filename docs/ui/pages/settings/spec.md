@@ -98,7 +98,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Плани навчання студії** (#7034) | `space-learning-paths` | `LearningPathsSettingsBody Studio=true` — the studio's plans (`PlanOwner.Studio`); a row opens `LearningPathDetail` (`OwnerKind=Studio`), «Редагувати» → editor `/admin/learning-paths/{id}`, create → `/admin/learning-paths/new` | — | Host |
 | **Telegram** | `telegram` | `TelegramSettingsBody` | — | Host |
 | **Messenger** | `messenger` | `MessengerSettingsBody` | — | Host |
-| **Інтеграції** | `integrations` | `IntegrationsSettingsBody` | — | Host |
+| **Інтеграції** | `integrations` | `IntegrationsSettingsBody` — provider connections, then the «Віджет запису» group (#7248: sites, button colour, code for the site; Pro-locked in the body) — [`BookingWidgetSettings`](../../components/BookingWidgetSettings/spec.md) | — | Host (widget group: + Pro) |
 | **Налаштування платежів** — email для чеків (фіскал) · термінали · online providers (Pro) · виплати | `space-payments` | `PaymentsSettingsBody` + fiscal group (tenant subject) | — | Host |
 | **Підписка і тарифи** — план · спосіб оплати · особа що підписує + КЕП · історія рахунків | `space-subscription` | `SubscriptionSettingsBody` (tenant subject); link to `/admin/settings/billing/plans` | — | Host |
 | **Сповіщення студії** — типові налаштування студії + (#7117) the host's own notifications about the space (payment received, closing escalation) | `space-notification-defaults` | `TenantNotificationDefaultsBody` + `NotificationsSettingsBody` (`Scope=Space`) | — | Host |

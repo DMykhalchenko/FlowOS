@@ -162,6 +162,7 @@ visitor, and whose primary action is a single button-shaped key:
 | `/pricing`, `/bring-flowos` | the page's one sign-up primary, when its spec names one |
 | `/practitioners` | **none.** The page primary is opening a row (#4966). A filled «Create a profile» would push a visitor who is looking for a teacher towards registering as one. The exception allows at most one filled key; it does not require one |
 | `/p/*`, `/s/*` and the booking/purchase/conversion forms | **not covered.** Their persistent action is §4a's standalone foot-action dock (#5452, #2635). Extending the fill there needs that page's spec to rule it, not this row |
+| the booking widget (`/embed/s/{Slug}`, ADR-0024) | the sheet's one confirm key per step, and the trigger on the studio's site — **filled with the studio's own colour**, not `--key-fill` (owner ruling 2026-10-10, #7248). Its page spec rules it, as the row above requires. Not glass: the fill is opaque, and its label ink is whichever of `#ebe2cf` / `#181712` holds 4.5:1 on it; a colour where neither does is refused when the studio saves it (`components/BookingWidgetSettings/spec.md`) |
 | header nav («Почати», «Увійти») | **not covered.** A nav row is siblings of equal rank, not a primary |
 
 **The material is glass (owner ruling 2026-09-30, #6688).** On staging after #6672, the hero showed three
