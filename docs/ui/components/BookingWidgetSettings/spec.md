@@ -1,0 +1,136 @@
+# BookingWidgetSettings — spec
+
+| field | value |
+|---|---|
+| **Type** | `BookingWidgetSettings` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor` *(not built — #7249)* |
+| **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a, §5b (settings layout law) · [`../../component-canon.md`](../../component-canon.md) §0a (choice chips), §2 (fields) |
+| **Vocabulary** | Settings |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Status** | spec-done (#7248); implementation #7249 |
+
+The «Віджет запису» group inside Settings → **Інтеграції** (`?active=integrations`,
+`IntegrationsSettingsBody`, Host). It is where a studio declares the sites its booking widget may appear
+on, picks the button's colour and copies the code to paste. The widget itself is
+[`pages/embed/s/[Slug]`](../../pages/embed/s/[Slug]/spec.md); the decisions behind both are
+[ADR-0024](../../../adr/0024-embeddable-booking-widget-is-a-framed-flowos-page.md).
+
+It is a group in the existing body, **not a new settings category**: the owner placed it in Integrations
+(2026-10-10), and it sits below the provider connections under its own `.ss-section`-style heading.
+
+## Design rationale
+
+1. **Who & where.** A Host, usually at a laptop — they are about to paste code into their site's editor
+   in the next tab. Must still work at 390px.
+2. **Primary action.** None at page level (§5b: a settings surface has no primary). The row that
+   finishes the job is «Код для сайту» → «Скопіювати».
+3. **Placement.** Order is the order of dependency: **sites → colour → code**. Without a declared site
+   the widget renders nowhere, so the sites row comes first and the code row tells the truth about
+   that instead of handing over a snippet that will show nothing.
+4. **Interaction.** Every row commits itself (§5b rule 4). Adding a site opens one inline line-field
+   with its own confirm; a colour commits on pick; copy confirms in place («Скопійовано»).
+5. **Not adding.** No preview of the whole sheet (the trigger preview is the control's own
+   explanation). No language or theme setting (the loader reads them from the host page). No
+   statistics. No per-site colour.
+
+## Rows
+
+| Row | Label · value · trailing control |
+|---|---|
+| **Сайти** | one row per declared site: the origin as the value, trailing «Прибрати». Last row: add-row «Додати сайт» → an inline line-field (placeholder `https://`) with «Додати» / «Скасувати» |
+| **Колір кнопки** | six preset chips (swatch + name) + «Свій» (`OptionPicker`, §0a); «Свій» reveals a hex line-field. To the right of the chips — on narrow, beneath them — the **trigger exactly as it will render**, in the chosen colour |
+| **Код для сайту** | the snippet in a read-only monospace block, trailing «Скопіювати» |
+
+**Сайти.**
+- A site is an **origin**: `https://` + host, optional port. Pasting a full URL is accepted and reduced
+  to its origin (`https://studio.example/schedule?x=1` → `https://studio.example`), so the Host can
+  paste what is in their address bar. `www.` is not added or removed: `https://studio.example` and
+  `https://www.studio.example` are two sites, and a studio reachable at both adds both.
+- Refused, with the field kept open and the text preserved: not `https`, a wildcard, an IP literal, a
+  value that is not a host at all → «Вкажіть адресу сайту у форматі https://ваш-сайт» / "Enter your
+  site's address as https://your-site". A duplicate → «Цей сайт уже додано» / "This site is already
+  added". More than five → the add-row is replaced by the state line «Можна додати до п'яти сайтів».
+- «Прибрати» removes at once, with the §5a quiet confirmation and an undo for 6 seconds — removing a
+  site switches the widget off there, so it is undoable but not behind a dialog.
+
+**Колір кнопки.** The colour is the trigger button's fill; the label ink is chosen for it automatically.
+
+| Preset | Fill | Label ink | Contrast |
+|---|---|---|---|
+| **Бамбук** / Bamboo — default | `#495e30` | `#ebe2cf` | 5.57:1 |
+| **Індиго** / Indigo | `#3a5466` | `#ebe2cf` | 6.18:1 |
+| **Слива** / Plum | `#7a4a66` | `#ebe2cf` | 5.44:1 |
+| **Цегла** / Brick | `#a04a44` | `#ebe2cf` | 4.58:1 |
+| **Сакура** / Sakura | `#c08a7a` | `#181712` | 6.12:1 |
+| **Графіт** / Graphite | `#5d5548` | `#ebe2cf` | 5.71:1 |
+
+- The default is «Бамбук» — `--take-ink`, not `--take`: `--take` (`#5e7a3f`) reaches only 3.77:1 with
+  either ink, which is the reason §3a's fill is not `--take` either.
+- **The rule for any colour, preset or custom:** contrast of the fill against `#ebe2cf` and against
+  `#181712` is computed (WCAG relative luminance); the ink with the higher ratio is used; **if neither
+  reaches 4.5:1 the colour is refused** — «З цим кольором напис на кнопці погано читається. Оберіть
+  темніший або світліший.» / "The button label is hard to read on this colour. Pick a darker or a
+  lighter one." The previous colour stays in force. The refusal is the domain's (`#7249`), not only
+  the form's.
+- «Свій» takes `#rrggbb`. Anything else: «Вкажіть колір у форматі #rrggbb».
+- The chips are §0a choice chips; the swatch is a 14px disc inside the chip, so a chip's selected
+  state is the chip's own tonal plane, never the swatch colour — colour alone never says «selected».
+
+**Код для сайту.**
+
+```html
+<script async src="https://{flowos-origin}/embed/v1/booking-door.js"></script>
+<booking-door studio="{slug}"></booking-door>
+```
+
+- `{flowos-origin}` is the app's own public origin, `{slug}` the studio's — rendered, not typed.
+- The colour is **not** in the snippet: it is read from the studio's settings when the widget loads,
+  so changing it later needs no re-paste.
+- «Скопіювати» writes both lines to the clipboard and relabels to «Скопійовано» for 2 seconds
+  (`aria-live="polite"`).
+- **No site declared yet** → the block is not shown; in its place the state line «Додайте сайт, щоб
+  отримати код» / "Add a site to get the code". It reports a state (settings spec, #7172), so it is
+  not the help caption §5b rule 2 deletes.
+
+## States
+
+| State | What renders |
+|---|---|
+| **Loading** | three row-height skeletons |
+| **Pro-locked** (tenant not on Pro) | the group heading, a lock-icon row «Віджет запису доступний у тарифі Pro» / "The booking widget is available on the Pro plan", and a CTA to `/admin/settings/billing/plans`. No rows, no snippet — the `ShopSettingsBody` pattern. A studio that *was* Pro keeps its saved sites and colour; they return with the plan, and meanwhile the widget on its site shows nothing |
+| **Empty** (Pro, no site) | «Сайти» with only the add-row; «Колір кнопки»; the state line in place of the code |
+| **Ready** | all three rows |
+| **Save failed** | the row keeps the entered value and shows «Не вдалося зберегти. Спробуйте ще раз.» under it |
+| **Forbidden** | the body's existing `IntegrationsSettings.ForbiddenBody` — this group adds nothing to it |
+
+## Accessibility
+
+- The group is a `<section>` labelled by its heading. Site rows are a list; «Прибрати» is named with
+  its site («Прибрати https://studio.example»).
+- The colour picker is a radio group (`OptionPicker`); each option's accessible name is the preset's
+  name, not its hex.
+- The snippet block is `tabindex="0"`, selectable, with `aria-label` «Код для сайту»; copying does not
+  depend on a hover affordance.
+- All targets ≥ 44px. Chips wrap at 390px; the preview drops beneath them.
+
+## Composition
+
+- **Composes:** `OptionPicker`, `FlowLineField`, `AssistRow` (`Trailing`), `FlowSkeleton`, `FlowIcon`.
+- **Composed by:** `IntegrationsSettingsBody`.
+
+## Strings (new — `AdminResource`, prefix `WidgetSettings.`)
+
+| Key | uk | en |
+|---|---|---|
+| `WidgetSettings.Heading` | Віджет запису | Booking widget |
+| `WidgetSettings.Sites` · `.AddSite` · `.Add` · `.Remove` | Сайти · Додати сайт · Додати · Прибрати | Sites · Add a site · Add · Remove |
+| `WidgetSettings.Colour` · `.Custom` | Колір кнопки · Свій | Button colour · Custom |
+| `WidgetSettings.Code` · `.Copy` · `.Copied` | Код для сайту · Скопіювати · Скопійовано | Code for your site · Copy · Copied |
+| `WidgetSettings.NeedSite` | Додайте сайт, щоб отримати код | Add a site to get the code |
+| `WidgetSettings.ProLocked` | Віджет запису доступний у тарифі Pro | The booking widget is available on the Pro plan |
+
+## Discrepancies / backlog
+
+- Not implemented — #7249.
+- `IntegrationsSettingsBody` has no component spec of its own; its provider rows are specified only by
+  the row in `pages/settings/spec.md`. This file covers the widget group and does not backfill that.
