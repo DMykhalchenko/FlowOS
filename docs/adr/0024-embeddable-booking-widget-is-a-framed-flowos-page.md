@@ -175,9 +175,11 @@ site. It survives as the **hand-off** for the steps a frame cannot perform.
 
 ## Consequences
 
-- **The widget books guests.** A returning FlowOS user is not recognised in the frame; their booking
-  attaches to their CRM `Client` by proven phone, exactly as the guest branch does today. A visitor who
-  wants their account, their membership cover or a trial offer applied takes the hand-off.
+- **The widget books guests.** A returning FlowOS user is not recognised in the frame. When the phone
+  they enter already has an account, the frame hands them off rather than booking them as an unlinked
+  stranger in their own studio's CRM (the booking page's rule, #6230) — signing them in needs a cookie
+  the frame cannot hold. A visitor who wants their membership cover or a trial offer applied takes the
+  same hand-off.
 - **Online prepayment always leaves the host site** for one tab. That is the price of not framing a
   payment and of having no third-party cookie; it is not a temporary limitation.
 - **A studio must declare its site's origin before the widget renders anywhere.** The settings surface
