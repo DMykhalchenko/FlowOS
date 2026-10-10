@@ -4993,4 +4993,58 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PersonalInfo.OpenPage" xml:space="preserve">
     <value>Open</value>
   </data>
+  <data name="Widget.Title" xml:space="preserve">
+    <value>Booking</value>
+  </data>
+  <data name="Widget.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Widget.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Widget.Step.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Widget.Step.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Widget.Step.Classes" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Widget.AllClasses" xml:space="preserve">
+    <value>All classes</value>
+  </data>
+  <data name="Widget.AnyTeacher" xml:space="preserve">
+    <value>Any teacher</value>
+  </data>
+  <data name="Widget.Part.Morning" xml:space="preserve">
+    <value>Morning</value>
+  </data>
+  <data name="Widget.Part.Day" xml:space="preserve">
+    <value>Afternoon</value>
+  </data>
+  <data name="Widget.Part.Evening" xml:space="preserve">
+    <value>Evening</value>
+  </data>
+  <data name="Widget.ClassCount.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="Widget.ClassCount.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="Widget.ClassCount.Many" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="Widget.Continue" xml:space="preserve">
+    <value>Continue on the studio's page ↗</value>
+  </data>
+  <data name="Widget.Nothing" xml:space="preserve">
+    <value>No open classes in the next two weeks.</value>
+  </data>
+  <data name="Widget.Unavailable.Title" xml:space="preserve">
+    <value>Service temporarily unavailable</value>
+  </data>
+  <data name="Widget.Unavailable.Body" xml:space="preserve">
+    <value>Booking isn't working right now. Try again in a few minutes.</value>
+  </data>
 </root>

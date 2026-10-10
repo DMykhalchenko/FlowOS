@@ -163,6 +163,22 @@ html:has(body .lp-root), body:has(.lp-root) {
     overscroll-behavior: auto;
 }
 
+/* #7250, ADR-0024 — the booking widget's framed page (.bw-root) renders inside another site's page: the
+   document itself is transparent, so the host page shows through around the scrim and the sheet. Here
+   for the reason given above — scoped CSS cannot reach html/body. */
+html:has(body .bw-root), body:has(.bw-root) {
+    background: transparent;
+}
+
+/* A frame whose used colour scheme differs from its embedder's is given an OPAQUE canvas by the browser,
+   whatever its own background says — measured live: the dark-themed widget blacked out the studio's page
+   behind the scrim. So the framed document declares `light` in BOTH themes (the loader declares the same on
+   the <iframe>, #7251) and stays see-through; the dark theme is the tokens, not the UA scheme. [data-theme]
+   is in the selector only to outrank the theme block's own `color-scheme`. */
+html[data-theme]:has(body .bw-root) {
+    color-scheme: light;
+}
+
 /* ── Public surface (.lp-*) shared primitives ────────────────────────────────────────────────
    #3612 — these lived in Home.razor.css while `/` was the only public page with chrome. The
    banner now belongs to LandingLayout, so the same link/button/brand primitives are needed by

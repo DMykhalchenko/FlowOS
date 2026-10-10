@@ -1,0 +1,389 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7250, ADR-0024 — the booking widget's framed page: a studio's public schedule in a sheet, shown inside
+   an iframe on the studio's own site. Reads what /s/{slug}/classes reads, through IBookingWidgetClient.
+   This slice draws the choice steps (the studio's first step, then the other, then the day's classes)
+   and hands the chosen class to the full booking page; booking inside the frame is the next slice.
+   The whole surface is dark behind ReleaseFlags.BookingEmbedWidget. docs/ui/pages/embed/s/[Slug]/spec.md. *@
+@page "/embed/s/{Slug}"
+@layout FlowOS.Web.Components.Layout.EmbedLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Web.Embed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
+@inject IBookingWidgetClient Widget
+@inject EmbedCircuitCulture CircuitCulture
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IDisciplineTaxonomyReader Taxonomy
+
+@* Re-applied at the top of EVERY render of this page. Setting the culture inside OnInitialized(Async) is
+   not enough: the renderer builds this tree later, outside that method's execution context, and the first
+   interactive render came out in the circuit's default language under an <html lang="en"> (measured live).
+   A synchronous assignment here holds for this render and for the children rendered after it in the batch. *@
+@{ CircuitCulture.Apply(); }
+<div class="bw-root">
+    <div class="bw-scrim" aria-hidden="true"></div>
+    <section class="bw-sheet" role="dialog" aria-modal="true" aria-labelledby="bw-title">
+        <div class="bw-grab" aria-hidden="true"></div>
+        <header class="bw-head">
+            @if (CanGoBack)
+            {
+                <button type="button" class="bw-back" aria-label="@Localizer["Widget.Back"]" @onclick="GoBack">
+                    <FlowIcon Name="chevron-left" Size="20" Decorative="true" />
+                </button>
+            }
+            else
+            {
+                <span class="bw-back bw-back--none" aria-hidden="true"></span>
+            }
+            <h1 class="bw-title" id="bw-title" tabindex="-1">@Title</h1>
+            @if (_view is not null)
+            {
+                <span class="bw-studio">@_view.StudioName</span>
+            }
+        </header>
+
+        <div class="bw-body">
+            @if (_loading)
+            {
+                <div aria-busy="true">
+                    <div class="bw-skeleton"></div>
+                    <div class="bw-skeleton"></div>
+                    <div class="bw-skeleton"></div>
+                </div>
+            }
+            else if (_view is null)
+            {
+                <p class="bw-lead">@Localizer["Widget.Unavailable.Title"]</p>
+                <p class="bw-note bw-center">@Localizer["Widget.Unavailable.Body"]</p>
+            }
+            else if (_view.Classes.Count == 0)
+            {
+                <p class="bw-note bw-center bw-nothing">@Localizer["Widget.Nothing"]</p>
+            }
+            else if (_stage == Stage.Chosen && _chosen is not null)
+            {
+                <p class="bw-chosen">@_chosen.Title</p>
+                @if (_chosen.TeacherName is not null)
+                {
+                    <p class="bw-chosen-sub">@_chosen.TeacherName</p>
+                }
+                <FlowEventFacts StartUtc="@_chosen.StartUtc" EndUtc="@_chosen.EndUtc" ShowFill="false"
+                                Online="@_chosen.Online" PriceFree="@(_chosen.PriceKopecks == 0)"
+                                Price="@PriceFragment(_chosen)" />
+            }
+            else if (_stage == Stage.Classes)
+            {
+                <div class="bw-days" role="group" aria-label="@Localizer["Widget.Day"]">
+                    @foreach (var day in Days)
+                    {
+                        var has = DayHasClass(day);
+                        <button type="button" class="bw-day @(day == _day ? "bw-day--sel" : "")"
+                                aria-pressed="@(day == _day ? "true" : "false")" disabled="@(!has)"
+                                @onclick="() => _day = day" @key="day">
+                            <small>@day.ToString("ddd", CultureInfo.CurrentUICulture)</small>
+                            <b>@day.Day</b>
+                        </button>
+                    }
+                </div>
+                @foreach (var part in PartsOfDay)
+                {
+                    <p class="bw-part">@Localizer[part.LabelKey]</p>
+                    @foreach (var c in part.Classes)
+                    {
+                        <button type="button" class="bw-class" @onclick="() => Choose(c)" @key="c.SlotId">
+                            <span class="bw-class-time">@StudioTime.ToDisplay(c.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</span>
+                            <span class="bw-class-name">@c.Title</span>
+                            <span class="bw-class-price">@PriceText(c)</span>
+                            <span class="bw-class-sub">@SubLine(c)</span>
+                            <span class="bw-class-fill"><FlowFillDots Booked="@c.Booked" Capacity="@c.Capacity" Individual="@c.Individual" Compact="true" /></span>
+                        </button>
+                    }
+                }
+            }
+            else
+            {
+                @foreach (var option in Options(CurrentKind, ClassesBefore(CurrentKind)))
+                {
+                    <button type="button" class="bw-row" @onclick="() => Pick(option)" @key="option.Key">
+                        @if (CurrentKind == WidgetFirstStep.Teacher && !option.IsAll)
+                        {
+                            <span class="bw-face" aria-hidden="true">
+                                <FlowAvatar FirstLetter="@Initial(option.Label)" Size="36" CorePortion="1" ImageSrc="@option.AvatarUrl" />
+                            </span>
+                        }
+                        <span class="bw-row-text">
+                            <span class="bw-row-name">@option.Label</span>
+                            @if (!option.IsAll)
+                            {
+                                <span class="bw-row-sub">@ProfileMetaFormatter.Plural(Localizer, "Widget.ClassCount", option.Count)</span>
+                            }
+                        </span>
+                        <span class="bw-chevron" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></span>
+                    </button>
+                }
+            }
+        </div>
+
+        @if (_view is not null && _stage == Stage.Chosen && _chosen is not null)
+        {
+            <footer class="bw-foot">
+                @* A hand-off is a real link the visitor follows, never a scripted window.open (spec → Hand-off).
+                   The studio's colour is DATA and an inline style is refused in components, so the fill is an
+                   SVG presentation attribute and the ink — one of exactly two — is a class. *@
+                <a class="bw-confirm @(_view.InkHex == WidgetColour.DarkInk ? "bw-confirm--dark-ink" : "bw-confirm--light-ink")"
+                   href="@($"/s/{_view.Slug}/book/{_chosen.SlotId}")" target="_blank" rel="noopener">
+                    <svg class="bw-confirm-fill" aria-hidden="true"><rect width="100%" height="100%" rx="8" fill="@_view.ColourHex" /></svg>
+                    <span class="bw-confirm-label">@Localizer["Widget.Continue"]</span>
+                </a>
+            </footer>
+        }
+    </section>
+</div>
+
+@code {
+    private enum Stage { First, Second, Classes, Chosen }
+
+    private sealed record Option(string Key, string Label, int Count, bool IsAll, string? Discipline, Guid? TeacherId, string? AvatarUrl);
+
+    private sealed record PartOfDay(string LabelKey, IReadOnlyList<BookingWidgetClass> Classes);
+
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = EmbedCulture.LangParameter)]
+    public string? Lang { get; set; }
+
+    private BookingWidgetView? _view;
+    private bool _loading = true;
+    private Stage _stage;
+    private bool _firstShown;
+    private bool _secondShown;
+    private string? _discipline;
+    private Guid? _teacher;
+    private DateOnly _day;
+    private BookingWidgetClass? _chosen;
+
+    private WidgetFirstStep FirstKind => _view?.FirstStep ?? WidgetFirstStep.Discipline;
+    private WidgetFirstStep SecondKind => FirstKind == WidgetFirstStep.Discipline ? WidgetFirstStep.Teacher : WidgetFirstStep.Discipline;
+    private WidgetFirstStep CurrentKind => _stage == Stage.First ? FirstKind : SecondKind;
+
+    private bool CanGoBack => _view is not null && _stage switch
+    {
+        Stage.Chosen => true,
+        Stage.Classes => _firstShown || _secondShown,
+        Stage.Second => _firstShown,
+        _ => false,
+    };
+
+    private string Title => _view is null || _view.Classes.Count == 0 || _stage == Stage.Chosen
+        ? Localizer["Widget.Title"]
+        : _stage == Stage.Classes
+            ? Localizer["Widget.Step.Classes"]
+            : Localizer[CurrentKind == WidgetFirstStep.Discipline ? "Widget.Step.Discipline" : "Widget.Step.Teacher"];
+
+    private IEnumerable<DateOnly> Days
+    {
+        get
+        {
+            var today = DateOnly.FromDateTime(StudioTime.Today);
+            return Enumerable.Range(0, (int)BookingWidgetClient.Window.TotalDays).Select(today.AddDays);
+        }
+    }
+
+    private IEnumerable<BookingWidgetClass> Filtered =>
+        (_view?.Classes ?? []).Where(c =>
+            (_discipline is null || c.Discipline == _discipline) && (_teacher is null || c.TeacherId == _teacher));
+
+    private IEnumerable<PartOfDay> PartsOfDay
+    {
+        get
+        {
+            var ofDay = Filtered.Where(c => LocalDate(c) == _day).ToList();
+            PartOfDay Part(string key, Func<int, bool> hours) =>
+                new(key, [.. ofDay.Where(c => hours(StudioTime.ToDisplay(c.StartUtc).Hour))]);
+
+            return new[]
+            {
+                Part("Widget.Part.Morning", h => h < 12),
+                Part("Widget.Part.Day", h => h is >= 12 and < 17),
+                Part("Widget.Part.Evening", h => h >= 17),
+            }.Where(p => p.Classes.Count > 0);
+        }
+    }
+
+    // Records the frame's language for the circuit: the markup re-applies it on each render of this page,
+    // and EmbedCultureCircuitHandler around every later circuit activity (a click, a field change).
+    protected override void OnInitialized()
+    {
+        if (EmbedCulture.Parse(Lang) is { } culture)
+            CircuitCulture.Use(culture);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _view = await Widget.GetAsync(Slug, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Unavailable is the one state for every way the widget cannot be shown (spec → Required states).
+            _view = null;
+        }
+
+        // The read reaches fourteen days ahead of this instant, which spills into a fifteenth calendar day;
+        // the strip has fourteen. A class on that last partial day would be counted in a step's rows and
+        // then have no day to be chosen on, so it is dropped here, before anything counts it.
+        if (_view is not null)
+        {
+            var lastDay = Days.Last();
+            _view = _view with { Classes = [.. _view.Classes.Where(c => LocalDate(c) <= lastDay)] };
+        }
+
+        _loading = false;
+        Start();
+    }
+
+    private void Start()
+    {
+        _discipline = null;
+        _teacher = null;
+        _chosen = null;
+        _firstShown = _view is not null && Options(FirstKind, _view.Classes).Count > 2;
+        _secondShown = false;
+        if (_firstShown)
+            _stage = Stage.First;
+        else
+            EnterSecond();
+    }
+
+    // A step is shown only when it offers a real choice: «all» plus at least two values.
+    private void EnterSecond()
+    {
+        _secondShown = Options(SecondKind, ClassesBefore(SecondKind)).Count > 2;
+        if (_secondShown)
+            _stage = Stage.Second;
+        else
+            EnterClasses();
+    }
+
+    private void EnterClasses()
+    {
+        _stage = Stage.Classes;
+        // Open on the first day that has a class, not blindly on today.
+        _day = Days.FirstOrDefault(DayHasClass, DateOnly.FromDateTime(StudioTime.Today));
+    }
+
+    private void Pick(Option option)
+    {
+        if (CurrentKind == WidgetFirstStep.Discipline)
+            _discipline = option.Discipline;
+        else
+            _teacher = option.TeacherId;
+
+        if (_stage == Stage.First)
+            EnterSecond();
+        else
+            EnterClasses();
+    }
+
+    private void Choose(BookingWidgetClass c)
+    {
+        _chosen = c;
+        _stage = Stage.Chosen;
+    }
+
+    private void GoBack()
+    {
+        switch (_stage)
+        {
+            case Stage.Chosen:
+                _chosen = null;
+                _stage = Stage.Classes;
+                break;
+            case Stage.Classes when _secondShown:
+                ClearChoice(SecondKind);
+                _stage = Stage.Second;
+                break;
+            case Stage.Classes or Stage.Second when _firstShown:
+                ClearChoice(SecondKind);
+                ClearChoice(FirstKind);
+                _stage = Stage.First;
+                break;
+        }
+    }
+
+    private void ClearChoice(WidgetFirstStep kind)
+    {
+        if (kind == WidgetFirstStep.Discipline)
+            _discipline = null;
+        else
+            _teacher = null;
+    }
+
+    // The classes a step chooses among: everything for the first step, what the first choice left for the second.
+    private IEnumerable<BookingWidgetClass> ClassesBefore(WidgetFirstStep kind) =>
+        kind == FirstKind ? _view?.Classes ?? [] : Filtered;
+
+    private List<Option> Options(WidgetFirstStep kind, IEnumerable<BookingWidgetClass> classes)
+    {
+        var list = classes.ToList();
+        var options = new List<Option>
+        {
+            new("all", Localizer[kind == WidgetFirstStep.Discipline ? "Widget.AllClasses" : "Widget.AnyTeacher"],
+                list.Count, IsAll: true, Discipline: null, TeacherId: null, AvatarUrl: null),
+        };
+
+        if (kind == WidgetFirstStep.Discipline)
+        {
+            var taxonomy = Taxonomy.GetAll();
+            options.AddRange(list.Where(c => c.Discipline is not null).GroupBy(c => c.Discipline!)
+                .Select(g => new Option(g.Key, DisciplineDisplayName.Resolve(g.Key, taxonomy), g.Count(), false, g.Key, null, null))
+                .OrderBy(o => o.Label, StringComparer.CurrentCulture));
+        }
+        else
+        {
+            // Keyed by position, never by the instructor's id: the key is rendered into the DOM.
+            options.AddRange(list.Where(c => c.TeacherId is not null && c.TeacherName is not null).GroupBy(c => c.TeacherId!.Value)
+                .Select(g => (Id: g.Key, Name: g.First().TeacherName!, Avatar: g.First().TeacherAvatarUrl, Count: g.Count()))
+                .OrderBy(t => t.Name, StringComparer.CurrentCulture)
+                .Select((t, i) => new Option($"t{i}", t.Name, t.Count, false, null, t.Id, t.Avatar)));
+        }
+
+        return options;
+    }
+
+    private DateOnly LocalDate(BookingWidgetClass c) => DateOnly.FromDateTime(StudioTime.ToDisplay(c.StartUtc).Date);
+
+    private bool DayHasClass(DateOnly day) => Filtered.Any(c => LocalDate(c) == day);
+
+    private string PriceText(BookingWidgetClass c) => c.PriceKopecks switch
+    {
+        null => string.Empty,
+        0 => Localizer["Detail.Free"],
+        var kopecks => PublicPriceDisplay.Format(kopecks.Value),
+    };
+
+    private RenderFragment? PriceFragment(BookingWidgetClass c) =>
+        c.PriceKopecks is null ? null : @<text>@PriceText(c)</text>;
+
+    private string SubLine(BookingWidgetClass c)
+    {
+        var minutes = Math.Max(0, (int)Math.Round((c.EndUtc - c.StartUtc).TotalMinutes));
+        var duration = minutes < 60
+            ? Localizer["Detail.DurationMin", minutes].Value
+            : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", CultureInfo.CurrentUICulture), minutes].Value;
+        var parts = new List<string>(3);
+        if (c.TeacherName is not null) parts.Add(c.TeacherName);
+        parts.Add(duration);
+        if (c.Online) parts.Add(Localizer["Detail.FactOnline"]);
+        return string.Join(" · ", parts);
+    }
+
+    private static string Initial(string name) => name.Length == 0 ? "?" : name[..1].ToUpperInvariant();
+}

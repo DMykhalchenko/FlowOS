@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/embed/s/{Slug}` — query: `lang=uk\|en`, `theme=light\|dark`, `host=<origin>`, `utm_*` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` *(not built — #7250)* |
-| **Layout** | `EmbedLayout` *(new, #7250)* — no header, no footer, no nav, transparent `<body>`; **not** `LandingLayout` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` · read client `Embed/BookingWidgetClient.cs` · framing `Embed/EmbedFrameAncestors.cs` |
+| **Layout** | `EmbedLayout` — no header, no footer, no nav, transparent `<body>`; **not** `LandingLayout` |
 | **Auth** | anon (`[AllowAnonymous]`) — and always anonymous in practice: the frame has no cookies (ADR-0024) |
 | **Archetype** | Tenant-Mobile (conversion surface), drawn as an overlay |
 | **Mockup** | [`mockup.html`](mockup.html) — a stand-in studio site, the trigger, and every sheet state |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
-| **Status** | spec-done (#7248); implementation #7250 (page), #7251 (loader) |
+| **Status** | **partly implemented, dark** behind `Release.Booking.EmbedWidget` — framing, layout and the choice steps with a hand-off for every class shipped in #7250's first slice; in-frame booking (step 4's form), close-by-scrim and focus handling are not built yet — see *Discrepancies* |
 
 **Decision record:** [ADR-0024](../../../../../adr/0024-embeddable-booking-widget-is-a-framed-flowos-page.md).
 This spec does not restate it; where the two disagree, the ADR wins and this file is the defect.
@@ -105,7 +105,7 @@ second step always lists only what the first choice left: teachers of the chosen
 disciplines of the chosen teacher. The skip rule is unchanged and applies per step, in either order.
 
 **1 · Напрям / Discipline.** Rows: «Усі заняття», then each discipline that has at least one open class
-in the window, with its count («9 занять на два тижні»). **Skipped when there is one discipline or
+in the window, with its count («9 занять»). **Skipped when there is one discipline or
 none.**
 
 **2 · Викладач / Teacher.** Rows: «Будь-який викладач», then each teacher with an open class in the
@@ -235,7 +235,13 @@ text — not a colour-only signal.
   fill is dots **and** «N з M» — never the dots alone.
 - AA in both themes for all text. The studio's colour is a fill under a computed ink (the confirm
   key), never a text colour.
-- Theme: `theme` query parameter, else `prefers-color-scheme`. Language: `lang` parameter.
+- Theme: the `theme` query parameter (`light` \| `dark`), else light. The framed document cannot usefully read
+  `prefers-color-scheme` on its own behalf — the loader reads it on the host page and passes it (#7251).
+  Language: the `lang` parameter.
+- **The framed document declares `color-scheme: light` in both themes**, and the loader declares the same on the
+  `<iframe>`. A frame whose colour scheme differs from its embedder's is given an opaque canvas by the browser,
+  whatever its background says: measured live, the dark-themed widget blacked out the studio's page behind the
+  scrim. The dark theme is the tokens, not the UA scheme.
 
 ## Strings (new — `PublicResource`, prefix `Widget.`)
 
@@ -283,4 +289,22 @@ sections above:
 
 ## Discrepancies / backlog
 
-- Nothing is implemented: #7250 (page, headers, layout), #7251 (loader, trigger), #7249 (settings).
+What #7250's first slice shipped, and what it did not — the page is dark behind the release flag until the rest lands:
+
+- **Shipped:** the framing exception and its fail-closed resolver; `EmbedLayout` and the stripped root document (no
+  consent notice, no analytics, three scripts); language and theme from the frame URL; steps 1–3 with the skip rule
+  and the studio's step order; the chosen class with its facts; the filled confirm key in the studio's colour.
+- **Every class is a hand-off for now.** Step 4's phone / name / code form and the in-frame booking (guest, and a
+  phone that has an account) are the second slice. Until then the confirm key on a chosen class is always
+  «Продовжити на сторінці студії ↗», with no note — the «оплачується онлайн» sentence belongs to the case it describes.
+- **The scrim does not close anything yet.** Closing removes the frame, which is the loader's job (#7251); the page
+  has no script of its own in this slice. Focus trap and focus-on-step-change are not built either.
+- **The response still carries a `Set-Cookie`** for the framework's antiforgery token. A cross-site frame's browser
+  drops it (`SameSite`), and the page never depends on it — the live probe read `document.cookie` as empty — but
+  "the frame sets no cookie" is true of the browser, not of the HTTP response.
+- **The framework's own framing headers are overridden for an allowed frame.** The Razor Components endpoint appends
+  `Content-Security-Policy: frame-ancestors 'self'` and antiforgery adds `X-Frame-Options: SAMEORIGIN`, both after
+  `SecurityHeadersMiddleware` has run; either alone refuses the frame. The middleware re-asserts its policy at
+  `Response.OnStarting` for that response only.
+- **Seats as booked-of-capacity on the row** use `FlowFillDots` in its compact form, as on the public class card.
+- #7251 — loader and trigger; #7249 — settings (shipped).

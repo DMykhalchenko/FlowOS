@@ -31,5 +31,12 @@ public static class ReleaseFlags
 
     /// <summary>Every declared release flag. The lifecycle guards (owner/name/deadline/uniqueness) run
     /// over this collection, so a newly declared flag must be added here to be governed.</summary>
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications];
+    public static readonly ReleaseFlag BookingEmbedWidget = new(
+        name: "Release.Booking.EmbedWidget",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The embeddable booking widget's framed page /embed/s/{slug} (ADR-0024, #7250). Dark — the frame is "
+            + "refused for every studio — until the loader script (#7251) exists and the flow is verified from a cross-site page.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget];
 }

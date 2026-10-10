@@ -33,7 +33,9 @@ public sealed class LocalizationRegistrationTests
 
         // Accept-Language is intentionally NOT a provider (#2909): an en-locale browser must not
         // override the uk default. English is opt-in via the switcher's cookie.
+        // #7250 — the embed provider is first, and answers only under /embed (EmbedCultureTests).
         Assert.Collection(options.RequestCultureProviders,
+            p => Assert.IsType<FlowOS.Web.Embed.EmbedRequestCultureProvider>(p),
             p => Assert.IsType<UserSettingRequestCultureProvider>(p),
             p => Assert.IsType<CookieRequestCultureProvider>(p));
         Assert.DoesNotContain(options.RequestCultureProviders, p => p is AcceptLanguageHeaderRequestCultureProvider);

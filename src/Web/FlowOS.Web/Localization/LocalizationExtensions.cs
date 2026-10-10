@@ -40,8 +40,12 @@ internal static class LocalizationExtensions
         // sets, then DefaultRequestCulture (Ukrainian). The Accept-Language and query-string providers
         // are intentionally omitted: an en-locale browser must not silently override the uk default —
         // English is a deliberate opt-in via the switcher (#2909), not a browser-header side effect.
+        // #7250 — first, and silent outside /embed: a framed page has no cookie and no signed-in user, so
+        // its language is the frame URL's own `lang` (ADR-0024 §6). It is not the general query-string
+        // provider the paragraph above keeps out — it answers on one path prefix only.
         options.RequestCultureProviders =
         [
+            new FlowOS.Web.Embed.EmbedRequestCultureProvider(),
             new UserSettingRequestCultureProvider(),
             new CookieRequestCultureProvider(),
         ];
