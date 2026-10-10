@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IHostEnvironment HostEnvironment
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@FlowOS.Web.ThemeCookie.Resolve(HttpContext)">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme">
 <head>
     <meta charset="utf-8" />
     @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser
@@ -23,7 +23,7 @@
     @* --paper token (design-tokens.md): light #e8ddc8, dark #181712 — same resolved theme as data-theme
        above, so the installed PWA's chrome/status-bar tint never disagrees with the rendered page. Kept
        in sync with a live toggle (no reload) by theme.js, which owns the client-side half. *@
-    <meta name="theme-color" content="@(FlowOS.Web.ThemeCookie.Resolve(HttpContext) == FlowOS.Web.ThemeCookie.Dark ? "#181712" : "#e8ddc8")" />
+    <meta name="theme-color" content="@(Theme == FlowOS.Web.ThemeCookie.Dark ? "#181712" : "#e8ddc8")" />
     <link rel="stylesheet" href="css/radzen-theme.css?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="stylesheet" href="css/app.css?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Current" />
@@ -42,7 +42,7 @@
        live: `curl`'d HTML carried zero `meta[name=robots]` on 6/6 checked pages while robots.txt
        correctly Disallow'd). This meta sits directly in App.razor's own single root `<head>` instead,
        which no descendant HeadContent can ever compete with. *@
-    @if (!HostEnvironment.IsProduction())
+    @if (!HostEnvironment.IsProduction() || IsEmbed)
     {
         <meta name="robots" content="noindex, nofollow" />
     }
@@ -50,9 +50,15 @@
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
-    @* Document-level consent notice — static markup so it reaches anonymous static-SSR public pages
-       with no circuit; behaviour lives in consent.js (component-canon §12, #3340). *@
-    <CookieConsent />
+    @* #7250, ADR-0024 — the framed booking page (/embed) is a FlowOS document inside someone else's site.
+       It carries no consent notice (it sets no cookie and loads no analytics), and none of the app
+       shell's scripts: only the reconnect wiring, the phone-field formatter and the framework itself. *@
+    @if (!IsEmbed)
+    {
+        @* Document-level consent notice — static markup so it reaches anonymous static-SSR public pages
+           with no circuit; behaviour lives in consent.js (component-canon §12, #3340). *@
+        <CookieConsent />
+    }
     @* Blazor Server circuit reconnection UI (#3897). The framework itself looks for this element BY
        ID and toggles `components-reconnect-{show,hide,failed,rejected,paused,resume-failed}` on it —
        no explicit wiring needed beyond the markup/CSS existing. Without it (the prior state of this
@@ -89,58 +95,74 @@
        with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
        same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
     <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #7239 — reports each reconnect episode (outcome, foreground wait, banner shown) as a metric. *@
-    <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
-    <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #3840 — after consent.js, whose decided-state it reads before ever showing. *@
-    <script src="js/install-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5619 — same reason as install-prompt.js above: reads consent.js's decided-state before
-       PasskeyPrompt.razor reveals itself, so the two bottom-anchored banners never stack. *@
-    <script src="js/passkey-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
-    <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@
-    <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5322 — the sign-in door's remembered number. ORDERED BEFORE phone-format.js and that is the
-       whole of the dependency: both listen for `focusin` on the same autofocused field, this one puts a
-       remembered number in an empty box, and the formatter below puts '+380' in one. Listener order on
-       document is registration order, so loading this second would mean the prefix always won. *@
-    <script src="js/auth-phone-memory.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
-       module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
-    <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #6913 — the code step submits on the sixth digit; delegated, no ordering dependency. *@
-    <script src="js/auth-code-autosubmit.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5727 — delegated admin money-field formatting; no ordering dependency, binds on `[data-money-input]`
-       and is inert everywhere else. *@
-    <script src="js/money-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5325 — the passkey ceremonies (Face ID / Touch ID / Windows Hello). No ordering dependency: it
-       binds to `[data-passkey]` triggers and to the door field's own `autocomplete~="webauthn"` token,
-       and is inert on every page carrying neither. *@
-    <script src="js/passkey.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5304 — the Telegram waiting step's poll. Self-activating on #tg-wait and inert everywhere else;
-       loaded globally for the same reason phone-format.js is, that the auth funnel is static SSR with
-       no circuit to call a module from. *@
-    <script src="js/telegram-signin-waiting.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #5468 — moves focus into the landmark when the public skip link is activated. Delegated and
-       inert on any page without an `a.lp-skip`; no ordering dependency. *@
-    <script src="js/skip-link.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
-    <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* FlowDataGrid wraps RadzenDataGrid (#6170) — its JS interop (e.g. OnBlur's
-       Radzen.clearFocusedHeaderCell) throws "'Radzen' was undefined" without this, which
-       Blazor's ErrorBoundary surfaces as a full "Щось пішло не так" page crash. Must load
-       before blazor.web.js starts the circuit. *@
-    <script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @if (IsEmbed)
+    {
+        <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    }
+    else
+    {
+        @* #7239 — reports each reconnect episode (outcome, foreground wait, banner shown) as a metric. *@
+        <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
+        <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #3840 — after consent.js, whose decided-state it reads before ever showing. *@
+        <script src="js/install-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5619 — same reason as install-prompt.js above: reads consent.js's decided-state before
+           PasskeyPrompt.razor reveals itself, so the two bottom-anchored banners never stack. *@
+        <script src="js/passkey-prompt.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
+        <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #4529 — window.flowosDialog, the native <dialog> promote/dismiss helper. No ordering dependency. *@
+        <script src="js/dialog.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5322 — the sign-in door's remembered number. ORDERED BEFORE phone-format.js and that is the
+           whole of the dependency: both listen for `focusin` on the same autofocused field, this one puts a
+           remembered number in an empty box, and the formatter below puts '+380' in one. Listener order on
+           document is registration order, so loading this second would mean the prefix always won. *@
+        <script src="js/auth-phone-memory.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5116 — delegated tel-field formatting; no ordering dependency, and deliberately not a Blazor
+           module: the static-SSR auth forms carry phone fields and have no circuit to call one from. *@
+        <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #6913 — the code step submits on the sixth digit; delegated, no ordering dependency. *@
+        <script src="js/auth-code-autosubmit.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5727 — delegated admin money-field formatting; no ordering dependency, binds on `[data-money-input]`
+           and is inert everywhere else. *@
+        <script src="js/money-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5325 — the passkey ceremonies (Face ID / Touch ID / Windows Hello). No ordering dependency: it
+           binds to `[data-passkey]` triggers and to the door field's own `autocomplete~="webauthn"` token,
+           and is inert on every page carrying neither. *@
+        <script src="js/passkey.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5304 — the Telegram waiting step's poll. Self-activating on #tg-wait and inert everywhere else;
+           loaded globally for the same reason phone-format.js is, that the auth funnel is static SSR with
+           no circuit to call a module from. *@
+        <script src="js/telegram-signin-waiting.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #5468 — moves focus into the landmark when the public skip link is activated. Delegated and
+           inert on any page without an `a.lp-skip`; no ordering dependency. *@
+        <script src="js/skip-link.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #3839 — app-shell service worker registration; must load after the scripts it shell-caches. *@
+        <script src="js/sw-register.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* FlowDataGrid wraps RadzenDataGrid (#6170) — its JS interop (e.g. OnBlur's
+           Radzen.clearFocusedHeaderCell) throws "'Radzen' was undefined" without this, which
+           Blazor's ErrorBoundary surfaces as a full "Щось пішло не так" page crash. Must load
+           before blazor.web.js starts the circuit. *@
+        <script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    }
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
 
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private bool IsEmbed =>
+        HttpContext?.Request.Path.StartsWithSegments(FlowOS.Web.Embed.EmbedCulture.PathPrefix, StringComparison.OrdinalIgnoreCase) == true;
+
+    // A framed page cannot read the theme cookie (ADR-0024 §6): its theme is the frame URL's `theme`
+    // parameter, which the loader sets from the host page; anything else is light.
+    private string Theme => IsEmbed
+        ? (HttpContext?.Request.Query["theme"].ToString() == FlowOS.Web.ThemeCookie.Dark ? FlowOS.Web.ThemeCookie.Dark : FlowOS.Web.ThemeCookie.Light)
+        : FlowOS.Web.ThemeCookie.Resolve(HttpContext);
 }

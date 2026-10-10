@@ -19,7 +19,7 @@ with no generator is a second source of truth that only ever gets less true.
 - **App default layout** is `MainLayout` (`Components/Routes.razor` → `AuthorizeRouteView DefaultLayout="typeof(MainLayout)"`). A page with no `@layout` and in a folder whose `_Imports.razor` sets none uses `MainLayout`.
 - **Folder-level layout defaults** (`_Imports.razor`): `Pages/Admin/**` → `AdminDisciplineGateLayout`, `Pages/Practitioner/**` → `PractitionerGateLayout`, `Pages/Student/**` → `StudentMeLayout`. A page may override with its own `@layout`.
 - **Auth default**: pages require authentication by default (root `_Imports.razor` `@attribute [Authorize]`). Public pages must declare `[AllowAnonymous]`. Some pages add a policy gate (e.g. `AuthorizationPolicies.StudioStaff`).
-- 6 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
+- 7 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `EmbedLayout` (the booking widget's framed page only, #7250), `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
 
 **138 routes in 129 page files** (recounted 2026-10-03 in #6927 — the figure had drifted 79 → 86 → 138, because nothing compared this file to the code). A route is one `@page` directive in `src/Web/FlowOS.Web/Components/**`; seven files declare more than one (`LegalDocumentPage` four, six others two — a create/edit pair), which is why routes outnumber files. The count is reproduced with `grep -rhE '^\s*@page\s' src/Web/FlowOS.Web/Components --include=*.razor | wc -l`, and `SitemapDocCoverageGuardTests` fails the build when a route is routable but missing from a table below, or listed below but not routable (see *Notes on completeness* for what it does not check). `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy, `platform-admin` = `PlatformAdmin` policy.
 
@@ -58,6 +58,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/shop` | `Public/StudioShopPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
+| `/embed/s/{Slug}` | `Embed/BookingWidgetPage.razor` | `drill-in` | EmbedLayout | anon — the booking widget's framed page, shown inside a studio's own site (ADR-0024, #7250); dark behind `Release.Booking.EmbedWidget`; not in `/sitemap.xml` |
 | `/events/{SlotId:guid}/book` | `Public/VenuelessBookingPage.razor` | `drill-in` | LandingLayout | anon — the venue-less counterpart of `/s/{Slug}/book/{SlotId}` (#6523) |
 
 > This table is the **route surface**; it is not the same list as what `/sitemap.xml` advertises, and

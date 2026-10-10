@@ -1,3 +1,4 @@
 # Mirror of flowos-ops deploy/flowos/release-flags.txt: one ReleaseFlags.All Name per line.
 # Edit this file AND the flowos-ops list in the same change that declares or removes a flag.
 Release.Delivery.ReleaseNotifications
+Release.Booking.EmbedWidget

@@ -1,0 +1,379 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The booking widget's framed page (#7250, ADR-0024) — docs/ui/pages/embed/s/[Slug]/{spec.md,mockup.html}.
+   The frame covers the host viewport and is transparent; the scrim and the sheet are drawn here. Planes
+   are tone steps: no shadow and no border around the sheet (component-canon §0.2). */
+
+.bw-root {
+    position: fixed;
+    inset: 0;
+    color: var(--sumi);
+    font-family: var(--sans);
+}
+
+.bw-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(24, 23, 18, .46);
+}
+
+/* Phone: a bottom sheet. */
+.bw-sheet {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 88dvh;
+    overflow: hidden;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    background: var(--paper);
+}
+
+.bw-grab {
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 2px;
+    border-radius: 2px;
+    background: var(--sumi-4);
+}
+
+/* From 640px: the centred dialog component-canon §4d leaves standing — no handle, no swipe. */
+@media (min-width: 640px) {
+    .bw-sheet {
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        left: 50%;
+        width: 480px;
+        max-height: min(720px, 86dvh);
+        border-radius: var(--r-xl);
+        transform: translate(-50%, -50%);
+    }
+
+    .bw-grab {
+        display: none;
+    }
+}
+
+.bw-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    min-height: 52px;
+    padding: 4px 16px 4px 4px;
+}
+
+.bw-back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: none;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.bw-back--none {
+    cursor: default;
+}
+
+.bw-title {
+    margin: 0;
+    font: 400 var(--text-lg)/1.25 var(--serif);
+}
+
+.bw-title:focus {
+    outline: none;
+}
+
+.bw-studio {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.bw-body {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 16px 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* A choice row: the whole row is the target, the bottom hairline carries the depth. */
+.bw-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 4px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.bw-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.bw-row-name {
+    font-size: var(--text-md);
+}
+
+.bw-row-sub {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.bw-face {
+    flex: none;
+    width: 36px;
+    height: 36px;
+}
+
+.bw-chevron {
+    display: inline-flex;
+    color: var(--sumi-3);
+}
+
+/* Fourteen days as §0a choice chips; the selected one is a tonal plane, not a fill. */
+.bw-days {
+    display: flex;
+    gap: 6px;
+    padding: 4px 0 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.bw-day {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 48px;
+    min-height: 56px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+    color: var(--sumi);
+    font: inherit;
+    cursor: pointer;
+}
+
+.bw-day small {
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.bw-day b {
+    font-size: var(--text-md);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.bw-day--sel {
+    background: var(--take-lo);
+}
+
+.bw-day--sel small,
+.bw-day--sel b {
+    color: var(--take-ink);
+}
+
+/* A day with no class cannot be chosen; it stays legible (--sumi-3) and loses its plane. */
+.bw-day:disabled {
+    background: none;
+    cursor: default;
+}
+
+.bw-day:disabled b {
+    color: var(--sumi-3);
+    font-weight: 400;
+}
+
+.bw-part {
+    margin: 12px 4px 2px;
+    font-size: 11px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* A class of the day — the start time is the row's accent (§6d ruling 2). */
+.bw-class {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 4px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.bw-class-time {
+    font: 600 var(--text-lg)/1.2 var(--sans);
+    font-variant-numeric: tabular-nums;
+}
+
+.bw-class-name {
+    font-size: var(--text-md);
+}
+
+.bw-class-price {
+    font-size: var(--text-md);
+    font-weight: 600;
+}
+
+.bw-class-sub {
+    grid-column: 2;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.bw-class-fill {
+    grid-column: 3;
+    justify-self: end;
+}
+
+@media (hover: hover) {
+    .bw-row:hover,
+    .bw-class:hover {
+        background: var(--paper-1);
+    }
+}
+
+.bw-chosen {
+    margin: 4px 4px 2px;
+    font: 400 var(--text-xl)/1.2 var(--serif);
+}
+
+.bw-chosen-sub {
+    margin: 0 4px 10px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.bw-lead {
+    margin: 28px 4px 6px;
+    font: 400 var(--text-xl)/1.2 var(--serif);
+    text-align: center;
+}
+
+.bw-note {
+    margin: 14px 4px 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.bw-center {
+    text-align: center;
+}
+
+.bw-nothing {
+    margin-top: 32px;
+}
+
+.bw-skeleton {
+    height: 56px;
+    margin: 8px 4px;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+}
+
+.bw-foot {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+}
+
+/* The one confirm key per step, filled with the STUDIO's colour (component-canon §3a, owner 2026-10-10). */
+.bw-confirm {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 20px;
+    font-size: var(--text-md);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.bw-confirm-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.bw-confirm-label {
+    position: relative;
+}
+
+/* WidgetColour's two inks — fixed values, not theme tokens: the ink follows the studio's fill, not FlowOS's theme. */
+.bw-confirm--light-ink {
+    color: #ebe2cf;
+}
+
+.bw-confirm--dark-ink {
+    color: #181712;
+}
+
+.bw-confirm:active {
+    transform: translateY(1px);
+}
+
+.bw-back:focus-visible,
+.bw-row:focus-visible,
+.bw-day:focus-visible,
+.bw-class:focus-visible,
+.bw-confirm:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bw-sheet {
+        animation: bw-rise .22s ease-out;
+    }
+
+    @keyframes bw-rise {
+        from {
+            opacity: 0;
+            translate: 0 24px;
+        }
+
+        to {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+}

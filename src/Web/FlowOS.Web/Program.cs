@@ -476,6 +476,8 @@ builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient
 builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, FlowOS.Web.Booking.BookingWidgetSettingsClient>();
+// ADR-0024 §3 — the one resolver SecurityHeadersMiddleware asks before it lets a studio's site frame the widget.
+builder.Services.AddSingleton<FlowOS.Web.Embed.IEmbedFrameAncestors, FlowOS.Web.Embed.EmbedFrameAncestors>();
 builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
@@ -1075,6 +1077,12 @@ builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Booking.PublicBookingCircuitIpCaptureHandler>();
+// #7250 — the framed booking page's language inside its circuit (ADR-0024 §6); inert for every other page.
+builder.Services.AddScoped<FlowOS.Web.Embed.EmbedCircuitCulture>();
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+    FlowOS.Web.Embed.EmbedCultureCircuitHandler>();
+builder.Services.AddScoped<FlowOS.Web.Embed.IBookingWidgetClient, FlowOS.Web.Embed.BookingWidgetClient>();
 // #7239 — counts circuit open/close and connection down/up, and times the gap between the last two.
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,

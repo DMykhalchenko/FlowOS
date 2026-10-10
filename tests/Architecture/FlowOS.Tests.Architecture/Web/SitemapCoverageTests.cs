@@ -76,6 +76,11 @@ public sealed class SitemapCoverageTests
         // page public with a read path, move this entry to Indexed.
         ["/bring-flowos"] = "public status unresolved pending #3727; not advertised until it is",
 
+        // #7250, ADR-0024 — the booking widget's framed page. It is not a destination: it exists to be shown
+        // inside a studio's own site, is noindex in every environment, and its content is the same schedule
+        // /s/{slug}/classes already advertises. A search result landing on a bare sheet would be a dead end.
+        ["/embed/s/{Slug}"] = "the booking widget's framed page (ADR-0024): shown inside a studio's site, never a search destination",
+
         // #4153/#4171 — same reasoning as /bring-flowos above: FeedbackSubmissionCaptured has zero
         // IOutboxEventHandler subscribers today (tracked as #4171, a deliberate, stated scope cut — not
         // an oversight). The page is reachable from the footer regardless; only proactive search-engine

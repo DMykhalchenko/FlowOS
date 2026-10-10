@@ -46,6 +46,12 @@ internal sealed class SecurityHeadersMiddleware
     // BrowserApiKey gate as the frame — an unconfigured env widens neither directive, and the settings
     // row falls back to a plain line-field. The image directive stays closed (ADR-0011): this is a
     // data-only autocomplete that renders our own menu, so no Google tile or logo image is fetched.
+    // ADR-0024 §3 — the booking widget's framed page is the SECOND surface that cannot live under
+    // `frame-ancestors 'none'`, and the exception is narrower than the Mini App's: this exact route, and
+    // only for the origins that studio declared (IEmbedFrameAncestors). Anything that yields no list —
+    // including the resolver being absent — keeps DENY + 'none'.
+    private static readonly PathString EmbedStudioPrefix = "/embed/s";
+
     private const string GoogleMapsScriptSrc = "https://maps.googleapis.com https://maps.gstatic.com";
     private const string GoogleMapsConnectSrc = "https://maps.googleapis.com";
 
@@ -101,6 +107,39 @@ internal sealed class SecurityHeadersMiddleware
                 "manifest-src 'self'; " +
                 $"frame-ancestors {TelegramFrameAncestors}";
         }
+        else if (await EmbedAncestorsAsync(context) is { Count: > 0 } embedAncestors)
+        {
+            // No X-Frame-Options, for the reason given for the Mini App above. The rest is the app-wide
+            // policy at its strictest: no analytics host and no map frame are ever admitted into a
+            // document that renders inside someone else's page.
+            headers["Content-Security-Policy"] =
+                "default-src 'none'; " +
+                "base-uri 'self'; " +
+                "style-src 'self' 'unsafe-inline'; " +
+                "script-src 'self'; " +
+                "connect-src 'self'; " +
+                "img-src 'self' data:; " +
+                "font-src 'self'; " +
+                "manifest-src 'self'; " +
+                "frame-src 'none'; " +
+                $"frame-ancestors {string.Join(' ', embedAncestors)}";
+
+            // Two parts of the framework add framing headers of their OWN later in the pipeline, and either
+            // one alone refuses the frame this branch just allowed: the Razor Components endpoint appends a
+            // second `Content-Security-Policy: frame-ancestors 'self'` (browsers enforce every CSP header,
+            // so the strictest wins), and antiforgery adds `X-Frame-Options: SAMEORIGIN`. Measured live —
+            // the unit-level headers were right and the frame still did not render. So the policy is
+            // re-asserted at the last moment before the headers are sent, for this response only; every
+            // other response keeps both framework defaults on top of DENY + 'none'.
+            var policy = headers["Content-Security-Policy"].ToString();
+            context.Response.OnStarting(static state =>
+            {
+                var (response, value) = ((HttpResponse, string))state;
+                response.Headers.Remove("X-Frame-Options");
+                response.Headers["Content-Security-Policy"] = value;
+                return Task.CompletedTask;
+            }, (context.Response, policy));
+        }
         else
         {
             headers["X-Frame-Options"] = "DENY";
@@ -129,5 +168,21 @@ internal sealed class SecurityHeadersMiddleware
             headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
 
         await _next(context);
+    }
+
+    // `/embed/s/{slug}` and nothing under or beside it. The resolver comes from the request's services so
+    // this middleware stays constructible without it — and a host that never registered one refuses the frame.
+    private static async Task<IReadOnlyList<string>> EmbedAncestorsAsync(HttpContext context)
+    {
+        if (!context.Request.Path.StartsWithSegments(EmbedStudioPrefix, StringComparison.OrdinalIgnoreCase, out var rest)
+            || rest.Value is not { Length: > 1 } tail)
+            return [];
+
+        var slug = tail[1..].TrimEnd('/');
+        if (slug.Length == 0 || slug.Contains('/', StringComparison.Ordinal))
+            return [];
+
+        var resolver = context.RequestServices?.GetService<FlowOS.Web.Embed.IEmbedFrameAncestors>();
+        return resolver is null ? [] : await resolver.ForStudioAsync(slug, context.RequestAborted);
     }
 }
