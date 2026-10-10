@@ -103,7 +103,7 @@ public sealed class BookingWidgetSettingsTests : FlowOSTestContext
 
     // A change made while another row's write is still in flight is queued, not dropped.
     [Fact]
-    public void AChangeMadeDuringAnotherWrite_IsStillSaved()
+    public async Task AChangeMadeDuringAnotherWrite_IsStillSaved()
     {
         var cut = RenderGroup(isPro: true, Settings(origins: "https://studio.example"));
         var slow = new TaskCompletionSource<BookingWidgetSettingsDto>();
@@ -117,7 +117,7 @@ public sealed class BookingWidgetSettingsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             _client.Received(1).SetFirstStepAsync(Tenant, WidgetFirstStep.Teacher, Arg.Any<CancellationToken>()));
-        Assert.True(second.IsCompleted || second.Wait(TimeSpan.FromSeconds(5)));
+        await second.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     [Fact]
