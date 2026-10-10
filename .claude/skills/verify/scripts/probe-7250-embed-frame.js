@@ -81,6 +81,40 @@ const state = `JSON.stringify({ url: location.pathname + location.search, lang: 
   };
   await walk();
 
+  // The booking leg (second slice): a guest proves a phone with a real code and is booked INSIDE the frame.
+  // SMS_LOG is the file a local stand-in for the SMS provider appends each message to; without it the leg is skipped.
+  if (process.env.SMS_LOG) {
+    const type = (name, value) => frame.eval(`(() => { const el = document.querySelector("input[name='${name}']"); if (!el) return 'NO FIELD ${name}'; const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set; set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return 'typed'; })()`);
+    const form = `JSON.stringify({ title: document.querySelector('#bw-title')?.textContent.trim(), fields: [...document.querySelectorAll('.bw-body input')].map(i => i.name), key: document.querySelector('.bw-foot .bw-confirm, .bw-foot .bw-ghost')?.textContent.trim() ?? null, error: document.querySelector('.bw-error')?.textContent.trim() ?? null, notes: [...document.querySelectorAll('.bw-note')].map(n => n.textContent.trim()), lead: document.querySelector('.bw-lead')?.textContent.trim() ?? null, cookie: document.cookie })`;
+    const phone = '+38067' + String(Date.now()).slice(-7);
+    await click(frame, '.bw-class', 0);
+    console.log('phone step  ', await frame.eval(form));
+    console.log('            ', await type('widget-phone', phone)); await sleep(500);
+    await click(frame, '.bw-foot .bw-confirm'); await sleep(1500);
+    console.log('name step   ', await frame.eval(form));
+    console.log('            ', await type('widget-name', 'Probe Guest')); await sleep(500);
+    await click(frame, '.bw-foot .bw-confirm'); await sleep(2500);
+    console.log('code step   ', await frame.eval(form));
+    const sms = fs.readFileSync(process.env.SMS_LOG, 'utf8').trim().split('\n').pop();
+    const code = (JSON.parse(sms).sms.text.match(/\d{4,8}/) || [])[0];
+    console.log('sms         ', JSON.parse(sms).recipients, code ? 'code read' : 'NO CODE in ' + sms);
+    console.log('            ', await type('widget-code', '000000' === code ? '111111' : '000000')); await sleep(500);
+    await click(frame, '.bw-foot .bw-confirm'); await sleep(2000);
+    console.log('wrong code  ', await frame.eval(form));
+    console.log('            ', await type('widget-code', code)); await sleep(500);
+    await click(frame, '.bw-foot .bw-confirm'); await sleep(3500);
+    console.log('booked      ', await frame.eval(form));
+    console.log('PHONE', phone);
+    await click(frame, '.bw-foot .bw-ghost'); await sleep(2500);
+    console.log('book another', await frame.eval(state));
+    if (await frame.eval(`document.querySelectorAll('.bw-class').length`)) {
+      await click(frame, '.bw-class', 0); await sleep(1500);
+      console.log('same class  ', await frame.eval(form));
+      await click(frame, '.bw-foot .bw-confirm'); await sleep(3000);
+      console.log('duplicate   ', await frame.eval(form));
+    }
+  }
+
   for (const vp of [[390, 844], [1440, 900]]) for (const theme of ['light', 'dark']) {
     await setDeviceMetrics(send, vp[0], vp[1], { mobile: vp[0] < 700 });
     frame = await open(allowed, `&theme=${theme}`);

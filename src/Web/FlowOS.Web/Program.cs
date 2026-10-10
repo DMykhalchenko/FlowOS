@@ -1083,6 +1083,7 @@ builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Embed.EmbedCultureCircuitHandler>();
 builder.Services.AddScoped<FlowOS.Web.Embed.IBookingWidgetClient, FlowOS.Web.Embed.BookingWidgetClient>();
+builder.Services.AddScoped<FlowOS.Web.Embed.IWidgetBookingClient, FlowOS.Web.Embed.WidgetBookingClient>();
 // #7239 — counts circuit open/close and connection down/up, and times the gap between the last two.
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,

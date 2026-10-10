@@ -5047,4 +5047,79 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Widget.Unavailable.Body" xml:space="preserve">
     <value>Booking isn't working right now. Try again in a few minutes.</value>
   </data>
+  <data name="Widget.Field.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Widget.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Widget.SendCode" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="Widget.Confirm" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Widget.Sending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="Widget.Booking" xml:space="preserve">
+    <value>Booking…</value>
+  </data>
+  <data name="Widget.BookAnother" xml:space="preserve">
+    <value>Book another</value>
+  </data>
+  <data name="Widget.PayAtStudio" xml:space="preserve">
+    <value>Pay at the studio.</value>
+  </data>
+  <data name="Widget.PayOnlineLink" xml:space="preserve">
+    <value>Pay online on the studio's page ↗</value>
+  </data>
+  <data name="Widget.Confirmed" xml:space="preserve">
+    <value>You're booked</value>
+  </data>
+  <data name="Widget.HandOff.Prepay" xml:space="preserve">
+    <value>This class is paid online. The booking is completed on the studio's page — it opens in a new tab.</value>
+  </data>
+  <data name="Widget.HandOff.Account" xml:space="preserve">
+    <value>This number is tied to a FlowOS account with another way to sign in. Complete the booking on the studio's page.</value>
+  </data>
+  <data name="Widget.HandOff.Other" xml:space="preserve">
+    <value>Complete the booking on the studio's page — it opens in a new tab.</value>
+  </data>
+  <data name="Widget.Done.Membership" xml:space="preserve">
+    <value>Your membership covers this class.</value>
+  </data>
+  <data name="Widget.Done.FreeTrial" xml:space="preserve">
+    <value>This is a free trial class.</value>
+  </data>
+  <data name="Widget.Done.DiscountedTrial" xml:space="preserve">
+    <value>Pay at the studio — {0} (first-class discount).</value>
+  </data>
+  <data name="Widget.Done.PayAtStudio" xml:space="preserve">
+    <value>Pay at the studio — {0}.</value>
+  </data>
+  <data name="Widget.Refusal.Full" xml:space="preserve">
+    <value>This class is now full. Pick another.</value>
+  </data>
+  <data name="Widget.Refusal.Closed" xml:space="preserve">
+    <value>Booking for this class has closed. Pick another.</value>
+  </data>
+  <data name="Widget.Refusal.Duplicate" xml:space="preserve">
+    <value>You are already booked for this class.</value>
+  </data>
+  <data name="Widget.Refusal.Instructor" xml:space="preserve">
+    <value>A teacher can't book their own class.</value>
+  </data>
+  <data name="Widget.Refusal.Studio" xml:space="preserve">
+    <value>This studio isn't taking bookings right now.</value>
+  </data>
+  <data name="Widget.Refusal.SendFailed" xml:space="preserve">
+    <value>We couldn't send the code. Try again.</value>
+  </data>
+  <data name="Widget.Refusal.ProofExpired" xml:space="preserve">
+    <value>Confirm your number again to continue.</value>
+  </data>
+  <data name="Widget.Refusal.Generic" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
 </root>

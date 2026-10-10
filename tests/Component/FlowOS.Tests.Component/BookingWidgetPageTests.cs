@@ -18,11 +18,34 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
     private static readonly Guid Olena = Guid.NewGuid();
     private static readonly Guid Marko = Guid.NewGuid();
     private readonly IBookingWidgetClient _client = Substitute.For<IBookingWidgetClient>();
+    private readonly IWidgetBookingClient _booking = Substitute.For<IWidgetBookingClient>();
 
     public BookingWidgetPageTests()
     {
         Services.AddSingleton(_client);
+        Services.AddSingleton(_booking);
         Services.AddScoped<EmbedCircuitCulture>();
+        Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
+        // A class is bookable in the frame unless a test says otherwise.
+        _booking.GetTermsAsync("sintez", Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetSlotTerms(WidgetBookingPath.InFrame, 35000, OffersOnlinePayment: false));
+    }
+
+    private static WidgetPhoneProof Proof(bool hasAccount = false) =>
+        new("+380671234567", hasAccount, DateTimeOffset.UtcNow.AddMinutes(10));
+
+    // Walks the form to the code step for a number with no account.
+    private void ToCodeStep(IRenderedComponent<BookingWidgetPage> cut, string name = "Olha")
+    {
+        _booking.SubmitPhoneAsync("0671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetPhoneResult(WidgetPhoneStep.NeedName, null, "+380671234567"));
+        _booking.SendCodeAsync("+380671234567", name, Arg.Any<CancellationToken>())
+            .Returns(new WidgetPhoneResult(WidgetPhoneStep.CodeSent, null, "+380671234567"));
+        cut.Find(".bw-class").Click();
+        cut.Find("input[name=widget-phone]").Change("0671234567");
+        cut.Find("#bw-form").Submit();
+        cut.Find("input[name=widget-name]").Change(name);
+        cut.Find("#bw-form").Submit();
     }
 
     // Days are counted from the studio's own "today", which is what the page's day strip starts on.
@@ -207,15 +230,20 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ChoosingAClass_HandsItToTheFullBookingPage_ByARealLinkInTheStudiosColour()
+    public void AClassThatRequiresPrepayment_IsHandedToTheFullBookingPage_ByARealLinkInTheStudiosColour()
     {
         var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        _booking.GetTermsAsync("sintez", hatha.SlotId, Arg.Any<CancellationToken>())
+            .Returns(new WidgetSlotTerms(WidgetBookingPath.HandOff, 35000, OffersOnlinePayment: false));
         var cut = RenderPage(WidgetFirstStep.Discipline, "#c08a7a", WidgetColour.DarkInk, hatha);
 
         cut.Find(".bw-class").Click();
 
         Assert.Equal("Booking", Title(cut));
         Assert.Equal("Hatha", cut.Find(".bw-chosen").TextContent);
+        Assert.Contains("This class is paid online.", cut.Markup);
+        // A studio that requires prepayment gets NO in-frame booking: no phone field, no submit key.
+        Assert.Empty(cut.FindAll("input, button[type=submit]"));
         var link = cut.Find("a.bw-confirm");
         Assert.Equal($"/s/sintez/book/{hatha.SlotId}", link.GetAttribute("href"));
         Assert.Equal("_blank", link.GetAttribute("target"));
@@ -225,6 +253,256 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
 
         cut.Find("button.bw-back").Click();
         Assert.Equal("Classes", Title(cut));
+    }
+
+    [Fact]
+    public void AClassSettledAtTheStudio_OpensThePhoneStep_AndOffersOnlinePaymentOnlyWhenTheStudioDoes()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+
+        cut.Find(".bw-class").Click();
+
+        Assert.NotEmpty(cut.FindAll("input[name=widget-phone]"));
+        Assert.Equal("Next", cut.Find("button.bw-confirm").TextContent.Trim());
+        Assert.Contains("Pay at the studio.", cut.Markup);
+        Assert.Empty(cut.FindAll("a.bw-link"));
+
+        cut.Find("button.bw-back").Click();
+        _booking.GetTermsAsync("sintez", hatha.SlotId, Arg.Any<CancellationToken>())
+            .Returns(new WidgetSlotTerms(WidgetBookingPath.InFrame, 35000, OffersOnlinePayment: true));
+        cut.Find(".bw-class").Click();
+
+        var payOnline = cut.Find("a.bw-link");
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", payOnline.GetAttribute("href"));
+        Assert.Equal("_blank", payOnline.GetAttribute("target"));
+    }
+
+    [Fact]
+    public void ANumberWithNoAccount_GivesANameThenACode_AndIsBookedAsAGuest()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
+
+        ToCodeStep(cut);
+        Assert.Contains("+380671234567", cut.Markup);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+        Assert.Contains("Pay at the studio — ", cut.Markup);
+        Assert.Contains("350", cut.Find(".bw-note").TextContent);
+        // Confirmed: nothing to go back to, one ghost key to book another.
+        Assert.Empty(cut.FindAll("button.bw-back"));
+        Assert.Equal("Book another", cut.Find("button.bw-ghost").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".bw-confirm"));
+    }
+
+    // Owner ruling 2026-10-10: a number keyed to one account books as that account — no name asked, the
+    // code goes out at once, and the confirmed state says what the account's own booking would.
+    [Fact]
+    public void ANumberWithAnAccount_SkipsTheName_AndTheConfirmedStateNamesTheMembership()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof(hasAccount: true);
+        _booking.SubmitPhoneAsync("0671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetPhoneResult(WidgetPhoneStep.CodeSent, null, "+380671234567"));
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, null, Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Membership, null));
+
+        cut.Find(".bw-class").Click();
+        cut.Find("input[name=widget-phone]").Change("0671234567");
+        cut.Find("#bw-form").Submit();
+
+        Assert.Empty(cut.FindAll("input[name=widget-name]"));
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("Your membership covers this class.", cut.Markup));
+        Assert.DoesNotContain("Pay at the studio", cut.Markup);
+    }
+
+    [Fact]
+    public void ANumberThatCannotBeTiedToOneAccount_IsHandedOff_WithNoCodeStep_AndCanBeChanged()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        _booking.SubmitPhoneAsync("0671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetPhoneResult(WidgetPhoneStep.HandOff, null, "+380671234567"));
+
+        cut.Find(".bw-class").Click();
+        cut.Find("input[name=widget-phone]").Change("0671234567");
+        cut.Find("#bw-form").Submit();
+
+        Assert.Contains("tied to a FlowOS account with another way to sign in", cut.Markup);
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", cut.Find("a.bw-confirm").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("input"));
+
+        cut.Find("button.bw-link").Click();
+        Assert.NotEmpty(cut.FindAll("input[name=widget-phone]"));
+    }
+
+    [Fact]
+    public void AWrongCode_StaysOnTheCodeStep_AndSaysWhy()
+    {
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Hatha", 1, 9, Olena, "Olena"));
+        _booking.VerifyAsync("+380671234567", "000000", Arg.Any<CancellationToken>())
+            .Returns(new WidgetVerifyResult(null, "auth.phone_otp_incorrect"));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("000000");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#bw-error")));
+        Assert.NotEmpty(cut.FindAll("input[name=widget-code]"));
+        _booking.DidNotReceive().BookAsync(
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<WidgetPhoneProof>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    // «Зайнято» returns to the class list, re-read — seats are never kept.
+    [Theory]
+    [InlineData("booking.class_is_full", "This class is now full. Pick another.")]
+    [InlineData("booking.class_already_started", "Booking for this class has closed. Pick another.")]
+    public void AClassThatCanNoLongerBeBooked_ReturnsToTheList_ReRead_WithTheReason(string refusal, string message)
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+            .Returns(WidgetBookingResult.Refused(refusal));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("Classes", Title(cut)));
+        Assert.Equal(message, cut.Find(".bw-error").TextContent);
+        _client.Received(2).GetAsync("sintez", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ARefusalThatLeavesTheClassBookable_StaysOnTheForm()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+            .Returns(WidgetBookingResult.Refused("booking.duplicate_active_booking"));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("You are already booked for this class.", cut.Find("#bw-error").TextContent));
+        Assert.Equal("Booking", Title(cut));
+
+        // The code is spent: the form must not ask for it again. A retry books on the proof.
+        Assert.Empty(cut.FindAll("input[name=widget-code]"));
+        cut.Find("#bw-form").Submit();
+        cut.WaitForAssertion(() => _booking.Received(2).BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>()));
+        _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AFailedReadOfTheTerms_ReturnsToTheList_InsteadOfBlankingTheSheet()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        _booking.GetTermsAsync("sintez", hatha.SlotId, Arg.Any<CancellationToken>()).ThrowsAsync(new TimeoutException());
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+
+        cut.Find(".bw-class").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Classes", Title(cut)));
+        Assert.Equal("Something went wrong. Try again.", cut.Find(".bw-error").TextContent);
+    }
+
+    // The visitor goes back and picks another class while the first one's terms are still being read:
+    // the late answer about the first class must not be applied to the second.
+    [Fact]
+    public void ALateAnswerAboutOneClass_IsNotAppliedToAnother()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var yin = Class("Yin", 1, 18, Olena, "Olena");
+        var slow = new TaskCompletionSource<WidgetSlotTerms>();
+        _booking.GetTermsAsync("sintez", hatha.SlotId, Arg.Any<CancellationToken>()).Returns(slow.Task);
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: [hatha, yin]);
+
+        cut.FindAll(".bw-class")[0].Click();
+        cut.Find("button.bw-back").Click();
+        cut.FindAll(".bw-class")[1].Click();
+        cut.InvokeAsync(() => slow.SetResult(new WidgetSlotTerms(WidgetBookingPath.HandOff, 35000, false)));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=widget-phone]")));
+        Assert.Equal("Yin", cut.Find(".bw-chosen").TextContent);
+        Assert.DoesNotContain("This class is paid online.", cut.Markup);
+    }
+
+    [Fact]
+    public void AnUnmappedRefusal_GetsTheGenericText_NeverTheRawKey()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+            .Returns(WidgetBookingResult.Refused("booking.some_future_invariant"));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("Something went wrong. Try again.", cut.Find("#bw-error").TextContent));
+        Assert.DoesNotContain("booking.some_future_invariant", cut.Markup);
+    }
+
+    [Fact]
+    public void AClassGoneByTheTimeItIsChosen_ReturnsToTheListWithTheReason()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        _booking.GetTermsAsync("sintez", hatha.SlotId, Arg.Any<CancellationToken>())
+            .Returns(new WidgetSlotTerms(WidgetBookingPath.Gone, null, false));
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+
+        cut.Find(".bw-class").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Classes", Title(cut)));
+        Assert.Contains("Booking for this class has closed.", cut.Find(".bw-error").TextContent);
+    }
+
+    // A phone proven once in this open widget books the next class without a second code.
+    [Fact]
+    public void BookingAnotherClass_ReusesTheProvenPhone_AndAsksForNoSecondCode()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var yin = Class("Yin", 1, 18, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: [hatha, yin]);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", Arg.Any<Guid>(), proof, "Olha", Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Free, null));
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+
+        cut.Find("button.bw-ghost").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Classes", Title(cut)));
+        cut.FindAll(".bw-class")[1].Click();
+
+        Assert.Empty(cut.FindAll("input"));
+        Assert.Equal("Book", cut.Find("button.bw-confirm").TextContent.Trim());
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => _booking.Received(1).BookAsync("sintez", yin.SlotId, proof, "Olha", Arg.Any<CancellationToken>()));
+        _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     // ADR-0024 §9 — no internal id leaves the origin. The teacher's id is used server-side to filter;

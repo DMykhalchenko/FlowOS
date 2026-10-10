@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile (conversion surface), drawn as an overlay |
 | **Mockup** | [`mockup.html`](mockup.html) — a stand-in studio site, the trigger, and every sheet state |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
-| **Status** | **partly implemented, dark** behind `Release.Booking.EmbedWidget` — framing, layout and the choice steps with a hand-off for every class shipped in #7250's first slice; in-frame booking (step 4's form), close-by-scrim and focus handling are not built yet — see *Discrepancies* |
+| **Status** | **implemented, dark** behind `Release.Booking.EmbedWidget` (#7250): framing, layout, the choice steps, in-frame booking on a proven phone and the hand-offs. Closing the sheet and focus handling wait for the loader (#7251) — see *Discrepancies* |
 
 **Decision record:** [ADR-0024](../../../../../adr/0024-embeddable-booking-widget-is-a-framed-flowos-page.md).
 This spec does not restate it; where the two disagree, the ADR wins and this file is the defect.
@@ -289,22 +289,31 @@ sections above:
 
 ## Discrepancies / backlog
 
-What #7250's first slice shipped, and what it did not — the page is dark behind the release flag until the rest lands:
+The page is dark behind the release flag until the loader (#7251) lands. What differs from the sections above:
 
-- **Shipped:** the framing exception and its fail-closed resolver; `EmbedLayout` and the stripped root document (no
-  consent notice, no analytics, three scripts); language and theme from the frame URL; steps 1–3 with the skip rule
-  and the studio's step order; the chosen class with its facts; the filled confirm key in the studio's colour.
-- **Every class is a hand-off for now.** Step 4's phone / name / code form and the in-frame booking (guest, and a
-  phone that has an account) are the second slice. Until then the confirm key on a chosen class is always
-  «Продовжити на сторінці студії ↗», with no note — the «оплачується онлайн» sentence belongs to the case it describes.
-- **The scrim does not close anything yet.** Closing removes the frame, which is the loader's job (#7251); the page
-  has no script of its own in this slice. Focus trap and focus-on-step-change are not built either.
+- **The scrim does not close anything yet, and focus is not managed.** Closing removes the frame, which is the
+  loader's job; the page has no script of its own. Focus trap and focus-on-step-change are not built. Each form
+  phase does focus its one field.
+- **A proven phone is remembered for fifteen minutes, in the circuit.** After a code is verified, the visitor
+  can book another class — or pick a different one when the first filled up — without a second code: the sheet
+  shows the number and one «Записатись» key. The proof lives in server memory (`WidgetPhoneProof`), is never a
+  value a browser supplies, and the number's standing is asked again at every booking. «Ввести інший номер»
+  discards it. This is not in *Steps* above because it has no screen of its own beyond that one key.
+- **No email is asked and no attribution is recorded.** A guest booked here has a name and a phone; UTM capture
+  is #7251's open point.
+- **A member under `OnlineRequired` is handed off** even when their membership would cover the class: the
+  hand-off is decided before the phone is known.
+- **Online payment offered under `Optional` is a link, not a choice.** The frame books "pay at the studio"; the
+  link under the phone field opens the full page for a visitor who would rather pay online.
 - **The response still carries a `Set-Cookie`** for the framework's antiforgery token. A cross-site frame's browser
-  drops it (`SameSite`), and the page never depends on it — the live probe read `document.cookie` as empty — but
-  "the frame sets no cookie" is true of the browser, not of the HTTP response.
+  drops it (`SameSite`), and the page never depends on it — the live probe read `document.cookie` as empty
+  through a whole booking — but "the frame sets no cookie" is true of the browser, not of the HTTP response.
 - **The framework's own framing headers are overridden for an allowed frame.** The Razor Components endpoint appends
   `Content-Security-Policy: frame-ancestors 'self'` and antiforgery adds `X-Frame-Options: SAMEORIGIN`, both after
   `SecurityHeadersMiddleware` has run; either alone refuses the frame. The middleware re-asserts its policy at
   `Response.OnStarting` for that response only.
-- **Seats as booked-of-capacity on the row** use `FlowFillDots` in its compact form, as on the public class card.
+- **Refusal copy.** `booking.class_is_full`, `…slot_not_open_for_booking` and `…class_already_started` return to
+  the class list, re-read, with the reason above it; every other mapped refusal stays on the form. An unmapped
+  key shows «Щось пішло не так. Спробуйте ще раз.» and is logged, rather than the *Недоступно* screen the table
+  above names — the sheet is still usable, and blanking it would lose the class the visitor chose.
 - #7251 — loader and trigger; #7249 — settings (shipped).

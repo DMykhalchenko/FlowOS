@@ -1,8 +1,10 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* #7250, ADR-0024 — the booking widget's framed page: a studio's public schedule in a sheet, shown inside
    an iframe on the studio's own site. Reads what /s/{slug}/classes reads, through IBookingWidgetClient.
-   This slice draws the choice steps (the studio's first step, then the other, then the day's classes)
-   and hands the chosen class to the full booking page; booking inside the frame is the next slice.
+   The choice steps (the studio's first step, then the other, then the day's classes) lead to a chosen
+   class, which is booked INSIDE the frame on a phone proven by a code (IWidgetBookingClient) — or handed
+   to the full booking page where the frame cannot act: required prepayment, a number it cannot tie to
+   one account. Nobody is signed in here and nothing signs anyone in (ADR-0024 §5).
    The whole surface is dark behind ReleaseFlags.BookingEmbedWidget. docs/ui/pages/embed/s/[Slug]/spec.md. *@
 @page "/embed/s/{Slug}"
 @layout FlowOS.Web.Components.Layout.EmbedLayout
@@ -15,7 +17,10 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Profile
 @inject IBookingWidgetClient Widget
+@inject IWidgetBookingClient Booking
 @inject EmbedCircuitCulture CircuitCulture
+@inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
+@inject ILogger<BookingWidgetPage> Logger
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IDisciplineTaxonomyReader Taxonomy
@@ -32,7 +37,7 @@
         <header class="bw-head">
             @if (CanGoBack)
             {
-                <button type="button" class="bw-back" aria-label="@Localizer["Widget.Back"]" @onclick="GoBack">
+                <button type="button" class="bw-back" aria-label="@Localizer["Widget.Back"]" disabled="@_busy" @onclick="GoBack">
                     <FlowIcon Name="chevron-left" Size="20" Decorative="true" />
                 </button>
             }
@@ -67,17 +72,107 @@
             }
             else if (_stage == Stage.Chosen && _chosen is not null)
             {
-                <p class="bw-chosen">@_chosen.Title</p>
-                @if (_chosen.TeacherName is not null)
+                @if (_form == Form.Done && _result is not null)
                 {
-                    <p class="bw-chosen-sub">@_chosen.TeacherName</p>
+                    <div class="bw-ok" aria-hidden="true"><FlowIcon Name="check" Size="24" Decorative="true" /></div>
+                    <p class="bw-lead bw-lead--done">@Localizer["Widget.Confirmed"]</p>
+                }
+                else
+                {
+                    <p class="bw-chosen">@_chosen.Title</p>
+                    @if (_chosen.TeacherName is not null)
+                    {
+                        <p class="bw-chosen-sub">@_chosen.TeacherName</p>
+                    }
                 }
                 <FlowEventFacts StartUtc="@_chosen.StartUtc" EndUtc="@_chosen.EndUtc" ShowFill="false"
                                 Online="@_chosen.Online" PriceFree="@(_chosen.PriceKopecks == 0)"
-                                Price="@PriceFragment(_chosen)" />
+                                Price="@(_form == Form.Done ? null : PriceFragment(_chosen))" />
+
+                @if (_errorKey is not null)
+                {
+                    <p class="bw-error" role="alert" id="bw-error">@RefusalText(_errorKey)</p>
+                }
+
+                @switch (_form)
+                {
+                    case Form.Terms:
+                        <div class="bw-skeleton" aria-busy="true"></div>
+                        break;
+
+                    case Form.HandOff:
+                        <p class="bw-note">@Localizer[_handOff switch
+                        {
+                            HandOffReason.Prepay => "Widget.HandOff.Prepay",
+                            HandOffReason.Account => "Widget.HandOff.Account",
+                            _ => "Widget.HandOff.Other",
+                        }]</p>
+                        @if (_handOff == HandOffReason.Account)
+                        {
+                            <button type="button" class="bw-link" @onclick="BackToPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                        }
+                        break;
+
+                    case Form.Phone:
+                        <form id="bw-form" class="bw-form" @onsubmit="SubmitPhoneAsync" @onsubmit:preventDefault="true" novalidate>
+                            <FlowLineField @ref="_field" Label="@Localizer["Booking.Guest.Phone"]" Type="tel" Name="widget-phone"
+                                           Autocomplete="tel" Value="@_phone" inputmode="tel"
+                                           aria-describedby="@(_errorKey is null ? null : "bw-error")"
+                                           OnValueChange="@(e => _phone = e.Value?.ToString())" />
+                        </form>
+                        @if (_terms is { PriceKopecks: > 0 })
+                        {
+                            <p class="bw-note">@Localizer["Widget.PayAtStudio"]</p>
+                            @if (_terms.OffersOnlinePayment)
+                            {
+                                <a class="bw-link" href="@BookingPageHref" target="_blank" rel="noopener">@Localizer["Widget.PayOnlineLink"]</a>
+                            }
+                        }
+                        break;
+
+                    case Form.Name:
+                        <p class="bw-note">@_phone</p>
+                        <form id="bw-form" class="bw-form" @onsubmit="SendCodeAsync" @onsubmit:preventDefault="true" novalidate>
+                            <FlowLineField @ref="_field" Label="@Localizer["Widget.Field.Name"]" Name="widget-name"
+                                           Autocomplete="name" Value="@_name"
+                                           aria-describedby="@(_errorKey is null ? null : "bw-error")"
+                                           OnValueChange="@(e => _name = e.Value?.ToString())" />
+                        </form>
+                        <button type="button" class="bw-link" @onclick="BackToPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                        break;
+
+                    case Form.Code:
+                        <p class="bw-note">@Localizer["Booking.Guest.CodeSentTo", _phone ?? string.Empty]</p>
+                        <form id="bw-form" class="bw-form" @onsubmit="VerifyAndBookAsync" @onsubmit:preventDefault="true" novalidate>
+                            <FlowLineField @ref="_field" Label="@Localizer["Booking.Guest.Code"]" Name="widget-code"
+                                           Autocomplete="one-time-code" Value="@_code" inputmode="numeric"
+                                           aria-describedby="@(_errorKey is null ? null : "bw-error")"
+                                           OnValueChange="@(e => _code = e.Value?.ToString())" />
+                        </form>
+                        <button type="button" class="bw-link" @onclick="BackToPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                        break;
+
+                    case Form.Confirm:
+                        @* The phone was already proven by a code in this open widget: no second code for a second class. *@
+                        <p class="bw-note">@_proof?.Phone</p>
+                        <form id="bw-form" class="bw-form" @onsubmit="BookAsync" @onsubmit:preventDefault="true"></form>
+                        <button type="button" class="bw-link" @onclick="BackToPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                        break;
+
+                    case Form.Done when _result is not null:
+                        @if (SettlementText(_result) is { } settlement)
+                        {
+                            <p class="bw-note">@settlement</p>
+                        }
+                        break;
+                }
             }
             else if (_stage == Stage.Classes)
             {
+                @if (_errorKey is not null)
+                {
+                    <p class="bw-error" role="alert">@RefusalText(_errorKey)</p>
+                }
                 <div class="bw-days" role="group" aria-label="@Localizer["Widget.Day"]">
                     @foreach (var day in Days)
                     {
@@ -129,17 +224,33 @@
             }
         </div>
 
-        @if (_view is not null && _stage == Stage.Chosen && _chosen is not null)
+        @if (_view is not null && _stage == Stage.Chosen && _chosen is not null && _form != Form.Terms)
         {
             <footer class="bw-foot">
-                @* A hand-off is a real link the visitor follows, never a scripted window.open (spec → Hand-off).
-                   The studio's colour is DATA and an inline style is refused in components, so the fill is an
-                   SVG presentation attribute and the ink — one of exactly two — is a class. *@
-                <a class="bw-confirm @(_view.InkHex == WidgetColour.DarkInk ? "bw-confirm--dark-ink" : "bw-confirm--light-ink")"
-                   href="@($"/s/{_view.Slug}/book/{_chosen.SlotId}")" target="_blank" rel="noopener">
-                    <svg class="bw-confirm-fill" aria-hidden="true"><rect width="100%" height="100%" rx="8" fill="@_view.ColourHex" /></svg>
-                    <span class="bw-confirm-label">@Localizer["Widget.Continue"]</span>
-                </a>
+                @* The studio's colour is DATA and an inline style is refused in components, so the fill is an SVG
+                   presentation attribute and the ink — one of exactly two — is a class. One filled key per step. *@
+                @if (_form == Form.HandOff)
+                {
+                    @* A hand-off is a real link the visitor follows, never a scripted window.open (spec → Hand-off). *@
+                    <a class="bw-confirm @InkClass" href="@BookingPageHref" target="_blank" rel="noopener">
+                        <svg class="bw-confirm-fill" aria-hidden="true"><rect width="100%" height="100%" rx="8" fill="@_view.ColourHex" /></svg>
+                        <span class="bw-confirm-label">@Localizer["Widget.Continue"]</span>
+                    </a>
+                }
+                else if (_form == Form.Done)
+                {
+                    <button type="button" class="bw-ghost" @onclick="BookAnotherAsync">@Localizer["Widget.BookAnother"]</button>
+                }
+                else
+                {
+                    <button type="submit" form="bw-form" class="bw-confirm @InkClass @(_busy ? "bw-confirm--busy" : "")" disabled="@_busy">
+                        @if (!_busy)
+                        {
+                            <svg class="bw-confirm-fill" aria-hidden="true"><rect width="100%" height="100%" rx="8" fill="@_view.ColourHex" /></svg>
+                        }
+                        <span class="bw-confirm-label">@Localizer[ConfirmLabelKey]</span>
+                    </button>
+                }
             </footer>
         }
     </section>
@@ -147,6 +258,11 @@
 
 @code {
     private enum Stage { First, Second, Classes, Chosen }
+
+    // What the sheet shows for a chosen class. Terms is the moment its pay terms are being read.
+    private enum Form { Terms, HandOff, Phone, Name, Code, Confirm, Done }
+
+    private enum HandOffReason { Prepay, Account, Other }
 
     private sealed record Option(string Key, string Label, int Count, bool IsAll, string? Discipline, Guid? TeacherId, string? AvatarUrl);
 
@@ -167,6 +283,31 @@
     private Guid? _teacher;
     private DateOnly _day;
     private BookingWidgetClass? _chosen;
+    private Form _form;
+    private HandOffReason _handOff;
+    private WidgetSlotTerms? _terms;
+    private string? _phone;
+    private string? _name;
+    private string? _code;
+    private WidgetPhoneProof? _proof;
+    private WidgetBookingResult? _result;
+    private string? _errorKey;
+    private bool _busy;
+    private FlowLineField? _field;
+    private Form? _focusedFor;
+
+    private string InkClass => _view?.InkHex == WidgetColour.DarkInk ? "bw-confirm--dark-ink" : "bw-confirm--light-ink";
+
+    private string BookingPageHref => $"/s/{_view?.Slug}/book/{_chosen?.SlotId}";
+
+    private string ConfirmLabelKey => (_form, _busy) switch
+    {
+        (Form.Phone, false) => "Widget.Next",
+        (Form.Name, false) => "Widget.SendCode",
+        (Form.Phone or Form.Name, true) => "Widget.Sending",
+        (_, true) => "Widget.Booking",
+        _ => "Widget.Confirm",
+    };
 
     private WidgetFirstStep FirstKind => _view?.FirstStep ?? WidgetFirstStep.Discipline;
     private WidgetFirstStep SecondKind => FirstKind == WidgetFirstStep.Discipline ? WidgetFirstStep.Teacher : WidgetFirstStep.Discipline;
@@ -174,7 +315,7 @@
 
     private bool CanGoBack => _view is not null && _stage switch
     {
-        Stage.Chosen => true,
+        Stage.Chosen => _form != Form.Done,
         Stage.Classes => _firstShown || _secondShown,
         Stage.Second => _firstShown,
         _ => false,
@@ -226,6 +367,14 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadViewAsync();
+        _loading = false;
+        Start();
+    }
+
+    // Seats are never kept: the list is read again after every booking and every refusal.
+    private async Task LoadViewAsync()
+    {
         try
         {
             _view = await Widget.GetAsync(Slug, CancellationToken.None);
@@ -244,9 +393,24 @@
             var lastDay = Days.Last();
             _view = _view with { Classes = [.. _view.Classes.Where(c => LocalDate(c) <= lastDay)] };
         }
+    }
 
-        _loading = false;
-        Start();
+    // Each form phase puts the caret in its one field, so the keypad rises under the class summary (#6747).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_stage != Stage.Chosen || _field is null || _focusedFor == _form
+            || _form is not (Form.Phone or Form.Name or Form.Code))
+            return;
+
+        _focusedFor = _form;
+        try
+        {
+            await _field.FocusAsync(preventScroll: true);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            // Focus is a convenience: prerender has no JS, and a field replaced mid-render has no element.
+        }
     }
 
     private void Start()
@@ -292,18 +456,264 @@
             EnterClasses();
     }
 
-    private void Choose(BookingWidgetClass c)
+    private async Task Choose(BookingWidgetClass c)
     {
+        if (_busy) return;
         _chosen = c;
         _stage = Stage.Chosen;
+        _form = Form.Terms;
+        _errorKey = null;
+        _result = null;
+        _code = null;
+        _focusedFor = null;
+
+        WidgetSlotTerms terms;
+        try
+        {
+            terms = await Booking.GetTermsAsync(Slug, c.SlotId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed read of the pay terms must not crash the circuit and blank the sheet (#6221): the
+            // visitor goes back to the list with the generic refusal and can try again.
+            Logger.LogError(ex, "Booking widget: reading the terms of a chosen class failed");
+            if (ReferenceEquals(_chosen, c) && _stage == Stage.Chosen)
+                await BackToClassesAsync(WidgetBookingClient.Unexpected);
+            return;
+        }
+
+        // The visitor may have gone back and chosen another class while this read was in flight: an answer
+        // about class A must never be applied to class B.
+        if (!ReferenceEquals(_chosen, c) || _stage != Stage.Chosen)
+            return;
+
+        _terms = terms;
+        switch (_terms.Path)
+        {
+            case WidgetBookingPath.Gone:
+                await BackToClassesAsync("booking.slot_not_open_for_booking");
+                break;
+            case WidgetBookingPath.HandOff:
+                ShowHandOff(HandOffReason.Prepay);
+                break;
+            default:
+                // A phone proven earlier in this open widget books the next class without a second code.
+                _form = _proof is not null && _proof.ExpiresAt > DateTimeOffset.UtcNow ? Form.Confirm : Form.Phone;
+                break;
+        }
     }
+
+    private void ShowHandOff(HandOffReason reason)
+    {
+        _handOff = reason;
+        _form = Form.HandOff;
+        _errorKey = null;
+    }
+
+    private void BackToPhone()
+    {
+        _proof = null;
+        _code = null;
+        _errorKey = null;
+        _focusedFor = null;
+        _form = Form.Phone;
+    }
+
+    private async Task SubmitPhoneAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _errorKey = null;
+        try
+        {
+            var result = await Booking.SubmitPhoneAsync(_phone, CircuitClientIp.Value ?? "unknown", CancellationToken.None);
+            _phone = result.Phone ?? _phone;
+            ApplyPhoneResult(result);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SendCodeAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _errorKey = null;
+        try
+        {
+            ApplyPhoneResult(await Booking.SendCodeAsync(_phone, _name, CancellationToken.None));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void ApplyPhoneResult(WidgetPhoneResult result)
+    {
+        if (result.Refusal is not null)
+        {
+            Refuse(result.Refusal);
+            return;
+        }
+
+        _focusedFor = null;
+        switch (result.Step)
+        {
+            case WidgetPhoneStep.NeedName:
+                _form = Form.Name;
+                break;
+            case WidgetPhoneStep.CodeSent:
+                _code = null;
+                _form = Form.Code;
+                break;
+            default:
+                ShowHandOff(HandOffReason.Account);
+                break;
+        }
+    }
+
+    private async Task VerifyAndBookAsync()
+    {
+        if (_busy || _chosen is null) return;
+        _busy = true;
+        _errorKey = null;
+        try
+        {
+            var verified = await Booking.VerifyAsync(_phone, _code, CancellationToken.None);
+            if (verified.Proof is null)
+            {
+                if (verified.Refusal == WidgetBookingClient.HandOffRequired)
+                    ShowHandOff(HandOffReason.Account);
+                else
+                    Refuse(verified.Refusal ?? WidgetBookingClient.Unexpected);
+                return;
+            }
+
+            _proof = verified.Proof;
+            await BookWithProofAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task BookAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _errorKey = null;
+        try
+        {
+            await BookWithProofAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task BookWithProofAsync()
+    {
+        if (_chosen is null || _proof is null) return;
+
+        // The code is spent from here on. Whatever the booking answers, the form must not ask for it again:
+        // a refusal that leaves the class bookable is retried on the proof, with one «Записатись» key.
+        _form = Form.Confirm;
+        var result = await Booking.BookAsync(Slug, _chosen.SlotId, _proof, _name, CancellationToken.None);
+        if (result.Booked)
+        {
+            _result = result;
+            _form = Form.Done;
+            return;
+        }
+
+        switch (result.Refusal)
+        {
+            // The class cannot be booked any more: back to the list, re-read, with the reason above it.
+            case "booking.class_is_full" or "booking.slot_not_open_for_booking" or "booking.class_already_started":
+                await BackToClassesAsync(result.Refusal);
+                break;
+            case WidgetBookingClient.HandOffRequired:
+                ShowHandOff(HandOffReason.Other);
+                break;
+            case WidgetBookingClient.ProofExpired:
+                BackToPhone();
+                Refuse(WidgetBookingClient.ProofExpired);
+                break;
+            default:
+                Refuse(result.Refusal ?? WidgetBookingClient.Unexpected);
+                break;
+        }
+    }
+
+    private void Refuse(string key)
+    {
+        _errorKey = key;
+        if (RefusalKey(key) == "Widget.Refusal.Generic")
+            Logger.LogWarning("Booking widget: refusal {RefusalKey} has no text of its own and was shown as the generic one", key);
+    }
+
+    private async Task BackToClassesAsync(string? refusal)
+    {
+        await LoadViewAsync();
+        _chosen = null;
+        _stage = Stage.Classes;
+        _errorKey = refusal;
+        if (_view is not null && !DayHasClass(_day))
+            _day = Days.FirstOrDefault(DayHasClass, _day);
+    }
+
+    private Task BookAnotherAsync() => BackToClassesAsync(null);
+
+    private string RefusalText(string key) => Localizer[RefusalKey(key)];
+
+    // The same domain keys BookingPage.ErrorMessageFor maps (spec → Refusals): a key added to one is added to both.
+    private static string RefusalKey(string key) => key switch
+    {
+        "booking.class_is_full" => "Widget.Refusal.Full",
+        "booking.slot_not_open_for_booking" or "booking.class_already_started" => "Widget.Refusal.Closed",
+        "booking.duplicate_active_booking" => "Widget.Refusal.Duplicate",
+        "booking.instructor_cannot_book_own_class" => "Widget.Refusal.Instructor",
+        "tenant.suspended" or "tenant.booking_not_open" => "Widget.Refusal.Studio",
+        WidgetBookingClient.PhoneInvalid => "Booking.Guest.Error.PhoneInvalid",
+        WidgetBookingClient.NameRequired => "Booking.Guest.Error.NameRequired",
+        WidgetBookingClient.CodeRequired => "Booking.Guest.Error.OtpCodeRequired",
+        WidgetBookingClient.RateLimited => "Booking.Guest.Error.RateLimited",
+        WidgetBookingClient.ProofExpired => "Widget.Refusal.ProofExpired",
+        "auth.sms_provider_not_configured" or "auth.phone_otp_send_failed" => "Widget.Refusal.SendFailed",
+        "auth.phone_otp_not_found" => "Booking.Guest.Error.OtpNotFound",
+        "auth.phone_otp_already_used" => "Booking.Guest.Error.OtpAlreadyUsed",
+        "auth.phone_otp_expired" => "Booking.Guest.Error.OtpExpired",
+        "auth.phone_otp_attempts_exceeded" => "Booking.Guest.Error.OtpAttemptsExceeded",
+        "auth.phone_otp_incorrect" => "Booking.Guest.Error.OtpIncorrect",
+        _ => "Widget.Refusal.Generic",
+    };
+
+    private string? SettlementText(WidgetBookingResult result) => result.Settlement switch
+    {
+        WidgetSettlement.Membership => Localizer["Widget.Done.Membership"].Value,
+        WidgetSettlement.FreeTrial => Localizer["Widget.Done.FreeTrial"].Value,
+        WidgetSettlement.DiscountedTrial when result.AmountKopecks is { } amount =>
+            Localizer["Widget.Done.DiscountedTrial", PublicPriceDisplay.Format(amount)].Value,
+        WidgetSettlement.PayAtStudio when result.AmountKopecks is { } amount =>
+            Localizer["Widget.Done.PayAtStudio", PublicPriceDisplay.Format(amount)].Value,
+        _ => null,
+    };
 
     private void GoBack()
     {
+        // Not while a code is being verified or a booking written: leaving then would drop the answer.
+        if (_busy) return;
+
         switch (_stage)
         {
             case Stage.Chosen:
                 _chosen = null;
+                _errorKey = null;
                 _stage = Stage.Classes;
                 break;
             case Stage.Classes when _secondShown:
