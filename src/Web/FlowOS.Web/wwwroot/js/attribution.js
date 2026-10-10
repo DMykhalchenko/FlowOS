@@ -59,8 +59,16 @@
         } catch {
             // Storage unavailable (private mode / quota) — fall through to the cookie mirror only.
         }
+        writeCookie(value);
+    }
+
+    function writeCookie(value) {
         document.cookie = COOKIE_NAME + '=' + encodeURIComponent(JSON.stringify(value)) +
             '; Path=/; Max-Age=15552000; SameSite=Lax';
+    }
+
+    function hasCookie() {
+        return document.cookie.split('; ').some(function (c) { return c.indexOf(COOKIE_NAME + '=') === 0; });
     }
 
     var stored = readStored();
@@ -70,6 +78,10 @@
             stored = captured;
             persist(stored);
         }
+    } else if (!hasCookie()) {
+        // The mirror can be lost while the first touch survives (cookies cleared, or the cookie outlived
+        // its Max-Age). A server-side reader then sees a visitor from nowhere, so it is restored (#7265).
+        writeCookie(stored);
     }
 
     window.flowosAttribution = {

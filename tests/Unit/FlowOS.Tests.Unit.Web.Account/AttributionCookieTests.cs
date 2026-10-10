@@ -62,4 +62,19 @@ public sealed class AttributionCookieTests
         context.Request.Headers.Cookie = $"{AttributionCookie.Name}={cookieValue}";
         return context;
     }
+
+    // #7265 — the cookie is the only thing a scriptless door can read, so a first touch that outlived its
+    // cookie must put the cookie back. A text guard, because there is no JavaScript test runner in this
+    // repo: the behaviour is exercised by probe-7265-attribution-cookie-restored.js.
+    [Fact]
+    public void TheCaptureScript_RestoresTheCookie_WhenTheStoredFirstTouchHasNone()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AGENTS.md")))
+            dir = dir.Parent;
+        var script = File.ReadAllText(Path.Combine(dir!.FullName, "src/Web/FlowOS.Web/wwwroot/js/attribution.js"));
+
+        Assert.Contains("} else if (!hasCookie()) {", script, StringComparison.Ordinal);
+        Assert.Contains("writeCookie(stored);", script, StringComparison.Ordinal);
+    }
 }
