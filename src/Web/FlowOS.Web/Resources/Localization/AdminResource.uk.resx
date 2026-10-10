@@ -7543,4 +7543,109 @@
   <data name="QuickAdd.Add" xml:space="preserve">
     <value>Додати</value>
   </data>
+  <data name="WidgetSettings.Heading" xml:space="preserve">
+    <value>Віджет запису</value>
+  </data>
+  <data name="WidgetSettings.Sites" xml:space="preserve">
+    <value>Сайти</value>
+  </data>
+  <data name="WidgetSettings.AddSite" xml:space="preserve">
+    <value>Додати сайт</value>
+  </data>
+  <data name="WidgetSettings.SiteAddress" xml:space="preserve">
+    <value>Адреса сайту</value>
+  </data>
+  <data name="WidgetSettings.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="WidgetSettings.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="WidgetSettings.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="WidgetSettings.RemoveAria" xml:space="preserve">
+    <value>Прибрати {0}</value>
+  </data>
+  <data name="WidgetSettings.Removed" xml:space="preserve">
+    <value>Сайт прибрано</value>
+  </data>
+  <data name="WidgetSettings.Undo" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
+  <data name="WidgetSettings.SiteInvalid" xml:space="preserve">
+    <value>Вкажіть адресу сайту у форматі https://ваш-сайт</value>
+  </data>
+  <data name="WidgetSettings.SiteDuplicate" xml:space="preserve">
+    <value>Цей сайт уже додано</value>
+  </data>
+  <data name="WidgetSettings.SiteLimit" xml:space="preserve">
+    <value>Можна додати до п'яти сайтів</value>
+  </data>
+  <data name="WidgetSettings.Colour" xml:space="preserve">
+    <value>Колір кнопки</value>
+  </data>
+  <data name="WidgetSettings.Custom" xml:space="preserve">
+    <value>Свій</value>
+  </data>
+  <data name="WidgetSettings.CustomLabel" xml:space="preserve">
+    <value>Колір у форматі #rrggbb</value>
+  </data>
+  <data name="WidgetSettings.ColourInvalid" xml:space="preserve">
+    <value>Вкажіть колір у форматі #rrggbb</value>
+  </data>
+  <data name="WidgetSettings.ColourLowContrast" xml:space="preserve">
+    <value>З цим кольором напис на кнопці погано читається. Оберіть темніший або світліший.</value>
+  </data>
+  <data name="WidgetSettings.Preset.Bamboo" xml:space="preserve">
+    <value>Бамбук</value>
+  </data>
+  <data name="WidgetSettings.Preset.Indigo" xml:space="preserve">
+    <value>Індиго</value>
+  </data>
+  <data name="WidgetSettings.Preset.Plum" xml:space="preserve">
+    <value>Слива</value>
+  </data>
+  <data name="WidgetSettings.Preset.Brick" xml:space="preserve">
+    <value>Цегла</value>
+  </data>
+  <data name="WidgetSettings.Preset.Sakura" xml:space="preserve">
+    <value>Сакура</value>
+  </data>
+  <data name="WidgetSettings.Preset.Graphite" xml:space="preserve">
+    <value>Графіт</value>
+  </data>
+  <data name="WidgetSettings.Trigger" xml:space="preserve">
+    <value>Записатись</value>
+  </data>
+  <data name="WidgetSettings.FirstStep" xml:space="preserve">
+    <value>Перший крок</value>
+  </data>
+  <data name="WidgetSettings.FirstStep.Discipline" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="WidgetSettings.FirstStep.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="WidgetSettings.Code" xml:space="preserve">
+    <value>Код для сайту</value>
+  </data>
+  <data name="WidgetSettings.Copy" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="WidgetSettings.Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="WidgetSettings.NeedSite" xml:space="preserve">
+    <value>Додайте сайт, щоб отримати код</value>
+  </data>
+  <data name="WidgetSettings.ProLocked" xml:space="preserve">
+    <value>Віджет запису доступний у тарифі Pro</value>
+  </data>
+  <data name="WidgetSettings.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити налаштування віджета запису.</value>
+  </data>
+  <data name="WidgetSettings.SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
 </root>

@@ -3,11 +3,11 @@
 | field | value |
 |---|---|
 | **Type** | `BookingWidgetSettings` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor` *(not built — #7249)* |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor` · client `Booking/BookingWidgetSettingsClient.cs` · aggregate `FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a, §5b (settings layout law) · [`../../component-canon.md`](../../component-canon.md) §0a (choice chips), §2 (fields) |
 | **Vocabulary** | Settings |
 | **Mockup** | [`mockup.html`](mockup.html) |
-| **Status** | spec-done (#7248); implementation #7249 |
+| **Status** | implemented (#7249) |
 
 The «Віджет запису» group inside Settings → **Інтеграції** (`?active=integrations`,
 `IntegrationsSettingsBody`, Host). It is where a studio declares the sites its booking widget may appear
@@ -104,7 +104,7 @@ time the widget is opened; the snippet does not change.
 | State | What renders |
 |---|---|
 | **Loading** | three row-height skeletons |
-| **Pro-locked** (tenant not on Pro) | the group heading, a lock-icon row «Віджет запису доступний у тарифі Pro» / "The booking widget is available on the Pro plan", and a CTA to `/admin/settings/billing/plans`. No rows, no snippet — the `ShopSettingsBody` pattern. A studio that *was* Pro keeps its saved sites and colour; they return with the plan, and meanwhile the widget on its site shows nothing |
+| **Pro-locked** (tenant not on Pro) | the group heading, a lock-icon row «Віджет запису доступний у тарифі Pro» / "The booking widget is available on the Pro plan", and a CTA to `/admin/settings/billing/plans`. No colour, no first step, no snippet — the `ShopSettingsBody` pattern. A studio that *was* Pro keeps its saved sites and colour; they return with the plan, and meanwhile the widget on its site shows nothing. **Its declared sites stay listed under the lock, each with «Прибрати»** — taking a site away is the one change a lapsed studio may still make — but with no undo and no add-row, since putting a site back needs the plan |
 | **Empty** (Pro, no site) | «Сайти» with only the add-row; «Колір кнопки»; «Перший крок»; the state line in place of the code |
 | **Ready** | all four rows |
 | **Save failed** | the row keeps the entered value and shows «Не вдалося зберегти. Спробуйте ще раз.» under it |
@@ -122,7 +122,9 @@ time the widget is opened; the snippet does not change.
 
 ## Composition
 
-- **Composes:** `OptionPicker`, `FlowSegmented`, `FlowLineField`, `AssistRow` (`Trailing`), `FlowSkeleton`, `FlowIcon`.
+- **Composes:** `FlowSegmented`, `FlowLineField`, `AssistRow` (the locked row), `FlowErrorState`, `FlowIcon`. The colour
+  chips are the component's own radio buttons in §0a's chip language, **not** `OptionPicker`: a preset needs an arbitrary
+  hex swatch, and `PickerOption.Color` names only the element palette (`flow-el-*`).
 - **Composed by:** `IntegrationsSettingsBody`.
 
 ## Strings (new — `AdminResource`, prefix `WidgetSettings.`)
@@ -139,6 +141,13 @@ time the widget is opened; the snippet does not change.
 
 ## Discrepancies / backlog
 
-- Not implemented — #7249.
-- `IntegrationsSettingsBody` has no component spec of its own; its provider rows are specified only by
-  the row in `pages/settings/spec.md`. This file covers the widget group and does not backfill that.
+- **The studio's colour is drawn without an inline style.** `InlineStyleCspGuardTests` refuses a `style=""` attribute in
+  any component, and a colour chosen by a studio cannot be a stylesheet rule. The swatches and the trigger preview are
+  therefore SVG shapes with a `fill` **attribute**, and the label ink — one of exactly two values — is a class
+  (`bws-trigger--light-ink` / `--dark-ink`). The embed page (#7250) needs the same technique for its confirm key.
+- **«Скопіювати» needs a secure context.** `navigator.clipboard` exists only on https (and localhost); elsewhere the key
+  does nothing and the label does not change — the block stays selectable by hand. Production is https; the live probe's
+  browser reaches the dev server over plain http, so the clipboard write itself was verified by a component test, not live.
+- **The undo line** offers «Повернути» for 6 seconds and is replaced by the next removal; it is not a queue.
+- `IntegrationsSettingsBody` has no component spec of its own; its provider rows are specified only by the row in
+  `pages/settings/spec.md`. This file covers the widget group and does not backfill that.

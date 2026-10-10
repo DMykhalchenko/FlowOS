@@ -295,6 +295,9 @@ public abstract class FlowOSTestContext : BunitContext
         // #6957 — CreateSlotPage reads the studio's default format/link on a create. Default: none stored, so the
         // form opens as it always did — a test about the pre-fill registers its own fake.
         Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, NullClassDefaultsClient>();
+        // #7249 — IntegrationsSettingsBody renders the «Віджет запису» group. Default: a studio that is not on
+        // Pro, so the group is its one locked row — a test about the group registers its own fake.
+        Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, NullBookingWidgetSettingsClient>();
         Services.AddScoped<ICollaborationClient, NullCollaborationClient>();
         // #4953 — StudentDetail injects this for its «Прибрати» dock key. Default: EstablishAsync/
         // SeverAsync no-op, GetStudentsAsync empty — a test about Sever itself registers its own fake
@@ -870,6 +873,28 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<string?> GetStudioFeedSubscribeUrlAsync(
             string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
             => Task.FromResult<string?>(null);
+    }
+
+    // #7249
+    private sealed class NullBookingWidgetSettingsClient : FlowOS.Web.Booking.IBookingWidgetSettingsClient
+    {
+        private static readonly FlowOS.Modules.Booking.Application.Queries.BookingWidgetSettingsDto Defaults =
+            new([], "#495e30", "#ebe2cf", FlowOS.Modules.Booking.Domain.ValueObjects.WidgetFirstStep.Discipline);
+
+        public Task<FlowOS.Web.Booking.BookingWidgetSettingsView> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Booking.BookingWidgetSettingsView(false, null, Defaults));
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingWidgetSettingsDto> AddOriginAsync(TenantId tenantId, string origin, CancellationToken cancellationToken)
+            => Task.FromResult(Defaults);
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingWidgetSettingsDto> RemoveOriginAsync(TenantId tenantId, string origin, CancellationToken cancellationToken)
+            => Task.FromResult(Defaults);
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingWidgetSettingsDto> SetColourAsync(TenantId tenantId, string colourHex, CancellationToken cancellationToken)
+            => Task.FromResult(Defaults);
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.BookingWidgetSettingsDto> SetFirstStepAsync(TenantId tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.WidgetFirstStep firstStep, CancellationToken cancellationToken)
+            => Task.FromResult(Defaults);
     }
 
     // #4087
