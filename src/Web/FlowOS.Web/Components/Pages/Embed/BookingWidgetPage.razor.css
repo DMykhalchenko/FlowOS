@@ -301,6 +301,50 @@
     margin-top: 32px;
 }
 
+.bw-form {
+    margin: 14px 4px 0;
+}
+
+/* A refusal: a tonal plane with full-ink text — never colour alone (spec → Refusals). */
+.bw-error {
+    margin: 12px 4px 0;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+    font-size: 13px;
+    color: var(--sumi);
+}
+
+.bw-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--take-ink);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.bw-ok {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 12px auto 6px;
+    border-radius: 50%;
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.bw-lead--done {
+    margin-top: 0;
+}
+
 .bw-skeleton {
     height: 56px;
     margin: 8px 4px;
@@ -347,6 +391,34 @@
     color: #181712;
 }
 
+button.bw-confirm {
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* Pending: the key stops looking like the action while it cannot be taken — a plane, not the studio's fill. */
+.bw-confirm--busy {
+    border-radius: 8px;
+    background: var(--paper-2);
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+/* The second key of a step is ghost text; there is one filled key per step. */
+.bw-ghost {
+    min-height: 48px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--sumi-2);
+    font: inherit;
+    font-size: var(--text-md);
+    cursor: pointer;
+}
+
 .bw-confirm:active {
     transform: translateY(1px);
 }
@@ -355,6 +427,8 @@
 .bw-row:focus-visible,
 .bw-day:focus-visible,
 .bw-class:focus-visible,
+.bw-link:focus-visible,
+.bw-ghost:focus-visible,
 .bw-confirm:focus-visible {
     outline: 2px solid var(--sumi);
     outline-offset: 2px;

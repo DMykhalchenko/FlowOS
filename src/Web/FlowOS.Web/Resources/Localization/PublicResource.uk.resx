@@ -5050,4 +5050,79 @@
   <data name="Widget.Unavailable.Body" xml:space="preserve">
     <value>Запис зараз не працює. Спробуйте за кілька хвилин.</value>
   </data>
+  <data name="Widget.Field.Name" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="Widget.Next" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="Widget.SendCode" xml:space="preserve">
+    <value>Надіслати код</value>
+  </data>
+  <data name="Widget.Confirm" xml:space="preserve">
+    <value>Записатись</value>
+  </data>
+  <data name="Widget.Sending" xml:space="preserve">
+    <value>Надсилаємо…</value>
+  </data>
+  <data name="Widget.Booking" xml:space="preserve">
+    <value>Записуємо…</value>
+  </data>
+  <data name="Widget.BookAnother" xml:space="preserve">
+    <value>Записатись ще</value>
+  </data>
+  <data name="Widget.PayAtStudio" xml:space="preserve">
+    <value>Оплата в студії.</value>
+  </data>
+  <data name="Widget.PayOnlineLink" xml:space="preserve">
+    <value>Оплатити онлайн на сторінці студії ↗</value>
+  </data>
+  <data name="Widget.Confirmed" xml:space="preserve">
+    <value>Вас записано</value>
+  </data>
+  <data name="Widget.HandOff.Prepay" xml:space="preserve">
+    <value>Це заняття оплачується онлайн. Запис завершується на сторінці студії — вона відкриється в новій вкладці.</value>
+  </data>
+  <data name="Widget.HandOff.Account" xml:space="preserve">
+    <value>Цей номер прив'язаний до акаунта FlowOS з іншим способом входу. Завершіть запис на сторінці студії.</value>
+  </data>
+  <data name="Widget.HandOff.Other" xml:space="preserve">
+    <value>Завершіть запис на сторінці студії — вона відкриється в новій вкладці.</value>
+  </data>
+  <data name="Widget.Done.Membership" xml:space="preserve">
+    <value>Заняття покриває ваш абонемент.</value>
+  </data>
+  <data name="Widget.Done.FreeTrial" xml:space="preserve">
+    <value>Це безкоштовне пробне заняття.</value>
+  </data>
+  <data name="Widget.Done.DiscountedTrial" xml:space="preserve">
+    <value>Оплата в студії — {0} (знижка на перше заняття).</value>
+  </data>
+  <data name="Widget.Done.PayAtStudio" xml:space="preserve">
+    <value>Оплата в студії — {0}.</value>
+  </data>
+  <data name="Widget.Refusal.Full" xml:space="preserve">
+    <value>На це заняття вже немає місць. Оберіть інше.</value>
+  </data>
+  <data name="Widget.Refusal.Closed" xml:space="preserve">
+    <value>Запис на це заняття вже закрито. Оберіть інше.</value>
+  </data>
+  <data name="Widget.Refusal.Duplicate" xml:space="preserve">
+    <value>Ви вже записані на це заняття.</value>
+  </data>
+  <data name="Widget.Refusal.Instructor" xml:space="preserve">
+    <value>Викладач не може записатися на власне заняття.</value>
+  </data>
+  <data name="Widget.Refusal.Studio" xml:space="preserve">
+    <value>Студія зараз не приймає записи.</value>
+  </data>
+  <data name="Widget.Refusal.SendFailed" xml:space="preserve">
+    <value>Не вдалося надіслати код. Спробуйте ще раз.</value>
+  </data>
+  <data name="Widget.Refusal.ProofExpired" xml:space="preserve">
+    <value>Підтвердіть номер ще раз, щоб продовжити.</value>
+  </data>
+  <data name="Widget.Refusal.Generic" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
 </root>
