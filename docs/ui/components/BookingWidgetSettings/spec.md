@@ -11,7 +11,7 @@
 
 The «Віджет запису» group inside Settings → **Інтеграції** (`?active=integrations`,
 `IntegrationsSettingsBody`, Host). It is where a studio declares the sites its booking widget may appear
-on, picks the button's colour and copies the code to paste. The widget itself is
+on, picks the button's colour and the order of the first steps, and copies the code to paste. The widget itself is
 [`pages/embed/s/[Slug]`](../../pages/embed/s/[Slug]/spec.md); the decisions behind both are
 [ADR-0024](../../../adr/0024-embeddable-booking-widget-is-a-framed-flowos-page.md).
 
@@ -24,7 +24,7 @@ It is a group in the existing body, **not a new settings category**: the owner p
    in the next tab. Must still work at 390px.
 2. **Primary action.** None at page level (§5b: a settings surface has no primary). The row that
    finishes the job is «Код для сайту» → «Скопіювати».
-3. **Placement.** Order is the order of dependency: **sites → colour → code**. Without a declared site
+3. **Placement.** Order is the order of dependency: **sites → colour → first step → code**. Without a declared site
    the widget renders nowhere, so the sites row comes first and the code row tells the truth about
    that instead of handing over a snippet that will show nothing.
 4. **Interaction.** Every row commits itself (§5b rule 4). Adding a site opens one inline line-field
@@ -39,6 +39,7 @@ It is a group in the existing body, **not a new settings category**: the owner p
 |---|---|
 | **Сайти** | one row per declared site: the origin as the value, trailing «Прибрати». Last row: add-row «Додати сайт» → an inline line-field (placeholder `https://`) with «Додати» / «Скасувати» |
 | **Колір кнопки** | six preset chips (swatch + name) + «Свій» (`OptionPicker`, §0a); «Свій» reveals a hex line-field. To the right of the chips — on narrow, beneath them — the **trigger exactly as it will render**, in the chosen colour |
+| **Перший крок** | a two-option `FlowSegmented` at the row's trailing edge: «Напрям» · «Викладач» |
 | **Код для сайту** | the snippet in a read-only monospace block, trailing «Скопіювати» |
 
 **Сайти.**
@@ -53,7 +54,8 @@ It is a group in the existing body, **not a new settings category**: the owner p
 - «Прибрати» removes at once, with the §5a quiet confirmation and an undo for 6 seconds — removing a
   site switches the widget off there, so it is undoable but not behind a dialog.
 
-**Колір кнопки.** The colour is the trigger button's fill; the label ink is chosen for it automatically.
+**Колір кнопки.** The colour is the fill of the trigger button on the studio's site **and of the
+confirm key inside the sheet** (owner ruling 2026-10-10); the label ink is chosen for it automatically.
 
 | Preset | Fill | Label ink | Contrast |
 |---|---|---|---|
@@ -76,6 +78,11 @@ It is a group in the existing body, **not a new settings category**: the owner p
 - The chips are §0a choice chips; the swatch is a 14px disc inside the chip, so a chip's selected
   state is the chip's own tonal plane, never the swatch colour — colour alone never says «selected».
 
+**Перший крок.** Which choice the visitor meets first (owner ruling 2026-10-10): «Напрям» — discipline,
+then teacher (default) — or «Викладач» — teacher, then discipline. Commits on toggle, with the §5a
+quiet confirmation. No caption: the two words are the explanation (§5b rule 2). It takes effect the next
+time the widget is opened; the snippet does not change.
+
 **Код для сайту.**
 
 ```html
@@ -84,8 +91,8 @@ It is a group in the existing body, **not a new settings category**: the owner p
 ```
 
 - `{flowos-origin}` is the app's own public origin, `{slug}` the studio's — rendered, not typed.
-- The colour is **not** in the snippet: it is read from the studio's settings when the widget loads,
-  so changing it later needs no re-paste.
+- Neither the colour nor the step order is in the snippet: both are read from the studio's settings
+  when the widget loads, so changing them later needs no re-paste.
 - «Скопіювати» writes both lines to the clipboard and relabels to «Скопійовано» for 2 seconds
   (`aria-live="polite"`).
 - **No site declared yet** → the block is not shown; in its place the state line «Додайте сайт, щоб
@@ -98,8 +105,8 @@ It is a group in the existing body, **not a new settings category**: the owner p
 |---|---|
 | **Loading** | three row-height skeletons |
 | **Pro-locked** (tenant not on Pro) | the group heading, a lock-icon row «Віджет запису доступний у тарифі Pro» / "The booking widget is available on the Pro plan", and a CTA to `/admin/settings/billing/plans`. No rows, no snippet — the `ShopSettingsBody` pattern. A studio that *was* Pro keeps its saved sites and colour; they return with the plan, and meanwhile the widget on its site shows nothing |
-| **Empty** (Pro, no site) | «Сайти» with only the add-row; «Колір кнопки»; the state line in place of the code |
-| **Ready** | all three rows |
+| **Empty** (Pro, no site) | «Сайти» with only the add-row; «Колір кнопки»; «Перший крок»; the state line in place of the code |
+| **Ready** | all four rows |
 | **Save failed** | the row keeps the entered value and shows «Не вдалося зберегти. Спробуйте ще раз.» under it |
 | **Forbidden** | the body's existing `IntegrationsSettings.ForbiddenBody` — this group adds nothing to it |
 
@@ -115,7 +122,7 @@ It is a group in the existing body, **not a new settings category**: the owner p
 
 ## Composition
 
-- **Composes:** `OptionPicker`, `FlowLineField`, `AssistRow` (`Trailing`), `FlowSkeleton`, `FlowIcon`.
+- **Composes:** `OptionPicker`, `FlowSegmented`, `FlowLineField`, `AssistRow` (`Trailing`), `FlowSkeleton`, `FlowIcon`.
 - **Composed by:** `IntegrationsSettingsBody`.
 
 ## Strings (new — `AdminResource`, prefix `WidgetSettings.`)
@@ -125,6 +132,7 @@ It is a group in the existing body, **not a new settings category**: the owner p
 | `WidgetSettings.Heading` | Віджет запису | Booking widget |
 | `WidgetSettings.Sites` · `.AddSite` · `.Add` · `.Remove` | Сайти · Додати сайт · Додати · Прибрати | Sites · Add a site · Add · Remove |
 | `WidgetSettings.Colour` · `.Custom` | Колір кнопки · Свій | Button colour · Custom |
+| `WidgetSettings.FirstStep` · `.FirstStep.Discipline` · `.FirstStep.Teacher` | Перший крок · Напрям · Викладач | First step · Discipline · Teacher |
 | `WidgetSettings.Code` · `.Copy` · `.Copied` | Код для сайту · Скопіювати · Скопійовано | Code for your site · Copy · Copied |
 | `WidgetSettings.NeedSite` | Додайте сайт, щоб отримати код | Add a site to get the code |
 | `WidgetSettings.ProLocked` | Віджет запису доступний у тарифі Pro | The booking widget is available on the Pro plan |

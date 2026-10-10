@@ -37,6 +37,10 @@ body { margin:0; background:var(--paper); color:var(--sumi); font-family:var(--s
 /* the trigger exactly as the widget will draw it on the studio's site */
 .bd-trigger { display:inline-flex; align-items:center; min-height:48px; padding:12px 20px; border:0; border-radius:8px; font:500 16px var(--sans); }
 
+/* FlowSegmented at the row's trailing edge: a tonal plate, the active option a lighter plane — no fill colour */
+.ws-seg { display:inline-flex; padding:3px; border-radius:var(--r-md); background:var(--paper-1); }
+.ws-seg button { min-height:38px; padding:0 14px; border:0; border-radius:var(--r-sm); background:none; color:var(--sumi-2); font:inherit; font-size:var(--text-base); cursor:pointer; }
+.ws-seg button[aria-checked="true"] { background:var(--paper-3, var(--paper-2)); color:var(--sumi); font-weight:500; }
 .ws-code { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); }
 .ws-code pre { flex:1; min-width:0; margin:0; padding:12px; border-radius:var(--r-md); background:var(--paper-1); font:12px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space:pre-wrap; word-break:break-all; color:var(--sumi); }
 .ws-lock { display:flex; align-items:center; gap:12px; min-height:56px; border-bottom:1px solid var(--line); }
@@ -81,6 +85,8 @@ body { margin:0; background:var(--paper); color:var(--sumi); font-family:var(--s
       <span class="bd-trigger" id="preview" style="background:#495e30;color:#ebe2cf">Записатись</span>
     </div>
 
+    <div class="ws-row"><span class="ws-row-val">Перший крок</span><span class="ws-seg" role="radiogroup" aria-label="Перший крок"><button role="radio" aria-checked="true">Напрям</button><button role="radio" aria-checked="false">Викладач</button></span></div>
+
     <p class="ws-label">Код для сайту</p>
     <div class="ws-code">
       <pre tabindex="0" aria-label="Код для сайту">&lt;script async src="https://flowos.in.ua/embed/v1/booking-door.js"&gt;&lt;/script&gt;
@@ -98,6 +104,8 @@ body { margin:0; background:var(--paper); color:var(--sumi); font-family:var(--s
       <div class="ws-chips"><button class="ws-chip" aria-checked="true"><i style="background:#495e30"></i>Бамбук</button><button class="ws-chip"><i style="background:#3a5466"></i>Індиго</button><button class="ws-chip"><i style="background:#7a4a66"></i>Слива</button><button class="ws-chip"><i style="background:#a04a44"></i>Цегла</button><button class="ws-chip"><i style="background:#c08a7a"></i>Сакура</button><button class="ws-chip"><i style="background:#5d5548"></i>Графіт</button><button class="ws-chip">Свій</button></div>
       <span class="bd-trigger" style="background:#495e30;color:#ebe2cf">Записатись</span>
     </div>
+    <div class="ws-row"><span class="ws-row-val">Перший крок</span><span class="ws-seg" role="radiogroup" aria-label="Перший крок"><button role="radio" aria-checked="true">Напрям</button><button role="radio" aria-checked="false">Викладач</button></span></div>
+
     <p class="ws-label">Код для сайту</p>
     <p class="ws-state">Додайте сайт, щоб отримати код</p>
   </section>
@@ -146,6 +154,7 @@ document.querySelectorAll('[data-p="ready"] .ws-chip[data-fill]').forEach(c => c
   document.querySelectorAll('[data-p="ready"] .ws-chip').forEach(x => x.setAttribute('aria-checked', x === c));
   const p = document.getElementById('preview'); p.style.background = c.dataset.fill; p.style.color = c.dataset.ink;
 });
+document.querySelectorAll('.ws-seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b))));
 document.getElementById('copy').onclick = e => { e.target.textContent = 'Скопійовано'; setTimeout(() => e.target.textContent = 'Скопіювати', 2000); };
 document.getElementById('mk-theme').onclick = e => {
   const dark = document.documentElement.dataset.theme !== 'dark';

@@ -33,8 +33,8 @@ path as `/s/{Slug}/classes` → `/s/{Slug}/book/{SlotId}`, in a sheet.
    where there is something to submit). Back returns one step and keeps what was chosen. Submitting
    disables the key and relabels it. A refusal keeps the visitor on the step that can fix it.
 5. **Not adding.** No inline always-visible schedule (owner, 2026-10-10). No «Працює на FlowOS» mark.
-   No account creation, sign-in, membership cover or trial offer in the frame — those are the full
-   booking page's, reached by hand-off. No service catalogue, no generated time intervals. No
+   No account creation and no sign-in in the frame — those are the full booking page's, reached by
+   hand-off. No service catalogue, no generated time intervals. No
    month calendar: fourteen days fit one strip.
 
 ## Two surfaces, two origins
@@ -77,8 +77,18 @@ page's layout is not touched at any point, including on failure.
 | Body | scrolls inside the sheet; `overscroll-behavior: contain` | same |
 | Foot | §4a standalone foot-action dock, only on steps that submit; pads `env(safe-area-inset-bottom)` | same |
 
-Planes are tone steps (`--paper` sheet on a translucent scrim, `--paper-1` for hover/dock) — no shadow,
-no border around the sheet (§0.2). The dock's confirm key is §3's take-coloured text key.
+Planes are tone steps (`--paper` sheet on a translucent scrim, `--paper-1` for hover) — no shadow,
+no border around the sheet (§0.2).
+
+**The confirm key is filled with the studio's colour** (owner ruling 2026-10-10 — the page-spec ruling
+component-canon §3a requires before a fill reaches a booking form; recorded in §3a's table). It is the
+same key as the trigger: the studio's fill, the label ink that holds 4.5:1 on it, `min-height: 48px`,
+padding `12px 20px`, radius `8px`, weight 500, width by label, centred in the foot. Hover is the fill 8%
+darker, press a 1px sink, focus-visible a 2px outline in `--sumi` with 2px offset. **Pending/disabled**
+is a `--paper-2` plane with a `--sumi-3` label — it stops looking like the action while it cannot be
+taken. One filled key per step; any second key in the foot («Записатись ще») is a ghost text key. The
+studio's colour appears nowhere else in the sheet: chips, links and marks stay in FlowOS tokens, so
+the colour is never text and never the only carrier of a state.
 
 Closing removes the frame; reopening starts from the first step. Nothing is remembered between opens.
 
@@ -86,6 +96,13 @@ Closing removes the frame; reopening starts from the first step. Nothing is reme
 
 `Loading → [1 Напрям] → [2 Викладач] → 3 Заняття → 4 Запис → Записано`, with *Hand-off*, *Занять немає*
 and *Недоступно* as terminal branches.
+
+**The studio chooses which of the first two steps comes first** (owner ruling 2026-10-10): «Напрям»
+then «Викладач» (the default — a studio sold by its classes), or «Викладач» then «Напрям» (a studio
+sold by its people). It is one setting in
+[`BookingWidgetSettings`](../../../../components/BookingWidgetSettings/spec.md) → *Перший крок*. The
+second step always lists only what the first choice left: teachers of the chosen discipline, or
+disciplines of the chosen teacher. The skip rule is unchanged and applies per step, in either order.
 
 **1 · Напрям / Discipline.** Rows: «Усі заняття», then each discipline that has at least one open class
 in the window, with its count («9 занять на два тижні»). **Skipped when there is one discipline or
@@ -117,11 +134,29 @@ there is one teacher or none.** A class with no instructor is reachable only thr
 «Початок» · «Тривалість» · «Ціна» — then the form, one field at a time, the same phases as the booking
 page's guest form (#6230) with the account parts removed:
 
-| Phase | Field | Dock key | Leads to |
+| Phase | Field | Confirm key | Leads to |
 |---|---|---|---|
 | Phone | «Телефон» (`type=tel`) | «Далі» | standing lookup, before any code is sent |
 | Name — `NoAccount` only | «Ім'я» (one word is a complete name, #6901) | «Надіслати код» | code |
 | Code | «Код» (`inputmode=numeric`, `autocomplete=one-time-code`) | «Записатись» | booking |
+
+**A phone that already has an account books as that account** (owner ruling 2026-10-10). When the
+standing lookup answers `SignIn` — an account is keyed by this number — the name phase is skipped (the
+account has a name), the code is sent at once, and a correct code books the class **for that account's
+own CRM `Client`**: the linked client, the one the signed-in Confirm on the booking page resolves. The
+code proves the phone; no session is created, no cookie is written, and the visitor is not signed in to
+anything — the frame has booked on their behalf, once. Consequences the page must honour:
+
+- The booking is made as the signed-in Confirm makes it: a usable membership is drawn on, a trial offer
+  applies. *Записано* then says «Заняття покриває ваш абонемент.» or the trial wording in place of the
+  pay-at-studio line — the same strings the booking page uses.
+- The copy on the code phase is the neutral «Код надіслано на …», not the booking page's «код для
+  входу»: nobody is being signed in.
+- Nothing about the account is shown back — not its name, not its email, not its other bookings. The
+  confirmed state shows the class and nothing else.
+- It is a **new command path** (resolve the account by a proven phone → `ResolveOrCreateLinkedClient`
+  → `CreateBooking`, with no authenticated actor), specified here and built in #7250 with its own
+  tests; it is not the booking page's register door, which signs in.
 
 - «Ввести інший номер» under the name and code fields returns to the phone phase (a quiet link-button,
   44px target).
@@ -147,11 +182,11 @@ rendered as a real `<a>` so the browser treats it as the visitor's own navigatio
 |---|---|
 | The studio's policy is `OnlineRequired` and the class is priced | the class + «Це заняття оплачується онлайн. Запис завершується на сторінці студії — вона відкриється в новій вкладці.» + dock key «Продовжити на сторінці студії ↗». **No phone field, no in-frame booking** — a studio that requires prepayment keeps requiring it |
 | The visitor chooses online payment under `Optional` | the link under the phone field |
-| The phone already has a FlowOS account (`SignIn`, `HeldElsewhere`, `SplitAcrossAccounts`) | «Цей номер уже має акаунт FlowOS. Завершіть запис на сторінці студії — там ви ввійдете, і заняття з'явиться у вашому календарі.» + the same dock key + «Ввести інший номер». No code is sent |
+| The phone cannot be tied to one account (`HeldElsewhere`, `SplitAcrossAccounts`) | «Цей номер прив'язаний до акаунта FlowOS з іншим способом входу. Завершіть запис на сторінці студії.» + the same key + «Ввести інший номер». No code is sent |
 
-The third row is the booking page's own reasoning (#6230): booking an account-holder as an unlinked
-stranger in their own studio's CRM is wrong, and signing them in needs a cookie the frame cannot hold.
-Whether a proven phone may book *as* its account without a sign-in is an open point below.
+The third row is the booking page's own refusal (#5403, #6230): a code cannot choose between two
+accounts, so the frame does not guess — the full page's sign-in sorts it out. A phone keyed to exactly
+one account is **not** handed off; it books in the frame (step 4).
 
 ## Refusals
 
@@ -162,7 +197,7 @@ added to one is added to both. Where the visitor lands matters as much as the te
 |---|---|---|
 | `booking.class_is_full` | «На це заняття вже немає місць. Оберіть інше.» / "This class is now full. Pick another." | **step 3**, list re-read |
 | `booking.slot_not_open_for_booking`, `booking.class_already_started` | «Запис на це заняття вже закрито. Оберіть інше.» / "Booking for this class has closed. Pick another." | step 3, list re-read |
-| `booking.duplicate_active_booking` | «Ви вже записані на це заняття.» / "You are already booked for this class." | stays; dock «Записатись ще» |
+| `booking.duplicate_active_booking` | «Ви вже записані на це заняття.» / "You are already booked for this class." | stays; «Записатись ще» |
 | `booking.instructor_cannot_book_own_class` | «Викладач не може записатися на власне заняття.» / "A teacher can't book their own class." | stays |
 | `tenant.suspended`, `tenant.booking_not_open` | «Студія зараз не приймає записи.» / "This studio isn't taking bookings right now." | *Занять немає* |
 | `auth.phone_otp_incorrect` · `_expired` · `_attempts_exceeded` · `_not_found` · `_already_used` | the booking page's `Booking.Guest.Error.Otp*` strings, reused | code phase |
@@ -198,8 +233,8 @@ text — not a colour-only signal.
 - Every target ≥ 44px; rows 56px; dock keys 48px. Body text ≥ 16px in inputs (no iOS zoom).
 - Day chips are buttons with `aria-pressed`; an unselectable day is `disabled`, not merely pale. The
   fill is dots **and** «N з M» — never the dots alone.
-- AA in both themes for all text. The sheet uses FlowOS tokens only; the studio's colour is not used
-  for text anywhere (see open point 1).
+- AA in both themes for all text. The studio's colour is a fill under a computed ink (the confirm
+  key), never a text colour.
 - Theme: `theme` query parameter, else `prefers-color-scheme`. Language: `lang` parameter.
 
 ## Strings (new — `PublicResource`, prefix `Widget.`)
@@ -229,16 +264,22 @@ Counts use the app's plural forms («1 заняття», «2 заняття», �
 - Messages to the host page carry a closed vocabulary (`widget_open`, `service_selected`,
   `booking_complete`, `close`) with a discipline name and a class start at most — no phone, no name.
 
-## Open points (owner)
+## Owner rulings (2026-10-10)
 
-1. **Studio colour inside the sheet.** The chosen colour is on the trigger only; the sheet stays in
-   FlowOS tokens, with §3's take-coloured confirm key. Extending the colour into the sheet (a filled
-   confirm key) needs a ruling — §3a's table leaves `/s/*` and booking forms *not covered* until a page
-   spec rules it, and that is not a call this spec makes.
-2. **A returning account-holder.** v1 hands them off. Booking in the frame *as* their account on a
-   proven phone, without a sign-in, would keep regulars on the studio's site but is a new command path.
-3. **Step order** — fixed discipline → teacher in v1; a studio-chosen «teacher first» is undecided.
-4. **Visitor's time zone, UTM capture** — tracked on #7251, not built in v1 unless ruled.
+Three points this spec first raised as open were ruled on the same day, and are written into the
+sections above:
+
+1. **The studio's colour reaches into the sheet** as the filled confirm key (*Sheet anatomy*).
+2. **A returning account-holder books in the frame, as their account**, on a proven phone and without
+   a sign-in (*Steps → 4*).
+3. **The studio chooses the order of the first two steps** (*Steps*).
+
+## Open points
+
+- **Visitor's time zone, UTM capture** — tracked on #7251, not built in v1 unless ruled.
+- **A recognised member under `OnlineRequired`.** The hand-off is decided before the phone is known, so
+  a member whose membership would cover the class is still sent to the full page. Correct, one tab more
+  than ideal; revisit if studios that require prepayment report it.
 
 ## Discrepancies / backlog
 

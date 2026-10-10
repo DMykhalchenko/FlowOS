@@ -103,13 +103,15 @@ body { margin:0; }
 .bw-center { text-align:center; }
 .bw-skel { height:56px; margin:8px 4px; border-radius:var(--r-md); background:var(--paper-1); }
 
-/* the foot dock: §4a standalone foot-action dock — a tonal plate, keys without fill, confirm = take colour */
+/* the foot: ONE confirm key filled with the STUDIO'S colour (owner ruling 2026-10-10, component-canon §3a) —
+   the same key as the trigger: studio fill + the label ink that holds 4.5:1 on it. Any other key is ghost text. */
 .bw-dock { flex:none; display:flex; justify-content:center; padding:8px 16px calc(10px + env(safe-area-inset-bottom)); }
-.bw-plate { display:flex; align-items:stretch; background:var(--paper-1); border-radius:var(--r-lg); }
-.bw-key { min-height:48px; padding:0 22px; border:0; background:none; color:var(--sumi-2); font:inherit; font-size:var(--text-md); cursor:pointer; }
-.bw-key.is-confirm { color:var(--take-ink); }
-.bw-key[disabled] { color:var(--sumi-4); cursor:default; }
-.bw-key + .bw-key { border-left:1px solid var(--line); }
+.bw-plate { display:flex; align-items:center; gap:8px; }
+.bw-key { min-height:48px; padding:12px 20px; border:0; border-radius:8px; background:none; color:var(--sumi-2); font:inherit; font-size:var(--text-md); cursor:pointer; }
+.bw-key.is-confirm { background:var(--bd-fill, #495e30); color:var(--bd-ink, #ebe2cf); font-weight:500; }
+.bw-key.is-confirm:active { transform:translateY(1px); }
+.bw-key.is-confirm:focus-visible { outline:2px solid var(--sumi); outline-offset:2px; }
+.bw-key[disabled] { background:var(--paper-2); color:var(--sumi-3); cursor:default; }
 .bw-dock[hidden] { display:none; }
 :focus-visible { outline:2px solid var(--take); outline-offset:2px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -133,7 +135,8 @@ body { margin:0; }
   <button data-s="full">4 · «Зайнято»</button>
   <button data-s="done">Записано</button>
   <button data-s="handoff">Оплата онлайн</button>
-  <button data-s="account">Номер з акаунтом</button>
+  <button data-s="member">Записано · абонемент</button>
+  <button data-s="account">Номер без одного акаунта</button>
   <button data-s="nothing">Занять немає</button>
   <button data-s="down">Недоступно</button>
   <span class="mk-sep"></span>
@@ -282,6 +285,19 @@ body { margin:0; }
         <p class="bw-note">Оплата в студії — 350 ₴.</p>
       </div>
 
+      <!-- a phone keyed to ONE account books as that account (owner ruling 2026-10-10): no name phase, and the
+           confirmed state says what the signed-in Confirm would — here, a membership covering the class -->
+      <div class="bw-panel" data-p="member">
+        <div class="bw-ok" aria-hidden="true">✓</div>
+        <p class="bw-chosen bw-center">Вас записано</p>
+        <dl class="bw-facts">
+          <div class="bw-fact"><dt>Заняття</dt><dd>Хатха-йога</dd></div>
+          <div class="bw-fact"><dt>Початок</dt><dd>10 жовт. · <b>09:00</b></dd></div>
+          <div class="bw-fact"><dt>Тривалість</dt><dd>1 год (60 хв)</dd></div>
+        </dl>
+        <p class="bw-note">Заняття покриває ваш абонемент.</p>
+      </div>
+
       <div class="bw-panel" data-p="handoff">
         <p class="bw-chosen">Інь-йога</p>
         <p class="bw-chosen-sub">Олена Коваль</p>
@@ -296,7 +312,7 @@ body { margin:0; }
       <div class="bw-panel" data-p="account">
         <p class="bw-chosen">Хатха-йога</p>
         <p class="bw-chosen-sub">10 жовт. · 09:00 · +380 67 123 45 67</p>
-        <p class="bw-note">Цей номер уже має акаунт FlowOS. Завершіть запис на сторінці студії — там ви ввійдете, і заняття з'явиться у вашому календарі.</p>
+        <p class="bw-note">Цей номер прив'язаний до акаунта FlowOS з іншим способом входу. Завершіть запис на сторінці студії.</p>
         <p><button class="bw-link" data-go="phone">Ввести інший номер</button></p>
       </div>
 
@@ -327,6 +343,7 @@ const S = {
   code:     ['Запис', true, [['Записатись', true, 'done']]],
   full:     ['Заняття', true, []],
   done:     ['Запис', false, [['Записатись ще', false, 'classes']]],
+  member:   ['Запис', false, [['Записатись ще', false, 'classes']]],
   handoff:  ['Запис', true, [['Продовжити на сторінці студії ↗', true, null]]],
   account:  ['Запис', true, [['Продовжити на сторінці студії ↗', true, null]]],
   nothing:  ['Запис', false, []],
