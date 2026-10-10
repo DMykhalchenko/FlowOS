@@ -57,4 +57,4 @@ Each ADR must include:
 | [0021](0021-third-party-apps-via-public-api-and-webhooks.md) | Third-Party Apps Run Outside the Process — Public API + Webhooks (Model A) | Accepted |
 | [0022](0022-operator-audit-trail-and-the-audited-cross-tenant-read-path.md) | Operator Audit Trail and the Audited Cross-Tenant Read Path | Accepted |
 | [0023](0023-release-flags-on-configuration-not-microsoft-featuremanagement.md) | Release Flags Built on `IConfiguration` and a Typed Registry, Not `Microsoft.FeatureManagement` | Accepted |
-| [0024](0024-embeddable-booking-widget-is-a-framed-flowos-page.md) | The Embeddable Booking Widget Is a Framed FlowOS Page Behind a Thin Loader | Proposed |
+| [0024](0024-embeddable-booking-widget-is-a-framed-flowos-page.md) | The Embeddable Booking Widget Is a Framed FlowOS Page Behind a Thin Loader | Accepted |

@@ -1,7 +1,7 @@
 # ADR-0024: The Embeddable Booking Widget Is a Framed FlowOS Page Behind a Thin Loader
 
 Trace ID: TRC-ADR-0024
-Status: Proposed
+Status: Accepted (owner, 2026-10-10)
 Related: #7229 (this decision and the Feature it gates), #5442 (parent epic — acceptance criterion 1 is
 this ADR), #6210/#6215 (the phone-proven guest booking path the widget reuses), #5032 / ADR-0021 (the
 public API for third-party apps — deliberately *not* what the widget is built on), ADR-0008 (Blazor
@@ -194,15 +194,16 @@ site. It survives as the **hand-off** for the steps a frame cannot perform.
 - `SecurityHeadersMiddleware` now needs a per-request studio lookup on one prefix. It must be cached
   and must fail closed on any error.
 
-## Open questions (owner)
+## Owner rulings (2026-10-10)
 
-1. **Hand-off for online payment** — accepted as stated in §5, or should a studio with
-   `OnlineRequired` not be offered the widget's in-frame booking at all?
-2. **What Pro gates** (the Feature's own open question): this ADR assumes the *embed route* is gated —
-   a non-Pro studio's frame fails closed — and Settings → Integrations shows the section with an
-   upgrade prompt.
-3. **Trigger only, or also an inline schedule?** v1 here is a button that opens an overlay. An inline,
-   always-visible schedule would open a circuit on every page view (§1) and is left out.
+The three points this ADR raised as open were ruled on by the owner before acceptance:
+
+1. **Online payment is a hand-off, as §5 states.** A studio with `OnlineRequired` is still offered the
+   widget; its paid classes lead to the top-level booking page in a new tab.
+2. **Pro gates the embed route.** A non-Pro studio's frame fails closed (§3), and Settings →
+   Integrations shows the section with an upgrade prompt.
+3. **v1 is the trigger button only.** An inline, always-visible schedule is not built for now — it
+   would open a circuit on every page view (§1) — and is a later decision, not a rejected one.
 
 ## Rollback / Revisit Criteria
 
