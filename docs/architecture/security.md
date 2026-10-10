@@ -139,6 +139,34 @@ no retry can bring it back), and falls through to `circuit-reconnect.js`'s clean
 dirty-screen warning. Measured after the change on the same scenario: failure is detected in ~6 ms and
 a clean screen reloads into a live circuit instead of staying dead.
 
+#### Superseded: the pause/resume wiring was the cause (#7239)
+
+A fifth round of the same complaint measured the opposite of what #6475 and #6932 assumed. With the
+wiring in place, every freeze of 10 s or more — on an anonymous page and on `/me/feed`, local dev server
+and raw CDP `Page.setWebLifecycleState` — ended `show → paused → (resume) → resume-failed`, a reload on a
+visible tab. Traced with the `Blazor.*` calls wrapped (`pauseCircuit()` threw `WebSocket closed 1006`;
+`resumeCircuit()` → `false`; `reconnect()` → `false`): a frozen page cannot deliver `PauseCircuit`, so the
+server never persisted anything, and `resumeCircuit()` looks for persisted state — it does not reconnect a
+circuit that is still retained.
+
+| Variant | Result after a 10 s freeze |
+|---|---|
+| Wiring as shipped (#6475/#6932) | `resume-failed`; taps dead; reload on a visible tab |
+| No `pauseCircuit()`, our `restoreCircuit()` kept | modal `hide` **but taps dead** — two concurrent connect attempts left a zombie circuit |
+| Nothing of ours — framework's own reconnect | `show → retrying → hide` in ~20 ms; taps work (60 s freeze too) |
+
+So `circuit-pause-resume.js` is removed and the reconnect is left to `blazor.web.js`. `circuit-reconnect.js`
+(#6622) stays: it is what answers the states the framework still reaches — `rejected` and `resume-failed`
+after a retention-window miss or a server restart.
+
+**Not established by this measurement:** (1) behaviour on a real phone, where the OS suspends the socket and
+the server learns of the disconnect via its keep-alive timeout, after which the 3-minute
+`DisconnectedCircuitRetentionPeriod` runs — an absence longer than that will still end in `rejected` and a
+reload; (2) staging and prod behind Cloudflare, which this host could not reach. #6474's "a different
+`_blazor?id=` means a new circuit" does not hold: that id is the SignalR connection token and changes on
+every reconnect. The `flowos_circuit_client_episodes_total{outcome}` series (#7239, above) is how the
+change is judged after deploy: `resume-failed` should fall to the retention-window misses.
+
 ## Authorization Model
 
 Two orthogonal dimensions — see `authorization-model.md` (TRC-AUTHZ-001) for the full model:

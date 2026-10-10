@@ -61,13 +61,13 @@
        next interaction. The `rejected` state below is the one that matters most — circuit-reconnect.js
        (#6622) reloads a screen with no user-edited input by itself, and on a dirty one leaves the
        warning so the user explicitly chooses to reload, rather than losing unsaved input without notice.
-       `paused` intentionally renders nothing (falls through to the base `display:none` in app.css):
-       circuit-pause-resume.js (#6475) calls Blazor.pauseCircuit() on the Page Lifecycle `freeze`
-       event and Blazor.resumeCircuit() on `resume`, and while the tab is frozen there is no user
-       there to show a banner to — the whole point is a silent, automatic round trip. `resume-failed`
-       is the one edge that still needs a visible prompt: resumeCircuit() found no persisted state to
-       restore (e.g. the retention window elapsed during a long freeze), so the circuit is dead the
-       same way a rejected one is and the user needs the same explicit reload choice. *@
+       Reconnecting is left to the framework: a frozen tab's socket dies, blazor.web.js reconnects to the
+       still-retained circuit on `resume`, and the modal goes show → retrying → hide. We used to call
+       Blazor.pauseCircuit() on `freeze` (#6475) — it can never reach the server from a frozen page, and the
+       paused state it left behind made every return end in `resume-failed` and a reload (#7239).
+       `paused` and `resume-failed` stay styled because the framework still drives them. `resume-failed`
+       needs a visible prompt: the circuit is dead the same way a rejected one is, so the user gets the
+       same explicit reload choice. *@
     <div id="components-reconnect-modal" role="alert" aria-live="assertive">
         <p class="flow-inline-message flow-inline-message-warning components-reconnect-show-text">
             @Shared["Common.Reconnecting"]
@@ -89,9 +89,6 @@
        with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
        same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
     <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.Current"></script>
-    @* #6475 — pauses/resumes the circuit across a Page Lifecycle freeze rather than letting it die
-       and reboot; window.Blazor is read lazily inside the handlers, same reasoning as the script above. *@
-    <script src="js/circuit-pause-resume.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #7239 — reports each reconnect episode (outcome, foreground wait, banner shown) as a metric. *@
     <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
