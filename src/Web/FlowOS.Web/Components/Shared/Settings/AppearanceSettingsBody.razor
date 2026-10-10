@@ -3,9 +3,12 @@
    header"; see page-canon §1/§5a for the reversal). Theme + language, instant-apply, no Save.
    Line-row shape, the twin of PrivacySettingsBody's rows (component-canon §2/§3/§4) — except the
    row's action slot holds the live control itself (FlowThemeSwitch / FlowLanguageSwitcher), not a
-   button, since there is nothing to confirm. *@
-
+   button, since there is nothing to confirm.
+   #7228 — the third row, «Текст у календарі», is the same shape with a switch (component-canon §2 Switch):
+   a device setting like the other two (calendar-prefs.js), off by default, applied the moment it is pressed. *@
+@implements IAsyncDisposable
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IJSRuntime JS
 
 <div class="apr-rows">
     <div class="apr-row">
@@ -16,4 +19,56 @@
         <span class="k">@Localizer["AppearanceSettings.Language"]</span>
         <FlowLanguageSwitcher />
     </div>
+    <div class="apr-row">
+        <span class="k">@Localizer["AppearanceSettings.CalendarText"]</span>
+        <button type="button"
+                class="apr-sw @(_calendarText ? "on" : "")"
+                name="calendar-text"
+                role="switch"
+                aria-checked="@(_calendarText ? "true" : "false")"
+                aria-label="@Localizer["AppearanceSettings.CalendarText"]"
+                @onclick="ToggleCalendarTextAsync">
+            <span class="knob" aria-hidden="true"></span>
+        </button>
+    </div>
 </div>
+
+@code {
+    private IJSObjectReference? _prefs;
+    private bool _calendarText;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _prefs = await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+            if (await _prefs.InvokeAsync<bool>("getText"))
+            {
+                _calendarText = true;
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task ToggleCalendarTextAsync()
+    {
+        _calendarText = !_calendarText;
+        if (_prefs is null) return;
+        try
+        {
+            await _prefs.InvokeVoidAsync("setText", _calendarText);
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_prefs is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _prefs.DisposeAsync());
+    }
+}

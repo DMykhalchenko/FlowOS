@@ -1500,6 +1500,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="AppearanceSettings.Language" xml:space="preserve">
     <value>Language</value>
   </data>
+  <data name="AppearanceSettings.CalendarText" xml:space="preserve">
+    <value>Text in calendar</value>
+  </data>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Feed — FlowOS</value>
   </data>
@@ -2511,6 +2514,12 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>{0} more</value>
+  </data>
+  <data name="Calendar.HandleExpand" xml:space="preserve">
+    <value>Expand the calendar</value>
+  </data>
+  <data name="Calendar.HandleCollapse" xml:space="preserve">
+    <value>Collapse the calendar</value>
   </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Find a class</value>

@@ -14,7 +14,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "") @(TextOn && _expanded ? "fcal-shell--expanded" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -122,21 +122,58 @@
                         <div class="fcal-lines" aria-hidden="true">
                             @foreach (var it in c.Items.Take(DesktopMaxLines))
                             {
-                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it) + PastLineClass(it) + ClosedLineClass(it))"></span>
+                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it) + PastLineClass(it) + ClosedLineClass(it) + (TextOn ? " fcal-line--text" : ""))">
+                                    @if (TextOn)
+                                    {
+                                        <span class="fcal-line-txt">@it.Title</span>
+                                    }
+                                </span>
                             }
-                            @if (c.Items.Count > MobileMaxLines)
+                            @if (TextOn)
                             {
-                                <span class="fcal-more fcal-more--mobile">@Localizer["Calendar.MoreEvents", c.Items.Count - MobileMaxLines]</span>
+                                @* #7228 — the cap follows the cell: one «+N» per tier (narrow normal / narrow expanded / wide), CSS shows the one that matches. *@
+                                @if (c.Items.Count > TextNormalMaxLines)
+                                {
+                                    <span class="fcal-more fcal-more--tn">@Localizer["Calendar.MoreEvents", c.Items.Count - TextNormalMaxLines]</span>
+                                }
+                                @if (c.Items.Count > TextExpandedMaxLines)
+                                {
+                                    <span class="fcal-more fcal-more--te">@Localizer["Calendar.MoreEvents", c.Items.Count - TextExpandedMaxLines]</span>
+                                }
+                                @if (c.Items.Count > TextWideMaxLines)
+                                {
+                                    <span class="fcal-more fcal-more--tw">@Localizer["Calendar.MoreEvents", c.Items.Count - TextWideMaxLines]</span>
+                                }
                             }
-                            @if (c.Items.Count > DesktopMaxLines)
+                            else
                             {
-                                <span class="fcal-more fcal-more--desktop">@Localizer["Calendar.MoreEvents", c.Items.Count - DesktopMaxLines]</span>
+                                @if (c.Items.Count > MobileMaxLines)
+                                {
+                                    <span class="fcal-more fcal-more--mobile">@Localizer["Calendar.MoreEvents", c.Items.Count - MobileMaxLines]</span>
+                                }
+                                @if (c.Items.Count > DesktopMaxLines)
+                                {
+                                    <span class="fcal-more fcal-more--desktop">@Localizer["Calendar.MoreEvents", c.Items.Count - DesktopMaxLines]</span>
+                                }
                             }
                         </div>
                     }
                 </div>
             }
         </div>
+
+        @if (TextOn && !RangeMode)
+        {
+            @* #7228 — the handle is the only surface of the expand gesture (swipe, js/flow-calendar.js) and its tap is
+               the same toggle without a gesture. Narrow only (CSS); the grid keeps its ordinary gestures. *@
+            <button type="button"
+                    class="fcal-handle"
+                    aria-expanded="@(_expanded ? "true" : "false")"
+                    aria-label="@Localizer[_expanded ? "Calendar.HandleCollapse" : "Calendar.HandleExpand"]"
+                    @onclick="ToggleExpanded">
+                <span class="fcal-handle-bar" aria-hidden="true"></span>
+            </button>
+        }
 
         @if (ShowLegend)
         {
@@ -268,6 +305,11 @@
     private const int MobileMaxLines = 3;
     private const int DesktopMaxLines = 5;
 
+    // #7228 — with the title inside the indicator the cap is what the cell height holds, not a fixed 5.
+    private const int TextNormalMaxLines = 2;
+    private const int TextExpandedMaxLines = 3;
+    private const int TextWideMaxLines = 4;
+
     [Parameter]
     public CalendarMode Mode { get; set; } = CalendarMode.Month;
 
@@ -345,6 +387,14 @@
     private readonly HashSet<CalendarEventSource> _hiddenSources = [];
     private IJSObjectReference? _prefsModule;
     private bool _prefsRead;
+
+    // #7228 — the device setting «Текст у календарі» (calendar-prefs.js, switched in Вигляд); read once per mount,
+    // a failed read means off. `_expanded` is the narrow-only second grid position and exists only with text on.
+    private bool _showText;
+    private bool _textRead;
+    private bool _expanded;
+
+    private bool TextOn => _showText && !RangeMode && _mode == CalendarMode.Month;
 
     private bool IsHidden(CalendarEventSource source) => _hiddenSources.Contains(source);
 
@@ -773,6 +823,12 @@
             await ReadHiddenSourcesAsync();
         }
 
+        if (!_textRead && !RangeMode)
+        {
+            _textRead = true;
+            await ReadTextPrefAsync();
+        }
+
         if (_focusPanelOnRender && _panelDay is not null)
         {
             _focusPanelOnRender = false;
@@ -782,13 +838,52 @@
         await SyncSheetCloseAsync();
     }
 
+    private async Task<IJSObjectReference> PrefsModuleAsync() =>
+        _prefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+
+    // #7228 — a failed or blocked read means off, the owner's default; it never blocks the calendar.
+    private async Task ReadTextPrefAsync()
+    {
+        try
+        {
+            var module = await PrefsModuleAsync();
+            if (await module.InvokeAsync<bool>("getText"))
+            {
+                _showText = true;
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void ToggleExpanded()
+    {
+        if (TextOn) SetExpanded(!_expanded);
+    }
+
+    // Called by js/flow-calendar.js when a swipe starts on the handle: down expands, up collapses.
+    [JSInvokable]
+    public Task SwipeExpand(bool expand) => InvokeAsync(() =>
+    {
+        if (TextOn) SetExpanded(expand);
+        StateHasChanged();
+    });
+
+    // Expanded is the whole screen's grid, so it never coexists with the day-panel sheet.
+    private void SetExpanded(bool expand)
+    {
+        _expanded = expand;
+        if (expand && _panelUserOpened) ClosePanel();
+    }
+
     // #6962 — a failed or blocked read means "all shown", the owner's default; it never blocks the calendar.
     private async Task ReadHiddenSourcesAsync()
     {
         try
         {
-            _prefsModule = await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+            _prefsModule = await PrefsModuleAsync();
             var hidden = await _prefsModule.InvokeAsync<string[]>("getHidden");
             foreach (var name in hidden)
             {
@@ -886,6 +981,7 @@
         }
         else
         {
+            _expanded = false;
             _panelDay = cell;
             _panelUserOpened = true;
             _focusPanelOnRender = true;

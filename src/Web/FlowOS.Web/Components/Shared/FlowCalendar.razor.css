@@ -183,16 +183,17 @@
     height: 2px;
     border-radius: 2px;
     background: var(--take);
+    --fcal-fill: var(--take);
 }
 
-.fcal-line--take   { background: var(--take); }
-.fcal-line--ouchre { background: var(--ouchre); }
-.fcal-line--ai     { background: var(--ai); }
-.fcal-line--wood  { background: var(--wood); }
-.fcal-line--fire  { background: var(--fire); }
-.fcal-line--earth { background: var(--earth); }
-.fcal-line--metal { background: var(--metal); }
-.fcal-line--water { background: var(--water); }
+.fcal-line--take   { background: var(--take); --fcal-fill: var(--take); }
+.fcal-line--ouchre { background: var(--ouchre); --fcal-fill: var(--ouchre); }
+.fcal-line--ai     { background: var(--ai); --fcal-fill: var(--ai); }
+.fcal-line--wood  { background: var(--wood); --fcal-fill: var(--wood); }
+.fcal-line--fire  { background: var(--fire); --fcal-fill: var(--fire); }
+.fcal-line--earth { background: var(--earth); --fcal-fill: var(--earth); }
+.fcal-line--metal { background: var(--metal); --fcal-fill: var(--metal); }
+.fcal-line--water { background: var(--water); --fcal-fill: var(--water); }
 
 /* #6767 — an individual session's spine is the same colour and a SHORT dash: the length is the type channel,
    so the mark survives a reader who cannot tell the colours apart (§9). */
@@ -200,15 +201,15 @@
 
 /* #6962 / #7180 — event source on the spine: every indicator is a SOLID fill (a dashed treatment is reserved for
    drafts, which do not reach the calendar). The word + shape on the row carry the non-colour cue (§9). */
-.fcal-line--src-teacher { background: var(--sakura); }
-.fcal-line--src-studio { background: var(--wave); }
+.fcal-line--src-teacher { background: var(--sakura); --fcal-fill: var(--sakura); }
+.fcal-line--src-studio { background: var(--wave); --fcal-fill: var(--wave); }
 
 /* #7180 — Saturday / Sunday: only the day NAME is marked (red), never the cell. */
 /* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
 .fcal-line--past { opacity: .4; }
 
 /* #7180 — a class the viewer ran and has closed: neutral ink, so it reads as settled. */
-.fcal-line--closed { background: var(--sumi-3); }
+.fcal-line--closed { background: var(--sumi-3); --fcal-fill: var(--sumi-3); }
 
 .fcal-day-hdr--weekend { color: var(--rose-ink); }
 .fcal-week-day--weekend .fcal-week-dayname { color: var(--rose-ink); }
@@ -234,6 +235,94 @@
     .fcal-line:nth-child(n+4) { display: block; }
     .fcal-more--mobile { display: none; }
     .fcal-more--desktop { display: block; }
+}
+
+/* #7228 — text in the indicator (device setting «Текст у календарі», spec → Text in the day-cell indicator).
+   The spine grows into a short SOLID block holding the title, 2 lines then «…»; colour, fill and the #6767
+   individual length are unchanged. The cell trims its padding/gap to make room; the day number stays fixed. */
+.fcal-shell--text .fcal-cell { padding: 4px 1px; gap: 3px; }
+.fcal-shell--text .fcal-lines { width: 100%; gap: 1px; }
+
+.fcal-line--text {
+    height: auto;
+    padding: 1px 2px;
+    border-radius: 3px;
+    /* Ink follows the fill (#7228): dark on a light fill, light on a dark one, so the title clears AA on every
+       kind/source colour in both themes — a single ink cannot (the light-theme take fill is 3.8:1 under dark ink). */
+    color: oklch(from var(--fcal-fill) clamp(0, (.6 - l) * 999, 1) 0 0);
+    /* A mid-tone fill (.5–.6 lightness: the light theme's take/ai) is deepened to .5 so the light ink clears 4.5:1;
+       lighter and darker fills are untouched. Same hue and chroma — the kind colour still reads as itself. */
+    background: oklch(from var(--fcal-fill) calc(l - max(0, min(l - .5, (.6 - l) * 999))) c h);
+    min-width: 0;
+}
+
+/* A past block mutes its FILL by tone and keeps the text at full strength (never the text's own alpha, §6a-floor). */
+.fcal-line--text.fcal-line--past {
+    opacity: 1;
+    background: color-mix(in srgb, var(--fcal-fill) 40%, transparent);
+    color: var(--sumi);
+}
+
+.fcal-line-txt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-family: var(--sans);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+/* An individual session stays the SHORT mark (the length is its type channel, §9): in text mode "short" is ~half
+   the block, so its title is clipped harder than a group class's. */
+.fcal-line--individual.fcal-line--text { width: 72%; }
+
+/* The cap per tier is what the cell holds: narrow normal 2 · narrow expanded 3 · wide 4. One «+N» label per tier. */
+.fcal-shell--text .fcal-line:nth-child(n+3) { display: none; }
+.fcal-more--tn { display: block; }
+.fcal-more--te, .fcal-more--tw { display: none; }
+
+@media (max-width: 767px) {
+    .fcal-shell--expanded .fcal-line:nth-child(n+3) { display: block; }
+    .fcal-shell--expanded .fcal-line:nth-child(n+4) { display: none; }
+    .fcal-shell--expanded .fcal-more--tn { display: none; }
+    .fcal-shell--expanded .fcal-more--te { display: block; }
+
+    /* The handle under the grid — the only surface of the expand gesture; a tap is the same toggle. The bar is
+       ~16–20px of layout height, the hit area reaches 44px. */
+    .fcal-handle {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 18px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+    .fcal-handle::after { content: ''; position: absolute; inset: -13px 0; }
+    .fcal-handle:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 8px; }
+    .fcal-handle-bar { width: 36px; height: 4px; border-radius: 99px; background: var(--sumi-4); }
+
+    /* Expanded: the grid fills the screen's height up to the dock (one position, never behind a sheet). */
+    .fcal-shell--expanded .fcal-grid {
+        grid-auto-rows: 1fr;
+        min-height: calc(100dvh - 12rem - var(--dock-fade-h, 0px));
+    }
+}
+
+@media (min-width: 768px) {
+    .fcal-handle { display: none; }
+    .fcal-shell--text .fcal-line:nth-child(n+3) { display: block; }
+    .fcal-shell--text .fcal-line:nth-child(n+5) { display: none; }
+    .fcal-more--tn { display: none; }
+    .fcal-more--tw { display: block; }
 }
 
 /* Clickable day cells */

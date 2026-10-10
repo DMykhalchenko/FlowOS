@@ -16,6 +16,7 @@ const bound = new WeakMap();
 const PAGE = 50;   // px of horizontal travel before a drag is a page turn rather than a tap
 const SLOPE = 1.5; // horizontal must dominate vertical by this factor, so a scroll never turns the month
 const CLOSE = 60;  // px of downward travel that closes the open phone sheet (same as sheet-swipe.js)
+const EXPAND = 30; // px of vertical travel on the handle (#7228): down expands the grid, up collapses it
 
 export function attach(el, dotNet) {
     if (!el || !dotNet) return;
@@ -50,15 +51,37 @@ export function attach(el, dotNet) {
         // The circuit can be gone mid-gesture — a rejected invoke is not an error worth surfacing.
         Promise.resolve(dotNet.invokeMethodAsync('SwipePage', dx < 0 ? 1 : -1)).catch(() => { });
     };
-    const onTouchCancel = () => { armed = false; };
+    const onTouchCancel = () => { armed = false; handleArmed = false; };
+
+    // #7228 — the handle under the grid is the ONLY surface of the expand gesture, so a vertical scroll over the
+    // grid never expands it. A tap on the handle is its own click (the same toggle, without a gesture).
+    let hy0 = 0, hx0 = 0, handleArmed = false;
+    const onHandleStart = e => {
+        const t = e.touches[0];
+        handleArmed = e.touches.length === 1 && !!t && !!e.target.closest?.('.fcal-handle');
+        if (handleArmed) { hx0 = t.clientX; hy0 = t.clientY; }
+    };
+    const onHandleEnd = e => {
+        if (!handleArmed) return;
+        handleArmed = false;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const dy = t.clientY - hy0, dx = t.clientX - hx0;
+        if (Math.abs(dy) < EXPAND || Math.abs(dy) < Math.abs(dx)) return;
+        Promise.resolve(dotNet.invokeMethodAsync('SwipeExpand', dy > 0)).catch(() => { });
+    };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchstart', onHandleStart, { passive: true });
     el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchend', onHandleEnd, { passive: true });
     el.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
     bound.set(el, () => {
         el.removeEventListener('touchstart', onTouchStart);
+        el.removeEventListener('touchstart', onHandleStart);
         el.removeEventListener('touchend', onTouchEnd);
+        el.removeEventListener('touchend', onHandleEnd);
         el.removeEventListener('touchcancel', onTouchCancel);
     });
 }

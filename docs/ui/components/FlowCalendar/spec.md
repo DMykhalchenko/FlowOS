@@ -70,6 +70,30 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 **Mockup:** the pages/calendar mockup carries the short spine; [`./mockup.html`](./mockup.html) the labelled rows.
 
+## Text in the day-cell indicator (#7228, owner request 2026-10-10)
+
+A spine alone does not say *what* the event is. When the viewer turns **«Текст у календарі»** on (Налаштування → Вигляд, `pages/settings/spec.md`), each Month day-cell indicator carries the class's **title**. Off (the default) is exactly today's bare-line cell.
+
+- **What changes.** The line grows into a short solid block that holds the title: up to **2 lines, then «…»** (`-webkit-line-clamp: 2`). **Colour (kind and source), solid fill and the #6767 individual-session length are unchanged** — the fill is still solid (#7180), still kind/source-coloured, still short for an individual session; the text is *added to* the spine, never a replacement for it. An individual session's block keeps a shorter width (~¾ of a group class's), so its title is clipped harder; the type word lives in the day-panel row, as before.
+- **Which text.** The title only, for now (owner 2026-10-10). No time, hall or teacher.
+- **Space.** To fit text, a text-mode cell trims its own padding (`6px 2px` → `4px 1px`) and its inter-line gap (`2px` → `1px`); the day number stays fixed at the top, so numbers still never shift (§5).
+- **Line cap follows the cell, not a fixed 5.** In text mode the cap per tier is the number of blocks the cell height holds: **narrow normal = 2, narrow expanded = 3, wide (≥768px) = 4**; the remainder is the small **«+N»** (one pre-computed label per tier, as in #2014, so the count always matches what is visible). The events cut by the cap are still all listed in the day-panel. Off keeps the #2014 caps (3 narrow / 5 wide).
+- **Contrast.** Text sits on a category-coloured fill, so its ink is derived from the fill (dark ink on a light fill, light on a dark one — one ink cannot clear AA on take in light *and* dark), and is measured on the rendered cell, never assumed. The past mark mutes the *fill* by tone and keeps the text at theme ink; it never drops the text's own alpha (§6a-floor reasoning).
+- **Not colour alone (§9).** The text is a *non-colour* signal added to the spine; the short individual length is untouched (the ● ◆ ■ shapes were retired in #7226 — the row's source chip is the word).
+- **Week is untouched** — its rows already carry the title as text.
+- **Where the setting lives.** Per device, instant-apply, never in the account: `localStorage` key `flowos-calendar-text` mirrored to a 1-year cookie (`wwwroot/js/calendar-prefs.js`, the same file and mechanism as the source filter). `FlowCalendar` reads it once per mount; a failed read means **off**. Because the switch is on another page, the calendar picks it up on its next mount.
+
+### Mobile: the grid expands (narrow, text on only)
+
+At <768px with the text on, the calendar has **two positions**: *normal* (compact grid, today's #1935 shape) and *expanded* (the grid fills the height up to the dock).
+
+- **Handle.** A **handle** sits under the grid (a short rounded bar centred in a 44px-tall hit area; ~16–20px of layout height). **Swipe down on the handle** and **tap on the handle** both toggle normal ↔ expanded; the grid itself keeps its ordinary gestures (month swipe, day-cell tap, the #6963 sheet-close swipe) — the handle is the only surface for the new one, so a vertical scroll over the grid never expands it. The tap is the same toggle without a gesture (§9 alternative to a swipe); the handle is a `button` with `aria-expanded` and a localized name.
+- **Only with text on.** Off, there is no handle and no expanded position — the grid is as before.
+- **Day-panel.** Tapping a date while *expanded* returns the grid to *normal* and opens the day-panel as it does now; one gesture, no way to be expanded behind a sheet. Cost accepted by the owner: the expanded position is not kept after a date is picked.
+- **The main gain is the tighter cell**, not the expansion (owner 2026-10-10): the padding trim above is what makes a title fit at 390px.
+
+**Mockup:** [`./mockup.html`](./mockup.html) → the *text in indicator* frames (off · on normal · on expanded).
+
 ## Event sources (#6962)
 
 `IEventFeedItem.CalendarSource` (`CalendarEventSource`: `Own` default · `FollowedTeacher` · `FollowedStudio`) is read in four places; the table of colours, patterns and words is in [`pages/calendar/spec.md` → *Event sources*](../../pages/calendar/spec.md).

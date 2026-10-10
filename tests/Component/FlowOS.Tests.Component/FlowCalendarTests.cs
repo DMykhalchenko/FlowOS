@@ -1131,6 +1131,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<string[]>("getHidden").SetResult(["FollowedStudio"]);
+        prefs.Setup<bool>("getText").SetResult(false);
 
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -1148,6 +1149,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<string[]>("getHidden").SetResult([]);
         prefs.SetupVoid("setHidden", _ => true).SetVoidResult();
+        prefs.Setup<bool>("getText").SetResult(false);
 
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -1248,6 +1250,96 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll(".cdr"));
         Assert.Empty(cut.FindAll(".csm"));
+    }
+
+    // ── #7228 — text inside the day-cell indicator (device setting, off by default) ─────────────
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderTextMonth(bool textOn, params TestCalItem[] items)
+    {
+        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        prefs.Setup<bool>("getText").SetResult(textOn);
+        var cut = RenderMonth(items);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
+        if (textOn)
+            await cut.WaitForStateAsync(() => cut.FindAll(".fcal-shell--text").Count == 1);
+        return cut;
+    }
+
+    [Fact]
+    public async Task Text_IsOffByDefault_LinesAreBareAndThereIsNoHandle()
+    {
+        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+
+        Assert.Empty(cut.FindAll(".fcal-line-txt"));
+        Assert.Empty(cut.FindAll(".fcal-handle"));
+        Assert.Empty(cut.FindAll(".fcal-shell--text"));
+    }
+
+    [Fact]
+    public async Task Text_On_TheLineCarriesTheTitle_AndKeepsItsColourAndIndividualLength()
+    {
+        var cut = await RenderTextMonth(true,
+            MakeItem("Hatha", StudioToday),
+            MakeItem("Private", StudioToday) with { IndividualFlag = true });
+
+        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
+        Assert.All(lines, l => Assert.Contains("fcal-line--text", l.ClassList));
+        Assert.Equal(["Hatha", "Private"], lines.Select(l => l.QuerySelector(".fcal-line-txt")!.TextContent));
+        Assert.Contains("fcal-line--take", lines[0].ClassList);
+        Assert.Contains("fcal-line--individual", lines[1].ClassList);
+    }
+
+    [Fact]
+    public async Task Text_On_RendersOneRemainderLabelPerTier()
+    {
+        // The cap follows the cell: narrow normal 2, narrow expanded 3, wide 4 — CSS shows the label of the live tier.
+        TestCalItem[] seven = [.. Enumerable.Range(0, 7).Select(i => MakeItem($"C{i}", StudioToday))];
+        var cut = await RenderTextMonth(true, seven);
+
+        var today = cut.Find(".fcal-cell--today");
+        Assert.Equal(5, today.QuerySelectorAll(".fcal-line").Length);
+        Assert.Equal("5 more", today.QuerySelector(".fcal-more--tn")!.TextContent);
+        Assert.Equal("4 more", today.QuerySelector(".fcal-more--te")!.TextContent);
+        Assert.Equal("3 more", today.QuerySelector(".fcal-more--tw")!.TextContent);
+        Assert.Null(today.QuerySelector(".fcal-more--mobile"));
+    }
+
+    [Fact]
+    public async Task Text_On_HandleTap_TogglesExpanded_AndPicksADateBackToNormal()
+    {
+        var cut = await RenderTextMonth(true, MakeItem("Hatha", StudioToday));
+        var handle = cut.Find(".fcal-handle");
+        Assert.Equal("false", handle.GetAttribute("aria-expanded"));
+
+        handle.Click();
+        Assert.Single(cut.FindAll(".fcal-shell--expanded"));
+        Assert.Equal("true", cut.Find(".fcal-handle").GetAttribute("aria-expanded"));
+
+        cut.Find(".fcal-cell--today").Click();
+        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
+        Assert.NotEmpty(cut.FindAll(".fcal-panel"));
+    }
+
+    [Fact]
+    public async Task Text_On_SwipeOnTheHandle_ExpandsAndCollapses()
+    {
+        var cut = await RenderTextMonth(true, MakeItem("Hatha", StudioToday));
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeExpand(true));
+        Assert.Single(cut.FindAll(".fcal-shell--expanded"));
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeExpand(false));
+        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
+    }
+
+    [Fact]
+    public async Task Text_Off_SwipeExpand_IsIgnored()
+    {
+        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeExpand(true));
+
+        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
     }
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(

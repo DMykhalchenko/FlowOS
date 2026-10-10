@@ -75,9 +75,12 @@ public sealed class InkContrastGuardTests
     /// The pair is checked live instead, by <c>claims.js muted-ink-clears-aa-when-composited</c>, which
     /// reads the ACTUAL backdrop off the rendered page. <c>--key-fill-ink</c> is component-canon §3a's
     /// label on <c>--key-fill</c> (#6672), an alias of <c>--ink-on-take</c> declared in the theme file,
-    /// which the local-alias reader does not follow.
+    /// which the local-alias reader does not follow. And <c>--sakura</c> (#7228): a calendar indicator's fill, reached
+    /// through <c>--fcal-fill</c>, from which the title's ink is DERIVED (relative colour — dark on a light fill, light
+    /// on a dark one); it is never painted as text itself, and the resulting pair is measured on the rendered cell
+    /// by <c>probe-7228-calendar-text.js</c>.
     /// </summary>
-    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--key-fill-ink", "--paper"];
+    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--key-fill-ink", "--paper", "--sakura"];
 
     /// <summary>
     /// Declared by something other than our palette, so their values are not ours to check: the
