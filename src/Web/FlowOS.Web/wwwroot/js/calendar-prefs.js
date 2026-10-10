@@ -27,3 +27,23 @@ export function setHidden(hidden) {
     } catch { /* storage blocked: the cookie below still carries it */ }
     document.cookie = KEY + '=' + encodeURIComponent(json) + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }
+
+// #7228 — text inside the Month day-cell indicator. A device setting like the source filter and the theme:
+// '1' = on; absent / unreadable = off, the owner's default. Switched in Налаштування → Вигляд, read by FlowCalendar.
+const TEXT_KEY = 'flowos-calendar-text';
+
+export function getText() {
+    try {
+        return (localStorage.getItem(TEXT_KEY) ?? readCookie(TEXT_KEY)) === '1';
+    } catch {
+        return false;
+    }
+}
+
+export function setText(on) {
+    const value = on ? '1' : '0';
+    try {
+        localStorage.setItem(TEXT_KEY, value);
+    } catch { /* storage blocked: the cookie below still carries it */ }
+    document.cookie = TEXT_KEY + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax';
+}

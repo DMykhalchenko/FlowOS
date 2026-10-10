@@ -60,7 +60,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Профіль** — імʼя · фото · локація · соцмережі | `profile` | `PersonalInfoSettingsBody` extended with photo+location+social; absorbs profile-edit main/social (#6958) | **profile gate** via `?active=profile&gate=new-account` | always |
 | **Безпека** — телефон · email · ключі доступу · привʼязки · пароль (accordion) · **Приватність** (accordion; cookie · копія даних · видалення) | `security` | `SecuritySettingsBody` + folds `PrivacySettingsBody` as the Приватність section (#6952) | **key gate** (телефон) — forced category, all else locked (page-canon §5) | always |
 | **Сповіщення** — incoming only: учнівські сповіщення · блок «Сповіщення від просторів для навчання» (способи Telegram / FB-IG через «⋯») · тихі години · дайджест; **role-scoped** (#7117) | `notifications` | `NotificationsSettingsBody` (`Scope=Account`) | — | always |
-| **Вигляд** — тема · мова | `appearance` | `AppearanceSettingsBody` | — | always |
+| **Вигляд** — тема · мова · текст у календарі (#7228: switch, **off by default**, per device, instant-apply, no Save — same persistence class as theme/language, never the account; reads by `FlowCalendar` → *Text in the day-cell indicator*) | `appearance` | `AppearanceSettingsBody` | — | always |
 
 ### Блок «Учень» — base facet (always)
 

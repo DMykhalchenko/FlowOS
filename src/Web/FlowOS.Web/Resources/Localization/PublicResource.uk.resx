@@ -1497,6 +1497,9 @@
   <data name="AppearanceSettings.Language" xml:space="preserve">
     <value>Мова</value>
   </data>
+  <data name="AppearanceSettings.CalendarText" xml:space="preserve">
+    <value>Текст у календарі</value>
+  </data>
   <data name="Settings.Row.SignOut" xml:space="preserve">
     <value>Вийти</value>
   </data>
@@ -2514,6 +2517,12 @@
   </data>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>
+  </data>
+  <data name="Calendar.HandleExpand" xml:space="preserve">
+    <value>Розгорнути календар</value>
+  </data>
+  <data name="Calendar.HandleCollapse" xml:space="preserve">
+    <value>Згорнути календар</value>
   </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
