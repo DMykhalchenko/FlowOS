@@ -17,8 +17,12 @@ public readonly record struct AttributionInfo(
     string? UtmContent,
     string? ReferrerHost)
 {
+    /// <summary>The longest value a field keeps. The input is a URL or a cookie a visitor controls (#7256).</summary>
+    public const int MaxFieldLength = 120;
+
     /// <summary>
-    /// Normalizes raw, untrusted input (blank → null, trims whitespace) and returns null when every
+    /// Normalizes raw, untrusted input (blank → null, trims whitespace, drops control characters, cuts
+    /// each field to <see cref="MaxFieldLength"/>) and returns null when every
     /// field ended up empty — "nothing worth attaching" is represented as the absence of a value,
     /// not an all-null struct, so callers never persist a meaningless empty record.
     /// </summary>
@@ -45,6 +49,12 @@ public readonly record struct AttributionInfo(
         UtmSource is null && UtmMedium is null && UtmCampaign is null &&
         UtmTerm is null && UtmContent is null && ReferrerHost is null;
 
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? NullIfBlank(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        var clean = string.Concat(value.Where(c => !char.IsControl(c))).Trim();
+        if (clean.Length == 0) return null;
+        return clean.Length <= MaxFieldLength ? clean : clean[..MaxFieldLength].TrimEnd();
+    }
 }

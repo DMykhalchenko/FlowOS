@@ -75,9 +75,12 @@ public sealed class WidgetBookingClientTests : IDisposable
         Assert.NotNull(verified.Proof);
         Assert.False(verified.Proof.HasAccount);
 
-        var result = await Client.BookAsync(studio.Slug, studio.SlotId, verified.Proof, "Olha Koval", CancellationToken.None);
+        var attribution = WidgetAttribution.From("instagram", "social", "blogger_x", null, null, "https://studio.example");
+        var result = await Client.BookAsync(studio.Slug, studio.SlotId, verified.Proof, "Olha Koval", attribution, CancellationToken.None);
 
         Assert.True(result.Booked, result.Refusal);
+        // #7256 — the campaign is on the stored booking, in the shape every other booking uses.
+        Assert.Equal(attribution, await AttributionOfTheOnlyBookingAsync(studio));
         Assert.Equal((WidgetSettlement.PayAtStudio, 35000L), (result.Settlement, result.AmountKopecks!.Value));
         var client = await ClientOfTheOnlyBookingAsync(studio);
         Assert.Equal(("Olha", "Koval", phone), (client.FirstName, client.LastName, client.Phone));
@@ -100,7 +103,7 @@ public sealed class WidgetBookingClientTests : IDisposable
         Assert.NotNull(verified.Proof);
         Assert.True(verified.Proof.HasAccount);
 
-        var result = await Client.BookAsync(studio.Slug, studio.SlotId, verified.Proof, fullName: null, CancellationToken.None);
+        var result = await Client.BookAsync(studio.Slug, studio.SlotId, verified.Proof, fullName: null, attribution: null, CancellationToken.None);
 
         Assert.True(result.Booked, result.Refusal);
         var client = await ClientOfTheOnlyBookingAsync(studio);
@@ -142,7 +145,7 @@ public sealed class WidgetBookingClientTests : IDisposable
         var other = await SeedStudioAsync();
         var proof = await ProveNewPhoneAsync("198.51.100.5");
 
-        var result = await Client.BookAsync(other.Slug, studio.SlotId, proof, "Olha", CancellationToken.None);
+        var result = await Client.BookAsync(other.Slug, studio.SlotId, proof, "Olha", attribution: null, CancellationToken.None);
 
         Assert.False(result.Booked);
         Assert.Equal("booking.slot_not_open_for_booking", result.Refusal);
@@ -157,8 +160,8 @@ public sealed class WidgetBookingClientTests : IDisposable
         var first = await ProveNewPhoneAsync("198.51.100.6");
         var second = await ProveNewPhoneAsync("198.51.100.7");
 
-        var booked = await Client.BookAsync(studio.Slug, studio.SlotId, first, "First", CancellationToken.None);
-        var refused = await Client.BookAsync(studio.Slug, studio.SlotId, second, "Second", CancellationToken.None);
+        var booked = await Client.BookAsync(studio.Slug, studio.SlotId, first, "First", attribution: null, CancellationToken.None);
+        var refused = await Client.BookAsync(studio.Slug, studio.SlotId, second, "Second", attribution: null, CancellationToken.None);
 
         Assert.True(booked.Booked, booked.Refusal);
         Assert.False(refused.Booked);
@@ -171,7 +174,7 @@ public sealed class WidgetBookingClientTests : IDisposable
         var studio = await SeedStudioAsync();
         var expired = new WidgetPhoneProof(NewPhone(), hasAccount: false, DateTimeOffset.UtcNow.AddSeconds(-1));
 
-        var result = await Client.BookAsync(studio.Slug, studio.SlotId, expired, "Olha", CancellationToken.None);
+        var result = await Client.BookAsync(studio.Slug, studio.SlotId, expired, "Olha", attribution: null, CancellationToken.None);
 
         Assert.Equal(WidgetBookingClient.ProofExpired, result.Refusal);
         Assert.Equal(0, await BookingCountAsync(studio));
@@ -190,7 +193,7 @@ public sealed class WidgetBookingClientTests : IDisposable
         Assert.NotNull(proof);
         await SeedEmailKeyedAccountHoldingAsync($"late-{Guid.NewGuid():N}@example.com", phone);
 
-        var result = await Client.BookAsync(studio.Slug, studio.SlotId, proof, "Olha", CancellationToken.None);
+        var result = await Client.BookAsync(studio.Slug, studio.SlotId, proof, "Olha", attribution: null, CancellationToken.None);
 
         Assert.Equal(WidgetBookingClient.HandOffRequired, result.Refusal);
         Assert.Equal(0, await BookingCountAsync(studio));
@@ -244,6 +247,14 @@ public sealed class WidgetBookingClientTests : IDisposable
         var match = Regex.Match(message.Text, @"\d{4,8}");
         Assert.True(match.Success, $"No code found in the message body: {message.Text}");
         return match.Value;
+    }
+
+    private async Task<FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo?> AttributionOfTheOnlyBookingAsync(Studio studio)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var slotId = new SlotId(studio.SlotId);
+        return (await scope.ServiceProvider.GetRequiredService<BookingDbContext>()
+            .Bookings.AsNoTracking().SingleAsync(b => b.SlotId == slotId)).Attribution;
     }
 
     private async Task<FlowOS.Modules.CRM.Domain.Aggregates.Client> ClientOfTheOnlyBookingAsync(Studio studio)

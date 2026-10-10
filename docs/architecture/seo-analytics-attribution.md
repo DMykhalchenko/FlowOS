@@ -133,6 +133,9 @@ Recorded here rather than silently built or silently skipped, per this doc's own
 
 - **First-touch + last-touch** captured via UTM parameters and referrer on entry, persisted for the session and through to conversion (signup/booking/subscribe).
 - Attribution data is stored with the converting record where it has business value (e.g. which campaign drove a signup) within consent limits.
+- **One shape for every entry point (#7256, owner ruling 2026-10-10): `AttributionInfo`** — the five `utm_*` values and the referring host, nothing else. A link from a map listing or a social profile (#7231) reaches a public page and is captured first-touch by `attribution.js`; the booking page reads it over JS interop and its scriptless guest door reads the same value from the `flowos-attribution` cookie; the embeddable booking widget (ADR-0024) has no first-party storage, so it takes the `utm_*` its loader copied from the studio's page and names the studio's declared site as the referring host. All three end in `Booking.Attribution`.
+- **Every value is bounded where it is captured**: `AttributionInfo.Capture` trims, drops control characters and cuts each field to 120 characters, for every caller. The input is a URL or a cookie a visitor controls.
+- **Who sees it.** The class's host and teacher, on the booking's own row in the sign-up list (`EventDetail` → *The row*): the source and the campaign, or the referring host. There is no aggregate report yet.
 - Funnel measurement chains the conversion events above (storefront → begin_booking → complete_booking; landing → signup → subscribe) for drop-off analysis.
 
 ## Tenant Discovery Considerations

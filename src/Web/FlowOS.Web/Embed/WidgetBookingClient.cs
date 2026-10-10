@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -93,8 +94,12 @@ public interface IWidgetBookingClient
 
     Task<WidgetVerifyResult> VerifyAsync(string? phone, string? code, CancellationToken cancellationToken);
 
+    /// <param name="attribution">
+    /// #7256 — where the visitor came from, as the page built it from the frame URL (<see cref="WidgetAttribution"/>).
+    /// </param>
     Task<WidgetBookingResult> BookAsync(
-        string slug, Guid slotId, WidgetPhoneProof proof, string? fullName, CancellationToken cancellationToken);
+        string slug, Guid slotId, WidgetPhoneProof proof, string? fullName, AttributionInfo? attribution,
+        CancellationToken cancellationToken);
 }
 
 public sealed class WidgetBookingClient : IWidgetBookingClient
@@ -213,7 +218,8 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
     }
 
     public async Task<WidgetBookingResult> BookAsync(
-        string slug, Guid slotId, WidgetPhoneProof proof, string? fullName, CancellationToken cancellationToken)
+        string slug, Guid slotId, WidgetPhoneProof proof, string? fullName, AttributionInfo? attribution,
+        CancellationToken cancellationToken)
     {
         if (proof.ExpiresAt <= _clock.GetUtcNow())
             return WidgetBookingResult.Refused(ProofExpired);
@@ -288,7 +294,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 SlotStatusIsBookingOpen: true,
                 TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId,
-                Attribution: null,
+                Attribution: attribution,
                 TrialRequested: trial.TrialApplies,
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted,

@@ -325,6 +325,13 @@ Counts use the app's plural forms («1 заняття», «2 заняття», �
 - Reads only through `IPublicScheduleClient` — what `/s/{Slug}/classes` already shows. No instructor,
   client or tenant id is rendered or sent to the host.
 - Seats are read when the list renders and re-read after any refusal; never cached, never stored.
+- **Where the booking came from (#7256).** A booking made in the frame keeps the campaign the visitor arrived
+  with, in the same `AttributionInfo` every other booking uses: exactly `utm_source`, `utm_medium`,
+  `utm_campaign`, `utm_term` and `utm_content` from the frame URL — no other parameter is read — and, as the
+  referring host, the studio's site **only when it is on the studio's declared list**. Each value is trimmed,
+  stripped of control characters and cut to 120 characters on the server. With none of them there is no
+  attribution at all. It lives as long as the booking and is shown to the class's host and teacher in the
+  sign-up list ([`EventDetail`](../../../../components/EventDetail/spec.md) → *The row*).
 - Messages to the host page carry a closed vocabulary (`widget_open`, `service_selected`,
   `booking_complete`, `close`) with a discipline name and a class start at most — no phone, no name.
 
@@ -340,7 +347,6 @@ sections above:
 
 ## Open points
 
-- **UTM capture** — #7256.
 - **A visitor's own clock for the whole sheet.** *Which clock* keeps the studio's clock even when every
   listed class is online. A studio that teaches only online to another country may want the strip on
   the visitor's clock; that is a studio setting, not a guess the sheet makes, and nobody has asked.
@@ -366,8 +372,7 @@ The page is dark behind the release flag until the loader (#7251) lands. What di
   shows the number and one «Записатись» key. The proof lives in server memory (`WidgetPhoneProof`), is never a
   value a browser supplies, and the number's standing is asked again at every booking. «Ввести інший номер»
   discards it. This is not in *Steps* above because it has no screen of its own beyond that one key.
-- **No email is asked and no attribution is recorded.** A guest booked here has a name and a phone. The loader
-  passes the page's `utm_*` to the frame, and the frame does nothing with them yet — #7256.
+- **No email is asked.** A guest booked here has a name and a phone.
 - **A member under `OnlineRequired` is handed off** even when their membership would cover the class: the
   hand-off is decided before the phone is known.
 - **Online payment offered under `Optional` is a link, not a choice.** The frame books "pay at the studio"; the
@@ -386,4 +391,4 @@ The page is dark behind the release flag until the loader (#7251) lands. What di
 - **"The studio's clock" is one configured zone, not a per-studio one.** `StudioTime` is a single zone for the whole
   app (#3058, owner ruling 2026-07-19); `Tenant.TimeZoneId` exists and is not read at display sites. *Which clock*
   inherits that: a studio outside the configured zone would have the wrong clock named, here as on every public page.
-- Follow-ups: #7256 (campaign attribution), #7258 (turn the flag on, then remove it).
+- Follow-up: #7258 (turn the flag on, then remove it).

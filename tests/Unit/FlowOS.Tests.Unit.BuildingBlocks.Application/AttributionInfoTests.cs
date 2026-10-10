@@ -13,6 +13,27 @@ public sealed class AttributionInfoTests
         Assert.Null(attribution);
     }
 
+    // #7256 — the input is a URL or a cookie a visitor controls, so every field is bounded where it is captured.
+    [Fact]
+    public void Capture_CutsEachFieldToTheMaximumLength()
+    {
+        var attribution = AttributionInfo.Capture(new string('a', 500), null, "short", null, null, new string('h', 121));
+
+        Assert.Equal(AttributionInfo.MaxFieldLength, attribution!.Value.UtmSource!.Length);
+        Assert.Equal(AttributionInfo.MaxFieldLength, attribution.Value.ReferrerHost!.Length);
+        Assert.Equal("short", attribution.Value.UtmCampaign);
+    }
+
+    [Fact]
+    public void Capture_DropsControlCharacters_AndAFieldMadeOnlyOfThemIsBlank()
+    {
+        var attribution = AttributionInfo.Capture("insta\ngram\u0000", "\r\n\t", null, null, null, null);
+
+        Assert.Equal("instagram", attribution!.Value.UtmSource);
+        Assert.Null(attribution.Value.UtmMedium);
+        Assert.Null(AttributionInfo.Capture("\u0001", "\u007f", null, null, null, null));
+    }
+
     [Fact]
     public void Capture_ReturnsValueWhenAnyFieldIsPresent()
     {

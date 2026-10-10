@@ -616,6 +616,8 @@ a.ev-hero-studio:focus-visible,
 .ev-signup-av { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; border: 1.5px solid var(--sumi-4); }
 .ev-signup-name { font-size: 14px; color: var(--sumi); }
 .ev-signup-sub { font-size: 12px; color: var(--sumi-3); }
+/* #7256 — where the booking came from: one line, clipped, never wrapped (the words are a visitor's URL). */
+.ev-signup-src { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 44px hit area (not the glyph) — this is a phone call started with a thumb. */
 .ev-reach {
