@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/embed/s/{Slug}` — query: `lang=uk\|en`, `theme=light\|dark`, `host=<origin>`, `utm_*` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` · read client `Embed/BookingWidgetClient.cs` · framing `Embed/EmbedFrameAncestors.cs` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` · loader `wwwroot/embed/v1/booking-door.js` · frame script `wwwroot/js/embed-frame.js` · door config `Embed/BookingDoorEndpoints.cs` · read client `Embed/BookingWidgetClient.cs` · framing `Embed/EmbedFrameAncestors.cs` |
 | **Layout** | `EmbedLayout` — no header, no footer, no nav, transparent `<body>`; **not** `LandingLayout` |
 | **Auth** | anon (`[AllowAnonymous]`) — and always anonymous in practice: the frame has no cookies (ADR-0024) |
 | **Archetype** | Tenant-Mobile (conversion surface), drawn as an overlay |
 | **Mockup** | [`mockup.html`](mockup.html) — a stand-in studio site, the trigger, and every sheet state |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
-| **Status** | **implemented, dark** behind `Release.Booking.EmbedWidget` (#7250): framing, layout, the choice steps, in-frame booking on a proven phone and the hand-offs. Closing the sheet and focus handling wait for the loader (#7251) — see *Discrepancies* |
+| **Status** | **implemented, dark** behind `Release.Booking.EmbedWidget` (#7250 page, #7251 loader). Turning it on is #7258 |
 
 **Decision record:** [ADR-0024](../../../../../adr/0024-embeddable-booking-widget-is-a-framed-flowos-page.md).
 This spec does not restate it; where the two disagree, the ADR wins and this file is the defect.
@@ -61,9 +61,31 @@ page's layout is not touched at any point, including on failure.
   §3a already states for a plate).
 - **Geometry.** `min-height: 48px`, padding `12px 20px`, radius `8px`, width by label, never full-width.
   `font: inherit` at weight 500 — it takes the site's typeface so it belongs to the page.
-- **States.** hover (inside `@media (hover:hover)`): fill 8% darker; press: 1px sink; focus-visible: a
-  2px outline in the label ink with a fill-coloured halo, so it is visible on any background.
-  No disabled state: if the script cannot load, the element renders nothing and the page is unchanged.
+- **States.** press: 1px sink; focus-visible: a 2px outline in the label ink with a fill-coloured halo, so it is
+  visible on any background. No hover state (the loader styles through the CSSOM, below) and no disabled state.
+- **It renders only when there is a widget to open.** Before drawing anything the loader asks FlowOS for the
+  studio's door (`/embed/v1/door.js?studio=…`): whether a widget exists, and its colour. No widget — the feature
+  dark, an unknown studio, a studio off Pro, no site declared, or the script failing to load — and the element
+  stays empty: the studio's page is exactly as it was. The answer is a **script**, not JSON, so no CORS is
+  involved (ADR-0024 §4); it carries the colour and ink and nothing else.
+- **It needs nothing relaxed on the studio's page.** Every style is set through the CSSOM, so a site whose own
+  Content-Security-Policy forbids inline `<style>` and `style=""` still draws the button. The site does have to
+  allow FlowOS's origin in `script-src` and `frame-src` if it sends a CSP at all.
+- **Opening.** A click creates the frame (fixed, full-viewport, transparent, `color-scheme: light`), locks the
+  page's scroll and moves focus into the frame. The frame URL carries `lang`, `theme` (the element's attribute,
+  else the visitor's `prefers-color-scheme`), `host` (the page's origin) and the page's own `utm_*` parameters.
+- **Closing.** The frame asks to be closed (a tap on the scrim, a swipe down on the sheet, Escape inside it), or
+  Escape is pressed on the page. The frame is removed — and with it the connection behind it — scroll is restored
+  and focus returns to the trigger.
+- **When the frame never arrives.** A frame the browser refused (a site the studio did not declare) or a server
+  that is down fires no error a page can hear. If the frame has not said `ready` within 12 seconds the loader
+  removes it and shows its own small panel — «Сервіс тимчасово недоступний» with «Закрити» — inside its shadow
+  root, so the page's layout is still untouched.
+- **Events for the studio's own analytics**, dispatched on the element and bubbling: `flowos:widget_open`,
+  `flowos:service_selected`, `flowos:booking_complete` (each with `detail.discipline` and `detail.start` at most)
+  and `flowos:close`. No phone, no name, no id.
+- **Size.** 11.4 KB unminified, no dependency — under the 20–30 KB the owner's notes named; a test holds 20 KB as
+  the ceiling.
 - **Mockup:** state *0 · Сайт студії*.
 
 ## Sheet anatomy
@@ -282,7 +304,7 @@ sections above:
 
 ## Open points
 
-- **Visitor's time zone, UTM capture** — tracked on #7251, not built in v1 unless ruled.
+- **Visitor's time zone** — #7257. **UTM capture** — #7256.
 - **A recognised member under `OnlineRequired`.** The hand-off is decided before the phone is known, so
   a member whose membership would cover the class is still sent to the full page. Correct, one tab more
   than ideal; revisit if studios that require prepayment report it.
@@ -291,16 +313,22 @@ sections above:
 
 The page is dark behind the release flag until the loader (#7251) lands. What differs from the sections above:
 
-- **The scrim does not close anything yet, and focus is not managed.** Closing removes the frame, which is the
-  loader's job; the page has no script of its own. Focus trap and focus-on-step-change are not built. Each form
-  phase does focus its one field.
+- **Closing and focus are the frame script's, not the circuit's.** `embed-frame.js` is a plain script, so a tap on
+  the scrim, Escape and the swipe still close the sheet with the circuit down. It also keeps Tab inside the sheet;
+  the page moves focus to the step title on each step change, and to the field on a form phase.
+- **The trigger shows on a site the studio did not declare.** The door config cannot know who is asking, so the
+  button appears wherever the snippet is pasted; on an undeclared site a click ends, after the 12-second wait, in
+  the loader's «Сервіс тимчасово недоступний» panel. The fix for the studio is to declare the site.
+- **The loader has no automated test of its behaviour.** There is no JavaScript test runner in this repo. A text
+  guard holds its origin/source check, the absence of a wildcard target and its size; the behaviour is exercised
+  by `probe-7251-loader.js` against a live cross-site frame.
 - **A proven phone is remembered for fifteen minutes, in the circuit.** After a code is verified, the visitor
   can book another class — or pick a different one when the first filled up — without a second code: the sheet
   shows the number and one «Записатись» key. The proof lives in server memory (`WidgetPhoneProof`), is never a
   value a browser supplies, and the number's standing is asked again at every booking. «Ввести інший номер»
   discards it. This is not in *Steps* above because it has no screen of its own beyond that one key.
-- **No email is asked and no attribution is recorded.** A guest booked here has a name and a phone; UTM capture
-  is #7251's open point.
+- **No email is asked and no attribution is recorded.** A guest booked here has a name and a phone. The loader
+  passes the page's `utm_*` to the frame, and the frame does nothing with them yet — #7256.
 - **A member under `OnlineRequired` is handed off** even when their membership would cover the class: the
   hand-off is decided before the phone is known.
 - **Online payment offered under `Optional` is a link, not a choice.** The frame books "pay at the studio"; the
@@ -316,4 +344,4 @@ The page is dark behind the release flag until the loader (#7251) lands. What di
   the class list, re-read, with the reason above it; every other mapped refusal stays on the form. An unmapped
   key shows «Щось пішло не так. Спробуйте ще раз.» and is logged, rather than the *Недоступно* screen the table
   above names — the sheet is still usable, and blanking it would lose the class the visitor chose.
-- #7251 — loader and trigger; #7249 — settings (shipped).
+- Follow-ups: #7256 (campaign attribution), #7257 (visitor's time zone), #7258 (turn the flag on, then remove it).

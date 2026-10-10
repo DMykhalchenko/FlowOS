@@ -1433,7 +1433,17 @@ app.UseDefaultFiles(new DefaultFilesOptions
         Path.Combine(app.Environment.WebRootPath, "telegram-miniapp"))
 });
 
-app.UseStaticFiles();
+// #7251, ADR-0024 §8 — the booking widget's loader is pasted into studios' own sites under a URL that
+// never changes within a major version, so it carries a SHORT cache lifetime: a fix reaches every site
+// within minutes, with nobody re-pasting anything. Every other static file keeps the default behaviour.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        if (context.Context.Request.Path.StartsWithSegments("/embed/v1"))
+            context.Context.Response.Headers.CacheControl = "public, max-age=300";
+    },
+});
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseMiddleware<FlowOS.Web.Account.OperatorLockedSignInMiddleware>();
@@ -1452,6 +1462,7 @@ app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapAccountEndpoints();
+FlowOS.Web.Embed.BookingDoorEndpoints.MapBookingDoorEndpoints(app);
 app.MapPasskeyEndpoints();
 app.MapPhoneOtpEndpoints();
 app.MapTelegramSignIn();
