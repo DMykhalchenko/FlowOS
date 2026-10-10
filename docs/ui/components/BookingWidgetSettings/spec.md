@@ -91,6 +91,9 @@ time the widget is opened; the snippet does not change.
 ```
 
 - `{flowos-origin}` is the app's own public origin, `{slug}` the studio's — rendered, not typed.
+- The studio may put its own label between the tags (`<booking-door studio="…">Записатися на йогу</booking-door>`)
+  and set `lang="uk|en"` or `theme="light|dark"` on the element; without them the loader follows the page's
+  `<html lang>` and the visitor's colour-scheme preference. The settings screen shows the plain snippet only.
 - Neither the colour nor the step order is in the snippet: both are read from the studio's settings
   when the widget loads, so changing them later needs no re-paste.
 - «Скопіювати» writes both lines to the clipboard and relabels to «Скопійовано» for 2 seconds

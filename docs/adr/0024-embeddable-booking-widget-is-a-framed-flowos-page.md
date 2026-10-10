@@ -94,6 +94,10 @@ fills in once.
 **None is added, and the global policy is not touched.** The loader is a classic script, which loads
 cross-origin without CORS. Everything else is the framed document talking to its own origin.
 
+The one thing the loader must learn from FlowOS before it draws — whether this studio has a widget, and in
+which colour — is therefore also served as a **script** (`/embed/v1/door.js?studio=…`), not as JSON: a small
+object handed to the loader that asked, with one answer for every reason there is no widget.
+
 ### 5. What the frame can and cannot do — the cookieless boundary
 
 | Step | In the frame | Why |
@@ -125,9 +129,11 @@ provider that reads the parameter applies on the `/embed/` prefix only. No cooki
 
 `postMessage` only, one direction in v1 (frame → host), a closed vocabulary:
 
+- `ready` — the frame rendered. A frame the browser refused never says it, and fires no error the host page
+  can hear, so the loader treats silence past a timeout as "unavailable" and gives the page back;
 - `close` — the visitor dismissed the sheet; the loader removes the frame (and with it the circuit);
 - `event` — `widget_open`, `service_selected`, `booking_complete`, re-dispatched by the loader as DOM
-  `CustomEvent`s on the element so the studio's own GTM/Pixel can observe them. **No personal data and
+  `CustomEvent`s (`flowos:widget_open`, …) on the element so the studio's own GTM/Pixel can observe them. **No personal data and
   no internal ids** in any payload — discipline name and slot start at most.
 
 The loader accepts a message only when `event.origin` is the FlowOS origin **and** `event.source` is

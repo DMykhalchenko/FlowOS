@@ -21,6 +21,8 @@
 @inject EmbedCircuitCulture CircuitCulture
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject ILogger<BookingWidgetPage> Logger
+@inject IEmbedFrameAncestors FrameAncestors
+@inject IJSRuntime JS
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IDisciplineTaxonomyReader Taxonomy
@@ -31,6 +33,12 @@
    A synchronous assignment here holds for this render and for the children rendered after it in the batch. *@
 @{ CircuitCulture.Apply(); }
 <div class="bw-root">
+    @* The ONE origin embed-frame.js may post to: the host the loader named, and only when the server found it
+       on this studio's declared list. Absent → the frame posts nothing (ADR-0024 §7 — never '*'). *@
+    @if (_hostOrigin is not null)
+    {
+        <span id="bw-host" data-origin="@_hostOrigin" hidden></span>
+    }
     <div class="bw-scrim" aria-hidden="true"></div>
     <section class="bw-sheet" role="dialog" aria-modal="true" aria-labelledby="bw-title">
         <div class="bw-grab" aria-hidden="true"></div>
@@ -274,6 +282,14 @@
     [SupplyParameterFromQuery(Name = EmbedCulture.LangParameter)]
     public string? Lang { get; set; }
 
+    // The page that framed us, as the loader states it. An input, not a fact: it is used only after
+    // the server finds it on the studio's own declared list.
+    [SupplyParameterFromQuery(Name = "host")]
+    public string? Host { get; set; }
+
+    private string? _hostOrigin;
+    private (Stage Stage, Form Form)? _announcedStep;
+
     private BookingWidgetView? _view;
     private bool _loading = true;
     private Stage _stage;
@@ -368,6 +384,12 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadViewAsync();
+        if (_view is not null && !string.IsNullOrEmpty(Host))
+        {
+            var declared = await FrameAncestors.ForStudioAsync(Slug, CancellationToken.None);
+            _hostOrigin = declared.Contains(Host, StringComparer.Ordinal) ? Host : null;
+        }
+
         _loading = false;
         Start();
     }
@@ -398,18 +420,50 @@
     // Each form phase puts the caret in its one field, so the keypad rises under the class summary (#6747).
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_stage != Stage.Chosen || _field is null || _focusedFor == _form
-            || _form is not (Form.Phone or Form.Name or Form.Code))
+        // OnAfterRender runs only on an interactive render — a prerender has no JS to call and never gets here.
+        if (_loading)
             return;
 
-        _focusedFor = _form;
+        var fieldPhase = _stage == Stage.Chosen && _form is Form.Phone or Form.Name or Form.Code;
         try
         {
-            await _field.FocusAsync(preventScroll: true);
+            if (fieldPhase)
+            {
+                if (_field is null || _focusedFor == _form) return;
+                _focusedFor = _form;
+                _announcedStep = (_stage, _form);
+                await _field.FocusAsync(preventScroll: true);
+            }
+            else if (_announcedStep != (_stage, _form))
+            {
+                // A step with no field of its own: focus goes to its title, so the change is announced.
+                _announcedStep = (_stage, _form);
+                await JS.InvokeVoidAsync("flowosEmbed.focusTitle");
+            }
         }
-        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
         {
-            // Focus is a convenience: prerender has no JS, and a field replaced mid-render has no element.
+            // Focus is a convenience: a field replaced mid-render has no element, and a circuit that just
+            // dropped has no JS to call.
+        }
+    }
+
+    // ADR-0024 §7 — a closed vocabulary, re-dispatched by the loader as DOM events on the studio's page so
+    // its own analytics can observe them. A discipline name and a class start at most: never a phone, a
+    // name, or an id.
+    private async Task AnnounceAsync(string name, BookingWidgetClass c)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("flowosEmbed.event", name, new
+            {
+                discipline = c.Discipline is null ? null : DisciplineDisplayName.Resolve(c.Discipline, Taxonomy.GetAll()),
+                start = c.StartUtc.ToString("O", CultureInfo.InvariantCulture),
+            });
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // An analytics signal must never cost the visitor their booking.
         }
     }
 
@@ -488,6 +542,9 @@
             return;
 
         _terms = terms;
+        if (_terms.Path != WidgetBookingPath.Gone)
+            await AnnounceAsync("service_selected", c);
+
         switch (_terms.Path)
         {
             case WidgetBookingPath.Gone:
@@ -618,16 +675,17 @@
 
     private async Task BookWithProofAsync()
     {
-        if (_chosen is null || _proof is null) return;
+        if (_chosen is not { } chosen || _proof is null) return;
 
         // The code is spent from here on. Whatever the booking answers, the form must not ask for it again:
         // a refusal that leaves the class bookable is retried on the proof, with one «Записатись» key.
         _form = Form.Confirm;
-        var result = await Booking.BookAsync(Slug, _chosen.SlotId, _proof, _name, CancellationToken.None);
+        var result = await Booking.BookAsync(Slug, chosen.SlotId, _proof, _name, CancellationToken.None);
         if (result.Booked)
         {
             _result = result;
             _form = Form.Done;
+            await AnnounceAsync("booking_complete", chosen);
             return;
         }
 

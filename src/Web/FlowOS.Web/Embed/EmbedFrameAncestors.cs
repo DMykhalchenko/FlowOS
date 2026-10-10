@@ -15,7 +15,13 @@ namespace FlowOS.Web.Embed;
 public interface IEmbedFrameAncestors
 {
     Task<IReadOnlyList<string>> ForStudioAsync(string slug, CancellationToken cancellationToken);
+
+    // The same decision with the studio's colour beside it — what the loader needs to draw the trigger.
+    // Null exactly when ForStudioAsync is empty: a studio whose widget may be framed by nobody has no door.
+    Task<EmbedStudio?> DescribeAsync(string slug, CancellationToken cancellationToken);
 }
+
+public sealed record EmbedStudio(IReadOnlyList<string> Origins, string ColourHex, string InkHex);
 
 public sealed partial class EmbedFrameAncestors : IEmbedFrameAncestors, IDisposable
 {
@@ -55,21 +61,25 @@ public sealed partial class EmbedFrameAncestors : IEmbedFrameAncestors, IDisposa
             : [];
     }
 
-    public async Task<IReadOnlyList<string>> ForStudioAsync(string slug, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> ForStudioAsync(string slug, CancellationToken cancellationToken) =>
+        (await DescribeAsync(slug, cancellationToken).ConfigureAwait(false))?.Origins ?? [];
+
+    public async Task<EmbedStudio?> DescribeAsync(string slug, CancellationToken cancellationToken)
     {
         if (!_flags.IsEnabled(ReleaseFlags.BookingEmbedWidget)
             || string.IsNullOrWhiteSpace(slug) || slug.Length > MaxSlugLength)
-            return [];
+            return null;
 
         // One normalised slug for BOTH the cache key and the lookup (a tenant's slug is stored lower-case).
         // Keyed lower but read raw, a request for /embed/s/SINTEZ would cache "nobody" under the real
         // studio's key, and anyone repeating it could keep that studio's widget dark.
         slug = slug.ToLowerInvariant();
         var key = $"embed-frame-ancestors:{slug}";
-        if (_cache.TryGetValue(key, out IReadOnlyList<string>? cached) && cached is not null)
-            return cached;
+        // "Nobody" is cached too, as the Nobody sentinel: a miss and a cached refusal must stay distinguishable.
+        if (_cache.TryGetValue(key, out EmbedStudio? cached) && cached is not null)
+            return cached.Origins.Count == 0 ? null : cached;
 
-        IReadOnlyList<string> ancestors;
+        EmbedStudio ancestors;
         try
         {
             ancestors = await ReadAsync(slug, cancellationToken).ConfigureAwait(false);
@@ -78,14 +88,16 @@ public sealed partial class EmbedFrameAncestors : IEmbedFrameAncestors, IDisposa
         {
             // Not cached: a transient failure must not keep a working widget dark for the cache lifetime.
             _logger.LogWarning(ex, "Booking widget frame-ancestors lookup failed; the frame is refused.");
-            return [];
+            return null;
         }
 
         _cache.Set(key, ancestors, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = CacheLifetime, Size = 1 });
-        return ancestors;
+        return ancestors.Origins.Count == 0 ? null : ancestors;
     }
 
-    private async Task<IReadOnlyList<string>> ReadAsync(string slug, CancellationToken cancellationToken)
+    private static readonly EmbedStudio Nobody = new([], string.Empty, string.Empty);
+
+    private async Task<EmbedStudio> ReadAsync(string slug, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
@@ -93,18 +105,20 @@ public sealed partial class EmbedFrameAncestors : IEmbedFrameAncestors, IDisposa
         var tenant = await services.GetRequiredService<ITenantRepository>()
             .FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
-            return [];
+            return Nobody;
 
         if (!await services.GetRequiredService<IProEntitlementQuery>()
                 .IsProAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
-            return [];
+            return Nobody;
 
         var settings = await services.GetRequiredService<GetBookingWidgetSettingsQueryHandler>()
             .HandleAsync(new GetBookingWidgetSettingsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
 
         // The declared list decides: with no site declared the widget renders nowhere, and the developer
         // origins do not change that — they only join a list a studio has already opened.
-        return settings.Origins.Count == 0 ? [] : [.. settings.Origins, .. _devAncestors];
+        return settings.Origins.Count == 0
+            ? Nobody
+            : new EmbedStudio([.. settings.Origins, .. _devAncestors], settings.ColourHex, settings.InkHex);
     }
 
     public void Dispose() => _cache.Dispose();

@@ -98,6 +98,8 @@
     @if (IsEmbed)
     {
         <script src="js/phone-format.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* #7251 — the frame's half of the conversation with the loader: ready, close, events, focus. *@
+        <script src="js/embed-frame.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     }
     else
     {

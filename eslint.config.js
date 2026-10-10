@@ -34,7 +34,12 @@ module.exports = [
   // a <script src> tag, so `sourceType: 'script'` — top-level declarations are globals, not
   // module-private.
   {
-    files: ['src/Web/FlowOS.Web/wwwroot/js/*.js', 'src/Web/FlowOS.Web/wwwroot/telegram-miniapp/*.js'],
+    files: [
+      'src/Web/FlowOS.Web/wwwroot/js/*.js',
+      'src/Web/FlowOS.Web/wwwroot/telegram-miniapp/*.js',
+      // #7251 — the booking widget's loader, which runs in a studio's own page (ADR-0024).
+      'src/Web/FlowOS.Web/wwwroot/embed/v1/*.js',
+    ],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: globals.browser },
   },
 

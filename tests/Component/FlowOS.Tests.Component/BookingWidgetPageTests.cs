@@ -19,6 +19,9 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
     private static readonly Guid Marko = Guid.NewGuid();
     private readonly IBookingWidgetClient _client = Substitute.For<IBookingWidgetClient>();
     private readonly IWidgetBookingClient _booking = Substitute.For<IWidgetBookingClient>();
+    private readonly IEmbedFrameAncestors _frameAncestors = Substitute.For<IEmbedFrameAncestors>();
+    private readonly Bunit.JSRuntimeInvocationHandler _focusTitle;
+    private readonly Bunit.JSRuntimeInvocationHandler _events;
 
     public BookingWidgetPageTests()
     {
@@ -26,6 +29,12 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Services.AddSingleton(_booking);
         Services.AddScoped<EmbedCircuitCulture>();
         Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
+        Services.AddSingleton(_frameAncestors);
+        _frameAncestors.ForStudioAsync("sintez", Arg.Any<CancellationToken>()).Returns(["https://studio.example"]);
+        _focusTitle = JSInterop.SetupVoid("flowosEmbed.focusTitle");
+        _focusTitle.SetVoidResult();
+        _events = JSInterop.SetupVoid("flowosEmbed.event", _ => true);
+        _events.SetVoidResult();
         // A class is bookable in the frame unless a test says otherwise.
         _booking.GetTermsAsync("sintez", Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetSlotTerms(WidgetBookingPath.InFrame, 35000, OffersOnlinePayment: false));
@@ -503,6 +512,55 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => _booking.Received(1).BookAsync("sintez", yin.SlotId, proof, "Olha", Arg.Any<CancellationToken>()));
         _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    // ADR-0024 §7 — the frame posts to ONE origin, and only one the studio declared. The page renders that
+    // origin for embed-frame.js to read; a host that is not on the list gets no marker, and so no messages.
+    [Theory]
+    [InlineData("https://studio.example", true)]
+    [InlineData("https://evil.example", false)]
+    [InlineData("https://studio.example.evil.example", false)]
+    [InlineData("*", false)]
+    [InlineData(null, false)]
+    public void TheHostMarker_IsRenderedOnlyForAnOriginTheStudioDeclared(string? host, bool expected)
+    {
+        _client.GetAsync("sintez", Arg.Any<CancellationToken>())
+            .Returns(new BookingWidgetView("sintez", "Sintez", "#495e30", WidgetColour.LightInk, WidgetFirstStep.Discipline, []));
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        nav.NavigateTo(host is null ? "/embed/s/sintez" : $"/embed/s/sintez?host={Uri.EscapeDataString(host)}");
+
+        var cut = Render<BookingWidgetPage>(p => p.Add(c => c.Slug, "sintez"));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".bw-skeleton")));
+
+        var markers = cut.FindAll("#bw-host");
+        Assert.Equal(expected ? 1 : 0, markers.Count);
+        if (expected)
+            Assert.Equal(host, markers[0].GetAttribute("data-origin"));
+    }
+
+    // The analytics events carry a discipline and a class start, and nothing about the person.
+    [Fact]
+    public void ChoosingAndBooking_AnnounceTwoEvents_WithNoPersonalData()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Free, null));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+
+        Assert.Equal(["service_selected", "booking_complete"], _events.Invocations.Select(i => (string)i.Arguments[0]!));
+        var payloads = string.Join("|", _events.Invocations.Select(i => System.Text.Json.JsonSerializer.Serialize(i.Arguments[1])));
+        Assert.Contains("\"start\":", payloads);
+        Assert.DoesNotContain("0671234567", payloads);
+        Assert.DoesNotContain("Olha", payloads);
+        Assert.DoesNotContain(hatha.SlotId.ToString(), payloads, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Olena.ToString(), payloads, StringComparison.OrdinalIgnoreCase);
     }
 
     // ADR-0024 §9 — no internal id leaves the origin. The teacher's id is used server-side to filter;
