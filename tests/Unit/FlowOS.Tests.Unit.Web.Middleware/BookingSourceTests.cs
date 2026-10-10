@@ -45,4 +45,30 @@ public sealed class BookingSourceTests
     [Fact]
     public void TheWidget_WithNoCampaignAndNoDeclaredSite_RecordsNothing() =>
         Assert.Null(WidgetAttribution.From(null, " ", null, null, null, null));
+
+    // #7263 — a hand-off link carries what the frame knew, so the full booking page records the same source.
+    [Fact]
+    public void AHandOff_CarriesTheCampaignAndTheStudiosSite_Escaped()
+    {
+        var attribution = WidgetAttribution.From("insta gram", null, "spring&sale", null, null, "https://studio.example");
+
+        Assert.Equal("?utm_source=insta%20gram&utm_campaign=spring%26sale&fos_ref=studio.example", WidgetAttribution.HandOffQuery(attribution));
+    }
+
+    [Fact]
+    public void AHandOff_WithNothingToSay_AddsNothingToTheLink() =>
+        Assert.Equal(string.Empty, WidgetAttribution.HandOffQuery(null));
+
+    // A text guard, because there is no JavaScript test runner in this repo: the page's first-touch capture
+    // must read the parameter the link writes. The behaviour is exercised by probe-7263-handoff-attribution.js.
+    [Fact]
+    public void TheFirstTouchCapture_ReadsTheSiteAHandOffNames_AndARealReferrerStillWins()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AGENTS.md")))
+            dir = dir.Parent;
+        var script = File.ReadAllText(Path.Combine(dir!.FullName, "src/Web/FlowOS.Web/wwwroot/js/attribution.js"));
+
+        Assert.Contains($"referrerHost: referrerHost() || params.get('{WidgetAttribution.HandOffSiteParameter}')", script, StringComparison.Ordinal);
+    }
 }
