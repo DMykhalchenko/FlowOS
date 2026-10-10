@@ -14,8 +14,23 @@
         <div class="fef-when">
             <span class="fef-when-date">@StudioTime.ToDisplay(StartUtc).ToString("d MMM")</span>
             <span class="fef-when-time">@StudioTime.ToDisplay(StartUtc).ToString("HH:mm")</span>
+            @if (VisitorElsewhere)
+            {
+                <span class="fef-when-date">@Visitor!.StudioOffsetLabel(StartUtc)</span>
+            }
         </div>
     </div>
+    @if (VisitorElsewhere && Online)
+    {
+    @* #7257 — a class joined from where the reader is: the same instant on their own clock. *@
+    <div class="fef-row">
+        <span class="fef-label">@Localizer["Detail.FactYourTime"]</span>
+        <div class="fef-when">
+            <span class="fef-when-date">@Visitor!.ToDisplay(StartUtc).ToString("d MMM")</span>
+            <span class="fef-when-time">@Visitor.ToDisplay(StartUtc).ToString("HH:mm")</span>
+        </div>
+    </div>
+    }
     <div class="fef-row">
         <span class="fef-label">@Localizer["Detail.FactDuration"]</span>
         <div class="fef-dur">@DurationText</div>
@@ -76,6 +91,9 @@
     /// #6978 — an online class: draws the «Місце» · «Онлайн» row.
     [Parameter] public bool Online { get; set; }
 
+    /// #7257 — the reader's own zone, where a surface knows it. Null, or the same clock at the start: no change.
+    [Parameter] public FlowOS.Web.Scheduling.VisitorClock? Visitor { get; set; }
+
     /// «Записані»; «Присутні» once a class is sealed.
     [Parameter] public string? FillLabel { get; set; }
 
@@ -99,6 +117,8 @@
     [Parameter] public RenderFragment? Price { get; set; }
 
     protected override void OnParametersSet() => FillLabel ??= Localizer["Detail.FactEnrolled"].Value;
+
+    private bool VisitorElsewhere => Visitor is not null && Visitor.DiffersAt(StartUtc);
 
     private string DurationText
     {

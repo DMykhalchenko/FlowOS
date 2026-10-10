@@ -16,6 +16,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
 @inject IBookingWidgetClient Widget
 @inject IWidgetBookingClient Booking
 @inject EmbedCircuitCulture CircuitCulture
@@ -94,7 +95,7 @@
                     }
                 }
                 <FlowEventFacts StartUtc="@_chosen.StartUtc" EndUtc="@_chosen.EndUtc" ShowFill="false"
-                                Online="@_chosen.Online" PriceFree="@(_chosen.PriceKopecks == 0)"
+                                Online="@_chosen.Online" Visitor="@_visitor" PriceFree="@(_chosen.PriceKopecks == 0)"
                                 Price="@(_form == Form.Done ? null : PriceFragment(_chosen))" />
 
                 @if (_errorKey is not null)
@@ -193,6 +194,10 @@
                         </button>
                     }
                 </div>
+                @if (StudioClockLabel is { } clock)
+                {
+                    <p class="bw-zone">@Localizer["Widget.StudioClock", clock]</p>
+                }
                 @foreach (var part in PartsOfDay)
                 {
                     <p class="bw-part">@Localizer[part.LabelKey]</p>
@@ -287,6 +292,11 @@
     [SupplyParameterFromQuery(Name = "host")]
     public string? Host { get; set; }
 
+    // The visitor's zone as their browser names it, passed by the loader. An input: an unknown id is no zone.
+    [SupplyParameterFromQuery(Name = "tz")]
+    public string? Tz { get; set; }
+
+    private VisitorClock? _visitor;
     private string? _hostOrigin;
     private (Stage Stage, Form Form)? _announcedStep;
 
@@ -373,12 +383,21 @@
         }
     }
 
+    // The sheet runs on the studio's clock for everyone (spec → Which clock). A visitor on another one is told
+    // whose clock it is — the offset in force on the selected day, which a daylight-saving change can move
+    // within the fourteen days.
+    private string? StudioClockLabel =>
+        _visitor is not null && Filtered.FirstOrDefault(c => LocalDate(c) == _day) is { } first && _visitor.DiffersAt(first.StartUtc)
+            ? _visitor.StudioOffsetLabel(first.StartUtc)
+            : null;
+
     // Records the frame's language for the circuit: the markup re-applies it on each render of this page,
     // and EmbedCultureCircuitHandler around every later circuit activity (a click, a field change).
     protected override void OnInitialized()
     {
         if (EmbedCulture.Parse(Lang) is { } culture)
             CircuitCulture.Use(culture);
+        _visitor = VisitorClock.Parse(Tz, StudioTime);
     }
 
     protected override async Task OnInitializedAsync()
@@ -850,6 +869,15 @@
         if (c.TeacherName is not null) parts.Add(c.TeacherName);
         parts.Add(duration);
         if (c.Online) parts.Add(Localizer["Detail.FactOnline"]);
+        if (c.Online && _visitor is not null && _visitor.DiffersAt(c.StartUtc))
+        {
+            // Joined from where the visitor is, so their own clock is the one they can act on.
+            var theirs = _visitor.ToDisplay(c.StartUtc);
+            var time = theirs.ToString("HH:mm", CultureInfo.InvariantCulture);
+            parts.Add(DateOnly.FromDateTime(theirs.Date) == LocalDate(c)
+                ? Localizer["Widget.YourTime", time]
+                : Localizer["Widget.YourTimeOn", theirs.ToString("ddd", CultureInfo.CurrentUICulture), time]);
+        }
         return string.Join(" · ", parts);
     }
 

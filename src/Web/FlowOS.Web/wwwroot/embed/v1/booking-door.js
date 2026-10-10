@@ -129,6 +129,10 @@
         if (this._frame || !this._config) return;
 
         var params = new URLSearchParams({ lang: language(this), theme: theme(this), host: window.location.origin });
+        // The visitor's zone, so an online class can also be shown on their own clock. A browser that cannot
+        // name one sends none, and the frame shows the studio's clock alone.
+        var zone = window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (zone) params.set('tz', zone);
         // Campaign parameters of the page the visitor arrived on travel with the frame; nothing else of the URL does.
         new URLSearchParams(window.location.search).forEach(function (value, name) {
             if (/^utm_[a-z_]{1,24}$/.test(name)) params.set(name, value.slice(0, 120));
