@@ -62,7 +62,9 @@ internal static class ObservabilityExtensions
                     // seconds, staleness flag, tick counter) reaches the Aspire dashboard through it;
                     // without it a worker sweep is neither a metric, nor a span, nor a health check.
                     .AddMeter(WorkerHeartbeatRegistry.MeterName)
-                    .AddMeter(OutboxDrainer.MeterName);
+                    .AddMeter(OutboxDrainer.MeterName)
+                    // #7239 — circuit lifecycle: server events, disconnect gaps, browser-reported reconnect episodes.
+                    .AddMeter(CircuitTelemetry.MeterName);
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     metrics.AddOtlpExporter(ConfigureOtlp);

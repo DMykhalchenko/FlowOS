@@ -1074,6 +1074,10 @@ builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Booking.PublicBookingCircuitIpCaptureHandler>();
+// #7239 — counts circuit open/close and connection down/up, and times the gap between the last two.
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+    FlowOS.Web.Observability.CircuitLifecycleHandler>();
 builder.Services.AddOutputCache(options =>
 {
     options.AddPolicy("tenant-products", p => p.Expire(TimeSpan.FromSeconds(60)).VaryByValue(ctx =>
@@ -1502,6 +1506,7 @@ app.MapHealthChecks("/health/ready", new() { Predicate = FlowOS.Web.Observabilit
 app.MapHealthChecks("/health/deep", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Deep });
 app.MapHealthChecks("/health/migrations", new() { Predicate = FlowOS.Web.Observability.HealthCheckFilters.Migrations, ResponseWriter = FlowOS.Web.Observability.HealthCheckFilters.WriteMigrationsResponseAsync });
 app.MapBadgeEndpoints();
+app.MapCircuitTelemetryEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

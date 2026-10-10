@@ -92,6 +92,8 @@
     @* #6475 — pauses/resumes the circuit across a Page Lifecycle freeze rather than letting it die
        and reboot; window.Blazor is read lazily inside the handlers, same reasoning as the script above. *@
     <script src="js/circuit-pause-resume.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* #7239 — reports each reconnect episode (outcome, foreground wait, banner shown) as a metric. *@
+    <script src="js/circuit-telemetry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
