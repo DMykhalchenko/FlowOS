@@ -209,10 +209,11 @@ public static class PublicBookingGuestRegisterEndpoints
         catch (InvalidOperationException ex)
         {
             logger.LogWarning(ex, "Guest booking registration signed the visitor in but the booking itself refused");
-            // The account exists and the visitor IS signed in — land them back on the ordinary (now
-            // authenticated) Ready state, where the same domain error surfaces through the page's own
-            // ErrorMessageFor switch exactly as it would for any other signed-in visitor.
-            return Results.Redirect(BookingPageUrl(request.Slug, request.SlotId));
+            // The account exists and the visitor IS signed in — land them back on the (now authenticated)
+            // page WITH the reason. Until #7268 the redirect carried none: the visitor got the ordinary form
+            // and learned why only by pressing Confirm into the same refusal. The page states what it can
+            // see for itself (already booked, teaches this class) and shows this key for the rest.
+            return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?guestError={Uri.EscapeDataString(ex.Message)}");
         }
     }
 

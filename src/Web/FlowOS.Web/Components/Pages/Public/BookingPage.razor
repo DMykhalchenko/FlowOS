@@ -278,6 +278,51 @@ else if (_state == BookState.Success)
         </div>
     </div>
 }
+else if (_state == BookState.AlreadyBooked)
+{
+    @* #7268 — the visitor already holds this seat. Until this state they were shown the ordinary form, and
+       its Confirm key answered `booking.duplicate_active_booking` — the page asked a question whose answer
+       it already had. Not a conversion: nothing was booked on this visit, so no complete_booking marker. *@
+    <div class="bk-shell">
+        <div class="bk-success-box">
+            <div class="bk-success-icon" aria-hidden="true">✓</div>
+            <h1 class="bk-success-title">@Localizer["Detail.YouAreBooked"]</h1>
+            <div class="bk-slot-card bk-slot-card--confirmed">
+                @SlotCover
+                @SlotPeople
+                <div class="bk-slot-title">@Slot.Title</div>
+                @SlotWhen
+                @DescriptionBlock
+                @DirectionsAction
+            </div>
+            @if (_errorKey is not null)
+            {
+                <p class="bk-pay-status" role="status">@ErrorMessage</p>
+            }
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+        </div>
+    </div>
+}
+else if (_state == BookState.OwnClass)
+{
+    @* #7268 — the visitor teaches this class. The refusal is certain before any key is pressed, so the
+       page states it and offers no Confirm key to walk into it. *@
+    <div class="bk-shell">
+        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+
+        <div class="bk-slot-card">
+            @SlotCover
+            @SlotPeople
+            <div class="bk-slot-title">@Slot.Title</div>
+            @SlotFacts
+            @DescriptionBlock
+        </div>
+
+        <div class="bk-error-box" role="status">
+            <p>@Localizer["Booking.Error.InstructorOwnClass"]</p>
+        </div>
+    </div>
+}
 else if (_state == BookState.Returned)
 {
     @* #2982 — back from the hosted checkout. TWO facts, reported separately, because they are known
@@ -685,6 +730,9 @@ else
     // visitor can click Confirm, _interactive is already true.
     private bool _interactive;
 
+    // The viewer's confirmed booking for this slot, as the last owed-payment check found it (#7268).
+    private Guid? _heldBookingId;
+
     private bool IsPriced => Slot?.PriceKopecks is > 0;
 
     // The pay step holds only the CONTROLS now — the amount moved onto the card's facts line (#6746) — so it
@@ -1041,6 +1089,25 @@ else
         if (await TryResumeOwedPaymentAsync())
             return;
 
+        // #7268 — two refusals the page can already see, stated instead of left behind the Confirm key. Both
+        // need a signed-in viewer, so neither tells a stranger typing a phone number anything about its owner.
+        if (_heldBookingId is not null)
+        {
+            _state = BookState.AlreadyBooked;
+            return;
+        }
+
+        if (await ViewerTeachesThisClassAsync())
+        {
+            _state = BookState.OwnClass;
+            return;
+        }
+
+        // The phone-code door signed this visitor in and its booking was refused (a class that filled up, a
+        // studio that stopped taking bookings): it lands here with the reason, which the form then states.
+        if (!string.IsNullOrWhiteSpace(GuestErrorQuery))
+            _errorKey ??= GuestErrorQuery;
+
         // #4022 — resolved before Ready renders, so the pay-step this viewer is about to see already
         // reflects a membership rather than showing the slot's full price and a pay-method question that
         // ConfirmAsync's own membership lookup (UsableMembership.FindForAsync) would answer differently.
@@ -1078,6 +1145,7 @@ else
     // outstanding debt with a usable checkout diverts the page.
     private async Task<bool> TryResumeOwedPaymentAsync()
     {
+        _heldBookingId = null;
         if (Slot is null || AuthenticationStateTask is null) return false;
 
         var auth = await AuthenticationStateTask;
@@ -1087,6 +1155,7 @@ else
 
         var actor = new PlatformActorId(actorGuid);
         var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, actor, CancellationToken.None);
+        _heldBookingId = bookingId;
         if (bookingId is not { } booking) return false;
 
         var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
@@ -1153,6 +1222,23 @@ else
 
         _state = BookState.PayRedirect;
         return true;
+    }
+
+    // #7268 — the same actor-to-actor question ConfirmAsync asks Scheduling at submit, asked at load.
+    private async Task<bool> ViewerTeachesThisClassAsync()
+    {
+        if (AuthenticationStateTask is null) return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid)) return false;
+
+        return await IsSlotInstructor.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorQuery(
+                new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(SlotId),
+                new PlatformActorId(actorGuid)),
+            CancellationToken.None);
     }
 
     // #4022 — read-only, same shape as ResolveTrialEligibilityAsync: never mints a CRM client just to check
@@ -1715,6 +1801,6 @@ else
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
-    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired, GuestConfirmed }
+    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired, GuestConfirmed, AlreadyBooked, OwnClass }
     private enum PayChoice { None, Online, Studio }
 }

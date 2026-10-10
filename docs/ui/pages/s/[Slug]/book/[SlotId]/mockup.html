@@ -106,6 +106,8 @@ body { margin:0; font-family: var(--sans); }
       <button data-state="pending" aria-pressed="false" onclick="showState('pending')">Mutation pending</button>
       <button data-state="failure" aria-pressed="false" onclick="showState('failure')">Mutation failure</button>
       <button data-state="success" aria-pressed="false" onclick="showState('success')">Success</button>
+      <button data-state="already-booked" aria-pressed="false" onclick="showState('already-booked')">Already booked</button>
+      <button data-state="own-class" aria-pressed="false" onclick="showState('own-class')">Own class</button>
       <button data-state="returned" aria-pressed="false" onclick="showState('returned')">Returned from payment</button>
       <button data-state="notfound" aria-pressed="false" onclick="showState('notfound')">Not found</button>
     </div>
@@ -275,6 +277,40 @@ body { margin:0; font-family: var(--sans); }
       <p style="font-size:11px;color:var(--sumi-3);margin-top:8px;">Reached when no online
       payment applies (free class, policy Off, or no connected provider). Remaining gap:
       no cancel/trust-reflection hooks after success.</p>
+    </div>
+
+    <!-- #7268 — signed in and already holding this seat. The Success shape, a different heading, and no
+         Confirm key: before, this visitor got the ordinary form and its key answered "already booked". -->
+    <div class="state-panel" data-state="already-booked">
+      <div class="success-check">✓</div>
+      <h1 style="font-family:var(--font-serif,serif);font-size:20px;margin:8px 0 12px;">Ви записані</h1>
+      <div class="bk-slot-card is-confirmed">
+        <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
+        <strong>Vinyasa Flow</strong>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
+      </div>
+      <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
+      <p style="font-size:11px;color:var(--sumi-3);margin-top:8px;">Nothing is booked on this visit, so
+      no conversion event is announced.</p>
+    </div>
+
+    <!-- #7268 — the signed-in visitor teaches this class: stated at once, no Confirm key. -->
+    <div class="state-panel" data-state="own-class">
+      <a class="flow-link" href="../classes/mockup.html">← Назад до занять</a>
+      <div class="bk-slot-card">
+        <div class="bk-slot-cover">cover photo</div>
+        <div class="bk-person"><span class="bk-face-slot"><span class="bk-face">A</span></span><div class="bk-person-tx"><span class="bk-person-name"><a class="bk-slot-teacher-link" href="#" style="color:var(--take-ink)">Ada Lovelace</a></span><span class="bk-person-cap">Викладач</span></div></div>
+        <div class="bk-person bk-person--sub"><span class="bk-face-slot"><span class="bk-face-sq">Я</span></span><div class="bk-person-tx"><span class="bk-person-name">Йога-лофт Ади</span><span class="bk-person-cap">Студія</span></div></div>
+        <strong>Vinyasa Flow</strong>
+        <div class="bk-fact-row"><span class="bk-fact-label">Початок</span><div class="bk-when"><span>2 жовт.</span><b>18:00</b></div></div>
+        <div class="bk-fact-row"><span class="bk-fact-label">Тривалість</span><div class="bk-dur">1 год (60 хв)</div></div>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
+      </div>
+      <div class="banner" role="status">Ви ведете це заняття, тож не можете записатися на нього.</div>
     </div>
 
     <!-- #2982 — back from the hosted checkout. The booking is stated flatly; the payment is
