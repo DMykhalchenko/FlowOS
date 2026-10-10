@@ -46,6 +46,27 @@ Follow-up (the fix itself, out of this investigation's scope — see the task's 
 #6475, since neither of the two candidate mechanisms in the original hypothesis is the actual
 cause and no config-only change is known to address a circuit that never attempts to resume.
 
+#### Measurement (#7239)
+
+Four rounds on this symptom (#6474, #6475, #6622, #6932) were each worked from a complaint; none
+could say how many sessions see the reconnect banner or how long they wait. Meter `FlowOS.Circuit`
+(exported through the same OTLP pipeline as the other app meters, so prod reads it in Grafana):
+
+| Metric | Source | Answers |
+|---|---|---|
+| `flowos_circuit_events_total{event}` — `opened`, `closed`, `connection_down`, `connection_up` | `CircuitLifecycleHandler` (server) | how many circuits drop per circuit opened |
+| `flowos_circuit_disconnect_seconds` | server, `connection_down` → `connection_up` | how long a dropped connection takes to come back |
+| `flowos_circuit_lifetime_seconds` | server, at close | how long circuits live |
+| `flowos_circuit_client_episodes_total{outcome,banner,standalone,hidden_start}` | `circuit-telemetry.js` → `POST /api/telemetry/circuit` | share of sessions that see the banner; recovered vs rejected vs resume-failed; PWA vs browser |
+| `flowos_circuit_client_episode_seconds{outcome}` | same | how long the person waited with the app in view |
+
+An episode opens on the first non-`hide` reconnect state and ends on `hide` (recovered) or a terminal
+state. Time spent in the background is excluded — the clock restarts when the page becomes visible.
+No user, tenant, circuit id, IP or user agent is a label; the endpoint accepts a closed outcome list
+and clamps the duration, so it cannot mint series. **Not measured yet:** cold-start time to first
+interactivity (separate from resume — see #7239) and device/OS breakdown, which needs the analytics
+consent path rather than this operational channel.
+
 #### Mitigation (#6475)
 
 Traced against the actual shipped client (`blazor.web.js`, `Microsoft.AspNetCore.App.Internal.Assets`
