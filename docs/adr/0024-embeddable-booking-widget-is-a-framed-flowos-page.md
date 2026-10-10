@@ -175,11 +175,12 @@ site. It survives as the **hand-off** for the steps a frame cannot perform.
 
 ## Consequences
 
-- **The widget books guests.** A returning FlowOS user is not recognised in the frame. When the phone
-  they enter already has an account, the frame hands them off rather than booking them as an unlinked
-  stranger in their own studio's CRM (the booking page's rule, #6230) — signing them in needs a cookie
-  the frame cannot hold. A visitor who wants their membership cover or a trial offer applied takes the
-  same hand-off.
+- **Nobody is signed in inside the frame, but a known phone still books as its account.** The frame
+  cannot hold a session, so a returning FlowOS user is never *recognised* on arrival. Once the code
+  proves a phone that is keyed to exactly one account, the booking is made for that account's own CRM
+  `Client` — membership cover and trial offer applied — without creating a session or writing a cookie
+  (owner ruling 6 below). A phone that cannot be tied to one account is handed off, because a code
+  cannot choose between two (#5403).
 - **Online prepayment always leaves the host site** for one tab. That is the price of not framing a
   payment and of having no third-party cookie; it is not a temporary limitation.
 - **A studio must declare its site's origin before the widget renders anywhere.** The settings surface
@@ -206,6 +207,16 @@ The three points this ADR raised as open were ruled on by the owner before accep
    Integrations shows the section with an upgrade prompt.
 3. **v1 is the trigger button only.** An inline, always-visible schedule is not built for now — it
    would open a circuit on every page view (§1) — and is a later decision, not a rejected one.
+
+Three further rulings came the same day, on the canon written from this ADR
+(`docs/ui/pages/embed/s/[Slug]/spec.md`); they are recorded here because the second changes §5's table:
+
+4. **The studio's colour reaches into the sheet** as the fill of its one confirm key — a named row in
+   component-canon §3a.
+5. **The studio chooses the order of the first two steps** (discipline first, or teacher first).
+6. **A phone keyed to one account books in the frame as that account**, on a proven code and with no
+   sign-in. §5's "Create an account, or sign in — handed off" row stands: this is neither. It is a new
+   command path with no authenticated actor, and the page slice owns its tests.
 
 ## Rollback / Revisit Criteria
 
