@@ -62,6 +62,12 @@ could say how many sessions see the reconnect banner or how long they wait. Mete
 
 An episode opens on the first non-`hide` reconnect state and ends on `hide` (recovered) or a terminal
 state. Time spent in the background is excluded — the clock restarts when the page becomes visible.
+A fifth outcome, `unanswered` (#7243), covers the case no state event ever
+reports: a half-dead socket (a phone asleep with the radio off) raises no close event, so no episode opens.
+When the person returns to the app (visible after ≥ 5 s away, or the `online` event), `circuit-telemetry.js`
+times one `DotNet.invokeMethodAsync` call to `CircuitProbe.Ping` over the circuit; one that takes longer than
+3 s is reported as `unanswered` with the time it took. A framework episode opened meanwhile wins and the
+probe stays silent, so a hang is never counted twice.
 No user, tenant, circuit id, IP or user agent is a label; the endpoint accepts a closed outcome list
 and clamps the duration, so it cannot mint series. **Not measured yet:** cold-start time to first
 interactivity (separate from resume — see #7239) and device/OS breakdown, which needs the analytics

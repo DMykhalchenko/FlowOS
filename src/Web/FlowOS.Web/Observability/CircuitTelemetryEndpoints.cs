@@ -8,7 +8,7 @@ namespace FlowOS.Web.Observability;
 // is matched against a closed list, the booleans are booleans, and the duration is clamped.
 internal static class CircuitTelemetryEndpoints
 {
-    private static readonly HashSet<string> Outcomes = ["recovered", "rejected", "resume-failed"];
+    private static readonly HashSet<string> Outcomes = ["recovered", "rejected", "resume-failed", "unanswered"];
     private const int MaxDurationMs = 10 * 60 * 1000;
 
     internal static IEndpointRouteBuilder MapCircuitTelemetryEndpoints(this IEndpointRouteBuilder app)

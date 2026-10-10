@@ -61,6 +61,7 @@ public sealed class CircuitTelemetryTests
     [InlineData("recovered")]
     [InlineData("rejected")]
     [InlineData("resume-failed")]
+    [InlineData("unanswered")]
     public void Accept_KnownOutcome_RecordsEpisodeWithLowCardinalityTags(string outcome)
     {
         var report = new CircuitClientReport(outcome, 2500, true, false, true);
@@ -101,5 +102,11 @@ public sealed class CircuitTelemetryTests
             new CircuitClientReport("recovered", int.MaxValue, false, false, false)));
 
         Assert.Equal(600.0, seen.Single(m => m.Instrument == "flowos_circuit_client_episode_seconds").Value);
+    }
+
+    [Fact]
+    public async Task Probe_AnswersTrue_SoTheClientCanTimeTheRoundTrip()
+    {
+        Assert.True(await CircuitProbe.Ping());
     }
 }
