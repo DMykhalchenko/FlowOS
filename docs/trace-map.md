@@ -32,6 +32,7 @@ defeat provenance.
 | `adr/0011-media-storage-and-serving.md` | TRC-ADR-0011 | Architecture decision: media storage & serving (port + adapters, R2) |
 | `adr/0012-act-and-presence-proof.md` | TRC-ADR-0012 | Architecture decision: act/occurrence proof + nature-matched edges (M7) |
 | `adr/0020-platform-billing-selects-its-acquirer-by-configuration.md` | TRC-ADR-0020 | Architecture decision: platform billing selects its acquirer by configuration |
+| `adr/0024-embeddable-booking-widget-is-a-framed-flowos-page.md` | TRC-ADR-0024 | Architecture decision: the embeddable booking widget is a framed FlowOS page behind a thin loader |
 
 ## Architecture
 
