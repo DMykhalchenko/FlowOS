@@ -7543,4 +7543,109 @@
   <data name="QuickAdd.Add" xml:space="preserve">
     <value>Add</value>
   </data>
+  <data name="WidgetSettings.Heading" xml:space="preserve">
+    <value>Booking widget</value>
+  </data>
+  <data name="WidgetSettings.Sites" xml:space="preserve">
+    <value>Sites</value>
+  </data>
+  <data name="WidgetSettings.AddSite" xml:space="preserve">
+    <value>Add a site</value>
+  </data>
+  <data name="WidgetSettings.SiteAddress" xml:space="preserve">
+    <value>Site address</value>
+  </data>
+  <data name="WidgetSettings.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="WidgetSettings.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="WidgetSettings.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="WidgetSettings.RemoveAria" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="WidgetSettings.Removed" xml:space="preserve">
+    <value>Site removed</value>
+  </data>
+  <data name="WidgetSettings.Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="WidgetSettings.SiteInvalid" xml:space="preserve">
+    <value>Enter your site's address as https://your-site</value>
+  </data>
+  <data name="WidgetSettings.SiteDuplicate" xml:space="preserve">
+    <value>This site is already added</value>
+  </data>
+  <data name="WidgetSettings.SiteLimit" xml:space="preserve">
+    <value>You can add up to five sites</value>
+  </data>
+  <data name="WidgetSettings.Colour" xml:space="preserve">
+    <value>Button colour</value>
+  </data>
+  <data name="WidgetSettings.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="WidgetSettings.CustomLabel" xml:space="preserve">
+    <value>Colour as #rrggbb</value>
+  </data>
+  <data name="WidgetSettings.ColourInvalid" xml:space="preserve">
+    <value>Enter the colour as #rrggbb</value>
+  </data>
+  <data name="WidgetSettings.ColourLowContrast" xml:space="preserve">
+    <value>The button label is hard to read on this colour. Pick a darker or a lighter one.</value>
+  </data>
+  <data name="WidgetSettings.Preset.Bamboo" xml:space="preserve">
+    <value>Bamboo</value>
+  </data>
+  <data name="WidgetSettings.Preset.Indigo" xml:space="preserve">
+    <value>Indigo</value>
+  </data>
+  <data name="WidgetSettings.Preset.Plum" xml:space="preserve">
+    <value>Plum</value>
+  </data>
+  <data name="WidgetSettings.Preset.Brick" xml:space="preserve">
+    <value>Brick</value>
+  </data>
+  <data name="WidgetSettings.Preset.Sakura" xml:space="preserve">
+    <value>Sakura</value>
+  </data>
+  <data name="WidgetSettings.Preset.Graphite" xml:space="preserve">
+    <value>Graphite</value>
+  </data>
+  <data name="WidgetSettings.Trigger" xml:space="preserve">
+    <value>Book a class</value>
+  </data>
+  <data name="WidgetSettings.FirstStep" xml:space="preserve">
+    <value>First step</value>
+  </data>
+  <data name="WidgetSettings.FirstStep.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="WidgetSettings.FirstStep.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="WidgetSettings.Code" xml:space="preserve">
+    <value>Code for your site</value>
+  </data>
+  <data name="WidgetSettings.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="WidgetSettings.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="WidgetSettings.NeedSite" xml:space="preserve">
+    <value>Add a site to get the code</value>
+  </data>
+  <data name="WidgetSettings.ProLocked" xml:space="preserve">
+    <value>The booking widget is available on the Pro plan</value>
+  </data>
+  <data name="WidgetSettings.LoadFailed" xml:space="preserve">
+    <value>Couldn't load the booking widget settings.</value>
+  </data>
+  <data name="WidgetSettings.SaveFailed" xml:space="preserve">
+    <value>Couldn't save. Try again.</value>
+  </data>
 </root>

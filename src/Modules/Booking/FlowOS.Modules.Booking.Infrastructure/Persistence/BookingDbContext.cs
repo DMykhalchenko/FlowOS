@@ -15,12 +15,31 @@ public sealed class BookingDbContext : DbContext
 
     public DbSet<BookingAggregate> Bookings => Set<BookingAggregate>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
+    public DbSet<BookingWidgetSettings> BookingWidgetSettings => Set<BookingWidgetSettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        // #7249 — a singleton per tenant: TenantId IS the key, one row per studio (TenantPaymentPolicy's shape).
+        builder.Entity<BookingWidgetSettings>(b =>
+        {
+            b.ToTable("booking_widget_settings", "booking");
+            b.HasKey(s => s.TenantId);
+            b.Property(s => s.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            // Origins are stored as the validated strings WidgetOrigin produced; the typed view is derived.
+            b.Property<List<string>>("_origins").HasColumnName("origins").HasColumnType("text[]");
+            b.Ignore(s => s.Origins);
+            b.Ignore(s => s.Colour);
+            b.Property(s => s.ColourHex).HasColumnName("colour_hex").HasMaxLength(7);
+            // A STRING, so the enum is free to be reordered (AGENTS.md → Code Conventions).
+            b.Property(s => s.FirstStep).HasColumnName("first_step").HasConversion<string>().HasMaxLength(16);
+            b.Property(s => s.UpdatedAt).HasColumnName("updated_at");
+        });
 
         builder.Entity<BookingAggregate>(b =>
         {

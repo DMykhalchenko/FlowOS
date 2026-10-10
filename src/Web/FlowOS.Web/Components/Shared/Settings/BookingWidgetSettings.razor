@@ -1,0 +1,454 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Віджет запису» group inside Settings → Інтеграції (#7249, ADR-0024): the sites allowed to frame the
+   studio's booking widget, the colour of its keys, which step comes first, and the code to paste.
+   Every row commits itself (page-canon §5b rule 4) — there is no Save. Pro-locked in the body, the
+   ShopSettingsBody pattern. The chips are this component's own markup, not OptionPicker: a preset
+   needs an arbitrary hex swatch and OptionPicker's Color names only the element palette.
+   docs/ui/components/BookingWidgetSettings/spec.md. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Application.Queries
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Web.Booking
+@using WidgetAggregate = FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings
+@implements IDisposable
+@inject IBookingWidgetSettingsClient Client
+@inject IStringLocalizer<AdminResource> Localizer
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (Tenant is not null)
+{
+    <section class="bws" aria-labelledby="bws-heading">
+        <div class="bws-head">
+            <h3 class="bws-heading" id="bws-heading">@Localizer["WidgetSettings.Heading"]</h3>
+            <span class="bws-rule" aria-hidden="true"></span>
+        </div>
+
+        @if (_loading)
+        {
+            <div aria-busy="true">
+                <div class="bws-skeleton"></div>
+                <div class="bws-skeleton"></div>
+                <div class="bws-skeleton"></div>
+            </div>
+        }
+        else if (_loadFailed || _settings is null)
+        {
+            <FlowErrorState Title="@Localizer["WidgetSettings.LoadFailed"]" OnRetry="LoadAsync" />
+        }
+        else if (!_isPro)
+        {
+            <AssistRow Icon="lock"
+                       Title="@Localizer["WidgetSettings.ProLocked"]"
+                       Href="/admin/settings/billing/plans" />
+            @* A studio whose plan lapsed keeps its declared sites, and taking one away is the one change it
+               may still make (UpdateBookingWidgetSettingsHandler) — so the list stays reachable here. *@
+            @if (_settings.Origins.Count > 0)
+            {
+                @SiteList(_settings)
+            }
+        }
+        else
+        {
+            @SiteList(_settings)
+
+            @if (_removed is not null)
+            {
+                <p class="bws-row bws-undo" role="status">
+                    <span class="bws-row-val">@Localizer["WidgetSettings.Removed"]</span>
+                    <button type="button" class="bws-key bws-key--confirm" disabled="@_busy" @onclick="UndoRemoveAsync">
+                        @Localizer["WidgetSettings.Undo"]
+                    </button>
+                </p>
+            }
+
+            @if (_settings.Origins.Count >= WidgetAggregate.MaxOrigins)
+            {
+                <p class="bws-state">@Localizer["WidgetSettings.SiteLimit"]</p>
+            }
+            else if (_adding)
+            {
+                <div class="bws-row bws-row--edit">
+                    <FlowLineField Label="@Localizer["WidgetSettings.SiteAddress"]"
+                                   Type="url"
+                                   Name="widget-site"
+                                   Value="@_draftOrigin"
+                                   aria-invalid="@(_originError is null ? null : "true")"
+                                   aria-describedby="@(_originError is null ? null : "bws-site-error")"
+                                   OnValueChange="@(e => _draftOrigin = e.Value?.ToString())" />
+                    <button type="button" class="bws-key" disabled="@_busy" @onclick="CancelAdd">
+                        @Localizer["WidgetSettings.Cancel"]
+                    </button>
+                    <button type="button" class="bws-key bws-key--confirm" disabled="@_busy" @onclick="AddOriginAsync">
+                        @Localizer["WidgetSettings.Add"]
+                    </button>
+                </div>
+                @if (_originError is not null)
+                {
+                    <p class="bws-error" id="bws-site-error" role="alert">@_originError</p>
+                }
+            }
+            else
+            {
+                <div class="bws-row">
+                    <button type="button" class="bws-key bws-key--confirm bws-add" @onclick="StartAdd">
+                        <FlowIcon Name="plus" Size="14" /> @Localizer["WidgetSettings.AddSite"]
+                    </button>
+                </div>
+            }
+
+            <p class="bws-label" id="bws-colour">@Localizer["WidgetSettings.Colour"]</p>
+            <div class="bws-colour">
+                <div class="bws-chips" role="radiogroup" aria-labelledby="bws-colour">
+                    @foreach (var preset in Presets)
+                    {
+                        var selected = !_customOpen && _settings.ColourHex == preset.Hex;
+                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")"
+                                class="bws-chip @(selected ? "bws-chip--sel" : "")" disabled="@_busy"
+                                @onclick="() => PickPresetAsync(preset.Hex)">
+                            <svg class="bws-swatch" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="@preset.Hex" /></svg>
+                            @Localizer[preset.NameKey]
+                        </button>
+                    }
+                    <button type="button" role="radio" aria-checked="@(IsCustom ? "true" : "false")"
+                            class="bws-chip @(IsCustom ? "bws-chip--sel" : "")" disabled="@_busy"
+                            @onclick="OpenCustom">
+                        @Localizer["WidgetSettings.Custom"]
+                    </button>
+                </div>
+                @* The studio's colour is DATA, and an inline style attribute is refused here (InlineStyleCspGuardTests),
+                   so the fill is an SVG presentation attribute and the ink — one of exactly two — is a class. *@
+                <span class="bws-trigger @(_settings.InkHex == WidgetColour.DarkInk ? "bws-trigger--dark-ink" : "bws-trigger--light-ink")"
+                      data-fill="@_settings.ColourHex">
+                    <svg class="bws-trigger-fill" aria-hidden="true"><rect width="100%" height="100%" rx="8" fill="@_settings.ColourHex" /></svg>
+                    <span class="bws-trigger-label">@Localizer["WidgetSettings.Trigger"]</span>
+                </span>
+            </div>
+            @if (IsCustom)
+            {
+                <div class="bws-row bws-row--edit">
+                    <FlowLineField Label="@Localizer["WidgetSettings.CustomLabel"]"
+                                   Name="widget-colour"
+                                   MaxLength="7"
+                                   Value="@_draftColour"
+                                   aria-invalid="@(_colourError is null ? null : "true")"
+                                   aria-describedby="@(_colourError is null ? null : "bws-colour-error")"
+                                   OnValueChange="SetCustomColourAsync" />
+                </div>
+            }
+            @if (_colourError is not null)
+            {
+                <p class="bws-error" id="bws-colour-error" role="alert">@_colourError</p>
+            }
+
+            <div class="bws-row">
+                <span class="bws-row-val">@Localizer["WidgetSettings.FirstStep"]</span>
+                <FlowSegmented Items="_firstStepLabels"
+                               AriaLabel="@Localizer["WidgetSettings.FirstStep"]"
+                               ActiveIndex="@((int)_settings.FirstStep)"
+                               ActiveIndexChanged="SetFirstStepAsync" />
+            </div>
+
+            <p class="bws-label" id="bws-code">@Localizer["WidgetSettings.Code"]</p>
+            @if (_settings.Origins.Count == 0 || string.IsNullOrWhiteSpace(_slug))
+            {
+                <p class="bws-state">@Localizer["WidgetSettings.NeedSite"]</p>
+            }
+            else
+            {
+                <div class="bws-code">
+                    <pre class="bws-snippet" tabindex="0" aria-labelledby="bws-code">@Snippet</pre>
+                    <button type="button" class="bws-key bws-key--confirm" aria-live="polite" @onclick="CopyAsync">
+                        @Localizer[_copied ? "WidgetSettings.Copied" : "WidgetSettings.Copy"]
+                    </button>
+                </div>
+            }
+
+            @if (_saveFailed)
+            {
+                <p class="bws-error" role="alert">@Localizer["WidgetSettings.SaveFailed"]</p>
+            }
+        }
+    </section>
+}
+
+@code {
+    private RenderFragment SiteList(BookingWidgetSettingsDto settings) =>
+        @<text>
+            <p class="bws-label" id="bws-sites">@Localizer["WidgetSettings.Sites"]</p>
+            <ul class="bws-list" aria-labelledby="bws-sites">
+                @foreach (var origin in settings.Origins)
+                {
+                    <li class="bws-row" @key="origin">
+                        <span class="bws-row-val">@origin</span>
+                        <button type="button" class="bws-key" disabled="@_busy"
+                                aria-label="@Localizer["WidgetSettings.RemoveAria", origin]"
+                                @onclick="() => RemoveOriginAsync(origin)">
+                            @Localizer["WidgetSettings.Remove"]
+                        </button>
+                    </li>
+                }
+            </ul>
+            @if (_saveFailed && !_isPro)
+            {
+                <p class="bws-error" role="alert">@Localizer["WidgetSettings.SaveFailed"]</p>
+            }
+        </text>;
+
+    private sealed record ColourPreset(string NameKey, string Hex);
+
+    // docs/ui/components/BookingWidgetSettings/spec.md → the preset table. Each is held to
+    // WidgetColour's AA rule by BookingWidgetSettingsTests; the first is the default.
+    internal static readonly IReadOnlyList<(string NameKey, string Hex)> PresetColours =
+    [
+        ("WidgetSettings.Preset.Bamboo", "#495e30"),
+        ("WidgetSettings.Preset.Indigo", "#3a5466"),
+        ("WidgetSettings.Preset.Plum", "#7a4a66"),
+        ("WidgetSettings.Preset.Brick", "#a04a44"),
+        ("WidgetSettings.Preset.Sakura", "#c08a7a"),
+        ("WidgetSettings.Preset.Graphite", "#5d5548"),
+    ];
+
+    private static readonly ColourPreset[] Presets = [.. PresetColours.Select(p => new ColourPreset(p.NameKey, p.Hex))];
+    private static readonly TimeSpan UndoWindow = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan CopiedWindow = TimeSpan.FromSeconds(2);
+
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
+    private BookingWidgetSettingsDto? _settings;
+    private string[] _firstStepLabels = [];
+    private string? _slug;
+    private bool _isPro;
+    private bool _loading = true;
+    private bool _loadFailed;
+    private bool _loaded;
+    private TenantId? _loadedFor;
+
+    private bool _busy;
+    private bool _saveFailed;
+    private bool _adding;
+    private string? _draftOrigin;
+    private string? _originError;
+    private string? _removed;
+    private CancellationTokenSource? _undoTimer;
+    private readonly SemaphoreSlim _writes = new(1, 1);
+    private bool _customOpen;
+    private string? _draftColour;
+    private string? _colourError;
+    private bool _copied;
+
+    private bool IsCustom => _settings is not null
+        && (_customOpen || !Presets.Any(p => p.Hex == _settings.ColourHex));
+
+    private string Snippet =>
+        $"<script async src=\"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/embed/v1/booking-door.js\"></script>\n"
+        + $"<booking-door studio=\"{_slug}\"></booking-door>";
+
+    // Load once per tenant, in OnParametersSet (the ShopSettingsBody shape): a Tenant arriving after the
+    // first render is not missed, and a bare re-render never re-fetches.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+        _firstStepLabels = [Localizer["WidgetSettings.FirstStep.Discipline"], Localizer["WidgetSettings.FirstStep.Teacher"]];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (Tenant is null) { _loading = false; return; }
+        _loading = true;
+        _loadFailed = false;
+        try
+        {
+            var view = await Client.GetAsync(Tenant.Value, CancellationToken.None);
+            _isPro = view.IsPro;
+            _settings = view.Settings;
+            _slug = view.Slug;
+            _draftColour = _settings.ColourHex;
+        }
+        catch
+        {
+            _loadFailed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void StartAdd()
+    {
+        _adding = true;
+        _draftOrigin = null;
+        _originError = null;
+    }
+
+    private void CancelAdd()
+    {
+        _adding = false;
+        _originError = null;
+    }
+
+    private async Task AddOriginAsync()
+    {
+        _originError = null;
+        var refusal = await SaveAsync(t => Client.AddOriginAsync(t, _draftOrigin ?? string.Empty, CancellationToken.None));
+        if (refusal is null)
+        {
+            if (!_saveFailed) _adding = false;
+            return;
+        }
+
+        _originError = refusal switch
+        {
+            WidgetAggregate.OriginDuplicateError => Localizer["WidgetSettings.SiteDuplicate"],
+            WidgetAggregate.OriginLimitError => Localizer["WidgetSettings.SiteLimit"],
+            _ => Localizer["WidgetSettings.SiteInvalid"],
+        };
+    }
+
+    // Removing a site switches the widget off there, so it is undoable rather than behind a dialog.
+    private async Task RemoveOriginAsync(string origin)
+    {
+        var refusal = await SaveAsync(t => Client.RemoveOriginAsync(t, origin, CancellationToken.None));
+        if (refusal is not null || _saveFailed || !_isPro) return;
+
+        _removed = origin;
+        _undoTimer?.Cancel();
+        _undoTimer?.Dispose();
+        _undoTimer = new CancellationTokenSource();
+        _ = HideAfterAsync(UndoWindow, () => _removed = null, _undoTimer.Token);
+    }
+
+    private async Task UndoRemoveAsync()
+    {
+        if (_removed is not { } origin) return;
+        _undoTimer?.Cancel();
+        var refusal = await SaveAsync(t => Client.AddOriginAsync(t, origin, CancellationToken.None));
+        if (refusal is not null)
+        {
+            // The site could not be put back (the list filled up meanwhile): say so rather than let the
+            // undo row vanish over a site that is still gone.
+            _saveFailed = true;
+            return;
+        }
+
+        if (!_saveFailed)
+            _removed = null;
+    }
+
+    private async Task PickPresetAsync(string hex)
+    {
+        _customOpen = false;
+        _colourError = null;
+        await SaveAsync(t => Client.SetColourAsync(t, hex, CancellationToken.None));
+        _draftColour = _settings?.ColourHex;
+    }
+
+    private void OpenCustom()
+    {
+        _customOpen = true;
+        _colourError = null;
+        _draftColour = _settings?.ColourHex;
+    }
+
+    // A refused colour changes nothing: the previous one stays in force and stays in the preview.
+    private async Task SetCustomColourAsync(ChangeEventArgs e)
+    {
+        _draftColour = e.Value?.ToString();
+        _colourError = null;
+        var refusal = await SaveAsync(t => Client.SetColourAsync(t, _draftColour ?? string.Empty, CancellationToken.None));
+        if (refusal is not null)
+        {
+            _colourError = refusal == WidgetColour.LowContrastError
+                ? Localizer["WidgetSettings.ColourLowContrast"]
+                : Localizer["WidgetSettings.ColourInvalid"];
+        }
+    }
+
+    private Task SetFirstStepAsync(int index) =>
+        SaveAsync(t => Client.SetFirstStepAsync(t, (WidgetFirstStep)index, CancellationToken.None));
+
+    // Runs one row's write. Returns the domain's refusal key when it refused, null otherwise; an
+    // unexpected failure sets _saveFailed and leaves the settings as they were.
+    private async Task<string?> SaveAsync(Func<TenantId, Task<BookingWidgetSettingsDto>> write)
+    {
+        if (Tenant is null) return null;
+
+        // Serialised, never dropped: the segmented control and the colour field stay live while another
+        // row's write is in flight, and a change made then must still be saved.
+        await _writes.WaitAsync();
+        _busy = true;
+        _saveFailed = false;
+        try
+        {
+            _settings = await write(Tenant.Value);
+            return null;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Platform.ProRequired)
+        {
+            // The plan lapsed while the section was open: show what is true now.
+            _isPro = false;
+            return null;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.StartsWith("widget.", StringComparison.Ordinal))
+        {
+            return ex.Message;
+        }
+        catch
+        {
+            _saveFailed = true;
+            return null;
+        }
+        finally
+        {
+            _busy = false;
+            _writes.Release();
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+            await using (module)
+            {
+                _copied = await module.InvokeAsync<bool>("copyText", Snippet);
+            }
+        }
+        catch (JSException)
+        {
+            _copied = false;
+        }
+
+        if (_copied)
+            _ = HideAfterAsync(CopiedWindow, () => _copied = false, CancellationToken.None);
+    }
+
+    private async Task HideAfterAsync(TimeSpan delay, Action hide, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        hide();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _undoTimer?.Cancel();
+        _undoTimer?.Dispose();
+        _writes.Dispose();
+    }
+}

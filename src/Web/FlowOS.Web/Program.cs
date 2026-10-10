@@ -475,6 +475,7 @@ builder.Services.AddScoped<IPublicPlatformContentClient, PublicPlatformContentCl
 builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient>();
 builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, FlowOS.Web.Booking.BookingWidgetSettingsClient>();
 builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
