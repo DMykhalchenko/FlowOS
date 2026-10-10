@@ -5,24 +5,29 @@
 // outcome, a foreground duration, and three booleans.
 // The clock is the time the person had the app IN VIEW: it restarts when the page becomes visible, so a
 // five-minute stay in another app is not counted as five minutes of waiting.
+// #7243: a half-dead socket (a phone that slept with the radio off) raises no close event, so no episode
+// opens at all. On return to the app a tiny interop call is timed over the circuit; one that is slow to
+// answer is reported as `unanswered` with how long it took. If the framework opens an episode meanwhile,
+// that path owns the report and the probe stays silent so nothing is counted twice.
 // Listens in the capture phase on document for the same reason circuit-reconnect.js does — the
 // framework's state-changed CustomEvent does not bubble.
 const REPORT_URL = '/api/telemetry/circuit';
 const VISIBLE_STATES = ['show', 'retrying', 'failed'];
 const TERMINAL = { 'rejected': 'rejected', 'resume-failed': 'resume-failed' };
 
-let episode = null;
+const PROBE_METHOD = 'FlowOS.CircuitProbe';
+const PROBE_ASSEMBLY = 'FlowOS.Web';
+const PROBE_SLOW_MS = 3000;
+const PROBE_MIN_ABSENCE_MS = 5000;
 
-const send = (outcome) => {
-    const report = {
-        outcome,
-        durationMs: Math.round(performance.now() - episode.clockStart),
-        bannerShown: episode.bannerShown,
-        standalone: window.matchMedia?.('(display-mode: standalone)').matches === true
-            || navigator.standalone === true,
-        startedHidden: episode.startedHidden,
-    };
-    episode = null;
+let episode = null;
+let probing = false;
+let hiddenAt = null;
+
+const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches === true
+    || navigator.standalone === true;
+
+const post = (report) => {
     try {
         const body = new Blob([JSON.stringify(report)], { type: 'application/json' });
         if (!navigator.sendBeacon?.(REPORT_URL, body)) {
@@ -30,6 +35,18 @@ const send = (outcome) => {
         }
     } catch {
     }
+};
+
+const send = (outcome) => {
+    const report = {
+        outcome,
+        durationMs: Math.round(performance.now() - episode.clockStart),
+        bannerShown: episode.bannerShown,
+        standalone: isStandalone(),
+        startedHidden: episode.startedHidden,
+    };
+    episode = null;
+    post(report);
 };
 
 document.addEventListener('components-reconnect-state-changed', event => {
@@ -58,8 +75,49 @@ document.addEventListener('components-reconnect-state-changed', event => {
     }
 }, true);
 
+const probe = () => {
+    const invoke = window.DotNet?.invokeMethodAsync;
+    if (probing || episode !== null || typeof invoke !== 'function') {
+        return;
+    }
+    probing = true;
+    const start = performance.now();
+    let slow = false;
+    const timer = setTimeout(() => { slow = true; }, PROBE_SLOW_MS);
+    const finish = (answered) => {
+        clearTimeout(timer);
+        probing = false;
+        if (answered && slow && episode === null) {
+            post({
+                outcome: 'unanswered',
+                durationMs: Math.round(performance.now() - start),
+                bannerShown: false,
+                standalone: isStandalone(),
+                startedHidden: false,
+            });
+        }
+    };
+    try {
+        window.DotNet.invokeMethodAsync(PROBE_ASSEMBLY, PROBE_METHOD).then(
+            () => finish(true), () => finish(false));
+    } catch {
+        finish(false);
+    }
+};
+
 document.addEventListener('visibilitychange', () => {
-    if (episode !== null && document.visibilityState === 'visible') {
+    if (document.visibilityState === 'hidden') {
+        hiddenAt = performance.now();
+        return;
+    }
+    if (episode !== null) {
         episode.clockStart = performance.now();
     }
+    const away = hiddenAt === null ? 0 : performance.now() - hiddenAt;
+    hiddenAt = null;
+    if (away >= PROBE_MIN_ABSENCE_MS) {
+        probe();
+    }
 });
+
+window.addEventListener('online', probe);
