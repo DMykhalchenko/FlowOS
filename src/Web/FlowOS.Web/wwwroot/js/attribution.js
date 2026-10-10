@@ -44,7 +44,9 @@
             utmCampaign: params.get('utm_campaign'),
             utmTerm: params.get('utm_term'),
             utmContent: params.get('utm_content'),
-            referrerHost: referrerHost()
+            // The booking widget's hand-off names the studio's site here (#7263): FlowOS pages send no
+            // referrer, so the frame cannot be one. A real cross-site referrer still wins.
+            referrerHost: referrerHost() || params.get('fos_ref')
         };
 
         var hasAny = Object.keys(value).some(function (k) { return value[k]; });

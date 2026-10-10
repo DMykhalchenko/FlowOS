@@ -343,7 +343,8 @@
 
     private string InkClass => _view?.InkHex == WidgetColour.DarkInk ? "bw-confirm--dark-ink" : "bw-confirm--light-ink";
 
-    private string BookingPageHref => $"/s/{_view?.Slug}/book/{_chosen?.SlotId}";
+    // The full booking page cannot see the frame's URL, so the link tells it where the visitor came from (#7263).
+    private string BookingPageHref => $"/s/{_view?.Slug}/book/{_chosen?.SlotId}{WidgetAttribution.HandOffQuery(_attribution)}";
 
     private string ConfirmLabelKey => (_form, _busy) switch
     {

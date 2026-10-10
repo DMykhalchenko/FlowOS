@@ -607,6 +607,25 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Equal(new AttributionInfo("instagram", null, "blogger_x", null, null, expectedReferrer), recorded);
     }
 
+    // #7263 — a booking that ends on the studio's page must say where it came from too: the hand-off link
+    // carries the campaign and the declared site, and never a site the studio did not declare.
+    [Theory]
+    [InlineData("https://studio.example", "?utm_source=instagram&utm_campaign=blogger_x&fos_ref=studio.example")]
+    [InlineData("https://elsewhere.example", "?utm_source=instagram&utm_campaign=blogger_x")]
+    public void AHandOff_CarriesTheCampaign_AndTheDeclaredSiteOnly(string host, string expectedQuery)
+    {
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo(
+            $"/embed/s/sintez?host={Uri.EscapeDataString(host)}&utm_source=instagram&utm_campaign=blogger_x&utm_id=42&ref=friend");
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        _booking.GetTermsAsync("sintez", hatha.SlotId, Arg.Any<CancellationToken>())
+            .Returns(new WidgetSlotTerms(WidgetBookingPath.HandOff, 35000, OffersOnlinePayment: false));
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+
+        cut.Find(".bw-class").Click();
+
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}{expectedQuery}", cut.Find("a.bw-confirm").GetAttribute("href"));
+    }
+
     [Fact]
     public void ABookingInTheFrame_WithNoCampaignAndNoDeclaredSite_CarriesNoAttribution()
     {

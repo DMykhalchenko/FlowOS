@@ -233,6 +233,11 @@ A hand-off is a plain link, `target="_blank" rel="noopener"`, to `/s/{Slug}/book
 rendered as a real `<a>` so the browser treats it as the visitor's own navigation — never a scripted
 `window.open`. The frame stays open behind it on the same class.
 
+**The link says where the visitor came from (#7263).** Its query carries the `utm_*` the frame was
+opened with and `fos_ref=<host>` — the studio's site, present only when it is on the declared list.
+The full page cannot learn either on its own: it does not see the frame's URL, and FlowOS pages send
+no referrer. See *Data and privacy*.
+
 | When | What the sheet shows instead of a confirm |
 |---|---|
 | The studio's policy is `OnlineRequired` and the class is priced | the class + «Це заняття оплачується онлайн. Запис завершується на сторінці студії — вона відкриється в новій вкладці.» + dock key «Продовжити на сторінці студії ↗». **No phone field, no in-frame booking** — a studio that requires prepayment keeps requiring it |
@@ -332,6 +337,13 @@ Counts use the app's plural forms («1 заняття», «2 заняття», �
   stripped of control characters and cut to 120 characters on the server. With none of them there is no
   attribution at all. It lives as long as the booking and is shown to the class's host and teacher in the
   sign-up list ([`EventDetail`](../../../../components/EventDetail/spec.md) → *The row*).
+- **A booking that ends on the studio's page (#7263)** records the same source, by a different road: the
+  hand-off link carries those values, and the booking page's own first-touch capture (`attribution.js`)
+  stores them on landing — `fos_ref` as the referring host, unless the browser reported a real cross-site
+  referrer. Two limits follow from that road. It is **first-touch**: a visitor whose browser already holds
+  an earlier touch on FlowOS keeps that one, where the same booking made in the frame would have named the
+  studio's site. And `fos_ref` is read from a URL, so on the full page it is a statement, not a checked
+  fact — the same standing as every `utm_*` value beside it.
 - Messages to the host page carry a closed vocabulary (`widget_open`, `service_selected`,
   `booking_complete`, `close`) with a discipline name and a class start at most — no phone, no name.
 
