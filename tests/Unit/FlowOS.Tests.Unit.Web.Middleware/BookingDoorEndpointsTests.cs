@@ -94,6 +94,9 @@ public sealed class BookingDoorEndpointsTests
         Assert.DoesNotContain("'*'", frame.Replace("Never '*'", string.Empty));
         Assert.DoesNotContain("\"*\"", frame);
         // The size the task asks to be stated against the 20–30 KB note, held as a ceiling.
+        // #7257 — the visitor's zone travels with the frame, read from the browser and from nowhere else.
+        Assert.Contains("var zone = window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone;", loader, StringComparison.Ordinal);
+        Assert.Contains("if (zone) params.set('tz', zone);", loader, StringComparison.Ordinal);
         Assert.InRange(new FileInfo(Path.Combine(root, "src/Web/FlowOS.Web/wwwroot/embed/v1/booking-door.js")).Length, 1, 20 * 1024);
     }
 

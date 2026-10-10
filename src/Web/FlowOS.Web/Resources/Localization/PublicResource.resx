@@ -4957,6 +4957,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.FactOnline" xml:space="preserve">
     <value>Online</value>
   </data>
+  <data name="Detail.FactYourTime" xml:space="preserve">
+    <value>Your time</value>
+  </data>
   <data name="Detail.Join" xml:space="preserve">
     <value>Join</value>
   </data>
@@ -5058,6 +5061,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Widget.Confirm" xml:space="preserve">
     <value>Book</value>
+  </data>
+  <data name="Widget.StudioClock" xml:space="preserve">
+    <value>Studio time · {0}</value>
+  </data>
+  <data name="Widget.YourTime" xml:space="preserve">
+    <value>{0} your time</value>
+  </data>
+  <data name="Widget.YourTimeOn" xml:space="preserve">
+    <value>{0} {1} your time</value>
   </data>
   <data name="Widget.Sending" xml:space="preserve">
     <value>Sending…</value>

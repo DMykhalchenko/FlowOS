@@ -4960,6 +4960,9 @@
   <data name="Detail.FactOnline" xml:space="preserve">
     <value>Онлайн</value>
   </data>
+  <data name="Detail.FactYourTime" xml:space="preserve">
+    <value>У вас</value>
+  </data>
   <data name="Detail.Join" xml:space="preserve">
     <value>Приєднатись</value>
   </data>
@@ -5061,6 +5064,15 @@
   </data>
   <data name="Widget.Confirm" xml:space="preserve">
     <value>Записатись</value>
+  </data>
+  <data name="Widget.StudioClock" xml:space="preserve">
+    <value>Час студії · {0}</value>
+  </data>
+  <data name="Widget.YourTime" xml:space="preserve">
+    <value>у вас {0}</value>
+  </data>
+  <data name="Widget.YourTimeOn" xml:space="preserve">
+    <value>у вас {0} {1}</value>
   </data>
   <data name="Widget.Sending" xml:space="preserve">
     <value>Надсилаємо…</value>

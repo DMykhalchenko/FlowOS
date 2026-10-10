@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Route** | `/embed/s/{Slug}` — query: `lang=uk\|en`, `theme=light\|dark`, `host=<origin>`, `utm_*` |
+| **Route** | `/embed/s/{Slug}` — query: `lang=uk\|en`, `theme=light\|dark`, `host=<origin>`, `tz=<IANA zone>`, `utm_*` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor` · loader `wwwroot/embed/v1/booking-door.js` · frame script `wwwroot/js/embed-frame.js` · door config `Embed/BookingDoorEndpoints.cs` · read client `Embed/BookingWidgetClient.cs` · framing `Embed/EmbedFrameAncestors.cs` |
 | **Layout** | `EmbedLayout` — no header, no footer, no nav, transparent `<body>`; **not** `LandingLayout` |
 | **Auth** | anon (`[AllowAnonymous]`) — and always anonymous in practice: the frame has no cookies (ADR-0024) |
@@ -35,7 +35,8 @@ path as `/s/{Slug}/classes` → `/s/{Slug}/book/{SlotId}`, in a sheet.
 5. **Not adding.** No inline always-visible schedule (owner, 2026-10-10). No «Працює на FlowOS» mark.
    No account creation and no sign-in in the frame — those are the full booking page's, reached by
    hand-off. No service catalogue, no generated time intervals. No
-   month calendar: fourteen days fit one strip.
+   month calendar: fourteen days fit one strip. No time-zone picker and no second clock for the
+   sheet (*Which clock*).
 
 ## Two surfaces, two origins
 
@@ -73,7 +74,8 @@ page's layout is not touched at any point, including on failure.
   allow FlowOS's origin in `script-src` and `frame-src` if it sends a CSP at all.
 - **Opening.** A click creates the frame (fixed, full-viewport, transparent, `color-scheme: light`), locks the
   page's scroll and moves focus into the frame. The frame URL carries `lang`, `theme` (the element's attribute,
-  else the visitor's `prefers-color-scheme`), `host` (the page's origin) and the page's own `utm_*` parameters.
+  else the visitor's `prefers-color-scheme`), `host` (the page's origin), `tz` (the visitor's zone as the browser names it —
+  `Intl.DateTimeFormat().resolvedOptions().timeZone`) and the page's own `utm_*` parameters.
 - **Closing.** The frame asks to be closed (a tap on the scrim, a swipe down on the sheet, Escape inside it), or
   Escape is pressed on the page. The frame is removed — and with it the connection behind it — scroll is restored
   and focus returns to the trigger.
@@ -84,7 +86,7 @@ page's layout is not touched at any point, including on failure.
 - **Events for the studio's own analytics**, dispatched on the element and bubbling: `flowos:widget_open`,
   `flowos:service_selected`, `flowos:booking_complete` (each with `detail.discipline` and `detail.start` at most)
   and `flowos:close`. No phone, no name, no id.
-- **Size.** 11.4 KB unminified, no dependency — under the 20–30 KB the owner's notes named; a test holds 20 KB as
+- **Size.** 11.8 KB unminified, no dependency — under the 20–30 KB the owner's notes named; a test holds 20 KB as
   the ceiling.
 - **Mockup:** state *0 · Сайт студії*.
 
@@ -146,11 +148,42 @@ there is one teacher or none.** A class with no instructor is reachable only thr
   beneath: teacher · duration («1 год (60 хв)», the `Detail.*` wording) · fill as six dots + «N з M»
   (booked of capacity — page-canon §6d's polarity for this family). Price reads «350 ₴» or
   «Безкоштовно»; a class with no price draws none. An online class adds «Онлайн» to the sub-line
-  (#7178); the meeting link never appears.
+  (#7178); the meeting link never appears. For a visitor in another zone it also carries the start on
+  their own clock (*Which clock*).
 - **Only classes with a free seat are listed.** A full class is absent, not greyed. An individual
   session by invitation is never listed (#6767).
-- Times are the studio's local time, as on every public page. Showing the visitor's own zone is not in
-  v1 (open point below).
+- Times are the studio's local time, as on every public page — see *Which clock*.
+
+## Which clock (#7257)
+
+**The sheet runs on one clock, and it is the studio's.** The day strip, «Ранок · День · Вечір», every
+row's start time and the «Початок» fact are the studio's wall time for every visitor, wherever they
+are. A class in a hall happens on the studio's clock, so that is the one a visitor can act on; and a
+sheet with two clocks would put the same class on two different days of one strip.
+
+What changes is only what a visitor **in another zone** is told. "Another zone" is measured per class:
+the visitor's zone (`tz`) has a different UTC offset from the studio's **at that class's start** —
+never a comparison of zone names, since two names can share a clock and one name changes its offset
+within the fourteen days. A visitor on the studio's clock, a frame opened with no `tz`, and a `tz` the
+server does not know all see exactly the sheet described above, with nothing added.
+
+| Where | A visitor in another zone sees |
+|---|---|
+| Step 3, under the day strip | one muted line naming the clock: «Час студії · GMT+3» / "Studio time · GMT+3" — the offset in force on the selected day |
+| Step 3, an **online** class's sub-line | after «Онлайн»: «у вас 18:00» / "18:00 your time"; when that falls on another calendar day for them, the weekday leads — «у вас нд 23:30» / "Sun 23:30 your time" |
+| Step 4 and *Записано*, the «Початок» fact | the studio's offset after the time — «10 жовт. 20:00 GMT+3» |
+| Step 4 and *Записано*, an **online** class | one more fact row directly under «Початок»: «У вас» / "Your time" — their date and time, «10 жовт. 19:00» |
+
+- **An in-person class never shows the visitor's time.** Naming the studio's clock is all it needs; a
+  second time beside a hall class is the ambiguity this section exists to prevent.
+- **An online class shows both**, studio first: the visitor joins from where they are, so their own
+  clock is the one they can act on, and the studio's stays the row's accent so the list still sorts
+  and groups by one clock.
+- The offset is written `GMT+3`, `GMT-4`, `GMT+5:30`, `GMT` — no zone names, which would need a
+  translated list of cities. It is text, not colour, and sits in the muted tone.
+- The zone is the browser's statement, used only to format a time already public. It is validated
+  against the server's zone list and never stored, logged or sent to the host page.
+- Analytics events keep `detail.start` as the UTC instant; nothing about the visitor's zone is posted.
 
 **4 · Запис / Booking.** The chosen class restated — title, teacher, and the `FlowEventFacts` rows
 «Початок» · «Тривалість» · «Ціна» — then the form, one field at a time, the same phases as the booking
@@ -279,6 +312,9 @@ text — not a colour-only signal.
 | `Widget.PayOnlineLink` | Оплатити онлайн на сторінці студії ↗ | Pay online on the studio's page ↗ |
 | `Widget.Continue` | Продовжити на сторінці студії ↗ | Continue on the studio's page ↗ |
 | `Widget.Confirmed` | Вас записано | You're booked |
+| `Widget.StudioClock` | Час студії · {0} | Studio time · {0} |
+| `Widget.YourTime` · `Widget.YourTimeOn` | у вас {0} · у вас {0} {1} | {0} your time · {0} {1} your time |
+| `Detail.FactYourTime` | У вас | Your time |
 | `Widget.Unavailable.Title` · `.Body` · `.Retry` | Сервіс тимчасово недоступний · Запис зараз не працює. Спробуйте за кілька хвилин. · Спробувати ще раз | Service temporarily unavailable · Booking isn't working right now. Try again in a few minutes. · Try again |
 
 Existing strings are reused where the booking page already has them (`Booking.Guest.*`, `Detail.*`).
@@ -304,7 +340,10 @@ sections above:
 
 ## Open points
 
-- **Visitor's time zone** — #7257. **UTM capture** — #7256.
+- **UTM capture** — #7256.
+- **A visitor's own clock for the whole sheet.** *Which clock* keeps the studio's clock even when every
+  listed class is online. A studio that teaches only online to another country may want the strip on
+  the visitor's clock; that is a studio setting, not a guess the sheet makes, and nobody has asked.
 - **A recognised member under `OnlineRequired`.** The hand-off is decided before the phone is known, so
   a member whose membership would cover the class is still sent to the full page. Correct, one tab more
   than ideal; revisit if studios that require prepayment report it.
@@ -344,4 +383,7 @@ The page is dark behind the release flag until the loader (#7251) lands. What di
   the class list, re-read, with the reason above it; every other mapped refusal stays on the form. An unmapped
   key shows «Щось пішло не так. Спробуйте ще раз.» and is logged, rather than the *Недоступно* screen the table
   above names — the sheet is still usable, and blanking it would lose the class the visitor chose.
-- Follow-ups: #7256 (campaign attribution), #7257 (visitor's time zone), #7258 (turn the flag on, then remove it).
+- **"The studio's clock" is one configured zone, not a per-studio one.** `StudioTime` is a single zone for the whole
+  app (#3058, owner ruling 2026-07-19); `Tenant.TimeZoneId` exists and is not read at display sites. *Which clock*
+  inherits that: a studio outside the configured zone would have the wrong clock named, here as on every public page.
+- Follow-ups: #7256 (campaign attribution), #7258 (turn the flag on, then remove it).

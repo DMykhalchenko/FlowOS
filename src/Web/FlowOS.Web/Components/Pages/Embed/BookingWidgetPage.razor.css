@@ -212,6 +212,14 @@
     font-weight: 400;
 }
 
+/* #7257 — whose clock the list is on, for a visitor on another one. */
+.bw-zone {
+    margin: 0 4px 2px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    font-variant-numeric: tabular-nums;
+}
+
 .bw-part {
     margin: 12px 4px 2px;
     font-size: 11px;

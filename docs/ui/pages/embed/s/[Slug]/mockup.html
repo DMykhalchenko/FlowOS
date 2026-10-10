@@ -79,6 +79,8 @@ body { margin:0; }
 .bw-class-name { font-size:var(--text-md); }
 .bw-class-price { font-weight:600; font-size:var(--text-md); }
 .bw-class-sub { grid-column:2; font-size:12px; color:var(--sumi-3); }
+.bw-zone { margin:0 4px 2px; font-size:12px; color:var(--sumi-3); font-variant-numeric:tabular-nums; }
+.bw-fact dd small { font-size:12px; color:var(--sumi-3); }
 .bw-fill { grid-column:3; display:inline-flex; align-items:center; gap:3px; justify-self:end; font-size:12px; color:var(--sumi-2); }
 .bw-dot { width:6px; height:6px; border-radius:50%; background:var(--sumi-4); }
 .bw-dot.on { background:var(--take); }
@@ -129,6 +131,8 @@ body { margin:0; }
   <button data-s="teacher">2 · Викладач</button>
   <button data-s="classes">3 · Заняття</button>
   <button data-s="emptyday">3 · День без занять</button>
+  <button data-s="away">3 · Інший пояс</button>
+  <button data-s="awayonline">4 · Онлайн, інший пояс</button>
   <button data-s="phone">4 · Телефон</button>
   <button data-s="name">4 · Ім'я</button>
   <button data-s="code">4 · Код</button>
@@ -229,6 +233,45 @@ body { margin:0; }
         </div>
         <p class="bw-note bw-center" style="margin-top:28px">У цей день вільних занять немає.</p>
         <p class="bw-center"><button class="bw-link">Найближче — вівторок, 13 жовтня ›</button></p>
+      </div>
+
+      <!-- #7257 — a visitor whose clock differs from the studio's (here: Warsaw, GMT+2). The sheet stays on the
+           studio's clock and names it once; only the ONLINE class adds the visitor's own time. -->
+      <div class="bw-panel" data-p="away">
+        <div class="bw-days" role="group" aria-label="День">
+          <button class="bw-day" aria-pressed="true"><small>сб</small><b>10</b></button>
+          <button class="bw-day"><small>нд</small><b>11</b></button>
+          <button class="bw-day" disabled><small>пн</small><b>12</b></button>
+          <button class="bw-day"><small>вт</small><b>13</b></button>
+          <button class="bw-day"><small>ср</small><b>14</b></button>
+        </div>
+        <p class="bw-zone">Час студії · GMT+3</p>
+        <p class="bw-part">Ранок</p>
+        <button class="bw-class" data-go="phone">
+          <span class="bw-class-time">09:00</span><span class="bw-class-name">Хатха-йога</span><span class="bw-class-price">350 ₴</span>
+          <span class="bw-class-sub">Олена Коваль · 1 год (60 хв)</span>
+          <span class="bw-fill"><span class="bw-dot on"></span><span class="bw-dot on"></span><span class="bw-dot on"></span><span class="bw-dot"></span><span class="bw-dot"></span><span class="bw-dot"></span><span>5 з 12</span></span>
+        </button>
+        <p class="bw-part">Вечір</p>
+        <button class="bw-class" data-go="awayonline">
+          <span class="bw-class-time">20:00</span><span class="bw-class-name">Дихальні практики</span><span class="bw-class-price">400 ₴</span>
+          <span class="bw-class-sub">Олена Коваль · 1 год (60 хв) · Онлайн · у вас 19:00</span>
+          <span class="bw-fill"><span class="bw-dot on"></span><span class="bw-dot"></span><span class="bw-dot"></span><span class="bw-dot"></span><span class="bw-dot"></span><span class="bw-dot"></span><span>2 з 12</span></span>
+        </button>
+      </div>
+
+      <div class="bw-panel" data-p="awayonline">
+        <p class="bw-chosen">Дихальні практики</p>
+        <p class="bw-chosen-sub">Олена Коваль</p>
+        <dl class="bw-facts">
+          <div class="bw-fact"><dt>Початок</dt><dd>10 жовт. · <b>20:00</b> <small>GMT+3</small></dd></div>
+          <div class="bw-fact"><dt>У вас</dt><dd>10 жовт. · <b>19:00</b></dd></div>
+          <div class="bw-fact"><dt>Тривалість</dt><dd>1 год (60 хв)</dd></div>
+          <div class="bw-fact"><dt>Місце</dt><dd>Онлайн</dd></div>
+          <div class="bw-fact"><dt>Ціна</dt><dd class="is-price">400 ₴</dd></div>
+        </dl>
+        <label class="bw-field"><span>Телефон</span><input type="tel" inputmode="tel" value="+48 " autocomplete="tel"></label>
+        <p class="bw-note">Оплата в студії.</p>
       </div>
 
       <div class="bw-panel" data-p="phone">
@@ -338,6 +381,8 @@ const S = {
   teacher:  ['Викладач', true, []],
   classes:  ['Заняття', true, []],
   emptyday: ['Заняття', true, []],
+  away:     ['Заняття', true, []],
+  awayonline: ['Запис', true, [['Далі', true, 'name']]],
   phone:    ['Запис', true, [['Далі', true, 'name']]],
   name:     ['Запис', true, [['Надіслати код', true, 'code']]],
   code:     ['Запис', true, [['Записатись', true, 'done']]],

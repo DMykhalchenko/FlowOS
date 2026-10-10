@@ -60,12 +60,12 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
     // Days are counted from the studio's own "today", which is what the page's day strip starts on.
     private BookingWidgetClass Class(
         string title, int day, int hour, Guid? teacher = null, string? teacherName = null,
-        string? discipline = "yoga", long? price = 35000, int booked = 2, int capacity = 12)
+        string? discipline = "yoga", long? price = 35000, int booked = 2, int capacity = 12, bool online = false)
     {
         var studioTime = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
         var start = studioTime.FromWallClock(studioTime.Today.AddDays(day).AddHours(hour));
         return new BookingWidgetClass(Guid.NewGuid(), title, start, start.AddHours(1), capacity, booked, price,
-            teacher, teacherName, null, discipline, Online: false, Individual: false);
+            teacher, teacherName, null, discipline, Online: online, Individual: false);
     }
 
     private IRenderedComponent<BookingWidgetPage> RenderPage(
@@ -579,6 +579,91 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
 
         Assert.DoesNotContain(Olena.ToString(), cut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Marko.ToString(), cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void OpenedFrom(string zone) =>
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/embed/s/sintez?tz={Uri.EscapeDataString(zone)}");
+
+    // #7257 — the studio here is on Kyiv time; Warsaw is one hour behind it all year.
+    [Fact]
+    public void AVisitorOnAnotherClock_IsToldWhoseClockTheListIsOn_AndTheTimesStayTheStudios()
+    {
+        OpenedFrom("Europe/Warsaw");
+
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Hatha", 1, 9, Olena, "Olena"));
+
+        Assert.StartsWith("Studio time · GMT+", cut.Find(".bw-zone").TextContent.Trim());
+        Assert.Equal("09:00", cut.Find(".bw-class-time").TextContent.Trim());
+        Assert.DoesNotContain("your time", cut.Find(".bw-class-sub").TextContent);
+    }
+
+    [Fact]
+    public void AnOnlineClass_AlsoShowsTheVisitorsOwnTime_AnInPersonOneNever()
+    {
+        OpenedFrom("Europe/Warsaw");
+
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes:
+            [Class("Hatha", 1, 9, Olena, "Olena"), Class("Breath", 1, 20, Olena, "Olena", online: true)]);
+
+        var subs = cut.FindAll(".bw-class-sub").Select(e => e.TextContent.Trim()).ToList();
+        Assert.DoesNotContain("your time", subs[0]);
+        Assert.EndsWith("Online · 19:00 your time", subs[1]);
+        Assert.Equal(["09:00", "20:00"], cut.FindAll(".bw-class-time").Select(e => e.TextContent.Trim()));
+
+        cut.FindAll(".bw-class")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Your time", cut.Find(".fef").TextContent));
+        var when = cut.FindAll(".fef-when").Select(e => e.TextContent).ToList();
+        Assert.Contains("20:00", when[0]);
+        Assert.Contains("GMT+", when[0]);
+        Assert.Contains("19:00", when[1]);
+    }
+
+    [Fact]
+    public void AnInPersonClass_ChosenFromAnotherClock_NamesTheStudiosOffset_AndAddsNoSecondTime()
+    {
+        OpenedFrom("Europe/Warsaw");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Hatha", 1, 9, Olena, "Olena"));
+
+        cut.Find(".bw-class").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("GMT+", cut.Find(".fef-when").TextContent));
+        Assert.Single(cut.FindAll(".fef-when"));
+        Assert.DoesNotContain("Your time", cut.Find(".fef").TextContent);
+    }
+
+    [Fact]
+    public void AnOnlineClassThatFallsOnAnotherDayForTheVisitor_LeadsWithTheirWeekday()
+    {
+        OpenedFrom("America/New_York");
+
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Night", 2, 2, Olena, "Olena", online: true));
+
+        var studioTime = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+        var theirDay = studioTime.Today.AddDays(1).ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture);
+        Assert.Contains($"{theirDay} ", cut.Find(".bw-class-sub").TextContent);
+        Assert.EndsWith("your time", cut.Find(".bw-class-sub").TextContent.Trim());
+        Assert.Equal("02:00", cut.Find(".bw-class-time").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("Europe/Kyiv")]
+    [InlineData("Not/AZone")]
+    [InlineData("")]
+    public void TheStudiosOwnClock_AnUnknownZone_OrNone_ChangesNothing(string zone)
+    {
+        OpenedFrom(zone);
+
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Breath", 1, 20, Olena, "Olena", online: true));
+
+        Assert.Empty(cut.FindAll(".bw-zone"));
+        Assert.DoesNotContain("your time", cut.Markup);
+
+        cut.Find(".bw-class").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fef-when")));
+        Assert.DoesNotContain("GMT", cut.Find(".fef").TextContent);
     }
 
     [Fact]
