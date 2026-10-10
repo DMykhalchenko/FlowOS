@@ -2890,6 +2890,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.SignUpWaitlisted" xml:space="preserve">
     <value>In queue</value>
   </data>
+  <data name="Detail.SignUpSource" xml:space="preserve">
+    <value>Source: {0}</value>
+  </data>
   <data name="Detail.SignUpNoAccount" xml:space="preserve">
     <value>no account</value>
   </data>

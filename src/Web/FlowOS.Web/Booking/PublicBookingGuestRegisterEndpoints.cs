@@ -190,10 +190,9 @@ public static class PublicBookingGuestRegisterEndpoints
                 slot.Capacity, suspended, bookerIsSlotInstructor, slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
                 MembershipId: membershipId,
-                // Attribution is not resolvable here — it is read client-side (flowosAttribution.get, see
-                // BookingPage.razor's ReadAttributionAsync) and this door is a plain HTTP POST with no JS
-                // interop. Optional metadata; never worth failing a booking over (same call it makes).
-                Attribution: null,
+                // #7256 — this door is a plain HTTP POST with no JS interop, so it reads the first-touch value
+                // from the cookie attribution.js mirrors it into, as the account it just created did above.
+                Attribution: AttributionCookie.Resolve(ctx),
                 TrialRequested: trial.TrialApplies,
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted,

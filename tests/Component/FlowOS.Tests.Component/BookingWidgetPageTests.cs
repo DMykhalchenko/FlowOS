@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Embed;
 using FlowOS.Web.Embed;
@@ -294,7 +295,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
 
         ToCodeStep(cut);
@@ -322,7 +323,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         _booking.SubmitPhoneAsync("0671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetPhoneResult(WidgetPhoneStep.CodeSent, null, "+380671234567"));
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, null, Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, null, Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Membership, null));
 
         cut.Find(".bw-class").Click();
@@ -371,7 +372,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#bw-error")));
         Assert.NotEmpty(cut.FindAll("input[name=widget-code]"));
         _booking.DidNotReceive().BookAsync(
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<WidgetPhoneProof>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<WidgetPhoneProof>(), Arg.Any<string?>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>());
     }
 
     // «Зайнято» returns to the class list, re-read — seats are never kept.
@@ -384,7 +385,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused(refusal));
 
         ToCodeStep(cut);
@@ -403,7 +404,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused("booking.duplicate_active_booking"));
 
         ToCodeStep(cut);
@@ -416,7 +417,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         // The code is spent: the form must not ask for it again. A retry books on the proof.
         Assert.Empty(cut.FindAll("input[name=widget-code]"));
         cut.Find("#bw-form").Submit();
-        cut.WaitForAssertion(() => _booking.Received(2).BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => _booking.Received(2).BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>()));
         _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
@@ -461,7 +462,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(WidgetBookingResult.Refused("booking.some_future_invariant"));
 
         ToCodeStep(cut);
@@ -495,7 +496,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: [hatha, yin]);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", Arg.Any<Guid>(), proof, "Olha", Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", Arg.Any<Guid>(), proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Free, null));
         ToCodeStep(cut);
         cut.Find("input[name=widget-code]").Change("123456");
@@ -510,7 +511,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Equal("Book", cut.Find("button.bw-confirm").TextContent.Trim());
         cut.Find("#bw-form").Submit();
 
-        cut.WaitForAssertion(() => _booking.Received(1).BookAsync("sintez", yin.SlotId, proof, "Olha", Arg.Any<CancellationToken>()));
+        cut.WaitForAssertion(() => _booking.Received(1).BookAsync("sintez", yin.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>()));
         _booking.Received(1).VerifyAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
@@ -546,7 +547,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
         var proof = Proof();
         _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
-        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<CancellationToken>())
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(new WidgetBookingResult(true, null, WidgetSettlement.Free, null));
 
         ToCodeStep(cut);
@@ -579,6 +580,49 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
 
         Assert.DoesNotContain(Olena.ToString(), cut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Marko.ToString(), cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // #7256 — the campaign the visitor reached the studio's page with travels into the booking; the studio's
+    // site is named as the referrer only when it is on the declared list; nothing else of the URL is read.
+    [Theory]
+    [InlineData("https://studio.example", "studio.example")]
+    [InlineData("https://elsewhere.example", null)]
+    public void ABookingInTheFrame_CarriesTheCampaign_AndTheDeclaredSiteOnly(string host, string? expectedReferrer)
+    {
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo(
+            $"/embed/s/sintez?host={Uri.EscapeDataString(host)}&utm_source=instagram&utm_campaign=blogger_x&utm_id=42&ref=friend");
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        AttributionInfo? recorded = null;
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Do<AttributionInfo?>(a => recorded = a), Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+        Assert.Equal(new AttributionInfo("instagram", null, "blogger_x", null, null, expectedReferrer), recorded);
+    }
+
+    [Fact]
+    public void ABookingInTheFrame_WithNoCampaignAndNoDeclaredSite_CarriesNoAttribution()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+        _booking.Received(1).BookAsync("sintez", hatha.SlotId, proof, "Olha", null, Arg.Any<CancellationToken>());
     }
 
     private void OpenedFrom(string zone) =>

@@ -716,6 +716,10 @@
                                 <span class="ev-signup-sub">
                                     @ctx.Status@(ctx.Person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")
                                 </span>
+                                @if (ctx.Person.Source is { } source)
+                                {
+                                    <span class="ev-signup-sub ev-signup-src">@Localizer["Detail.SignUpSource", source]</span>
+                                }
                             </span>
                         </text>;
 

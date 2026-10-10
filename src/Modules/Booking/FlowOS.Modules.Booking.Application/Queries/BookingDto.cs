@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 
 namespace FlowOS.Modules.Booking.Application.Queries;
@@ -19,7 +20,10 @@ public sealed record BookingDto(
     //
     // Confined to the Booking Application layer and to Web-layer clients rendered server-side — no
     // *Endpoints.cs returns BookingDto, so adding it opens no JSON field to any client.
-    Guid? MembershipId = null)
+    Guid? MembershipId = null,
+    // #7256 — where the booking came from, for the sign-up list's own audience. The same confinement as
+    // above applies: it must not become a field of any JSON response.
+    AttributionInfo? Attribution = null)
 {
     public static BookingDto From(BookingAggregate b) => new(
         b.Id.Value,
@@ -30,5 +34,6 @@ public sealed record BookingDto(
         b.ConfirmedAtUtc,
         b.CancelledAtUtc,
         b.CancellationReasonCode,
-        b.MembershipId);
+        b.MembershipId,
+        b.Attribution);
 }

@@ -2893,6 +2893,9 @@
   <data name="Detail.SignUpWaitlisted" xml:space="preserve">
     <value>У черзі</value>
   </data>
+  <data name="Detail.SignUpSource" xml:space="preserve">
+    <value>Джерело: {0}</value>
+  </data>
   <data name="Detail.SignUpNoAccount" xml:space="preserve">
     <value>без акаунта</value>
   </data>

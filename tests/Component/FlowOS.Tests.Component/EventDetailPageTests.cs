@@ -2192,8 +2192,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     private static FlowOS.Web.Scheduling.SignUpEntry Person(
-        string name, string? phone = null, string? email = null, bool hasAccount = true, Guid? bookingId = null)
-        => new(Guid.NewGuid(), name, phone, email, hasAccount, bookingId);
+        string name, string? phone = null, string? email = null, bool hasAccount = true, Guid? bookingId = null, string? source = null)
+        => new(Guid.NewGuid(), name, phone, email, hasAccount, bookingId, Source: source);
+
+    // #7256 — a booking that carries attribution says where it came from, on its own row; one that carries none
+    // draws no line at all.
+    [Fact]
+    public void SignUps_ARowWhoseBookingHasASource_SaysWhereItCameFrom_AndOthersSayNothing()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps(Person("Олена Коваль", phone: "+380671234567", source: "instagram · blogger_x"), Person("Остап Ткач"));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row").Count));
+        Assert.Equal("Source: instagram · blogger_x", cut.FindAll(".ev-signup-src").Single().TextContent.Trim());
+        Assert.Empty(cut.Find(".ev-signup-item:last-child").QuerySelectorAll(".ev-signup-src"));
+    }
 
     [Fact]
     public void SignUps_HostOfThisTenant_SeesTheListInline_WithoutATap()

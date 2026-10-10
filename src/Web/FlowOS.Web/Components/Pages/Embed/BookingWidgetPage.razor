@@ -10,6 +10,7 @@
 @layout FlowOS.Web.Components.Layout.EmbedLayout
 @attribute [AllowAnonymous]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Web.Embed
@@ -296,6 +297,24 @@
     [SupplyParameterFromQuery(Name = "tz")]
     public string? Tz { get; set; }
 
+    // The campaign the visitor reached the studio's page with, copied into the frame URL by the loader.
+    // Exactly these five — nothing else of the host URL is read (#7256).
+    [SupplyParameterFromQuery(Name = "utm_source")]
+    public string? UtmSource { get; set; }
+
+    [SupplyParameterFromQuery(Name = "utm_medium")]
+    public string? UtmMedium { get; set; }
+
+    [SupplyParameterFromQuery(Name = "utm_campaign")]
+    public string? UtmCampaign { get; set; }
+
+    [SupplyParameterFromQuery(Name = "utm_term")]
+    public string? UtmTerm { get; set; }
+
+    [SupplyParameterFromQuery(Name = "utm_content")]
+    public string? UtmContent { get; set; }
+
+    private AttributionInfo? _attribution;
     private VisitorClock? _visitor;
     private string? _hostOrigin;
     private (Stage Stage, Form Form)? _announcedStep;
@@ -409,6 +428,7 @@
             _hostOrigin = declared.Contains(Host, StringComparer.Ordinal) ? Host : null;
         }
 
+        _attribution = WidgetAttribution.From(UtmSource, UtmMedium, UtmCampaign, UtmTerm, UtmContent, _hostOrigin);
         _loading = false;
         Start();
     }
@@ -699,7 +719,7 @@
         // The code is spent from here on. Whatever the booking answers, the form must not ask for it again:
         // a refusal that leaves the class bookable is retried on the proof, with one «Записатись» key.
         _form = Form.Confirm;
-        var result = await Booking.BookAsync(Slug, chosen.SlotId, _proof, _name, CancellationToken.None);
+        var result = await Booking.BookAsync(Slug, chosen.SlotId, _proof, _name, _attribution, CancellationToken.None);
         if (result.Booked)
         {
             _result = result;

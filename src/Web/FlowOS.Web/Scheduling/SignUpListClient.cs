@@ -30,6 +30,11 @@ namespace FlowOS.Web.Scheduling;
 /// transfer: the row already carries <see cref="ClientId"/> for the new booking, but a transfer must also
 /// name which booking to release, and only a confirmed row has one.
 /// </param>
+/// <param name="Source">
+/// #7256 — where a confirmed booking came from, as one line (<see cref="BookingSource"/>): the campaign's
+/// source and name, else the referring site. Null when the booking carries no attribution, and always
+/// null for a waitlisted entry. Words a visitor's URL supplied — shown, never vouched for.
+/// </param>
 /// <param name="AvatarRef">
 /// #6709 — the person's own photo (<c>FlowOSUser.AvatarRef</c>, a media key) when the client has a platform
 /// account that has one; null otherwise, and the row draws the initial. A face is shown only to this list's
@@ -42,7 +47,8 @@ public sealed record SignUpEntry(
     string? Email,
     bool HasPlatformAccount,
     Guid? BookingId = null,
-    string? AvatarRef = null);
+    string? AvatarRef = null,
+    string? Source = null);
 
 /// <summary>
 /// A class's sign-up list, in two sections that share one row grammar and one authorization gate (#3121).
@@ -113,7 +119,7 @@ public sealed class SignUpListClient : ISignUpListClient
                 continue;
 
             if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } entry)
-                signedUp.Add(entry with { BookingId = booking.Id });
+                signedUp.Add(entry with { BookingId = booking.Id, Source = BookingSource.Describe(booking.Attribution) });
         }
 
         // The queue, IN ORDER (GetSlotWaitlistQuery → GetQueuedBySlotAsync orders by Position). The order
