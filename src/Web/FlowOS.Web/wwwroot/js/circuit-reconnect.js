@@ -5,9 +5,6 @@
 // needs a live circuit to reach the server, which is exactly the state these buttons exist to recover
 // from. window.Blazor is read only inside the click handler, not at script-load time, so it does not
 // matter that blazor.web.js has not run yet when this file is parsed.
-// querySelectorAll, not querySelector: the `rejected` and `resume-failed` (#6475) panels each carry
-// their own `.components-reconnect-reload-button` — a single querySelector would only ever bind the
-// first one in document order, leaving the other's button dead.
 // #6622: `rejected` and `resume-failed` are terminal — the retry loop already gave up and the circuit
 // is gone. Asking the user to tap «reload» when nothing on screen would be lost is pure friction, so a
 // clean screen reloads itself and only a screen with typed-in input keeps the warning.
@@ -55,17 +52,66 @@ const reloadIfClean = () => {
     location.reload();
 };
 
+// #7236 — the modal ships EMPTY (App.razor keeps its strings in data-* attributes) so no reconnect
+// text is part of the page for a crawler or AI reader. The panel for the current state is built when the
+// framework reports that state and removed on `hide`; the per-state class names are unchanged, so the
+// app.css rules that show a panel for its state apply as before. Text goes in via textContent.
+const PANELS = {
+    show: { tone: 'warning', text: 'show', button: null },
+    // The framework reports `show` once, then `retrying` on every attempt, with the class list
+    // `components-reconnect-show components-reconnect-retrying` — the same banner, not a new state.
+    retrying: { tone: 'warning', text: 'show', button: null },
+    failed: { tone: 'error', text: 'failed', button: ['retry', 'components-reconnect-retry-button'] },
+    rejected: { tone: 'error', text: 'rejected', button: ['reload', 'components-reconnect-reload-button'] },
+    'resume-failed': { tone: 'error', text: 'resume-failed', button: ['reload', 'components-reconnect-reload-button'] },
+};
+
+const renderModal = (state) => {
+    const modal = document.getElementById('components-reconnect-modal');
+    if (modal === null) {
+        return;
+    }
+    const panel = PANELS[state];
+    if (panel === undefined) {
+        // Only the states that mean "nothing to say" clear the banner; a state this file does not know
+        // leaves whatever is showing — wiping it on an unknown name is how `retrying` blanked it.
+        if (state === 'hide' || state === 'paused') {
+            modal.replaceChildren();
+        }
+        return;
+    }
+    modal.replaceChildren();
+    const line = document.createElement('p');
+    line.className = `flow-inline-message flow-inline-message-${panel.tone} components-reconnect-${panel.text}-text`;
+    line.append(modal.dataset[toDatasetKey(`text-${panel.text}`)] ?? '');
+    if (panel.button !== null) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `flow-btn-link ${panel.button[1]}`;
+        button.textContent = modal.dataset[toDatasetKey(`text-${panel.button[0]}`)] ?? '';
+        line.append(' ', button);
+    }
+    modal.append(line);
+};
+
+const toDatasetKey = (name) => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
 document.addEventListener('components-reconnect-state-changed', event => {
     const state = event.detail?.state;
+    if (typeof state === 'string') {
+        renderModal(state);
+    }
     if (state === 'rejected' || state === 'resume-failed') {
         reloadIfClean();
     }
 }, true);
 
-document.addEventListener('DOMContentLoaded', () => {
-    const retryButton = document.querySelector('.components-reconnect-retry-button');
-    retryButton?.addEventListener('click', () => window.Blazor?.reconnect());
-
-    document.querySelectorAll('.components-reconnect-reload-button')
-        .forEach(button => button.addEventListener('click', () => location.reload()));
+// Delegated: the buttons do not exist until a state builds them, and must work with the circuit down.
+document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('.components-reconnect-retry-button')) {
+        window.Blazor?.reconnect();
+    } else if (target?.closest('.components-reconnect-reload-button')) {
+        location.reload();
+    }
 });

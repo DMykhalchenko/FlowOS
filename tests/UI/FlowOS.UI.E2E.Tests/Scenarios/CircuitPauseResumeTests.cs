@@ -87,5 +87,24 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
 
         Assert.True(await page.EvaluateAsync<bool>("() => window.__flowosBeforeReload === true"),
             "the page reloaded although the user had typed unsaved input");
+        Assert.NotEmpty(await page.Locator("#components-reconnect-modal .components-reconnect-reload-button").AllAsync());
+    }
+
+    // #7236 — until the framework reports a lost channel the modal carries no text at all, so a
+    // crawler or AI reader of the DOM does not read connection errors off a healthy page.
+    [SkippableFact]
+    public async Task ReconnectModal_OnAHealthyPage_HasNoText()
+    {
+        await using var context = await _pw.BrowserFor(BrowserProfile.Desktop)
+            .NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop));
+        var page = await context.NewPageAsync();
+
+        var html = await (await page.APIRequest.GetAsync($"{_pw.BaseUrl}/")).TextAsync();
+        await page.GotoAsync($"{_pw.BaseUrl}/");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        Assert.Equal(string.Empty, await page.EvaluateAsync<string>(
+            "() => document.getElementById('components-reconnect-modal').textContent.trim()"));
+        Assert.DoesNotContain("components-reconnect-show-text", html);
     }
 }
