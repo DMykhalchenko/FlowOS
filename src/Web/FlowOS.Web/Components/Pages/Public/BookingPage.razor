@@ -497,6 +497,10 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // #7269 — supplied on the prerender pass only; null once the circuit is interactive.
+    [CascadingParameter]
+    private HttpContext? PrerenderHttpContext { get; set; }
+
     private PublicSlotDetail? Slot { get; set; }
 
     // #3522 — the studio's address, for the Get-directions link in the slot card. PublicSlotDetail does
@@ -1027,6 +1031,23 @@ else
                         ? FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn
                         : FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount;
                 }
+            }
+
+            // #7269 — the only place the reason for "asked for a phone" can be told apart afterwards. On the
+            // prerender pass the request is visible: anonymous with an identity cookie means the server
+            // refused it, anonymous without one means it never arrived. The circuit pass has no request, so
+            // it logs only that it decided this — a circuit line with no prerender line beside it is the
+            // interactive pass overriding a prerender that saw a session.
+            if (PrerenderHttpContext is { } http)
+            {
+                var shape = FlowOS.Web.Booking.SignInRequiredRequestShape.From(http.Request);
+                Logger.LogInformation(
+                    "Booking page on slot {SlotId} shows sign-in (prerender): identityCookie={IdentityCookiePresent}, fosRef={HasFosRef}, fetchSite={FetchSite}, fetchDest={FetchDest}",
+                    SlotId, shape.IdentityCookiePresent, shape.HasFosRef, shape.FetchSite, shape.FetchDest);
+            }
+            else
+            {
+                Logger.LogInformation("Booking page on slot {SlotId} shows sign-in (circuit)", SlotId);
             }
 
             _state = BookState.SignInRequired;
