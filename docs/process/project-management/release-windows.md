@@ -22,8 +22,9 @@ The two must not be confused, because conflating them is how a cadence turns bac
 - **Staging auto-deploys on every merge to `main`** (`MainBranchDeployService`, AGENTS.md → *Production*).
   Every merged change is live on staging within minutes, as it always has been.
 - **Production is promoted on the window, manually, by digest** — this is the only thing the window adds.
-  The owner promotes the staging image to production by content digest, after a `pg_dump`, exactly as
-  AGENTS.md → *Production* already requires. The window decides *which day that button is pressed*, not
+  The owner promotes the staging build to production by content digest, after a `pg_dump`, exactly as
+  AGENTS.md → *Production* already requires — the owner chooses the build and confirms; the daemon supplies
+  the digest and the release run takes the dump (flowos-ops ADR 0003). The window decides *which day that button is pressed*, not
   *who presses it* (always the owner) or *how* (unchanged).
 
 So the window is a **promotion cadence**, laid over an unchanged continuous-delivery flow. Users see
@@ -77,8 +78,10 @@ window — the window decides only *which day* the path runs.
    stays **the owner's call** (AGENTS.md → *Production*, *Forbidden Without Explicit Approval*); the window
    is a cadence for that decision, not a replacement for it.
 3. **`pg_dump` first** — a fresh production backup is taken before anything is touched. Mandatory for prod.
+   The release run takes it and stops the release if it fails; nobody takes one beforehand and reports it.
 4. **Promote by digest** — by the pinned content digest, **never a moving tag**, so the artifact promoted
-   is exactly the one verified on staging.
+   is exactly the one verified on staging. The digest comes from the daemon's builds catalogue for the
+   build the owner chose, and the run verifies the image it started; it is not typed or recorded in a PR.
 5. **Post-deploy check** — confirm production is serving the promoted digest and is healthy.
 6. **Rollback if needed** — to the previously recorded digest, per the runbook.
 

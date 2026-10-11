@@ -279,8 +279,11 @@ about the wrong environment, and a rule that was never written down.
 - **Promotion is manual, by digest, and is the owner's call.** Staging auto-deploys on every merge to
   `main`; production does not, deliberately — a human decides that what ran on staging is good enough
   to serve real tenants. Promote by **content digest, never by a moving tag**, and only after a
-  **`pg_dump` taken first** — mandatory for prod in a way it is not for staging or demo. The exact
-  commands, preconditions and rollback live in flowos-ops `docs/runbooks/production-promotion.md`;
+  **`pg_dump` taken first** — mandatory for prod in a way it is not for staging or demo. Through
+  `flowos release` the owner chooses a build from the daemon's catalogue and confirms; the daemon
+  supplies the digest and the run takes the dump itself, stopping if it fails — there is no release
+  pull request and no file in a repository that holds "the current release" (flowos-ops ADR 0003).
+  The exact commands, preconditions and rollback live in flowos-ops `docs/runbooks/production-promotion.md`;
   the stand's own differences in `deploy/flowos/prod/README.md`. *When* a promotion happens — the
   weekly release window, hotfix lane and freeze rules, and the one per-window promotion path — is
   `docs/process/project-management/release-windows.md` (TRC-PROC-RELEASE-WINDOW-001).
