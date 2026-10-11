@@ -166,7 +166,7 @@ Instead:
   promoting broken behaviour and slipping.
 
 This keeps one source of truth for "what is in progress" — the weekly report
-(`.tmp/flowos/reports/<owner>-<name>/current-iteration.md`) — rather than a parallel per-window plan that
+(`flowos report get current-iteration`) — rather than a parallel per-window plan that
 would drift from it.
 
 ## Current automation state — honest note
