@@ -108,7 +108,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         PublicSlotLookup lookup, ClaimsPrincipal user, string? startUri = null,
         IEventDetailClient? eventDetail = null, IPaymentProviderConnectionsClient? payments = null,
         IClientRepository? clientRepository = null, IBookingRepository? bookingLookup = null,
-        StudioNapProfile? napProfile = null, bool interactive = true)
+        StudioNapProfile? napProfile = null, bool interactive = true,
+        IsActorSlotInstructorHandler? slotInstructor = null)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup, napProfile));
         Services.AddScoped<IEventDetailClient>(_ => eventDetail ?? new NoResumeEventDetailClient());
@@ -170,7 +171,7 @@ public sealed class BookingPageTests : FlowOSTestContext
                 Substitute.For<IPaymentRepository>(), new OrderProvisioner(Substitute.For<IOrderRepository>()),
                 Substitute.For<IMonobankApiClient>(), Substitute.For<IPaymentProviderCredentialResolver>(),
                 new EmptyPaymentProviderConnectionRepository(), AlwaysProEntitlement())));
-        Services.AddScoped(_ => new IsActorSlotInstructorHandler(
+        Services.AddScoped(_ => slotInstructor ?? new IsActorSlotInstructorHandler(
             Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
         Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
             Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
@@ -1463,6 +1464,73 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         Assert.Empty(cut.FindAll(".bk-pay-status"));
     }
+
+    // #7268 — a signed-in visitor who already holds the seat is told so. Before, they got the ordinary form
+    // and its Confirm key answered booking.duplicate_active_booking. Nothing is booked on this visit, so the
+    // page must not announce a conversion either.
+    [Fact]
+    public void SignedInAndAlreadyBooked_IsToldSo_WithNoConfirmKeyAndNoConversionMarker()
+    {
+        var bookingId = Guid.NewGuid();
+
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), eventDetail: OwnedBookingEventDetail(bookingId, owes: false),
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.Equal("You're booked", cut.Find(".bk-success-title").TextContent));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        Assert.Empty(cut.FindAll("[data-track-event]"));
+    }
+
+    // The control for the test above: the same visitor with no booking still gets the form and its key.
+    [Fact]
+    public void SignedInWithNoBooking_StillGetsTheConfirmKey()
+    {
+        var (cut, _) = RenderWithLookup(PricedLookup(), StudentUser(), payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-confirm-btn")));
+        Assert.Empty(cut.FindAll(".bk-success-title"));
+    }
+
+    // #7268 — the class's own teacher is told at once; there is no Confirm key to walk into the refusal.
+    [Fact]
+    public void TheClassesOwnTeacher_IsToldTheyTeachIt_WithNoConfirmKey()
+    {
+        var instructor = FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor.Create(Tenant, "Olena");
+        instructor.LinkActor(new PlatformActorId(ActorId));
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.CreateHistoricalFixture(
+            Tenant, "Hatha Yoga", new TimeRange(start, start.AddHours(1)), 10, Discipline, HallId.New(), instructor.Id);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(slot);
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+            .Returns([instructor]);
+
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), payments: new DisconnectedOptionalPayments(),
+            slotInstructor: new IsActorSlotInstructorHandler(slots, instructors));
+
+        cut.WaitForAssertion(() => Assert.Contains("You are teaching this class", cut.Find(".bk-error-box").TextContent));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    // #7268 — the phone-code door signed the visitor in and its booking was refused: the page they land on
+    // states the reason instead of offering the form as if nothing had happened.
+    [Fact]
+    public void LandedFromTheDoorWithARefusal_ShowsTheReasonAboveTheForm()
+    {
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=booking.class_is_full",
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
+        Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    private static PublicSlotLookup PricedLookup() => new(new PublicSlotDetail(
+        SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+        10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline), AlreadyStarted: false);
 
     private static IEventDetailClient OwnedBookingEventDetail(Guid bookingId, bool owes)
     {
