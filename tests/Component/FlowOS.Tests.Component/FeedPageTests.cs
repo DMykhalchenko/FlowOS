@@ -405,9 +405,15 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         // #2696 — with an upcoming class the essence line is the CLASS title, not the teacher's name
         // (the InstructorName sub-line is null for exactly this case), so the row is found by its class.
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
-        Assert.Contains("Ранкова", cut.Markup);
-        Assert.Contains("Виїзна", cut.Markup);
+        // Wait for the ROWS, not the picker: the toolbar paints before the persisted period read settles
+        // (_periodReady, #6600) and before the feed loads, so a count of three segments is true on a render
+        // that the row-bearing render then replaces — handler ids and all (#7261).
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count);
+            Assert.Contains("Ранкова", cut.Markup);
+            Assert.Contains("Виїзна", cut.Markup);
+        });
 
         // #6355 (CI flake) — Find+Click as two separate statements races a re-render landing between
         // them (bUnit UnknownEventHandlerIdException: the element's handler id goes stale the instant a
@@ -436,9 +442,13 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
-        Assert.Contains("Followed Person", cut.Markup);
-        Assert.Contains("Distant Studio Class", cut.Markup);
+        // Wait for the ROWS, not the picker — see PeriodScope_IsOffered_OnDiscover_... (#7261).
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count);
+            Assert.Contains("Followed Person", cut.Markup);
+            Assert.Contains("Distant Studio Class", cut.Markup);
+        });
 
         // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
         await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click()); // «Тиждень»
