@@ -425,6 +425,7 @@
     .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel { overflow-y: hidden; }
     .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel--raised {
         max-height: calc(100dvh - 4rem);
+        overflow-x: hidden;
         overflow-y: auto;
     }
 
