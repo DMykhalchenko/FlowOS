@@ -89,15 +89,15 @@ Governance checks are implemented progressively. Each row shows the check, its c
 | Delivery capacity calculation | ✅ Automated | `flowos metrics` |
 | Delivery capacity forecast | 🔲 Not yet implemented | manual, informed by `flowos metrics` |
 | Iteration planning | ✅ Automated | `flowos plan` |
-| Project health dashboard | ✅ Automated | `.tmp/flowos/reports/<owner>-<name>/project-health.md`, weekly (`ProjectReportScheduler`, flowos-ops#550) — the `docs/reports/` copy is a retired stub, not regenerated |
+| Project health dashboard | ✅ Automated | `flowos report get project-health`, weekly (`ProjectReportScheduler`, flowos-ops#550) — the `docs/reports/` copy is a retired stub, not regenerated |
 
 ---
 
 ## Governance Metrics
 
 Metrics are derived from governance check outputs and daemon-maintained project health reports —
-see `.tmp/flowos/reports/<owner>-<name>/project-health.md` (weekly, `ProjectReportScheduler`;
-`flowos report generate` on demand) rather than a manual export command. The `docs/reports/` copy
+run `flowos report get project-health` (weekly, `ProjectReportScheduler`;
+`flowos report generate` refreshes the daemon's copy on demand) rather than a manual export command. The `docs/reports/` copy
 is a retired stub and does not update.
 
 ### Health Metrics
@@ -105,7 +105,7 @@ is a retired stub and does not update.
 | Metric | Source | Target |
 |--------|--------|--------|
 | Open critical/warning findings | `flowos drift`, `flowos audit <N>` | 0 at all times |
-| Health verdict | `.tmp/flowos/reports/<owner>-<name>/project-health.md` | `Healthy` on `main` |
+| Health verdict | `flowos report get project-health` | `Healthy` on `main` |
 | Issues in closed milestones | `flowos drift` | 0 at all times |
 | Orphaned PRs | manual review (not yet automated) | 0 before release |
 
@@ -140,7 +140,7 @@ is a retired stub and does not update.
 AI agents (Claude Code, Codex, future agents) operate within these governance boundaries:
 
 **Automated — AI may act without human confirmation:**
-- Run `flowos drift`, `flowos audit <N>`, `flowos report generate` (reads `.tmp/flowos/reports/<owner>-<name>/project-health.md` — the live artifact; `docs/reports/project-health.md` is a retired stub that never updates) to check governance state
+- Run `flowos drift`, `flowos audit <N>`, `flowos report get project-health` (the live report, built by the daemon; `docs/reports/project-health.md` is a retired stub that never updates) to check governance state
 - Propose trace ID assignments based on the traceability matrix
 - Propose issue body updates to resolve TRC-TBD (dry-run / PR only)
 - Generate PR body drafts via `flowos issue finish` / `flowos pr open`
@@ -183,7 +183,7 @@ AI agents (Claude Code, Codex, future agents) operate within these governance bo
 | Per PR | PR body validation, architecture tests, process guard | Daemon pipeline — `flowos/ci` check |
 | Per issue event | Issue metadata validation, project sync | Daemon (`flowos sync`, polls GitHub every 60s) |
 | Daily | GitHub state snapshot | Daemon — `.tmp/flowos/state/github-state.json` |
-| Weekly | Project health / current iteration report | Daemon — `ProjectReportScheduler` → `.tmp/flowos/reports/<owner>-<name>/{project-health,current-iteration}.md` (flowos-ops#550) |
+| Weekly | Project health / current iteration report | Daemon — `ProjectReportScheduler` → `flowos report get project-health|current-iteration` (flowos-ops#550) |
 | Per milestone close | Release readiness review, backlog drift check | Manual milestone review + `flowos drift` |
 | Per iteration start | Capacity check, iteration planning | `flowos metrics` + `flowos plan` |
 
@@ -203,6 +203,6 @@ governance checks below run as GitHub Actions.
 | `flowos metrics` | Delivery | Development flow metrics |
 | `flowos plan` | Delivery | Planning commands (iteration candidates) |
 | `flowos preplan` | Quality | Pre-planning scan — drift, metrics, TODO markers, CI health |
-| `flowos report generate` | Process / Documentation | Regenerate `.tmp/flowos/reports/<owner>-<name>/{project-health,current-iteration}.md` on demand (flowos-ops#550) |
+| `flowos report generate` | Process / Documentation | Regenerate the daemon's project-health / current-iteration reports on demand; read them with `flowos report get` (flowos-ops#550, #2197) |
 
 See the `flowos-tooling` skill for the full command reference and config-files source-of-truth.

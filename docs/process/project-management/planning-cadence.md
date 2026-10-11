@@ -14,7 +14,7 @@ FlowOS is built by **two agents and one human**, working continuously: pull an i
 
 ## The one real cadence: the weekly report
 
-`ProjectReportScheduler` regenerates `project-health.md` and `current-iteration.md` once a week (flowos-ops#550), into `.tmp/flowos/reports/<owner>-<name>/`. `flowos report generate` runs it on demand.
+`ProjectReportScheduler` regenerates `project-health.md` and `current-iteration.md` once a week (flowos-ops#550) on the daemon host. Read them with `flowos report get project-health|current-iteration` (flowos-ops#2197); `flowos report generate` regenerates the daemon's copy on demand.
 
 **It has no human owner, and that is the feature, not the gap.** The previous version of this document prescribed a human "Iteration Closeout" that would produce those reports. It never once happened, and the reports sat at 2026-06-10 saying **"M0 Quality Gates"** while the project was on M5. A report nobody triggers is worse than no report: it does not merely fail to inform, **it reassures**.
 

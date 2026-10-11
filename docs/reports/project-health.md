@@ -6,7 +6,7 @@ Trace ID: TRC-REPORT-HEALTH-001
 (2026-06-10) and nothing ever updated it — do not read it for current
 project-health data, it will not reflect reality.
 
-**Actual, regenerated source:** `.tmp/flowos/reports/<owner>-<name>/project-health.md`
+**Actual, live source:** `flowos report get project-health` (no local file)
 — written weekly by the `flowos-ops` daemon's `ProjectReportScheduler`
 (flowos-ops#550). Run `flowos report generate [--repo owner/name]` to refresh
 it on demand instead of waiting for the weekly cadence.

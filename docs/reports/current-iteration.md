@@ -6,7 +6,7 @@ Trace ID: TRC-REPORT-ITERATION-001
 (2026-06-10, still describing milestone "M0" long after the team moved on) —
 do not read it for current iteration data, it will not reflect reality.
 
-**Actual, regenerated source:** `.tmp/flowos/reports/<owner>-<name>/current-iteration.md`
+**Actual, live source:** `flowos report get current-iteration` (no local file)
 — written weekly by the `flowos-ops` daemon's `ProjectReportScheduler`
 (flowos-ops#550). Run `flowos report generate [--repo owner/name]` to refresh
 it on demand instead of waiting for the weekly cadence.

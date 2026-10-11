@@ -45,4 +45,4 @@ There is no "add a line here per new doc" rule anymore: the per-file index is ge
 
 ## Reports — generated, not committed
 
-Live reports are daemon-generated: read `.tmp/flowos/reports/<owner>-<name>/{current-iteration,project-health}.md` (regenerate with `flowos report generate`). The `reports/*.md` files in this tree are retired redirect stubs kept only as pointers.
+Live reports are daemon-generated: run `flowos report get current-iteration` / `flowos report get project-health` (built live by the daemon; no file lands in the checkout). The `reports/*.md` files in this tree are retired redirect stubs kept only as pointers.

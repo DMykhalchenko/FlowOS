@@ -47,7 +47,7 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 |---------|---------|
 | Pre-planning scan (drift, metrics, CI, TODOs) | `flowos preplan` |
 | See test coverage and its trend | Read the **Test coverage** row of `project-health.md`. Coverage is collected by a `coverage` step that runs on **default-branch CI only** — on a *build node*, so while the fleet is paused (FlowOS#4951) the trend line stops advancing and a flat coverage row means an unmeasured merge, not an unchanged one — one measurement per merge, which is the trend line (flowos-ops#625/#626). PR CI does not run it: collecting coverage re-runs the suite without build reuse, and PR CI is the throughput bottleneck — so a PR's coverage section is empty, deliberately. A build node needs `dotnet tool install --global dotnet-reportgenerator-globaltool`; without it the step fails visibly (it is optional, so it never fails the build) rather than reporting no number. |
-| Regenerate project-health / current-iteration reports on demand | `flowos report generate [--repo <owner>/<name>] [--all]` — same generator `ProjectReportScheduler` runs weekly (flowos-ops#550); writes to `.tmp/flowos/reports/<owner>-<name>/` |
+| Regenerate project-health / current-iteration reports on demand | `flowos report generate [--repo <owner>/<name>] [--all]` — same generator `ProjectReportScheduler` runs weekly (flowos-ops#550); regenerates the daemon's copy and writes nothing locally — read with `flowos report get project-health\|current-iteration` (flowos-ops#2197) |
 | Sync GitHub backlog to local store | `flowos sync` |
 | Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
 | Audit one issue's governance completeness | `flowos audit <N>` |
