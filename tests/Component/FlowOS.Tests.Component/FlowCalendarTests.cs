@@ -1322,6 +1322,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(5, today.QuerySelectorAll(".fcal-line").Length);
         Assert.Equal("4 more", today.QuerySelector(".fcal-more--tn")!.TextContent);
         Assert.Equal("3 more", today.QuerySelector(".fcal-more--tw")!.TextContent);
+        Assert.Equal("6 more", today.QuerySelector(".fcal-more--t1")!.TextContent);
+        Assert.Equal("5 more", today.QuerySelector(".fcal-more--t2")!.TextContent);
         Assert.Null(today.QuerySelector(".fcal-more--te"));
         Assert.Null(today.QuerySelector(".fcal-more--mobile"));
     }

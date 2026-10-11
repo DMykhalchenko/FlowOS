@@ -132,6 +132,16 @@
                             @if (TextOn)
                             {
                                 @* #7228 / #7280 — the cap follows the cell: one «+N» per tier (narrow / wide), CSS shows the one that matches. *@
+                                @* Cap 1 and 2 are what a short cell holds (a short phone): the cell's own height picks the live
+                                   one in CSS (container query, app.css marks the cell as the container). *@
+                                @if (c.Items.Count > 1)
+                                {
+                                    <span class="fcal-more fcal-more--t1">@Localizer["Calendar.MoreEvents", c.Items.Count - 1]</span>
+                                }
+                                @if (c.Items.Count > 2)
+                                {
+                                    <span class="fcal-more fcal-more--t2">@Localizer["Calendar.MoreEvents", c.Items.Count - 2]</span>
+                                }
                                 @if (c.Items.Count > TextNarrowMaxLines)
                                 {
                                     <span class="fcal-more fcal-more--tn">@Localizer["Calendar.MoreEvents", c.Items.Count - TextNarrowMaxLines]</span>

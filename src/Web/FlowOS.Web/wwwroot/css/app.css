@@ -2206,7 +2206,14 @@ a {
 @media (max-width: 879px) {
     .cal-shell:has(.fcal-shell--month) > .fmd > .fmd-master {
         flex: 1 1 auto;
+        min-height: 0;
     }
+}
+
+/* The cell is a size container only where its height is definite (this page's chain above): a container ignores
+   its content's size, so on a host that gives the grid no height it would collapse to the 56px floor. */
+.cal-shell .fcal-shell--month.fcal-shell--text .fcal-cell {
+    container: fcal-cell / size;
 }
 
 /* #3949 — the profile identity hero (Profile.razor.css .pf-hero) is sticky, same law as the calendar's
