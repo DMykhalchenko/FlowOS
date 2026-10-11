@@ -2482,9 +2482,6 @@
   <data name="Calendar.DayClose" xml:space="preserve">
     <value>Закрити</value>
   </data>
-  <data name="Calendar.DayMenuSub" xml:space="preserve">
-    <value>Заняття дня</value>
-  </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Тиждень</value>
   </data>
@@ -2518,11 +2515,11 @@
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>
   </data>
-  <data name="Calendar.HandleExpand" xml:space="preserve">
-    <value>Розгорнути календар</value>
+  <data name="Calendar.SheetRaise" xml:space="preserve">
+    <value>Підняти шторку дня</value>
   </data>
-  <data name="Calendar.HandleCollapse" xml:space="preserve">
-    <value>Згорнути календар</value>
+  <data name="Calendar.SheetLower" xml:space="preserve">
+    <value>Опустити шторку дня</value>
   </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>

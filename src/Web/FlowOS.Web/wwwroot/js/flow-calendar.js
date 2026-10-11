@@ -16,7 +16,7 @@ const bound = new WeakMap();
 const PAGE = 50;   // px of horizontal travel before a drag is a page turn rather than a tap
 const SLOPE = 1.5; // horizontal must dominate vertical by this factor, so a scroll never turns the month
 const CLOSE = 60;  // px of downward travel that closes the open phone sheet (same as sheet-swipe.js)
-const EXPAND = 30; // px of vertical travel on the handle (#7228): down expands the grid, up collapses it
+const RAISE = 40;  // px of upward travel on an overflowing sheet that raises it to the header (#7280)
 
 export function attach(el, dotNet) {
     if (!el || !dotNet) return;
@@ -51,37 +51,65 @@ export function attach(el, dotNet) {
         // The circuit can be gone mid-gesture — a rejected invoke is not an error worth surfacing.
         Promise.resolve(dotNet.invokeMethodAsync('SwipePage', dx < 0 ? 1 : -1)).catch(() => { });
     };
-    const onTouchCancel = () => { armed = false; handleArmed = false; };
+    const onTouchCancel = () => { armed = false; raiseArmed = false; };
 
-    // #7228 — the handle under the grid is the ONLY surface of the expand gesture, so a vertical scroll over the
-    // grid never expands it. A tap on the handle is its own click (the same toggle, without a gesture).
-    let hy0 = 0, hx0 = 0, handleArmed = false;
-    const onHandleStart = e => {
+    // #7280 — a sheet whose day does not fit is raised to the header by an upward swipe that starts on it; it is
+    // the only position in which it scrolls. `data-overflow` is set below, by this module, never by Blazor.
+    let py0 = 0, px0 = 0, raiseArmed = false;
+    const onRaiseStart = e => {
         const t = e.touches[0];
-        handleArmed = e.touches.length === 1 && !!t && !!e.target.closest?.('.fcal-handle');
-        if (handleArmed) { hx0 = t.clientX; hy0 = t.clientY; }
+        const panel = t && e.target.closest?.('.fcal-panel');
+        raiseArmed = e.touches.length === 1 && !!panel
+            && panel.hasAttribute('data-overflow')
+            && !panel.classList.contains('fcal-panel--raised')
+            && window.matchMedia('(max-width: 767px)').matches;
+        if (raiseArmed) { px0 = t.clientX; py0 = t.clientY; }
     };
-    const onHandleEnd = e => {
-        if (!handleArmed) return;
-        handleArmed = false;
+    const onRaiseEnd = e => {
+        if (!raiseArmed) return;
+        raiseArmed = false;
         const t = e.changedTouches[0];
         if (!t) return;
-        const dy = t.clientY - hy0, dx = t.clientX - hx0;
-        if (Math.abs(dy) < EXPAND || Math.abs(dy) < Math.abs(dx)) return;
-        Promise.resolve(dotNet.invokeMethodAsync('SwipeExpand', dy > 0)).catch(() => { });
+        const dy = t.clientY - py0, dx = t.clientX - px0;
+        if (-dy < RAISE || Math.abs(dy) <= Math.abs(dx)) return;
+        Promise.resolve(dotNet.invokeMethodAsync('SwipeRaise')).catch(() => { });
     };
 
+    // Whether the open sheet's content outgrows its resting height. Measured at rest only: the raised sheet has
+    // room by construction, and flipping the flag there would make the grip stop saying it can be lowered.
+    const measure = () => {
+        const panel = el.querySelector('.fcal-panel');
+        if (!panel || panel.classList.contains('fcal-panel--raised')) return;
+        panel.toggleAttribute('data-overflow', panel.scrollHeight - panel.clientHeight > 1);
+    };
+    const ro = new ResizeObserver(measure);
+    const watchPanel = () => {
+        ro.disconnect();
+        const panel = el.querySelector('.fcal-panel');
+        if (panel) {
+            ro.observe(panel);
+            const body = panel.querySelector('.fcal-panel-body');
+            if (body) ro.observe(body);
+        }
+        measure();
+    };
+    const mo = new MutationObserver(watchPanel);
+    mo.observe(el, { childList: true, subtree: true });
+    watchPanel();
+
     el.addEventListener('touchstart', onTouchStart, { passive: true });
-    el.addEventListener('touchstart', onHandleStart, { passive: true });
+    el.addEventListener('touchstart', onRaiseStart, { passive: true });
     el.addEventListener('touchend', onTouchEnd, { passive: true });
-    el.addEventListener('touchend', onHandleEnd, { passive: true });
+    el.addEventListener('touchend', onRaiseEnd, { passive: true });
     el.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
     bound.set(el, () => {
+        ro.disconnect();
+        mo.disconnect();
         el.removeEventListener('touchstart', onTouchStart);
-        el.removeEventListener('touchstart', onHandleStart);
+        el.removeEventListener('touchstart', onRaiseStart);
         el.removeEventListener('touchend', onTouchEnd);
-        el.removeEventListener('touchend', onHandleEnd);
+        el.removeEventListener('touchend', onRaiseEnd);
         el.removeEventListener('touchcancel', onTouchCancel);
     });
 }

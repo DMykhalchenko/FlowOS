@@ -2195,6 +2195,20 @@ a {
     padding-bottom: calc(var(--space-4) + var(--dock-h));
 }
 
+/* #7280 — the Month grid fills the height between the header and the dock, so the container chain
+   (.cal-shell → .fmd → .fmd-master) hands its height down: .flow-content is a definite grid row, and a percentage
+   height resolves through each link. Week has no fill; it keeps the page's natural scroll. */
+.flow-content:has(.fcal-shell--month) > .cal-shell,
+.cal-shell:has(.fcal-shell--month) > .fmd {
+    height: 100%;
+}
+
+@media (max-width: 879px) {
+    .cal-shell:has(.fcal-shell--month) > .fmd > .fmd-master {
+        flex: 1 1 auto;
+    }
+}
+
 /* #3949 — the profile identity hero (Profile.razor.css .pf-hero) is sticky, same law as the calendar's
    period header above: sticky positioning alone only pins it to the top of the STILL-PADDED scroll
    container, so it would travel through .flow-content's own padding-top before settling. Zero only the

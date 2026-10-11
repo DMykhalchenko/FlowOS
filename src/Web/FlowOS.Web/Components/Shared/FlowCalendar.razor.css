@@ -7,6 +7,18 @@
     gap: var(--space-3);
 }
 
+/* #7280 — the month grid takes the whole height between the header and the dock/filter: the grid row is the 1fr
+   one and the shell is at least as tall as its container, so a cell's height is derived from the available area,
+   never fixed. The container chain is given its height in app.css (.cal-shell → .fmd → .fmd-master). A viewport
+   too short for the 56px floor simply scrolls. */
+.fcal-shell--month {
+    min-height: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+}
+
+.fcal-shell--month .fcal-grid { grid-row: 2; }
+
 @media (min-width: 768px) {
     .fcal-shell--has-panel {
         grid-template-columns: 1fr 288px;
@@ -281,48 +293,21 @@
    the block, so its title is clipped harder than a group class's. */
 .fcal-line--individual.fcal-line--text { width: 72%; }
 
-/* The cap per tier is what the cell holds: narrow normal 2 · narrow expanded 3 · wide 4. One «+N» label per tier. */
-.fcal-shell--text .fcal-line:nth-child(n+3) { display: none; }
+/* The cap per tier is what the cell holds: narrow 3 · wide 4 (#7280 — the cell is as tall as the screen allows, so
+   there is one narrow tier). One «+N» label per tier. */
+.fcal-shell--text .fcal-line:nth-child(n+4) { display: none; }
 .fcal-more--tn { display: block; }
-.fcal-more--te, .fcal-more--tw { display: none; }
-
-@media (max-width: 767px) {
-    .fcal-shell--expanded .fcal-line:nth-child(n+3) { display: block; }
-    .fcal-shell--expanded .fcal-line:nth-child(n+4) { display: none; }
-    .fcal-shell--expanded .fcal-more--tn { display: none; }
-    .fcal-shell--expanded .fcal-more--te { display: block; }
-
-    /* The handle under the grid — the only surface of the expand gesture; a tap is the same toggle. The bar is
-       ~16–20px of layout height, the hit area reaches 44px. */
-    .fcal-handle {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 18px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-    }
-    .fcal-handle::after { content: ''; position: absolute; inset: -13px 0; }
-    .fcal-handle:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 8px; }
-    .fcal-handle-bar { width: 36px; height: 4px; border-radius: 99px; background: var(--sumi-4); }
-
-    /* Expanded: the grid fills the screen's height up to the dock (one position, never behind a sheet). */
-    .fcal-shell--expanded .fcal-grid {
-        grid-auto-rows: 1fr;
-        min-height: calc(100dvh - 12rem - var(--dock-fade-h, 0px));
-    }
-}
+.fcal-more--tw { display: none; }
 
 @media (min-width: 768px) {
-    .fcal-handle { display: none; }
-    .fcal-shell--text .fcal-line:nth-child(n+3) { display: block; }
+    .fcal-shell--text .fcal-line:nth-child(n+4) { display: block; }
     .fcal-shell--text .fcal-line:nth-child(n+5) { display: none; }
     .fcal-more--tn { display: none; }
     .fcal-more--tw { display: block; }
+
+    /* A cell on a 1440px screen must not become a billboard: the grid fills the height up to this ceiling and
+       sits at the top of its row beyond it. */
+    .fcal-shell--month .fcal-grid { max-height: 46rem; }
 }
 
 /* Clickable day cells */
@@ -405,12 +390,9 @@
 }
 
 @media (max-width: 767px) {
-    /* Compact on mobile (smith #1935): the month grid is its natural, tight height — NOT stretched. */
-    .fcal-shell {
-        height: auto;
-    }
+    /* #7280 — supersedes the compact #1935 grid: the rows share the available height (min 56px, the cell floor). */
     .fcal-grid {
-        grid-auto-rows: auto;
+        grid-auto-rows: minmax(56px, 1fr);
     }
 
     /* User-opened sheet → the calendar recedes (dim) while the sheet has focus. The default
@@ -438,13 +420,57 @@
         animation: fcal-sheet-in .2s ease;
     }
 
+    /* #7280 — the sheet scrolls ONLY when raised to the header; at rest it is a fixed-height plane, so a day that
+       fits shows no scroll at all and one that does not says so (the grip, below) instead of scrolling. */
+    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel { overflow-y: hidden; }
+    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel--raised {
+        max-height: calc(100dvh - 4rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    /* The grip is the raise/lower control: a 36×4 bar in a 44px hit area. «Можна підняти» = the bar takes the
+       colour and a chevron stands over it (a non-colour cue, §9); only when the day overflows. */
     .fcal-panel-grip {
-        display: block;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+    .fcal-panel-grip::after { content: ''; position: absolute; inset: -8px 0; }
+    .fcal-panel-grip:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 8px; }
+    .fcal-panel-grip-bar {
         width: 36px;
         height: 4px;
         border-radius: 99px;
         background: var(--line-1);
-        margin: 8px auto 2px;
+    }
+    .fcal-panel[data-overflow]:not(.fcal-panel--raised) .fcal-panel-grip-bar { background: var(--take); }
+    .fcal-panel[data-overflow]:not(.fcal-panel--raised) .fcal-panel-grip::before {
+        content: '';
+        position: absolute;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border-top: 2px solid var(--take);
+        border-left: 2px solid var(--take);
+        transform: rotate(45deg);
+    }
+    .fcal-panel--raised .fcal-panel-grip::before {
+        content: '';
+        position: absolute;
+        top: 2px;
+        width: 8px;
+        height: 8px;
+        border-top: 2px solid var(--sumi-3);
+        border-left: 2px solid var(--sumi-3);
+        transform: rotate(225deg);
     }
 
     /* FlowOS#4238: flagged against the higher-specificity `.fcal-shell--has-panel:not(.fcal-shell--
@@ -473,29 +499,17 @@
     }
 }
 
+/* #7280 — one compact line: the date only («Заняття дня» is gone). */
 .fcal-panel-hdr {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: var(--space-3) var(--space-4);
+    align-items: baseline;
+    padding: var(--space-1) var(--space-4) var(--space-2);
     border-bottom: 1px solid var(--line-1);
-    flex-wrap: wrap;
-    gap: var(--space-1);
-}
-
-.fcal-panel-hdr-sub {
-    width: 100%;
-    font-family: var(--sans);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
 }
 
 .fcal-panel-date {
     font-family: var(--serif, var(--sans));
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--sumi);
     flex: 1;

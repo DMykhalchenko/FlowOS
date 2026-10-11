@@ -52,7 +52,7 @@ Since #5943 the grid mixes three kinds of event, and a student cannot tell whose
 
 ### Text in the indicator — a device setting (#7228)
 
-The Month cell can carry the class title inside its indicator, switched in **Налаштування → Вигляд → «Текст у календарі»** (off by default; per device, never the account). This page passes nothing: `FlowCalendar` reads the device setting itself, and Week is unaffected. Rules, caps, the mobile handle/expanded position and the contrast requirement: [`FlowCalendar` → Text in the day-cell indicator](../../components/FlowCalendar/spec.md).
+The Month cell can carry the class title inside its indicator, switched in **Налаштування → Вигляд → «Текст у календарі»** (off by default; per device, never the account). This page passes nothing: `FlowCalendar` reads the device setting itself, and Week is unaffected. Rules, caps and the contrast requirement (the mobile handle/expanded position was removed by #7280 — the grid fills the area instead; the day sheet scrolls only when raised): [`FlowCalendar` → Text in the day-cell indicator](../../components/FlowCalendar/spec.md).
 
 ## Component inventory
 

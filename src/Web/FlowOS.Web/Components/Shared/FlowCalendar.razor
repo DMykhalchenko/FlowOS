@@ -14,7 +14,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "") @(TextOn && _expanded ? "fcal-shell--expanded" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -131,14 +131,10 @@
                             }
                             @if (TextOn)
                             {
-                                @* #7228 — the cap follows the cell: one «+N» per tier (narrow normal / narrow expanded / wide), CSS shows the one that matches. *@
-                                @if (c.Items.Count > TextNormalMaxLines)
+                                @* #7228 / #7280 — the cap follows the cell: one «+N» per tier (narrow / wide), CSS shows the one that matches. *@
+                                @if (c.Items.Count > TextNarrowMaxLines)
                                 {
-                                    <span class="fcal-more fcal-more--tn">@Localizer["Calendar.MoreEvents", c.Items.Count - TextNormalMaxLines]</span>
-                                }
-                                @if (c.Items.Count > TextExpandedMaxLines)
-                                {
-                                    <span class="fcal-more fcal-more--te">@Localizer["Calendar.MoreEvents", c.Items.Count - TextExpandedMaxLines]</span>
+                                    <span class="fcal-more fcal-more--tn">@Localizer["Calendar.MoreEvents", c.Items.Count - TextNarrowMaxLines]</span>
                                 }
                                 @if (c.Items.Count > TextWideMaxLines)
                                 {
@@ -162,19 +158,6 @@
             }
         </div>
 
-        @if (TextOn && !RangeMode)
-        {
-            @* #7228 — the handle is the only surface of the expand gesture (swipe, js/flow-calendar.js) and its tap is
-               the same toggle without a gesture. Narrow only (CSS); the grid keeps its ordinary gestures. *@
-            <button type="button"
-                    class="fcal-handle"
-                    aria-expanded="@(_expanded ? "true" : "false")"
-                    aria-label="@Localizer[_expanded ? "Calendar.HandleCollapse" : "Calendar.HandleExpand"]"
-                    @onclick="ToggleExpanded">
-                <span class="fcal-handle-bar" aria-hidden="true"></span>
-            </button>
-        }
-
         @if (ShowLegend)
         {
             @LegendStrip
@@ -184,15 +167,23 @@
         {
             @* Narrow: the sheet pushes the calendar to the top half (in-flow split, no overlay — §5).
                Wide: it becomes the master-detail side column. *@
-            <div class="fcal-panel"
+            <div class="fcal-panel@(_panelRaised ? " fcal-panel--raised" : "")"
                  role="dialog"
                  aria-label="@_panelDay.Date.ToString("d MMMM")"
                  tabindex="-1"
                  @ref="_panelRef"
                  @onkeydown="OnPanelKeyDown">
-                <div class="fcal-panel-grip" aria-hidden="true"></div>
+                @* #7280 — the grip is the raise control: it lifts the sheet to the header, the only position in which
+                   the sheet scrolls. The bar says «можна підняти» (CSS, data-overflow set by js/flow-calendar.js)
+                   only when the day does not fit. Narrow only — wide has no grip. *@
+                <button type="button"
+                        class="fcal-panel-grip"
+                        aria-expanded="@(_panelRaised ? "true" : "false")"
+                        aria-label="@Localizer[_panelRaised ? "Calendar.SheetLower" : "Calendar.SheetRaise"]"
+                        @onclick="ToggleRaised">
+                    <span class="fcal-panel-grip-bar" aria-hidden="true"></span>
+                </button>
                 <div class="fcal-panel-hdr">
-                    <div class="fcal-panel-hdr-sub">@Localizer["Calendar.DayMenuSub"]</div>
                     <span class="fcal-panel-date">@_panelDay.Date.ToString("d MMMM")</span>
                 </div>
 
@@ -270,8 +261,11 @@
         {
             <p class="fcal-empty-note">@EmptyMessage</p>
         }
-        <div class="fcal-week@(_weekDays.All(d => d.Items.Count == 0) ? " fcal-week--empty" : "")">
-            @foreach (var day in _weekDays.Where(d => d.Items.Count > 0))
+        @* #7280 — a week with no event still shows its seven days (name + date, empty), as a filled week does; a
+           filled week keeps hiding its quiet days. *@
+        var weekEmpty = _weekDays.All(d => d.Items.Count == 0);
+        <div class="fcal-week@(weekEmpty ? " fcal-week--empty" : "")">
+            @foreach (var day in _weekDays.Where(d => weekEmpty || d.Items.Count > 0))
             {
                 var d = day;
                 <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "") @(IsWeekend(d.Date.DayOfWeek) ? "fcal-week-day--weekend" : "")">
@@ -306,8 +300,7 @@
     private const int DesktopMaxLines = 5;
 
     // #7228 — with the title inside the indicator the cap is what the cell height holds, not a fixed 5.
-    private const int TextNormalMaxLines = 2;
-    private const int TextExpandedMaxLines = 3;
+    private const int TextNarrowMaxLines = 3;
     private const int TextWideMaxLines = 4;
 
     [Parameter]
@@ -389,10 +382,12 @@
     private bool _prefsRead;
 
     // #7228 — the device setting «Текст у календарі» (calendar-prefs.js, switched in Вигляд); read once per mount,
-    // a failed read means off. `_expanded` is the narrow-only second grid position and exists only with text on.
+    // a failed read means off.
     private bool _showText;
     private bool _textRead;
-    private bool _expanded;
+
+    // #7280 — the narrow day sheet's second position: raised to the header, the only one in which it scrolls.
+    private bool _panelRaised;
 
     private bool TextOn => _showText && !RangeMode && _mode == CalendarMode.Month;
 
@@ -858,25 +853,15 @@
         catch (JSDisconnectedException) { }
     }
 
-    private void ToggleExpanded()
-    {
-        if (TextOn) SetExpanded(!_expanded);
-    }
+    private void ToggleRaised() => _panelRaised = !_panelRaised;
 
-    // Called by js/flow-calendar.js when a swipe starts on the handle: down expands, up collapses.
+    // Called by js/flow-calendar.js when a swipe-up starts on a sheet whose day does not fit.
     [JSInvokable]
-    public Task SwipeExpand(bool expand) => InvokeAsync(() =>
+    public Task SwipeRaise() => InvokeAsync(() =>
     {
-        if (TextOn) SetExpanded(expand);
+        _panelRaised = true;
         StateHasChanged();
     });
-
-    // Expanded is the whole screen's grid, so it never coexists with the day-panel sheet.
-    private void SetExpanded(bool expand)
-    {
-        _expanded = expand;
-        if (expand && _panelUserOpened) ClosePanel();
-    }
 
     // #6962 — a failed or blocked read means "all shown", the owner's default; it never blocks the calendar.
     private async Task ReadHiddenSourcesAsync()
@@ -967,9 +952,16 @@
         StateHasChanged();
     });
 
-    // Called by js/sheet-swipe.js once per recognised downward swipe on the panel.
+    // Called by js/sheet-swipe.js once per recognised downward swipe on the panel. A raised sheet comes back
+    // down first (#7280); the next swipe closes it.
     [JSInvokable]
-    public Task SwipeClose() => CloseFromSheet();
+    public Task SwipeClose() => _panelRaised
+        ? InvokeAsync(() =>
+        {
+            _panelRaised = false;
+            StateHasChanged();
+        })
+        : CloseFromSheet();
 
     private async Task ToggleDay(DayCell cell)
     {
@@ -981,7 +973,7 @@
         }
         else
         {
-            _expanded = false;
+            _panelRaised = false;
             _panelDay = cell;
             _panelUserOpened = true;
             _focusPanelOnRender = true;
@@ -1004,6 +996,7 @@
         _proposeSentDay = null;
         _panelDay = null;
         _panelUserOpened = false;
+        _panelRaised = false;
         _focusPanelOnRender = false;
     }
 

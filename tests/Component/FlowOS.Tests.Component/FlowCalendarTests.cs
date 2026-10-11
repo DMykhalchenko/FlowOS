@@ -719,6 +719,29 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-empty-note"));
     }
 
+    // #7280 — an empty week still shows its seven days (name + date), as a filled week does.
+    [Fact]
+    public async Task Week_WhenEmpty_ShowsTheSevenDayHeaders()
+    {
+        var cut = RenderWeek([]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+
+        Assert.Equal(7, cut.FindAll(".fcal-week-dayhdr").Count);
+        Assert.Empty(cut.FindAll(".fcal-week-item"));
+    }
+
+    // The control: a filled week keeps hiding its quiet days.
+    [Fact]
+    public async Task Week_WhenFilled_StillHidesDaysWithoutEvents()
+    {
+        var cut = RenderWeek([MakeItem("Yoga", StudioToday)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count > 0);
+
+        Assert.Single(cut.FindAll(".fcal-week-dayhdr"));
+    }
+
     // The control: a host that passes a message (SchedulePage) still gets it.
     [Fact]
     public async Task Week_WhenEmpty_WithMessage_RendersThatNote()
@@ -1266,12 +1289,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Text_IsOffByDefault_LinesAreBareAndThereIsNoHandle()
+    public async Task Text_IsOffByDefault_LinesAreBare()
     {
         var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
 
         Assert.Empty(cut.FindAll(".fcal-line-txt"));
-        Assert.Empty(cut.FindAll(".fcal-handle"));
         Assert.Empty(cut.FindAll(".fcal-shell--text"));
     }
 
@@ -1292,54 +1314,72 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Text_On_RendersOneRemainderLabelPerTier()
     {
-        // The cap follows the cell: narrow normal 2, narrow expanded 3, wide 4 — CSS shows the label of the live tier.
+        // The cap follows the cell: narrow 3, wide 4 — CSS shows the label of the live tier.
         TestCalItem[] seven = [.. Enumerable.Range(0, 7).Select(i => MakeItem($"C{i}", StudioToday))];
         var cut = await RenderTextMonth(true, seven);
 
         var today = cut.Find(".fcal-cell--today");
         Assert.Equal(5, today.QuerySelectorAll(".fcal-line").Length);
-        Assert.Equal("5 more", today.QuerySelector(".fcal-more--tn")!.TextContent);
-        Assert.Equal("4 more", today.QuerySelector(".fcal-more--te")!.TextContent);
+        Assert.Equal("4 more", today.QuerySelector(".fcal-more--tn")!.TextContent);
         Assert.Equal("3 more", today.QuerySelector(".fcal-more--tw")!.TextContent);
+        Assert.Null(today.QuerySelector(".fcal-more--te"));
         Assert.Null(today.QuerySelector(".fcal-more--mobile"));
     }
 
     [Fact]
-    public async Task Text_On_HandleTap_TogglesExpanded_AndPicksADateBackToNormal()
+    public async Task Month_HasNoExpandHandle_WhateverTheTextSetting()
     {
-        var cut = await RenderTextMonth(true, MakeItem("Hatha", StudioToday));
-        var handle = cut.Find(".fcal-handle");
-        Assert.Equal("false", handle.GetAttribute("aria-expanded"));
+        var on = await RenderTextMonth(true, MakeItem("Hatha", StudioToday));
+        var off = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
 
-        handle.Click();
-        Assert.Single(cut.FindAll(".fcal-shell--expanded"));
-        Assert.Equal("true", cut.Find(".fcal-handle").GetAttribute("aria-expanded"));
-
-        cut.Find(".fcal-cell--today").Click();
-        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
-        Assert.NotEmpty(cut.FindAll(".fcal-panel"));
+        Assert.Empty(on.FindAll(".fcal-handle"));
+        Assert.Empty(off.FindAll(".fcal-handle"));
+        Assert.Empty(on.FindAll(".fcal-shell--expanded"));
     }
 
     [Fact]
-    public async Task Text_On_SwipeOnTheHandle_ExpandsAndCollapses()
-    {
-        var cut = await RenderTextMonth(true, MakeItem("Hatha", StudioToday));
-
-        await cut.InvokeAsync(() => cut.Instance.SwipeExpand(true));
-        Assert.Single(cut.FindAll(".fcal-shell--expanded"));
-
-        await cut.InvokeAsync(() => cut.Instance.SwipeExpand(false));
-        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
-    }
-
-    [Fact]
-    public async Task Text_Off_SwipeExpand_IsIgnored()
+    public async Task DayPanel_HasNoDaySubLabel_AndNamesOnlyTheDate()
     {
         var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
 
-        await cut.InvokeAsync(() => cut.Instance.SwipeExpand(true));
+        cut.Find(".fcal-cell--today").Click();
 
-        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
+        Assert.Empty(cut.FindAll(".fcal-panel-hdr-sub"));
+        Assert.DoesNotContain("Заняття дня", cut.Find(".fcal-panel-hdr").TextContent);
+        Assert.NotEmpty(cut.Find(".fcal-panel-date").TextContent);
+    }
+
+    [Fact]
+    public async Task DayPanel_GripRaisesAndLowersTheSheet()
+    {
+        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+        cut.Find(".fcal-cell--today").Click();
+        var grip = cut.Find(".fcal-panel-grip");
+        Assert.Equal("false", grip.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".fcal-panel--raised"));
+
+        grip.Click();
+        Assert.Single(cut.FindAll(".fcal-panel--raised"));
+        Assert.Equal("true", cut.Find(".fcal-panel-grip").GetAttribute("aria-expanded"));
+
+        cut.Find(".fcal-panel-grip").Click();
+        Assert.Empty(cut.FindAll(".fcal-panel--raised"));
+    }
+
+    [Fact]
+    public async Task DayPanel_RaisedSheet_ComesDownBeforeItCloses()
+    {
+        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+        cut.Find(".fcal-cell--today").Click();
+        await cut.InvokeAsync(() => cut.Instance.SwipeRaise());
+        Assert.Single(cut.FindAll(".fcal-panel--raised"));
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeClose());
+        Assert.Empty(cut.FindAll(".fcal-panel--raised"));
+        Assert.NotEmpty(cut.FindAll(".fcal-panel"));
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeClose());
+        Assert.Empty(cut.FindAll(".fcal-panel"));
     }
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(
