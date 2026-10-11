@@ -56,13 +56,18 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
 .mtype .sq{width:34px;height:34px;border-radius:33%;border:1.5px solid var(--tc);display:grid;place-items:center;color:var(--tc);font-size:11px;font-weight:600}
 .dock{display:flex;justify-content:space-around;color:var(--sumi-3);font-size:10px;padding-top:10px;margin-top:6px}.dock .on{color:var(--take)}
 /* #7228 — text in the indicator: the spine grows into a short solid block holding the title (2 lines, then «…»);
-   colour / solid fill / individual length unchanged; cell padding + gap trimmed; cap follows the cell (2 normal / 5 expanded). */
+   colour / solid fill / individual length unchanged; cell padding + gap trimmed; cap follows the cell (3 narrow / 4 wide, #7280). */
 .grid.txt{gap:3px}.grid.txt .cell{aspect-ratio:auto;min-height:52px;padding:3px 1px 2px;gap:1px}
 .grid.txt .ev{height:auto;min-height:0;padding:1px 2px;font-size:8px;line-height:1.15;font-weight:600;color:#181712;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .grid.txt .ev.ind{width:60%;margin-inline:auto}
 .grid.txt.big .cell{min-height:86px}
-.handle{display:flex;justify-content:center;align-items:center;height:20px}.handle i{width:36px;height:4px;border-radius:4px;background:var(--sumi-4)}
-</style></head><body>
+.fill{display:flex;flex-direction:column;height:520px}.fill .grid{flex:1;grid-auto-rows:1fr}
+/* #7280 — the day sheet: no label, one compact date line; scrolls only when raised. */
+.dsheet{position:relative;height:300px;border-radius:16px 16px 0 0;background:var(--paper-2);padding:6px 14px;overflow:hidden}
+.dsheet .gr{display:flex;flex-direction:column;align-items:center;gap:3px;height:28px;justify-content:center}.dsheet .gr i{width:36px;height:4px;border-radius:4px;background:var(--line-1)}
+.dsheet.ovf .gr i{background:var(--take)}.dsheet.ovf .gr b{width:8px;height:8px;border-top:2px solid var(--take);border-left:2px solid var(--take);transform:rotate(45deg);margin-bottom:-3px}
+.dsheet .dt{font-size:15px;font-weight:600;padding:2px 0 8px;border-bottom:1px solid var(--line-1)}.dsheet .r{font-size:12px;padding:10px 0;border-bottom:1px solid var(--line-1)}
+.dsheet.up{height:420px;overflow-y:auto}</style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>FlowCalendar — views × modes</h1>
 <p class="subx">One component, several representations: <b>Web</b> (master-detail) · <b>Mobile</b> full-screen · <b>Mobile compact</b> (date selected → bottom-sheet slides up, calendar to top half) · each in <b>Month</b> &amp; <b>Week</b>. Top controls = one composed group; active mode = take colour only (no underline); period pages by month/week per mode.</p>
@@ -142,16 +147,22 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
     <div class="today">Липень 2026</div>
     <div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
     <div class="grid txt" id="gTxt"></div>
-    <div class="handle"><i></i></div>
-    <div class="flab">#7228 · text ON, normal — 2 blocks per cell then «+N»; handle under the grid (tap / swipe down)</div>
+    <div class="flab">#7280 · text ON — the grid fills the area down to the dock (cell height derived, floor 56px); 3 blocks per cell then «+N»; no handle</div>
   </div>
 
   <div class="frame phone">
-    <div class="today">Липень 2026</div>
-    <div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
-    <div class="grid txt big" id="gExp"></div>
-    <div class="handle"><i></i></div>
-    <div class="flab">#7228 · text ON, expanded — taller cells, 3 blocks; tap a date → back to normal + day-panel</div>
+    <div class="dsheet"><div class="gr"><i></i></div><div class="dt">15 липня</div><div class="r">10:00 · Ранкова йога</div><div class="r">12:00 · Hatha</div><div class="r">+ Додати подію</div></div>
+    <div class="flab">#7280 · day sheet at rest, day fits — compact date, no «Заняття дня», no scroll</div>
+  </div>
+
+  <div class="frame phone">
+    <div class="dsheet ovf"><div class="gr"><b></b><i></i></div><div class="dt">10 липня</div><div class="r">08:00 · Йога</div><div class="r">10:00 · Hatha</div><div class="r">12:00 · Ashtanga</div><div class="r">14:00 · Йога</div><div class="r">16:00 · Hatha</div><div class="r">18:00 · Ashtanga</div></div>
+    <div class="flab">#7280 · day does not fit — grip takes the colour + chevron («можна підняти»); tap / swipe up raises; still no scroll at rest</div>
+  </div>
+
+  <div class="frame phone">
+    <div class="dsheet up"><div class="gr"><i></i></div><div class="dt">10 липня</div><div class="r">08:00 · Йога</div><div class="r">10:00 · Hatha</div><div class="r">12:00 · Ashtanga</div><div class="r">14:00 · Йога</div><div class="r">16:00 · Hatha</div><div class="r">18:00 · Ashtanga</div><div class="r">20:00 · Hatha</div></div>
+    <div class="flab">#7280 · raised to the header — the only position that scrolls; swipe-down lowers, a further swipe closes</div>
   </div>
 
 </div>
@@ -165,5 +176,5 @@ const T={cls:['Ранкова йога','Hatha','Ashtanga'],pay:['Оплата']
 function buildTxt(id,cap){const g=document.getElementById(id);let h='';for(let o=29;o<=30;o++)h+=`<div class="cell out"><div class="dnum">${o}</div></div>`;
 for(let d=1;d<=31;d++){const e=ev[d]||[];const s=e.slice(0,cap);const x=e.length-s.length;let l=s.map((t,i)=>`<div class="ev ${t}">${T[t][i%T[t].length]}</div>`).join('');if(x>0)l+=`<div class="more">+${x}</div>`;h+=`<div class="cell${d===7?' today':''}${d===15?' active':''}"><div class="dnum">${d}</div>${l}</div>`;}
 g.innerHTML=h;}
-build('gOff');buildTxt('gTxt',2);buildTxt('gExp',3);
+build('gOff');buildTxt('gTxt',3);
 </script></body></html>

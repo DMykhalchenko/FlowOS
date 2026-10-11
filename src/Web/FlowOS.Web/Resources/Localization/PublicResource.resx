@@ -2479,9 +2479,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.DayClose" xml:space="preserve">
     <value>Close</value>
   </data>
-  <data name="Calendar.DayMenuSub" xml:space="preserve">
-    <value>Day's classes</value>
-  </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Week</value>
   </data>
@@ -2515,11 +2512,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>{0} more</value>
   </data>
-  <data name="Calendar.HandleExpand" xml:space="preserve">
-    <value>Expand the calendar</value>
+  <data name="Calendar.SheetRaise" xml:space="preserve">
+    <value>Raise the day sheet</value>
   </data>
-  <data name="Calendar.HandleCollapse" xml:space="preserve">
-    <value>Collapse the calendar</value>
+  <data name="Calendar.SheetLower" xml:space="preserve">
+    <value>Lower the day sheet</value>
   </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Find a class</value>
