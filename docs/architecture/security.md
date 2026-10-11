@@ -106,6 +106,14 @@ has been edited by a real user (a trusted `input`/`change` event) and keeps the 
 one has, so nothing typed is discarded. One auto-reload per 30 s per tab (`sessionStorage`), so a
 server that keeps rejecting the fresh circuit ends at the banner, not in a reload loop.
 
+**The modal ships empty (#7236).** The four banner messages used to be element text inside
+`#components-reconnect-modal`, hidden by `display: none`; a crawler, reader mode or AI reader takes
+`textContent` as the page and quoted them as visible errors on the production landing. The strings now
+sit in `data-text-*` attributes on the empty modal, and `circuit-reconnect.js` builds the panel for the
+state the framework reports (`show`/`failed`/`rejected`/`resume-failed`) and clears it on `hide`/`paused`.
+Same class names, same CSS, same buttons (delegated click) — only the moment the text exists moved.
+Guarded by `ReconnectModalShipsNoTextGuardTests`.
+
 **Not fixed by this change:** client-side field edits made after the last `@bind` round-trip to the
 server but before freeze (normal Blazor Server latency window, unrelated to freezing) are not part of
 the persisted render tree and are not restored by `resumeCircuit()` either — that is a pre-existing,

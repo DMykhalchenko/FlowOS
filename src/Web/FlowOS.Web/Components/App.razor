@@ -74,23 +74,19 @@
        `paused` and `resume-failed` stay styled because the framework still drives them. `resume-failed`
        needs a visible prompt: the circuit is dead the same way a rejected one is, so the user gets the
        same explicit reload choice. *@
-    <div id="components-reconnect-modal" role="alert" aria-live="assertive">
-        <p class="flow-inline-message flow-inline-message-warning components-reconnect-show-text">
-            @Shared["Common.Reconnecting"]
-        </p>
-        <p class="flow-inline-message flow-inline-message-error components-reconnect-failed-text">
-            @Shared["Common.ReconnectFailed"]
-            <button type="button" class="flow-btn-link components-reconnect-retry-button">@Shared["Common.Retry"]</button>
-        </p>
-        <p class="flow-inline-message flow-inline-message-error components-reconnect-rejected-text">
-            @Shared["Common.ConnectionLost"]
-            <button type="button" class="flow-btn-link components-reconnect-reload-button">@Shared["Common.ReloadPage"]</button>
-        </p>
-        <p class="flow-inline-message flow-inline-message-error components-reconnect-resume-failed-text">
-            @Shared["Common.ResumeFailed"]
-            <button type="button" class="flow-btn-link components-reconnect-reload-button">@Shared["Common.ReloadPage"]</button>
-        </p>
-    </div>
+    @* #7236 — the strings are NOT element text here. A crawler / reader-mode / AI reader takes
+       textContent as page content, and the four reconnect messages (hidden by CSS, shown only on a lost
+       channel) were being cited as visible errors on the public landing. They ride in data-* attributes —
+       not part of any text extraction — and circuit-reconnect.js builds the panel for the current state
+       at the moment the framework reports it, then empties it again on `hide`. Offline-safe: the strings
+       are already in the page, nothing is fetched when the channel is the thing that is down. *@
+    <div id="components-reconnect-modal" role="alert" aria-live="assertive"
+         data-text-show="@Shared["Common.Reconnecting"]"
+         data-text-failed="@Shared["Common.ReconnectFailed"]"
+         data-text-rejected="@Shared["Common.ConnectionLost"]"
+         data-text-resume-failed="@Shared["Common.ResumeFailed"]"
+         data-text-retry="@Shared["Common.Retry"]"
+         data-text-reload="@Shared["Common.ReloadPage"]"></div>
     @* CSP `script-src 'self'` (no `unsafe-inline`) forbids inline onclick — these buttons must work
        with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
        same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
