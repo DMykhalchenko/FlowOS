@@ -168,10 +168,20 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     }
 
     public string GetConnectionString(string databaseName)
-        => new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Database = databaseName }.ConnectionString;
+        => new NpgsqlConnectionStringBuilder(BaseConnectionString) { Database = databaseName }.ConnectionString;
 
     // Base connection string is the plain server-level string handed to Testcontainers' own admin
     // database — used only where a caller needs to build several database-scoped strings itself rather
     // than going through GetConnectionString one at a time (see MigrationSmokeTests).
-    public string BaseConnectionString => _postgres.GetConnectionString();
+    //
+    // FlowOS#7276: every GUID-named database gets its own Npgsql pool, and a pool keeps one idle
+    // connection for Npgsql's default 300s idle lifetime — so a single project held 74-81 server
+    // connections at its peak (one per database, not per concurrent test) and a few projects or PR
+    // pipelines sharing this server reached max_connections (53300). Capping MaxPoolSize does not help
+    // (measured: 79 vs 74); pruning idle connections after 2s does (measured peak 21, same 78 tests).
+    public string BaseConnectionString => new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
+    {
+        ConnectionIdleLifetime = 2,
+        ConnectionPruningInterval = 1,
+    }.ConnectionString;
 }
