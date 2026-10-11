@@ -53,7 +53,7 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 
 ## Mobile Authentication
 
-- Sign-in/registration are already responsive (`authentication-authorization.md`); on mobile, inputs use correct input types/autocomplete, and the installed PWA persists the session per the cookie policy.
+- Sign-in/registration are already responsive (`authentication-authorization.md`); on mobile, inputs use correct input types/autocomplete, and the installed PWA keeps the session across minimize and relaunch: every door issues a persistent cookie, 30 days sliding (DEC-174, `SessionLifetime`). A session cookie would not do — the OS reclaims the PWA's webview on minimize and takes it with it.
 
 ## Mobile Booking & Schedule
 

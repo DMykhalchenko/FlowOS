@@ -323,10 +323,17 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/account/sign-in";
     options.AccessDeniedPath = "/error/403";
     options.ReturnUrlParameter = "returnUrl";
+    // #7267 — one session policy for every door, decided here and not at the call sites: most of them pass
+    // isPersistent: false and PasskeySignInAsync has no such parameter at all, so a per-site fix would leave the
+    // fastest door out. A non-persistent cookie is a browser SESSION cookie, which an installed PWA loses every
+    // time the OS reclaims its webview, i.e. on minimize. 30 days, sliding; «sign out» is the shared-device answer.
+    options.ExpireTimeSpan = FlowOS.Web.Account.SessionLifetime.Duration;
+    options.SlidingExpiration = true;
     // #6673 — a registration intent routes the account that was just created and nobody after it.
     options.Events.OnSigningIn = context =>
     {
         FlowOS.Web.Account.RegistrationIntentCookie.ForgetUnlessNewAccount(context.HttpContext);
+        context.Properties.IsPersistent = true;
         return Task.CompletedTask;
     };
 });
