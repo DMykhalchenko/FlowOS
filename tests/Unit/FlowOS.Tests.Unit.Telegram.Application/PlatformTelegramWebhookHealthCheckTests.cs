@@ -16,7 +16,10 @@ namespace FlowOS.Tests.Unit.Telegram.Application;
 public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
 {
     private const string BotToken = "123:platform-bot";
-    private const string ExpectedUrl = "https://flowos.in.ua/telegram/platform-webhook/abc123";
+    private const string Token = "abc123";
+    private const string ExpectedUrl = "https://flowos.in.ua/telegram/platform-webhook/" + Token;
+    // #7271 — what a description may say: the address with its last segment, the webhook token, masked.
+    private const string RedactedUrl = "https://flowos.in.ua/telegram/platform-webhook/***";
 
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
 
@@ -71,7 +74,8 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
         var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
 
         Assert.Equal(HealthStatus.Degraded, result.Status);
-        Assert.Contains(ExpectedUrl, result.Description);
+        Assert.Contains(RedactedUrl, result.Description);
+        Assert.DoesNotContain(Token, result.Description);
     }
 
     [Fact]
@@ -86,9 +90,38 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
         var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
 
         Assert.Equal(HealthStatus.Degraded, result.Status);
-        Assert.Contains(ExpectedUrl, result.Description);
+        Assert.Contains(RedactedUrl, result.Description);
+        Assert.DoesNotContain(Token, result.Description);
         Assert.Contains("staging.flowos.in.ua", result.Description);
     }
+
+    // #7271 — the same stand and route under another token: with both tokens masked the two addresses read
+    // alike, so the description has to say that the token is what differs — and still print neither.
+    [Fact]
+    public async Task Returns_Degraded_naming_the_token_when_only_the_token_differs_and_prints_neither()
+    {
+        var botClient = Substitute.For<ITelegramBotClient>();
+        botClient.SendRequest<WebhookInfo>(Arg.Any<IRequest<WebhookInfo>>(), Arg.Any<CancellationToken>())
+            .Returns(new WebhookInfo { Url = "https://flowos.in.ua/telegram/platform-webhook/old-token-777" });
+
+        var check = BuildCheck(_ => botClient);
+
+        var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
+
+        Assert.Equal(HealthStatus.Degraded, result.Status);
+        Assert.Contains("different token", result.Description);
+        Assert.DoesNotContain(Token, result.Description);
+        Assert.DoesNotContain("old-token-777", result.Description);
+    }
+
+    [Theory]
+    [InlineData("https://flowos.in.ua/telegram/platform-webhook/abc123", "https://flowos.in.ua/telegram/platform-webhook/***")]
+    [InlineData("https://flowos.in.ua/telegram/platform-webhook/abc123/", "https://flowos.in.ua/telegram/platform-webhook/***")]
+    [InlineData("https://flowos.in.ua/hook?secret=abc123", "https://flowos.in.ua/***")]
+    [InlineData("https://flowos.in.ua", "https://flowos.in.ua")]
+    [InlineData("not an address abc123", "<unreadable address>")]
+    public void Redact_keeps_the_stand_and_the_route_and_drops_the_last_segment(string url, string expected) =>
+        Assert.Equal(expected, PlatformTelegramWebhookHealthCheck.Redact(url));
 
     [Fact]
     public async Task Returns_Healthy_when_registered_url_matches_expected()
@@ -112,7 +145,8 @@ public sealed class PlatformTelegramWebhookHealthCheckTests : IDisposable
         var result = await check.CheckAsync(BotToken, ExpectedUrl, default);
 
         Assert.Equal(HealthStatus.Degraded, result.Status);
-        Assert.Contains(ExpectedUrl, result.Description);
+        Assert.Contains(RedactedUrl, result.Description);
+        Assert.DoesNotContain(Token, result.Description);
     }
 
     [Fact]
