@@ -103,17 +103,22 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to check webhook info for the platform Telegram bot");
-                return HealthCheckResult.Degraded($"Platform bot webhook: API error — expected {expectedUrl}");
+                return HealthCheckResult.Degraded($"Platform bot webhook: API error — expected {Redact(expectedUrl)}");
             }
         }
 
         if (string.IsNullOrEmpty(snapshot.Url))
-            return HealthCheckResult.Degraded($"Platform bot webhook not registered — expected {expectedUrl}");
+            return HealthCheckResult.Degraded($"Platform bot webhook not registered — expected {Redact(expectedUrl)}");
 
         if (!string.Equals(snapshot.Url, expectedUrl, StringComparison.Ordinal))
         {
-            return HealthCheckResult.Degraded(
-                $"Platform bot webhook points at {snapshot.Url}, expected {expectedUrl}");
+            var registered = Redact(snapshot.Url);
+            var expected = Redact(expectedUrl);
+            // With the token masked, an address that differs only in its token reads the same on both
+            // sides — say so, or the line describes a mismatch nobody can see.
+            return HealthCheckResult.Degraded(registered == expected
+                ? $"Platform bot webhook points at {registered} with a different token than expected"
+                : $"Platform bot webhook points at {registered}, expected {expected}");
         }
 
         // #5430 — track how long the queue has stayed non-empty, independent of the 60s API-call
@@ -153,6 +158,22 @@ public sealed class PlatformTelegramWebhookHealthCheck : IHealthCheck
         }
 
         return HealthCheckResult.Healthy();
+    }
+
+    // #7271 — the last path segment of the webhook address IS the webhook token. A description is thrown by
+    // PlatformTelegramWebhookMonitorWorker into an Error log line and can be returned by a health endpoint,
+    // so the address is named without it: host and path are what a reader needs to tell a wrong stand from
+    // a wrong route.
+    internal static string Redact(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return "<unreadable address>";
+
+        var path = uri.AbsolutePath.TrimEnd('/');
+        var cut = path.LastIndexOf('/');
+        return cut < 0 || cut == path.Length - 1
+            ? $"{uri.Scheme}://{uri.Authority}{path}"
+            : $"{uri.Scheme}://{uri.Authority}{path[..(cut + 1)]}***";
     }
 
     internal bool IsDeliveryStalled(WebhookSnapshot snapshot, DateTimeOffset? pendingSince)
