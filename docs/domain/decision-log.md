@@ -8473,3 +8473,17 @@ broken one (#4788).
   4. **Copy:** `/pricing`, `/admin/settings/billing/plans` and `Subscription.Free.Meta` stop naming Achievements; Shop stays out of the two pricing pages (#4894) and out of `Free.Meta` so the three surfaces agree.
 - Impacted Docs: `docs/ui/pages/pricing/spec.md`, `docs/ui/pages/admin/settings/billing/plans/spec.md`.
 - Next Action: none.
+
+## DEC-174
+- Title: A sign-in lasts 30 days, sliding, on every door — no «remember me» control
+- Status: **RATIFIED BY THE OWNER 2026-10-11** — answered in session on #7267 after the installed-PWA report («застосунок вимагає авторизацію після кожного згортання»).
+- Owner: Danylo
+- Related: #7267, DEC-121 (one-field door), DEC-130 (passkey), `docs/ui/blueprints/mobile-pwa-experience.md`
+- Context: 13 of 14 sign-in call sites passed `isPersistent: false` and `PasskeySignInAsync` has no such parameter, so the application cookie had no `Expires` (measured: `Set-Cookie: .AspNetCore.Identity.Application=…; path=/; samesite=lax; httponly`). A browser session cookie does not outlive an installed PWA's webview, which the OS reclaims on minimize. Only the Telegram door was persistent.
+- Decision:
+  1. **Every door signs in persistently.** The application cookie's `ExpireTimeSpan` is 30 days with `SlidingExpiration`; the policy is set once in `ConfigureApplicationCookie` (`SessionLifetime.Duration`, `OnSigningIn`), not at each call site, so a door added later and the passkey door inherit it.
+  2. **No «remember me» control.** The door is one field (DEC-121); a checkbox would add a step to every sign-in to serve the minority on a shared device.
+  3. **Shared device: signing out.** The same exposure as any «remember me», accepted on the same terms as the remembered-number prefill (sign-in spec, #5322).
+  4. **Unchanged:** the security-stamp validator still re-checks the account every 30 s (#5976), so «sign out everywhere» and an operator lock end a 30-day session on the next request.
+- Impacted Docs: `docs/ui/pages/account/sign-in/spec.md`, `docs/ui/blueprints/mobile-pwa-experience.md`.
+- Next Action: measure on an installed PWA (Android + iOS) after the next staging deploy — not measured on a device yet.
