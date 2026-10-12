@@ -8303,6 +8303,7 @@ broken one (#4788).
 ## DEC-163
 - Title: Online classes — a `ClassFormat` and a `MeetingLink` on `ScheduleSlot`; the link is revealed only to confirmed participants and the host, never travels in an event, and is Pro-gated at creation only
 - Status: **RATIFIED BY THE OWNER 2026-10-06** — the owner answered "ок" in session to the design report with every recommended default; no point was changed. Slice 1 (domain + persistence) implements it; later slices are listed in *Next Action*.
+- Superseded: **Superseded in part by DEC-233 (D17-O5):** item 9 — entering the class through FlowOS is a presence evidence of the kind «self-attested»; opening a link outside FlowOS still creates none. The −30 min window of item 3 stays (DEC-232 item 5).
 - Superseded: **Superseded in part by DEC-222 (D16-M8):** item 5 (the Pro gate on creating an online class) and item 6 (what lapses) — online is by quota (4 a month without Pro); the link, its visibility, capacity, repair and attendance stand.
 - Owner: Danylo
 - Related: #6978, #6941 (epic), #6957 (settings defaults, UI), #5443 (on-demand / recorded / 1:1 — out of scope), #6960 (pricing copy), DEC-094, DEC-099, DEC-107, DEC-109, DEC-115, ADR-0014, ADR-0015
@@ -9005,6 +9006,7 @@ broken one (#4788).
 ## DEC-209
 - Title: «Актуальне» — «Потребує дії» above the feed of all roles; the role is a caption; an empty block collapses (D14 H1–H6, H11)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-H1…H6, H11. D14-H7…H10 are in DEC-203 items 11–15; H11 is item 16 there.
+- Refined: **Refined by DEC-230 (D17-L1):** item 5 — the feed of a student carries no payment marks; an exception is written as text on the right.
 - Owner: Danylo
 - Related: #7286, #7324, #7311, DEC-203, DEC-201, DEC-208, `docs/ui/page-canon.md` §5
 - Decision:
@@ -9051,6 +9053,7 @@ broken one (#4788).
 ## DEC-212
 - Title: The student's payment — a short sheet with a list of ways (D14 group P)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-P1…P3.
+- Refined: **Refined by DEC-230 (D17-K1…K5):** item 1 — the eyebrow with the deadline becomes the colour of a value row; the sheet follows the short-sheet rule.
 - Owner: Danylo
 - Related: #7286, #7324, DEC-202, DEC-208, DEC-213, ADR-0017, `docs/ui/components/PaymentDetail/spec.md`
 - Decision:
@@ -9064,6 +9067,7 @@ broken one (#4788).
 ## DEC-213
 - Title: Short confirmation sheets — one choice or one input is a sheet, not a screen (D14 group S)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-S1…S3.
+- Refined: **Refined by DEC-230 (D17-K5):** item 1 — «Місце тримаємо до 18:00» becomes a value row with a coloured value; no eyebrow.
 - Owner: Danylo
 - Related: #7286, #7324, #7322, DEC-202, DEC-208, `docs/ui/component-canon.md` §4d
 - Decision:
@@ -9158,6 +9162,7 @@ broken one (#4788).
 ## DEC-221
 - Title: Monetisation is a subscription with quotas, no percentage — the quota of halls for rent; supplements DEC-094 (D16 M6, M7)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M6, M7 (v2.1) and the owner's answers of the same day.
+- Refined: **Refined by DEC-231 (D17-Q1):** item 3 — `QuotaKind.OnlineClassesPerMonth` is `OnlineClassesPerWeek`.
 - Owner: Danylo
 - Related: #7286, #7325, DEC-093, DEC-094, DEC-096, DEC-098, DEC-222, DEC-228, `src/BuildingBlocks/.../Entitlements/IProEntitlementQuery.cs`
 - Decision:
@@ -9175,6 +9180,7 @@ broken one (#4788).
 ## DEC-222
 - Title: Online by quota instead of a Pro gate — 4 online classes a month without Pro; revises DEC-163 for online only (D16 M8)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M8 (v2.1) and the owner's answers of the same day.
+- Superseded: **Superseded in part by DEC-231 (D17-Q1, Q5):** items 1, 3 and 5 — the quota is **1 online class a week** (the week of the start, in the owner's time zone), a series is checked for every week, a hybrid class counts. Items 2, 4, 6, 7 stand.
 - Owner: Danylo
 - Related: #7286, #7325, #6978, #7308, DEC-163, DEC-093, DEC-221, `CreateScheduleSlotCommand`, `CreateSlotSeriesCommand`
 - Decision:
@@ -9225,6 +9231,7 @@ broken one (#4788).
 ## DEC-225
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
 - Owner: Danylo
 - Related: #7286, #7325, #7312, #7209, DEC-203, DEC-208, DEC-215, DEC-221, DEC-228
 - Decision:
@@ -9241,6 +9248,7 @@ broken one (#4788).
 ## DEC-226
 - Title: Event wizard additions — practice parts, the place, the settlement with the space (D16 group W)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-W1…W3.
+- Refined: **Refined by DEC-231 / DEC-232 (D17-Q2…Q4, O1):** the step «Де» for an online or hybrid class carries the «Ліміт» indicator, any link with a recognised platform, and «Активувати Pro» in the dock.
 - Owner: Danylo
 - Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-228, DEC-229
 - Decision:
@@ -9294,3 +9302,85 @@ broken one (#4788).
   8. **Auth: nothing to build** — phone and passkey exist (DEC-223).
 - Impacted Docs: `docs/domain/place-characteristics-schema.md`, `docs/domain/aggregates.md`, `docs/domain/events.md`.
 - Next Action: the P2 Tasks of the plan; the `Alarm` value and the Attendance guard wait for #7309.
+
+## DEC-230
+- Title: The short sheet — one rule for the title block, the time line and fact rows; the student's feed without payment marks (D17 K1–K5, L1, L2)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-K1…K5, D17-L1, D17-L2.
+- Owner: Danylo
+- Related: #7286, #7365, DEC-209, DEC-212, DEC-213, DEC-225, DEC-232, `docs/ui/component-canon.md` §4e
+- Decision:
+  1. **D17-K1. The title block.** The title (Cormorant 26) and under it **one** line «who / where» — the teacher or the space · the distance. No eyebrow above.
+  2. **D17-K2. The time line** between two rules: on the left the interval «start – end» (Cormorant 32), on the right **one** clarification — the date, «сьогодні», or a countdown «через 12 хв». The duration is not written separately.
+  3. **D17-K3. Fact rows.** Below, one row per fact «name · value» (at most 2–3), then a choice or a switch if one is needed. Urgency is carried by the **colour of the value** (terracotta «до пт», green «до 18:00»), not by an eyebrow.
+  4. **D17-K4. No explanatory captions** under the rows. A fact that is already visible on the previous screen (the price of an hour, the capacity in the list of halls) is not repeated in the sheet.
+  5. **D17-K5. Applied to** «Приєднатися», the hybrid booking, the hall rental, «Оплата», «Взяти місце». **Refines D14-P1 (DEC-212), D14-S1 (DEC-213) and D16-R5 (DEC-225)** — the eyebrow with the deadline of those sheets becomes the colour of a value row.
+  6. **D17-L1. The student's feed has no payment marks.** The normal state is silent; an exception is written as text on the right («не оплачено», terracotta). **Refines D14-G4 / DEC-209 item 5 for a student.** In the host's lists («Хто прийшов», «Учні») the marks stay.
+  7. **D17-L2.** The circle of the type in «Потребує дії» stays (D14-G1, DEC-208): ✓ mark, +1 seat, ₴ pay, ▶ join / open.
+- Refines: DEC-209 item 5, DEC-212 item 1, DEC-213 item 1, DEC-225 item 5 (lines only; the source rows are not edited).
+- Impacted Docs: `docs/ui/component-canon.md` §4e, §4d, §6; `docs/ui/page-canon.md` §5; `docs/ui/components/PaymentDetail/spec.md`, `docs/ui/components/DetailSheet/spec.md`; briefs A-10, A-41.
+- Next Action: the Task «Короткі шторки за правилом K1–K4» and the Task «Стрічка учня без знаків оплати»; the sheets of #7352, #7353, #7361 follow the rule.
+
+## DEC-231
+- Title: Online quota by week — 1 online class a week without Pro, hybrid counts; replaces the month of DEC-222 (D17 Q1–Q5)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-Q1…Q5 and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7365, #7340, #7341, DEC-093, DEC-163, DEC-221, DEC-222, DEC-229
+- Decision:
+  1. **D17-Q1. The unit is a week.** Without Pro: **1 online class a week** (the calendar week Monday–Sunday, by the **start** of the class). With Pro: no limit. Offline: always no limit. A **hybrid class counts** towards the quota. The number is configuration (DEC-221).
+  2. **Week boundaries** are those of the owner of the slot's time zone: the studio's `TimeZoneId`; a practitioner with no studio — the platform default zone. A class on Sunday 23:30 local time belongs to that week whatever its UTC date is. A cancelled class is not counted.
+  3. **D17-Q5. A series** is checked for **every week** of its window (D16 §6 item 5 was by months); a recurring template is checked when an occurrence is materialised.
+  4. **The contract.** `QuotaKind.OnlineClassesPerMonth` becomes **`OnlineClassesPerWeek`** (the value is not shipped; nothing is persisted by ordinal yet). The count covers the owner's non-cancelled slots whose `Format` is `Online` or `Hybrid` in the week of the start. The error key stays `platform.quota_exceeded.online_classes`.
+  5. **D17-Q2. The indicator «Ліміт»** sits to the right of the caption «Формат» on the step «Де», shown only when the format includes online. The dot is green — this week is free, terracotta — taken.
+  6. **D17-Q3. The panel** (tap): «Без Pro · 1 онлайн на тиждень», the status «вільно / зайнято», a strip of the month's weeks (past — grey, current — highlighted, future — outline), the row «Pro — без ліміту. Офлайн — завжди без ліміту».
+  7. **D17-Q4. A taken week → the dock shows «Активувати Pro»** instead of «Далі»; «Чернетка» stays. The user can change the date to a free week or the format to offline.
+  8. **Unchanged from DEC-222:** the subject is the owner of the slot (item 2); the lapse rule (item 4); the open point on the gate for saving a default format (item 7) — and now a default of «Гібрид» counts the same way as «Онлайн».
+- Supersedes (in part): **DEC-222 items 1, 3 and 5** (the unit and the month boundaries); **DEC-221 item 3** (`QuotaKind` name), and the number «4 a month» wherever it was repeated.
+- Impacted Docs: `docs/domain/decision-log.md` DEC-221, DEC-222; `docs/domain/diagrams/08-platform.mmd` (a snapshot — regenerate with `flowos diagram generate`); `docs/ui/page-canon.md` §5; `docs/ui/component-canon.md` §4e.
+- Next Action: Tasks #7340 (the contract and configuration) and #7341 (the count) are changed, no new Task; the Task «Індикатор «Ліміт» і «Активувати Pro»».
+
+## DEC-232
+- Title: Online class — any link with a recognised platform, «Приєднатися» as an action, the host's room screen (D17 O1–O4, O6)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O1…O4, O6 and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7365, #6978, #7308, #7349, DEC-163, DEC-203, DEC-208, DEC-226, DEC-230, DEC-233, `src/BuildingBlocks/.../Online/MeetingLink.cs`, `src/Web/FlowOS.Web/Booking/OnlineJoinClient.cs`
+- Decision:
+  1. **D17-O1. The room is any link** (Zoom, Google Meet, Teams, YouTube…). The validation of DEC-163 item 2 stands unchanged (https, no credentials, a DNS host, no IP and no private suffix) — it is the rule that makes «any link» safe. The platform is **recognised by the host** and shown under the field («Google Meet ✓») and to the student in the sheet.
+  2. **The platform is derived, not stored.** `MeetingLink.Provider` is a computed property (`Zoom`, `GoogleMeet`, `Teams`, `YouTube`, `Other`), no column and no migration. Recognition is **display only**: it never accepts or refuses a link, and FlowOS still never fetches, unfurls or checks it (DEC-163 item 2).
+  3. **The link is not shown.** To the student the link is not printed; it is the `href` of a visually hidden anchor that the dock key activates (as now, DEC-163 item 3). **A server-side handler runs first**: the Blazor handler of the key calls the join command (the booking is confirmed, the window is open, `OnlineJoined` is published), and only then JS opens the link. **No redirect endpoint.**
+  4. **D17-O2. «Приєднатися» is an action in «Потребує дії»** (`ActionItem`, DEC-203 item 11): `VisibleFrom = start − 15 min`, it expires at the end of the class. For the host the same action is «Відкрити».
+  5. **The two windows differ on purpose.** The link window of DEC-163 item 3 (`MeetingLinkUnlockLead`, **−30 min** … +2 h) stays in the domain: a participant may enter earlier from the class sheet. The **−15 min** is only the visibility of the action. The action never appears for a class whose link is not open.
+  6. **D17-O3. The sheet «Приєднатися»** (DEC-230): «Ранкова віньяса / Марія Бондар» → «08:00 – 09:00 · через 12 хв» → the row «Google Meet · оплачено»; dock «Назад · Приєднатися».
+  7. **D17-O4. The countdown «через N хв»** is shown only when the start is nearer than the person's threshold (DEC-234).
+  8. **D17-O6. The host during an online class:** «Іде зараз · онлайн», three numbers «у кімнаті · записані · ще ні», a list with switches (the mark of DEC-233); dock «Назад · Відкрити кімнату». «У кімнаті» counts the participants who joined through FlowOS.
+  9. **The action is created** when a booking on an online or hybrid class is confirmed, and closed by the end of the class or by the cancellation of the booking.
+- Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/component-canon.md` §4e; `docs/ui/pages/me/feed/spec.md`; briefs B-01, A-10.
+- Next Action: the Features «Онлайн: «Приєднатися» / «Відкрити» в Актуальне + шторка» (blocked by the ActionItem Feature), «Візард «Де»: будь-яке посилання + розпізнавання платформи», the domain Tasks `MeetingLink.Provider` and «Вхід через FlowOS».
+
+## DEC-233
+- Title: Presence by joining through FlowOS is a self-attestation; the hybrid choice is made when booking (D17 O5, O7, O8)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O5, O7, O8 and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7365, #7308, #7346, DEC-145, DEC-163, DEC-229, DEC-232, `ParticipantPart`, `PresenceEvidence`
+- Decision:
+  1. **D17-O5. Joining through FlowOS is the participant's own word.** `OnlineJoined` makes Attendance call the same path as `ConfirmOwnPresence`: `SelfAttestedAt` is set and the evidence is `PresenceEvidence.SelfAttested`. **There is no new `CommitKind`** (it describes where a part came from — `Booked`, `WalkIn`, `HostAnchor` — not who says it was present).
+  2. **The host arbitrates as for any self-attestation:** the switch of the host overrides it, `PresenceDisputed` stays as it is. The others are marked by the host with the switch.
+  3. **Opening a link outside FlowOS creates no evidence** (the rest of DEC-163 item 9 stands).
+  4. **D17-O7. Hybrid.** At booking a student chooses «У залі · N місць» or «Онлайн» (a segment). The row below changes: «Google Meet · посилання за 15 хв» / «Світлий зал · address». The format can be changed until the start.
+  5. **Seats.** Seats in the hall are counted **separately**, only for the in-person mode; the online mode has no seat limit. The booking carries the mode (`AttendanceMode`: `InPerson = 0`, `Online = 1`, append-only), and the capacity check counts confirmed bookings of the in-person mode. Needs `ClassFormat.Hybrid` (#7308).
+  6. **D17-O8. Recording of a stream is not made in this wave** (no such concept in the domain).
+- Superseded: **DEC-163 item 9** in part — entering through FlowOS is a presence evidence of the kind «self-attested».
+- Impacted Docs: `docs/domain/aggregates.md` (Booking, Attendance), `docs/domain/events.md` (`OnlineJoined`), `docs/ui/page-canon.md` §5.
+- Next Action: the Feature «Гібрид: вибір формату при записі» and the domain Tasks «Вхід через FlowOS», «Attendance: відмітка за OnlineJoined», «Booking: AttendanceMode».
+
+## DEC-234
+- Title: A person's countdown threshold — `PlatformCountdownPreference` in Notifications (D17 O4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O4 and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7365, DEC-232, `src/Modules/Notifications/.../PlatformQuietHours.cs`
+- Decision:
+  1. **The setting.** Профіль → Сповіщення → «Показувати відлік за»: 15 хв · **30 хв (default)** · 1 год · «Не показувати». It decides from how far before the start the countdown «через N хв» appears in the sheets and rows (DEC-232 item 7).
+  2. **Where it lives.** A new aggregate **`PlatformCountdownPreference`** in Notifications, `IPlatformOwned`, keyed by `ActorId` — one per person, tenant-agnostic, after `PlatformQuietHours` (#2861). It stores the lead in minutes and a flag «off»; it carries no `TenantId`.
+  3. **Not elsewhere.** Not in `PractitionerProfile` (not every role has one), not in `Tenant`, not as a `PlatformNotificationPreference` row (that is a type × channel switch, not a value).
+  4. **It is a display setting only.** It does not change when the action appears (DEC-232 item 5) or when a reminder is sent.
+- Impacted Docs: `docs/domain/aggregates.md` (Notifications).
+- Next Action: the domain Task «Notifications: personal countdown threshold» (P3).

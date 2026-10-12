@@ -1,4 +1,5 @@
 # Стрічка (`/me/feed`) — page spec
+> **D17 (DEC-230, DEC-232, owner 2026-10-12):** a student's rows carry no payment marks (an exception is text on the right); the action «Приєднатися» / «Відкрити» appears in «Потребує дії» from 15 min before the start.
 
 | field | value |
 |---|---|

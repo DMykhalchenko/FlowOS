@@ -509,6 +509,24 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
 - **Guard.** `SheetCloseContractGuardTests` fails the build for a sheet component that renders a `close`
   `FlowIcon` / literal `×` / `.*-close` button inside its panel.
 
+## 4e. Short sheet and the «Ліміт» indicator (D17)
+
+> **D17 (DEC-230, DEC-231, DEC-232, owner 2026-10-12).** A sheet that carries **one fact set and one choice** has one shape; it generalises the four shapes of §4d (D14) and replaces their eyebrows.
+>
+> | Part | Rule | ID |
+> |---|---|---|
+> | Title block | The title (Cormorant 26) and one line «who / where» (the teacher or the space · distance). No eyebrow above. | D17-K1 |
+> | Time line | Between two rules: the interval «start – end» (Cormorant 32) on the left, **one** clarification on the right — the date, «сьогодні» or «через 12 хв». The duration is not written. | D17-K2 |
+> | Fact rows | One fact per row «name · value», at most 2–3, then a choice or a switch if needed. Urgency is the **colour of the value** (terracotta «до пт», green «до 18:00»). | D17-K3 |
+> | No captions | No explanatory text under the rows; a fact visible on the previous screen is not repeated. | D17-K4 |
+> | Dock | «Назад · <action>», the sum or the verb is in the key (§4a). | — |
+>
+> Applied to: «Приєднатися», the hybrid booking, the hall rental, «Оплата», «Взяти місце» (D17-K5). Example of «Приєднатися»: «Ранкова віньяса / Марія Бондар» → «08:00 – 09:00 · через 12 хв» → «Google Meet · оплачено» (D17-O3).
+>
+> **The «Ліміт» indicator** (D17-Q2…Q4, DEC-231): on the step «Де», to the right of the caption «Формат», shown only when the format includes online. A dot — green: this week is free, terracotta: taken. A tap opens a glass panel: «Без Pro · 1 онлайн на тиждень», the status «вільно / зайнято», a strip of the month's weeks (past — grey, current — highlighted, future — outline) and the row «Pro — без ліміту. Офлайн — завжди без ліміту». A taken week turns the dock key «Далі» into «Активувати Pro»; «Чернетка» stays.
+>
+> **The student's feed** (D17-L1): no payment marks (₴ / А); the normal state is silent, an exception is a text on the right («не оплачено», terracotta). The host's lists keep the marks.
+
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 > **D13 (DEC-207)** — views and phone rules are in `page-canon.md` §4 (Список · Тиждень · Місяць from 768, default Тиждень; Тиждень · Місяць on a phone; role colours on the event edge and as dots in the month cell).
 
