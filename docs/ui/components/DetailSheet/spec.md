@@ -1,6 +1,7 @@
 # The detail-sheet family — spec
 
 > **D14 / D15 (DEC-213, DEC-214, DEC-211, owner 2026-10-12):** an action that needs one choice or one input is a short sheet (D14-S3): «Взяти місце», «Відповідь», the payment sheet, «Хто прийшов». The row swipes (D15-W) are an accelerator of the same sheets and never replace them.
+> **D17 (DEC-230, DEC-232, owner 2026-10-12):** short sheets follow component-canon §4e; «Приєднатися» and the hybrid choice use the same shape.
 
 | field | value |
 |---|---|

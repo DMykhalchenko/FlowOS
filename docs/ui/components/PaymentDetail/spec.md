@@ -1,6 +1,7 @@
 # PaymentDetail — spec
 
 > **D14 (DEC-212, owner 2026-10-12):** the student's payment is a short sheet — an eyebrow with the deadline, a radio list of ways (Карткою · На місці · Абонемент) with the sum, dock «Назад · Оплатити 450 ₴». The pay-by deadline is not stored yet (#7323). **Not yet in code.**
+> **D17 (DEC-230, K1–K5, owner 2026-10-12):** the payment sheet follows the short-sheet rule — the title and «who / where», the time line, fact rows with the urgency in the colour of the value; the eyebrow with the deadline is withdrawn.
 
 | field | value |
 |---|---|
