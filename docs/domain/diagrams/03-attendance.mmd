@@ -1,0 +1,44 @@
+%% Attendance — D16 touches it via occurrence timing (alarm) and walk-in booking (D15).
+classDiagram
+    direction TB
+    class ActOccurrence {
+        +OccurrenceStatus Status
+        +Parts
+    }
+    class OccurrenceStatus {
+        <<enumeration>>
+        Open
+        Sealed
+        Closing
+        Abandoned
+    }
+    class ParticipantPart {
+        +CommitKind Kind
+        +PartFulfilment Fulfilment
+    }
+    class CommitKind {
+        <<enumeration>>
+        Booked
+        WalkIn
+        HostAnchor
+    }
+    class ActOccurrenceOpened {
+        <<event>>
+        +ExpectedEndAt
+    }
+    class OccurrenceSealed {
+        <<event>>
+    }
+    class OccurrenceAbandoned {
+        <<event>>
+    }
+    class AlarmAffectsOccurrence {
+        <<GAP D16-A2>>
+    }
+    ActOccurrence --> OccurrenceStatus
+    ActOccurrence "1" *-- "*" ParticipantPart
+    ParticipantPart --> CommitKind
+    ActOccurrence ..> ActOccurrenceOpened
+    ActOccurrence ..> OccurrenceSealed
+    AlarmAffectsOccurrence ..> ActOccurrence : pause must hold Open, not Abandon
+    note for ActOccurrence "ClassLifecycleService opens (5 min poll); OccurrenceTimeoutPolicy seals 24h+1h. A class paused by an alarm must not reach Abandoned through the timeout: open question for the alarm task."

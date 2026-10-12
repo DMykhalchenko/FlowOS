@@ -1,0 +1,38 @@
+%% Booking — D16 touches it only by contract. NAMING: do NOT call the new aggregate Booking-anything.
+classDiagram
+    direction TB
+    class Booking {
+        +BookingStatus Status
+        +BookingSubject Subject
+    }
+    class BookingStatus {
+        <<enumeration>>
+        Requested
+        Confirmed
+        Cancelled
+    }
+    class WaitlistEntry {
+        +WaitlistStatus Status
+    }
+    class WaitlistStatus {
+        <<enumeration>>
+        Queued
+        Promoted
+        Removed
+    }
+    class WaitlistPromoted {
+        <<event>>
+        +PromotionExpiresAtUtc
+    }
+    class WaitlistPromotionExpired {
+        <<event>>
+    }
+    class AcceptDeclineSeat {
+        <<GAP #7322>>
+    }
+    Booking --> BookingStatus
+    WaitlistEntry --> WaitlistStatus
+    WaitlistEntry ..> WaitlistPromoted
+    WaitlistEntry ..> WaitlistPromotionExpired
+    AcceptDeclineSeat ..> WaitlistEntry
+    note for Booking "Class booking. Hall rent is NOT a Booking: it lives in Leasing as HallBooking (a different aggregate, a different party). Name collision is the risk, so the Leasing aggregate is HallBooking only in UI copy; code name HallRentalRequest is suggested."

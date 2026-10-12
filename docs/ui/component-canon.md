@@ -449,6 +449,13 @@ A form without a control simply skips it; the order of the rest does not change.
 > - **Pay** — eyebrow with the deadline («Оплатіть до пт», terracotta) · title · one line «day · time · teacher»; a radio list of ways (Карткою · На місці · Абонемент) with the sum on the right, an unavailable way muted with a one-phrase reason; dock «Назад · Оплатити 450 ₴» (the sum is in the key); cancellation terms stay in the class sheet.
 > - **Хто прийшов** — title and the counter «4 з 6»; rows: avatar · name (+ «вперше») · payment mark · the «присутня» switch (§2, D13-W5); a present row without payment gets the alert «250 ₴ не оплачено» and «Прийняти»; «+ Прийшла без запису» at the bottom; dock «Назад · Усі прийшли · Готово» (from 768 the panel's actions bar).
 
+> **D16 (DEC-223, DEC-224, DEC-225, DEC-227, owner 2026-10-12) — empty states, hours strip, quota row, alarm.**
+> - **Empty state** (`FlowEmptyState`): a dashed circle with a mark, one phrase, **at most one action** («Розклад порожній → Створити перше заняття»; «Усе прочитано» has none).
+> - **Hours strip of a hall** (07–22, no labels, details on a tap): free — `--tint`, rented — `--take`, own schedule — `ink3`; the hour price and the evening price on the right.
+> - **Quota row** («Залів для оренди · 1 з 1 · Pro — без ліміту»): a plain row in the premises wizard and in «Правила оренди»; a Pro user has no row. The numbers come from configuration (DEC-221).
+> - **Alarm.** A terracotta banner above the feed («Тривога · 12:20 — Пауза · укриття 150 м» + «Маршрут»); a class in the state «тривога» carries the line «Тривога · продовжимо після відбою»; the state is the slot's, not an action (as «Пауза», DEC-203 item 12).
+> - **Hall rent is text, not a payment:** «600 ₴ залу напряму»; the dock key of the rental sheet is «Забронювати».
+
 
 **Every sheet closes by the same two means, and neither is a button: swipe-down on a phone, a tap on the
 surface outside the sheet (the scrim) everywhere.** Before this section each sheet invented its own exit: the

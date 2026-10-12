@@ -1,0 +1,27 @@
+%% Memberships — D16 does not touch it; listed because the user asked for the module in the set.
+classDiagram
+    direction TB
+    class MembershipPlan {
+        +Name
+        +Visits
+        +ValidDays
+    }
+    class Membership {
+        +MembershipStatus Status
+        +RemainingVisits
+    }
+    class MembershipStatus {
+        <<enumeration>>
+        Active Suspended Expired
+    }
+    class VisitConsumed {
+        <<event>>
+    }
+    class PlanApplicability {
+        <<GAP D14-P2 not D16>>
+        +ScheduleEventType[] Allowed
+    }
+    MembershipPlan "1" --> "*" Membership
+    Membership --> MembershipStatus
+    Membership ..> VisitConsumed
+    PlanApplicability ..> MembershipPlan

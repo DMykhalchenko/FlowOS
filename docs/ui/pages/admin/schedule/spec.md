@@ -1,5 +1,7 @@
 # Schedule (`/admin/schedule`) — page spec
 
+> **D16 (DEC-225, DEC-226, DEC-229, owner 2026-10-12):** «Розклад» of a space has the switch «Заняття · Зали»; a class is created in the wizard with «Складники практики», the place «У просторі · Інше місце» and the first row of step 4 «Розрахунок із простором». Class parts and an address with no hall are domain Tasks. **Not yet in code.**
+
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule` — **a redirect, not a screen**. The create/edit forms (`/admin/schedule/new`, `/admin/schedule/{SlotId:guid}/edit`) are unchanged (page-canon §6). |

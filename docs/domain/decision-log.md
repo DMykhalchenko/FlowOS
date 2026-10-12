@@ -3753,6 +3753,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-094
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
+- Supplemented: **Supplemented by DEC-221 (D16-M6/M7):** rules 5 and 6 stand; the monetisation is a subscription with quotas (halls for rent), rent is hourly only and recorded, never moved by the platform.
 - Priority: P1
 - Owner: Danylo (owner direction and rulings, 2026-08-26)
 - Related: DEC-093 (one paid subscription), DEC-088 (superseded), DEC-041 (trust edge kinds),
@@ -8302,6 +8303,7 @@ broken one (#4788).
 ## DEC-163
 - Title: Online classes — a `ClassFormat` and a `MeetingLink` on `ScheduleSlot`; the link is revealed only to confirmed participants and the host, never travels in an event, and is Pro-gated at creation only
 - Status: **RATIFIED BY THE OWNER 2026-10-06** — the owner answered "ок" in session to the design report with every recommended default; no point was changed. Slice 1 (domain + persistence) implements it; later slices are listed in *Next Action*.
+- Superseded: **Superseded in part by DEC-222 (D16-M8):** item 5 (the Pro gate on creating an online class) and item 6 (what lapses) — online is by quota (4 a month without Pro); the link, its visibility, capacity, repair and attendance stand.
 - Owner: Danylo
 - Related: #6978, #6941 (epic), #6957 (settings defaults, UI), #5443 (on-demand / recorded / 1:1 — out of scope), #6960 (pricing copy), DEC-094, DEC-099, DEC-107, DEC-109, DEC-115, ADR-0014, ADR-0015
 - Context: Scheduling had no notion of an online class — the only "Online" was a display-string fallback for a slot with no hall and no address. The class needs a venue that is a link, which only the host and the people who booked may see.
@@ -8903,7 +8905,7 @@ broken one (#4788).
   5. **The entity is in the URL, not the role** (owner ruling). `/profile` is the person; `/p/<teacher>` is the teacher's public page; the studio's public page (#6926) has its own address. «Мій публічний профіль →» in «Профіль» leads to the teacher's page; «Публічна сторінка простору» is a row of the space group in the menu. **DEC-186 I2 is restated:** «a host opens the studio page from Меню → Мої простори» (instead of «facet decides: host → the studio»).
   6. **D13-N8.** A space is a place: Меню → «Мої простори» → the space (**Оплати · Розклад · Абонементи**, fixed order, «Розклад» the default — D15-S1, DEC-215). Above the tabs are the space's logo and name; a tap goes back to the menu. An owner of several spaces sees several rows.
   7. **D13-N9.** «Меню»: Моє (Навчання · Обране) · Мої простори (+ «Створити простір») · Викладання (Публічна сторінка · Виплати) · Інше (Налаштування). «Актуальне» is not in the menu — it is a dock key. The student tabs «Обране · Актуальне · Навчання» as a mode are removed.
-  8. **Activation rows live in the menu until the thing is created** (owner ruling): «Відкрити студію» in «Мої простори» while the user has no space at all (the permanent row «+ Створити простір» stays); «Стати викладачем» in «Викладання» while the user is not a teacher. A row disappears once the space or the teacher role exists. They are **not** moved into «Профіль».
+  8. **Activation rows live in the menu until the thing is created** (owner ruling): «Додати своє приміщення» (D16-E3, DEC-223; it was «Відкрити студію») in «Мої простори» while the user has no space at all (the permanent row «+ Створити простір» stays); «Стати викладачем» in «Викладання» while the user is not a teacher. A row disappears once the space or the teacher role exists. They are **not** moved into «Профіль».
   9. **D13-N6.** Theme (Як у системі / Світла / Темна) and language (Українська / English) are in «Профіль»; the row «Вигляд» is removed from «Налаштування».
   10. **D13-N7.** «Профіль» holds: avatar, name, «Мій публічний профіль →», appearance, notifications, security, «Вийти».
   11. **D14-H7. The source of «Потребує дії» is the open actions in Notifications.** An action is a notification with an open action — an `ActionItem`: type, recipient, a reference to the subject (slot, booking, payment, message), deadline, `VisibleFrom` (the moment it becomes visible), status `open / done / expired`, `ITenantOwned`. A handler of a domain event creates it; a resolution event or the deadline closes it. **Two screens from one source:** «Потребує дії» = the recipient's open actions; «Вхідні» = all the recipient's notifications, where a closed action is shown as an informational row (D14-I2).
@@ -9136,3 +9138,159 @@ broken one (#4788).
   4. The dark base `rgb(159,187,124)` is to be checked against the dark `--take` in #7310; the values here are decided, the token names are proposed.
 - Impacted Docs: `docs/ui/component-canon.md` §9 (the value table); `design-tokens.md` is a pointer only until `radzen-theme.css` carries the values (`DesignTokenDocFidelityGuardTests`).
 - Next Action: extends #7310 (tokens).
+
+## DEC-220
+- Title: Premises and hoteling model — the host owns the physical place; the operating mode; online is a class format; an away class has no space; the priority is hoteling and online (D16 M1–M5)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M1…M5 (v2.1).
+- Owner: Danylo
+- Related: #7286, #7325, DEC-094, DEC-107, DEC-109, DEC-163, DEC-222, DEC-229, `docs/domain/place-characteristics-schema.md`
+- Decision:
+  1. **D16-M1.** The host is the owner of a physical place — a studio, a hall, a classroom, a coworking, an office — that provides the place and its conditions for classes. The kind of place is descriptive and does not affect the operating mode.
+  2. **D16-M2. Operating mode:** «Оренда погодинно» (hoteling, the default) · «Свій розклад» · «Обидва» (own schedule plus free hours for rent). In «Обидва» the own schedule has priority (D16-R6).
+  3. **D16-M3. Online is a class format, not a type of space.** The teacher chooses it at step «Де» → Формат (Офлайн / Онлайн / Онлайн + офлайн). Hybrid is `ClassFormat.Hybrid = 2` (#7308).
+  4. **D16-M4. An away class is an event without a space.** The place of a class is a hall of a space **or** «Інше місце»: an address or a landmark plus a point on the map. Online is the third format.
+  5. **D16-M5.** The product priority is **hoteling and online**; they come first in the choices. **The default format is derived from the context:** a class in a hall → Офлайн; a teacher with no place → Онлайн.
+- Measured in code 2026-10-12: a venue-less slot (`HallId` null, `GeoLocation`, `Location`) exists but is practitioner-owned only; a tenant-owned slot requires a hall; an Online slot forbids a hall, an address and a GPS point (INV-SCH-010); `Tenant` has name, slug, address, locality, coordinates, no kind and no mode.
+- Consistent with DEC-094 (the teacher is the customer, the studio rents space, the event's owner takes the payment); adds no new owner of money.
+- Impacted Docs: `docs/ui/page-canon.md` §5, `docs/domain/place-characteristics-schema.md`, briefs A-02/D-31.
+- Next Action: domain Tasks of DEC-228/229; epic #7209 is extended, not duplicated.
+
+## DEC-221
+- Title: Monetisation is a subscription with quotas, no percentage — the quota of halls for rent; supplements DEC-094 (D16 M6, M7)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M6, M7 (v2.1) and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, DEC-093, DEC-094, DEC-096, DEC-098, DEC-222, DEC-228, `src/BuildingBlocks/.../Entitlements/IProEntitlementQuery.cs`
+- Decision:
+  1. **D16-M6.** Monetisation is a subscription with quotas and no percentage. The platform is a tool: it takes no share of rent or of sales and does not move the money of rent. **This supplements DEC-094 rules 5 and 6 and DEC-096; it does not revoke them.** Rent is **hourly and fixed**; «Частка від продажів» and a mixed model are **not built at all** (they would require observing the teacher's revenue, which DEC-094 rule 5 rules out).
+  2. **D16-M7. The quota of halls for rent.** The tariff is one — Pro (**DEC-093 is unchanged**). Without a subscription: **1 hall** may be rented out; with Pro: no limit. The row in the wizard and in «Правила оренди»: «Залів для оренди · 1 з 1 · Pro — без ліміту»; a Pro user has no row. **The numbers are configuration**, not constants in code. A ladder of tariffs, if it ever appears, is a separate DEC and does not touch the domain.
+  3. **The contract.** `IPlanQuotaQuery.LimitAsync(subject, QuotaKind) → int?` in BuildingBlocks (`null` = no limit); `QuotaKind { RentableHalls, OnlineClassesPerMonth }`. Platform implements it and returns **only the limit** (a Pro subscription → `null`; none → the configured base limit; the subscription is read the way `IProEntitlementQuery.IsProAsync` reads it, plan-agnostic). **The consumer counts**: Leasing counts the halls with `RentalTerms.IsRentable` of the tenant; Scheduling counts the online slots of the owner (DEC-222). Platform cannot read their tables (modules reference only BuildingBlocks), and no counter store is added — a count is a `COUNT`.
+  4. **Subject.** Halls — the host's tenant (DEC-094 rule 7 reads the owner of the event; here the owner of the hall). Online — the owner of the slot (DEC-163 item 5).
+  5. **Errors.** `platform.quota_exceeded.rentable_halls` and `platform.quota_exceeded.online_classes`. The other Pro gates (online payments, the widget, the shop, the feed) do not change and keep `platform.pro_required`.
+  6. **Lapse.** A lowered quota or a lapsed Pro stops **new** use and honours what exists: rented halls with confirmed requests stay, existing online classes stay bookable (the rule of DEC-163 item 6).
+  7. **The rent in the UI is text, not a payment:** «600 ₴ залу напряму». `RentCharge.Settled` is set by the host by hand (DEC-096).
+- Supplements: **DEC-094 rules 5, 6** (the model is hourly only; the monetisation is the quota) and **DEC-096**.
+- Impacted Docs: `docs/domain/decision-log.md` DEC-094 (a «Supplemented by» line), `docs/architecture/` (entitlements), `docs/ui/page-canon.md` §5.
+- Next Action: Tasks «Platform: IPlanQuotaQuery and limits from configuration» (P1), «Leasing: quota of halls on IsRentable» (P1).
+
+## DEC-222
+- Title: Online by quota instead of a Pro gate — 4 online classes a month without Pro; revises DEC-163 for online only (D16 M8)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M8 (v2.1) and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, #6978, #7308, DEC-163, DEC-093, DEC-221, `CreateScheduleSlotCommand`, `CreateSlotSeriesCommand`
+- Decision:
+  1. **Online is available to everyone within the quota of the tariff.** Without Pro: **4 online classes a month**, by the month of the class's **start**; with Pro: no limit. The number is configuration (DEC-221).
+  2. **Subject — the owner of the slot** (as DEC-163 item 5): the studio when the slot is studio-owned, the practitioner otherwise; never the caller.
+  3. **Where it runs.** The first guard of the create handlers (the place of `EnsureOwnerIsProAsync`), asking `IPlanQuotaQuery` for the limit and counting the owner's online slots of that month. A **series** is checked for **every month of its window**; a recurring template is checked when an occurrence is materialised.
+  4. **Over the quota:** a new class and the materialisation of a template are refused with `platform.quota_exceeded.online_classes`; existing classes and bookings stay (DEC-163 item 6 is kept as it was).
+  5. **Month boundaries** are those of the owner's time zone (the studio's `TimeZoneId`; a practitioner with no studio — the platform default zone); a cancelled class is not counted.
+  6. **Default format.** The format is chosen from the context (DEC-220 M5); no default format or link is stored by this decision.
+  7. **Open (recommendation, confirmed in the Task):** the gate on **saving a default** online format or link (`SetTenantClassDefaults`, `SetPractitionerClassDefaults`, DEC-163 item 5) — a default is not a class and counts nothing; recommended: lift the gate there and count each created class.
+- Revises: **DEC-163 item 5 (the Pro gate) and item 6 (what lapses)**, for online only. The rest of DEC-163 (the link, who sees it, it never travels, capacity, repair, attendance) stands.
+- Superseded: DEC-163 items 5–6 in part, by this record.
+- Impacted Docs: `docs/domain/decision-log.md` DEC-163, `docs/ui/pages/events` create form copy («Online — Pro» lock, DEC-195/#7170).
+- Next Action: Task «Scheduling: online quota instead of EnsureOwnerIsProAsync» (P1).
+
+## DEC-223
+- Title: Entry and first launch — the phone is the main door, the first screen is «З чого почнемо?», «Стати викладачем» is one sheet, an empty state has one action (D16 group E)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-E1…E5.
+- Owner: Danylo
+- Related: #7286, #7325, #7311, #7312, DEC-203, DEC-206, DEC-209, `docs/ui/pages/onboarding`, `docs/ui/pages/activate`
+- Decision:
+  1. **D16-E1.** The main door is the **phone** (a number is needed for a booking anyway); the second is the access key (passkey). Google and e-mail are folded into «Інші способи». The same shape is «Вітання» and the guest sign-in sheet on `/p`. **Refines D13-P6.**
+  2. **D16-E2. «Вітання»:** the wordmark, one phrase, the ways to sign in, UA · EN at the bottom; no header and no dock.
+  3. **D16-E3.** The first sign-in is «Актуальне» with no data: the title «З чого почнемо?» and three paths — «Знайти заняття поруч» · «Стати викладачем» · «Додати своє приміщення». The block disappears after the first booking or the first class. **Refines D14-H4; and D13-N9 / DEC-203 item 8: «Відкрити студію» → «Додати своє приміщення»** (the activation row in «Мої простори»).
+  4. **D16-E4. «Стати викладачем»** is one sheet: what you teach · the address of the public page (the check «вільна ✓») · where.
+  5. **D16-E5.** An empty state: a dashed circle with a mark, one phrase, at most one action («Розклад порожній → Створити перше заняття»; «Усе прочитано» — none).
+- Measured in code 2026-10-12: phone sign-in, phone OTP (`PhoneOtpPurpose`, including `UnauthenticatedBooking`) and passkey endpoints exist; this is the order and the layout in the UI only.
+- Edited in place: DEC-203 item 8 and #7312 (the activation row «Додати своє приміщення»).
+- Impacted Docs: `docs/ui/page-canon.md` §5, briefs D-18, D-31, `docs/ui/components/FlowEmptyState/spec.md`.
+- Next Action: the Feature «Вітання, перший вхід, «Стати викладачем» і порожні стани».
+
+## DEC-224
+- Title: Creating a premises is a five-step wizard; every term is set at creation; «Правила оренди» is only for editing (D16 group S)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-S1…S6 (v2.1).
+- Owner: Danylo
+- Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-221, DEC-225, DEC-227
+- Decision:
+  1. **S1 «Ваше приміщення»:** the kind (a choice row: студия / зал / класс / коворкинг / офис) and the segment «Хто проводить заняття» (the mode, DEC-220 M2) with a one-line explanation.
+  2. **S2 «Як вас знайти»:** logo, name, the page address (`flowos.in.ua/s/…`, the check «вільна ✓»), city.
+  3. **S3 «Умови».** **У приміщенні** (switches): emergency power (with a note: generator / EcoFlow, hours of reserve), internet without power, shower, changing room, mats and props, no steps, **можна з дітьми**. **Поруч** (rows with a distance): metro, parking.
+  4. **S4 «Під час тривоги»:** the shelter (a distance or «у будівлі»). The rule: «Пауза й укриття» (default) / «Продовжуємо на місці» / «Скасовуємо». The threshold: «Якщо довша за 45 хв → переносимо, оплата зберігається». The rule is visible to students before booking.
+  5. **S5 «Умови оренди»:** the model is only «Погодинна оренда · без комісії» (a line, not a choice); the row «Залів для оренди у вашому тарифі» (the quota, DEC-221); the hour price and the evening price; «Безкоштовно для» — a list of teachers by agreement; confirmation Автоматично / Вручну; free cancellation (24 h). The caption: «Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф.» The last dock key is «Створити». No revenue share, no mixed model.
+  6. **S6. Principle:** all the terms of the relations and the settlements are set in the creation form; the sheet «Правила оренди» (W4-02) is for editing later.
+- Form law: the wizard follows DEC-204 (steps, draft on every step, control vocabulary W5, from 1024 three columns).
+- Impacted Docs: `docs/ui/page-canon.md` §5/§5b, `docs/ui/component-canon.md` §4a-event, brief C-01.
+- Next Action: the Feature «Візард приміщення (5 кроків)».
+
+## DEC-225
+- Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Owner: Danylo
+- Related: #7286, #7325, #7312, #7209, DEC-203, DEC-208, DEC-215, DEC-221, DEC-228
+- Decision:
+  1. **R1.** The space still has three tabs (DEC-215). Inside «Розклад» a switch **«Заняття · Зали»**.
+  2. **R2. «Зали»:** under the day of the week — how many hours are free. For each hall a strip 07–22: free — `tint`, rented — `take`, own schedule — `ink3`; on the right the hour price and the evening price. No labels on the strip; details on a tap.
+  3. **R3. «Запити на оренду»** follows D14-G1; the action is «Підтвердити»; with auto-confirmation there is no block. The source is `ActionItem` (DEC-203 item 11).
+  4. **R4. A teacher:** Меню → Викладання → **«Знайти зал»**; the parameters «коли · на скільки · де»; below a list of free halls: preview, name, distance, key conditions (⚡, shelter); the hour price is the main action (a choice, not a payment); by agreement — «безкоштовно».
+  5. **R5. The rental sheet:** the hall, the date, capacity, distance, the confirmation mode; the duration as a segment; the switch **«Одразу створити заняття»** (on by default) opens the wizard with the chosen hall and time. The dock key is **«Забронювати»**; the sum is in the time line: «600 ₴ залу напряму». A request records an **obligation** to the host, not a payment through the platform (DEC-094 rule 6).
+  6. **R6.** «Свій розклад має пріоритет» — a rule of the premises in the mode «Обидва».
+- Naming: «Забронювати» in the UI, `HallRentalRequest` in code (DEC-228) — the module `Booking` and the aggregate `Booking` are class bookings.
+- Impacted Docs: `docs/ui/page-canon.md` §5, `docs/ui/pages/workspace/spec.md`, `docs/ui/pages/admin/schedule/spec.md`, brief A-02.
+- Next Action: Features «Зали і Запити на оренду», «Знайти зал і шторка оренди»; blocked by DEC-228 Tasks and by the ActionItem Feature.
+
+## DEC-226
+- Title: Event wizard additions — practice parts, the place, the settlement with the space (D16 group W)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-W1…W3.
+- Owner: Danylo
+- Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-228, DEC-229
+- Decision:
+  1. **W1. A complex practice.** Step 1 shows «Складники практики» instead of one discipline: parts with a discipline, a leader and a duration (Віньяса 60 · Звукотерапія 20 · Чайна церемонія 30), the total on top, «+ Додати частину». **Refines D13-W1.**
+  2. **W2. The place.** Step 3 «Де», with an offline format: the segment «У просторі · Інше місце»; «Інше місце» is a map with a point and the field «Адреса або орієнтир».
+  3. **W3. The settlement.** Step 4 starts with the row «Розрахунок із простором»: the rent with a sum («залу напряму») or «Безкоштовно · погоджено» with the space's name.
+- Impacted Docs: `docs/ui/component-canon.md` §4a-event, briefs B-01, I4.
+- Next Action: extends #7317 (the wizard); blocked by the domain Tasks of DEC-229 (parts, ClassPlace) and DEC-228 (rent).
+
+## DEC-227
+- Title: Conditions and alarm are shown — the sheet badges, the shelter line, the terracotta banner (D16 group A)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-A1…A2.
+- Owner: Danylo
+- Related: #7286, #7325, #7316, DEC-201, DEC-224, DEC-229
+- Decision:
+  1. **A1.** In the class sheet: «у приміщенні» badges (generator · shower) and the line «Поруч: укриття 150 м · метро 400 м».
+  2. **A2. During an alarm:** a terracotta banner above the feed («Тривога · 12:20 — Пауза · укриття 150 м» + «Маршрут»); the class is in the state «тривога» with the line «Тривога · продовжимо після відбою»; the booked get a notification with the route to the shelter.
+- Domain (DEC-229): the alarm is a state distinct from a pause (`ScheduleSlotStatus.Alarm = 4`); the source of alarms is a separate integration Task; nothing is implemented by this decision.
+- Impacted Docs: `docs/ui/component-canon.md` §4d/§6 (the row state), `docs/ui/page-canon.md` §1 (banners layer).
+- Next Action: the Feature «Умови й тривога в шторці та в стрічці»; blocked by the alarm Tasks (P2).
+
+## DEC-228
+- Title: Hall rental in Leasing — `HallRentalRequest`, `RentalTerms` (hourly), hall occupancy, the rent charge and the free-cancel rule (D16 §6 items 1–4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 1–4 (v2.1); owner answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, #7306, #7322, DEC-094, DEC-096, DEC-098, DEC-221, DEC-225, `src/Modules/Leasing`
+- Decision:
+  1. **`HallRentalRequest`** (the UI says «Забронювати»; the name avoids `Booking`) — a **new aggregate in Leasing**: a teacher requests a window of a hall; `Pending → Confirmed / Declined / Cancelled`. On confirmation a **`HostLease` for the window** is created, so `RentCharge`, the authorisation to create a slot and the draft of a class (#7306) are reused. **`HostLeaseStatus` is not extended** (`Proposed` is host → teacher, the request is the other direction).
+  2. **`RentalTerms`** — hourly only: the hour price, the evening price, Auto / Manual confirmation, the free-cancel hours, «Безкоштовно для» (a list of teachers); keyed by `TenantId` and an optional opaque `HallId` (the price is per hall, D16-R2); `IsRentable` counts against the quota (DEC-221).
+  3. **Hall occupancy by the hour** (Free / OwnSchedule / Rented) and «free hours of the day» — a read in Scheduling (own slots by `GetOverlappingAsync(hallId)`; rented windows from the leased grants it already projects).
+  4. **The rent charge.** As in code: a `RentCharge` is created at `ScheduleCreated` under a live lease, independent of bookings; an empty class that is not cancelled still owes. **New rule in `RentChargeOnClassCancelledHandler`:** a cancellation earlier than `FreeCancelHours` before the start → `Cancelled`; later → the obligation stays. «Безкоштовно для» → `Waived`. `Settled` is set by the host by hand; the platform moves no money (DEC-096).
+  5. **Events:** `HallRentalRequested`, `HallRentalConfirmed`, `HallRentalDeclined`, `HallRentalCancelled`; a Web handler creates the host's `ActionItem` and the teacher's notification; the leased grant projection is the existing one.
+  6. **Quota check** at `IsRentable` through `IPlanQuotaQuery` (DEC-221).
+- Supplements: DEC-096 (the charge), DEC-098 (the lease). Unchanged: DEC-094 rules 5 and 6.
+- Impacted Docs: `docs/architecture/` (Leasing), `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: the P1 Tasks «Leasing: HallRentalRequest», «Leasing: RentalTerms (Hourly) and the free-cancel rule», «Scheduling: hall occupancy by the hour», «Leasing: the quota of halls on IsRentable».
+
+## DEC-229
+- Title: Premises descriptor, conditions, class parts, place, alarm — the domain additions of D16 (§6 items 5–11)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 6–12 (v2.1); owner answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, #7308, #7309, DEC-107, DEC-109, DEC-163, DEC-220, DEC-227
+- Decision:
+  1. **Platform: `PremisesKind` and `OperatingMode`** (`Rental = 0`, `OwnSchedule = 1`, `Both = 2`), city and slug (the address page). Persisted by ordinal where an enum; written out explicitly.
+  2. **`Amenities` and `Nearby` live in the existing `PlaceCharacteristics`** (`ITenantOwned`, one per tenant, today only `DisciplinesWelcomed`) — not on `Tenant`. Amenities are flags with an optional note, including «можна з дітьми»; Nearby is a kind plus a distance or «у будівлі / у дворі». Two separate sets.
+  3. **Scheduling: class composition** — a class is an ordered list of parts (discipline, leader, duration); today `ScheduleSlot` has one `Discipline` string and one `InstructorId`.
+  4. **Scheduling: `ClassPlace`** — a tenant-owned slot may have an address and coordinates with no hall (`HallId` optional); the format is `InPerson / Online / Hybrid` (`Hybrid = 2`, #7308); the default format by context (DEC-220 M5). Online keeps INV-SCH-010 (no hall, address or GPS).
+  5. **`AlarmPolicy` of the premises** (Pause / Continue / Cancel; a threshold → a move with the payment kept) and the slot status **`Alarm = 4`**, appended after `Paused = 3` (#7309); the enum is persisted by ordinal.
+  6. **Attendance guard (owner ruling):** a class paused by an alarm does **not** go to `Abandoned` through `OccurrenceTimeoutPolicy`; an acceptance criterion of the alarm Task.
+  7. **The external alarm source** is a separate integration Task; **nothing is implemented** here. An «alarm in the region» event will pause the affected classes, move them by the threshold and send notifications (the booked get the route, DEC-227).
+  8. **Auth: nothing to build** — phone and passkey exist (DEC-223).
+- Impacted Docs: `docs/domain/place-characteristics-schema.md`, `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: the P2 Tasks of the plan; the `Alarm` value and the Attendance guard wait for #7309.

@@ -1,0 +1,80 @@
+%% Scheduling — snapshot 2026-10-12, slice relevant to D16 v2. Types are real (flowos diagram generate); GAP / PARTIAL are D16 additions.
+classDiagram
+    direction TB
+    class ScheduleSlot {
+        +TenantId? TenantId
+        +SlotOwner Owner
+        +HallId? HallId
+        +GeoCoordinates? GeoLocation
+        +string? Location
+        +string? Discipline
+        +StudioInstructorId? InstructorId
+        +ClassFormat Format
+        +MeetingLink? MeetingLink
+        +ScheduleSlotStatus Status
+        +ScheduleEventType EventType
+        +Create(...)
+        +Cancel(reason, now)
+    }
+    class Hall {
+        +TenantId TenantId
+        +string Name
+        +int Capacity
+        +string? Equipment
+        +IReadOnlyList~string~ DisciplinesWelcomed
+    }
+    class ScheduleSlotStatus {
+        <<enumeration>>
+        Draft = 0
+        BookingOpen = 1
+        Cancelled = 2
+        Paused = 3
+        Alarm = 4
+    }
+    class ClassFormat {
+        <<enumeration BuildingBlocks>>
+        InPerson = 0
+        Online = 1
+        Hybrid = 2
+    }
+    class SlotOwner {
+        +SlotOwnerKind Kind
+        +Guid Id
+    }
+    class LeasedHostGrant {
+        <<projection of HostLease>>
+        +HostLeaseId HostLeaseId
+        +PlatformActorId GranteeActorId
+        +long RateKopecks
+        +AuthorisesAt(now, HallId) bool
+    }
+    class ClassPart {
+        <<GAP D16-W1>>
+        +int Order
+        +string Discipline
+        +StudioInstructorId? Leader
+        +TimeSpan Duration
+    }
+    class HallOccupancy {
+        <<GAP read-model>>
+        +HallId HallId
+        +TimeRange Hour
+        +Free | OwnSchedule | Rented
+    }
+    class AlarmPolicy {
+        <<GAP D16-S4>>
+        +Pause | Continue | Cancel Rule
+        +TimeSpan Threshold
+        +ShelterNote
+    }
+    ScheduleSlot --> Hall : HallId? (required for tenant-owned slot)
+    ScheduleSlot --> SlotOwner
+    ScheduleSlot "1" o-- "0..*" ClassPart : D16-W1
+    ScheduleSlot --> ScheduleSlotStatus
+    ScheduleSlot --> ClassFormat
+    LeasedHostGrant ..> Hall : opaque Guid
+    HallOccupancy ..> ScheduleSlot : derived from GetOverlapping by hallId
+    AlarmPolicy ..> ScheduleSlot : pause, then move by threshold
+    note for ScheduleSlot "Venue-less slot (HallId null, GeoLocation + Location) already exists but is practitioner-owned only. Tenant-owned slot REQUIRES a hall. Online has no hall/address/GPS (INV-SCH-010). Hybrid must carry both: #7308."
+    note for ScheduleSlotStatus "Paused = 3 is #7309 (not built); Alarm = 4 is D16, appended after Paused. Enum is persisted by ordinal."
+    note for ClassFormat "Lives in BuildingBlocks. Hybrid = 2 is #7308 (not built)."

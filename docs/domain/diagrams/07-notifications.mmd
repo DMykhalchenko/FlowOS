@@ -1,0 +1,34 @@
+%% Notifications — D16-R3 'Запити на оренду' and D16-A2 alarm notifications both need ActionItem (D14-H7).
+classDiagram
+    direction TB
+    class NotificationRequest {
+        +RecipientRef Recipient
+        +NotificationChannel Channel
+        +NotificationPriority Priority
+    }
+    class NotificationPriority {
+        <<enumeration>>
+        Critical Normal Low
+    }
+    class NotificationChannel {
+        <<enumeration>>
+        Telegram Email Messenger InApp
+    }
+    class ActionItem {
+        <<GAP_D14_H7>>
+        +RecipientRef Recipient
+        +string Type
+        +SubjectRef Subject
+        +DateTimeOffset? Deadline
+        +DateTimeOffset VisibleFrom
+        +open | done | expired Status
+    }
+    class RentRequestAction {
+        <<GAP D16-R3 type: Pidtverdyty>>
+    }
+    class AlarmNotice {
+        <<GAP D16-A2 Critical, route to shelter>>
+    }
+    ActionItem <|-- RentRequestAction
+    NotificationRequest <.. AlarmNotice
+    note for ActionItem "Does not exist yet. D16 adds two consumers: hall-rent request (host) and alarm notice (booked participants)."

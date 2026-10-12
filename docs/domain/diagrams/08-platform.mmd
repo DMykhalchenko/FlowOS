@@ -1,0 +1,85 @@
+%% Platform incl. Auth — quotas, premises descriptor, amenities, sign-in.
+classDiagram
+    direction TB
+    class Tenant {
+        +string Name
+        +string Slug
+        +string? StreetAddress
+        +string? AddressLocality
+        +GeoCoordinates? Coordinates
+        +ClassFormat? DefaultClassFormat
+        +PremisesKind Kind
+        +OperatingMode Mode
+    }
+    class PlaceCharacteristics {
+        <<exists_one_per_tenant>>
+        +IReadOnlyList~string~ DisciplinesWelcomed
+        +Amenities Amenities
+        +Nearby[] Nearby
+    }
+    class Amenities {
+        <<GAP>>
+        EmergencyPower
+        InternetWithoutPower
+        Shower
+        ChangingRoom
+        MatsAndProps
+        StepFree
+        ChildFriendly
+    }
+    class Nearby {
+        <<GAP>>
+        +NearbyKind Kind
+        +Distance | InBuilding | InYard
+    }
+    class PremisesKind {
+        <<enumeration GAP>>
+        Studio Hall Classroom Coworking Office
+    }
+    class OperatingMode {
+        <<enumeration GAP>>
+        Rental = 0
+        OwnSchedule = 1
+        Both = 2
+    }
+    class Subscription {
+        +SubscriptionSubject Subject
+        +SubscriptionStatus Status
+        +GrantsPro(now) bool
+    }
+    class SubscriptionPlan {
+        <<enumeration>>
+        Pro = 0
+        Starter = 1 unsold
+        Business = 2 unsold
+    }
+    class IProEntitlementQuery {
+        <<BuildingBlocks contract>>
+        +IsProAsync(tenant | actor) bool
+    }
+    class IPlanQuotaQuery {
+        <<GAP_D16_M6_M8>>
+        +LimitAsync(subject, QuotaKind) int?
+    }
+    class QuotaKind {
+        <<enumeration GAP>>
+        RentableHalls
+        OnlineClassesPerMonth
+    }
+    class FlowOSUser {
+        +PhoneNumber
+        +PasskeyOfferDismissedUntil
+    }
+    class PhoneVerificationCode {
+        +PhoneOtpPurpose Purpose
+    }
+    Tenant "1" -- "0..1" PlaceCharacteristics
+    PlaceCharacteristics --> Amenities
+    PlaceCharacteristics --> Nearby
+    Tenant --> PremisesKind
+    Tenant --> OperatingMode
+    IProEntitlementQuery ..> Subscription
+    IPlanQuotaQuery ..> Subscription : Pro lifts the limit
+    IPlanQuotaQuery --> QuotaKind
+    note for IPlanQuotaQuery "Platform returns the LIMIT only (null = unlimited). Counting is the consumer's: Scheduling counts online slots, Leasing counts rentable halls. Platform cannot read their tables (modules reference only BuildingBlocks)."
+    note for FlowOSUser "Phone sign-in, OTP (PhoneOtpPurpose includes UnauthenticatedBooking) and passkey endpoints exist. D16-E1 is UI order only."
