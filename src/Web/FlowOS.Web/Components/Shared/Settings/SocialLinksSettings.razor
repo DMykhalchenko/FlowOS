@@ -1,0 +1,143 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Посилання для соцмереж» group inside Settings → Інтеграції (#7380): one ready link to the studio's public
+   page per social network, tagged with utm_*, and a key that copies it. Nothing is stored, so there is no
+   Save. docs/ui/components/SocialLinksSettings/spec.md. *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Presentation
+@implements IDisposable
+@inject IStudioPublicLinkClient Client
+@inject IStringLocalizer<AdminResource> Localizer
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IPublicOrigin PublicSite
+
+@if (Tenant is not null)
+{
+    <section class="sls" aria-labelledby="sls-heading">
+        <div class="sls-head">
+            <h3 class="sls-heading" id="sls-heading">@Localizer["SocialLinks.Heading"]</h3>
+            <span class="sls-rule" aria-hidden="true"></span>
+        </div>
+
+        @if (_loading)
+        {
+            <div aria-busy="true">
+                <div class="sls-skeleton"></div>
+                <div class="sls-skeleton"></div>
+                <div class="sls-skeleton"></div>
+            </div>
+        }
+        else if (_loadFailed)
+        {
+            <FlowErrorState Title="@Localizer["SocialLinks.LoadFailed"]" OnRetry="LoadAsync" />
+        }
+        else if (string.IsNullOrEmpty(_slug))
+        {
+            <p class="sls-state">@Localizer["SocialLinks.NoSlug"]</p>
+        }
+        else
+        {
+            <ul class="sls-list">
+                @foreach (var network in ProfileLinks.Networks)
+                {
+                    var link = LinkFor(network);
+                    <li class="sls-row">
+                        <span class="sls-net">@network.Name</span>
+                        <button type="button" class="sls-key" aria-live="polite"
+                                aria-label="@Localizer["SocialLinks.CopyFor", network.Name]"
+                                @onclick="() => CopyAsync(network)">
+                            @Localizer[_copied == network.Key ? "SocialLinks.Copied" : "SocialLinks.Copy"]
+                        </button>
+                        <span class="sls-link" tabindex="0">@link</span>
+                    </li>
+                }
+            </ul>
+            <p class="sls-state">@Localizer["SocialLinks.Hint"]</p>
+        }
+    </section>
+}
+
+@code {
+    private static readonly TimeSpan CopiedWindow = TimeSpan.FromSeconds(2);
+
+    [Parameter] public TenantId? Tenant { get; set; }
+
+    private TenantId? _loadedFor;
+    private bool _loaded;
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _slug;
+    private string? _copied;
+    private IJSObjectReference? _module;
+    private CancellationTokenSource? _copiedTimer;
+
+    private string LinkFor(ProfileNetwork network) =>
+        ProfileLinks.For(PublicSite.Origin(Nav.BaseUri), _slug!, network);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && _loadedFor == Tenant) return;
+        _loaded = true;
+        _loadedFor = Tenant;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (Tenant is null) { _loading = false; return; }
+        _loading = true;
+        _loadFailed = false;
+        try
+        {
+            _slug = await Client.GetSlugAsync(Tenant.Value, CancellationToken.None);
+        }
+        catch
+        {
+            _loadFailed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CopyAsync(ProfileNetwork network)
+    {
+        var copied = false;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+            copied = await _module.InvokeAsync<bool>("copyText", LinkFor(network));
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            copied = false;
+        }
+
+        if (!copied) return;
+        _copied = network.Key;
+        _copiedTimer?.Cancel();
+        _copiedTimer?.Dispose();
+        _copiedTimer = new CancellationTokenSource();
+        _ = HideAfterAsync(_copiedTimer.Token);
+    }
+
+    private async Task HideAfterAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(CopiedWindow, token);
+            await InvokeAsync(() => { _copied = null; StateHasChanged(); });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _copiedTimer?.Cancel();
+        _copiedTimer?.Dispose();
+    }
+}

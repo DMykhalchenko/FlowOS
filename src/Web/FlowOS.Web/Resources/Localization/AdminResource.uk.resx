@@ -7648,4 +7648,25 @@
   <data name="WidgetSettings.SaveFailed" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
+  <data name="SocialLinks.Heading" xml:space="preserve">
+    <value>Посилання для соцмереж</value>
+  </data>
+  <data name="SocialLinks.Copy" xml:space="preserve">
+    <value>Скопіювати</value>
+  </data>
+  <data name="SocialLinks.Copied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="SocialLinks.CopyFor" xml:space="preserve">
+    <value>Скопіювати посилання для {0}</value>
+  </data>
+  <data name="SocialLinks.Hint" xml:space="preserve">
+    <value>Вставте посилання в поле для посилання у профілі соцмережі.</value>
+  </data>
+  <data name="SocialLinks.NoSlug" xml:space="preserve">
+    <value>Задайте адресу студії, щоб отримати посилання</value>
+  </data>
+  <data name="SocialLinks.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити посилання</value>
+  </data>
 </root>

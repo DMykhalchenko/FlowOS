@@ -300,6 +300,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #7249 — IntegrationsSettingsBody renders the «Віджет запису» group. Default: a studio that is not on
         // Pro, so the group is its one locked row — a test about the group registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, NullBookingWidgetSettingsClient>();
+        // #7380 — IntegrationsSettingsBody renders the «Посилання для соцмереж» group. Default: a studio with no slug.
+        Services.AddScoped<FlowOS.Web.Booking.IStudioPublicLinkClient, NullStudioPublicLinkClient>();
         Services.AddScoped<ICollaborationClient, NullCollaborationClient>();
         // #4953 — StudentDetail injects this for its «Прибрати» dock key. Default: EstablishAsync/
         // SeverAsync no-op, GetStudentsAsync empty — a test about Sever itself registers its own fake
@@ -874,6 +876,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<string?> GetStudioFeedSubscribeUrlAsync(
             string tenantSlug, string webhookBaseUrl, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+    }
+
+    // #7380
+    private sealed class NullStudioPublicLinkClient : FlowOS.Web.Booking.IStudioPublicLinkClient
+    {
+        public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<string?>(null);
     }
 

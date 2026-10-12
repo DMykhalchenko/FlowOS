@@ -7648,4 +7648,25 @@
   <data name="WidgetSettings.SaveFailed" xml:space="preserve">
     <value>Couldn't save. Try again.</value>
   </data>
+  <data name="SocialLinks.Heading" xml:space="preserve">
+    <value>Links for social networks</value>
+  </data>
+  <data name="SocialLinks.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="SocialLinks.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="SocialLinks.CopyFor" xml:space="preserve">
+    <value>Copy the link for {0}</value>
+  </data>
+  <data name="SocialLinks.Hint" xml:space="preserve">
+    <value>Paste the link into the link field of the profile.</value>
+  </data>
+  <data name="SocialLinks.NoSlug" xml:space="preserve">
+    <value>Set the studio's address to get the links</value>
+  </data>
+  <data name="SocialLinks.LoadFailed" xml:space="preserve">
+    <value>Could not load the links</value>
+  </data>
 </root>

@@ -1,0 +1,117 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Посилання для соцмереж» settings group (#7380) — the same flat language as BookingWidgetSettings: a hairline
+   head, a name · copy-key line per network, the link beneath it on a phone and beside it from 640px. */
+
+.sls {
+    padding: 6px 0;
+}
+
+.sls-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 0 8px;
+}
+
+.sls-heading {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.sls-rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
+}
+
+.sls-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.sls-net {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    font-size: var(--text-md);
+}
+
+.sls-key {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--take-ink);
+    font: inherit;
+    font-size: var(--text-base);
+    cursor: pointer;
+}
+
+.sls-link {
+    flex-basis: 100%;
+    order: 3;
+    margin: -6px 0 8px;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sls-state {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.sls-skeleton {
+    height: 52px;
+    margin: 6px 0;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+}
+
+.sls-key:focus-visible,
+.sls-link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+    .sls-row {
+        flex-wrap: nowrap;
+    }
+
+    .sls-net {
+        flex: 0 0 110px;
+    }
+
+    .sls-link {
+        flex: 1;
+        order: 0;
+        margin: 0;
+    }
+
+    .sls-key {
+        order: 1;
+    }
+}
