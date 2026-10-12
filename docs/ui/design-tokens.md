@@ -274,7 +274,7 @@ This table exists because of **#4131**: rose was the one accent family with no t
 
 ## D13 glass layer and gradients (DEC-202, owner 2026-10-12) — pending implementation
 
-> **Status: decided, not yet in `radzen-theme.css`, so no values are written here** — `DesignTokenDocFidelityGuardTests` allows only hexes that a live token carries. The owner-accepted values (light and dark gradients, glass, sheet, scrim, tinted primary, active states) are in the table at `component-canon.md` §9 → *D13 glass and gradient values*. The implementation issue «Design tokens: glass layer, sheet gradient, theme gradients, tinted-glass primary» declares the tokens in `radzen-theme.css` and moves the values into this file in the same change; the proposed names are `--bg-grad`, `--sheet-grad`, `--glass-blur`, `--glass-border`, `--glass-shadow`, `--scrim`, `--header-glass-blur`, `--take-glass`, `--key-on`.
+> **Status: decided, not yet in `radzen-theme.css`, so no values are written here** — `DesignTokenDocFidelityGuardTests` allows only hexes that a live token carries. The owner-accepted values (light and dark gradients, glass, sheet, scrim, tinted primary, the action-pill tint `tint`/`tintBd` of D15-T1, active states) are in the table at `component-canon.md` §9 → *D13 glass and gradient values*. The implementation issue «Design tokens: glass layer, sheet gradient, theme gradients, tinted-glass primary» declares the tokens in `radzen-theme.css` and moves the values into this file in the same change; the proposed names are `--bg-grad`, `--sheet-grad`, `--glass-blur`, `--glass-border`, `--glass-shadow`, `--scrim`, `--header-glass-blur`, `--take-glass`, `--key-on`.
 
 ---
 

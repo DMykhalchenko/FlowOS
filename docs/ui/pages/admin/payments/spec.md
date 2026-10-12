@@ -1,5 +1,7 @@
 # Payments (`/admin/payments`) — page spec
 
+> **D15 (DEC-215, owner 2026-10-12):** the space tab **«Оплати»** (first of «Оплати · Розклад · Абонементи»): the week's sum + bars by day, the space's «Потребує дії» («Нагадати», «Повернути»), payment rows with a method mark (К / М / ↩) and the sum on the right (struck through when refunded). **Not yet in code.**
+
 | field | value |
 |---|---|
 | **Route** | `/admin/payments` — **a redirect, not a screen** |

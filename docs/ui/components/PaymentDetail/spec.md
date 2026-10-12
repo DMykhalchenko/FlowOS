@@ -1,5 +1,7 @@
 # PaymentDetail — spec
 
+> **D14 (DEC-212, owner 2026-10-12):** the student's payment is a short sheet — an eyebrow with the deadline, a radio list of ways (Карткою · На місці · Абонемент) with the sum, dock «Назад · Оплатити 450 ₴». The pay-by deadline is not stored yet (#7323). **Not yet in code.**
+
 | field | value |
 |---|---|
 | **Type** | `PaymentDetail` |

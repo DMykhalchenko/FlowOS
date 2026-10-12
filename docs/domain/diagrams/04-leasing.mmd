@@ -1,0 +1,72 @@
+%% Leasing — the centre of D16 hoteling. DEC-094 r5/r6, DEC-096, DEC-098 stay; D16-M6/M7 supplement.
+classDiagram
+    direction TB
+    class HostLease {
+        +TenantId TenantId
+        +PlatformActorId GranteeActorId
+        +Guid? HallId
+        +DateTimeOffset EffectiveFromUtc
+        +DateTimeOffset EffectiveToUtc
+        +long RateKopecks
+        +HostLeaseStatus Status
+    }
+    class HostLeaseStatus {
+        <<enumeration>>
+        Proposed = 0
+        Active = 1
+        Declined = 2
+        Withdrawn = 3
+        Ended = 4
+    }
+    class RentCharge {
+        +RentPayer Payer
+        +HostLeaseId LeaseId
+        +string OccurrenceRef
+        +long AmountKopecks
+        +RentChargeStatus Status
+    }
+    class RentChargeStatus {
+        <<enumeration>>
+        Due = 0
+        Settled = 1
+        Waived = 2
+        Cancelled = 3
+    }
+    class HallBooking {
+        <<GAP_D16_R4_R5>>
+        +PlatformActorId Requester
+        +Guid HallId
+        +TimeRange Window
+        +long AmountKopecks
+        +HallBookingStatus Status
+        +bool CreateClassNow
+    }
+    class HallBookingStatus {
+        <<enumeration GAP>>
+        Pending
+        Confirmed
+        Declined
+        Cancelled
+    }
+    class RentalTerms {
+        <<GAP D16-S5>>
+        +TenantId TenantId
+        +Guid? HallId
+        +long HourlyKopecks
+        +long? EveningKopecks
+        +Auto | Manual Confirmation
+        +int FreeCancelHours
+        +PlatformActorId[] FreeFor
+        +bool IsRentable
+    }
+    HostLease --> HostLeaseStatus
+    RentCharge --> RentChargeStatus
+    RentCharge --> HostLease : LeaseId
+    HallBooking --> HostLease : Confirm creates a lease on the window
+    HallBooking ..> RentalTerms : reads price + confirmation
+    RentalTerms ..> HallQuota : IsRentable count <= quota
+    class HallQuota {
+        <<GAP_D16_M7>>
+    }
+    note for RentCharge "Raised at ScheduleCreated under a live lease (RentChargeOnScheduleCreatedHandler), Cancelled by ClassCancelled. Today ANY cancel cancels the charge; a 24h free-cancel window is new handler logic. Record-only: Settled = landlord attests."
+    note for HostLease "Direction today: host PROPOSES to a teacher. D16: teacher REQUESTS an hour. Hence a separate HallBooking, not a new HostLeaseStatus."

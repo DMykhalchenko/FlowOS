@@ -3753,6 +3753,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-094
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
+- Supplemented: **Supplemented by DEC-221 (D16-M6/M7):** rules 5 and 6 stand; the monetisation is a subscription with quotas (halls for rent), rent is hourly only and recorded, never moved by the platform.
 - Priority: P1
 - Owner: Danylo (owner direction and rulings, 2026-08-26)
 - Related: DEC-093 (one paid subscription), DEC-088 (superseded), DEC-041 (trust edge kinds),
@@ -8302,6 +8303,7 @@ broken one (#4788).
 ## DEC-163
 - Title: Online classes — a `ClassFormat` and a `MeetingLink` on `ScheduleSlot`; the link is revealed only to confirmed participants and the host, never travels in an event, and is Pro-gated at creation only
 - Status: **RATIFIED BY THE OWNER 2026-10-06** — the owner answered "ок" in session to the design report with every recommended default; no point was changed. Slice 1 (domain + persistence) implements it; later slices are listed in *Next Action*.
+- Superseded: **Superseded in part by DEC-222 (D16-M8):** item 5 (the Pro gate on creating an online class) and item 6 (what lapses) — online is by quota (4 a month without Pro); the link, its visibility, capacity, repair and attendance stand.
 - Owner: Danylo
 - Related: #6978, #6941 (epic), #6957 (settings defaults, UI), #5443 (on-demand / recorded / 1:1 — out of scope), #6960 (pricing copy), DEC-094, DEC-099, DEC-107, DEC-109, DEC-115, ADR-0014, ADR-0015
 - Context: Scheduling had no notion of an online class — the only "Online" was a display-string fallback for a slot with no hall and no address. The class needs a venue that is a link, which only the host and the people who booked may see.
@@ -8671,7 +8673,7 @@ broken one (#4788).
 ## DEC-188
 - Title: Filter composition — views are not narrowing, categories are derived from the cell, storage by kind, «Скинути» clears everything (D12 package B)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` B1–B12, ⚑ B9 accepted in the recommended variant.
-- Superseded: **Superseded in part by DEC-200 (B7: no header search field) and DEC-207 (B12 for the calendar; B1 on a phone).**
+- Superseded: **Superseded in part by DEC-200 (B7: no header search field), DEC-207 (B12 for the calendar; B1 on a phone) and DEC-216 (D15-S7: B9 — the working list of a space's clients is «Учні»; staff and access stay in «Доступи»).**
 - Owner: Danylo
 - Related: #7286, DEC-185, DEC-184
 - Decision:
@@ -8744,6 +8746,7 @@ broken one (#4788).
 ## DEC-193
 - Title: D4 cut — timezone from the address, integrations, people categories, batch by aggregate, gates land on the profile (D12 package G)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` G1–G6.
+- Superseded: **Superseded in part by DEC-216 (D15-S7):** G3 — the list of a space's clients is «Учні» (a section of the space); the categories «Контакти» / «Доступи» remain for teachers and access in Налаштування.
 - Owner: Danylo
 - Related: #7286, DEC-178, DEC-176, DEC-186
 - Decision:
@@ -8891,7 +8894,7 @@ broken one (#4788).
 
 ## DEC-203
 - Title: Navigation — dock Актуальне · Календар · Меню · Профіль, start on Актуальне; the role is a filter, not a mode; a space is a place; the menu is a screen (D13 group N)
-- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-N1…N9 (revised the same day: four-key dock, start on «Актуальне»); `decisions-D14-canvas-wave2.md` D14-H7…H10 (source and order of «Потребує дії», no counter on «Актуальне»); transfer rulings of the same day.
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-N1…N9 (revised the same day: four-key dock, start on «Актуальне»); `decisions-D14-canvas-wave2.md` D14-H7…H11 (source, order and visibility of «Потребує дії», no counter on «Актуальне»); `decisions-D15-canvas-wave3.md` D15-S1 (the tab order); transfer rulings of the same day.
 - Owner: Danylo
 - Related: #7286, #7304, #6944, #6368, #7053, #6926, DEC-186, DEC-188, DEC-195, DEC-198, `docs/ui/components/FlowDock/spec.md`, `docs/ui/page-canon.md` §1, §5
 - Decision:
@@ -8900,16 +8903,17 @@ broken one (#4788).
   3. **D13-N3.** The avatar leaves the application header; the «Профіль» key (a disc with the initial) does its job. **This supersedes DEC-198 (I11) items 1–2 and DEC-195 item 1 (Q40, the header avatar disc).** The substance of DEC-198 item 2 (the account menu lives in the profile) stands via N7.
   4. **D13-N5. The role is a filter, not a mode.** There is no global role switch (the pill leaves the header; the role is not moved into «Профіль»). The personal surfaces — Календар and Актуальне — show everything together; «Роль» (Викладаю · Мій простір · Відвідую) is a filter category. **`FlowRoleBadge` is retired; DEC-198 item 3 and #7053 («the role switch stays in the top bar») are superseded.**
   5. **The entity is in the URL, not the role** (owner ruling). `/profile` is the person; `/p/<teacher>` is the teacher's public page; the studio's public page (#6926) has its own address. «Мій публічний профіль →» in «Профіль» leads to the teacher's page; «Публічна сторінка простору» is a row of the space group in the menu. **DEC-186 I2 is restated:** «a host opens the studio page from Меню → Мої простори» (instead of «facet decides: host → the studio»).
-  6. **D13-N8.** A space is a place: Меню → «Мої простори» → the space (Розклад · Оплати · Абонементи). Above the tabs are the space's logo and name; a tap goes back to the menu. An owner of several spaces sees several rows.
+  6. **D13-N8.** A space is a place: Меню → «Мої простори» → the space (**Оплати · Розклад · Абонементи**, fixed order, «Розклад» the default — D15-S1, DEC-215). Above the tabs are the space's logo and name; a tap goes back to the menu. An owner of several spaces sees several rows.
   7. **D13-N9.** «Меню»: Моє (Навчання · Обране) · Мої простори (+ «Створити простір») · Викладання (Публічна сторінка · Виплати) · Інше (Налаштування). «Актуальне» is not in the menu — it is a dock key. The student tabs «Обране · Актуальне · Навчання» as a mode are removed.
-  8. **Activation rows live in the menu until the thing is created** (owner ruling): «Відкрити студію» in «Мої простори» while the user has no space at all (the permanent row «+ Створити простір» stays); «Стати викладачем» in «Викладання» while the user is not a teacher. A row disappears once the space or the teacher role exists. They are **not** moved into «Профіль».
+  8. **Activation rows live in the menu until the thing is created** (owner ruling): «Додати своє приміщення» (D16-E3, DEC-223; it was «Відкрити студію») in «Мої простори» while the user has no space at all (the permanent row «+ Створити простір» stays); «Стати викладачем» in «Викладання» while the user is not a teacher. A row disappears once the space or the teacher role exists. They are **not** moved into «Профіль».
   9. **D13-N6.** Theme (Як у системі / Світла / Темна) and language (Українська / English) are in «Профіль»; the row «Вигляд» is removed from «Налаштування».
   10. **D13-N7.** «Профіль» holds: avatar, name, «Мій публічний профіль →», appearance, notifications, security, «Вийти».
-  11. **D14-H7. The source of «Потребує дії» is the open actions in Notifications.** An action is a notification with an open action — an `ActionItem`: type, recipient, a reference to the subject (slot, booking, payment, message), deadline, status `open / done / expired`, `ITenantOwned`. A handler of a domain event creates it; a resolution event or the deadline closes it. **Two screens from one source:** «Потребує дії» = the recipient's open actions; «Вхідні» = all the recipient's notifications, where a closed action is shown as an informational row (D14-I2).
+  11. **D14-H7. The source of «Потребує дії» is the open actions in Notifications.** An action is a notification with an open action — an `ActionItem`: type, recipient, a reference to the subject (slot, booking, payment, message), deadline, `VisibleFrom` (the moment it becomes visible), status `open / done / expired`, `ITenantOwned`. A handler of a domain event creates it; a resolution event or the deadline closes it. **Two screens from one source:** «Потребує дії» = the recipient's open actions; «Вхідні» = all the recipient's notifications, where a closed action is shown as an informational row (D14-I2).
   12. **D14-H8.** The alert line of a row (D13-R2: «відмітьте присутніх», «оплатіть», «поверніть оплату») is read from the same open `ActionItem` by its subject reference — it is not computed separately. «Пауза» and «Перенесено» are the state of a slot, not an action, and stay derived from Scheduling (DEC-201).
   13. **D14-H9.** Order in «Потребує дії»: by deadline; for an equal deadline by the class time, as the feed below it.
   14. **D14-H10.** The «Актуальне» dock key has no counter — the screen opens first. A counter exists only on «Вхідні».
   15. **Boundaries.** Modules reach `ActionItem` only through domain events and BuildingBlocks contracts; the creating and resolving handlers are composed in the Web layer, as `WaitlistPromotedNotificationHandler` is today. The read is scoped by the recipient's refs (every scheme that identifies the actor), not by the reader's tenant claim — the rule of the personal inbox since #2673.
+  16. **D14-H11. The visibility rule.** The «Відмітити» `ActionItem` is created when the class opens (`ActOccurrenceOpened`) with `VisibleFrom = ExpectedEndAt`; the read returns only open items with `VisibleFrom ≤ now`, with no special case in the query, so the same rule serves payment reminders. A mark made during the class from the slot sheet resolves the item (`OccurrenceSealed`) before it becomes visible. The open question «when does the mark action appear» of #7311 is closed by this item.
 - Supersedes (in part): #6368 («Меню» as a launcher sheet; its home landing and key «Актуальне» stand); #7053 (role switch); DEC-198 items 1–3; DEC-195 item 1; DEC-186 I2 (host → studio). Extends #6944 (adds «Профіль» as a key). DEC-186 item 12 (destinations) is unchanged: «Стрічка» is «Актуальне», a dock key.
 - Open (not decided here): how the session's active facet (`ActiveFacetState`) feeds authorisation once there is no switch — policies already check by organiser on the page (DEC-186 risks); the replacement of the facet in the session is an implementation question for the navigation issue.
 - Event pairs for `ActionItem` (measured in code 2026-10-12; D14 §7 item 5 corrected where it named `AttendanceMarked`):
@@ -8975,7 +8979,7 @@ broken one (#4788).
   1. **D13-A1. One scale (owner ruling):** < 600 phone; 600–767 the phone model (column up to 640, the sheet 600px centred); ≥ 768 list + detail (tablet portrait, tablet landscape, desktop); ≥ 1024 wide. **The centred dialog breakpoint 640 → 600; the settings breakpoint 880 → 768** (from 768 settings are list + detail). The popovers and `InstallPrompt` are already at 768.
   2. **D13-A2.** List + detail: the sheet becomes a panel on the right; the list stays visible and the selected row is highlighted. Contextual dock keys (Пауза, Змінити, Записатися…) are a glass action bar at the bottom of the panel.
   3. **D13-A3.** From 768 the navigation is a vertical glass rail on the left: at the top the wordmark and «Вхідні»; at the bottom, bottom-up: **Меню** (the lowest, like «Пуск») · **Календар** · **Актуальне** · **Профіль**.
-  4. **D13-A4.** From 768 the menu is a panel next to the rail, opening from the bottom: «Шукати в усьому», Моє, Мої простори (with quick links Розклад · Оплати · Абонементи), Викладання, Інше. On a phone the menu is a screen.
+  4. **D13-A4.** From 768 the menu is a panel next to the rail, opening from the bottom: «Шукати в усьому», Моє, Мої простори (with quick links **Оплати · Розклад · Абонементи · Учні · Магазин**, D15-S1/S6, DEC-215/216), Викладання, Інше. On a phone the menu is a screen.
   5. **D13-A6.** Calendar from 768: a switch **Список · Тиждень · Місяць**, default **Тиждень** (this changes DEC-188 B12 for ≥768). Week — an hour grid 07–22; the left edge of an event is the role (green — викладаю, grey — мій простір, outline — відвідую); a «now» line; the state in the top-right of the block. Month — up to 3 events per cell + «+N ще».
   6. **D13-A9.** Calendar on a phone: **Тиждень · Місяць**; there is no separate «Список» — the week is the list, and **B12 («the first non-empty») on a phone is replaced by «Тиждень, scrolled to today»**. Month — a compact grid (46px rows), up to three role dots under the date (same colours, outline — відвідую), today a filled circle, past days muted. Under the grid — the list of classes from the selected day.
   7. **D13-A7.** The wizard from 1024: three columns — a clickable list of steps · the step's fields · a live card preview; the actions are a glass bar at the bottom.
@@ -8983,3 +8987,310 @@ broken one (#4788).
 - Open: swipe rules for rows (D13 §10, deferred beyond wave 1; conflict with the ring's horizontal swipe to be checked).
 - Impacted Docs: `docs/ui/page-canon.md` §2/§4/§5b, `docs/ui/component-canon.md` §4d/§5/§6b, `docs/ui/pages/calendar/spec.md`, `docs/ui/pages/settings/spec.md`.
 - Next Action: implementation issues «Adaptive layouts», «Calendar views».
+
+## DEC-208
+- Title: The action row — one row, one action, a tinted pill on the right, details in the sheet (D14 group G)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-G1…G4.
+- Owner: Danylo
+- Related: #7286, #7324, DEC-201, DEC-202, DEC-203, DEC-209, DEC-210, DEC-214, `docs/ui/component-canon.md` §6
+- Decision:
+  1. **D14-G1. One row is one action.** A round type mark (36 px, outlined; terracotta — urgent, green — an offer, neutral — information) · the time or who · what. There is no second line.
+  2. **D14-G2.** The accent is only the action: a tinted pill on the right (green ≈16% + a 1px border, the `tint` / `tintBd` tokens of DEC-217). With no action the right side holds the time. The action is one short word or sum: «Відмітити», «Взяти місце», «450 ₴», «Відповісти».
+  3. **D14-G3.** Details are in the sheet on a tap (from 768 in the panel on the right, D13-A2), never in the row.
+  4. **D14-G4.** Text in a people row is only for exceptions («вперше», «250 ₴ не оплачено»); the normal state is a mark (₴ / А / terracotta ₴) and a switch.
+- Relation to DEC-201: R1 is the feed row (time · title · teacher · state); G1 is the row of an action list («Потребує дії», «Вхідні», the space's «Потребує дії»). The two share the pill and the 36 px mark vocabulary; they are not merged.
+- Impacted Docs: `docs/ui/component-canon.md` §6, `docs/ui/pages/me/notifications/spec.md`, `docs/ui/page-canon.md` §5.
+- Next Action: the row is built once in «Актуальне: Потребує дії» (#7311) and reused by «Вхідні» and the space actions.
+
+## DEC-209
+- Title: «Актуальне» — «Потребує дії» above the feed of all roles; the role is a caption; an empty block collapses (D14 H1–H6, H11)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-H1…H6, H11. D14-H7…H10 are in DEC-203 items 11–15; H11 is item 16 there.
+- Owner: Danylo
+- Related: #7286, #7324, #7311, DEC-203, DEC-201, DEC-208, `docs/ui/page-canon.md` §5
+- Decision:
+  1. **D14-H1.** Structure: the title «Актуальне» → the block «Потребує дії · N» (rows by DEC-208) → the feed of classes of all roles by day (the D13-R1 row).
+  2. **D14-H2.** Action types: mark who came (a past class with no marks), take a seat from the queue (freed, held until a deadline), pay (before a deadline), answer a message. Order by deadline (D14-H9, DEC-203).
+  3. **D14-H3.** The role in the feed is a caption after the title: «ви ведете» / the space's name / the teacher's short name. There are no role marks.
+  4. **D14-H4.** Empty state: the block collapses into one row «✓ Нічого не чекає на вас»; the feed stays. A completed action shows in the feed («записано» + a payment mark); there is no success screen. The first-visit variant is DEC-219.
+  5. **D14-H5.** A user with one role (a student) sees the same screen without «ви ведете»; the feed rows carry payment marks.
+  6. **D14-H6.** From 768 the action is highlighted in the list and opens in the panel on the right; the list stays visible (D13-A2).
+  7. **D14-H11 (the rule of visibility).** The «Відмітити» `ActionItem` is created when the class opens (`ActOccurrenceOpened`) with `VisibleFrom = ExpectedEndAt`; the query returns only open items with `VisibleFrom ≤ now` and has no special case. The rule is general (payment reminders use it too). A mark made during the class from the slot sheet closes the item before it becomes visible. Recorded in DEC-203 item 16.
+- Open question closed: in #7311 «when does the mark action appear» — by D14-H11.
+- Impacted Docs: `docs/ui/page-canon.md` §5, `docs/ui/components/FlowDock/spec.md`, `docs/ui/pages/workspace/spec.md`, brief A-10.
+- Next Action: #7311 (navigation and the UI), blocked by the ActionItem Feature.
+
+## DEC-210
+- Title: «Вхідні» — the history of events by day, an action only while it is current (D14 group I)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-I1…I4.
+- Owner: Danylo
+- Related: #7286, #7324, DEC-203, DEC-208, DEC-209, `docs/ui/pages/me/notifications/spec.md`, `docs/architecture/notification-architecture.md`
+- Decision:
+  1. **D14-I1.** History of events by day, rows by DEC-208: «Ірина М. оплатила · 11:52», «Mat Pilates · місце для вас → Взяти місце».
+  2. **D14-I2.** An action shows only while it is current; after it is done or expired the row becomes informational (the time on the right). The source is the same `ActionItem` as «Потребує дії» (DEC-203 item 11).
+  3. **D14-I3.** Unread is a dot on the type mark; there is no bold. «Позначити все прочитаним» is in the title.
+  4. **D14-I4.** «Вхідні» opens from the header icon (phone) / the rail (from 768); no dock key is active. Agrees with D13-N3.
+- Impacted Docs: `docs/ui/pages/me/notifications/spec.md`, `docs/ui/page-canon.md` §1/§5, brief F-15.
+- Next Action: the Feature «Вхідні: історія подій з дією в рядку».
+
+## DEC-211
+- Title: «Хто прийшов» — marking attendance with a switch, taking payment on the spot, a walk-in with a booking (D14 group T)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-T1…T5; owner rulings of 2026-10-12 on the domain (item 6).
+- Owner: Danylo
+- Related: #7286, #7324, DEC-145, DEC-203, DEC-208, DEC-209, `docs/ui/pages/admin/attendance/spec.md`, `docs/ui/components/DetailSheet/spec.md`
+- Decision:
+  1. **D14-T1.** Opens from «0 / N відмітити →» in the slot sheet and from the «Відмітити» action. Title «Хто прийшов», the counter «4 з 6» on the right.
+  2. **D14-T2.** Row: avatar · name (+ «вперше» for a first visit) · payment mark · the «присутня» switch (D13-W5).
+  3. **D14-T3.** Present without payment → under the row the alert «250 ₴ не оплачено» and the action «Прийняти» (take payment on the spot).
+  4. **D14-T4.** «+ Прийшла без запису» at the bottom of the list.
+  5. **D14-T5.** Dock: «Назад · Усі прийшли · Готово»; from 768 the actions bar of the panel.
+  6. **Domain (owner rulings 2026-10-12).** «Прийшла без запису» **creates a confirmed booking**, a presence mark and, when needed, an on-the-spot payment in one action; the invariant «a payment is always bound to a booking» stays. Measured in code: `RecordOfflinePaymentCommand` exists and is bound to a booking; `ActOccurrence.AttachConfirmedWalkIn` creates a part without a booking; there is no bulk mark and no «first visit» read. Domain Tasks: `MarkAllPresent` (P1), walk-in with booking and payment on the spot (P1), «first visit» (P3).
+  7. The «present» mark closes the «Відмітити» `ActionItem` through `OccurrenceSealed` (`AttendanceMarked` is the legacy republish, DEC-145).
+- Impacted Docs: `docs/ui/pages/admin/attendance/spec.md`, `docs/ui/components/DetailSheet/spec.md`, `docs/ui/component-canon.md` §4d.
+- Next Action: the Feature «Хто прийшов»; domain Tasks above.
+
+## DEC-212
+- Title: The student's payment — a short sheet with a list of ways (D14 group P)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-P1…P3.
+- Owner: Danylo
+- Related: #7286, #7324, DEC-202, DEC-208, DEC-213, ADR-0017, `docs/ui/components/PaymentDetail/spec.md`
+- Decision:
+  1. **D14-P1.** The sheet: an eyebrow with the deadline («Оплатіть до пт», terracotta) · the title · one line «day · time · teacher».
+  2. **D14-P2.** The way is a radio list (Карткою · На місці · Абонемент) with the sum on the right. An unavailable way is muted with a one-phrase reason («не діє на майстер-класи»).
+  3. **D14-P3.** Dock: «Назад · Оплатити 450 ₴» (the sum is in the key). Cancellation terms are in the class sheet (D13-L2), not in the payment.
+- Domain (measured 2026-10-12): the pay-by deadline is not stored (#7323); a membership's applicability to a class type does not exist in Memberships (the visit is consumed at seal, not at booking) — Task P3; until it exists the way is never muted for that reason.
+- Impacted Docs: `docs/ui/components/PaymentDetail/spec.md`, `docs/ui/component-canon.md` §4d, brief A-41.
+- Next Action: the Task «Оплата учнем: шторка способу оплати».
+
+## DEC-213
+- Title: Short confirmation sheets — one choice or one input is a sheet, not a screen (D14 group S)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-S1…S3.
+- Owner: Danylo
+- Related: #7286, #7324, #7322, DEC-202, DEC-208, `docs/ui/component-canon.md` §4d
+- Decision:
+  1. **D14-S1. Take a seat from the queue.** Eyebrow «Місце тримаємо до 18:00» · the title · a time line · a choice row «Оплата: А Абонемент · залишиться 2 ›». Dock: «Назад · Відмовитись · Взяти місце».
+  2. **D14-S2. Reply to a message.** Sender and time · the quote (Cormorant 22) · what it refers to · the field «Ваша відповідь». Dock: «Назад · Надіслати». **Deferred:** there is no conversation model in Messenger or Notifications (bindings only; DEC-123/124).
+  3. **D14-S3. Rule:** an action that needs one choice or one input is a short sheet, not a separate screen.
+- Domain: the seat has a deadline (`WaitlistPromoted.PromotionExpiresAtUtc`) but no accept or decline (#7322, P1).
+- Impacted Docs: `docs/ui/component-canon.md` §4d, brief A-41.
+- Next Action: the Task «Шторки «Взяти місце» та «Відповідь»», blocked by #7322; «Відповісти» deferred.
+
+## DEC-214
+- Title: Row swipes — a left swipe only, at most two keys, the same actions are always in the sheet (D15 group W)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-W1…W7; closes the deferred point of D13 §10.
+- Owner: Danylo
+- Related: #7286, #7324, #7315, DEC-201, DEC-202, DEC-208, DEC-217, `docs/ui/component-canon.md` §6
+- Decision:
+  1. **D15-W1.** A swipe is only an accelerator: left only, at most two keys; the same actions are always available in the sheet or the panel.
+  2. **D15-W2.** Keys are tinted tiles (radius 14, 4 px gap): green `tint` — a positive action, always first; terracotta ≈16% — a destructive one, always confirmed by a sheet; `keyOn` — a service one. The open row gets the `bgBot` background.
+  3. **D15-W3.** One open row at a time; a tap outside closes it.
+  4. **D15-W4. Host:** not marked → «Відмітити»; paused → «Продовжити»; draft → «Опублікувати»; full → «Черга»; open → «Записати учня · Скасувати».
+  5. **D15-W5. Student:** booked, not paid → «Оплатити · Скасувати запис»; booked and paid → «Скасувати запис»; queued → «Вийти з черги».
+  6. **D15-W6.** «Вхідні»: «Прочитано · Сховати». A row that already has an action button (D14-G2) is not replaced by a swipe.
+  7. **D15-W7.** Conflict with the ring's horizontal swipe: the row reacts only after a threshold on the row itself — an implementation acceptance criterion.
+- Domain (measured 2026-10-12): «Опублікувати» needs `ScheduleSlot.CreateDraft` (#7306); «Продовжити» needs `Paused` (#7309); «Вийти з черги» works from Queued only; «Сховати» (notification hide) does not exist — Task P3.
+- Impacted Docs: `docs/ui/component-canon.md` §6, `docs/ui/pages/me/notifications/spec.md`, brief A-10.
+- Next Action: extends #7315 (the row status system); the keys that need a missing domain action are shown when the data and the action exist.
+
+## DEC-215
+- Title: The space has three tabs in a fixed order «Оплати · Розклад · Абонементи»; the summary is a graphic; the space's «Потребує дії» (D15 S1–S5)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S1…S5; owner ruling of the same day: the order of D15-S1 prevails, D13-N8 and DEC-207 A4 are brought to it.
+- Owner: Danylo
+- Related: #7286, #7324, #7312, DEC-203, DEC-207, DEC-208, DEC-216
+- Decision:
+  1. **D15-S1.** The tabs are a fixed order **«Оплати · Розклад · Абонементи»**; the active tab is larger and darker and its position does not change. **«Розклад» is the default.** **This changes D13-N8 (DEC-203 item 6) and D13-A4 (DEC-207 item 4), which listed «Розклад · Оплати · Абонементи»**; those records are edited in place.
+  2. **D15-S2.** At the top of each tab a summary as a graphic without an explanatory text. Оплати: the week's sum (Cormorant 34) and bars by day, today a saturated `take`. Абонементи: three numbers «Активні · Закінчуються · На паузі»; «закінчуються» in terracotta.
+  3. **D15-S3.** The space's «Потребує дії» follows D14-G1. Оплати: «Нагадати» (not paid), «Повернути» (a refund is owed). Абонементи: «Продовжити» (expiring). The source is `ActionItem` (DEC-203 item 11).
+  4. **D15-S4.** A payment row: time · who · for what · a method mark (К — card, М — on the spot, ↩ — to be refunded) · the sum on the right. A refunded or to-be-refunded sum is struck through. A day header carries the day's sum on the right.
+  5. **D15-S5.** A membership row: avatar · name · dots by the number of visits (grey used, green left) · the term next to it, terracotta when soon. Plans: name · price · the А mark with the number of holders; «+ Новий план» in the section header.
+- Domain (measured 2026-10-12):
+  - «Повернути»: `PaymentStatus.RefundOwed`, `RefundOwedAt`, `RefundPaymentCommand`, events `PaymentRefundOwed` → `PaymentRefunded` / `PaymentRefundedManually`. D15 §4 item 2 names `RefundIssued`; that is a typo for these two real events (owner ruling).
+  - «Нагадати»: only the automatic `PaymentReminderSweeper` exists; a manual host command with an `ActionItem` of the host is a Task (P1).
+  - «Закінчується»: `GetExpiringInWindowAsync` by date and `RemainingVisits` exist; the rule «≤ 1 visit or ≤ 7 days» and «Продовжити» do not — Task (P3).
+  - «На паузі» is `MembershipStatus.Suspended`.
+- Impacted Docs: `docs/ui/page-canon.md` §5, `docs/ui/pages/admin/payments/spec.md`, `docs/ui/pages/admin/memberships/spec.md`, `docs/ui/pages/workspace/spec.md`.
+- Next Action: the Features «Вкладки простору: Оплати» and «Вкладки простору: Абонементи»; #7312 gets the order.
+
+## DEC-216
+- Title: «Учні» and «Магазин» are sections of the space outside the tabs; «Досягнення» is personal (D15 S6–S9)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S6…S9; owner rulings of the same day: «Учні» replaces the working list «Люди / Контакти» of a space.
+- Owner: Danylo
+- Related: #7286, #7324, #7312, #7313, DEC-188, DEC-193, DEC-203, DEC-215
+- Decision:
+  1. **D15-S6.** «Учні» and «Магазин» are sections of the space outside the tabs. The entry is the quick links in Меню → Мої простори: **«Оплати · Розклад · Абонементи · Учні · Магазин N»**. There are three tabs and only the daily ones. Refines D13-N9.
+  2. **D15-S7. «Учні»:** three numbers «Ходять · Нові · Зникли»; «Давно не були» (days in terracotta) + «Написати»; «Усі · за останнім візитом» — avatar · name (+ «нова») · marks А / ₴ · the last visit on the right. Filter: Стан, Абонемент.
+  3. **D15-S8. «Магазин»:** «Нові замовлення» (number · who · what) + «Видати»; «Товари» — a 48 px thumbnail · name (+ «залишилось N» in terracotta at low stock) · price. «+ Додати» in the section header.
+  4. **D15-S9. «Досягнення»** is personal: Меню → Моє → Досягнення (after Навчання, Обране). The streak of weeks is a number (Cormorant) + 12 bars. Badges 64 px in a 3×N grid: earned — a tinted circle with a `take` outline, not earned — dashed and muted 45%. Refines D13-N9 / D14.
+  5. **Owner ruling: «Учні» replaces the working list «Люди / Контакти» for a space.** These are clients — who attends, new, who disappeared. Staff and access (teachers, administrators) stay in Налаштування → Доступи. **DEC-188 B9 and DEC-193 G3 are superseded in the client-list part.**
+- Domain (measured 2026-10-12): no «last visit» read and no «not seen for N days» query (derivable from `ParticipantPart` + `OccurrenceSealed`) — Task P3, the threshold is fixed in the domain (the mock shows 30+); `Product.StockCount` exists, a «low» threshold and an order «issued» state do not (`OrderStatus` Pending / Confirmed / Cancelled) — Task P3; `AchievementType` exists (`TenBookings`, `TenAttendances`, `FivePayments`), a weekly streak does not — Task P3. A UI shows an element only when its data exists. «Написати» has no messaging path (DEC-123/124): the action is deferred like D14-S2.
+- Superseded: **DEC-188 B9 and DEC-193 G3 in part** (the list of a space's clients).
+- Impacted Docs: `docs/ui/pages/admin/crm/spec.md`, `docs/ui/pages/admin/shop/spec.md`, `docs/ui/pages/admin/gamification/spec.md`, `docs/ui/page-canon.md` §5, brief C-18.
+- Next Action: the Features «Учні», «Магазин», «Досягнення».
+
+## DEC-217
+- Title: Tinted glass tokens `tint` / `tintBd`; two tints, not one (D15 group T)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-T1…T2; owner ruling: two tints (`take-glass` and `tint`/`tintBd`).
+- Owner: Danylo
+- Related: #7286, #7324, #7310, DEC-202, DEC-208, DEC-214, `docs/ui/component-canon.md` §9
+- Decision:
+  1. **D15-T1.** The tinted glass of D13-L6 and D14-G2 gets its own tokens `tint` / `tintBd`. Light: `rgba(110,140,74,0.16)` / `rgba(94,122,63,0.35)`. Dark: `rgba(159,187,124,0.16)` / `rgba(159,187,124,0.42)`. Without them the action button is lost on the olive background.
+  2. **Two tints, two jobs.** `--take-glass` (≈40% + blur, D13-L6) is the primary action over a photo or a screen; `tint` / `tintBd` (16% + border) are the pills of rows and the swipe keys. The §9 table lists both.
+  3. **D15-T2.** All wave-2 screens were checked in the dark theme on the same D13-T1/L4 tokens; there are no other differences.
+  4. The dark base `rgb(159,187,124)` is to be checked against the dark `--take` in #7310; the values here are decided, the token names are proposed.
+- Impacted Docs: `docs/ui/component-canon.md` §9 (the value table); `design-tokens.md` is a pointer only until `radzen-theme.css` carries the values (`DesignTokenDocFidelityGuardTests`).
+- Next Action: extends #7310 (tokens).
+
+## DEC-220
+- Title: Premises and hoteling model — the host owns the physical place; the operating mode; online is a class format; an away class has no space; the priority is hoteling and online (D16 M1–M5)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M1…M5 (v2.1).
+- Owner: Danylo
+- Related: #7286, #7325, DEC-094, DEC-107, DEC-109, DEC-163, DEC-222, DEC-229, `docs/domain/place-characteristics-schema.md`
+- Decision:
+  1. **D16-M1.** The host is the owner of a physical place — a studio, a hall, a classroom, a coworking, an office — that provides the place and its conditions for classes. The kind of place is descriptive and does not affect the operating mode.
+  2. **D16-M2. Operating mode:** «Оренда погодинно» (hoteling, the default) · «Свій розклад» · «Обидва» (own schedule plus free hours for rent). In «Обидва» the own schedule has priority (D16-R6).
+  3. **D16-M3. Online is a class format, not a type of space.** The teacher chooses it at step «Де» → Формат (Офлайн / Онлайн / Онлайн + офлайн). Hybrid is `ClassFormat.Hybrid = 2` (#7308).
+  4. **D16-M4. An away class is an event without a space.** The place of a class is a hall of a space **or** «Інше місце»: an address or a landmark plus a point on the map. Online is the third format.
+  5. **D16-M5.** The product priority is **hoteling and online**; they come first in the choices. **The default format is derived from the context:** a class in a hall → Офлайн; a teacher with no place → Онлайн.
+- Measured in code 2026-10-12: a venue-less slot (`HallId` null, `GeoLocation`, `Location`) exists but is practitioner-owned only; a tenant-owned slot requires a hall; an Online slot forbids a hall, an address and a GPS point (INV-SCH-010); `Tenant` has name, slug, address, locality, coordinates, no kind and no mode.
+- Consistent with DEC-094 (the teacher is the customer, the studio rents space, the event's owner takes the payment); adds no new owner of money.
+- Impacted Docs: `docs/ui/page-canon.md` §5, `docs/domain/place-characteristics-schema.md`, briefs A-02/D-31.
+- Next Action: domain Tasks of DEC-228/229; epic #7209 is extended, not duplicated.
+
+## DEC-221
+- Title: Monetisation is a subscription with quotas, no percentage — the quota of halls for rent; supplements DEC-094 (D16 M6, M7)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M6, M7 (v2.1) and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, DEC-093, DEC-094, DEC-096, DEC-098, DEC-222, DEC-228, `src/BuildingBlocks/.../Entitlements/IProEntitlementQuery.cs`
+- Decision:
+  1. **D16-M6.** Monetisation is a subscription with quotas and no percentage. The platform is a tool: it takes no share of rent or of sales and does not move the money of rent. **This supplements DEC-094 rules 5 and 6 and DEC-096; it does not revoke them.** Rent is **hourly and fixed**; «Частка від продажів» and a mixed model are **not built at all** (they would require observing the teacher's revenue, which DEC-094 rule 5 rules out).
+  2. **D16-M7. The quota of halls for rent.** The tariff is one — Pro (**DEC-093 is unchanged**). Without a subscription: **1 hall** may be rented out; with Pro: no limit. The row in the wizard and in «Правила оренди»: «Залів для оренди · 1 з 1 · Pro — без ліміту»; a Pro user has no row. **The numbers are configuration**, not constants in code. A ladder of tariffs, if it ever appears, is a separate DEC and does not touch the domain.
+  3. **The contract.** `IPlanQuotaQuery.LimitAsync(subject, QuotaKind) → int?` in BuildingBlocks (`null` = no limit); `QuotaKind { RentableHalls, OnlineClassesPerMonth }`. Platform implements it and returns **only the limit** (a Pro subscription → `null`; none → the configured base limit; the subscription is read the way `IProEntitlementQuery.IsProAsync` reads it, plan-agnostic). **The consumer counts**: Leasing counts the halls with `RentalTerms.IsRentable` of the tenant; Scheduling counts the online slots of the owner (DEC-222). Platform cannot read their tables (modules reference only BuildingBlocks), and no counter store is added — a count is a `COUNT`.
+  4. **Subject.** Halls — the host's tenant (DEC-094 rule 7 reads the owner of the event; here the owner of the hall). Online — the owner of the slot (DEC-163 item 5).
+  5. **Errors.** `platform.quota_exceeded.rentable_halls` and `platform.quota_exceeded.online_classes`. The other Pro gates (online payments, the widget, the shop, the feed) do not change and keep `platform.pro_required`.
+  6. **Lapse.** A lowered quota or a lapsed Pro stops **new** use and honours what exists: rented halls with confirmed requests stay, existing online classes stay bookable (the rule of DEC-163 item 6).
+  7. **The rent in the UI is text, not a payment:** «600 ₴ залу напряму». `RentCharge.Settled` is set by the host by hand (DEC-096).
+- Supplements: **DEC-094 rules 5, 6** (the model is hourly only; the monetisation is the quota) and **DEC-096**.
+- Impacted Docs: `docs/domain/decision-log.md` DEC-094 (a «Supplemented by» line), `docs/architecture/` (entitlements), `docs/ui/page-canon.md` §5.
+- Next Action: Tasks «Platform: IPlanQuotaQuery and limits from configuration» (P1), «Leasing: quota of halls on IsRentable» (P1).
+
+## DEC-222
+- Title: Online by quota instead of a Pro gate — 4 online classes a month without Pro; revises DEC-163 for online only (D16 M8)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M8 (v2.1) and the owner's answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, #6978, #7308, DEC-163, DEC-093, DEC-221, `CreateScheduleSlotCommand`, `CreateSlotSeriesCommand`
+- Decision:
+  1. **Online is available to everyone within the quota of the tariff.** Without Pro: **4 online classes a month**, by the month of the class's **start**; with Pro: no limit. The number is configuration (DEC-221).
+  2. **Subject — the owner of the slot** (as DEC-163 item 5): the studio when the slot is studio-owned, the practitioner otherwise; never the caller.
+  3. **Where it runs.** The first guard of the create handlers (the place of `EnsureOwnerIsProAsync`), asking `IPlanQuotaQuery` for the limit and counting the owner's online slots of that month. A **series** is checked for **every month of its window**; a recurring template is checked when an occurrence is materialised.
+  4. **Over the quota:** a new class and the materialisation of a template are refused with `platform.quota_exceeded.online_classes`; existing classes and bookings stay (DEC-163 item 6 is kept as it was).
+  5. **Month boundaries** are those of the owner's time zone (the studio's `TimeZoneId`; a practitioner with no studio — the platform default zone); a cancelled class is not counted.
+  6. **Default format.** The format is chosen from the context (DEC-220 M5); no default format or link is stored by this decision.
+  7. **Open (recommendation, confirmed in the Task):** the gate on **saving a default** online format or link (`SetTenantClassDefaults`, `SetPractitionerClassDefaults`, DEC-163 item 5) — a default is not a class and counts nothing; recommended: lift the gate there and count each created class.
+- Revises: **DEC-163 item 5 (the Pro gate) and item 6 (what lapses)**, for online only. The rest of DEC-163 (the link, who sees it, it never travels, capacity, repair, attendance) stands.
+- Superseded: DEC-163 items 5–6 in part, by this record.
+- Impacted Docs: `docs/domain/decision-log.md` DEC-163, `docs/ui/pages/events` create form copy («Online — Pro» lock, DEC-195/#7170).
+- Next Action: Task «Scheduling: online quota instead of EnsureOwnerIsProAsync» (P1).
+
+## DEC-223
+- Title: Entry and first launch — the phone is the main door, the first screen is «З чого почнемо?», «Стати викладачем» is one sheet, an empty state has one action (D16 group E)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-E1…E5.
+- Owner: Danylo
+- Related: #7286, #7325, #7311, #7312, DEC-203, DEC-206, DEC-209, `docs/ui/pages/onboarding`, `docs/ui/pages/activate`
+- Decision:
+  1. **D16-E1.** The main door is the **phone** (a number is needed for a booking anyway); the second is the access key (passkey). Google and e-mail are folded into «Інші способи». The same shape is «Вітання» and the guest sign-in sheet on `/p`. **Refines D13-P6.**
+  2. **D16-E2. «Вітання»:** the wordmark, one phrase, the ways to sign in, UA · EN at the bottom; no header and no dock.
+  3. **D16-E3.** The first sign-in is «Актуальне» with no data: the title «З чого почнемо?» and three paths — «Знайти заняття поруч» · «Стати викладачем» · «Додати своє приміщення». The block disappears after the first booking or the first class. **Refines D14-H4; and D13-N9 / DEC-203 item 8: «Відкрити студію» → «Додати своє приміщення»** (the activation row in «Мої простори»).
+  4. **D16-E4. «Стати викладачем»** is one sheet: what you teach · the address of the public page (the check «вільна ✓») · where.
+  5. **D16-E5.** An empty state: a dashed circle with a mark, one phrase, at most one action («Розклад порожній → Створити перше заняття»; «Усе прочитано» — none).
+- Measured in code 2026-10-12: phone sign-in, phone OTP (`PhoneOtpPurpose`, including `UnauthenticatedBooking`) and passkey endpoints exist; this is the order and the layout in the UI only.
+- Edited in place: DEC-203 item 8 and #7312 (the activation row «Додати своє приміщення»).
+- Impacted Docs: `docs/ui/page-canon.md` §5, briefs D-18, D-31, `docs/ui/components/FlowEmptyState/spec.md`.
+- Next Action: the Feature «Вітання, перший вхід, «Стати викладачем» і порожні стани».
+
+## DEC-224
+- Title: Creating a premises is a five-step wizard; every term is set at creation; «Правила оренди» is only for editing (D16 group S)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-S1…S6 (v2.1).
+- Owner: Danylo
+- Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-221, DEC-225, DEC-227
+- Decision:
+  1. **S1 «Ваше приміщення»:** the kind (a choice row: студия / зал / класс / коворкинг / офис) and the segment «Хто проводить заняття» (the mode, DEC-220 M2) with a one-line explanation.
+  2. **S2 «Як вас знайти»:** logo, name, the page address (`flowos.in.ua/s/…`, the check «вільна ✓»), city.
+  3. **S3 «Умови».** **У приміщенні** (switches): emergency power (with a note: generator / EcoFlow, hours of reserve), internet without power, shower, changing room, mats and props, no steps, **можна з дітьми**. **Поруч** (rows with a distance): metro, parking.
+  4. **S4 «Під час тривоги»:** the shelter (a distance or «у будівлі»). The rule: «Пауза й укриття» (default) / «Продовжуємо на місці» / «Скасовуємо». The threshold: «Якщо довша за 45 хв → переносимо, оплата зберігається». The rule is visible to students before booking.
+  5. **S5 «Умови оренди»:** the model is only «Погодинна оренда · без комісії» (a line, not a choice); the row «Залів для оренди у вашому тарифі» (the quota, DEC-221); the hour price and the evening price; «Безкоштовно для» — a list of teachers by agreement; confirmation Автоматично / Вручну; free cancellation (24 h). The caption: «Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф.» The last dock key is «Створити». No revenue share, no mixed model.
+  6. **S6. Principle:** all the terms of the relations and the settlements are set in the creation form; the sheet «Правила оренди» (W4-02) is for editing later.
+- Form law: the wizard follows DEC-204 (steps, draft on every step, control vocabulary W5, from 1024 three columns).
+- Impacted Docs: `docs/ui/page-canon.md` §5/§5b, `docs/ui/component-canon.md` §4a-event, brief C-01.
+- Next Action: the Feature «Візард приміщення (5 кроків)».
+
+## DEC-225
+- Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Owner: Danylo
+- Related: #7286, #7325, #7312, #7209, DEC-203, DEC-208, DEC-215, DEC-221, DEC-228
+- Decision:
+  1. **R1.** The space still has three tabs (DEC-215). Inside «Розклад» a switch **«Заняття · Зали»**.
+  2. **R2. «Зали»:** under the day of the week — how many hours are free. For each hall a strip 07–22: free — `tint`, rented — `take`, own schedule — `ink3`; on the right the hour price and the evening price. No labels on the strip; details on a tap.
+  3. **R3. «Запити на оренду»** follows D14-G1; the action is «Підтвердити»; with auto-confirmation there is no block. The source is `ActionItem` (DEC-203 item 11).
+  4. **R4. A teacher:** Меню → Викладання → **«Знайти зал»**; the parameters «коли · на скільки · де»; below a list of free halls: preview, name, distance, key conditions (⚡, shelter); the hour price is the main action (a choice, not a payment); by agreement — «безкоштовно».
+  5. **R5. The rental sheet:** the hall, the date, capacity, distance, the confirmation mode; the duration as a segment; the switch **«Одразу створити заняття»** (on by default) opens the wizard with the chosen hall and time. The dock key is **«Забронювати»**; the sum is in the time line: «600 ₴ залу напряму». A request records an **obligation** to the host, not a payment through the platform (DEC-094 rule 6).
+  6. **R6.** «Свій розклад має пріоритет» — a rule of the premises in the mode «Обидва».
+- Naming: «Забронювати» in the UI, `HallRentalRequest` in code (DEC-228) — the module `Booking` and the aggregate `Booking` are class bookings.
+- Impacted Docs: `docs/ui/page-canon.md` §5, `docs/ui/pages/workspace/spec.md`, `docs/ui/pages/admin/schedule/spec.md`, brief A-02.
+- Next Action: Features «Зали і Запити на оренду», «Знайти зал і шторка оренди»; blocked by DEC-228 Tasks and by the ActionItem Feature.
+
+## DEC-226
+- Title: Event wizard additions — practice parts, the place, the settlement with the space (D16 group W)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-W1…W3.
+- Owner: Danylo
+- Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-228, DEC-229
+- Decision:
+  1. **W1. A complex practice.** Step 1 shows «Складники практики» instead of one discipline: parts with a discipline, a leader and a duration (Віньяса 60 · Звукотерапія 20 · Чайна церемонія 30), the total on top, «+ Додати частину». **Refines D13-W1.**
+  2. **W2. The place.** Step 3 «Де», with an offline format: the segment «У просторі · Інше місце»; «Інше місце» is a map with a point and the field «Адреса або орієнтир».
+  3. **W3. The settlement.** Step 4 starts with the row «Розрахунок із простором»: the rent with a sum («залу напряму») or «Безкоштовно · погоджено» with the space's name.
+- Impacted Docs: `docs/ui/component-canon.md` §4a-event, briefs B-01, I4.
+- Next Action: extends #7317 (the wizard); blocked by the domain Tasks of DEC-229 (parts, ClassPlace) and DEC-228 (rent).
+
+## DEC-227
+- Title: Conditions and alarm are shown — the sheet badges, the shelter line, the terracotta banner (D16 group A)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-A1…A2.
+- Owner: Danylo
+- Related: #7286, #7325, #7316, DEC-201, DEC-224, DEC-229
+- Decision:
+  1. **A1.** In the class sheet: «у приміщенні» badges (generator · shower) and the line «Поруч: укриття 150 м · метро 400 м».
+  2. **A2. During an alarm:** a terracotta banner above the feed («Тривога · 12:20 — Пауза · укриття 150 м» + «Маршрут»); the class is in the state «тривога» with the line «Тривога · продовжимо після відбою»; the booked get a notification with the route to the shelter.
+- Domain (DEC-229): the alarm is a state distinct from a pause (`ScheduleSlotStatus.Alarm = 4`); the source of alarms is a separate integration Task; nothing is implemented by this decision.
+- Impacted Docs: `docs/ui/component-canon.md` §4d/§6 (the row state), `docs/ui/page-canon.md` §1 (banners layer).
+- Next Action: the Feature «Умови й тривога в шторці та в стрічці»; blocked by the alarm Tasks (P2).
+
+## DEC-228
+- Title: Hall rental in Leasing — `HallRentalRequest`, `RentalTerms` (hourly), hall occupancy, the rent charge and the free-cancel rule (D16 §6 items 1–4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 1–4 (v2.1); owner answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, #7306, #7322, DEC-094, DEC-096, DEC-098, DEC-221, DEC-225, `src/Modules/Leasing`
+- Decision:
+  1. **`HallRentalRequest`** (the UI says «Забронювати»; the name avoids `Booking`) — a **new aggregate in Leasing**: a teacher requests a window of a hall; `Pending → Confirmed / Declined / Cancelled`. On confirmation a **`HostLease` for the window** is created, so `RentCharge`, the authorisation to create a slot and the draft of a class (#7306) are reused. **`HostLeaseStatus` is not extended** (`Proposed` is host → teacher, the request is the other direction).
+  2. **`RentalTerms`** — hourly only: the hour price, the evening price, Auto / Manual confirmation, the free-cancel hours, «Безкоштовно для» (a list of teachers); keyed by `TenantId` and an optional opaque `HallId` (the price is per hall, D16-R2); `IsRentable` counts against the quota (DEC-221).
+  3. **Hall occupancy by the hour** (Free / OwnSchedule / Rented) and «free hours of the day» — a read in Scheduling (own slots by `GetOverlappingAsync(hallId)`; rented windows from the leased grants it already projects).
+  4. **The rent charge.** As in code: a `RentCharge` is created at `ScheduleCreated` under a live lease, independent of bookings; an empty class that is not cancelled still owes. **New rule in `RentChargeOnClassCancelledHandler`:** a cancellation earlier than `FreeCancelHours` before the start → `Cancelled`; later → the obligation stays. «Безкоштовно для» → `Waived`. `Settled` is set by the host by hand; the platform moves no money (DEC-096).
+  5. **Events:** `HallRentalRequested`, `HallRentalConfirmed`, `HallRentalDeclined`, `HallRentalCancelled`; a Web handler creates the host's `ActionItem` and the teacher's notification; the leased grant projection is the existing one.
+  6. **Quota check** at `IsRentable` through `IPlanQuotaQuery` (DEC-221).
+- Supplements: DEC-096 (the charge), DEC-098 (the lease). Unchanged: DEC-094 rules 5 and 6.
+- Impacted Docs: `docs/architecture/` (Leasing), `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: the P1 Tasks «Leasing: HallRentalRequest», «Leasing: RentalTerms (Hourly) and the free-cancel rule», «Scheduling: hall occupancy by the hour», «Leasing: the quota of halls on IsRentable».
+
+## DEC-229
+- Title: Premises descriptor, conditions, class parts, place, alarm — the domain additions of D16 (§6 items 5–11)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 6–12 (v2.1); owner answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7325, #7308, #7309, DEC-107, DEC-109, DEC-163, DEC-220, DEC-227
+- Decision:
+  1. **Platform: `PremisesKind` and `OperatingMode`** (`Rental = 0`, `OwnSchedule = 1`, `Both = 2`), city and slug (the address page). Persisted by ordinal where an enum; written out explicitly.
+  2. **`Amenities` and `Nearby` live in the existing `PlaceCharacteristics`** (`ITenantOwned`, one per tenant, today only `DisciplinesWelcomed`) — not on `Tenant`. Amenities are flags with an optional note, including «можна з дітьми»; Nearby is a kind plus a distance or «у будівлі / у дворі». Two separate sets.
+  3. **Scheduling: class composition** — a class is an ordered list of parts (discipline, leader, duration); today `ScheduleSlot` has one `Discipline` string and one `InstructorId`.
+  4. **Scheduling: `ClassPlace`** — a tenant-owned slot may have an address and coordinates with no hall (`HallId` optional); the format is `InPerson / Online / Hybrid` (`Hybrid = 2`, #7308); the default format by context (DEC-220 M5). Online keeps INV-SCH-010 (no hall, address or GPS).
+  5. **`AlarmPolicy` of the premises** (Pause / Continue / Cancel; a threshold → a move with the payment kept) and the slot status **`Alarm = 4`**, appended after `Paused = 3` (#7309); the enum is persisted by ordinal.
+  6. **Attendance guard (owner ruling):** a class paused by an alarm does **not** go to `Abandoned` through `OccurrenceTimeoutPolicy`; an acceptance criterion of the alarm Task.
+  7. **The external alarm source** is a separate integration Task; **nothing is implemented** here. An «alarm in the region» event will pause the affected classes, move them by the threshold and send notifications (the booked get the route, DEC-227).
+  8. **Auth: nothing to build** — phone and passkey exist (DEC-223).
+- Impacted Docs: `docs/domain/place-characteristics-schema.md`, `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: the P2 Tasks of the plan; the `Alarm` value and the Attendance guard wait for #7309.

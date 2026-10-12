@@ -1,5 +1,7 @@
 # Memberships (`/admin/memberships`) — page spec
 
+> **D15 (DEC-215, owner 2026-10-12):** the space tab **«Абонементи»**: three numbers «Активні · Закінчуються · На паузі», «Продовжити» in «Потребує дії», member rows with dots by visits, plans with the А mark and «+ Новий план». The «expiring» rule («≤ 1 visit or ≤ 7 days») is a domain Task. **Not yet in code.**
+
 | field | value |
 |---|---|
 | **Route** | `/admin/memberships` — **a redirect, not a screen**. The create/edit forms are unchanged (page-canon §6). |

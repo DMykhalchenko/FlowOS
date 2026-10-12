@@ -1,0 +1,18 @@
+%% Cross-module flows relevant to D16. Solid = exists. Dashed + (new) = proposed. Composition happens in FlowOS.Web via IOutboxEventHandler.
+flowchart LR
+  Sched[Scheduling]; Leas[Leasing]; Att[Attendance]; Book[Booking]; Pay[Payments]; Notif[Notifications]; Plat[Platform]; BB[(BuildingBlocks contracts)]
+  Leas -- HostLeaseActivated/Ended --> Web1{{Web: LeasedHostGrantProjectionHandlers}} --> Sched
+  Sched -- ScheduleCreated --> Web2{{Web: RentChargeOnScheduleCreated}} --> Leas
+  Sched -- ClassCancelled --> Web3{{Web: RentChargeOnClassCancelled}} --> Leas
+  Leas -- HostLeaseProposed --> Web4{{Web: HostLeaseProposedNotification}} --> Notif
+  Att -- ActOccurrenceOpened / OccurrenceSealed --> Sched
+  Book -- WaitlistPromoted --> Notif
+  Plat -. IPlanQuotaQuery (new) .-> BB
+  BB -. IProEntitlementQuery .-> Plat
+  Sched -. reads quota before publishing online class (new) .-> BB
+  Leas -. reads quota before enabling a rentable hall (new) .-> BB
+  Leas -. HallBookingRequested (new) .-> Notif
+  Leas -. HallBookingConfirmed (new) .-> Sched
+  Plat -. AlarmRaised (new, external source) .-> Sched
+  Sched -. SlotAlarmed (new) .-> Notif
+  Pay -. no rent here, by DEC-096 .- Leas
