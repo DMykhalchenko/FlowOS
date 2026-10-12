@@ -485,6 +485,7 @@ builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient
 builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, FlowOS.Web.Booking.BookingWidgetSettingsClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IStudioPublicLinkClient, FlowOS.Web.Booking.StudioPublicLinkClient>();
 // ADR-0024 §3 — the one resolver SecurityHeadersMiddleware asks before it lets a studio's site frame the widget.
 builder.Services.AddSingleton<FlowOS.Web.Embed.IEmbedFrameAncestors, FlowOS.Web.Embed.EmbedFrameAncestors>();
 builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
