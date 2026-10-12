@@ -1,5 +1,7 @@
 # Flow Workspace — the launcher sheet («Меню») — spec
 
+> **D15 (DEC-215, DEC-216, owner 2026-10-12):** the space's tabs are a fixed order **«Оплати · Розклад · Абонементи»** with «Розклад» the default; «Учні» and «Магазин» are sections outside the tabs, reached from the quick links in the menu. Replaces the order of D13-N8 (DEC-203 item 6).
+
 > **Superseded in part by DEC-203 (D13-N9, A4, owner 2026-10-12):** the launcher sheet is the «Меню» screen (a panel from 768): Моє (Навчання · Обране; «Актуальне» is a dock key) · Мої простори (+ «Створити простір»; «Відкрити студію» while there is no space) · Викладання (Публічна сторінка · Виплати · «Стати викладачем» until a teacher) · Інше (Налаштування). Account tiles move to «Профіль».
 
 | field | value |

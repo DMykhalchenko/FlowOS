@@ -1,5 +1,7 @@
 # Gamification (`/admin/gamification`) — page spec
 
+> **D15 (DEC-216, owner 2026-10-12):** «Досягнення» is a personal screen: Меню → Моє → Досягнення — a streak of weeks (a number + 12 bars) and a 3×N grid of 64px badges (earned — a tinted circle with a `take` outline; not earned — dashed, muted 45%). The streak is a Gamification Task. **Not yet in code.**
+
 | field | value |
 |---|---|
 | **Route** | `/admin/gamification` — **a redirect, not a screen** |

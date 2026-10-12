@@ -1,5 +1,7 @@
 # CRM client roster (`/admin/crm`) — page spec
 
+> **D15 (DEC-216, owner 2026-10-12):** in a space the working list of clients is the section **«Учні»** (outside the tabs): «Ходять · Нові · Зникли», «Давно не були» + «Написати», «Усі · за останнім візитом», filter Стан · Абонемент. It replaces «Люди / Контакти» for a space (DEC-188 B9, DEC-193 G3 in part); staff and access stay in Налаштування → Доступи. **Not yet in code.**
+
 | field | value |
 |---|---|
 | **Route** | `/admin/crm` — **a redirect, not a screen**. `/admin/crm/{ClientId}` redirects too, carrying `?client=` so the deep link still opens that client's card. The create form (`/admin/crm/new`) is unchanged (page-canon §6). |

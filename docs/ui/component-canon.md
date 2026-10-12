@@ -443,6 +443,12 @@ A form without a control simply skips it; the order of the rest does not change.
 ## 4d. Sheet close contract (#6831, owner request + rulings 2026-10-02)
 > **D13 (DEC-202, DEC-207, owner 2026-10-12).** **Layer order, bottom to top: content → filter button → sheets (z27/28) → dock (z29/30) → banners → gate** — the dock is **above** the sheet (corrects DEC-189 item 1, which had them the other way round; code is the reference). A sheet is a gradient of the background's bottom tone (`#f4eee4 → #ece3d2` light, `#2c2b24 → #211f1a` dark), a top border, no «white plate»; the scrim is ≈50% light with a 2px blur. **«from 640px» below reads «from 600px»** (one breakpoint scale). **Class sheet (D13-L2):** cover (or gradient) with the studio logo plate; a statistics strip drawn as graphics (capacity dots, price, format mark); rows «преподаватель» and «студія»; one cancellation-terms line. «Пауза» is a dock key of the host's slot sheet (DEC-192 F2). Titles — Cormorant 24.
 
+> **D14 (DEC-211, DEC-212, DEC-213, owner 2026-10-12) — short sheets.** An action that needs **one choice or one input** is a short sheet, not a screen (D14-S3). Four shapes, all with the dock keys of §4a:
+> - **Take a seat from the queue** — eyebrow «Місце тримаємо до 18:00» · title · time line · a choice row «Оплата: А Абонемент · залишиться 2 ›»; dock «Назад · Відмовитись · Взяти місце».
+> - **Reply** — sender and time · the quote (Cormorant 22) · what it refers to · the field «Ваша відповідь»; dock «Назад · Надіслати» (deferred until a conversation model exists).
+> - **Pay** — eyebrow with the deadline («Оплатіть до пт», terracotta) · title · one line «day · time · teacher»; a radio list of ways (Карткою · На місці · Абонемент) with the sum on the right, an unavailable way muted with a one-phrase reason; dock «Назад · Оплатити 450 ₴» (the sum is in the key); cancellation terms stay in the class sheet.
+> - **Хто прийшов** — title and the counter «4 з 6»; rows: avatar · name (+ «вперше») · payment mark · the «присутня» switch (§2, D13-W5); a present row without payment gets the alert «250 ₴ не оплачено» and «Прийняти»; «+ Прийшла без запису» at the bottom; dock «Назад · Усі прийшли · Готово» (from 768 the panel's actions bar).
+
 
 **Every sheet closes by the same two means, and neither is a button: swipe-down on a phone, a tap on the
 surface outside the sheet (the scrim) everywhere.** Before this section each sheet invented its own exit: the
@@ -506,6 +512,10 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
 
 ## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)
 > **D13 (DEC-201) — the row.** One line: `time · title · teacher short («Марія Б.») · online/hybrid mark · state`. A second line only for an **alert that needs an action** (colour `fire`). **One** state on the right; priority: now/paused → «yours» (booked, queued, attended) → capacity (5/8, Повно — §6d wording) → past. Up to **two marks** beside it (20px circle, outlined): `₴` green — paid, `₴` terracotta — payment pending, `А` — membership, `+2` — queue; the same marks in rows with a person. Past = muted (opacity 0.6 unless it has an alert); cancelled = struck through; moved = struck-through time + alert «Перенесено на …»; a host's past class shows «N присутні».
+
+> **D14 (DEC-208, owner 2026-10-12) — the action row.** The row of an action list («Потребує дії», «Вхідні», the space's «Потребує дії»): **one row is one action**; a round type mark (36px, outlined; terracotta — urgent, green — an offer, neutral — information) · the time or who · what; **no second line**. The accent is only the action: a **tinted pill** on the right (`tint` 16% + 1px `tintBd`, §9), a short word or a sum («Відмітити», «Взяти місце», «450 ₴»); with no action the right side is the time. Details are in the sheet on a tap (from 768 the panel). Text in a people row is only for exceptions («вперше», «250 ₴ не оплачено»); the normal state is a mark and a switch. The unread state of a «Вхідні» row is a dot on the type mark, never bold (DEC-210).
+
+> **D15 (DEC-214, DEC-217, owner 2026-10-12) — row swipes.** **Left only, at most two keys; the same actions are always in the sheet or the panel** (a swipe is an accelerator). Keys are tinted tiles (radius 14, 4px gap): green `tint` — a positive action, always first; terracotta ≈16% — a destructive one, always confirmed by a sheet; `keyOn` — a service one. One open row at a time, a tap outside closes it; the open row gets `bgBot`. Keys by role — host: not marked → «Відмітити»; paused → «Продовжити»; draft → «Опублікувати»; full → «Черга»; open → «Записати учня · Скасувати»; student: booked, not paid → «Оплатити · Скасувати запис»; paid → «Скасувати запис»; queued → «Вийти з черги»; «Вхідні»: «Прочитано · Сховати» (a row that already has an action button keeps it). The row reacts only after a threshold on the row itself, so the ring's horizontal swipe is not stolen (verify at implementation). A key whose domain action does not exist yet is not shown.
 
 
 - **Flat scroll-driven list, no 3D (smith 2026-07-11, #2382 — third reversal: flat → barrel restored #1943 → barrel tuned #2372 → flat #2382; canon = newest by date).** The active feed is a **scroll-driven vertical list**: the row centred in the scrollport is the **«зараз» focus** (full opacity, take-lit border) while rows above/below **recede by opacity + the bottom-border line's width alone** — no `rotateX`, no `scale`, no `perspective`. Two rotateX/scale barrel attempts (#1943's restore, #2372's gentler tuning) both read as tilt/distortion on real content; product asked for the flat treatment instead. Pure CSS scroll-timeline (`view(block)`) — no JS, no per-row state. `FlowFeedItem` = the object composition; the list (`.fd`, `FeedPage.razor.css`) places it.
@@ -653,7 +663,7 @@ A public list of **practitioners or studios** — `PractitionerDirectoryPage` (b
 ## 9. Themes, motion, accessibility
 > **D13-T1/T2 (DEC-202) — theme background is a vertical gradient:** light `#d2c2a4 → #e4d9c4 (36%) → #f0e8da`; dark (olive) `#2f3727 → #22231d → #1a1915`. The application header is translucent with a 12px blur. Values and proposed token names: the table below.
 
-### D13 glass and gradient values (DEC-202, owner 2026-10-12 — pending implementation)
+### D13 / D15 glass and gradient values (DEC-202, DEC-217, owner 2026-10-12 — pending implementation)
 
 Decided values; **token names are proposed** and become real in the tokens issue (`design-tokens.md` carries them once `radzen-theme.css` does). D13 fixes no glass alpha — none is invented; the existing `--dock` / `--plate` tone (`rgba(220,205,178,.55)` light, `rgba(44,40,32,.55)` dark) is the reference.
 
@@ -666,7 +676,8 @@ Decided values; **token names are proposed** and become real in the tokens issue
 | `--glass-shadow` | soft | soft | D13-L4 — layers over content only |
 | `--scrim` | ≈50% light, `blur(2px)` | ≈50%, `blur(2px)` | D13-L5 |
 | `--header-glass-blur` | `blur(12px)` | same | D13-T2 |
-| `--take-glass` (primary action) | `--take` ≈40% + `blur(14px)` + 1px light border | same | D13-L6; replaces §3a, no solid fill |
+| `--take-glass` (primary action over a photo or a screen) | `--take` ≈40% + `blur(14px)` + 1px light border | same | D13-L6; replaces §3a, no solid fill; the pills and keys of rows use `--tint` below |
+| `--tint` / `--tintBd` (action pill, swipe key, tinted circle) | `rgba(110,140,74,0.16)` / `rgba(94,122,63,0.35)` | `rgba(159,187,124,0.16)` / `rgba(159,187,124,0.42)` | D15-T1, D14-G2 — a **second tint**, not `--take-glass`; the dark base is checked against the dark `--take` in #7310 |
 | `--key-on` (active dock key underlay) | `ink` 7% | `ink` 7% | D13-L7 |
 | FAB active | glass + 1.5px `--take` outline | same | D13-L7 |
 | `--display` sizes | screen / sheet title 24px; filter-card title 22px; `/p` name 40px | same | D13-R7, D13-P4 |
