@@ -1,0 +1,92 @@
+# Список правок канона R2–R36 — «было → станет»
+
+Trace ID: N/A (исследовательский отчёт, не канон) · Снято: 2026-10-12 · Ветка `task/task-docs-record-d12-decisions-route-map-7287` от `main` @ `f4eb5405d` · Задача #7287, эпик #7286
+
+**Что это.** Перечень правок, которые канон (`docs/ui/page-canon.md`, `docs/ui/component-canon.md`, `docs/product/design-concept.md`, `docs/ui/design-tokens.md`) и связанные документы потребуют после решений владельца 2026-10-12. **Сами правки в этом заходе не вносятся**: канон не редактировался, формулировки в колонке «Станет» — предложения для обсуждения, а не готовый текст канона. Цитаты в колонке «Было» — точные подстроки строк на ветке выше (многоточие стоит вне кавычек; жирные границы `**…**` по краям фрагмента опущены). Нумерация R2–R18 — `profile-v3.1-handoff.md` (HO) и CI §6.1; R19–R36 — `surfaces-inventory.md` §9.4. «Основание» — запись в `docs/domain/decision-log.md` (DEC-175…DEC-199) и ID решения в `decisions-draft-D12.md`.
+
+**R1 (иерархия документов)** остаётся **открытым**: решениями D12 не покрыт (HO, открытые вопросы). Пока он открыт, каждая правка ниже оспорима по критерию «что главнее при конфликте» (`docs/ui/README.md:31`: «When this index and a mockup disagree, canon wins; when canon is silent, the эталон (`docs/product/` TRC-*) wins»; `page-canon.md:6`: «the эталон wins on conflict»; `component-canon.md:6`: «where the эталon is silent, this doc is the rule»).
+
+Статус по строкам: **к правке** — канон меняется; **без правки канона** — расхождение в CI/HO/коде, не в каноне; **нет основания** — решения D12 вопрос не покрыли.
+
+## A. Профиль, хедер, шторки (R2–R9, R16–R18)
+
+| № | Основание | Где | Было | Станет (для обсуждения) | Статус |
+|---|---|---|---|---|---|
+| R2 | HO-D2 (DEC-176); D12-A3 (DEC-187) | `page-canon.md:116`; код-комментарии `Profile.razor:6-10`, `PersonalInfoSettingsBody.razor:8-10` | «own profile = **editable**; another **in-system** user's = **read-only**»; в коде: «the profile is where a person is SHOWN, settings is where they are EDITED, for every role» (в самом каноне фразы «shown = profile, edited = settings» нет — она в комментариях кода и CI §5 №6) | «Всё, что видят другие, правится на самом профиле в режиме правки (контекстный док «Скасувати · Зберегти», батч). Настройки хранят поведение. Поле правится ровно в одном месте.» (#5602 меняет место, но не принцип «одно место») | к правке |
+| R3 | HO-D3 (DEC-177) | `page-canon.md:117`; `component-canon.md:621` | «**Hero:** frosted avatar over a **nebula aura** (uneven discipline-colour clouds), name, role, disciplines, location»; «**Profile hero variant (`Ambient`):** the aura fills its container full-bleed, no core/initial» | «Hero — главное фото галереи на всю ширину; текст и иконки держат AA за счёт тонального скрима (`--paper` градиент); аура — запасной фон без фото; закреплённый кластер — имя + роль» | к правке |
+| R4 | HO-D3 (DEC-177); D12-I11 (DEC-198) | `page-canon.md:25` | «**Left:** the **wordmark** only (`FlowWordmark`, themed via `--sumi`) — no role label» | «Вордмарк · бейдж роли … поиск · аватар на диске (тап → профиль). Страница может объявить прозрачный хедер (`:has()`); при открытой шторке или правке он сплошной» | к правке |
+| R5 | D12-A1 (DEC-187) | `component-canon.md:433,435,557` | «## 4d. Sheet close contract (#6831, owner request + rulings 2026-10-02)»; «**Every sheet closes by the same two means, and neither is a button: swipe-down on a phone, a tap on the surface outside the sheet (the scrim) everywhere.**»; «**A detail sheet MUST NOT open another sheet (#2494).**» | Контракт 4d распространяется на **все** нижние поверхности: `FlowSheet`, detail-шторки `FlowMasterDetail Sheet`, `LauncherSheet`, email-шторку входа; ручка, заголовок в теле, действия на доке. Embed — явное исключение (A4) | к правке |
+| R6 | HO R6 (принят) | `component-canon.md:18,20` | «Translucent/raised surfaces use **frosted glass** (translucency + `backdrop-filter: blur`), not shadow»; «**no fills.** A solid `--take` fill подложка is not used on controls» | Описать примитив «круглая кнопка раздела»: frosted glass без fill, 48px (≥44 касание), подпись — frosted-плашка, бейдж-число; в правке — пунктир и метка-карандаш | к правке |
+| R7 | HO-D7 (DEC-181); D12-E1 (DEC-191) | `component-canon.md:294,295` | «**First PUBLIC instance — `ConversionForm` (#2635).**»; «**Second public instance — persistent single-action sticky CTA (`/p/{slug}`, #5452).**» | «Третий публичный экземпляр §4a и общий примитив foot action (≤ 2 ключа: действие + подписка, hairline между; отсутствует целиком без действия) вместо `.pub-cta`, `.cf-dock`, `.fb-dock`; `AuthDock` — отдельный примитив воронки вне P4» | к правке |
+| R8 | HO-D2; D12-A3 (DEC-187) | `page-canon.md:154,157` | «**Rule 4 — one inline commit per row; grouped atomic fields share it; never a second «Зберегти».**»; «Outside the gate there is no Save button — only the row's own commit.» | «Правило 4 относится к `/settings`. Профиль в режиме правки — §4a: батч-коммит и док «Скасувати · Зберегти» (P3 — только профиль). Формы на `FlowCreatePanel`: создание «Скасувати · Створити», правка «Скасувати · Зберегти»» | к правке |
+| R9 | HO-D4 (DEC-178) | `page-canon.md:125,159` | «Settings groups are a **RING** — the same law as the feed ring»; «**Rule 5 — on wide (≥880px) the ring is suppressed; the master list is the only navigation.**» | «На любой ширине навигация настроек — список групп (master) → тело; кольцо отменено, в том числе на narrow» | к правке |
+| R16 | HO R16 (принят); D12-I11 (DEC-198) | `page-canon.md:26,118`; `components/Profile/spec.md:10,25,41,46` | ««Профіль» moved to the header account menu» (`:26`); «`Фото`/`Основне`/`Дисципліни` remain unbuilt» (`:118`) | Привести к факту: профиль открывается тапом по аватару в хедере (I11), плитка «Профіль» в лаунчере — дубль; убрать описание неосуществлённых категорий барабана | к правке |
+| R17 | HO-D8 (DEC-182); D12-F1 (DEC-196) | `docs/domain/invariants.md`, спеки студии и расписания; в каноне UI формулировки нет | — (поля «укриття», «живлення» и статус `Paused` в каноне и в коде отсутствуют; `ScheduleSlotStatus` = Draft / BookingOpen / Cancelled) | «Свойства простора: укриття (в будівлі / поруч + хв пішки) и живлення (генератор, резервний інтернет) — правятся на профиле студии; пауза занятия — вручную, «Пауза · продовжимо о …», без причины» | к правке |
+| R18 | HO R18 (принят); D12-A3 (DEC-187) | `component-canon.md` §4a (контекст дока), §4d | — (правила «один контекст дока на цепь» в каноне нет) | «В режиме правки профиля док держит «Скасувати · Зберегти»; шторки раздела входят в док повторно не должны, их правки копятся в батч; вне правки шторка входит «Назад» (фильтр в шторке раздела профиля исключён D11b)» | к правке |
+
+## B. Строки, линии, фильтр (R10–R13, R19–R21)
+
+| № | Основание | Где | Было | Станет (для обсуждения) | Статус |
+|---|---|---|---|---|---|
+| R10 | D12-D1 (DEC-190, DEC-197); D12-D3 | `component-canon.md:498,506` | «**Person-focus row law (layout Smith 2026-07-09).**»; «**Light interactive sibling — `CalendarDayRow` (calendar day-panel, #6495).**» | «Строка-момент (время слева · название · состояние справа) — везде, где время является ключом: «Календар» (день и неделя), «Розклад», `/s/{slug}/classes`; человек — текст в контексте, без аватара. В ячейках без оси времени person-focus остаётся, справа — дата последнего события («12 жовт.»)» | к правке |
+| R11 | HO R11 (принят «как в каноне») | `component-canon.md:499` | «each row is now one quiet even `--line-1` hairline» | Без изменений: ровная `--line-1`, тон не зависит от позиции (#5941 остаётся); группы — day-divider | без правки канона |
+| R12 | HO-D10, D11/D11a/D11b (DEC-184, DEC-185); D12-B (DEC-188) | `component-canon.md:514,517` | «present in EVERY cell and every state once an actor is resolved, at ONE fixed height» (`:514`); «**The plate shows ONE axis at a time.**» (`:517`) | «Фильтр — одна плавающая кнопка → веер категорий → карточка выбора; поглощает период, под-виды, бар каталога, панель classes, сегменты списков, `?q=`. Плашка перестаёт быть носителем фильтра. Режимы Місяць/Тиждень/Список — вид, не сужение» | к правке |
+| R13 | HO-D10; D12-G5 (DEC-193) | `page-canon.md:108` | «Disciplines are the activation gate.» | «Дисциплины ученика — сохранённое состояние фильтра аккаунта; гейт ученика снят (#6959); пустой фильтр называет себя. Гейты Teacher/Host остаются» | к правке |
+| R19 | HO-D11 (DEC-185) | `component-canon.md:515-523` (§6a-subview) | «a sub-view is a FILTER on the plate, never a sibling cell» (§6a-subview, #6263 Principle B); «Why not both axes inline: a second segmented beside the period needs 456px at the segment floor against 314px available with «Прочитати все» present.» | Под-вид становится категорией «Вид» (одиночный выбор) в фильтре; формулировка «на плашке» и аргумент «456 против 314» снимаются | к правке |
+| R20 | HO-D11 (DEC-185) | `component-canon.md:514`; `FlowFeedToolbar.razor.css:16`; `FeedPage.razor.css:15-16,49,121` | «present in EVERY cell and every state once an actor is resolved, at ONE fixed height» (#3332, Smith 2026-07-28); в коде `height: 44px` (#7218, было 48) | Инвариант высоты плашки и sticky-офсеты пересматриваются вместе с плашкой; судьба `FeedTopOccluderCssGuardTests`, `FeedWideOffsetTests` — по результату макета | к правке (по итогам макета) |
+| R21 | HO-D11 (DEC-185); D12-B | `profile-v3.1-handoff.md` («Состояния дока», «Строки, фильтр, настройки») | «Назад (· Фільтр в Розкладі)»; «В профиле фильтр — ключ дока «Фільтр» внутри шторки Розклад.» | Строки сняты (D11b) | **выполнено** в HO (часть 1.2) |
+
+## C. Нижняя зона, шторки подтверждения, публичные (R22–R23, R27–R30)
+
+| № | Основание | Где | Было | Станет (для обсуждения) | Статус |
+|---|---|---|---|---|---|
+| R22 | D12-A1 (DEC-187) | `component-canon.md:551` | «**The exit key is «Назад» with the `back-arrow` glyph, never «Закрити»/`close`, and it is present in every state**» | Detail-шторки подпадают под контракт 4d (ручка, свайп, скрим). **Остаётся ли ключ «Назад» на доке detail-шторки — решением не названо** (A1: «действия на доке») | нет основания (ключ «Назад») |
+| R23 | D12-A2 (DEC-187) | артборд `FilterRail`; `component-canon.md:435` | «neither is a button: swipe-down on a phone, a tap on the surface outside the sheet (the scrim) everywhere» | «Карточка выбора фильтра — `FlowSheet` без «назад» в шапке; свайп вниз возвращает к вееру, «×» на кнопке закрывает всё» | к правке |
+| R27 | D12-E1/E2 (DEC-191) | `component-canon.md:259,295` | «**A solo action that must also stay PERSISTENT while the surface scrolls beneath it** … takes §4a's already-ratified **standalone foot-action dock**» | Один примитив foot action ≤ 2 ключей; колокольчик гостя → вход с намерением «підписатися»; на `/s` без занятий ключа нет; карта и звонок → «Про простір» | к правке |
+| R29 | D12-C1/C3 (DEC-189) | `CookieConsent.razor.css:13` (код-комментарий) | «z-index: 40; /* above the dock (30) — a first-visit consent choice precedes navigation */» | «Таблица z-слоёв (снизу вверх): контент → кнопка фильтра → док → шторки → баннеры cookie/install/passkey → гейт»; при открытом веере passkey/install скрыты; не больше одного плавающего элемента сверх дока | к правке |
+| R30 | D12-C2/C4 (DEC-189) | `page-canon.md:26` | «**Nav-dock** = bottom floating island, **exactly three buttons: Актуальне · Меню · Календар**» | Опора кнопки фильтра: в `MainLayout` — `--dock-h` + отступ; в `LandingLayout` — safe-area + высота foot action; ≥880 — правый нижний угол окна контента; landscape — веер влево | к правке |
+
+## D. Типографика, письма, OG (R14, R25–R26)
+
+| № | Основание | Где | Было | Станет (для обсуждения) | Статус |
+|---|---|---|---|---|---|
+| R14 | HO-D1 (DEC-175); D12-H1 (DEC-194, DEC-199) | `design-concept.md:149-151,283`; `design-tokens.md:135-137` | «--serif: 'Zen Old Mincho', Georgia, serif;               /* names, headings, brand */»; «- **Cormorant/decorative serifs** — replaced by Mincho (structural, calligraphic)»; «\| `--serif` \| `'Zen Old Mincho', Georgia, serif` \| Display text, headings \|» | Вводится `--display` (Cormorant Garamond); `--serif` выводится из обращения; `--sans` → Golos Text; запись «Cormorant … replaced by Mincho» снимается | к правке |
+| R25 | D12-H2 (DEC-194) | `design-concept.md` («Usage»); `design-tokens.md:136` | «**Mincho serif** for practitioner names, page titles, section labels, the wordmark.» | `--display`: имена и названия сущностей в hero, заголовки шторок **и заголовки страниц** («Розклад», «Нове заняття», 404); day-divider и строки — Golos | к правке |
+| R26 | D12-H3 (DEC-194); D12-E4 (DEC-191) | `components/EmailLetter/spec.md:406,467` | «`--sans` and `--serif` are named first and **will not load**.»; «\| Web fonts assumed \| **System stack, no `@font-face`** \| § *Type*. \|» | Письма: имена в стеке меняются без подгрузки (фактически Georgia); `og-default.png` перерисовывается отдельной задачей под HO-D1 (OG страниц — из главного фото, кроп 1.91:1) | к правке |
+
+## E. Домен и словарь (R15, R31, R34)
+
+| № | Основание | Где | Было | Станет (для обсуждения) | Статус |
+|---|---|---|---|---|---|
+| R15 | HO-D9 (DEC-183); D12-F1 (DEC-196) | `docs/domain/invariants.md:368,382`; `decision-log.md:8309` (DEC-163 п.1) | «an `Online` slot has a `MeetingLink`; an `InPerson` slot has none.» (INV-SCH-008); «an `Online` slot has no `HallId`, no typed address and no GPS point; the link is the venue.» (INV-SCH-010); «Hybrid classes are out of scope.» | `ClassFormat.Hybrid = 2`; «ссылка обязательна ⇔ Online или Hybrid»; INV-SCH-008/009/010 переформулируются в доменном слайсе; вместимость Hybrid — по местам зала | к правке |
+| R31 | D12-F1 (DEC-196) | то же | то же | Совпадает с R15; отдельная запись нужна только в `decision-log.md` (DEC-196) | дубль R15 |
+| R34 | D12-F3 (DEC-192) | `component-canon.md` (подписи форм), `docs/ui/copy-audit-2026-10.md` | словарь расходится: «Формат» = `ClassFormat` и `SessionFormat` (`SessionFormat.cs:11-15`; метка в `CalendarSessionProposal.razor:49-53`) | «Формат» = Офлайн / Онлайн / Онлайн + офлайн; «Тип» = Заняття / Серія / Майстер-клас / Індивідуальне; «Створити заняття», «Нове заняття»; окно отмены «Скасування — не пізніше ніж за, год»; «Подія» как термин уходит | к правке |
+
+## F. Маршруты, спеки, подтверждения, прочее (R24, R28, R32–R33, R35–R36)
+
+| № | Основание | Где | Было | Станет (для обсуждения) | Статус |
+|---|---|---|---|---|---|
+| R24 | D12-D1 (DEC-197) | `component-canon.md:506`; `components/CalendarDayRow/spec.md`; `components/FlowCalendar/spec.md:48` | «**Light interactive sibling — `CalendarDayRow` (calendar day-panel, #6495).**… 36px avatar» | День месяца — строка-момент без аватара; #6495 отменён в части «photo + teacher name primary» | к правке |
+| R28 | D12-G5 (DEC-193); HO-D10 | `page-canon.md:108`; `pages/settings/spec.md:26,326` | «Disciplines are the activation gate.» (для всех facet) | Гейты имени и дисциплин приземляют в `/profile?edit=<раздел>`; гейт ученика снят (R13) | к правке |
+| R32 | — | `component-canon.md:558` (канон верен); CI §4a.1 | «pick a date → that date's events as feed rows + a «Додати подію» assist row, with the date pre-set (`?date=`).» — речь о форме создания | В каноне ошибки нет: `?date=` — параметр формы создания, а не ось календаря. Править нужно CI §4a.1 | **без правки канона** |
+| R33 | — | CI §4a.1 | под-виды ячеек не совпадают с `FeedGroupPolicy.cs:294–295,385–418` («Клієнти»: Активні · Усі; «Бронювання»: Записи · Черга; «Простори»: Оренда приміщень · Запити; «Абонементи» без под-вида) | Обновить CI §4a.1 по коду | **без правки канона** |
+| R35 | — | `page-canon.md:154,157`; `SpaceBookingSettingsBody.razor:88-93` | «Outside the gate there is no Save button — only the row's own commit.» | Решениями D12 не покрыто: единственное ручное «Зберегти» (пробное) — исключение или перенос в «Абонементи (пробное)» (HO:133) | нет основания |
+| R36 | HO R16 (класс) | рег. C §1b, D §4.1, F §0 | `D/pages/admin/*` retired-спеки, `SettingsStubBody` без ссылок, спеки `RolesSettingsBody`/`SettingsCategoryDrum` без razor, комментарии `SignInPage.razor:4-6`, `ForgotPasswordPage.razor.css:57`, `ResetPasswordPage.razor.css:44`, англ. хардкод `Routes.razor:9-26` | Чистка при любом варианте (отдельный шаг) | нет основания (чистка) |
+
+## G. Что следует из пакета I (маршруты) для канона и sitemap
+
+| Что | Основание | Где | Было | Станет |
+|---|---|---|---|---|
+| Ролевые префиксы в новых маршрутах | D12-I1 (DEC-186) | `docs/ui/sitemap.md`, `page-canon.md`, `FacetRoutes` | `FacetRoutes.Profile`: `AppFacet.Teacher or AppFacet.Host => "/practitioner/profile"`, `_ => "/me/profile"` (`FacetRoutes.cs:20-23`) | `/profile`; остальные — `route-map.md` §2 |
+| Таблица редиректов | D12-I9 (DEC-186) | `FoldedRoutes.All` (E2E), `FoldedRouteDeclarationGuardTests`, `SitemapDocCoverageGuardTests` | redirect-only `/admin/*` страницы должны совпадать с E2E-картой | единая таблица: guard'ы читают таблицу, а не файлы страниц (`route-map.md` §6, §7) |
+| Пять мест назначения | D12-I (итог) | `page-canon.md:26` | «**exactly three buttons: Актуальне · Меню · Календар**» | Док не меняется; «Профіль» — тап по аватару (I11), «Налаштування» и «Сповіщення» — как сейчас |
+
+## Сводка по статусам
+
+- **К правке — 27:** R2, R3, R4, R5, R6, R7, R8, R9, R10, R12, R13, R14, R15, R16, R17, R18, R19, R20 (по итогам макета), R23, R24, R25, R26, R27, R28, R29, R30, R34.
+- **Без правки канона — 3:** R11, R32, R33.
+- **Выполнено в HO — 1:** R21.
+- **Дубль — 1:** R31 (= R15).
+- **Нет основания в решениях D12 — 3:** R22 (ключ «Назад» в detail-шторке), R35 (ручное «Зберегти» пробного), R36 (чистка устаревшего).
+
+Итого 35 пунктов (R2–R36).

@@ -1,0 +1,46 @@
+# Заготовка ТЗ · A-41…A-63 + B-13…B-16 · Detail-шторки и действия-шторки ленты/календаря (T1)
+
+Trace ID: N/A (исследовательский отчёт, не канон) · Снято: 2026-10-12 · Ветка `fix/bug-landing-html-ships-the-reconnect-ban-7236` @ `9076ad003`
+Источники: `../registry/A-feed-calendar-sheets.md` §1.3, §2, §3; `../registry/B-forms-pickers.md` §2 (B-13…B-16); `../registry/F-system-offroute.md` (F-25). Индивидуальные спеки `*Detail` не проверялись (только общий `docs/ui/components/DetailSheet/spec.md`).
+
+## 1. Назначение
+Семейство из 18 detail-панелей (`EventDetail`, `StudentDetail`, `SpaceDetail`, `PractitionerDetail`, `DebtDetail`, `RentChargeDetail`, `CreditDetail`, `HostLeaseDetail`, `CollaborationRequestDetail`, `SessionInterestDetail`, `EnrollmentDetail`, `PaymentDetail`, `WaitlistDetail`, `ClientDetail`(+`CrmClientDetail`), `BookingDetail`, `SlotDetail`, `MembershipDetail`, `OrderDetail`) и 4 действий-шторок (`RecordPaymentSheet`, `SendNotificationSheet`, `EnrolSheet`, `JoinWaitlistSheet`). Хост — `FeedPage.razor:1368–1554` (слот `<Detail>` `FlowMasterDetail Sheet="true"`, `:87`) и `CalendarPage.razor:34`; `EventDetail` также страницей `/me/event/{SlotId}` (`Pages/Student/EventDetailPage.razor:5`, A-13). Видят: Student / Teacher / Host, own. Входы: тап по FlowCard/AssistRow ячейки, `?item=`, deep-link.
+
+## 2. Данные
+Поля у каждой панели свои; сводно (рег. A §1.3): событие, студент/CRM-клиент, платёж/долг/кредит, аренда зала, заявки (collaboration, session interest), абонемент, заказ. Двойной редактор: `ClientDetail` вкладывает `CrmClientDetail` (своего `Dock.Enter` нет). Поля без редактора — не обследовались на уровне панелей (*не проверено*).
+
+## 3. Действия
+Док в режиме `Keys` — 39 вызовов `Dock.Enter` в 35 файлах (рег. A §2: `EventDetail.razor:1735,1770,1929`, `StudentDetail.razor:249,265`, `HostLeaseDetail.razor:453,486` …). Действия-шторки: док `Назад · <действие>`, ключ подтверждения **disabled до готовности** (create-формы держат активным, #3650 — расхождение, рег. B §2 B-13…B-16). Danger-ключ дока подменяет док внутри шторки (`SlotDetail.razor:328`, `MembershipDetail.razor:134`, `OrderDetail.razor:5`, F-25) — единственный вид, где акт не в теле. Сохранение — действием (одним вызовом), батча нет.
+
+## 4. Состояния
+Loading/empty/error/forbidden — по общему `DetailSheet/spec.md`; частичные сбои: `RecordPaymentSheet` терминал с поллингом (`:314`), три последовательных вызова в `CreateVenuelessEventPage` — не здесь. «Сужение называет себя» — не применимо. P10: EventDetail — формат Hybrid и Paused («Пауза · продовжимо о …», HO R17).
+
+## 5. Адаптив
+390: шторка снизу; ≥880: панель рядом (`FlowMasterDetail.razor:1-30`); 844×390 и 1440 — канон молчит. ≥640 для FlowSheet-пикеров — диалог (`FlowTimeField.razor:15-17`).
+
+## 6. Что меняет v3.1 (по решениям D12)
+| Код | Было → станет | Решение |
+|---|---|---|
+| P1 | detail-шторки на `FlowMasterDetail Sheet` — вне R5 → **подпадают под R5**: ручка, заголовок в теле, закрытие свайпом и скримом, действия на доке | D12-A1 (DEC-187) |
+| P3 | P3 («Скасувати · Зберегти», батч) — только профиль; detail-шторки сохраняют док `Keys`; Danger-ключ дока — единственный вид подтверждения в detail | D12-A3, A5 |
+| P10 | формат «Онлайн + офлайн» в `EventDetail`; ключ «Пауза» в доке шторки слота, время продолжения через `FlowTimeField`, подтверждение `FlowSheet`, причина не нужна | D12-F1, F2 (DEC-192, DEC-196) |
+| P8 | заголовки шторок — `--display` | D12-H2 |
+
+## 7. Конфликты и зависимости
+`SheetCloseContractGuardTests` (внутри `<FlowSheet>` запрещены `FlowIcon Name="close"`, `*-close`, `Common.Close`), `DetailSheetExitKeyGuardTests`, `DockLifetimeGuardTests`, `DockKeyIconGuardTests`, `DockKeyLocalizationGuardTests`, `DockBottomReserveGuardTests`; Enrol/JoinWaitlist/SendNotification/RecordPayment-тесты. CC §4d (`:467` «dismissal is swipe / outside tap; the act itself stays a body key»). Зависит от: F-19/F-21 (док и FlowSheet), P6 (кнопка и веер должны сосуществовать с док-ключами шторки), HO шаг 5.
+
+## 8. Новые строки локализации
+Заголовки шторок не меняются по составу; кандидаты — только подписи ключей, если док-контекст перераспределится (Q14). Бюджет ≤ 40 симв.
+
+## 9. Открытые вопросы (после D12)
+- **R22** — остаётся ли ключ «Назад» (`component-canon.md:551`) на доке detail-шторки при контракте 4d («neither is a button»).
+- Реально ли вкладывать `CrmClientDetail` в `ClientDetail` без своего `Dock.Enter` — вопрос структуры, не решён.
+
+## 10. Что нарисовать (артборды)
+**Волна 1:** M2-1 `FlowSheet`-эталон (светлая), M2-2 тёмная, M2-3 `EventDetail`, M2-4 шторка + кнопка фильтра, M2-5 подтверждение на `FlowSheet`.
+**Волна 2:** `RecordPaymentSheet` (готов/не готов), detail с Danger-ключом, ошибка, ≥880 панель рядом, `EventDetail` c паузой/Hybrid (после доменных шагов).
+
+## 11. Данные для макета
+Профиль сида `mockups` (часть 5 задания D12; состав — `mockup-wave-1.md` §«Сид»): `mock.host` (Host + Teacher, студия «Простір Дихання»), `mock.teacher` (независимый преподаватель с профилем), `mock.student` (ученик с абонементом), `mock.hostnp` (Host без PractitionerProfile, но с именем), `mock.s1…s5` (ученики), 2 клиента CRM без аккаунтов, 3 подписчика.
+- **Аккаунты:** `mock.host` (EventDetail студии, платежи, клиенты), `mock.student` (EventDetail ученика).
+- **Строки:** открытое занятие с участниками; полное с очередью; завершённое с присутствием; платёж (оплачено / ожидание).
