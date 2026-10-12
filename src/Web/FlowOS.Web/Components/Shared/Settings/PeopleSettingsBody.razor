@@ -433,7 +433,7 @@
     // A named person with no picture is told by their first letter; a nameless row keeps the relation icon, because
     // the first character of «14 контактів з …» is a digit, not a person.
     private static string? InitialOf(PersonRowDto p) =>
-        string.IsNullOrWhiteSpace(p.DisplayName) ? null : char.ToUpperInvariant(p.DisplayName.Trim()[0]).ToString();
+        NameInitials.Of(p.DisplayName) is var initial && initial != NameInitials.Placeholder ? initial : null;
 
     private string TitleOf(PersonRowDto p)
     {

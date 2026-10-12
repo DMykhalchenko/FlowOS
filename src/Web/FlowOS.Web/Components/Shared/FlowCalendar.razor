@@ -217,7 +217,7 @@
                             var it = item;
                             <CalendarDayRow Element="@it.AccentElement"
                                             HasDiscipline="@it.HasDiscipline"
-                                            Initial="@RowInitial(it)"
+                                            Initial="@NameInitials.Of(RowEssence(it))"
                                             AvatarRef="@it.InstructorPhotoUrl"
                                             Eyebrow="@(HideDayEyebrow ? null : it.StudioName)"
                                             Title="@RowEssence(it)"
@@ -1148,16 +1148,6 @@
 
     private static string RowEssence(TItem item) => RowHasTeacher(item) ? item.InstructorName! : item.Title;
 
-    private static string RowInitial(TItem item)
-    {
-        foreach (var c in RowEssence(item))
-        {
-            if (char.IsLetterOrDigit(c))
-                return char.ToUpperInvariant(c).ToString();
-        }
-
-        return "?";
-    }
 
     private static string? RowDetail(TItem item)
     {

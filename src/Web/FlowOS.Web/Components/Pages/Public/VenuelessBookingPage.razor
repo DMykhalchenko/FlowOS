@@ -53,7 +53,7 @@
                 @if (hasTeacher)
                 {
                     <div class="vlb-person">
-                        <span class="vlb-face-slot"><FlowAvatar FirstLetter="@Initial(_model.InstructorDisplayName)" Size="44"
+                        <span class="vlb-face-slot"><FlowAvatar FirstLetter="@NameInitials.Of(_model.InstructorDisplayName)" Size="44"
                                                                 ImageSrc="@(string.IsNullOrEmpty(_model.TeacherAvatarRef) ? null : $"/media/{_model.TeacherAvatarRef}")" /></span>
                         <div class="vlb-person-tx">
                             <div class="vlb-teacher">@_model.InstructorDisplayName</div>
@@ -125,16 +125,6 @@
         ? @<text>@(kopecks == 0 ? Localizer["VenuelessBooking.Free"].Value : PublicPriceDisplay.Format(kopecks))</text>
         : null;
 
-    private static string Initial(string? name)
-    {
-        foreach (var c in name ?? string.Empty)
-        {
-            if (char.IsLetterOrDigit(c))
-                return char.ToUpperInvariant(c).ToString();
-        }
-
-        return "?";
-    }
 
     private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
     private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/events/{SlotId}/book")}";

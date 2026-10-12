@@ -542,7 +542,7 @@ else
             @if (Slot.InstructorName is { } teacherName && !string.IsNullOrWhiteSpace(teacherName))
             {
                 <div class="bk-person">
-                    <span class="bk-face-slot"><FlowAvatar FirstLetter="@Initial(teacherName)" Size="44" ImageSrc="@Slot.InstructorAvatarUrl" /></span>
+                    <span class="bk-face-slot"><FlowAvatar FirstLetter="@NameInitials.Of(teacherName)" Size="44" ImageSrc="@Slot.InstructorAvatarUrl" /></span>
                     <div class="bk-person-tx">
                         <div class="bk-slot-teacher @(Slot.InstructorProfileSlug is null ? "" : "bk-slot-teacher--link")">
                             @if (Slot.InstructorProfileSlug is { } teacherSlug)
@@ -563,7 +563,7 @@ else
                     <span class="bk-face-sq">
                         @if (string.IsNullOrEmpty(Slot.StudioLogoUrl))
                         {
-                            <span class="bk-face-initial" aria-hidden="true">@Initial(Slot.StudioName)</span>
+                            <span class="bk-face-initial" aria-hidden="true">@NameInitials.Of(Slot.StudioName)</span>
                         }
                         else
                         {
@@ -749,16 +749,6 @@ else
     private bool IsFull => Slot is { Capacity: > 0 } && Slot.Available <= 0;
     private bool IsIndividual => Slot?.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 
-    private static string Initial(string? name)
-    {
-        foreach (var c in name ?? string.Empty)
-        {
-            if (char.IsLetterOrDigit(c))
-                return char.ToUpperInvariant(c).ToString();
-        }
-
-        return "?";
-    }
 
     // #3767 — a Discounted-mode trial claim is priced off the SAME TrialEligibility read used to charge it
     // (ConfirmAsync), never off Slot.PriceKopecks: showing the slot's full price here while the order is

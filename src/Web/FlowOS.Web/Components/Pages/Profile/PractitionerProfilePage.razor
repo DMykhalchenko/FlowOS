@@ -114,7 +114,7 @@ else
                             {
                                 <ProfileEventRow Focus="TaughtFocus"
                                                  Element="@e.DisciplineElement"
-                                                 Initial="@RowInitial(RowEssence(e))"
+                                                 Initial="@NameInitials.Of(RowEssence(e))"
                                                  AvatarRef="@RowAvatarRef(e)"
                                                  Context="@RowContext(e)"
                                                  Title="@RowEssence(e)"
@@ -208,7 +208,6 @@ else
         return s.Length > 0 ? s : null;
     }
 
-    private static string RowInitial(string s) => string.IsNullOrEmpty(s) ? "?" : s[..1].ToUpperInvariant();
     // `d MMM · HH:mm · N/M присутні` — when, and how many came (#6364). M is dropped for a slot with no capacity.
     private string RowDetail(ProfileEventItemDto e)
     {

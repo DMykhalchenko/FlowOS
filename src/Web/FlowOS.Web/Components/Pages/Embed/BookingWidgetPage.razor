@@ -222,7 +222,7 @@
                         @if (CurrentKind == WidgetFirstStep.Teacher && !option.IsAll)
                         {
                             <span class="bw-face" aria-hidden="true">
-                                <FlowAvatar FirstLetter="@Initial(option.Label)" Size="36" CorePortion="1" ImageSrc="@option.AvatarUrl" />
+                                <FlowAvatar FirstLetter="@NameInitials.Of(option.Label)" Size="36" CorePortion="1" ImageSrc="@option.AvatarUrl" />
                             </span>
                         }
                         <span class="bw-row-text">
@@ -902,5 +902,4 @@
         return string.Join(" · ", parts);
     }
 
-    private static string Initial(string name) => name.Length == 0 ? "?" : name[..1].ToUpperInvariant();
 }

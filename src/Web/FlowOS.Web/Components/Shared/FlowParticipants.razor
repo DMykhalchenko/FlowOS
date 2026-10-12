@@ -28,7 +28,7 @@
     {
         var participant = p;
         <div class="fp-row">
-            <span class="fp-av @ElementClass(participant.Element)" aria-hidden="true">@Initial(participant.Name)</span>
+            <span class="fp-av @ElementClass(participant.Element)" aria-hidden="true">@NameInitials.Of(participant.Name)</span>
             <span class="fp-body">
                 <span class="fp-name">@participant.Name</span>
                 <span class="fp-detail">
@@ -175,8 +175,6 @@
         _ => "fp-mk-owed",
     };
 
-    private static string Initial(string name) =>
-        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 
     private static string ElementClass(string element) =>
         string.IsNullOrWhiteSpace(element) ? "fp-av-neutral" : $"fp-av-{element}";

@@ -270,7 +270,7 @@ else
                                    person), generated initial when it has none — the /practitioners studio row's
                                    idiom (#5490). *@
                                 <span class="pub-studio-av" aria-hidden="true">
-                                    <FlowAvatar FirstLetter="@StudioInitial(studio.TenantName)"
+                                    <FlowAvatar FirstLetter="@NameInitials.Of(studio.TenantName)"
                                                 ImageSrc="@(string.IsNullOrEmpty(studio.TenantLogoRef) ? null : $"/media/{studio.TenantLogoRef}")"
                                                 Size="36" />
                                 </span>
@@ -414,8 +414,6 @@ else
 
     private IReadOnlyList<CollaborationDto> _studios = [];
 
-    private static string StudioInitial(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
@@ -569,12 +567,7 @@ else
         await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
     }
 
-    private string Initials => Profile is null ? "?"
-        : string.Concat(
-            Profile.DisplayName
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Take(2)
-                .Select(w => char.ToUpperInvariant(w[0])));
+    private string Initials => NameInitials.Of(Profile?.DisplayName, 2);
 
     private IReadOnlyDictionary<string, double> DisciplineWeights
     {
