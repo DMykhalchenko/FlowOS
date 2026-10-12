@@ -1,5 +1,7 @@
 # EventCreateModeSwitch — spec
 
+> **Superseded in part by DEC-204 (D13-W1, W5, owner 2026-10-12):** the form is a five-step wizard; «Організатор» is an underlined segment (the `OptionPicker` of DEC-195 is withdrawn). The control stays on step 1.
+
 | field | value |
 |---|---|
 | **Type** | `EventCreateModeSwitch` |

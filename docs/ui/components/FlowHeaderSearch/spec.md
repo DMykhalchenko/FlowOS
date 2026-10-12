@@ -1,5 +1,7 @@
 # FlowHeaderSearch — spec
 
+> **RETIRED from the application header by DEC-200 (D13-F3, owner 2026-10-12):** search is the filter category «Пошук» (`?q=` unchanged). The only header search that remains is the global one on the public `/p` page (DEC-206 P2, «Пошук викладачів і просторів»). #6172 is kept as the record.
+
 | field | value |
 |---|---|
 | **Type** | `FlowHeaderSearch` |

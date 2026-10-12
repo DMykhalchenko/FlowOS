@@ -12,6 +12,8 @@ The single authoritative reference for **how a FlowOS control/component looks an
 ---
 
 ## 0. The two load-bearing laws
+> **D13 (DEC-202, owner 2026-10-12) — layers over content are glass; a solid fill is used nowhere.** Everything that lies over content (dock, sheets, FAB, fan, popovers) is a translucent surface tone + `backdrop-filter: blur(18px) saturate(1.15)` + a 1px border + a soft shadow (values: *D13 glass and gradient values* in §9 below). **Law 2's «no `box-shadow` for depth» governs zones in the page's flow; a layer over content carries the soft shadow of the glass rule.** The «Consequence: no fills» note below stands and is **extended**: the named exception §3a is withdrawn (primary actions are tinted glass, §3).
+
 
 1. **Lines, not boxes (TRC-UI-CONTROLS-001).** A control is expressed by a line where adjacency requires one — never a frame around a control for its own sake. The line is **alive**: state is the line's behaviour (a field's underline grows `scaleX 0→1`; a feed-item's **bottom border lights up to the take line** at the «зараз» focus), held as a controlled value (state / CSS var), not a static `border`. A line may carry **minimal glow** by depth (raised → faint glow on the line); soft volume by light, not by form.
 
@@ -113,6 +115,8 @@ not evidence about a hover rule.**
 ---
 
 ## 2. Fields & selection
+> **D13-W5 (DEC-204) — the form-control vocabulary has three types and no pills.** A single choice of 2–4 short options → an **underlined segment** (organiser, format, duration, repeat, date strip). A value from a long list → a **pick row** «label · value · ›» (type, discipline, start, teacher, hall). On/off → a **switch**. Pill chips remain only for multiple choice in filter cards.
+
 
 | Control | Rule |
 |---|---|
@@ -130,6 +134,8 @@ not evidence about a hover rule.**
 | **Stepper / slider** | Stepper: `− value +`, ghost keys. Slider: line track (`--line-1`) + take fill + take handle (tone dot). |
 
 ## 3. Buttons (NO fill)
+> **D13-L6 (DEC-202).** The **main action is tinted glass**: green (`--take`) ≈40% + `blur(14px)` + a 1px light border. A solid fill is not used anywhere — neutral glass and a fill were rejected. Active states: a dock key — a light underlay (`ink` 7%); a FAB with an active narrowing — glass + a 1.5px green outline (not a dark circle).
+
 
 - **Primary / confirm = take-coloured text, NORMAL weight, NO glow** (smith, this session) — the take **colour alone** marks the primary. **No bold, no `text-shadow` glow, no fill, no underline.** Distinguished from secondary/ghost purely by the take colour. (Supersedes the earlier "lit key = take bold text + glow + underline" — the green bold text was rejected.) **This is button-specific, not a general rule** — §2's Segment/Tabs rows deliberately carry the take-ink bold+glow language `FlowRing` §6a uses (owner ruling, #6340): a button's colour answers *which action is primary*, one-shot; a tab/segment's colour answers *which one is currently selected*, a persisted state the ring, the segmented control and a feed row all need to say in one voice. Do not cite this section against §2, and do not cite §2 to reopen this one. Press = sunken (panel-through).
 - **Dock-plate keys** (`FlowDock` / `FlowPlate`): keys on a grouping plate, **no fill**; the accent (confirm) key stands out by **take colour only** (same weight as its neighbours — no bold/glow). Vertical hairline slits between keys (static, fading to the ends). The plate is a tonal plane (`--paper-1`), not a shadowed island. Press = sunken; slits don't move.
@@ -137,6 +143,8 @@ not evidence about a hover rule.**
 - One primary action per surface; everything else is secondary/ghost.
 
 ### 3a. Named exception — the filled public primary (owner ruling 2026-09-30, #6670)
+> **Superseded by DEC-202 (D13-L6, owner 2026-10-12): the filled public primary is replaced by tinted glass; this exception is withdrawn.** The text below is kept as the record of #6670.
+
 
 **On a public marketing surface the ONE primary action may be a filled key.** Inside the
 authenticated app §3 above is unchanged and stays the law. This is a named, dated exception of the
@@ -410,6 +418,8 @@ device across a desk or counter. Today's one caller is `/admin/payments/checkout
 - **Dismissal is §4d's contract**: swipe-down on a phone, the scrim / backdrop tap, and — from 640px — Escape. There is no × in the overlay. Nothing to confirm or discard on the way out.
 
 ### 4a-event. Event form — control order, organiser, Pro lock, all-at-once validation (#7170, #7208)
+> **D13 (DEC-204) — the form is a five-step wizard** (1 Що за заняття · 2 Коли · 3 Де · 4 Хто й скільки · 5 Перевірка); header «Нове заняття · крок N з 5», a five-segment progress (a tap jumps), step title Cormorant 24. **Dock:** step 1 «Скасувати · Чернетка · Далі»; steps 2–4 «Назад · Чернетка · Далі»; step 5 «Назад · Чернетка · Створити». **Edit is the same wizard**, opened on the overview: dock «Скасувати · Зберегти»; «Змінити» opens a step: «Назад · Зберегти»; no progress and no «Чернетка». The control order of #7170 maps to the steps; «Організатор» is an **underlined segment** again (withdraws the `OptionPicker` of DEC-195). From 1024: three columns — steps list · fields · live card preview. Format «Онлайн + офлайн» and «Пауза» stay conditional on DEC-196 / DEC-192.
+
 
 The three event forms (`/admin/schedule/new` + `{SlotId}/edit`, `/practitioner/events/new`, `/practitioner/events/{SlotId}/edit`) share ONE control order, so a control sits in the same place on all of them. **There are no group captions** (#7208, owner ruling 2026-10-08): the five small `FlowFormGroup` headings that used to introduce the groups («Що», «Коли», «Де та з ким», «Умови», «Оформлення») were removed — each labelled only the one to three lines under it, and a flat form of line-fields (§0) does not need a heading for every pair of lines. The order, which is what #7170 actually ratified, is unchanged except for the first two rows:
 
@@ -431,6 +441,8 @@ A form without a control simply skips it; the order of the rest does not change.
 **Adding a teacher or a space never leaves the form.** «Додати викладача» / «Додати простір» open a `FlowSheet` (§4d) holding the same fields as the create page (instructor: name + optional photo; space: name, capacity, equipment, optional photo); on success the sheet closes and the new entry is already selected, so everything typed on the form is kept. The standalone create pages stay for the roster/venues lists. The empty-picker first-run path (no halls at all → `_requiresSpaceOnboarding`) keeps its page link.
 
 ## 4d. Sheet close contract (#6831, owner request + rulings 2026-10-02)
+> **D13 (DEC-202, DEC-207, owner 2026-10-12).** **Layer order, bottom to top: content → filter button → sheets (z27/28) → dock (z29/30) → banners → gate** — the dock is **above** the sheet (corrects DEC-189 item 1, which had them the other way round; code is the reference). A sheet is a gradient of the background's bottom tone (`#f4eee4 → #ece3d2` light, `#2c2b24 → #211f1a` dark), a top border, no «white plate»; the scrim is ≈50% light with a 2px blur. **«from 640px» below reads «from 600px»** (one breakpoint scale). **Class sheet (D13-L2):** cover (or gradient) with the studio logo plate; a statistics strip drawn as graphics (capacity dots, price, format mark); rows «преподаватель» and «студія»; one cancellation-terms line. «Пауза» is a dock key of the host's slot sheet (DEC-192 F2). Titles — Cormorant 24.
+
 
 **Every sheet closes by the same two means, and neither is a button: swipe-down on a phone, a tap on the
 surface outside the sheet (the scrim) everywhere.** Before this section each sheet invented its own exit: the
@@ -485,12 +497,16 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
   `FlowIcon` / literal `×` / `.*-close` button inside its panel.
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
+> **D13 (DEC-207)** — views and phone rules are in `page-canon.md` §4 (Список · Тиждень · Місяць from 768, default Тиждень; Тиждень · Місяць on a phone; role colours on the event edge and as dots in the month cell).
+
 
 - Month grid of **rounded day cells separated by a gap** (not a hairline table grid). The **day number is fixed at the top of every cell** — an identical baseline across the row, so numbers never shift when event counts differ. Below it, **type-spines stack vertically** (one coloured line per event type — teacher: заняття `--take` · оплати `--el` · нові учні `--ai`; student: booked-record spines), **up to 5**; any remainder shows as a small **`+N`** count. **Today = take number; the active date is lifted by tone** (a raised tonal plane — `--paper-2`/`--sel`), never a border or shadow. Mobile calendar fills the full screen height.
 - **Drill-in is date → day-feed → event detail** (ratified, smith 2026-07-08, #2245 — supersedes the "type-menu → typed feed" drill this section used to describe): selecting a date opens the **day-panel listing that day's classes as [`CalendarDayRow`](components/CalendarDayRow/spec.md) rows** (§6's light interactive sibling, #6495 — person-focus, element-tinted avatar, flat list, no barrel, trimmed to photo+name/hall+discipline/time) **+ the role-specific assist row** (teacher/host: «Створити заняття»; student: «Знайти заняття»). **An assist row is offered only when its action is possible (#6832)** — none on a past day, one predicate per action (`components/FlowCalendar/spec.md` → *Assist rows*). **Selecting a class opens [`EventDetail`](components/EventDetail/spec.md)** (Title · price(UAH) · booking CTA) — **not** a typed feed. Panel/detail placement follows the layout law via `FlowMasterDetail` (narrow → bottom-sheet; wide → master-detail; the detail never coexists with the day-panel on narrow — exactly one is open).
 - **Mobile (narrow):** the calendar stays **full-screen, up to the dock** until a date is selected. **On selection a bottom-sheet slides up and pushes the calendar to the top half** (calendar compresses ~50/50; the sheet is never an overlay on top of it). Deselect/close the sheet → the calendar expands back to full height.
 
 ## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)
+> **D13 (DEC-201) — the row.** One line: `time · title · teacher short («Марія Б.») · online/hybrid mark · state`. A second line only for an **alert that needs an action** (colour `fire`). **One** state on the right; priority: now/paused → «yours» (booked, queued, attended) → capacity (5/8, Повно — §6d wording) → past. Up to **two marks** beside it (20px circle, outlined): `₴` green — paid, `₴` terracotta — payment pending, `А` — membership, `+2` — queue; the same marks in rows with a person. Past = muted (opacity 0.6 unless it has an alert); cancelled = struck through; moved = struck-through time + alert «Перенесено на …»; a host's past class shows «N присутні».
+
 
 - **Flat scroll-driven list, no 3D (smith 2026-07-11, #2382 — third reversal: flat → barrel restored #1943 → barrel tuned #2372 → flat #2382; canon = newest by date).** The active feed is a **scroll-driven vertical list**: the row centred in the scrollport is the **«зараз» focus** (full opacity, take-lit border) while rows above/below **recede by opacity + the bottom-border line's width alone** — no `rotateX`, no `scale`, no `perspective`. Two rotateX/scale barrel attempts (#1943's restore, #2372's gentler tuning) both read as tilt/distortion on real content; product asked for the flat treatment instead. Pure CSS scroll-timeline (`view(block)`) — no JS, no per-row state. `FlowFeedItem` = the object composition; the list (`.fd`, `FeedPage.razor.css`) places it.
 - **One unified grid, not N cards per type.** **Accent = the tuning-fork**: the graphic slot is the tallest object and **sets the row height**; every other size is `calc()`-derived from `--accent` — never per-breakpoint absolutes (essence stays ~15px, not scaled from the accent).
@@ -506,6 +522,8 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
 - **Light interactive sibling — `CalendarDayRow` (calendar day-panel, #6495).** `FlowCalendar`'s Month-mode day-panel renders its rows as [`CalendarDayRow`](components/CalendarDayRow/spec.md): the same row law (accent + essence/detail + hairline bottom border) at a **lighter** weight — 36px avatar, **no** capacity dots, **no** relative-day label, **no** booking/tracked distinction (#5943 — that stays one tap away in `EventDetail`), **no** depth ladder or «зараз» focus — but, unlike `ProfileEventRow`, it keeps an **`OnOpen` callback** (not `Href`): the day-panel's entire drill-in is selecting a row to open `EventDetail`. The studio eyebrow follows the same constant-collapse rule `FlowCard.HideEyebrow` already uses (#5948, `FeedEyebrowPolicy`), decided over the day's own loaded set. **Week-mode's list keeps `FlowCard` unchanged** — it is architecturally the multi-day mini feed drum (shared `fcal-depth` ladder, its own «зараз» marker), not the bounded single-day list this sibling targets. A lifecycle status indicator (open/live/awaiting-close/closed) was asked for alongside this trim but needs data plumbing `IEventFeedItem` does not carry today — split out as a follow-up (see the component's own spec → *Discrepancies*).
 
 ## 6a. Стрічка — flow-feed groups (ring of feeds + active flat list)
+> **D13 (DEC-200) — the filter.** A **56px FAB** (right 16, bottom 96) → a **fan** of categories (right 20, bottom 166, `column-reverse`) → a **category card** as a sheet. A tap on the scrim with a card open returns to the fan; «×» on the FAB closes all. **Search is the category «Пошук»** (the card links «Шукати в усіх стрічках»); there is no search in the header. The view **«Відкриті»** is the default, not a narrowing, no badge; it means *not a draft and (not done or has an alert that needs an action)* — a finished class with «Відмітьте присутніх» stays visible (D13-F6). An active narrowing shows a summary line under the tabs with «Скинути»; the FAB badge = the number of active categories. **From 768** the categories are a row above the list and the card is a popover at its button. Filter-card title — 22px. This supersedes the plate-as-filter and the «`?q=` in the header» wording below (DEC-184/185).
+
 
 Visual canon: `docs/ui/pages/me/feed/mockup.html` (flat list, no 3D — smith 2026-07-11, #2382). This has flip-flopped three times: flat (smith 2026-07-07) → barrel restored (smith 2026-07-09, #1943) → barrel tuned gentler (#2372) → flat again (#2382, this canon). Canon = newest by date — the vertical стрічка is flat.
 
@@ -541,6 +559,8 @@ Visual canon: `docs/ui/pages/me/feed/mockup.html` (flat list, no 3D — smith 20
 - `prefers-reduced-motion` → the drum flattens to an evenly-lit static list (no depth/parallax); the gallery drum flattens to a plain strip.
 
 ## 6b. Master-detail & nested create-menu (drill-in law)
+> **D13 (DEC-207, D13-A2).** From 768 the detail is a **panel on the right**; the list stays visible and the selected row is highlighted; contextual dock keys (Пауза, Змінити, Записатися…) are a glass action bar at the bottom of the panel.
+
 
 - **Every feed-row drill-in — item-open or a nested menu — uses the same `FlowMasterDetail` component** (`Master`/`Detail` render fragments, `DetailOpen` bool, `Sheet` bool). **Narrow (mobile) → bottom sheet** (`Sheet="true"`): the sheet rises over the **dimmed** master list, which stays visible underneath (never fully replaced — the user keeps spatial context). **Wide (desktop) → side-by-side detail pane** beside the master list; **the ring stays full-width above the split** (§6a) — it is never squeezed to fit next to the pane. This is a **CSS breakpoint, never `if (IsMobile)`** — one component, two layouts. *(The full-width-ring-on-wide rule is the FEED's, where the ring selects the lens that fills the master list; the SETTINGS surface suppresses its ring on wide, since its master list already is the category nav — `page-canon.md` §5b rule 5.)*
 - **Detail content is the item, actions on the contextual nav-dock.** The item-open detail (`EventDetail`, #2004) renders the event — focus = the teacher's name, class as sub-line, time · hall · capacity meter · **price(UAH)** · booking state. Its **booking actions morph the persistent nav-dock** rather than growing an inline button row: while a detail is open the dock replaces Стрічка·Календар·Профіль with **«Назад» + the state action** (Записатися / Долучитись / Скасувати), re-entered on every state change and exited on dispose (`ShellDockState`). This is the same detail on the feed (`pages/me/feed`) and the calendar (§5, #2245) — one component, one action surface.
@@ -631,6 +651,29 @@ A public list of **practitioners or studios** — `PractitionerDirectoryPage` (b
 ---
 
 ## 9. Themes, motion, accessibility
+> **D13-T1/T2 (DEC-202) — theme background is a vertical gradient:** light `#d2c2a4 → #e4d9c4 (36%) → #f0e8da`; dark (olive) `#2f3727 → #22231d → #1a1915`. The application header is translucent with a 12px blur. Values and proposed token names: the table below.
+
+### D13 glass and gradient values (DEC-202, owner 2026-10-12 — pending implementation)
+
+Decided values; **token names are proposed** and become real in the tokens issue (`design-tokens.md` carries them once `radzen-theme.css` does). D13 fixes no glass alpha — none is invented; the existing `--dock` / `--plate` tone (`rgba(220,205,178,.55)` light, `rgba(44,40,32,.55)` dark) is the reference.
+
+| Token (proposed) | Light | Dark | Rule |
+|---|---|---|---|
+| `--bg-grad` (page background, vertical) | `#d2c2a4 → #e4d9c4 (36%) → #f0e8da` | `#2f3727 → #22231d → #1a1915` | D13-T1 |
+| `--sheet-grad` (sheet body, vertical) | `#f4eee4 → #ece3d2` | `#2c2b24 → #211f1a` | D13-L5; a top border, no «white plate» |
+| `--glass-blur` | `blur(18px) saturate(1.15)` | same | D13-L4 — dock, sheets, FAB, fan |
+| `--glass-border` | 1px | 1px | D13-L4 (colour by theme, set at implementation) |
+| `--glass-shadow` | soft | soft | D13-L4 — layers over content only |
+| `--scrim` | ≈50% light, `blur(2px)` | ≈50%, `blur(2px)` | D13-L5 |
+| `--header-glass-blur` | `blur(12px)` | same | D13-T2 |
+| `--take-glass` (primary action) | `--take` ≈40% + `blur(14px)` + 1px light border | same | D13-L6; replaces §3a, no solid fill |
+| `--key-on` (active dock key underlay) | `ink` 7% | `ink` 7% | D13-L7 |
+| FAB active | glass + 1.5px `--take` outline | same | D13-L7 |
+| `--display` sizes | screen / sheet title 24px; filter-card title 22px; `/p` name 40px | same | D13-R7, D13-P4 |
+
+**z-order in code (reference, not a decision):** sheets `z-index: 27/28`, dock `29/30` — the dock is above the sheet (D13-L1).
+
+
 
 - **light + dark, one law** (token sets only; text in dark is warm `--sumi`, never pure white).
 - One component per form-factor; only what doesn't fit changes (mobile overflow → bottom-sheet). Layout decided by CSS breakpoint / container query, **never** a C# `if(IsMobile)`.

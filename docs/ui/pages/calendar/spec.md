@@ -1,5 +1,7 @@
 # Calendar home (`/calendar`) — page spec
 
+> **D13 (DEC-207, owner 2026-10-12):** from 768 the views are Список · Тиждень · Місяць, default Тиждень; on a phone Тиждень · Місяць (the week is the list). The calendar is the start screen. «Роль» (Викладаю · Мій простір · Відвідую) is a filter category. See page-canon §4.
+
 | field | value |
 |---|---|
 | **Route** | `/calendar` |

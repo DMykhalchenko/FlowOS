@@ -1,5 +1,7 @@
 # Unified settings tree (`/settings`) — page spec
 
+> **D13 (DEC-205, DEC-207, owner 2026-10-12):** no subtitle on the screen; list + detail from **768px** (was 880); theme and language moved to «Профіль» — the row «Вигляд» is removed.
+
 | field | value |
 |---|---|
 | **Route** | `/settings` (new). Deep-link `/settings?active=<id>`. Supersedes the three rings `/me/settings`, `/practitioner/settings`, `/admin/settings`, which become redirects (closes the #1890 route-unification tracker). |
