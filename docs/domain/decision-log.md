@@ -8632,7 +8632,7 @@ broken one (#4788).
 ## DEC-186
 - Title: One entity is one URL; the role comes from context, not from a prefix (D12 package I)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `docs/ui/redesign/decisions-draft-D12.md`, I1–I11 accepted in the recommended variant, ⚑ points included (I1, I8).
-- Superseded: **Restated in part by DEC-203:** I2 — «a host opens the studio page from Меню → Мої простори»; the destinations list of item 12 is reached through the menu. **DEC-204:** I4 — one wizard.
+- Superseded: **Restated in part by DEC-203:** I2 — «a host opens the studio page from Меню → Мої простори». **DEC-204:** I4 — one wizard.
 - Owner: Danylo
 - Related: #7286, DEC-179, DEC-198 (I11), `docs/ui/redesign/route-map.md`, `docs/ui/sitemap.md`, `FacetRoutes`
 - Context: Role is encoded in the URL (`/practitioner/*`, `/admin/*`, `/me/*`) while the active facet already lives in the session (`ActiveFacetState`), so one entity gets a route per role (draft §I). About 40 of 140 `@page` directives are redirects.
@@ -8890,25 +8890,25 @@ broken one (#4788).
 - Next Action: implementation issue «Design tokens: glass layer, sheet gradient, theme gradients, tinted-glass primary».
 
 ## DEC-203
-- Title: Navigation — dock Календар · Меню · Профіль; the role is a filter, not a mode; a space is a place; the menu is a screen (D13 group N)
-- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-N1…N9; transfer rulings of the same day.
+- Title: Navigation — dock Актуальне · Календар · Меню · Профіль, start on Актуальне; the role is a filter, not a mode; a space is a place; the menu is a screen (D13 group N)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-N1…N9 (revised the same day: four-key dock, start on «Актуальне»); transfer rulings of the same day.
 - Owner: Danylo
 - Related: #7286, #7304, #6944, #6368, #7053, #6926, DEC-186, DEC-188, DEC-195, DEC-198, `docs/ui/components/FlowDock/spec.md`, `docs/ui/page-canon.md` §1, §5
 - Decision:
-  1. **D13-N1.** The dock is **Календар · Меню · Профіль**. «Актуальне» moves into «Меню». This **reverses #6944** (which removed «Профіль» from the dock) and restores the order of #6368. The 4-key variant (D13-N4) is rejected.
-  2. **D13-N2.** The start screen is **Календар**. «Актуальне» stops being the home landing (page-canon §5 changes; it reverses #6368's «home landing = Актуальне»).
+  1. **D13-N1.** The phone dock is **Актуальне · Календар · Меню · Профіль** — four keys. «Профіль» is added as a fourth key next to «Актуальне» (an addition to #6944, which had moved «Профіль» out of the dock; «Актуальне» stays a key). The 3-key variant without «Актуальне» (D13-N4) is rejected.
+  2. **D13-N2.** The start screen is **Актуальне**: at the top **«Потребує дії»** — one row is one action, with a tinted pill on the right — and under it the feed of classes of all roles. page-canon §5 («Актуальне is the home landing», #6368) stands unchanged; this decision only adds the «Потребує дії» block. The block has no query of its own yet: it is the action-required alerts of DEC-201 R2 (pay, mark attendees, pause, move, refund) gathered into one list — the source is settled in the navigation issue.
   3. **D13-N3.** The avatar leaves the application header; the «Профіль» key (a disc with the initial) does its job. **This supersedes DEC-198 (I11) items 1–2 and DEC-195 item 1 (Q40, the header avatar disc).** The substance of DEC-198 item 2 (the account menu lives in the profile) stands via N7.
   4. **D13-N5. The role is a filter, not a mode.** There is no global role switch (the pill leaves the header; the role is not moved into «Профіль»). The personal surfaces — Календар and Актуальне — show everything together; «Роль» (Викладаю · Мій простір · Відвідую) is a filter category. **`FlowRoleBadge` is retired; DEC-198 item 3 and #7053 («the role switch stays in the top bar») are superseded.**
   5. **The entity is in the URL, not the role** (owner ruling). `/profile` is the person; `/p/<teacher>` is the teacher's public page; the studio's public page (#6926) has its own address. «Мій публічний профіль →» in «Профіль» leads to the teacher's page; «Публічна сторінка простору» is a row of the space group in the menu. **DEC-186 I2 is restated:** «a host opens the studio page from Меню → Мої простори» (instead of «facet decides: host → the studio»).
   6. **D13-N8.** A space is a place: Меню → «Мої простори» → the space (Розклад · Оплати · Абонементи). Above the tabs are the space's logo and name; a tap goes back to the menu. An owner of several spaces sees several rows.
-  7. **D13-N9.** «Меню»: Моє (Актуальне · Навчання · Обране) · Мої простори (+ «Створити простір») · Викладання (Публічна сторінка · Виплати) · Інше (Налаштування). The student tabs «Обране · Актуальне · Навчання» as a mode are removed.
-  8. **Activation rows move into the menu** (owner ruling): «Відкрити студію» = «+ Створити простір» in «Мої простори»; «Стати викладачем» is a row in «Викладання» shown **while the user is not a teacher**.
+  7. **D13-N9.** «Меню»: Моє (Навчання · Обране) · Мої простори (+ «Створити простір») · Викладання (Публічна сторінка · Виплати) · Інше (Налаштування). «Актуальне» is not in the menu — it is a dock key. The student tabs «Обране · Актуальне · Навчання» as a mode are removed.
+  8. **Activation rows live in the menu until the thing is created** (owner ruling): «Відкрити студію» in «Мої простори» while the user has no space at all (the permanent row «+ Створити простір» stays); «Стати викладачем» in «Викладання» while the user is not a teacher. A row disappears once the space or the teacher role exists. They are **not** moved into «Профіль».
   9. **D13-N6.** Theme (Як у системі / Світла / Темна) and language (Українська / English) are in «Профіль»; the row «Вигляд» is removed from «Налаштування».
   10. **D13-N7.** «Профіль» holds: avatar, name, «Мій публічний профіль →», appearance, notifications, security, «Вийти».
-- Supersedes (in part): #6944; #6368 («home landing», «Меню» as a launcher sheet); #7053 (role switch); DEC-198 items 1–3; DEC-195 item 1; DEC-186 I2 (host → studio) and its destinations list (item 12: «Стрічка» is reached through «Меню»).
+- Supersedes (in part): #6368 («Меню» as a launcher sheet; its home landing and key «Актуальне» stand); #7053 (role switch); DEC-198 items 1–3; DEC-195 item 1; DEC-186 I2 (host → studio). Extends #6944 (adds «Профіль» as a key). DEC-186 item 12 (destinations) is unchanged: «Стрічка» is «Актуальне», a dock key.
 - Open (not decided here): how the session's active facet (`ActiveFacetState`) feeds authorisation once there is no switch — policies already check by organiser on the page (DEC-186 risks); the replacement of the facet in the session is an implementation question for the navigation issue.
 - Impacted Docs: `docs/ui/components/FlowDock/spec.md`, `FlowAccountMenu`, `FlowRoleBadge` (retired), `RoleFacetMenu`, `LauncherSheet` (becomes the Меню screen), `docs/ui/pages/workspace/spec.md`, `docs/ui/page-canon.md` §1/§3/§5/§5a, `docs/ui/sitemap.md`.
-- Next Action: implementation issues «Phone navigation», «Menu screen + space as a place», «Role as a filter».
+- Next Action: implementation issues «Phone navigation» (#7311), «Menu screen + space as a place» (#7312), «Role as a filter» (#7314).
 
 ## DEC-204
 - Title: Creating and editing a class is one five-step wizard with a draft on every step; the form-control vocabulary has three types and no pills (D13 group W)
@@ -8963,7 +8963,7 @@ broken one (#4788).
 - Decision:
   1. **D13-A1. One scale (owner ruling):** < 600 phone; 600–767 the phone model (column up to 640, the sheet 600px centred); ≥ 768 list + detail (tablet portrait, tablet landscape, desktop); ≥ 1024 wide. **The centred dialog breakpoint 640 → 600; the settings breakpoint 880 → 768** (from 768 settings are list + detail). The popovers and `InstallPrompt` are already at 768.
   2. **D13-A2.** List + detail: the sheet becomes a panel on the right; the list stays visible and the selected row is highlighted. Contextual dock keys (Пауза, Змінити, Записатися…) are a glass action bar at the bottom of the panel.
-  3. **D13-A3.** From 768 the navigation is a vertical glass rail on the left: at the top the wordmark and «Вхідні»; at the bottom, bottom-up: **Меню** (the lowest, like «Пуск») · **Календар** · **Профіль**. On a phone the dock order is DEC-203 N1.
+  3. **D13-A3.** From 768 the navigation is a vertical glass rail on the left: at the top the wordmark and «Вхідні»; at the bottom, bottom-up: **Меню** (the lowest, like «Пуск») · **Календар** · **Актуальне** · **Профіль**.
   4. **D13-A4.** From 768 the menu is a panel next to the rail, opening from the bottom: «Шукати в усьому», Моє, Мої простори (with quick links Розклад · Оплати · Абонементи), Викладання, Інше. On a phone the menu is a screen.
   5. **D13-A6.** Calendar from 768: a switch **Список · Тиждень · Місяць**, default **Тиждень** (this changes DEC-188 B12 for ≥768). Week — an hour grid 07–22; the left edge of an event is the role (green — викладаю, grey — мій простір, outline — відвідую); a «now» line; the state in the top-right of the block. Month — up to 3 events per cell + «+N ще».
   6. **D13-A9.** Calendar on a phone: **Тиждень · Місяць**; there is no separate «Список» — the week is the list, and **B12 («the first non-empty») on a phone is replaced by «Тиждень, scrolled to today»**. Month — a compact grid (46px rows), up to three role dots under the date (same colours, outline — відвідую), today a filled circle, past days muted. Under the grid — the list of classes from the selected day.

@@ -1,6 +1,6 @@
 # Flow Workspace — the launcher sheet («Меню») — spec
 
-> **Superseded in part by DEC-203 (D13-N9, A4, owner 2026-10-12):** the launcher sheet is the «Меню» screen (a panel from 768): Моє (Актуальне · Навчання · Обране) · Мої простори (+ «Створити простір») · Викладання (Публічна сторінка · Виплати · «Стати викладачем» until a teacher) · Інше (Налаштування). Account tiles move to «Профіль».
+> **Superseded in part by DEC-203 (D13-N9, A4, owner 2026-10-12):** the launcher sheet is the «Меню» screen (a panel from 768): Моє (Навчання · Обране; «Актуальне» is a dock key) · Мої простори (+ «Створити простір»; «Відкрити студію» while there is no space) · Викладання (Публічна сторінка · Виплати · «Стати викладачем» until a teacher) · Інше (Налаштування). Account tiles move to «Профіль».
 
 | field | value |
 |---|---|

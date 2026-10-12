@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Профіль у застосунку — хедер поверх фото</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b9d58f}a:hover{color:#d3e8b4}
+button{font-family:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #14130f; font-family: 'Golos Text', system-ui, sans-serif; color: #f4f2ea">
+
+  <!-- Photo -->
+  <div style="position: absolute; inset: 0; background: {{photo.bg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: rgba(255,255,255,0.55); font-size: 13px; padding-bottom: 300px; box-sizing: border-box">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+    <div>{{photo.label}}</div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 160px; background: linear-gradient(180deg, rgba(10,10,8,0.78), rgba(10,10,8,0)); pointer-events: none"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 480px; background: linear-gradient(0deg, rgba(12,12,9,0.97) 50%, rgba(12,12,9,0)); pointer-events: none"></div>
+
+  <button aria-label="Попереднє фото" onClick="{{prevPhoto}}" style="position: absolute; left: 0; top: 110px; width: 195px; height: 380px; background: transparent; border: 0; padding: 0"></button>
+  <button aria-label="Наступне фото" onClick="{{nextPhoto}}" style="position: absolute; left: 195px; top: 110px; width: 195px; height: 380px; background: transparent; border: 0; padding: 0"></button>
+
+  <!-- App header (overlay) -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 60px; padding: 0 8px 0 16px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: {{headerBg}}; border-bottom: 1px solid {{headerLine}}; z-index: 3">
+    <div style="display: flex; align-items: flex-start; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1">flow<span style="font-family: 'Golos Text', sans-serif; font-style: normal; font-size: 10px; margin-left: 2px">OS</span></div>
+    <button style="height: 34px; padding: 0 10px 0 12px; border-radius: 17px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #b9d58f">Викладач
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div style="flex: 1"></div>
+    <button aria-label="Пошук" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+    <button aria-label="Повідомлення" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></button>
+    <span style="width: 32px; height: 32px; border-radius: 16px; background: #4b5139; border: 1px solid rgba(255,255,255,0.3)"></span>
+  </div>
+
+  <!-- Photo dots -->
+  <div style="position: absolute; left: 0; right: 0; top: 72px; display: flex; justify-content: center; gap: 6px">
+    <sc-for list="{{segments}}" as="seg" hint-placeholder-count="4">
+      <div style="width: {{seg.w}}; height: 6px; border-radius: 3px; background: {{seg.bg}}"></div>
+    </sc-for>
+  </div>
+
+  <!-- Identity -->
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 166px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <button aria-label="Змінити аватар" style="position: relative; width: 56px; height: 56px; border-radius: 28px; background: #6b6e52; border: 2px solid rgba(255,255,255,0.85); padding: 0; flex-shrink: 0">
+        <span style="position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 11px; background: #a9c97f; color: #15160f; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path></svg></span>
+      </button>
+      <div style="flex: 1; min-width: 0">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #a9c97f">Викладач</div>
+        <h1 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 38px; line-height: 1">Демо Викладач</h1>
+      </div>
+      <button aria-label="Редагувати профіль" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button>
+    </div>
+    <div style="font-size: 15px; color: #e3e0d4">Віньяса · Танці · Йога-скульпт</div>
+    <div style="font-size: 13px; color: #c2bfb2">Київ · практикує 14 років · 9 занять</div>
+  </div>
+
+  <!-- Profile tabs -->
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 104px; display: flex; gap: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button onClick="{{t.open}}" style="flex: 1 1 auto; height: 44px; padding: 0 12px; border-radius: 22px; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid rgba(255,255,255,0.16); font-size: 13px; font-weight: 600; white-space: nowrap">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <!-- Sheet (sits above the dock) -->
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Закрити" onClick="{{close}}" style="position: absolute; inset: 60px 0 0 0; background: rgba(8,8,6,0.55); border: 0; padding: 0; z-index: 2"></button>
+    <div style="position: absolute; left: 8px; right: 8px; top: 132px; bottom: 96px; background: #1c1b16; border-radius: 26px; border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; overflow: hidden; z-index: 2">
+      <div style="display: flex; align-items: center; gap: 6px; padding: 12px 8px 8px 12px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+          <button onClick="{{t.open}}" style="height: 38px; padding: 0 12px; border-radius: 19px; background: {{t.pill}}; color: {{t.pillFg}}; border: 1px solid rgba(255,255,255,0.14); font-size: 13px; font-weight: 600; white-space: nowrap">{{t.label}}</button>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button aria-label="Закрити" onClick="{{close}}" style="width: 40px; height: 40px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow-y: auto; padding: 4px 18px 20px">
+        <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #b9b5a6; margin: 8px 0 4px">Вересень 2026</div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+            <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08); color: #f4f2ea; text-decoration: none">
+              <span style="width: 40px; height: 40px; border-radius: 12px; background: #2f4241; flex-shrink: 0"></span>
+              <span style="flex: 1; min-width: 0">
+                <span style="display: block; font-size: 12px; color: #b9b5a6">Хатха-йога · Київ</span>
+                <span style="display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.15">Демо-стенд · перевірка бронювання</span>
+                <span style="display: block; font-size: 13px; color: #d6d3c6; margin-top: 2px">{{r.detail}}</span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{isAbout}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: #e3e0d4">[Про себе — текст з «Основне» у редакторі профілю.]</p>
+        </sc-if>
+        <sc-if value="{{isGallery}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px">
+            <sc-for list="{{photos}}" as="p" hint-placeholder-count="4">
+              <button aria-label="{{p.label}}" onClick="{{p.pick}}" style="height: 170px; border-radius: 14px; border: 0; background: {{p.bg}}; padding: 0"></button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Nav dock -->
+  <nav aria-label="Навігація" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 300px; height: 70px; border-radius: 22px; background: rgba(30,29,24,0.88); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; box-sizing: border-box; z-index: 4">
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #c2bfb2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"></path></svg>Актуальне</button>
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #c2bfb2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>Меню</button>
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #c2bfb2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>Календар</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sheet":{"editor":"enum","options":["none","list","about","gallery"],"default":"none"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tones = [
+      { bg: '#4b5139', label: 'Фото галереї 1 · за замовчуванням' },
+      { bg: '#3d3b47', label: 'Фото галереї 2' },
+      { bg: '#57463a', label: 'Фото галереї 3' },
+      { bg: '#2f4241', label: 'Фото галереї 4' }
+    ];
+    const n = tones.length;
+    const idx = typeof st.photo === 'number' ? st.photo : 0;
+    const sheet = st.sheet !== undefined ? st.sheet : (this.props.sheet ?? 'none');
+    const open = (s) => () => this.setState({ sheet: s });
+    const defs = [
+      { id: 'about', label: 'Про мене' },
+      { id: 'gallery', label: 'Галерея · 4' },
+      { id: 'list', label: 'Де викладає · 9' }
+    ];
+    const isOpen = sheet !== 'none';
+    return {
+      photo: tones[idx],
+      segments: tones.map((t, i) => ({ w: i === idx ? '18px' : '6px', bg: i === idx ? '#ffffff' : 'rgba(255,255,255,0.4)' })),
+      photos: tones.map((t, i) => ({ ...t, pick: () => this.setState({ photo: i, sheet: 'none' }) })),
+      nextPhoto: () => this.setState({ photo: (idx + 1) % n }),
+      prevPhoto: () => this.setState({ photo: (idx - 1 + n) % n }),
+      tabs: defs.map((t) => ({
+        ...t,
+        open: open(t.id),
+        bg: 'rgba(36,35,29,0.72)',
+        fg: '#f4f2ea',
+        pill: sheet === t.id ? '#a9c97f' : 'transparent',
+        pillFg: sheet === t.id ? '#15160f' : '#f4f2ea'
+      })),
+      close: open('none'),
+      sheetOpen: isOpen,
+      isList: sheet === 'list',
+      isAbout: sheet === 'about',
+      isGallery: sheet === 'gallery',
+      headerBg: isOpen ? '#1a1914' : 'transparent',
+      headerLine: isOpen ? 'rgba(255,255,255,0.08)' : 'transparent',
+      rows: [
+        { detail: '30 вер. · 18:00 · 0/12 присутні' },
+        { detail: '25 вер. · 18:00 · 1/12 присутні' },
+        { detail: '15 вер. · 18:00 · 0/12 присутні' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

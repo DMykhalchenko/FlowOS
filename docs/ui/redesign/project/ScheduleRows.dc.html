@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Розклад — граматика рядка</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#495e30}a:hover{color:#2f3e1e}
+button{font-family:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #e8ddc8; font-family: 'Golos Text', system-ui, sans-serif; color: #2a2620; display: flex; flex-direction: column">
+
+  <!-- App header -->
+  <div style="height: 60px; flex-shrink: 0; padding: 0 10px 0 16px; display: flex; align-items: center; gap: 8px; background: #efe6d6; border-bottom: 1px solid rgba(42,38,32,0.1)">
+    <div style="display: flex; align-items: flex-start; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1">flow<span style="font-family: 'Golos Text', sans-serif; font-style: normal; font-size: 10px; margin-left: 2px">OS</span></div>
+    <button style="height: 36px; padding: 0 8px 0 12px; border-radius: 18px; background: #f6f0e4; border: 0; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #495e30">Учень
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div style="flex: 1"></div>
+    <button aria-label="Пошук" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+    <span style="width: 32px; height: 32px; border-radius: 16px; background: #c8b48f"></span>
+  </div>
+
+  <!-- Power-outage strip (only when DTEK schedule applies) -->
+  <sc-if value="{{hasStrip}}" hint-placeholder-val="{{ false }}">
+  <div style="flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 40px; background: {{sit.bg}}; border-bottom: 1px solid {{sit.line}}">
+    <span style="width: 8px; height: 8px; border-radius: 4px; background: {{sit.dot}}; flex-shrink: 0"></span>
+    <span style="flex: 1; font-size: 13px; font-weight: 600; color: {{sit.fg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sit.text}}</span>
+    <span style="font-size: 12px; color: #574f43; white-space: nowrap">{{sit.side}}</span>
+  </div>
+  </sc-if>
+
+  <!-- Title + filter -->
+  <div style="flex-shrink: 0; padding: 16px 16px 10px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1">Розклад</h1>
+      <span style="font-size: 13px; color: #574f43; white-space: nowrap">Demo S5 — Постійний цикл</span>
+    </div>
+    <div style="display: flex; gap: 6px; margin-top: 12px; overflow-x: auto">
+      <span style="height: 34px; padding: 0 12px; border-radius: 17px; background: #2a2620; color: #f6f0e4; font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">Усі зали</span>
+      <span style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(42,38,32,0.18); font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">Простір студії</span>
+      <span style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(42,38,32,0.18); font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">Спортзал</span>
+      <span style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(42,38,32,0.18); font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">Онлайн</span>
+    </div>
+  </div>
+
+  <!-- List -->
+  <div style="position: relative; flex: 1; min-height: 0">
+    <div style="position: absolute; inset: 0; overflow-y: auto; padding: 0 16px 120px">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 18px 0 8px; border-bottom: 1.5px solid #2a2620">
+          <span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 24px; line-height: 1">{{d.title}}</span>
+          <span style="font-size: 13px; color: #574f43">{{d.date}}</span>
+        </div>
+        <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="4">
+          <a href="#" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid {{r.line}}; color: #2a2620; text-decoration: none; opacity: {{r.op}}">
+            <span>
+              <span style="display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; text-decoration: {{r.strike}}; color: {{r.timeFg}}">{{r.time}}</span>
+              <span style="display: block; font-size: 12px; color: #6a6153; margin-top: 1px">{{r.dur}}</span>
+            </span>
+            <span style="min-width: 0">
+              <span style="display: block; font-family: {{r.titleFont}}; font-weight: 600; font-size: {{r.titleSize}}; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+              <span style="display: block; font-size: 13px; color: {{r.metaFg}}; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.meta}}</span>
+            </span>
+            <span style="text-align: right">
+              <span style="display: block; font-size: 14px; font-weight: 700; color: {{r.stateFg}}; white-space: nowrap">{{r.state}}</span>
+              <span style="display: block; font-size: 12px; color: #6a6153; margin-top: 1px; white-space: nowrap">{{r.sub}}</span>
+            </span>
+          </a>
+        </sc-for>
+      </sc-for>
+    </div>
+    <!-- drum fades -->
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(180deg, #e8ddc8, rgba(232,221,200,0)); pointer-events: none"></div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(0deg, #e8ddc8 35%, rgba(232,221,200,0)); pointer-events: none"></div>
+  </div>
+
+  <nav aria-label="Навігація" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 300px; height: 70px; border-radius: 22px; background: #e3d6bf; border: 1px solid rgba(42,38,32,0.08); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; box-sizing: border-box">
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"></path></svg>Актуальне</button>
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>Меню</button>
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>Календар</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"situation":{"editor":"enum","options":["звичайно","пауза студії","відключення"],"default":"пауза студії"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.props.situation ?? 'пауза студії';
+    const sits = {
+      'відключення': { text: 'Без світла за графіком 16:00–20:00', side: 'у просторі генератор', bg: 'rgba(187,138,62,0.15)', line: 'rgba(187,138,62,0.4)', dot: '#bb8a3e', fg: '#6b4a17' }
+    };
+    const fire = '#9b4630';
+    const base = (o) => Object.assign({
+      dur: '60 хв', op: 1, strike: 'none', timeFg: '#2a2620', metaFg: '#574f43', stateFg: '#2a2620',
+      titleFont: "'Cormorant Garamond', Georgia, serif", titleSize: '21px', sub: ''
+    }, o);
+    const alert = s === 'пауза студії';
+    const outage = s === 'відключення';
+    const today = [
+      base({ time: '08:00', title: 'Ранкова віньяса', meta: 'Анна Коваль', state: '3 місця', sub: '350 ₴', op: 0.45 }),
+      base({ time: '10:30', dur: '90 хв', title: 'Хатха-йога', meta: 'Боримисл Вергун', state: 'Повно', sub: 'черга · 2', stateFg: '#6a6153', op: 0.45 }),
+      base({ time: '12:00', dur: 'до 15:00', title: 'Оренда залу', titleFont: "'Golos Text', sans-serif", titleSize: '15px', meta: 'Спортзал · Ганна Ткач', state: 'оренда', stateFg: '#6a6153', op: 0.45 }),
+      alert
+        ? base({ time: '15:00', title: 'Пілатес на мату', meta: 'Пауза · продовжимо о 15:40', metaFg: fire, state: 'пауза', stateFg: fire })
+        : base({ time: '15:00', title: 'Пілатес на мату', meta: 'Віленіна Палій', state: '5 місць', sub: 'абонемент' }),
+      base({ time: '18:00', title: 'Медитація', meta: outage ? 'Онлайн · Zoom — не залежить від світла' : 'Онлайн · Zoom', state: 'Вільно', sub: '200 ₴' }),
+      alert
+        ? base({ time: '19:30', title: 'Хатха-йога', meta: 'Перенесено на 20:30', metaFg: fire, strike: 'line-through', timeFg: '#6a6153', state: '1 місце', sub: '350 ₴' })
+        : base({ time: '19:30', title: 'Хатха-йога', meta: outage ? 'Боримисл Вергун · з генератором' : 'Боримисл Вергун', state: '1 місце', sub: '350 ₴' })
+    ];
+    const tomorrow = [
+      base({ time: '09:00', title: 'Віньяса флоу', meta: 'Анна Коваль', state: '8 місць', sub: '350 ₴' }),
+      base({ time: '11:00', dur: '75 хв', title: 'Йога-скульпт', meta: 'Зборислав Данилко', state: '4 місця', sub: 'абонемент' }),
+      base({ time: '17:00', dur: 'до 20:00', title: 'Оренда залу', titleFont: "'Golos Text', sans-serif", titleSize: '15px', meta: 'Простір студії · [орендар]', state: 'оренда', stateFg: '#6a6153' })
+    ];
+    const drum = (rows) => rows.map((r, i) => {
+      const mid = (rows.length - 1) / 2;
+      const k = 1 - Math.min(1, Math.abs(i - mid) / (mid + 1));
+      return Object.assign({}, r, { line: 'rgba(42,38,32,' + (0.08 + 0.14 * k).toFixed(2) + ')' });
+    });
+    return {
+      sit: sits['відключення'],
+      hasStrip: s === 'відключення',
+      days: [
+        { title: 'Сьогодні', date: 'пт, 10 жовтня', rows: drum(today) },
+        { title: 'Завтра', date: 'сб, 11 жовтня', rows: drum(tomorrow) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

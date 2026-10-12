@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Профіль викладача — фото на весь екран</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b9d58f}a:hover{color:#d3e8b4}
+button{font-family:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #14130f; font-family: 'Manrope', system-ui, sans-serif; color: #f4f2ea">
+
+  <!-- Photo (placeholder) -->
+  <div style="position: absolute; inset: 0; background: {{photo.bg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: rgba(255,255,255,0.55); font-size: 13px; letter-spacing: 0.02em">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+    <div>{{photo.label}}</div>
+  </div>
+
+  <!-- Legibility scrims -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(180deg, rgba(10,10,8,0.7), rgba(10,10,8,0)); pointer-events: none"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 420px; background: linear-gradient(0deg, rgba(12,12,9,0.96) 30%, rgba(12,12,9,0)); pointer-events: none"></div>
+
+  <!-- Photo tap zones -->
+  <button aria-label="Попереднє фото" onClick="{{prevPhoto}}" style="position: absolute; left: 0; top: 110px; width: 150px; height: 360px; background: transparent; border: 0; padding: 0"></button>
+  <button aria-label="Наступне фото" onClick="{{nextPhoto}}" style="position: absolute; left: 150px; top: 110px; width: 150px; height: 360px; background: transparent; border: 0; padding: 0"></button>
+
+  <!-- Story-style photo progress -->
+  <div style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; gap: 4px">
+    <sc-for list="{{segments}}" as="seg" hint-placeholder-count="4">
+      <div style="flex: 1; height: 3px; border-radius: 2px; background: {{seg.bg}}"></div>
+    </sc-for>
+  </div>
+
+  <!-- Top bar -->
+  <div style="position: absolute; left: 8px; right: 8px; top: 30px; display: flex; align-items: center; justify-content: space-between">
+    <button aria-label="Назад до викладачів" style="display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      Викладачі
+    </button>
+    <button aria-label="Більше" style="width: 44px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+    </button>
+  </div>
+
+  <!-- Side rail -->
+  <div style="position: absolute; right: 10px; bottom: 196px; display: flex; flex-direction: column; gap: 10px; align-items: center">
+    <button onClick="{{openSchedule}}" style="display: flex; flex-direction: column; align-items: center; gap: 5px; background: transparent; border: 0; padding: 0; width: 64px">
+      <span style="position: relative; width: 50px; height: 50px; border-radius: 25px; background: rgba(22,22,17,0.55); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>
+        <span style="position: absolute; top: -3px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: {{accent}}; color: #15160f; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box">9</span>
+      </span>
+      <span style="font-size: 11px; font-weight: 600">Розклад</span>
+    </button>
+    <button onClick="{{openAbout}}" style="display: flex; flex-direction: column; align-items: center; gap: 5px; background: transparent; border: 0; padding: 0; width: 64px">
+      <span style="width: 50px; height: 50px; border-radius: 25px; background: rgba(22,22,17,0.55); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+      </span>
+      <span style="font-size: 11px; font-weight: 600">Про мене</span>
+    </button>
+    <button onClick="{{openGallery}}" style="display: flex; flex-direction: column; align-items: center; gap: 5px; background: transparent; border: 0; padding: 0; width: 64px">
+      <span style="width: 50px; height: 50px; border-radius: 25px; background: rgba(22,22,17,0.55); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-5-5L5 21"></path></svg>
+      </span>
+      <span style="font-size: 11px; font-weight: 600">Галерея</span>
+    </button>
+    <button onClick="{{openSocial}}" style="display: flex; flex-direction: column; align-items: center; gap: 5px; background: transparent; border: 0; padding: 0; width: 64px">
+      <span style="width: 50px; height: 50px; border-radius: 25px; background: rgba(22,22,17,0.55); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg>
+      </span>
+      <span style="font-size: 11px; font-weight: 600">Зв'язок</span>
+    </button>
+  </div>
+
+  <!-- Identity -->
+  <div style="position: absolute; left: 20px; right: 92px; bottom: 112px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #15160f; background: {{accent}}; padding: 4px 9px; border-radius: 6px">Викладач</span>
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f4f2ea; background: rgba(255,255,255,0.12); padding: 4px 9px; border-radius: 6px">Власник простору</span>
+    </div>
+    <h1 style="margin: 4px 0 0; font-family: 'Literata', Georgia, serif; font-weight: 600; font-size: 36px; line-height: 1.05; letter-spacing: -0.01em">Демо Викладач</h1>
+    <div style="font-size: 15px; color: #e3e0d4">Віньяса · Танці · Йога-скульпт</div>
+    <div style="font-size: 13px; color: #c2bfb2">Київ · практикує 14 років</div>
+  </div>
+
+  <!-- Primary action -->
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 28px; display: flex; gap: 10px">
+    <button onClick="{{openSchedule}}" style="flex: 1; height: 58px; border-radius: 29px; border: 0; background: {{accent}}; color: #15160f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px">
+      <span style="font-size: 16px; font-weight: 700">Записатися</span>
+      <span style="font-size: 12px; font-weight: 600; opacity: 0.8">найближче — 10 жовт., 18:00</span>
+    </button>
+    <button aria-label="Написати повідомлення" style="width: 58px; height: 58px; border-radius: 29px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+    </button>
+  </div>
+
+  <!-- Detail sheet -->
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Закрити" onClick="{{close}}" style="position: absolute; inset: 0; background: rgba(8,8,6,0.45); border: 0; padding: 0"></button>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 600px; background: #1c1b16; border-radius: 28px 28px 0 0; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; overflow: hidden">
+      <div style="display: flex; justify-content: center; padding-top: 10px"><div style="width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.22)"></div></div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px 22px">
+        <h2 style="margin: 0; font-family: 'Literata', Georgia, serif; font-weight: 600; font-size: 24px">{{sheetTitle}}</h2>
+        <button aria-label="Закрити" onClick="{{close}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+
+      <div style="flex: 1; overflow-y: auto; padding: 6px 20px 28px">
+
+        <sc-if value="{{isSchedule}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <sc-for list="{{classes}}" as="c" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: #24231d; border: 1px solid rgba(255,255,255,0.06)">
+                <div style="display: flex; justify-content: space-between; align-items: baseline">
+                  <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b9b5a6">{{c.day}}</span>
+                  <span style="font-size: 20px; font-weight: 700">{{c.time}}</span>
+                </div>
+                <div>
+                  <div style="font-family: 'Literata', Georgia, serif; font-size: 18px; font-weight: 600">{{c.title}}</div>
+                  <div style="font-size: 13px; color: #b9b5a6; margin-top: 2px">{{c.place}}</div>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+                  <span style="font-size: 13px; color: #d6d3c6">{{c.spots}} · {{c.price}}</span>
+                  <button style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: {{accent}}; color: #15160f; font-size: 14px; font-weight: 700">Записатися</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isAbout}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 18px">
+            <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #e3e0d4">[Кілька речень про себе: підхід до практики, для кого заняття, чого чекати на першому уроці.]</p>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <div style="padding: 14px 12px; border-radius: 14px; background: #24231d"><div style="font-size: 22px; font-weight: 700">14</div><div style="font-size: 12px; color: #b9b5a6">років практики</div></div>
+              <div style="padding: 14px 12px; border-radius: 14px; background: #24231d"><div style="font-size: 22px; font-weight: 700">9</div><div style="font-size: 12px; color: #b9b5a6">занять</div></div>
+              <div style="padding: 14px 12px; border-radius: 14px; background: #24231d"><div style="font-size: 22px; font-weight: 700">Київ</div><div style="font-size: 12px; color: #b9b5a6">місто</div></div>
+            </div>
+            <div>
+              <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b9b5a6; margin-bottom: 10px">Напрями</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <span style="padding: 8px 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.18); font-size: 14px">Віньяса</span>
+                <span style="padding: 8px 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.18); font-size: 14px">Танці</span>
+                <span style="padding: 8px 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.18); font-size: 14px">Йога-скульпт</span>
+              </div>
+            </div>
+            <div>
+              <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b9b5a6; margin-bottom: 10px">Мої простори</div>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <div style="display: flex; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: #24231d; font-size: 15px"><span style="font-weight: 600">Простір студії</span><span style="color: #b9b5a6">20 місць</span></div>
+                <div style="display: flex; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: #24231d; font-size: 15px"><span style="font-weight: 600">Спортзал</span><span style="color: #b9b5a6">100 місць</span></div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isGallery}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{photos}}" as="p" hint-placeholder-count="4">
+              <button aria-label="{{p.label}}" onClick="{{p.pick}}" style="height: 150px; border-radius: 12px; border: 0; background: {{p.bg}}; color: rgba(255,255,255,0.6); font-size: 11px; padding: 8px; display: flex; align-items: flex-end">{{p.short}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isSocial}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #24231d; color: #f4f2ea; text-decoration: none; font-size: 15px; font-weight: 600">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"></circle></svg>Instagram</a>
+            <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #24231d; color: #f4f2ea; text-decoration: none; font-size: 15px; font-weight: 600">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h2.5l.5-4h-3V7.5a.5.5 0 0 1 .5-.5H16V3z"></path></svg>Facebook</a>
+            <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #24231d; color: #f4f2ea; text-decoration: none; font-size: 15px; font-weight: 600">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"></rect><path d="M10 9l5 3-5 3z"></path></svg>YouTube</a>
+            <button style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: transparent; border: 1px solid rgba(255,255,255,0.18); font-size: 15px; font-weight: 600; margin-top: 6px">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg>Поділитися профілем</button>
+          </div>
+        </sc-if>
+
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a9c97f","options":["#a9c97f","#e0b07a","#9fc3d6","#d9a3b6"]},"sheet":{"editor":"enum","options":["none","schedule","about","gallery","social"],"default":"none"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tones = [
+      { bg: '#4b5139', label: 'Фото 1 · портрет у практиці', short: 'Портрет' },
+      { bg: '#3d3b47', label: 'Фото 2 · заняття в залі', short: 'Заняття' },
+      { bg: '#57463a', label: 'Фото 3 · асана крупним планом', short: 'Асана' },
+      { bg: '#2f4241', label: 'Фото 4 · простір студії', short: 'Студія' }
+    ];
+    const n = tones.length;
+    const idx = typeof st.photo === 'number' ? st.photo : 0;
+    const sheet = st.sheet !== undefined ? st.sheet : (this.props.sheet ?? 'none');
+    const titles = { schedule: 'Розклад', about: 'Про мене', gallery: 'Галерея', social: 'Зв\u2019язок' };
+    const open = (s) => () => this.setState({ sheet: s });
+    return {
+      accent: this.props.accent ?? '#a9c97f',
+      photo: tones[idx],
+      segments: tones.map((t, i) => ({ bg: i === idx ? '#ffffff' : 'rgba(255,255,255,0.32)' })),
+      photos: tones.map((t, i) => ({ ...t, pick: () => this.setState({ photo: i, sheet: 'none' }) })),
+      nextPhoto: () => this.setState({ photo: (idx + 1) % n }),
+      prevPhoto: () => this.setState({ photo: (idx - 1 + n) % n }),
+      openSchedule: open('schedule'),
+      openAbout: open('about'),
+      openGallery: open('gallery'),
+      openSocial: open('social'),
+      close: open('none'),
+      sheetOpen: sheet !== 'none',
+      sheetTitle: titles[sheet] || '',
+      isSchedule: sheet === 'schedule',
+      isAbout: sheet === 'about',
+      isGallery: sheet === 'gallery',
+      isSocial: sheet === 'social',
+      classes: [
+        { day: 'Сьогодні · 10 жовт.', time: '18:00', title: 'Хатха-йога', place: 'Простір студії · Дарниця', spots: '1 з 12 місць', price: '350 ₴' },
+        { day: 'Ср · 14 жовт.', time: '18:00', title: 'Хатха-йога', place: 'Простір студії · Дарниця', spots: '0 з 12 місць', price: '350 ₴' },
+        { day: 'Сб · 17 жовт.', time: '10:00', title: '[Назва заняття]', place: 'Спортзал', spots: '[місця]', price: '[ціна]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

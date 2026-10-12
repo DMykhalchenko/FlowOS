@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Профіль викладача — телефон боком</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&amp;family=Golos+Text:wght@400;500;600;700&amp;family=Onest:wght@400;500;600;700&amp;family=Alegreya:wght@500;700&amp;family=Alegreya+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; overflow: hidden; background: #14130f">
+  <dc-import name="TeacherDesktop" compact="{{ true }}" font="{{font}}" hint-size="844px,390px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"font":{"editor":"enum","options":["Cormorant + Golos","Onest","Alegreya"],"default":"Cormorant + Golos"},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() { return { font: this.props.font ?? 'Cormorant + Golos' }; }
+}
+</script>
+</body>
+</html>

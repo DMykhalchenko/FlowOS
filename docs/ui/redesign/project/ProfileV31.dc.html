@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Профіль v3.1 — правка на місці</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5e7a3f}
+button{font-family:inherit;color:inherit;cursor:pointer}
+input,textarea{font-family:inherit}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{p.bg}}; font-family: 'Golos Text', system-ui, sans-serif; color: {{p.ink}}">
+
+  <!-- Photo hero -->
+  <div style="position: absolute; inset: 0; background: {{photo.bg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: {{p.phLabel}}; font-size: 13px; padding-bottom: 330px; box-sizing: border-box">
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+    <div>{{photo.label}}</div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 160px; background: {{p.scrimTop}}; pointer-events: none"></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 480px; background: {{p.scrimBottom}}; pointer-events: none"></div>
+  <button aria-label="Попереднє фото" onClick="{{prevPhoto}}" style="position: absolute; left: 0; top: 96px; width: 120px; height: 300px; background: transparent; border: 0; padding: 0"></button>
+  <button aria-label="Наступне фото" onClick="{{nextPhoto}}" style="position: absolute; left: 120px; top: 96px; width: 110px; height: 300px; background: transparent; border: 0; padding: 0"></button>
+
+  <!-- Header over the photo: wordmark · role badge … search · account -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 60px; padding: 0 10px 0 16px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; background: {{hdrBg}}; border-bottom: 1px solid {{hdrLine}}; z-index: 3">
+    <div style="display: flex; align-items: flex-start; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1">flow<span style="font-family: 'Golos Text', sans-serif; font-style: normal; font-size: 10px; margin-left: 2px">OS</span></div>
+    <sc-if value="{{isOwn}}" hint-placeholder-val="{{ true }}">
+      <span style="height: 36px; padding: 0 8px 0 12px; border-radius: 18px; background: {{p.pill}}; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: {{p.accentInk}}; white-space: nowrap">{{facetLabel}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span>
+    </sc-if>
+    <div style="flex: 1"></div>
+    <button aria-label="Пошук" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+    <sc-if value="{{isOwn}}" hint-placeholder-val="{{ true }}">
+      <span style="width: 32px; height: 32px; border-radius: 16px; background: {{p.pill}}; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px">{{meInitial}}</span>
+    </sc-if>
+    <sc-if value="{{isPublic}}" hint-placeholder-val="{{ false }}">
+      <button aria-label="Поділитися" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg></button>
+    </sc-if>
+  </div>
+
+  <!-- Photo dots / edit-mode photo chip -->
+  <div style="position: absolute; left: 0; right: 0; top: 72px; display: flex; justify-content: center; gap: 6px">
+    <sc-for list="{{segments}}" as="seg" hint-placeholder-count="4">
+      <div style="width: {{seg.w}}; height: 6px; border-radius: 3px; background: {{seg.bg}}"></div>
+    </sc-for>
+  </div>
+  <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+    <button onClick="{{openPhotos}}" style="position: absolute; left: 16px; top: 92px; height: 36px; padding: 0 12px 0 10px; border-radius: 18px; background: {{p.glass}}; border: 1px dashed {{p.ink3}}; backdrop-filter: blur(10px); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; z-index: 2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Фото · {{photoCount}}</button>
+  </sc-if>
+
+  <!-- Right column: section buttons (+ Редагувати in own view) -->
+  <sc-if value="{{showRail}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; right: 14px; bottom: {{railBottom}}; display: flex; flex-direction: column; gap: 10px; align-items: flex-end">
+      <sc-for list="{{rail}}" as="t" hint-placeholder-count="4">
+        <button onClick="{{t.open}}" style="display: flex; align-items: center; gap: 8px; background: transparent; border: 0; padding: 0">
+          <span style="padding: 5px 10px; border-radius: 13px; background: {{p.glass}}; backdrop-filter: blur(10px); font-size: 12px; font-weight: 600; white-space: nowrap">{{t.label}}</span>
+          <span style="position: relative; width: 48px; height: 48px; border-radius: 24px; background: {{t.bg}}; color: {{t.fg}}; border: 1px {{t.bs}} {{t.bc}}; backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">
+            {{t.glyph}}
+            <sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -3px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: {{p.accent}}; color: {{p.onAccent}}; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 4px; box-sizing: border-box">{{t.badge}}</span></sc-if>
+            <sc-if value="{{t.pen}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; bottom: -3px; right: -4px; width: 20px; height: 20px; border-radius: 10px; background: {{p.ink}}; color: {{p.bg}}; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></span></sc-if>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{showEditKey}}" hint-placeholder-val="{{ true }}">
+    <button aria-label="Редагувати профіль" onClick="{{startEdit}}" style="position: absolute; right: 14px; bottom: 214px; display: flex; align-items: center; gap: 8px; background: transparent; border: 0; padding: 0">
+      <span style="padding: 5px 10px; border-radius: 13px; background: {{p.glass}}; backdrop-filter: blur(10px); font-size: 12px; font-weight: 600">Редагувати</span>
+      <span style="width: 52px; height: 52px; border-radius: 26px; background: {{p.glass}}; border: 1px solid {{p.glassLine}}; backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></span>
+    </button>
+  </sc-if>
+
+  <!-- Identity -->
+  <div style="position: absolute; left: 18px; right: 18px; bottom: 104px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span style="position: relative; width: 52px; height: 52px; border-radius: {{av.r}}; background: {{p.avatar}}; border: 2px solid {{p.avatarRing}}; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: {{av.fs}}; flex-shrink: 0">{{av.t}}
+        <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 11px; background: {{p.ink}}; color: {{p.bg}}; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path></svg></span></sc-if>
+      </span>
+      <div style="min-width: 0">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{p.accentInk}}">{{eyebrow}}</div>
+        <h1 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 34px; line-height: 1; border-bottom: 1px {{nameLine}} {{p.ink3}}; padding-bottom: 2px">{{name}}</h1>
+      </div>
+    </div>
+    <div style="font-size: 14px; color: {{p.ink2}}">{{metaLine}}</div>
+    <sc-if value="{{isPublic}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: {{sub.countFg}}; font-weight: {{sub.countW}}">{{sub.count}}</div></sc-if>
+    <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: {{p.ink3}}">Торкніться імені, фото чи розділу справа, щоб змінити. Зміни збережуться разом.</div></sc-if>
+  </div>
+
+  <!-- Section sheet: a FlowSheet — handle, title in the body, closes by swipe or scrim -->
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Закрити" onClick="{{close}}" style="position: absolute; inset: 60px 0 0 0; background: {{p.backdrop}}; border: 0; padding: 0; z-index: 2"></button>
+    <div style="position: absolute; left: 8px; right: 8px; top: 120px; bottom: 96px; background: {{p.card}}; border-radius: 26px; border: 1px solid {{p.line}}; box-shadow: 0 12px 40px rgba(0,0,0,0.18); display: flex; flex-direction: column; overflow: hidden; z-index: 2">
+      <div style="display: flex; justify-content: center; padding-top: 10px"><div style="width: 40px; height: 4px; border-radius: 2px; background: {{p.line2}}"></div></div>
+      <div style="flex: 1; overflow-y: auto; padding: 8px 18px 20px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 26px">{{sheetTitle}}</h2>
+          <span style="font-size: 12px; color: {{p.ink3}}">{{sheetNote}}</span>
+        </div>
+
+        <!-- VIEW: schedule (timeline rows) -->
+        <sc-if value="{{vSched}}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{fOpen}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 6px; padding: 10px 0 2px">
+              <sc-for list="{{fCats}}" as="c" hint-placeholder-count="4">
+                <button onClick="{{c.pick}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px; background: transparent; border: 0; padding: 0">
+                  <span style="width: 40px; height: 40px; border-radius: 20px; background: {{c.bg}}; color: {{c.fg}}; border: 1px solid {{p.line2}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">{{c.glyph}}</span>
+                  <span style="font-size: 11px; font-weight: 600">{{c.label}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div style="font-size: 13px; color: {{p.ink3}}; margin-top: 6px">{{fSummary}}</div>
+          <sc-for list="{{sched}}" as="g" hint-placeholder-count="2">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0 6px; border-bottom: 1px solid {{p.line}}">
+              <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{p.ink2}}">{{g.title}}</span>
+              <span style="font-size: 12px; color: {{p.ink3}}">{{g.date}}</span>
+            </div>
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+              <a href="#" style="display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid {{p.line}}; color: {{p.ink}}; text-decoration: none">
+                <span><span style="display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span><span style="display: block; font-size: 11px; color: {{p.ink3}}">{{r.sub}}</span></span>
+                <span style="min-width: 0"><span style="display: block; font-size: {{r.ts}}; font-weight: {{r.tw}}; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span><span style="display: block; font-size: 12px; color: {{p.ink2}}; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.meta}}</span></span>
+                <span style="text-align: right"><span style="display: block; font-size: 14px; font-weight: 700; color: {{r.sf}}; white-space: nowrap">{{r.state}}</span><span style="display: block; font-size: 11px; color: {{p.ink3}}; white-space: nowrap">{{r.sub2}}</span></span>
+              </a>
+            </sc-for>
+          </sc-for>
+        </sc-if>
+
+        <!-- VIEW: generic person/place rows (followers, teachers, subs, spaces) -->
+        <sc-if value="{{vPeople}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{people}}" as="f" hint-placeholder-count="3">
+            <a href="#" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid {{p.line}}; color: {{p.ink}}; text-decoration: none">
+              <span style="width: 40px; height: 40px; border-radius: {{f.r}}; background: {{p.avatar}}; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px">{{f.initial}}</span>
+              <span style="min-width: 0"><span style="display: block; font-size: 12px; color: {{p.ink3}}">{{f.eyebrow}}</span><span style="display: block; font-size: 15px; font-weight: 600">{{f.name}}</span><span style="display: block; font-size: 12px; color: {{p.ink2}}">{{f.detail}}</span></span>
+              <span style="text-align: right"><span style="display: block; font-size: 14px; font-weight: 700">{{f.value}}</span><span style="display: block; font-size: 11px; color: {{p.ink3}}">{{f.unit}}</span></span>
+            </a>
+          </sc-for>
+        </sc-if>
+
+        <!-- VIEW: facts (about, contact, rooms summary, membership) -->
+        <sc-if value="{{vFacts}}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{hasBio}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 8px; font-size: 15px; line-height: 1.55">{{bio}}</p></sc-if>
+          <sc-for list="{{facts}}" as="x" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid {{p.line}}; font-size: 14px"><span style="color: {{p.ink3}}">{{x.k}}</span><span style="text-align: right; font-weight: {{x.w}}">{{x.v}}</span></div>
+          </sc-for>
+          <sc-if value="{{showOther}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: {{p.ink3}}; margin: 18px 0 4px">Інші ваші профілі</div>
+            <a href="#" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; color: {{p.ink}}; text-decoration: none; font-size: 15px"><span><span style="display: block; font-size: 12px; color: {{p.ink3}}">{{otherRole}}</span>{{otherName}}</span><span style="font-size: 18px">›</span></a>
+          </sc-if>
+        </sc-if>
+
+        <!-- VIEW: gallery -->
+        <sc-if value="{{vGallery}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px">
+            <sc-for list="{{tiles}}" as="g" hint-placeholder-count="4">
+              <button onClick="{{g.pick}}" aria-label="{{g.label}}" style="position: relative; height: 170px; border-radius: 14px; border: 0; background: {{g.bg}}; padding: 0">
+                <sc-if value="{{g.isMain}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 8px; top: 8px; padding: 4px 9px; border-radius: 11px; background: {{p.accent}}; color: {{p.onAccent}}; font-size: 11px; font-weight: 700">Головне</span></sc-if>
+                <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 14px; background: {{p.glass}}; display: flex; align-items: center; justify-content: center; font-weight: 700">⋯</span></sc-if>
+              </button>
+            </sc-for>
+            <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><button style="height: 170px; border-radius: 14px; border: 1.5px dashed {{p.line2}}; background: transparent; font-size: 14px; font-weight: 600; color: {{p.accentInk}}">+ Додати фото</button></sc-if>
+          </div>
+          <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: {{p.ink3}}; margin-top: 12px">«Головне» відкриває профіль. Утримуйте фото, щоб змінити порядок; «⋯» — зробити головним або прибрати.</div></sc-if>
+        </sc-if>
+
+        <!-- EDIT: line fields -->
+        <sc-if value="{{eFields}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{fields}}" as="f" hint-placeholder-count="4">
+            <label style="display: block; padding: 12px 0 8px; border-bottom: 1px solid {{p.line2}}">
+              <span style="display: block; font-size: 12px; color: {{p.ink3}}">{{f.k}}</span>
+              <input value="{{f.v}}" placeholder="{{f.ph}}" aria-label="{{f.k}}" style="width: 100%; border: 0; background: transparent; font-size: 16px; color: {{p.ink}}; padding: 4px 0 0; outline: none">
+              <sc-if value="{{f.hasHint}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; color: {{f.hintFg}}; margin-top: 4px">{{f.hint}}</span></sc-if>
+            </label>
+          </sc-for>
+          <sc-if value="{{hasChips}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 0 8px; font-size: 12px; color: {{p.ink3}}">{{chipsLabel}}</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{chips}}" as="d" hint-placeholder-count="2">
+                <span style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid {{p.line2}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{d.dot}}"></span>{{d.label}} <span style="color: {{p.ink3}}">×</span></span>
+              </sc-for>
+              <span style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed {{p.line2}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; color: {{p.accentInk}}">+ додати</span>
+            </div>
+          </sc-if>
+        </sc-if>
+
+        <!-- EDIT: rooms -->
+        <sc-if value="{{eRooms}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{rooms}}" as="h" hint-placeholder-count="2">
+            <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid {{p.line}}">
+              <span style="width: 64px; height: 64px; border-radius: 16px; background: {{h.bg}}"></span>
+              <span><span style="display: block; font-size: 15px; font-weight: 600">{{h.name}}</span><span style="display: block; font-size: 12px; color: {{p.ink2}}">{{h.cap}}</span><span style="display: block; font-size: 12px; color: {{p.ink3}}">{{h.disc}}</span></span>
+              <span style="font-size: 13px; font-weight: 600; color: {{p.accentInk}}">Змінити</span>
+            </div>
+          </sc-for>
+          <div style="padding: 14px 0; font-size: 15px; font-weight: 700; color: {{p.accentInk}}">+ Додати зал</div>
+        </sc-if>
+
+        <!-- EDIT: pointer elsewhere (schedule lives in the calendar, catalogues in settings) -->
+        <sc-if value="{{ePointer}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 10px 0 6px; font-size: 15px; line-height: 1.55">{{pointerText}}</p>
+          <div style="font-size: 15px; font-weight: 700; padding: 12px 0; border-top: 1px solid {{p.line}}; border-bottom: 1px solid {{p.line}}; color: {{p.accentInk}}">{{pointerLink}} →</div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Public foot action: Записатися + bell (third public instance of §4a) -->
+  <sc-if value="{{isPublic}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 16px; right: 16px; bottom: 26px; display: flex; gap: 10px; z-index: 4">
+      <button style="flex: 1; height: 58px; border-radius: 29px; border: 0; background: {{p.accent}}; color: {{p.onAccent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px">
+        <span style="font-size: 16px; font-weight: 600">Записатися</span>
+        <span style="font-size: 12px; font-weight: 500; opacity: 0.85">{{ctaSub}}</span>
+      </button>
+      <button aria-label="{{sub.aria}}" aria-pressed="{{subscribed}}" onClick="{{toggleSub}}" style="width: 58px; height: 58px; border-radius: 29px; background: {{sub.bg}}; color: {{sub.fg}}; border: 1px solid {{sub.bd}}; backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{sub.fill}}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button>
+    </div>
+  </sc-if>
+
+  <!-- Dock (own): nav · context «Назад [· Фільтр]» · edit «Скасувати · Зберегти» -->
+  <sc-if value="{{isOwn}}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="{{dockLabel}}" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: {{dockW}}; height: 70px; border-radius: 22px; background: {{p.dock}}; border: 1px solid {{p.line}}; display: flex; align-items: center; justify-content: space-around; padding: 0 6px; box-sizing: border-box; z-index: 4">
+      <sc-for list="{{dockKeys}}" as="k" hint-placeholder-count="3">
+        <button onClick="{{k.go}}" style="width: 92px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: {{k.w}}; color: {{k.fg}}">
+          <sc-if value="{{k.iFeed}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"></path></svg></sc-if>
+          <sc-if value="{{k.iMenu}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg></sc-if>
+          <sc-if value="{{k.iCal}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg></sc-if>
+          <sc-if value="{{k.iBack}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg></sc-if>
+          <sc-if value="{{k.iFilter}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg></sc-if>
+          <sc-if value="{{k.iCancel}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+          <sc-if value="{{k.iSave}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+          {{k.label}}
+        </button>
+      </sc-for>
+    </nav>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"entity":{"editor":"enum","options":["викладач","студія","учень"],"default":"викладач"},"mode":{"editor":"enum","options":["свій","публічний"],"default":"свій"},"editing":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["світла","темна"],"default":"світла"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const ent = this.props.entity ?? 'викладач';
+    const studio = ent === 'студія';
+    const student = ent === 'учень';
+    const own = (this.props.mode ?? 'свій') === 'свій' || student;
+    const editing = own && (st.editing !== undefined ? st.editing : !!this.props.editing);
+    const dark = (this.props.theme ?? 'світла') === 'темна';
+    const p = dark ? {
+      bg: '#14130f', ink: '#f4f2ea', ink2: '#d6d3c6', ink3: '#b9b5a6', line: 'rgba(255,255,255,0.1)', line2: 'rgba(255,255,255,0.22)',
+      accent: '#a9c97f', accentInk: '#b9d58f', onAccent: '#15160f', hdr: '#1a1914', card: '#1c1b16', dock: 'rgba(30,29,24,0.92)',
+      scrimTop: 'linear-gradient(180deg, rgba(10,10,8,0.78), rgba(10,10,8,0))', scrimBottom: 'linear-gradient(0deg, rgba(12,12,9,0.97) 48%, rgba(12,12,9,0))',
+      glass: 'rgba(22,22,17,0.6)', glassLine: 'rgba(255,255,255,0.16)', pill: 'rgba(255,255,255,0.1)', phLabel: 'rgba(255,255,255,0.55)',
+      avatar: 'radial-gradient(circle, #3b3f2e 40%, #4b5139)', avatarRing: 'rgba(255,255,255,0.85)', backdrop: 'rgba(8,8,6,0.5)', tones: ['#4b5139', '#3d3b47', '#57463a', '#2f4241']
+    } : {
+      bg: '#e8ddc8', ink: '#2a2620', ink2: '#574f43', ink3: '#6a6153', line: 'rgba(42,38,32,0.12)', line2: 'rgba(42,38,32,0.2)',
+      accent: '#5e7a3f', accentInk: '#495e30', onAccent: '#f6f0e4', hdr: '#efe6d6', card: '#f3ecdd', dock: '#e3d6bf',
+      scrimTop: 'linear-gradient(180deg, rgba(239,230,214,0.96), rgba(239,230,214,0.6) 45%, rgba(239,230,214,0))', scrimBottom: 'linear-gradient(0deg, #e8ddc8 46%, rgba(232,221,200,0))',
+      glass: 'rgba(246,240,228,0.86)', glassLine: 'rgba(42,38,32,0.12)', pill: '#f6f0e4', phLabel: 'rgba(42,38,32,0.55)',
+      avatar: 'radial-gradient(circle, #f6f0e4 50%, #d4dcc1)', avatarRing: '#f6f0e4', backdrop: 'rgba(42,38,32,0.28)', tones: ['#bcae95', '#b3a690', '#c7b59b', '#a9a78c']
+    };
+    const sheet = st.sheet || 'none';
+    const idx = typeof st.photo === 'number' ? st.photo : 0;
+    const go = (s) => () => this.setState({ sheet: s, fOpen: false });
+    const labels = student ? ['Фото учня · головне', 'На занятті', 'Фото 3', 'Фото 4'] : studio ? ['Простір студії · головне', 'Заняття в процесі', 'Спортзал', 'Вхід і рецепція'] : ['Фото викладача · головне', 'Фото з заняття', 'Асана крупним планом', 'Простір студії'];
+
+    // Sections per entity × angle
+    const S = (id, label, glyph, badge) => ({ id, label, glyph, badge: badge || '' });
+    const publicSecs = studio
+      ? [S('schedule', 'Розклад', '15', ''), S('rooms', 'Зали', '2', ''), S('teachers', 'Викладачі', '3', ''), S('about', 'Про простір', 'i', '')]
+      : [S('schedule', 'Розклад', '9', ''), S('about', 'Про мене', 'i', ''), S('gallery', 'Галерея', '4', ''), S('contact', 'Зв\u2019язок', '@', '')];
+    const privateSecs = student
+      ? [S('schedule', 'Заняття', '2', ''), S('member', 'Абонемент', '8', ''), S('subs', 'Підписки', '5', '')]
+      : studio
+        ? [S('schedule', 'Розклад', '15', ''), S('rentals', 'Оренди', '2', ''), S('followers', 'Підписники', '128', '')]
+        : [S('schedule', 'Розклад', '9', ''), S('followers', 'Підписники', '128', '')];
+    const editSecs = student
+      ? [S('about', 'Ім\u2019я й місто', 'i', ''), S('photos', 'Фото', '4', '')]
+      : studio
+        ? [S('about', 'Про простір', 'i', ''), S('photos', 'Фото', '4', ''), S('rooms', 'Зали', '2', ''), S('teachers', 'Викладачі', '3', ''), S('schedule', 'Розклад', '15', '')]
+        : [S('about', 'Про мене', 'i', ''), S('photos', 'Фото', '4', ''), S('contact', 'Зв\u2019язок', '@', ''), S('schedule', 'Розклад', '9', '')];
+    const secs = editing ? editSecs : (own ? privateSecs : publicSecs);
+    const titleOf = { schedule: student ? 'Заняття' : 'Розклад', about: studio ? 'Про простір' : student ? 'Ім\u2019я й місто' : 'Про мене', gallery: 'Галерея', photos: 'Фото', contact: 'Зв\u2019язок', rooms: 'Зали', teachers: 'Викладачі', followers: 'Підписники', rentals: 'Оренди', member: 'Абонемент', subs: 'Підписки' };
+
+    // Schedule rows (timeline grammar: time · title (sans 600) + context · state)
+    const H = 'hybrid';
+    const R = (o) => Object.assign({ ts: '15px', tw: 600, sf: p.ink, sub2: '' }, o);
+    const rowsAll = student ? [
+      R({ g: 0, time: '19:30', sub: '60 хв', title: 'Хатха-йога', meta: 'Боримисл Вергун · Demo S5', state: 'записано', sf: p.accentInk, sub2: 'абонемент', f: 'off' }),
+      R({ g: 1, time: '10:00', sub: '75 хв', title: 'Віньяса флоу', meta: 'Ангеліна Миклашевська · у залі й онлайн', state: 'записано', sf: p.accentInk, sub2: '350 ₴', f: H }),
+      R({ g: 2, time: '18:00', sub: '3 жовт.', title: 'Віньяса', meta: 'Ангеліна Миклашевська · Demo S5', state: '\u2713', sub2: 'відвідано', f: 'off' })
+    ] : studio ? [
+      R({ g: 0, time: '15:00', sub: '60 хв', title: 'Пілатес на мату', meta: 'Віленіна Палій · Спортзал', state: own ? '7/12' : '5 місць', sub2: own ? 'записані' : 'абонемент', f: 'off' }),
+      R({ g: 0, time: '18:00', sub: '60 хв', title: 'Медитація', meta: 'Зборислав Данилко · у залі й онлайн', state: own ? '12/16' : 'Вільно', sub2: own ? 'записані' : '200 ₴', f: H }),
+      R({ g: 1, time: '14:00', sub: 'до 16:00', title: 'Оренда залу', tw: 500, meta: 'Спортзал · Ангеліна Миклашевська', state: 'оренда', sf: p.ink3, f: 'off' }),
+      R({ g: 2, time: '14:43', sub: '10 жовт.', title: 'Хатха-йога', meta: 'Боримисл Вергун', state: '2/6', sub2: 'присутні', f: 'off' })
+    ] : [
+      R({ g: 0, time: '18:00', sub: '60 хв', title: 'Віньяса', meta: 'Demo S5 — Постійний цикл', state: own ? '7/12' : '5 місць', sub2: own ? 'записані' : '350 ₴', f: 'off' }),
+      R({ g: 0, time: '20:00', sub: '45 хв', title: 'Скрипка для початківців', meta: 'Онлайн · Zoom', state: own ? '3' : 'Вільно', sub2: own ? 'записані' : '250 ₴', f: 'on' }),
+      R({ g: 1, time: '10:00', sub: '75 хв', title: 'Віньяса флоу', meta: 'Demo S7 · у залі й онлайн', state: own ? '4/14' : '10 місць', sub2: own ? 'записані' : 'абонемент', f: H }),
+      R({ g: 2, time: '18:00', sub: '3 жовт.', title: 'Віньяса', meta: 'Demo S5 — Постійний цикл', state: '5/12', sub2: 'присутні', f: 'off' })
+    ];
+    const fOnline = !!st.fOnline;
+    const groups = [{ title: 'Сьогодні', date: 'пт, 10 жовтня' }, { title: 'Завтра', date: 'сб, 11 жовтня' }];
+    if (own) groups.push({ title: student ? 'Відвідані' : 'Проведені', date: 'жовтень 2026' });
+    const sched = groups.map((gd, gi) => Object.assign({}, gd, { rows: rowsAll.filter((r) => r.g === gi && (!fOnline || r.f !== 'off')) })).filter((g) => g.rows.length);
+
+    const people = {
+      followers: [
+        { initial: 'М', r: '20px', eyebrow: 'дзвіночок увімкнено', name: 'Матвій Щербак', detail: 'з вересня', value: '4', unit: 'візити' },
+        { initial: 'Я', r: '20px', eyebrow: '', name: 'Яна Юрчишина', detail: 'з серпня', value: '11', unit: 'візитів' },
+        { initial: 'Г', r: '20px', eyebrow: 'новий', name: 'Герасим Маринич', detail: 'вчора', value: '0', unit: 'візитів' }
+      ],
+      teachers: [
+        { initial: 'Б', r: '20px', eyebrow: 'Колаборація', name: 'Боримисл Вергун', detail: 'Хатха · Віньяса', value: '', unit: '' },
+        { initial: 'А', r: '20px', eyebrow: 'Орендує зал', name: 'Ангеліна Миклашевська', detail: 'Віньяса · Скрипка', value: '', unit: '' },
+        { initial: 'З', r: '20px', eyebrow: own ? 'Власник · це ви' : 'Власник', name: 'Зборислав Данилко', detail: 'Медитація', value: '', unit: '' }
+      ],
+      subs: [
+        { initial: 'А', r: '20px', eyebrow: 'Викладач', name: 'Ангеліна Миклашевська', detail: 'Віньяса · Скрипка', value: '', unit: '' },
+        { initial: 'D', r: '12px', eyebrow: 'Простір', name: 'Demo S5 — Постійний цикл', detail: 'Дарниця, Київ', value: '', unit: '' }
+      ],
+      rentals: [
+        { initial: 'А', r: '20px', eyebrow: 'завтра 14:00 · 2 год', name: 'Спортзал', detail: 'Ангеліна Миклашевська', value: 'оплачено', unit: '800 ₴' },
+        { initial: '?', r: '20px', eyebrow: 'нд 17:00 · 3 год', name: 'Простір студії', detail: '[орендар]', value: 'очікує', unit: '1 200 ₴' }
+      ]
+    };
+    const F = (k, v, w) => ({ k, v, w: w || 400 });
+    const factsOf = {
+      about: studio
+        ? [F('Адреса', '[вулиця], Дарниця, Київ'), F('Телефон', '[телефон]'), F('Укриття', 'у будівлі, \u22121 поверх'), F('Живлення', 'генератор · резервний інтернет'), F('Соцмережі', 'Instagram · Telegram')]
+        : [F('Місто', 'Київ'), F('Практикує', '14 років'), F('Дисципліни', 'Віньяса · Скрипка')],
+      contact: [F('Instagram', '@anhelina.flow'), F('Telegram', '@anhelina_m'), F('TikTok', '@anhelina.violin'), F('Сторінка у FlowOS', '/p/anhelina-myklashevska')],
+      rooms: [F('Простір студії', '20 місць · Хатха, Віньяса, Медитація', 600), F('Спортзал', '100 місць · Пілатес · оренда', 600)],
+      member: [F('Demo S5 — Постійний цикл', '8 з 10 · до 30 жовт.', 600), F('Знайти ще простір', '\u2192')]
+    };
+    const fieldsOf = studio ? {
+      about: [
+        { k: 'Назва', v: 'Demo S5 — Постійний цикл' }, { k: 'Опис', v: '', ph: 'Атмосфера, обладнання, що взяти з собою' },
+        { k: 'Адреса', v: '', ph: 'Вулиця, будинок' }, { k: 'Телефон', v: '' },
+        { k: 'Укриття', v: 'у будівлі, \u22121 поверх' }, { k: 'Живлення', v: 'генератор · резервний інтернет' },
+        { k: 'Посилання на сторінку', v: 'demo-s5', hint: 'Якщо змінити, старе посилання перестане працювати.', hintFg: p.ink3 }
+      ]
+    } : {
+      about: [
+        { k: 'Ім\u2019я', v: student ? 'Матвій Щербак' : 'Ангеліна Миклашевська' }, { k: 'Місто', v: 'Київ' },
+        { k: 'Про себе', v: '', ph: 'Підхід до практики, для кого заняття' }, { k: 'Практикую з', v: '2012' },
+        { k: 'Посилання на профіль', v: 'anhelina-myklashevska', hint: 'Якщо змінити, старе посилання перестане працювати.', hintFg: p.ink3 }
+      ],
+      contact: [{ k: 'Instagram', v: '@anhelina.flow' }, { k: 'Telegram', v: '@anhelina_m' }, { k: 'Facebook', v: '' }, { k: 'TikTok', v: '@anhelina.violin' }, { k: 'YouTube', v: '' }, { k: 'Viber', v: '' }, { k: 'Сайт', v: '' }]
+    };
+    const mapFields = (arr) => (arr || []).map((f) => ({ k: f.k, v: f.v, ph: f.ph || '', hint: f.hint || '', hasHint: !!f.hint, hintFg: f.hintFg || p.ink3 }));
+
+    const viewKind = (s) => s === 'schedule' ? 'sched' : (['followers', 'teachers', 'subs', 'rentals'].indexOf(s) >= 0 ? 'people' : (s === 'gallery' || s === 'photos') ? 'gallery' : 'facts');
+    const editKind = (s) => s === 'photos' ? 'gallery' : s === 'rooms' ? 'rooms' : (s === 'schedule' || s === 'teachers') ? 'pointer' : 'fields';
+    const kind = sheet === 'none' ? '' : (editing ? editKind(sheet) : viewKind(sheet));
+
+    const sub = st.sub
+      ? { aria: 'Відписатися', bg: p.accent, fg: p.onAccent, bd: p.accent, fill: 'currentColor', count: 'Ви підписані · нові заняття — у вашій стрічці', countFg: p.accentInk, countW: 600 }
+      : { aria: 'Підписатися', bg: p.glass, fg: p.ink, bd: p.glassLine, fill: 'none', count: '128 підписників', countFg: p.ink2, countW: 400 };
+
+    // Dock keys
+    const K = (label, icon, onClick, strong) => Object.assign({ label, go: onClick || (() => null), w: strong ? 700 : 600, fg: strong ? p.accentInk : p.ink2 }, { iFeed: icon === 'feed', iMenu: icon === 'menu', iCal: icon === 'cal', iBack: icon === 'back', iFilter: icon === 'filter', iCancel: icon === 'cancel', iSave: icon === 'save' });
+    const stopEdit = () => this.setState({ editing: false, sheet: 'none' });
+    let dockKeys;
+    if (editing) dockKeys = [K('Скасувати', 'cancel', stopEdit), K('Зберегти', 'save', stopEdit, true)];
+    else if (sheet !== 'none') dockKeys = sheet === 'schedule' ? [K('Назад', 'back', go('none')), K('Фільтр', 'filter', () => this.setState({ fOpen: !st.fOpen }), fOnline || st.fOpen)] : [K('Назад', 'back', go('none'))];
+    else dockKeys = [K('Актуальне', 'feed'), K('Меню', 'menu'), K('Календар', 'cal')];
+
+    const pointer = sheet === 'teachers'
+      ? { text: 'Колаборації та запрошення викладачів — це доступи, вони живуть у налаштуваннях простору.', link: 'Налаштування · Простір · Люди' }
+      : { text: 'Заняття створюються й змінюються в календарі; тут вони лише показуються.', link: 'Відкрити календар' };
+
+    return {
+      p,
+      isOwn: own,
+      isPublic: !own,
+      editing,
+      photo: { bg: p.tones[idx], label: labels[idx] },
+      photoCount: '4',
+      segments: p.tones.map((t, i) => ({ w: i === idx ? '18px' : '6px', bg: i === idx ? (dark ? '#ffffff' : '#f6f0e4') : (dark ? 'rgba(255,255,255,0.35)' : 'rgba(246,240,228,0.6)') })),
+      nextPhoto: () => this.setState({ photo: (idx + 1) % 4 }),
+      prevPhoto: () => this.setState({ photo: (idx + 3) % 4 }),
+      hdrBg: sheet === 'none' && !editing ? 'transparent' : p.hdr,
+      hdrLine: sheet === 'none' && !editing ? 'transparent' : p.line,
+      facetLabel: student ? 'Учень' : studio ? 'Власник простору' : 'Викладач',
+      meInitial: student ? 'М' : studio ? 'З' : 'А',
+      showRail: secs.length > 0,
+      rail: secs.map((t) => ({ label: t.label, glyph: t.glyph, badge: t.badge, hasBadge: !!t.badge, pen: editing, open: go(t.id), bg: sheet === t.id ? p.accent : p.glass, fg: sheet === t.id ? p.onAccent : p.ink, bs: editing ? 'dashed' : 'solid', bc: editing ? p.ink3 : p.glassLine })),
+      railBottom: own && !editing ? '284px' : (own ? '214px' : '262px'),
+      showEditKey: own && !editing && sheet === 'none',
+      startEdit: () => this.setState({ editing: true, sheet: 'none' }),
+      openPhotos: go('photos'),
+      av: studio ? { r: '15px', fs: '20px', t: 'DS' } : { r: '26px', fs: '24px', t: student ? 'М' : 'А' },
+      eyebrow: student ? 'Учень · Київ' : studio ? 'Простір · Дарниця, Київ' : 'Викладач · Київ · 14 років',
+      name: student ? 'Матвій Щербак' : studio ? 'Demo S5 — Постійний цикл' : 'Ангеліна Миклашевська',
+      nameLine: editing ? 'dashed' : 'solid transparent',
+      metaLine: student ? 'відвідано 23 заняття · з вересня 2025' : studio ? (own ? '2 зали · 15 занять · 128 підписників' : '2 зали · перше заняття 150 ₴') : (own ? 'Віньяса · Скрипка · 9 занять · 128 підписників' : 'Віньяса · Скрипка · 9 занять'),
+      sub, subscribed: !!st.sub, toggleSub: () => this.setState({ sub: !st.sub }),
+      ctaSub: studio ? 'найближче — сьогодні, 15:00' : 'найближче — сьогодні, 18:00',
+      sheetOpen: sheet !== 'none',
+      close: go('none'),
+      sheetTitle: titleOf[sheet] || '',
+      sheetNote: editing ? 'зміни збережуться разом' : '',
+      vSched: kind === 'sched', vPeople: kind === 'people', vFacts: kind === 'facts', vGallery: kind === 'gallery',
+      eFields: kind === 'fields', eRooms: kind === 'rooms', ePointer: kind === 'pointer',
+      sched,
+      fOpen: !!st.fOpen,
+      fCats: [
+        { label: 'Пошук', glyph: '\u2315', on: false, k: null },
+        { label: studio ? 'Зал' : 'Простір', glyph: studio ? 'Зал' : 'S5', on: false, k: null },
+        { label: 'Формат', glyph: 'on', on: fOnline, k: 'fOnline' },
+        { label: 'Час', glyph: '18', on: false, k: null }
+      ].map((c) => ({ label: c.label, glyph: c.glyph, bg: c.on ? p.accent : 'transparent', fg: c.on ? p.onAccent : p.ink, pick: () => c.k ? this.setState({ [c.k]: !st[c.k] }) : null })),
+      fSummary: fOnline ? 'Онлайн і гібридні' : 'Усі заняття',
+      people: people[sheet] || [],
+      facts: factsOf[sheet] || [],
+      hasBio: sheet === 'about',
+      bio: studio ? '[Опис простору: атмосфера, обладнання, що взяти з собою.]' : '[Кілька речень про себе: підхід до практики, для кого заняття.]',
+      showOther: own && sheet === 'about',
+      otherRole: studio ? 'Викладач' : 'Учень',
+      otherName: studio ? 'Зборислав Данилко' : 'Ангеліна Миклашевська',
+      tiles: p.tones.map((t, i) => ({ bg: t, label: labels[i], isMain: i === 0, pick: () => this.setState({ photo: i, sheet: editing ? sheet : 'none' }) })),
+      fields: mapFields(student && sheet === 'about' ? fieldsOf.about.slice(0, 2) : fieldsOf[sheet]),
+      hasChips: !studio && !student && sheet === 'about',
+      chipsLabel: 'Дисципліни, які ви викладаєте',
+      chips: [{ label: 'Віньяса', dot: '#6f8a4e' }, { label: 'Скрипка', dot: '#b25a42' }],
+      rooms: [
+        { name: 'Простір студії', cap: '20 місць · килимки, блоки', disc: 'Хатха · Віньяса · Медитація', bg: p.tones[0] },
+        { name: 'Спортзал', cap: '100 місць · оренда 400 ₴/год', disc: 'Пілатес', bg: p.tones[2] }
+      ],
+      pointerText: pointer.text,
+      pointerLink: pointer.link,
+      dockKeys,
+      dockW: dockKeys.length === 3 ? '300px' : dockKeys.length === 2 ? '230px' : '130px',
+      dockLabel: editing ? 'Дії редагування' : 'Навігація'
+    };
+  }
+}
+</script>
+</body>
+</html>

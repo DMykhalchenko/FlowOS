@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Профіль учня — свій, світла тема</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#495e30}a:hover{color:#2f3e1e}
+button{font-family:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #e8ddc8; font-family: 'Golos Text', system-ui, sans-serif; color: #2a2620">
+
+  <!-- Aura (from attended disciplines) -->
+  <div style="position: absolute; left: -60px; right: -60px; top: -40px; height: 420px; background: radial-gradient(ellipse 45% 40% at 38% 45%, rgba(111,138,78,0.42), rgba(111,138,78,0) 70%), radial-gradient(ellipse 40% 38% at 66% 40%, rgba(187,138,62,0.32), rgba(187,138,62,0) 70%), radial-gradient(ellipse 50% 45% at 52% 58%, rgba(154,149,140,0.25), rgba(154,149,140,0) 70%); pointer-events: none"></div>
+
+  <!-- Gradient header -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 130px; background: linear-gradient(180deg, rgba(239,230,214,0.96) 0%, rgba(239,230,214,0.6) 45%, rgba(239,230,214,0) 100%); pointer-events: none"></div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 60px; padding: 0 10px 0 16px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; z-index: 3">
+    <div style="display: flex; align-items: flex-start; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1">flow<span style="font-family: 'Golos Text', sans-serif; font-style: normal; font-size: 10px; margin-left: 2px">OS</span></div>
+    <button style="height: 36px; padding: 0 8px 0 12px; border-radius: 18px; background: #f6f0e4; border: 0; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #495e30">Учень
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div style="flex: 1"></div>
+    <button aria-label="Повідомлення" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></button>
+    <span style="width: 32px; height: 32px; border-radius: 16px; background: #c8a46e; border: 1px solid rgba(42,38,32,0.14)"></span>
+  </div>
+
+  <!-- Identity -->
+  <div style="position: absolute; left: 0; right: 0; top: 92px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 24px; text-align: center">
+    <button aria-label="Змінити аватар" style="position: relative; width: 120px; height: 120px; border-radius: 60px; background: #c8a46e; border: 3px solid #f6f0e4; box-shadow: 0 8px 30px rgba(42,38,32,0.16); padding: 0; display: flex; align-items: center; justify-content: center; color: rgba(42,38,32,0.5); font-size: 11px">[фото]
+      <span style="position: absolute; right: 2px; bottom: 2px; width: 30px; height: 30px; border-radius: 15px; background: #5e7a3f; color: #f6f0e4; display: flex; align-items: center; justify-content: center; border: 2px solid #f6f0e4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path></svg></span>
+    </button>
+    <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #495e30; margin-top: 10px">Учень · Київ</div>
+    <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 40px; line-height: 1">Матвій Щербак</h1>
+    <div style="font-size: 14px; color: #574f43">відвідано 23 заняття · з вересня 2025</div>
+  </div>
+
+  <!-- Facts -->
+  <div style="position: absolute; left: 16px; right: 16px; top: 400px; bottom: 100px; overflow-y: auto">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 6px 0 6px; border-bottom: 1.5px solid #2a2620">
+      <span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px; line-height: 1">Абонемент</span>
+    </div>
+    <sc-if value="{{hasMember}}" hint-placeholder-val="{{ true }}">
+      <a href="#" style="display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(42,38,32,0.16); color: #2a2620; text-decoration: none">
+        <span><span style="display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">8</span><span style="display: block; font-size: 11px; color: #6a6153">з 10</span></span>
+        <span style="min-width: 0"><span style="display: block; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px; line-height: 1.15">Demo S5 — Постійний цикл</span><span style="display: block; font-size: 12px; color: #574f43; margin-top: 2px">візитів залишилось</span></span>
+        <span style="text-align: right"><span style="display: block; font-size: 14px; font-weight: 700">до 30 жовт.</span><span style="display: block; font-size: 11px; color: #6a6153">включно</span></span>
+      </a>
+    </sc-if>
+    <sc-if value="{{noMember}}" hint-placeholder-val="{{ false }}">
+      <a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(42,38,32,0.16); color: #2a2620; text-decoration: none">
+        <span><span style="display: block; font-size: 13px; color: #574f43">Абонемента ще немає</span><span style="display: block; font-size: 16px; font-weight: 600; color: #495e30; margin-top: 2px">Знайти простір</span></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </a>
+    </sc-if>
+
+    <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 22px 0 6px; border-bottom: 1.5px solid #2a2620">
+      <span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px; line-height: 1">Найближче</span>
+      <span style="font-size: 12px; color: #574f43">пт, 10 жовтня</span>
+    </div>
+    <a href="#" style="display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(42,38,32,0.16); color: #2a2620; text-decoration: none">
+      <span><span style="display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums">19:30</span><span style="display: block; font-size: 11px; color: #6a6153">сьогодні</span></span>
+      <span style="min-width: 0"><span style="display: block; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px; line-height: 1.15">Хатха-йога</span><span style="display: block; font-size: 12px; color: #574f43; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Боримисл Вергун · Demo S5</span></span>
+      <span style="text-align: right"><span style="display: block; font-size: 14px; font-weight: 700; color: #495e30">записано</span><span style="display: block; font-size: 11px; color: #6a6153">абонемент</span></span>
+    </a>
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; padding: 16px 0; color: #2a2620; text-decoration: none; font-size: 15px; font-weight: 600">Усі заняття
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </a>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(0deg, #e8ddc8 40%, rgba(232,221,200,0)); pointer-events: none"></div>
+
+  <nav aria-label="Дії профілю" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 230px; height: 70px; border-radius: 22px; background: #e3d6bf; border: 1px solid rgba(42,38,32,0.08); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; box-sizing: border-box">
+    <button style="width: 96px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>Назад</button>
+    <button style="width: 96px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 700; color: #495e30"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Редагувати</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"membership":{"editor":"enum","options":["є","немає"],"default":"є"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const m = (this.props.membership ?? 'є') === 'є';
+    return { hasMember: m, noMember: !m };
+  }
+}
+</script>
+</body>
+</html>
