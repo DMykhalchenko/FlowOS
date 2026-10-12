@@ -146,6 +146,11 @@
    look. Wrap behaviour on .lp-footer-links is load-bearing (#4013/#5096), guarded by
    LandingFooterLinksWrapCssGuardTests. */
 .lp-footer { border-top: 1px solid var(--line-1); padding: 28px 0 40px; }
+
+/* #7292 — a public page with a fixed bottom bar (/p/{slug}'s booking plate, `.pub-shell--has-cta`)
+   would cover the footer's last line at the end of the page: the page cannot reserve room below the
+   footer, so the footer does. The bar's footprint is --dock-h's own (plate + safe-area gap). */
+.lp-root:has(.pub-shell--has-cta) .lp-footer { padding-bottom: calc(40px + var(--dock-h)); }
 .lp-footer-inner {
     max-width: 1080px;
     margin: 0 auto;
