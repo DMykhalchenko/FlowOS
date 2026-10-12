@@ -8487,3 +8487,340 @@ broken one (#4788).
   4. **Unchanged:** the security-stamp validator still re-checks the account every 30 s (#5976), so «sign out everywhere» and an operator lock end a 30-day session on the next request.
 - Impacted Docs: `docs/ui/pages/account/sign-in/spec.md`, `docs/ui/blueprints/mobile-pwa-experience.md`.
 - Next Action: measure on an installed PWA (Android + iOS) after the next staging deploy — not measured on a device yet.
+
+## DEC-175
+- Title: Typography (HO-D1) — Cormorant Garamond for entity names and sheet titles, Golos Text for the rest of the interface, rows included
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D1 (`docs/ui/redesign/profile-v3.1-handoff.md`). **Extended by DEC-194 (D12-H): Cormorant also carries page titles, through a second token.**
+- Owner: Danylo
+- Related: #7286 (epic), DEC-194, DEC-199, `docs/product/design-concept.md:149-158,283`, `docs/ui/design-tokens.md:135-137`, `docs/ui/redesign/profile-v3.1-handoff.md`
+- Context: The concept document rejected «Cormorant/decorative serifs» in favour of Mincho; the current tokens are `--sans` Zen Kaku Gothic New, `--serif` Zen Old Mincho (Spectral on Cyrillic), `--num` Zen Kaku Gothic Antique. Neither Cormorant Garamond nor Golos Text is in the repository (`docs/ui/redesign/surfaces-inventory.md` §0).
+- Decision:
+  1. **Cormorant Garamond** draws entity names and entity titles in a hero and the titles of sheets (extended to page titles by DEC-194).
+  2. **Golos Text** draws everything else, including the rows of lists. There is no antiqua in a row.
+  3. **Consequences, as handoff R14:** the concept document and the tokens are corrected, `@font-face` and OFL licences are added, the letters are updated, the font-attribution guard learns the two families.
+- Impacted Docs: `docs/product/design-concept.md`, `docs/ui/design-tokens.md`, `docs/ui/redesign/canon-changes.md`.
+- Next Action: handoff step 3c (self-hosted fonts beside the old ones, switch the three tokens, letters, reference). Not built.
+
+## DEC-176
+- Title: Everything others see is edited on the profile itself, in an edit mode with a Cancel · Save dock and a batch commit (HO-D2)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D2.
+- Owner: Danylo
+- Related: #7286, #5602, #2823, DEC-187, DEC-193, handoff R2, R8, R18
+- Context: «Profile = shown, settings = edited» (#5602) put every public field in `/settings`, a second place the person must find. The one-entry-point rule (#2823) already wants one place per field.
+- Decision:
+  1. **Every public field is edited on the profile**, in an edit mode: a contextual dock «Скасувати · Зберегти», a batch commit.
+  2. **A field is edited in exactly one place.** The place changes (settings → profile); the principle «one place per field» stays.
+  3. **One dock context per chain.** Section sheets opened in edit mode do not enter the dock again; their edits accumulate into the batch (handoff R18).
+  4. **Rule 4 of §5b (instant apply) applies to `/settings` only**; the profile in edit mode follows §4a (handoff R8). DEC-187 (D12-A3) narrows this to the profile alone.
+- Impacted Docs: `docs/ui/page-canon.md` §5a/§5b, `docs/ui/component-canon.md`, `docs/ui/redesign/canon-changes.md` (R2, R8, R18).
+- Next Action: handoff steps 7–8 (edit mode, move the fields one at a time). Not built.
+
+## DEC-177
+- Title: The profile hero is a full-screen photo under a transparent header; it is the last implementation step (HO-D3)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D3.
+- Owner: Danylo
+- Related: #7286, handoff R3, R4, `docs/ui/page-canon.md` §5a, `docs/ui/component-canon.md` §7
+- Context: Today the hero is an aura plus a 140px avatar; the public DTO carries no main photo (`PractitionerPublicProfilePage.razor:175-177`).
+- Decision:
+  1. **The hero is the main gallery photo across the full width**; the aura is the fallback without a photo; a `--paper` gradient scrim keeps text AA.
+  2. **The header is transparent over the photo and solid when a sheet is open or edit mode is on**; a page declares this through `:has()`, as `app.css:2146-2417` already does.
+  3. **It lands last** (handoff step 12), after the component, the sheets and edit mode.
+- Impacted Docs: `docs/ui/page-canon.md`, `docs/ui/component-canon.md`, `docs/ui/redesign/canon-changes.md` (R3, R4).
+- Next Action: handoff step 12. Needs a portrait crop (`CropShape` has none) and the default gallery photo in the public DTO.
+
+## DEC-178
+- Title: Settings hold behaviour only — policies, catalogues, rent, access, integrations, payment, security, notifications, appearance (HO-D4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D4. Detailed by DEC-193 (D12-G).
+- Owner: Danylo
+- Related: #7286, #6941, DEC-176, DEC-193, handoff R9
+- Context: The settings tree mixes behaviour with fields that others see (`docs/ui/redesign/registry/C-settings-d4.md` §3).
+- Decision:
+  1. **Settings = behaviour.** Class policies, subscriptions and catalogues (rule C), rent, access, integrations, payments, security, notifications, appearance.
+  2. **The categories «Профіль», «Профіль простору», «Приміщення» (descriptive part) and «Дисципліни» move to the profile** (DEC-176).
+  3. **No ring**: a list of groups, then the body, at every width (handoff R9).
+- Impacted Docs: `docs/ui/page-canon.md` §5a/§5b/§6, `docs/ui/redesign/canon-changes.md`.
+- Next Action: handoff step 9.
+
+## DEC-179
+- Title: One profile component for student, teacher and studio; a host in «Профіль» sees the studio (HO-D5)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D5. Route form fixed by DEC-186 (D12-I2).
+- Owner: Danylo
+- Related: #7286, DEC-186, `FacetRoutes.Profile`
+- Decision:
+  1. **One `Profile` component, three entities, two perspectives** (own, public); data assembled in the Web layer by one client per entity (ADR-0014).
+  2. **A host opens the studio's profile** from «Профіль».
+  3. **One «Редагувати» button** turns on edit mode (DEC-176).
+- Impacted Docs: `docs/ui/redesign/profile-v3.1-handoff.md`, `docs/ui/pages/**/profile`.
+- Next Action: handoff step 4. Not built.
+
+## DEC-180
+- Title: Own profile shows the role's private sections; the public profile shows the showcase (HO-D6)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D6.
+- Owner: Danylo
+- Related: #7286, DEC-176, DEC-179
+- Decision:
+  1. **Own profile, right column:** student — Заняття, Абонемент, Підписки; teacher — Розклад, Підписники; studio — Розклад, Оренди, Підписники.
+  2. **Public profile:** the showcase (teacher — Розклад, Про мене, Галерея, Зв'язок; studio — Розклад, Зали, Викладачі, Про простір).
+  3. **A profile has no filter** (DEC-185, D11b).
+- Impacted Docs: `docs/ui/redesign/profile-v3.1-handoff.md`.
+- Next Action: handoff steps 4–5.
+
+## DEC-181
+- Title: The public profile ends in a foot action — «Записатися» plus a subscription bell (HO-D7)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D7. Unified by DEC-191 (D12-E).
+- Owner: Danylo
+- Related: #7286, DEC-191, handoff R7
+- Decision:
+  1. **A guest sees no dock.** At the bottom: a standalone panel of up to two keys (action, subscription) with a hairline between; the panel is absent entirely when there is no action.
+  2. **The bell is the third public instance of §4a.**
+- Impacted Docs: `docs/ui/component-canon.md` §3/§4a, `docs/ui/redesign/canon-changes.md` (R7).
+- Next Action: handoff step 6.
+
+## DEC-182
+- Title: No air-raid alerts in the app; «укриття» and «живлення» are space properties; a class can be paused by hand (HO-D8)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D8.
+- Owner: Danylo
+- Related: #7286, DEC-192, handoff R17
+- Decision:
+  1. **There are no air-raid alerts** in the application.
+  2. **The space carries two properties:** shelter (in the building / nearby + minutes on foot) and power (generator, backup internet), edited on the studio profile and exposed on `StudioPublicHome` and JSON-LD.
+  3. **A manual pause of a class** (`ScheduleSlotStatus.Paused`, append-only) shows «Пауза · продовжимо о …» in the row, with no reason.
+- Impacted Docs: `docs/domain/invariants.md`, studio and schedule specs.
+- Next Action: handoff step 3b. Not built (`ScheduleSlotStatus` is Draft / BookingOpen / Cancelled today).
+
+## DEC-183
+- Title: Class format has three values — offline, online, online + offline (HO-D9)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D9. Rules in DEC-196 (D12-F1), vocabulary in DEC-192.
+- Owner: Danylo
+- Related: #7286, DEC-163, DEC-171, DEC-196, handoff R15
+- Decision:
+  1. **`ClassFormat.Hybrid = 2`** (append-only); the link is required for Online and Hybrid.
+  2. **It passes through creation, public pages, the feed, Telegram and iCal.**
+- Impacted Docs: `docs/domain/invariants.md` (INV-SCH-008…011), create-form specs.
+- Next Action: handoff step 3a. Not built.
+
+## DEC-184
+- Title: Filter is one button → categories → choice; search stays in the header and is also a category; a student's disciplines are the saved filter state (HO-D10)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D10. Generalised by DEC-185.
+- Owner: Danylo
+- Related: #7286, #6172, #6959, DEC-185, handoff R12, R13
+- Decision:
+  1. **One filter control opens a category, then a choice card** (an `OptionPicker`-like choice).
+  2. **Search keeps its header field and is also a category leading to the same `?q=`.** #6172 stays.
+  3. **A student's disciplines are the saved filter state**; the student gate (#6959) is removed.
+- Impacted Docs: `docs/ui/pages/settings/spec.md`, `docs/ui/redesign/canon-changes.md` (R12, R13).
+- Next Action: handoff step 10.
+
+## DEC-185
+- Title: The filter is uniform on every list surface except the profile, and it absorbs every other narrowing mechanism (HO-D11, D11a, D11b)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — decision D11 in session, recorded in the surfaces-inventory request; composition fixed by DEC-188 (D12-B).
+- Owner: Danylo
+- Related: #7286, DEC-184, DEC-188, DEC-189, `docs/ui/component-canon.md:514-523`, `docs/ui/redesign/briefs/NEW-P6-filter.md`
+- Context: Today the feed plate carries sub-view, period and «Прочитати все»; the catalogue and `/s/{slug}/classes` have their own bars; the calendar has a «Фільтр подій» panel; «Люди» has two segments.
+- Decision:
+  1. **D11. One floating round button** (56px, right, above the dock; lit and carries a count badge when narrowing; «×» when open). A tap opens a fan of categories upward (48px round, icon, caption plate at the left, badge of the selection); the content under it is dimmed; a tap on a category opens a choice card above the dock. Under the list title a line says what is narrowed, with «Скинути».
+  2. **D11a. It absorbs:** the period and the 44px period key; the `view=` sub-views; the catalogue filter bar; the `.cls-filter-panel`; list segments (`FlowSegmented` of modes and states); `?q=` of a feed as the «Пошук» category.
+  3. **D11b. A profile has no filter**, own or public, section sheets included. The handoff line «Розклад преподавателя в профиле: Пошук · Простір · Формат · Час» is withdrawn.
+  4. **The plate stops being the carrier of the filter.** Its height invariant (#3332, #7218), `FeedTopOccluderCssGuardTests`, «The plate shows ONE axis at a time» and the per-cell period storage (`feed-prefs.js`) are handled by DEC-188 and the canon-changes list (R19–R21).
+  5. **Not copied from the `FilterRail` artboard:** the antiqua in rows, the line tone toward the centre of a group, the «назад» in the card header (DEC-187 A2).
+- Impacted Docs: `docs/ui/component-canon.md` §6a, `docs/ui/page-canon.md`, `docs/ui/redesign/profile-v3.1-handoff.md`, `docs/ui/redesign/canon-changes.md` (R19–R21).
+- Next Action: handoff step 10 (catalogue → Discover → calendar → student gate).
+
+## DEC-186
+- Title: One entity is one URL; the role comes from context, not from a prefix (D12 package I)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `docs/ui/redesign/decisions-draft-D12.md`, I1–I11 accepted in the recommended variant, ⚑ points included (I1, I8).
+- Owner: Danylo
+- Related: #7286, DEC-179, DEC-198 (I11), `docs/ui/redesign/route-map.md`, `docs/ui/sitemap.md`, `FacetRoutes`
+- Context: Role is encoded in the URL (`/practitioner/*`, `/admin/*`, `/me/*`) while the active facet already lives in the session (`ActiveFacetState`), so one entity gets a route per role (draft §I). About 40 of 140 `@page` directives are redirects.
+- Decision:
+  1. **I1. Principle.** One entity — one URL. Role prefixes `/practitioner/`, `/admin/` stop appearing in new routes. Public routes and `/platform/*` do not change.
+  2. **I2. Profile:** one `/profile`; facet decides (student → self, teacher → self, host → the studio, DEC-179); edit mode is `/profile?edit=<section>` (this closes the URL contract of Q37). It absorbs `/practitioner/profile`, `/me/profile`, `/practitioner/profile/edit`, `/practitioner/media-library`.
+  3. **I3. Calendar:** one `/calendar`; it absorbs `/practitioner/schedule`, `/practitioner/calendar`, `/admin/attendance`; the spaces' schedule becomes the filter category «Джерело → Простори».
+  4. **I4. Class:** `/events/new`, `/events/{id}`, `/events/{id}/edit`, `/events/import`; one form assembling `CreateSlotPage` and `CreateVenuelessEventPage`; the «Організатор» switch picks the command and the policy. It absorbs `/admin/schedule/new`, `/admin/schedule/{id}/edit`, `/admin/schedule/import`, `/practitioner/events/new`, `/practitioner/events/{id}/edit`, `/me/event/{id}`.
+  5. **I5. Halls and instructors of a studio** are sections of the studio profile in edit mode (DEC-178); `/practitioner/venues`, `/practitioner/venues/new`, `/practitioner/instructors`, `/practitioner/instructors/new` are removed, not moved.
+  6. **I6. Content and learning paths:** `/content/new`, `/content/{id}`, `/learning-paths/new`, `/learning-paths/{id}`; the owner (practitioner or studio) is chosen in the form; the two implementations of one form become one.
+  7. **I7. Feedback:** one `/feedback` that knows whether the user is signed in; it absorbs `/me/feedback`.
+  8. **I8. Small practitioner pages → sheets and cells:** `/practitioner/students/invite` → a sheet from «Контакти»; `/practitioner/collaborations` → «Контакти · Співпраці»; `/practitioner/host-leases/new` → a sheet from the «Простори» cell; `/practitioner/rent-charges` → the «Оплати» cell; `/practitioner/find-space` → the «Простори» cell, view «Знайти».
+  9. **I9. Redirects** (about 40 stub pages, legacy settings, folded `/admin/*`) move from Blazor pages into **one redirect table** (middleware or endpoint). Links from letters, notifications, Telegram and bookmarks keep working. Removal follows telemetry, not earlier than six months.
+  10. **I10. Admin forms** (`/admin/crm/new`, `/admin/bookings/new`, `/admin/memberships/*`, `/admin/shop/*`, `/admin/payments/checkout`) are not touched in phase one; in phase two they may become sheets from their cells.
+  11. **Unchanged:** public routes (`/`, `/p/{slug}`, `/s/{slug}…`, `/practitioners`, content, legal, `/pricing`, `/contacts`, `/bring-flowos`, `/data-deletion`, `/embed/…`), the auth funnel `/account/*`, `/onboarding/host`, `/activate`, `/platform/*`, `/settings` (its categories shrink by DEC-178).
+  12. **Destinations:** Стрічка · Календар · Профіль · Налаштування · Сповіщення, plus the class, content and plan forms.
+- Risks (to carry into the briefs): policies on merged routes (`Practitioner`, `StudioStaff`, `PractitionerOrHost`) are checked by organiser inside the page and need a test per facet × organiser; every emitter of an old URL moves to the new route (the old one keeps working through I9); `PageSpecRouteGuardTests`, `SitemapDocCoverageGuardTests`, `DeadComponentGuardTests` fail at every step, so sitemap and specs change in the same PR as the route.
+- Impacted Docs: `docs/ui/sitemap.md`, `docs/ui/page-canon.md`, page specs, `docs/ui/redesign/route-map.md`.
+- Next Action: route steps from `route-map.md` §7, each its own PR. Not built.
+
+## DEC-187
+- Title: R5 extends to every bottom surface; the choice card is a `FlowSheet` without «назад»; P3 is the profile's alone; two kinds of confirmation (D12 package A)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` A1–A5.
+- Owner: Danylo
+- Related: #7286, DEC-185, handoff R5, `docs/ui/component-canon.md` §4d
+- Decision:
+  1. **A1 (Q8).** R5 covers all bottom surfaces: `FlowSheet`, the detail sheets on `FlowMasterDetail Sheet`, `LauncherSheet`, the email sheet of the sign-in door. Each has a grip, a title in the body, closes by swipe and scrim, and keeps its actions on the dock.
+  2. **A2 (Q9).** The choice card of the filter is a `FlowSheet` with no «назад» in the header; a swipe down returns to the fan, the «×» of the filter button closes everything.
+  3. **A3 (Q14).** P3 («Скасувати · Зберегти», batch) applies to the profile only. Forms on `FlowCreatePanel` keep their dock, with an aligned vocabulary: create «Скасувати · Створити», edit «Скасувати · Зберегти».
+  4. **A4 (Q27).** Embed is an explicit exception: an iframe without a shell keeps its own sheet and foot.
+  5. **A5 (Q31).** Two kinds of confirmation: the Danger key of the dock in the detail sheets; a `FlowSheet` confirmation everywhere else. An inline `alertdialog` in the body becomes a `FlowSheet`.
+- Impacted Docs: `docs/ui/component-canon.md` §4d/§4a, `docs/ui/redesign/profile-v3.1-handoff.md` (dock-states table), `docs/ui/redesign/canon-changes.md` (R5, R22, R23).
+- Next Action: handoff step 5.
+
+## DEC-188
+- Title: Filter composition — views are not narrowing, categories are derived from the cell, storage by kind, «Скинути» clears everything (D12 package B)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` B1–B12, ⚑ B9 accepted in the recommended variant.
+- Owner: Danylo
+- Related: #7286, DEC-185, DEC-184
+- Decision:
+  1. **B1 (Q10).** Month / Week / List are a **view**, not a narrowing; they stay a switch and are not absorbed.
+  2. **B2 (Q11).** Calendar: the category «Роль» (Викладаю · Мій простір · Відвідую) merges today's «Джерело» with the handoff «Роль»; «Статус»: Майбутні · Завершені · Закриті; «Скасовані» only if the domain shows them.
+  3. **B3 (Q15).** Period — on the device, per cell (as now). Disciplines and city — on the account. Public lists — in the URL, so a link can be shared.
+  4. **B4 (Q16).** Categories derive from the cell's properties: «Пошук» always; «Вид» if there are sub-views; «Період» if there is a time axis; «Дисципліна» only if the item carries it.
+  5. **B5 (Q17).** «Прочитати все» is an action, not a filter: an assist row at the head of the list. The ring badge means «unread»; the filter-button counter means «number of active narrowings».
+  6. **B6 (Q18).** `view=` becomes the category «Вид» with a single choice. The «narrowing names itself» line is mandatory on every surface.
+  7. **B7 (Q19).** «Скинути» clears all categories including `?q=` and closes the header search field.
+  8. **B8 (Q20).** WhatsNew `?for=` moves to D11.
+  9. **B9 (Q21).** The filter is in «Люди / Контакти» because it is a working list. (Alternative rejected: moving «Люди» into a feed cell.)
+  10. **B10 (Q23).** The catalogue ring `?feed=` is cells, not a filter, and stays a ring.
+  11. **B11 (Q24).** The category «Викладач» (already in code) is added to the handoff. Different `?q=` semantics in the catalogue and the feed are allowed.
+  12. **B12 (Q44).** The default view or segment is the first non-empty one; if all are empty, the first opens.
+- Impacted Docs: `docs/ui/redesign/profile-v3.1-handoff.md`, `docs/ui/component-canon.md` §6a, `docs/ui/pages/calendar/spec.md`.
+- Next Action: handoff step 10.
+
+## DEC-189
+- Title: Bottom zone — one z-layer table, filter-button anchor, one floating element at a time, wide-screen and landscape rules (D12 package C)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` C1–C4.
+- Owner: Danylo
+- Related: #7286, DEC-185, `CookieConsent.razor.css:13`, `FlowDock.razor`
+- Decision:
+  1. **C1.** The canon gets a z-layer table, bottom to top: content → filter button → dock → sheets → cookie, install and passkey banners → gate.
+  2. **C2 (Q22).** Anchor of the filter button: in `MainLayout` — `--dock-h` plus an offset; in `LandingLayout` — safe-area plus the foot-action height, if any. With a banner the button rises through `--consent-floor`.
+  3. **C3.** While the fan is open, `PasskeyPrompt` and `InstallPrompt` are hidden. At most one floating element in the bottom zone above the dock.
+  4. **C4 (Q36).** On ≥880 the button is bound to the lower-right corner of the content window. In landscape the fan opens leftward horizontally; a separate artboard checks it.
+- Impacted Docs: `docs/ui/component-canon.md`, `docs/ui/page-canon.md:26`, `docs/ui/redesign/canon-changes.md` (R29, R30).
+- Next Action: with the filter primitive.
+
+## DEC-190
+- Title: The moment row is used wherever time is the key; a row with a person has no avatar there; other rows show the date of the last event (D12 package D)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` D1–D3, ⚑ D1 accepted in the recommended variant. D1 itself cancels #6495: DEC-197.
+- Owner: Danylo
+- Related: #7286, DEC-197, handoff R10, R11
+- Decision:
+  1. **D1 (Q12).** The moment row (time · title · state) is used in «Календар» (day and week), the «Розклад» cell and `/s/{slug}/classes`. The person in such a row is text in the context, without an avatar. See DEC-197.
+  2. **D2 (Q13).** Notifications stay as they are.
+  3. **D3 (Q41).** In cells without a time axis («Клієнти» and the like) the right side shows the date of the last event («12 жовт.»), not a bare time.
+- Impacted Docs: `docs/ui/component-canon.md` §6/§6a, `docs/ui/components/CalendarDayRow/spec.md`, `docs/ui/components/FlowCalendar/spec.md`.
+- Next Action: handoff step 11.
+
+## DEC-191
+- Title: One foot-action primitive for public surfaces; the guest bell leads to sign-in; OG comes from the main photo (D12 package E)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` E1–E4.
+- Owner: Danylo
+- Related: #7286, DEC-181, handoff R7
+- Decision:
+  1. **E1 (Q25).** One foot-action primitive (≤ 2 keys) replaces `.pub-cta`, `.cf-dock`, `.fb-dock`. `AuthDock` stays a separate primitive of the funnel, outside P4, visually aligned.
+  2. **E2 (Q25).** The guest bell leads to sign-in with the intent «підписатися». On `/s` with no classes the key is absent entirely. Map and phone move to «Про простір».
+  3. **E3 (Q26).** `/p` keeps «Показати ще» and has no filter (D11b).
+  4. **E4 (Q28).** OG is generated from the main photo (crop 1.91:1). `og-default.png` is redrawn for HO-D1 as a separate task.
+- Impacted Docs: `docs/ui/component-canon.md` §3, `docs/ui/pages/p/[slug]/spec.md`, `docs/ui/pages/s/[Slug]/spec.md`.
+- Next Action: handoff step 6.
+
+## DEC-192
+- Title: Hybrid is Pro, capacity follows the hall, pause is a dock key, and one vocabulary for «Формат», «Тип», «Створити заняття» (D12 package F)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` F1–F3. F1 cancels part of DEC-163: DEC-196.
+- Owner: Danylo
+- Related: #7286, DEC-196, DEC-183, DEC-182, DEC-163, DEC-171, DEC-172
+- Decision:
+  1. **F1 (Q33).** Hybrid is behind Pro because it contains online; capacity counts the hall's seats, online is not limited; the default format is «Офлайн». See DEC-196.
+  2. **F2 (Q34).** Pause is a dock key «Пауза» in the detail sheet of a slot; the resume time goes through `FlowTimeField`, the confirmation is a `FlowSheet`, no reason is asked.
+  3. **F3 (Q35, Q43). Vocabulary.** «Формат» = Офлайн / Онлайн / Онлайн + офлайн. «Тип» = Заняття / Серія / Майстер-клас / Індивідуальне. The creation action is «Створити заняття» everywhere, the form title «Нове заняття». The cancellation window is «Скасування — не пізніше ніж за, год» everywhere. «Подія» as a term goes.
+- Impacted Docs: `docs/domain/invariants.md`, `docs/ui/pages/practitioner/events/**`, `docs/ui/pages/admin/schedule/**`, `docs/ui/copy-audit-2026-10.md`.
+- Next Action: handoff steps 3a/3b. Not built.
+
+## DEC-193
+- Title: D4 cut — timezone from the address, integrations, people categories, batch by aggregate, gates land on the profile (D12 package G)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` G1–G6.
+- Owner: Danylo
+- Related: #7286, DEC-178, DEC-176, DEC-186
+- Decision:
+  1. **G1 (Q37).** The studio timezone moves to «Заняття й політики» and is derived from the address. Google/Facebook sign-in and the public feed move to «Інтеграції».
+  2. **G2 (Q37).** Into profile edit move: the student's link («Ім'я й місто»), «Практикую з» («Про мене»), the studio name and the Google Business URL («Про простір»).
+  3. **G3 (Q38).** People categories: Student → «Підписки», Teacher → «Контакти», Space → «Доступи» (today «Люди»).
+  4. **G4 (Q39).** The batch writes one aggregate at a time, sequentially. A partial failure is shown at the section.
+  5. **G5 (Q32).** The name and discipline gates land on `/profile?edit=<section>` (DEC-186 I2).
+  6. **G6.** Teacher's and space's «Заняття» are **one** category with variants by facet. The toggle «Встановити за замовчуванням» gets its object in the caption («Формат за замовчуванням»).
+- Impacted Docs: `docs/ui/pages/settings/spec.md`, `docs/ui/redesign/registry/C-settings-d4.md`.
+- Next Action: handoff steps 8–9.
+
+## DEC-194
+- Title: A second typography token `--display` (Cormorant Garamond) for names, sheet titles and page titles; `--serif` leaves use; `--sans` becomes Golos Text (D12 package H)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` H1–H3, ⚑ H2 accepted in the recommended variant (page titles included). H1 cancels part of the concept document: DEC-199.
+- Owner: Danylo
+- Related: #7286, DEC-175, DEC-199
+- Decision:
+  1. **H1 (Q29).** A second token `--display` (Cormorant Garamond) is introduced. `--serif` is withdrawn from use. `--sans` switches to Golos Text. See DEC-199.
+  2. **H2.** `--display` serves names and titles of entities in a hero, sheet titles **and page titles** («Розклад», «Нове заняття», 404). Day-divider and rows stay Golos.
+  3. **H3.** Letters: the stack changes without font loading (Georgia in effect). Staff and Platform get only the token change.
+- Impacted Docs: `docs/product/design-concept.md`, `docs/ui/design-tokens.md`, `docs/ui/components/EmailLetter/spec.md`.
+- Next Action: handoff step 3c. Not built.
+
+## DEC-195
+- Title: The header avatar sits on a disc; no filled controls (D12 «Оболочка и формы», Q40 and Q45)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` Q40 ⚑ and Q45.
+- Owner: Danylo
+- Related: #7286, DEC-186 (I11), DEC-198, DEC-172 (item 1 amended)
+- Decision:
+  1. **Q40.** The avatar trigger in the header gets a `--paper-2` disc of 32px — an exception to §7 «no backing disc» for the header only. Without a photo — an initial on the disc, not «?». Tied to I11: a tap opens the profile.
+  2. **Q45. No `Filled` controls.** A binary choice is an underlined segment, like «Тип події» in B-01. «Організатор» is an `OptionPicker` — this **amends DEC-172 item 1** (two segments). The main key of the sign-in door is text in `--take` without a fill, per canon §3.
+- Impacted Docs: `docs/ui/component-canon.md` §3/§7, `docs/ui/components/EventCreateModeSwitch/spec.md`, `docs/ui/components/FlowSegmented/spec.md`.
+- Next Action: none yet.
+
+## DEC-196
+- Title: DEC-163 amended — Hybrid (online + offline) is in scope; INV-SCH-008…010 are restated for it (D12-F1)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` F1.
+- Owner: Danylo
+- Related: #7286, #6978, DEC-163 item 1 and item 5, DEC-171, DEC-183, DEC-192, INV-SCH-008…012, `docs/domain/decision-log.md` DEC-163
+- Context: DEC-163 says «Hybrid classes are out of scope» and states that an online class has no hall, no typed address and no GPS point (INV-SCH-010). The owner now wants a third format.
+- Decision:
+  1. **DEC-163 «Hybrid classes are out of scope» is withdrawn.** `ClassFormat.Hybrid = 2` is added at the end (append-only; the outbox serialises it by ordinal).
+  2. **Pro gate.** Hybrid is gated by Pro, because it contains online; the subject stays the slot's owner (DEC-163 item 5).
+  3. **Link and venue.** The link becomes required for Online **or** Hybrid (handoff R15), and F1's hall-based capacity rule implies a Hybrid class also keeps a hall or address — the exact restatement of INV-SCH-008/009/010 is made in the domain slice; this record does not change code.
+  4. **Capacity** counts the hall's seats; the online part is not limited. **The default format is «Офлайн».**
+  5. **Unchanged:** format is fixed at creation (INV-SCH-011); the link is never carried in an event, feed or reminder (DEC-163 item 4).
+- Impacted Docs: `docs/domain/invariants.md`, DEC-163 (this record supersedes its Hybrid sentence), `docs/ui/pages/practitioner/events/new/spec.md`, `docs/ui/pages/admin/schedule/new/spec.md`.
+- Next Action: handoff step 3a (domain: `ClassFormat.Hybrid`, CHECK constraints, ~32 files). Not built.
+
+## DEC-197
+- Title: #6495 reversed — the calendar day row is a moment row, not a person-focus row (D12-D1)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` D1 ⚑.
+- Owner: Danylo
+- Related: #7286, #6495, DEC-190, handoff R10, `docs/ui/component-canon.md:506`, `docs/ui/components/CalendarDayRow/spec.md`, `docs/ui/components/FlowCalendar/spec.md:48`
+- Context: #6495 («Calendar day-panel: reduce FlowCard row to photo + teacher name primary, hall/discipline secondary, HH:mm time») made `CalendarDayRow` a lighter person-focus sibling of the feed row (avatar 36 + name). The handoff R10 keeps the person-focus row in feeds; the calendar is a place where time is the key.
+- Decision:
+  1. **The day panel of the calendar uses the moment row** (time · title · state). The person is text in the context, no avatar.
+  2. **#6495 is cancelled** in the part «photo + teacher name primary».
+  3. **Lines:** R11 holds — an even `--line-1`, no tone by position; groups use the existing day-divider.
+- Impacted Docs: `docs/ui/component-canon.md:506`, `docs/ui/components/CalendarDayRow/spec.md`, `docs/ui/components/FlowCalendar/spec.md`, `docs/ui/redesign/canon-changes.md`.
+- Next Action: handoff step 11.
+
+## DEC-198
+- Title: #7053 reversed in part — a tap on the header avatar opens the profile; the account menu moves into the profile header (D12-I11)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` I11.
+- Owner: Danylo
+- Related: #7286, #7053, #6368, DEC-186, DEC-195, `docs/ui/components/FlowAccountMenu/spec.md:9,14`, `docs/ui/components/FlowRoleBadge/spec.md`
+- Context: #7053 (epic #6941, owner 2026-10-07) narrowed `FlowAccountMenu` to the account and put the role switch in the top bar with «Профіль» in the «Меню» sheet. The profile is hidden in the launcher (PI §8 item 9).
+- Decision:
+  1. **A tap on the avatar in the header opens the own profile.**
+  2. **The account menu («Налаштування», «Pro», «Вийти») moves into the profile header.** The tile «Профіль» in the launcher stays as a duplicate.
+  3. **#7053 is cancelled in the part «the account menu as a separate dropdown».** The role switch in the top bar stays.
+- Impacted Docs: `docs/ui/components/FlowAccountMenu/spec.md`, `docs/ui/components/FlowRoleBadge/spec.md`, `docs/ui/page-canon.md` §1.
+- Next Action: handoff step 4.
+
+## DEC-199
+- Title: `design-concept.md:283` reversed — a decorative serif (Cormorant Garamond) is accepted as the display face (D12-H1)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` H1; see also DEC-175 and DEC-194.
+- Owner: Danylo
+- Related: #7286, DEC-175, DEC-194, `docs/product/design-concept.md:149-158,283`
+- Context: The concept document lists «Cormorant/decorative serifs — replaced by Mincho (structural, calligraphic)» among the rejects and defines `--serif` as Zen Old Mincho for names, headings and brand.
+- Decision:
+  1. **The reject is withdrawn.** Cormorant Garamond becomes the display face through the new token `--display` (DEC-194).
+  2. **`--serif` leaves use**; the concept document's «Usage» lines for the Mincho serif are replaced by the `--display` rules.
+- Impacted Docs: `docs/product/design-concept.md:149-158,283`, `docs/ui/design-tokens.md:135-137`.
+- Next Action: canon-changes step (documents), then handoff step 3c.
