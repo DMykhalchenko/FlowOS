@@ -52,6 +52,10 @@ internal sealed class MockupsScenario : ISeedScenario
     internal const string StudentEmail = "mock.student@mockups.flowos.ua";
     internal const string HostWithoutProfileEmail = "mock.hostnp@mockups.flowos.ua";
 
+    // The only account that still gets the passkey offer (docs/ui/redesign/mockup-wave-1.md M1-8): the banner
+    // is bottom-anchored and covers feed rows, so every other account has it dismissed far into the future.
+    internal const string PasskeyOfferEmail = "mock.passkey@mockups.flowos.ua";
+
     internal static readonly string[] OtherStudentEmails =
     [
         "mock.s1@mockups.flowos.ua", "mock.s2@mockups.flowos.ua", "mock.s3@mockups.flowos.ua",
@@ -60,6 +64,17 @@ internal sealed class MockupsScenario : ISeedScenario
 
     private static readonly string[] OtherStudentNames =
         ["Софія Ткаченко", "Назар Лисенко", "Олена Гнатюк", "Тарас Мороз", "Ірина Савчук"];
+
+    // Portraits are CC0 stock photos of private people (SeedAssets/ATTRIBUTION.md) and match the name's gender.
+    // None of `instructor-*` is used here: those are not portraits of anyone this seed invents.
+    private const string HostPortrait = "collab-3.jpg";
+    private const string TeacherPortrait = "solo-1.jpg";
+    private const string StudentPortrait = "student-3.jpg";
+    private const string PasskeyStudentPortrait = "collab-1.jpg";
+
+    // Indexed like OtherStudentNames: Софія, Назар, Олена, Тарас, Ірина.
+    private static readonly string[] OtherStudentPortraits =
+        ["student-2.jpg", "student-1.jpg", "renter-1.jpg", "renter-3.jpg", "student-5.jpg"];
 
     public string Name => "mockups-v31";
 
@@ -74,7 +89,7 @@ internal sealed class MockupsScenario : ISeedScenario
     // teacher (has an account), 2 = a studio instructor with no account.
     private static readonly ClassSpec[] Week =
     [
-        new(0, 8, 0, 60, "Ранкова хатха", "Hatha", 0, 0, 12, ClassState.Completed, "cover-1.jpg"),
+        new(0, 8, 0, 60, "Свіжий ранок: хатха", "Hatha", 0, 0, 12, ClassState.Completed, "cover-1.jpg"),
         new(0, 19, 0, 75, "Вечірня виньяса", "Vinyasa", 0, 1, 12, ClassState.Completed, "cover-2.jpg"),
         new(1, 10, 0, 55, "Mat Pilates", "Pilates", 1, 2, 8, ClassState.Open, "cover-3.jpg"),
         new(1, 19, 0, 60, "Yin та розслаблення", "Yin", 0, 1, 14, ClassState.Open, "cover-4.jpg"),
@@ -89,8 +104,8 @@ internal sealed class MockupsScenario : ISeedScenario
         // Last week's — always in the past, whatever the weekday today is — so the student always has three
         // attended classes behind her (Day < 0 means «the week before»).
         new(-6, 18, 30, 60, "Хатха для початківців", "Hatha", 0, 1, 12, ClassState.Completed, "cover-1.jpg"),
-        new(-4, 10, 0, 60, "Mat Pilates", "Pilates", 1, 2, 8, ClassState.Completed, "cover-3.jpg"),
-        new(-2, 19, 0, 60, "Yin та розслаблення", "Yin", 0, 1, 14, ClassState.Completed, "cover-4.jpg"),
+        new(-4, 10, 0, 60, "Pilates для початківців", "Pilates", 1, 2, 8, ClassState.Completed, "cover-3.jpg"),
+        new(-2, 19, 0, 60, "Yin для глибокого сну", "Yin", 0, 1, 14, ClassState.Completed, "cover-4.jpg"),
         // The two that spill into next week so the feed always has something ahead of «now».
         new(7, 8, 0, 60, "Ранкова хатха", "Hatha", 0, 0, 12, ClassState.Open, "cover-1.jpg"),
         new(8, 19, 0, 60, "Mat Pilates", "Pilates", 1, 2, 8, ClassState.Open, "cover-3.jpg"),
@@ -164,14 +179,14 @@ internal sealed class MockupsScenario : ISeedScenario
         // ── people ────────────────────────────────────────────────────────────────────────────────
         var host = await DemoPeople.CreatePractitionerAsync(
             services, HostEmail, "Олена Коваль", ["Hatha", "Vinyasa", "Yin"], tenantId,
-            SeedImages.TeacherAvatars[0], SeedImages.GallerySlice(2, 6), cancellationToken).ConfigureAwait(false);
+            HostPortrait, SeedImages.GallerySlice(2, 6), cancellationToken).ConfigureAwait(false);
         await DescribePractitionerAsync(
             services, host.ActorId, "Керую студією та веду ранкову практику. Хатха, виньяса, йин — для тих, хто хоче рухатись уважно.",
             2012, cancellationToken).ConfigureAwait(false);
 
         var teacher = await DemoPeople.CreatePractitionerAsync(
             services, TeacherEmail, "Марія Бондар", ["Hatha", "Vinyasa", "Pilates", "Yin"], hostTenantId: null,
-            SeedImages.TeacherAvatars[1], SeedImages.GallerySlice(3, 6), cancellationToken).ConfigureAwait(false);
+            TeacherPortrait, SeedImages.GallerySlice(3, 6), cancellationToken).ConfigureAwait(false);
         await DescribePractitionerAsync(
             services, teacher.ActorId,
             "Практикую понад десять років. Працюю з дихальним ритмом, спиною та м'яким переходом між позами.",
@@ -192,7 +207,7 @@ internal sealed class MockupsScenario : ISeedScenario
         // The roster: the host herself, the independent teacher (who has an account), and one instructor
         // with none — so a class can name a person who cannot sign in.
         var hostInstructor = await DemoPeople.EnsureHostOnRosterAsync(
-            services, tenantId, HostEmail, SeedImages.TeacherAvatars[0], cancellationToken).ConfigureAwait(false);
+            services, tenantId, HostEmail, HostPortrait, cancellationToken).ConfigureAwait(false);
         var createInstructor = services.GetRequiredService<CreateStudioInstructorHandler>();
         var teacherInstructor = await createInstructor
             .HandleAsync(new CreateStudioInstructorCommand(tenantId, "Марія Бондар"), cancellationToken).ConfigureAwait(false);
@@ -207,7 +222,7 @@ internal sealed class MockupsScenario : ISeedScenario
         };
 
         var student = await DemoPeople.CreateStudentAsync(
-            services, StudentEmail, "Анна Шевчук", SeedImages.StudentAvatars[0], cancellationToken).ConfigureAwait(false);
+            services, StudentEmail, "Анна Шевчук", StudentPortrait, cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<SetStudentLocationHandler>()
             .HandleAsync(new SetStudentLocationCommand(student, "Київ"), cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<SetStudentDisciplinePreferencesHandler>()
@@ -217,7 +232,7 @@ internal sealed class MockupsScenario : ISeedScenario
         var others = new List<PlatformActorId>();
         for (var i = 0; i < OtherStudentEmails.Length; i++)
             others.Add(await DemoPeople.CreateStudentAsync(
-                services, OtherStudentEmails[i], OtherStudentNames[i], SeedImages.StudentAvatars[(i + 1) % SeedImages.StudentAvatars.Length],
+                services, OtherStudentEmails[i], OtherStudentNames[i], OtherStudentPortraits[i],
                 cancellationToken).ConfigureAwait(false));
 
         // Three followers of the teacher, and two subscriptions of the student.
@@ -358,7 +373,41 @@ internal sealed class MockupsScenario : ISeedScenario
         // ── a host with a name and no practitioner profile, owning a studio with no schedule ─────
         await SeedHostWithoutProfileAsync(services, cancellationToken).ConfigureAwait(false);
 
+        // ── the account that keeps the passkey offer (the bottom-zone artboard) ──────────────────
+        var passkeyStudent = await DemoPeople.CreateStudentAsync(
+            services, PasskeyOfferEmail, "Дарина Остапчук", PasskeyStudentPortrait, cancellationToken).ConfigureAwait(false);
+        // Without chosen disciplines the student is sent to the disciplines gate instead of the feed (#6959),
+        // and the banner this account exists for is never reached.
+        await services.GetRequiredService<SetStudentDisciplinePreferencesHandler>()
+            .HandleAsync(new SetStudentDisciplinePreferencesCommand(passkeyStudent, ["Hatha", "Yin"]), cancellationToken)
+            .ConfigureAwait(false);
+        await follow.HandleAsync(new FollowActorCommand(passkeyStudent, teacher.ActorId), cancellationToken).ConfigureAwait(false);
+        await follow.HandleAsync(new FollowActorCommand(passkeyStudent, host.ActorId), cancellationToken).ConfigureAwait(false);
+        await SuppressPasskeyOfferAsync(
+            services, [HostEmail, TeacherEmail, StudentEmail, HostWithoutProfileEmail, .. OtherStudentEmails], cancellationToken)
+            .ConfigureAwait(false);
+
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The offer is an account-side state (PasskeyPromptClient.ShouldOfferAsync reads PasskeyOfferDismissedUntil), so the
+    // seed sets it through the domain method instead of hiding the banner in the page.
+    private static async Task SuppressPasskeyOfferAsync(
+        IServiceProvider services, IEnumerable<string> emails, CancellationToken cancellationToken)
+    {
+        var users = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var until = DateTimeOffset.UtcNow.AddYears(5);
+        foreach (var email in emails)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var user = await users.FindByEmailAsync(email).ConfigureAwait(false)
+                ?? throw new InvalidOperationException($"Mockups seed: account {email} not found when dismissing the passkey offer");
+            user.DismissPasskeyOffer(until);
+            var updated = await users.UpdateAsync(user).ConfigureAwait(false);
+            if (!updated.Succeeded)
+                throw new InvalidOperationException(
+                    $"Mockups seed failed (passkey offer for {email}): {string.Join("; ", updated.Errors.Select(e => e.Description))}");
+        }
     }
 
     private static async Task DescribePractitionerAsync(
@@ -414,12 +463,12 @@ internal sealed class MockupsScenario : ISeedScenario
     {
         var tenants = services.GetRequiredService<ITenantRepository>();
         var tenantId = TenantId.New();
-        await tenants.AddAsync(Tenant.Create(tenantId, "Студія «Вітер»", EmptySlug), cancellationToken).ConfigureAwait(false);
+        await tenants.AddAsync(Tenant.Create(tenantId, "Студія Вітер", EmptySlug), cancellationToken).ConfigureAwait(false);
         await tenants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         await services.GetRequiredService<UpdateStudioSettingsHandler>()
             .HandleAsync(new UpdateStudioSettingsCommand(
-                tenantId, Actor: "seed", StreetAddress: "вул. Хрещатик, 22", AddressLocality: "Київ", Telephone: null,
+                tenantId, Actor: "seed", StreetAddress: "вул. Хрещатик, 22", AddressLocality: "Київ", Telephone: "+380441234567",
                 GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv",
                 Coordinates: GeoCoordinates.Create(50.4501, 30.5234)), cancellationToken).ConfigureAwait(false);
 
