@@ -239,6 +239,8 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherStudentsScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudioClientsScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSyntheticPhonesScenario>();
+// #7289 — the dataset the v3.1 mockup wave is drawn on; selected only by FLOWOS_SEED_PROFILE=mockups.
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsScenario>();
 // #3058 — the single answer to "what does 19:00 mean". Singleton because it is one configured zone,
 // not per-request state; see StudioTime for why it is not a per-tenant lookup.
 builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();

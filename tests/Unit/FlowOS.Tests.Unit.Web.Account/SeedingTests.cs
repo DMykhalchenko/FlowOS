@@ -12,6 +12,7 @@ public class SeedingTests
     [InlineData("dev-rich")]
     [InlineData("multi-tenant")]
     [InlineData("reference")]
+    [InlineData("mockups")]
     public void SeedProfile_KnownProfiles_SelectScenarios(string profile)
         => Assert.NotEmpty(SeedProfile.ScenariosFor(profile));
 
@@ -132,6 +133,7 @@ public class SeedingTests
     [InlineData("dev-rich")]
     [InlineData("multi-tenant")]
     [InlineData("reference")]
+    [InlineData("mockups")]
     public void SeedProfile_EverySelectedName_IsImplementedByAScenario(string profile)
     {
         var implemented = typeof(SeedProfile).Assembly
@@ -143,6 +145,25 @@ public class SeedingTests
         foreach (var name in SeedProfile.ScenariosFor(profile))
             Assert.Contains(name, implemented);
     }
+
+    // #7289 — `mockups` is its own profile: it selects exactly its own scenario, and no scenario of `demo`,
+    // `dev-rich` or `reference` is also named by it (so the two cannot share a tenant), and `demo` does not
+    // gain it (the mockup wave must not appear on a stand's demo database).
+    [Fact]
+    public void SeedProfile_Mockups_SelectsOnlyItsOwnScenario()
+        => Assert.Equal(["mockups-v31"], SeedProfile.ScenariosFor("mockups"));
+
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("reference")]
+    [InlineData("multi-tenant")]
+    public void SeedProfile_OtherProfiles_DoNotSelectTheMockupsScenario(string profile)
+        => Assert.DoesNotContain("mockups-v31", SeedProfile.ScenariosFor(profile));
+
+    [Fact]
+    public void SeedProfile_Mockups_IsRecognised()
+        => Assert.True(SeedProfile.IsRecognised("mockups"));
 
     [Theory]
     [InlineData("off")]
