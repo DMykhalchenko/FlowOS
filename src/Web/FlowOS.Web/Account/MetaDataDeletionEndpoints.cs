@@ -95,7 +95,8 @@ public static class MetaDataDeletionEndpoints
     private static IResult DeletionAccepted(HttpContext ctx, PrivacyRequestId requestId)
     {
         var code = requestId.Value.ToString("N");
-        var origin = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+        var origin = FlowOS.Web.Presentation.PublicOrigin.Resolve(
+            ctx.RequestServices.GetRequiredService<IConfiguration>(), ctx.Request);
         return Results.Ok(new
         {
             url = $"{origin}{StatusRoute}?code={code}",

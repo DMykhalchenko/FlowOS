@@ -25,6 +25,7 @@
 @inject ILogger<RecordPaymentSheet> Logger
 @inject ISignUpListClient SignUps
 @implements IDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <div class="rps-shell">
     <header class="rps-hero">
@@ -388,7 +389,7 @@
         try
         {
             var payer = Payer!.Value;
-            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            var baseUrl = PublicSite.Origin(Nav.BaseUri);
             var started = await PaymentClient.StartTerminalChargeAsync(
                 TenantId, payer.ClientId, orderId, amountKopecks, _desc.Trim(),
                 $"{baseUrl}/payments/mono-terminal/callback", $"{baseUrl}/payments/mono-terminal/return",

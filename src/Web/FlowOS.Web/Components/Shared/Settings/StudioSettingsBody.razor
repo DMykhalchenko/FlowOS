@@ -38,6 +38,7 @@
 @inject IConfiguration Configuration
 @inject ILogger<StudioSettingsBody> Logger
 @implements IAsyncDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <div class="ssb">
     @if (_forbidden)
@@ -455,7 +456,7 @@
 
     private string? PublicUrl => string.IsNullOrWhiteSpace(_publicSlug)
         ? null
-        : $"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/s/{_publicSlug}";
+        : $"{PublicSite.Origin(Nav.BaseUri)}/s/{_publicSlug}";
 
     private IJSObjectReference? _placesModule;
     private IJSObjectReference? _placesHandle;

@@ -198,6 +198,8 @@ public abstract class FlowOSTestContext : BunitContext
         // tests get the real "no key configured" omission path; a test exercising the map registers its
         // own IConfiguration with the key set (last registration wins).
         Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        // #7293 — pages build their absolute public links from this; the real one is registered in Program.cs.
+        Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
 
         // #5976 — SignInPage words an operator's lock with the support contact /contacts publishes, through
         // this resolver. Default: no merchant data and no origin configured, i.e. the «Contacts page» fallback

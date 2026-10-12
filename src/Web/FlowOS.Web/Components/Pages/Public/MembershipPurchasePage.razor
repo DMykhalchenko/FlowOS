@@ -15,6 +15,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject StudioTime StudioTime
 @inject ILogger<MembershipPurchasePage> Logger
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(_plan is not null ? Localizer["Purchase.PageTitlePrefix"] + _plan.Name : Localizer["Purchase.PageTitleDefault"])</PageTitle>
 
@@ -417,7 +418,7 @@
         if (latest is null || latest.Status != nameof(MembershipPurchaseStatus.Requested))
             return false;
 
-        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
         try
         {
             // The SAME attempt, re-derived from the order already correlated by MembershipPurchaseOrderId —
@@ -486,7 +487,7 @@
             var purchase = await Purchases.RequestPurchaseAsync(
                 _context.TenantId, clientId, PlanId, CancellationToken.None);
 
-            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            var baseUrl = PublicSite.Origin(Nav.BaseUri);
             _checkout = await Purchases.StartCheckoutAsync(
                 _context.TenantId, actor,
                 MembershipPurchaseOrderId.For(purchase.Id),

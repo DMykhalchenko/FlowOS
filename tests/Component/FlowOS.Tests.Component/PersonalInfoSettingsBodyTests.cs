@@ -15,6 +15,7 @@ using FlowOS.Web.Seeding;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -383,6 +384,27 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         Assert.EndsWith("/p/maria", open.GetAttribute("href"));
         Assert.Equal("_blank", open.GetAttribute("target"));
         Assert.Contains("noopener", open.GetAttribute("rel"));
+    }
+
+    // #7293 — the link used to be built from the request origin, so a host reached through a container's own
+    // name (host.containers.internal:5000 on a dev machine) showed that name in a link the person copies and sends.
+    [Fact]
+    public void ProfileLink_IsBuiltFromTheConfiguredPublicOrigin_NotTheRequestHost()
+    {
+        Services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Seo:BaseUrl"] = "https://flowos.in.ua" })
+                .Build());
+        var spy = new SpyPractitionerClient { Profile = PractitionerWith(slug: "maria") };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spy);
+
+        var cut = Render<PersonalInfoSettingsBody>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("https://flowos.in.ua/p/maria", cut.Find("[data-testid='profile-url']").TextContent.Trim());
+            Assert.Equal("https://flowos.in.ua/p/maria", cut.Find("a.pinf-url-open").GetAttribute("href"));
+        });
     }
 
     [Fact]

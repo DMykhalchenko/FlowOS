@@ -226,8 +226,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private async Task<TelegramBookingPayment?> OfferCheckoutAsync(
         TenantId tenantId, Guid slotId, Guid bookingId, PlatformActorId actorId, CancellationToken cancellationToken)
     {
-        var baseUrl = new[] { _configuration["Account:BaseUrl"], _configuration["Seo:BaseUrl"] }
-            .FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate))?.Trim().TrimEnd('/');
+        var baseUrl = FlowOS.Web.Presentation.PublicOrigin.Configured(_configuration);
         if (baseUrl is null)
             return null;
 

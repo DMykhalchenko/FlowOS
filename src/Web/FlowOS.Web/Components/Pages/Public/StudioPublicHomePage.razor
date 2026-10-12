@@ -24,6 +24,7 @@
 @inject StudioTime StudioTime
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
    Read-only over existing projections; no aggregate, no command, no tenant-scoped mutation.
@@ -48,7 +49,7 @@
            is a stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
         @if (ImageUrl is { } imageUrl)
         {
-            var absoluteImageUrl = Nav.BaseUri.TrimEnd('/') + imageUrl;
+            var absoluteImageUrl = PublicSite.Origin(Nav.BaseUri) + imageUrl;
             <meta property="og:image" content="@absoluteImageUrl" />
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
@@ -388,7 +389,7 @@ else
     private bool _followBusy;
     private string? _followError;
 
-    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;
+    private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug;
 
     // #3884 — UpcomingSlots is already StartUtc-ordered (StudioPublicHomeClient), so First() is the
     // soonest class carrying an image, cover or hall photo.

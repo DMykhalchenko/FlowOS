@@ -20,6 +20,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CheckoutPage> Logger
 @inject NavigationManager Nav
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@Localizer["Checkout.PageTitle"] — FlowOS</PageTitle>
 
@@ -442,7 +443,7 @@
     private async Task SubmitFreeAmountCheckoutAsync(long amountKopecks)
     {
         var description = Localizer["Checkout.OrderDescription", _orderNumber].Value;
-        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
         // Both routes, not one derived from the other: LiqPay's carries `?tenantId=`, monobank's needs
         // none (ProcessMonobankCallbackHandler resolves the payment by invoiceId alone). #5047.
         var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId!.Value.Value}";
@@ -473,7 +474,7 @@
     // Shop order to pay for", and the #5566 double-writer race it warns against).
     private async Task SubmitShopOrderCheckoutAsync(CheckoutableShopOrderDto order, long amountKopecks)
     {
-        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
         var liqPayCallbackUrl = $"{baseUrl}/payments/callback?tenantId={_tenantId!.Value.Value}";
         var monobankWebHookUrl = $"{baseUrl}/payments/mono/callback";
         var returnUrl = $"{baseUrl}/admin/payments";
@@ -535,7 +536,7 @@
                 return;
         }
 
-        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
         // #6453 (owner ruling 2026-09-28) — the bare occurrence title, matching self-booking's own
         // convention exactly (BookingPage.razor passes Slot.Title, nothing else). This REPLACES #6443's
         // richer "title · date/time · instructor · hall" format — the two were ruled to be the same field,

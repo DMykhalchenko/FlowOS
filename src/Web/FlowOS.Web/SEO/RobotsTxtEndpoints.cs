@@ -41,11 +41,6 @@ internal static class RobotsTxtEndpoints
         return Results.Content(content, "text/plain");
     }
 
-    private static string ResolveBaseUrl(HttpRequest request, IConfiguration configuration)
-    {
-        var configured = configuration["Seo:BaseUrl"];
-        if (!string.IsNullOrWhiteSpace(configured))
-            return configured.TrimEnd('/');
-        return $"{request.Scheme}://{request.Host}";
-    }
+    private static string ResolveBaseUrl(HttpRequest request, IConfiguration configuration) =>
+        FlowOS.Web.Presentation.PublicOrigin.Resolve(configuration, request);
 }

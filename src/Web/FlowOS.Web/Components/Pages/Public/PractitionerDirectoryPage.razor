@@ -18,6 +18,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PractitionerDirectoryPage> Logger
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@Localizer["Directory.PageTitle"]</PageTitle>
 <HeadContent>
@@ -452,7 +453,7 @@
         ? ProfileMetaFormatter.Plural(Localizer, "Directory.CountAtLeast", _results.Count)
         : ProfileMetaFormatter.Plural(Localizer, "Directory.Count", _results.Count);
 
-    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/practitioners";
+    private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/practitioners";
 
     // #3888 — the locality OPTIONS list is independent of the URL filter state (like the taxonomy) and
     // has no query param of its own, so it still belongs in OnInitializedAsync. The Studios READ itself

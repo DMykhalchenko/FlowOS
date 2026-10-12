@@ -16,6 +16,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (Tenant is not null)
 {
@@ -243,7 +244,7 @@
         && (_customOpen || !Presets.Any(p => p.Hex == _settings.ColourHex));
 
     private string Snippet =>
-        $"<script async src=\"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/embed/v1/booking-door.js\"></script>\n"
+        $"<script async src=\"{PublicSite.Origin(Nav.BaseUri)}/embed/v1/booking-door.js\"></script>\n"
         + $"<booking-door studio=\"{_slug}\"></booking-door>";
 
     // Load once per tenant, in OnParametersSet (the ShopSettingsBody shape): a Tenant arriving after the

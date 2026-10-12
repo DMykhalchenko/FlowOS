@@ -16,6 +16,7 @@
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (_loading)
 {
@@ -115,7 +116,7 @@ else
 
     private async Task LoadStatusAsync()
     {
-        var baseUri = Nav.BaseUri.TrimEnd('/');
+        var baseUri = PublicSite.Origin(Nav.BaseUri);
         _status = Tenant is { } tenant
             ? await FeedClient.GetStudioStatusAsync(tenant, baseUri, CancellationToken.None)
             : await FeedClient.GetPractitionerStatusAsync(new PlatformActorId(_actorId), baseUri, CancellationToken.None);

@@ -56,13 +56,14 @@
 @inject ILogger<BookingPage> Logger
 @inject FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter StandingRateLimiter
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
     @if (Slot is not null)
     {
-        var studioUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
-        var eventUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/book/" + SlotId;
+        var studioUrl = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";
+        var eventUrl = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/book/" + SlotId;
         var title = Localizer["Booking.PageTitlePrefix"] + Slot.Title;
         var description = Localizer["Booking.MetaDescription", Slot.Title, Slot.StudioName].Value;
         <meta name="description" content="@description" />
@@ -78,12 +79,12 @@
            ImageUrl is a stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
         @if (Slot.ImageUrl is { } imageUrl)
         {
-            var absoluteImageUrl = Nav.BaseUri.TrimEnd('/') + imageUrl;
+            var absoluteImageUrl = PublicSite.Origin(Nav.BaseUri) + imageUrl;
             <meta property="og:image" content="@absoluteImageUrl" />
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot.Title, Slot.StartUtc, Slot.EndUtc, eventUrl, Slot.StudioName, studioUrl))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, Nav.BaseUri), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
     }
 </HeadContent>
 
@@ -1184,7 +1185,7 @@ else
             return true;
         }
 
-        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
         try
         {
             _checkout = await EventDetail.InitiateBookingPaymentAsync(
@@ -1430,7 +1431,7 @@ else
             // class's full price): the two now diverge for exactly this claim, and pricing off the slot
             // would silently overcharge the newcomer this feature exists to protect.
             var amountDueKopecks = trial.IsDiscounted ? trial.DiscountedPriceKopecks!.Value : Slot.PriceKopecks!.Value;
-            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            var baseUrl = PublicSite.Origin(Nav.BaseUri);
             var orderId = BookingPaymentOrderId.For(booking.Id);
             // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
             // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.

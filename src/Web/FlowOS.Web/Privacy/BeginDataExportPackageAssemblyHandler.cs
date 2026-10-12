@@ -191,7 +191,7 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         // message that handed over nothing. The same holds for any text-only mail client. So the URL is
         // an ordinary template parameter of the body as well (the shape the password-reset mail already
         // uses), and if there is no origin to build one from, this refuses to send at all.
-        var origin = FirstConfigured(_configuration["Account:BaseUrl"], _configuration["Seo:BaseUrl"]);
+        var origin = FlowOS.Web.Presentation.PublicOrigin.Configured(_configuration);
 
         if (origin is null)
         {
@@ -245,22 +245,6 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         // would sit open with no one told why. Failing gives it to the operator queue with a reason.
         if (!accepted)
             await FailAsync(actorId, requestId, "privacy.export_notification_refused", cancellationToken).ConfigureAwait(false);
-    }
-
-    // The origin a person follows a link to from an email, resolved exactly as EmailLetterComposer does —
-    // Account:BaseUrl first, Seo:BaseUrl second — because the two must not disagree about where this link
-    // points. An EMPTY value is not a configured one: both deploy composes declare
-    // `Account__BaseUrl: ${Account__BaseUrl:-}`, so on a host whose .env omits it the variable exists and
-    // is "", which `??` would happily select.
-    private static string? FirstConfigured(params string?[] candidates)
-    {
-        foreach (var candidate in candidates)
-        {
-            if (!string.IsNullOrWhiteSpace(candidate))
-                return candidate.Trim().TrimEnd('/');
-        }
-
-        return null;
     }
 
     /// <summary>Record why this went to a human — in a scope of its own, deliberately.</summary>
