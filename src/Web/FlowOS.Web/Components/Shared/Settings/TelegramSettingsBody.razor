@@ -19,6 +19,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (_forbidden)
 {
@@ -245,7 +246,7 @@ else
         if (_tenantId is null) return;
         try
         {
-            _status = await TelegramClient.GetStatusAsync(_tenantId.Value, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+            _status = await TelegramClient.GetStatusAsync(_tenantId.Value, PublicSite.Origin(Nav.BaseUri), CancellationToken.None);
         }
         catch
         {
@@ -264,7 +265,7 @@ else
 
         try
         {
-            var result = await TelegramClient.ConnectAsync(_tenantId.Value, token, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+            var result = await TelegramClient.ConnectAsync(_tenantId.Value, token, PublicSite.Origin(Nav.BaseUri), CancellationToken.None);
             if (result.Success)
             {
                 _botToken = string.Empty;

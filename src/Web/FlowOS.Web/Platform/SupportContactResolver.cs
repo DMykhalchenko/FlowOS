@@ -20,9 +20,9 @@ internal sealed class SupportContactResolver(IOptions<PricingCatalogueOptions> c
         if (!string.IsNullOrWhiteSpace(address))
             return localizer["Notify.Contact", address].Value;
 
-        var origin = configuration["Account:BaseUrl"] ?? configuration["Seo:BaseUrl"];
-        return string.IsNullOrWhiteSpace(origin)
+        var origin = FlowOS.Web.Presentation.PublicOrigin.Configured(configuration);
+        return origin is null
             ? localizer["Notify.Contact.Bare"].Value
-            : localizer["Notify.Contact", $"{origin.TrimEnd('/')}/contacts"].Value;
+            : localizer["Notify.Contact", $"{origin}/contacts"].Value;
     }
 }

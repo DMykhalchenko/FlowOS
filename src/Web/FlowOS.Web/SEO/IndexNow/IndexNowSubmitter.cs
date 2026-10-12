@@ -43,7 +43,7 @@ internal sealed class IndexNowSubmitter : IIndexNowSubmitter
         // Seo:BaseUrl, not the request host: this runs on the outbox worker, where there is no request.
         // Without it there is no absolute URL to announce and nothing honest to do — announcing a path
         // against a guessed host is how a stand tells a search engine about the wrong site.
-        var baseUrl = _configuration["Seo:BaseUrl"]?.TrimEnd('/');
+        var baseUrl = FlowOS.Web.Presentation.PublicOrigin.Configured(_configuration);
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
             _logger.LogWarning(

@@ -40,6 +40,7 @@
 @inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatar
 @inject IJSRuntime JS
 @implements IAsyncDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <div class="pinf-rows">
     @if (!string.IsNullOrWhiteSpace(_message))
@@ -197,7 +198,7 @@
         : new System.Globalization.StringInfo(_displayName.Trim()).SubstringByTextElements(0, 1).ToUpperInvariant();
 
     // The scheme comes from the request, not a literal, so staging/dev copy a URL that resolves there.
-    private string FullProfileUrl => $"{new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority)}/p/{_slug}";
+    private string FullProfileUrl => $"{PublicSite.Origin(Nav.BaseUri)}/p/{_slug}";
 
     // #4789 — client/student-only per owner ruling; set by the host page.
     [Parameter] public bool ShowSocialMediaLink { get; set; }

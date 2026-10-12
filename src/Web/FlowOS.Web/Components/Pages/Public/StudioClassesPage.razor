@@ -18,6 +18,7 @@
 @inject IConfiguration Configuration
 @inject FlowOS.Web.Maps.IGoogleMapsEmbedKeyProbe MapsKeyProbe
 @inject IDisciplineTaxonomyReader Taxonomy
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -25,7 +26,7 @@
     {
         var description = StudioName + Localizer["StudioClasses.MetaDescriptionSuffix"];
         var classesTitle = StudioName + Localizer["StudioClasses.ClassesSuffix"];
-        var url = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
+        var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";
         <meta name="description" content="@description" />
         <meta property="og:title" content="@classesTitle" />
         <meta property="og:description" content="@description" />
@@ -39,13 +40,13 @@
            stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
         @if (ImageUrl is { } imageUrl)
         {
-            var absoluteImageUrl = Nav.BaseUri.TrimEnd('/') + imageUrl;
+            var absoluteImageUrl = PublicSite.Origin(Nav.BaseUri) + imageUrl;
             <meta property="og:image" content="@absoluteImageUrl" />
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url, _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Telephone, _nap?.GoogleBusinessProfileUrl))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["StudioClasses.BreadcrumbHome"].Value, Nav.BaseUri), (classesTitle, url)]))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["StudioClasses.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (classesTitle, url)]))</script>
         @* #3963 — the price the card shows, in the field a crawler reads. Same projection, no second
            count: `PriceKopecks` is the value `Price(slot)` renders below. A CANCELLED slot is excluded
            here exactly as it renders no price on the card — it is inert and there is nothing to buy. *@
@@ -675,11 +676,11 @@ else
         {
             StudioName = name;
             _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
-            _subscribeUrl = await Schedule.GetStudioFeedSubscribeUrlAsync(Slug, Nav.BaseUri, CancellationToken.None);
+            _subscribeUrl = await Schedule.GetStudioFeedSubscribeUrlAsync(Slug, PublicSite.BaseUri(Nav.BaseUri), CancellationToken.None);
             // #4518 — synchronous and non-blocking (GoogleMapsEmbedKeyProbe never awaits network I/O
             // itself): only worth calling when both other MapEmbedUrl inputs are present.
             if (_mapsApiKey is { Length: > 0 } key && _nap?.StreetAddress is { Length: > 0 })
-                _mapsKeyUsable = MapsKeyProbe.IsUsable(key, Nav.BaseUri);
+                _mapsKeyUsable = MapsKeyProbe.IsUsable(key, PublicSite.BaseUri(Nav.BaseUri));
         }
 
         _loaded = true;

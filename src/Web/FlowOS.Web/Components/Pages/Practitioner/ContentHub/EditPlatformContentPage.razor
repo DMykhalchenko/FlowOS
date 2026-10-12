@@ -18,6 +18,7 @@
 @inject ILogger<EditPlatformContentPage> Logger
 @inject ShellDockState Dock
 @implements IDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(_page?.Title ?? Localizer["EditContent.FallbackTitle"]) — FlowOS</PageTitle>
 
@@ -204,7 +205,7 @@ else
     }
 
     // SeoPreviewCard's search-result/share-card host strip (#4848, mirrors EditContentPage.razor).
-    private string _host => new Uri(Navigation.BaseUri).Host;
+    private string _host => new Uri(PublicSite.Origin(Navigation.BaseUri)).Host;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"

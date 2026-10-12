@@ -15,6 +15,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
 @implements IAsyncDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (_loading)
 {
@@ -43,7 +44,7 @@ else
         <meta property="og:description" content="@_page.EffectiveDescription" />
         <meta property="og:type" content="article" />
         <meta property="og:url" content="@CanonicalUrl" />
-        <meta property="og:image" content="@SocialImage.Resolve(Nav.BaseUri, _page.EffectiveOgImageUrl, _page.EffectiveOgImageMediaRef)" />
+        <meta property="og:image" content="@SocialImage.Resolve(PublicSite.BaseUri(Nav.BaseUri), _page.EffectiveOgImageUrl, _page.EffectiveOgImageMediaRef)" />
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="@_page.EffectiveTitle" />
         <meta name="twitter:description" content="@_page.EffectiveDescription" />
@@ -179,7 +180,7 @@ else
         _loading = false;
     }
 
-    private string CanonicalUrl => $"{Nav.BaseUri.TrimEnd('/')}/p/{ActorSlug}/pages/{PageSlug}";
+    private string CanonicalUrl => $"{PublicSite.Origin(Nav.BaseUri)}/p/{ActorSlug}/pages/{PageSlug}";
 
     private async Task ShareAsync()
     {

@@ -163,13 +163,8 @@ internal static class SitemapEndpoints
         ("/refund-policy", LegalDocumentKind.RefundPolicy),
     ];
 
-    internal static string ResolveBaseUrl(HttpRequest request, IConfiguration configuration)
-    {
-        var configured = configuration["Seo:BaseUrl"];
-        if (!string.IsNullOrWhiteSpace(configured))
-            return configured.TrimEnd('/');
-        return $"{request.Scheme}://{request.Host}";
-    }
+    internal static string ResolveBaseUrl(HttpRequest request, IConfiguration configuration) =>
+        FlowOS.Web.Presentation.PublicOrigin.Resolve(configuration, request);
 }
 
 internal static class SitemapGenerator

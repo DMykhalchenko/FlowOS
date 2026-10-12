@@ -14,6 +14,7 @@
 @inject ILogger<PublicContentPage> Logger
 @inject IJSRuntime JS
 @implements IAsyncDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(Page?.EffectiveTitle ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
 <HeadContent>
@@ -24,7 +25,7 @@
         <meta property="og:description" content="@Page.EffectiveDescription" />
         <meta property="og:type" content="article" />
         <meta property="og:url" content="@CanonicalUrl" />
-        <meta property="og:image" content="@SocialImage.Resolve(Nav.BaseUri, Page.EffectiveOgImageUrl, Page.EffectiveOgImageMediaRef)" />
+        <meta property="og:image" content="@SocialImage.Resolve(PublicSite.BaseUri(Nav.BaseUri), Page.EffectiveOgImageUrl, Page.EffectiveOgImageMediaRef)" />
         @* #3757 — this was the one og:*-complete surface missing twitter:* entirely, so a link shared
            to Twitter/X degraded to a bare og:* fallback while every other public page carried a card. *@
         <meta name="twitter:card" content="summary" />
@@ -181,7 +182,7 @@ else if (Page is not null)
     private IJSObjectReference? _shareModule;
     private bool _justCopied;
 
-    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/pages/" + TenantSlug + "/" + Slug;
+    private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/pages/" + TenantSlug + "/" + Slug;
 
     protected override async Task OnParametersSetAsync()
     {

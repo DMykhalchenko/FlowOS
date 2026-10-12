@@ -1367,13 +1367,8 @@ public static class AccountEndpoints
     // Same shape as the Telegram webhook base URL (TelegramAdminEndpoints): configuration wins, the request
     // is the fallback. It matters more here than there — a reset link is followed by a person, not a server,
     // so behind a proxy that rewrites Host the configured value is the only one that reaches them.
-    private static string ResolveAccountBaseUrl(HttpRequest request, IConfiguration configuration)
-    {
-        var configured = configuration["Account:BaseUrl"];
-        return string.IsNullOrWhiteSpace(configured)
-            ? $"{request.Scheme}://{request.Host}"
-            : configured;
-    }
+    private static string ResolveAccountBaseUrl(HttpRequest request, IConfiguration configuration) =>
+        FlowOS.Web.Presentation.PublicOrigin.Resolve(configuration, request);
 
     // #2649 — CHANGE **OR SET**. A person who signed in with Google has no password at all, so "change" is a
     // question they cannot answer: there is nothing to type into «current». Identity's own API says as much —

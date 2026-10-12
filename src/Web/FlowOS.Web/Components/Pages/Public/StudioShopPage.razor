@@ -9,13 +9,14 @@
 @inject IPublicShopClient Shop
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioShop.PageTitleSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (StudioName is not null)
     {
         var description = StudioName + Localizer["StudioShop.MetaDescriptionSuffix"];
-        var url = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/shop";
+        var url = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/shop";
         <meta name="description" content="@description" />
         <link rel="canonical" href="@url" />
     }

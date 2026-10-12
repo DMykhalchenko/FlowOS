@@ -46,6 +46,7 @@
 @inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
 @implements IAsyncDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <div class="ev-shell">
     @if (_state == ViewState.Loading)
@@ -2557,7 +2558,7 @@
         RefreshDock();
         StateHasChanged();
 
-        var result = await WalkInPayment.OpenCheckoutAsync(SlotId, subject, _actor.Value, kopecks, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        var result = await WalkInPayment.OpenCheckoutAsync(SlotId, subject, _actor.Value, kopecks, PublicSite.Origin(Nav.BaseUri), CancellationToken.None);
         _busy = false;
         if (result.Checkout is null)
         {
@@ -2607,7 +2608,7 @@
         RefreshDock();
         StateHasChanged();
 
-        var result = await WalkInPayment.StartTerminalChargeAsync(SlotId, subject, _actor.Value, kopecks, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        var result = await WalkInPayment.StartTerminalChargeAsync(SlotId, subject, _actor.Value, kopecks, PublicSite.Origin(Nav.BaseUri), CancellationToken.None);
         _busy = false;
         if (result.DeeplinkUrl is null || result.PaymentId is not { } paymentId)
         {
@@ -2765,7 +2766,7 @@
         RefreshDock();
         StateHasChanged();
 
-        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        var baseUrl = PublicSite.Origin(Nav.BaseUri);
         try
         {
             _checkout = await Client.InitiateBookingPaymentAsync(

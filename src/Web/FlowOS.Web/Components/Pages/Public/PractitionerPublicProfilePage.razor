@@ -29,6 +29,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
 @implements IAsyncDisposable
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@(Profile is not null ? Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"] : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -50,11 +51,11 @@
            is none, so a profile shares as a card rather than as a bare line. The ORDER is the point: a
            real person shares as themselves, and the default is what a missing photo falls back to, not
            what every profile shows. *@
-        <meta property="og:image" content="@(AvatarUrl ?? SocialImage.Default(Nav.BaseUri))" />
-        <meta name="twitter:image" content="@(AvatarUrl ?? SocialImage.Default(Nav.BaseUri))" />
+        <meta property="og:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
+        <meta name="twitter:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Person(Profile.DisplayName, url, Profile.Disciplines.Select(d => d.Name).ToList()))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, Nav.BaseUri), (Profile.DisplayName, url)]))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Profile.DisplayName, url)]))</script>
     }
 </HeadContent>
 
@@ -431,14 +432,14 @@ else
     // HTML at all.
     private bool _interactive;
 
-    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
+    private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/p/" + Slug;
 
     // #3884 — an absolute URL: a social crawler fetching og:image cannot resolve the relative "/media/…"
     // path the hero <img> below uses, which is fine only in-browser. #4858 — through SocialImage,
     // which states that it is the one place a stored media path becomes absolute; open-coding the same
     // concatenation here would make that claim false on the line directly under it.
     private string? AvatarUrl =>
-        _avatarRef is null ? null : SocialImage.Absolute(Nav.BaseUri, "/media/" + _avatarRef);
+        _avatarRef is null ? null : SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), "/media/" + _avatarRef);
 
     // #4858 — every field is loaded into a LOCAL and published to the component's state in one block at
     // the end. `Profile` used to be assigned first and the rest awaited after it, which leaves a window

@@ -82,7 +82,7 @@ internal static class TelegramAdminEndpoints
         if (!string.IsNullOrWhiteSpace(configured))
             return configured;
 
-        return $"{request.Scheme}://{request.Host}";
+        return FlowOS.Web.Presentation.PublicOrigin.Resolve(configuration, request);
     }
 
     internal sealed record ConnectRequest(string BotToken);

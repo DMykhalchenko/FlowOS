@@ -94,7 +94,7 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
         // especially, which sets no Account__BaseUrl at all. Every other reader of these keys
         // (AccountEndpoints, SitemapEndpoints, RobotsTxtEndpoints) guards with IsNullOrWhiteSpace; this is
         // the same guard, and staging could never have shown the bug because staging sets the value.
-        _baseUrl = FirstConfigured(configuration["Account:BaseUrl"], configuration["Seo:BaseUrl"]);
+        _baseUrl = FlowOS.Web.Presentation.PublicOrigin.Configured(configuration);
     }
 
     private static string? FirstConfigured(params string?[] candidates)
