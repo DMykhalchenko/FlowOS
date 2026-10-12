@@ -1,0 +1,32 @@
+%% Payments — D16 does NOT add rent here. Shown to make the boundary explicit.
+classDiagram
+    direction TB
+    class Order {
+        +ConnectionOwner Payee
+        +SettlementLine[] Lines
+    }
+    class Payment {
+        +PaymentStatus Status
+    }
+    class PaymentStatus {
+        <<enumeration>>
+        Pending Completed Failed Refunded Accepted RefundOwed Expired RefundFailed
+    }
+    class ConnectionOwner {
+        +ConnectionOwnerKind Kind
+        +Guid Id
+    }
+    class ConnectionOwnerKind {
+        <<enumeration>>
+        Studio Practitioner
+    }
+    class RentSettlement {
+        <<not_built_DEC096>>
+    }
+    class RemindToPay {
+        <<GAP D15 manual Nagadaty>>
+    }
+    Order --> ConnectionOwner
+    Order "1" o-- "*" Payment
+    Payment --> PaymentStatus
+    note for RentSettlement "Platform never moves hall-rent money. D16 v2 keeps it: the dock figure is the recorded obligation, wording 'direct to the hall'."
