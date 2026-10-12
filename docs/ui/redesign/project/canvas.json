@@ -1,0 +1,414 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Desktop.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Простір · десктоп (адаптивна сторінка)",
+      "w": 1440,
+      "x": 0,
+      "y": 1330
+    },
+    "Fonts.dc.html": {
+      "h": 900,
+      "title": "Шрифтові пари",
+      "w": 1180,
+      "x": 1520,
+      "y": 2660
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "Викладач · бокова панель",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "PhoneLandscape.dc.html": {
+      "h": 390,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "Простір · телефон боком",
+      "w": 844,
+      "x": 2780,
+      "y": 1330
+    },
+    "Studio.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "Простір · бокова панель",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "StudioTabs.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "Простір · вкладки знизу",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Tablet.dc.html": {
+      "h": 820,
+      "is_interactive": true,
+      "radius": 28,
+      "title": "Простір · планшет горизонтально",
+      "w": 1180,
+      "x": 1520,
+      "y": 1330
+    },
+    "TeacherDesktop.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Викладач · десктоп (шрифт перемикається в Tweaks)",
+      "w": 1440,
+      "x": 0,
+      "y": 2660
+    },
+    "TeacherLandscape.dc.html": {
+      "h": 390,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "Викладач · телефон боком",
+      "w": 844,
+      "x": 2780,
+      "y": 2660
+    },
+    "ShellOverlay.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "З хедером і доком · А: хедер поверх фото",
+      "w": 390,
+      "x": 0,
+      "y": 3980
+    },
+    "ShellSolid.dc.html": {
+      "h": 844,
+      "radius": 44,
+      "title": "З хедером і доком · Б: суцільний хедер",
+      "w": 390,
+      "x": 470,
+      "y": 3980
+    },
+    "ShellDesktop.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "З хедером і доком · десктоп",
+      "w": 1440,
+      "x": 940,
+      "y": 3980
+    },
+    "TeacherTabs.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 44,
+      "title": "Викладач · вкладки знизу",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "StudioOwn.dc.html": {
+      "x": 0,
+      "y": 5320,
+      "w": 390,
+      "h": 844,
+      "title": "Простір · свій профіль (світла тема, Б + бокова панель, контекстний док)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "StudioOwnDesktop.dc.html": {
+      "x": 470,
+      "y": 5320,
+      "w": 1440,
+      "h": 900,
+      "title": "Простір · свій профіль · десктоп",
+      "is_interactive": true
+    },
+    "ScheduleRows.dc.html": {
+      "x": 1990,
+      "y": 5320,
+      "w": 390,
+      "h": 844,
+      "title": "Розклад · нова граматика рядка (пауза студії, відключення)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "FilterRail.dc.html": {
+      "x": 2460,
+      "y": 5320,
+      "w": 390,
+      "h": 844,
+      "title": "Фільтр · одна кнопка → категорії → вибір (розклад / календар)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "TeacherOwn.dc.html": {
+      "x": 0,
+      "y": 6640,
+      "w": 390,
+      "h": 844,
+      "title": "Викладач · свій профіль (світла тема)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "StudentOwn.dc.html": {
+      "x": 470,
+      "y": 6640,
+      "w": 390,
+      "h": 844,
+      "title": "Учень · свій профіль (світла тема)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "ProfileV3.dc.html": {
+      "x": 0,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · викладач, свій (Редагувати = режим редагування на місці)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "ProfileV3Public.dc.html": {
+      "x": 470,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · публічний (Записатися + Написати)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "ProfileV3Dark.dc.html": {
+      "x": 940,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · свій, темна тема",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "StudioV3.dc.html": {
+      "x": 1410,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · студія, свій (приватні розділи + Редагувати)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "StudioV3Public.dc.html": {
+      "x": 1880,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · студія, публічний (Записатися + дзвіночок)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "StudentV3.dc.html": {
+      "x": 2350,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · учень, свій (той самий вигляд)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "SettingsV3.dc.html": {
+      "x": 2820,
+      "y": 7800,
+      "w": 390,
+      "h": 844,
+      "title": "v3 · налаштування: лише поведінка (оренда, політики, доступи)",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31TeacherOwn.dc.html": {
+      "x": 0,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · викладач · свій",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31TeacherEdit.dc.html": {
+      "x": 470,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · викладач · режим правки",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31TeacherPublic.dc.html": {
+      "x": 940,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · викладач · публічний",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31StudioOwn.dc.html": {
+      "x": 1410,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · студія · свій",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31StudioEdit.dc.html": {
+      "x": 1880,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · студія · режим правки",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31StudioPublic.dc.html": {
+      "x": 2350,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · студія · публічний",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "V31Student.dc.html": {
+      "x": 2820,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · учень · свій",
+      "is_interactive": true,
+      "radius": 44
+    },
+    "ProfileV31.dc.html": {
+      "x": 3290,
+      "y": 9100,
+      "w": 390,
+      "h": 844,
+      "title": "v3.1 · компонент (Tweaks: роль, ракурс, правка, тема)",
+      "is_interactive": true,
+      "radius": 44
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-10T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "shell": {
+      "kind": "title1",
+      "maxW": 2380,
+      "text": "Профіль у застосунку: хедер і навдок",
+      "x": 0,
+      "y": 3720
+    },
+    "teacher": {
+      "kind": "title1",
+      "maxW": 3624,
+      "text": "Викладач на широкому екрані + нові шрифти",
+      "w": 240,
+      "x": 0,
+      "y": 2400
+    },
+    "title": {
+      "kind": "title1",
+      "maxW": 1800,
+      "text": "Профіль: фото на весь екран",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "wide": {
+      "kind": "title1",
+      "maxW": 3624,
+      "text": "Широкі екрани: фото зліва, деталі справа",
+      "w": 240,
+      "x": 0,
+      "y": 1070
+    },
+    "own": {
+      "kind": "title1",
+      "maxW": 2850,
+      "text": "Профіль студії для хоста — світла тема",
+      "x": 0,
+      "y": 5060
+    },
+    "people": {
+      "kind": "title1",
+      "maxW": 860,
+      "text": "Профілі викладача й учня — світла тема",
+      "x": 0,
+      "y": 6380
+    },
+    "v3": {
+      "kind": "title1",
+      "maxW": 3210,
+      "text": "v3: бокова панель + хедер поверх фото",
+      "x": 0,
+      "y": 7540
+    },
+    "v31": {
+      "kind": "title1",
+      "maxW": 3680,
+      "text": "v3.1: канон-адаптація + правка на місці («Скасувати · Зберегти»)",
+      "x": 0,
+      "y": 8840
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Studio.dc.html",
+    "TeacherTabs.dc.html",
+    "StudioTabs.dc.html",
+    "Desktop.dc.html",
+    "Tablet.dc.html",
+    "PhoneLandscape.dc.html",
+    "TeacherDesktop.dc.html",
+    "Fonts.dc.html",
+    "TeacherLandscape.dc.html",
+    "ShellOverlay.dc.html",
+    "ShellSolid.dc.html",
+    "ShellDesktop.dc.html",
+    "StudioOwn.dc.html",
+    "StudioOwnDesktop.dc.html",
+    "ScheduleRows.dc.html",
+    "FilterRail.dc.html",
+    "TeacherOwn.dc.html",
+    "StudentOwn.dc.html",
+    "ProfileV3.dc.html",
+    "ProfileV3Public.dc.html",
+    "ProfileV3Dark.dc.html",
+    "StudioV3.dc.html",
+    "StudioV3Public.dc.html",
+    "StudentV3.dc.html",
+    "SettingsV3.dc.html",
+    "V31TeacherOwn.dc.html",
+    "V31TeacherEdit.dc.html",
+    "V31TeacherPublic.dc.html",
+    "V31StudioOwn.dc.html",
+    "V31StudioEdit.dc.html",
+    "V31StudioPublic.dc.html",
+    "V31Student.dc.html",
+    "ProfileV31.dc.html"
+  ],
+  "pages": [],
+  "title": "FlowOS · Профиль с фото на весь экран"
+}

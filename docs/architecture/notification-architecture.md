@@ -11,6 +11,7 @@ Trace ID: TRC-NOTIFICATION-ARCH-001
 - Recipient: target identity/contact endpoint.
 - DeliveryAttempt: single send attempt with outcome.
 - Campaign: grouped multi-message communication flow.
+- ActionItem: a notification with an open action for its recipient — type, recipient, a reference to the subject, deadline, status `open / done / expired`, tenant-owned (DEC-203, D14-H7). It is the source of «Потребує дії»; the inbox shows a closed one as an informational row.
 
 ## Channels
 
@@ -100,7 +101,8 @@ deliberately withheld while Meta App Review was outstanding for the messaging pe
 - Trigger notifications from domain/integration events.
 - Keep template rendering separate from business decisions.
 - Localization at notification composition layer.
-- Deduplicate by business event + recipient + channel + template key.
+- Deduplicate by business event + recipient + channel + template key; an ActionItem is unique per tenant + recipient + type + subject reference.
+- An ActionItem is created by the handler of a domain event and closed by a resolution event or its deadline; it stores a pointer to the subject, never the subject's state. Modules reach it only through events and BuildingBlocks contracts.
 - Track attempts and outcomes for retries and audit.
 
 ## Reliability

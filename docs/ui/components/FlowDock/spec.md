@@ -1,5 +1,7 @@
 # FlowDock — spec
 
+> **Superseded in part by DEC-203 / DEC-207 (D13-N1, N2, A3, owner 2026-10-12):** the phone dock is **Актуальне · Календар · Меню · Профіль** — «Профіль» is added as a fourth key (extends #6944) and «Актуальне» stays the start screen with «Потребує дії» at its top (the key carries no counter, D14-H10); **«Меню» opens the Меню screen / panel, not a launcher sheet**; from 768px the dock is a vertical glass rail, bottom-up Меню · Календар · Актуальне · Профіль. The dock is above the sheets (DEC-202 D13-L1) and is glass (L4). The keys below describe the pre-D13 dock.
+
 | field | value |
 |---|---|
 | **Type** | `FlowDock` |

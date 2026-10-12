@@ -1,5 +1,7 @@
 # FlowAccountMenu — spec
 
+> **Superseded by DEC-203 (D13-N3, N7, owner 2026-10-12):** there is no avatar trigger in the header; the account items (Налаштування · Розблокувати Pro · Вийти) are part of the «Профіль» screen, with theme and language (N6).
+
 | field | value |
 |---|---|
 | **Type** | `FlowAccountMenu` |

@@ -8446,6 +8446,7 @@ broken one (#4788).
 ## DEC-172
 - Title: The create-event switch names the ORGANISER, not the place; section captions and the one-error-at-a-time validation go
 - Status: **RATIFIED BY THE OWNER 2026-10-08** — in session, on the finding that «У приміщенні | За власною адресою» next to the online Pro lock read as «Pro depends on the address».
+- Superseded: **Superseded in part by DEC-204 (D13-W5):** item 1 — the «Організатор» control is rendered as an underlined segment; the `OptionPicker` amendment of DEC-195 is withdrawn.
 - Owner: Danylo
 - Related: #7208, #7209 (the deferred cases), #6941 (epic), #6615, #7170, #3650, DEC-163 item 5, DEC-094, DEC-171, `docs/ui/components/EventCreateModeSwitch/spec.md`, `docs/ui/component-canon.md` §4a-event
 - Context: The switch chooses between the studio form and the person's own form. What differs is not the address (a consequence) but **who organises**, which also decides whose Pro the online format asks for (DEC-163 item 5). The copy audit of 2026-10-08 had chosen «describe where, not whose»; the owner reversed it the same day, after seeing the lock next to the place wording.
@@ -8602,6 +8603,7 @@ broken one (#4788).
 ## DEC-184
 - Title: Filter is one button → categories → choice; search stays in the header and is also a category; a student's disciplines are the saved filter state (HO-D10)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D10. Generalised by DEC-185.
+- Superseded: **Superseded in part by DEC-200 (D13-F3):** item 2 — search is a filter category and leaves the header.
 - Owner: Danylo
 - Related: #7286, #6172, #6959, DEC-185, handoff R12, R13
 - Decision:
@@ -8614,6 +8616,7 @@ broken one (#4788).
 ## DEC-185
 - Title: The filter is uniform on every list surface except the profile, and it absorbs every other narrowing mechanism (HO-D11, D11a, D11b)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — decision D11 in session, recorded in the surfaces-inventory request; composition fixed by DEC-188 (D12-B).
+- Superseded: **Superseded in part by DEC-200 (D13-F3, D13-A5):** the header search field and the lower-right anchor on wide screens. Item 3 («a profile has no filter») stands (DEC-206).
 - Owner: Danylo
 - Related: #7286, DEC-184, DEC-188, DEC-189, `docs/ui/component-canon.md:514-523`, `docs/ui/redesign/briefs/NEW-P6-filter.md`
 - Context: Today the feed plate carries sub-view, period and «Прочитати все»; the catalogue and `/s/{slug}/classes` have their own bars; the calendar has a «Фільтр подій» panel; «Люди» has two segments.
@@ -8629,6 +8632,7 @@ broken one (#4788).
 ## DEC-186
 - Title: One entity is one URL; the role comes from context, not from a prefix (D12 package I)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `docs/ui/redesign/decisions-draft-D12.md`, I1–I11 accepted in the recommended variant, ⚑ points included (I1, I8).
+- Superseded: **Restated in part by DEC-203:** I2 — «a host opens the studio page from Меню → Мої простори». **DEC-204:** I4 — one wizard.
 - Owner: Danylo
 - Related: #7286, DEC-179, DEC-198 (I11), `docs/ui/redesign/route-map.md`, `docs/ui/sitemap.md`, `FacetRoutes`
 - Context: Role is encoded in the URL (`/practitioner/*`, `/admin/*`, `/me/*`) while the active facet already lives in the session (`ActiveFacetState`), so one entity gets a route per role (draft §I). About 40 of 140 `@page` directives are redirects.
@@ -8652,6 +8656,7 @@ broken one (#4788).
 ## DEC-187
 - Title: R5 extends to every bottom surface; the choice card is a `FlowSheet` without «назад»; P3 is the profile's alone; two kinds of confirmation (D12 package A)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` A1–A5.
+- Superseded: **Superseded in part by DEC-204 (D13-W3, D13-W4):** A3 — the dock vocabulary of create and edit. D13-L3 (DEC-202) only confirms DEC-192 F2.
 - Owner: Danylo
 - Related: #7286, DEC-185, handoff R5, `docs/ui/component-canon.md` §4d
 - Decision:
@@ -8666,6 +8671,7 @@ broken one (#4788).
 ## DEC-188
 - Title: Filter composition — views are not narrowing, categories are derived from the cell, storage by kind, «Скинути» clears everything (D12 package B)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` B1–B12, ⚑ B9 accepted in the recommended variant.
+- Superseded: **Superseded in part by DEC-200 (B7: no header search field) and DEC-207 (B12 for the calendar; B1 on a phone).**
 - Owner: Danylo
 - Related: #7286, DEC-185, DEC-184
 - Decision:
@@ -8687,6 +8693,7 @@ broken one (#4788).
 ## DEC-189
 - Title: Bottom zone — one z-layer table, filter-button anchor, one floating element at a time, wide-screen and landscape rules (D12 package C)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` C1–C4.
+- Superseded: **Corrected by DEC-202 (D13-L1):** item 1 — the dock is ABOVE the sheets (z29/30 over z27/28 in code). **Superseded in part by DEC-200/DEC-207:** C4 (≥880 anchor → A5 from 768).
 - Owner: Danylo
 - Related: #7286, DEC-185, `CookieConsent.razor.css:13`, `FlowDock.razor`
 - Decision:
@@ -8764,6 +8771,7 @@ broken one (#4788).
 ## DEC-195
 - Title: The header avatar sits on a disc; no filled controls (D12 «Оболочка и формы», Q40 and Q45)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` Q40 ⚑ and Q45.
+- Superseded: **Superseded in part by DEC-203 (N3):** item 1 (Q40, the header avatar disc). **DEC-204 (W5):** item 2 for «Організатор» (`OptionPicker`). **DEC-202:** item 2 «no `Filled` controls» stands and is extended (tinted glass, no solid fill).
 - Owner: Danylo
 - Related: #7286, DEC-186 (I11), DEC-198, DEC-172 (item 1 amended)
 - Decision:
@@ -8803,6 +8811,7 @@ broken one (#4788).
 ## DEC-198
 - Title: #7053 reversed in part — a tap on the header avatar opens the profile; the account menu moves into the profile header (D12-I11)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` I11.
+- Superseded: **Superseded by DEC-203 (D13-N3, N5):** items 1–2 (the entry to the profile is the «Профіль» dock key; the account menu is the profile screen, N7); item 3 and #7053 (the role switch is retired).
 - Owner: Danylo
 - Related: #7286, #7053, #6368, DEC-186, DEC-195, `docs/ui/components/FlowAccountMenu/spec.md:9,14`, `docs/ui/components/FlowRoleBadge/spec.md`
 - Context: #7053 (epic #6941, owner 2026-10-07) narrowed `FlowAccountMenu` to the account and put the role switch in the top bar with «Профіль» in the «Меню» sheet. The profile is hidden in the launcher (PI §8 item 9).
@@ -8824,3 +8833,153 @@ broken one (#4788).
   2. **`--serif` leaves use**; the concept document's «Usage» lines for the Mincho serif are replaced by the `--display` rules.
 - Impacted Docs: `docs/product/design-concept.md:149-158,283`, `docs/ui/design-tokens.md:135-137`.
 - Next Action: canon-changes step (documents), then handoff step 3c.
+
+## DEC-200
+- Title: The filter is a floating button → fan → card; search is a filter category and leaves the app header; «Відкриті» is the default view (D13 group F, A5)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `docs/ui/redesign/decisions-D13-canvas-wave1.md` D13-F1…F6, D13-A5, accepted as written; transfer rulings of the same day.
+- Owner: Danylo
+- Related: #7286, #7304, DEC-184, DEC-185, DEC-188, DEC-189, DEC-195, `docs/ui/component-canon.md` §6a, `docs/ui/redesign/briefs/NEW-P6-filter.md`, #6959
+- Context: DEC-184/185 kept the search field in the header and made «Пошук» a second door to the same `?q=`. The v4 canvas (wave 1) shows the filter as the only entry point for narrowing, including search.
+- Decision:
+  1. **D13-F1.** The filter is a 56px FAB (right 16, bottom 96) → a fan of categories (right 20, bottom 166, `column-reverse`) → a category card as a sheet.
+  2. **D13-F2.** A tap on the scrim with a card open returns to the fan; the «×» on the FAB closes everything.
+  3. **D13-F3. Search is the category «Пошук»**, not a header element; the card carries the link «Шукати в усіх стрічках». The header search field is removed from the application header (the public `/p` header search is a different control, DEC-206).
+  4. **D13-F4.** The view «Відкриті» is the default; it is not a narrowing and gives no badge.
+  5. **D13-F5.** An active narrowing shows a summary line under the tabs with «Скинути»; the FAB badge is the number of active categories.
+  6. **D13-F6. A change of the feed predicate, not only of the view:** «Відкриті» = not a draft AND (not done OR has an alert that needs an action, e.g. «Відмітьте присутніх»). The feed query changes with it; this is carried by the status-system issue (DEC-201).
+  7. **D13-A5.** From 768px the same categories are a row above the list and the category card is a popover anchored to its button; the mechanics and card contents are those of the fan.
+- Supersedes (in part): DEC-184 item 2 («search keeps its header field»); DEC-185 where it keeps `FlowHeaderSearch` in the bar; DEC-188 B7 («closes the header search field» — there is none); DEC-189 C4 («on ≥880 the button is bound to the lower-right corner» — replaced by A5 from 768px). DEC-185 item 3 («a profile has no filter») stands.
+- Impacted Docs: `docs/ui/component-canon.md` §6a, `docs/ui/page-canon.md` §1, `docs/ui/components/FlowHeaderSearch/spec.md` (retired), `docs/ui/pages/calendar/spec.md`, `docs/ui/redesign/briefs/NEW-P6-filter.md`, `docs/ui/redesign/briefs/F-15-shell-header-search.md`.
+- Next Action: implementation issue «Unified filter» (carries D12 handoff step 10 and the predicate change).
+
+## DEC-201
+- Title: The feed row is one line with one state, up to two marks and an alert line (D13 group R)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-R1…R7; transfer rulings of the same day.
+- Owner: Danylo
+- Related: #7286, #7304, DEC-197, `docs/ui/component-canon.md` §6, §6d (#5794)
+- Decision:
+  1. **D13-R1.** A row is one line: `time · title · teacher short («Марія Б.») · online/hybrid mark · state`.
+  2. **D13-R2.** A second line exists only for **an alert that needs an action** (pay, mark the attendees, refund), in the `fire` colour. The alert is read from the open `ActionItem` of that subject (D14-H8, DEC-203); «пауза» and «Перенесено» are slot state, derived from Scheduling, and are not actions.
+  3. **D13-R3.** One state on the right. Priority: now/paused → «yours» (booked, in the queue, attended) → capacity (5/8, Повно) → past. Capacity wording follows §6d.
+  4. **D13-R4.** Up to **two marks** beside the state (20px circle, outlined): `₴` green — paid; `₴` terracotta — payment pending; `А` — membership; `+2` — queue. The same marks appear in rows with a person.
+  5. **D13-R5.** A past row is muted (opacity 0.6, unless it has an alert); a cancelled one is struck through; a moved one shows the struck-through time plus the alert «Перенесено на …».
+  6. **D13-R6.** A host's past class shows the state «N присутні».
+  7. **D13-R7.** Screen and sheet titles are Cormorant 24px (`--display`, DEC-194); the title of a filter card is 22px.
+- Domain dependencies (not built; recorded, not decided here): «Перенесено на …» needs the **original start** of a published slot (`OriginalStart` or equivalent, set when the time of a published slot changes) — today only `ScheduleUpdated` exists; the online/hybrid mark and the «пауза» state depend on DEC-196 (Hybrid) and DEC-192 (Paused).
+- Impacted Docs: `docs/ui/component-canon.md` §6, `docs/ui/components/FlowFeedItem/spec.md`, `docs/ui/components/CalendarDayRow/spec.md`.
+- Next Action: implementation issue «Feed row status system»; Scheduling Task for the original start.
+
+## DEC-202
+- Title: Layers are glass; the primary action is tinted glass; no solid fill anywhere; the dock sits above the sheets; the theme background is a vertical gradient (D13 groups L and T)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-L1…L7, D13-T1…T2; transfer ruling: «tinted glass replaces the filled primary everywhere, including the public §3a».
+- Owner: Danylo
+- Related: #7286, #7304, #6670, DEC-189, DEC-195, DEC-187, `docs/ui/component-canon.md` §0, §3, §3a, §4d, `docs/ui/design-tokens.md`
+- Context: Q45 («no `Filled` controls») left two fills in the canon: the named exception §3a (the filled public primary, #6670) and the translucency rule of §0 that did not say what a layer over content is made of.
+- Decision:
+  1. **D13-L1. The dock is above the sheet** (sheets z27/28, dock z29/30 — as in code). **DEC-189 item 1, which said «dock → sheets» bottom to top, was wrong against the code and is corrected here.**
+  2. **D13-L2. Class sheet:** the event cover (or a gradient) with the studio logo plate; a statistics strip drawn as graphics (capacity dots, price, format mark); rows «преподаватель» and «студія»; one line of cancellation terms.
+  3. **D13-L3. «Пауза» is a dock key of the host's slot sheet** (DEC-192 F2), not part of editing the class. Editing the class is the wizard (DEC-204). This confirms DEC-192 F2 and A3's «Pause stays a dock key»; it does not change A3.
+  4. **D13-L4. Layer rule:** everything lying over content — dock, sheets, FAB, fan — is **glass**: a translucent surface tone + `backdrop-filter: blur(18px) saturate(1.15)` + a 1px border + a soft shadow. There are no solid coloured plates. Component-canon §0 law 2 («no `box-shadow` for depth») keeps governing zones in the page's flow; the soft shadow belongs to layers over content only.
+  5. **D13-L5.** A sheet is a gradient of the bottom tone of the background (`#f4eee4 → #ece3d2` light, `#2c2b24 → #211f1a` dark), a top border, no «white plate». The scrim is lighter (≈50%) with a 2px blur.
+  6. **D13-L6. The main action is tinted glass:** green ≈40% + 14px blur + a 1px light border. **A solid fill is not used anywhere** — this replaces the filled public primary of component-canon §3a (#6670) and the «no fills except §3a» wording of §0/§3. Neutral glass and a fill were rejected.
+  7. **D13-L7.** Active states: a dock key — a light underlay (`ink` 7%); a FAB with an active narrowing — glass + a 1.5px green outline (not a dark circle).
+  8. **D13-T1.** The background is a vertical gradient. Light: `#d2c2a4 → #e4d9c4 (36%) → #f0e8da`. Dark: olive `#2f3727 → #22231d → #1a1915`.
+  9. **D13-T2.** The application header is translucent with a 12px blur.
+- Supersedes (in part): component-canon §3a and #6670 (the filled public primary → tinted glass); DEC-189 item 1 (the order). DEC-195 item 2 «no `Filled` controls» **stands and is extended** — it is not replaced.
+- Impacted Docs: `docs/ui/component-canon.md` §0, §3, §3a, §4d, §9; `docs/ui/design-tokens.md` (glass and gradient tokens); `docs/ui/page-canon.md` §1.
+- Next Action: implementation issue «Design tokens: glass layer, sheet gradient, theme gradients, tinted-glass primary».
+
+## DEC-203
+- Title: Navigation — dock Актуальне · Календар · Меню · Профіль, start on Актуальне; the role is a filter, not a mode; a space is a place; the menu is a screen (D13 group N)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-N1…N9 (revised the same day: four-key dock, start on «Актуальне»); `decisions-D14-canvas-wave2.md` D14-H7…H10 (source and order of «Потребує дії», no counter on «Актуальне»); transfer rulings of the same day.
+- Owner: Danylo
+- Related: #7286, #7304, #6944, #6368, #7053, #6926, DEC-186, DEC-188, DEC-195, DEC-198, `docs/ui/components/FlowDock/spec.md`, `docs/ui/page-canon.md` §1, §5
+- Decision:
+  1. **D13-N1.** The phone dock is **Актуальне · Календар · Меню · Профіль** — four keys. «Профіль» is added as a fourth key next to «Актуальне» (an addition to #6944, which had moved «Профіль» out of the dock; «Актуальне» stays a key). The 3-key variant without «Актуальне» (D13-N4) is rejected.
+  2. **D13-N2.** The start screen is **Актуальне**: at the top **«Потребує дії»** — one row is one action, with a tinted pill on the right — and under it the feed of classes of all roles. page-canon §5 («Актуальне is the home landing», #6368) stands unchanged; this decision only adds the «Потребує дії» block. The block is fed by the open actions in Notifications (item 11).
+  3. **D13-N3.** The avatar leaves the application header; the «Профіль» key (a disc with the initial) does its job. **This supersedes DEC-198 (I11) items 1–2 and DEC-195 item 1 (Q40, the header avatar disc).** The substance of DEC-198 item 2 (the account menu lives in the profile) stands via N7.
+  4. **D13-N5. The role is a filter, not a mode.** There is no global role switch (the pill leaves the header; the role is not moved into «Профіль»). The personal surfaces — Календар and Актуальне — show everything together; «Роль» (Викладаю · Мій простір · Відвідую) is a filter category. **`FlowRoleBadge` is retired; DEC-198 item 3 and #7053 («the role switch stays in the top bar») are superseded.**
+  5. **The entity is in the URL, not the role** (owner ruling). `/profile` is the person; `/p/<teacher>` is the teacher's public page; the studio's public page (#6926) has its own address. «Мій публічний профіль →» in «Профіль» leads to the teacher's page; «Публічна сторінка простору» is a row of the space group in the menu. **DEC-186 I2 is restated:** «a host opens the studio page from Меню → Мої простори» (instead of «facet decides: host → the studio»).
+  6. **D13-N8.** A space is a place: Меню → «Мої простори» → the space (Розклад · Оплати · Абонементи). Above the tabs are the space's logo and name; a tap goes back to the menu. An owner of several spaces sees several rows.
+  7. **D13-N9.** «Меню»: Моє (Навчання · Обране) · Мої простори (+ «Створити простір») · Викладання (Публічна сторінка · Виплати) · Інше (Налаштування). «Актуальне» is not in the menu — it is a dock key. The student tabs «Обране · Актуальне · Навчання» as a mode are removed.
+  8. **Activation rows live in the menu until the thing is created** (owner ruling): «Відкрити студію» in «Мої простори» while the user has no space at all (the permanent row «+ Створити простір» stays); «Стати викладачем» in «Викладання» while the user is not a teacher. A row disappears once the space or the teacher role exists. They are **not** moved into «Профіль».
+  9. **D13-N6.** Theme (Як у системі / Світла / Темна) and language (Українська / English) are in «Профіль»; the row «Вигляд» is removed from «Налаштування».
+  10. **D13-N7.** «Профіль» holds: avatar, name, «Мій публічний профіль →», appearance, notifications, security, «Вийти».
+  11. **D14-H7. The source of «Потребує дії» is the open actions in Notifications.** An action is a notification with an open action — an `ActionItem`: type, recipient, a reference to the subject (slot, booking, payment, message), deadline, status `open / done / expired`, `ITenantOwned`. A handler of a domain event creates it; a resolution event or the deadline closes it. **Two screens from one source:** «Потребує дії» = the recipient's open actions; «Вхідні» = all the recipient's notifications, where a closed action is shown as an informational row (D14-I2).
+  12. **D14-H8.** The alert line of a row (D13-R2: «відмітьте присутніх», «оплатіть», «поверніть оплату») is read from the same open `ActionItem` by its subject reference — it is not computed separately. «Пауза» and «Перенесено» are the state of a slot, not an action, and stay derived from Scheduling (DEC-201).
+  13. **D14-H9.** Order in «Потребує дії»: by deadline; for an equal deadline by the class time, as the feed below it.
+  14. **D14-H10.** The «Актуальне» dock key has no counter — the screen opens first. A counter exists only on «Вхідні».
+  15. **Boundaries.** Modules reach `ActionItem` only through domain events and BuildingBlocks contracts; the creating and resolving handlers are composed in the Web layer, as `WaitlistPromotedNotificationHandler` is today. The read is scoped by the recipient's refs (every scheme that identifies the actor), not by the reader's tenant claim — the rule of the personal inbox since #2673.
+- Supersedes (in part): #6368 («Меню» as a launcher sheet; its home landing and key «Актуальне» stand); #7053 (role switch); DEC-198 items 1–3; DEC-195 item 1; DEC-186 I2 (host → studio). Extends #6944 (adds «Профіль» as a key). DEC-186 item 12 (destinations) is unchanged: «Стрічка» is «Актуальне», a dock key.
+- Open (not decided here): how the session's active facet (`ActiveFacetState`) feeds authorisation once there is no switch — policies already check by organiser on the page (DEC-186 risks); the replacement of the facet in the session is an implementation question for the navigation issue.
+- Event pairs for `ActionItem` (measured in code 2026-10-12; D14 §7 item 5 corrected where it named `AttendanceMarked`):
+  - «Відмітити»: `ActOccurrenceOpened` (opened by the clock — `ClassLifecycleService`, 5-minute poll — and carrying `ExpectedEndAt`) → resolved by `OccurrenceSealed`; expires at the occurrence timeout (`ExpectedEndAt` + 24h grace + 1h, `OccurrenceTimeoutPolicy`). **`AttendanceMarked` is not used:** it is the backward-compat republish of the frozen legacy record (DEC-145). Needs no new event.
+  - «Повернути»: `PaymentRefundOwed` → resolved by `PaymentRefunded` / `PaymentRefundedManually`; no deadline (nullable). Needs no new event. The event carries the payment and order, not the slot — the Web handler adds the slot reference for D14-H8.
+  - «Взяти місце»: `WaitlistPromoted` (carries `PromotionExpiresAtUtc`) → expires by `WaitlistPromotionExpired`; **resolution is missing** — a promoted entry can leave the state only by expiring back to the queue, and no accept or decline command or event exists. Domain Task.
+  - «Оплатити»: **no event carries a pay-by deadline** — it is not stored; two workers derive it (`PaymentExpiryWorker` from the attempt, `PaymentReminderSweeper` from the class start). Resolved by `PaymentCompleted` / `PaymentAccepted`, lapsed by `PaymentExpired`. Domain Task.
+  - «Відповісти»: **no source** — Messenger holds bindings only and there is no conversation model; the type is outside the first slice and D14-S2 stays deferred (D14 §7 item 6).
+- Impacted Docs: `docs/ui/components/FlowDock/spec.md`, `FlowAccountMenu`, `FlowRoleBadge` (retired), `RoleFacetMenu`, `LauncherSheet` (becomes the Меню screen), `docs/ui/pages/workspace/spec.md`, `docs/ui/page-canon.md` §1/§3/§5/§5a, `docs/ui/sitemap.md`, `docs/architecture/notification-architecture.md` (ActionItem).
+- Next Action: implementation issues «Phone navigation + ActionItem» (#7311), «Menu screen + space as a place» (#7312), «Role as a filter» (#7314); domain Tasks for the missing events (waitlist offer resolution, pay-by deadline).
+
+## DEC-204
+- Title: Creating and editing a class is one five-step wizard with a draft on every step; the form-control vocabulary has three types and no pills (D13 group W)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-W1…W5; transfer rulings of the same day.
+- Owner: Danylo
+- Related: #7286, #7304, DEC-172, DEC-186 (I4), DEC-187 (A3), DEC-192, DEC-195, DEC-196, `docs/ui/component-canon.md` §4a-event, `docs/ui/redesign/briefs/I4-event-form.md`
+- Decision:
+  1. **D13-W1.** The form «Нове заняття» is replaced by a **wizard of five steps**: 1 «Що за заняття» (organiser, type, discipline, title, cover) → 2 «Коли» (date, start, duration, repeat) → 3 «Де» (format, hall, link) → 4 «Хто й скільки» (teacher, seats, price, «перше безкоштовне», queue, memberships) → 5 «Перевірка» (cover preview + five rows with «Змінити»).
+  2. **D13-W2.** Step header: «Нове заняття · крок N з 5», a progress of five segments (a tap jumps to a step), the step title in Cormorant 24.
+  3. **D13-W3. Dock:** step 1 «Скасувати · Чернетка · Далі»; steps 2–4 «Назад · Чернетка · Далі»; step 5 «Назад · Чернетка · Створити». **«Чернетка» is on every step.**
+  4. **D13-W4. Editing is the same wizard.** It opens on the overview (step 5, the title is the class title): dock «Скасувати · Зберегти». «Змінити» opens a step: dock «Назад · Зберегти». No progress bar and no «Чернетка» in edit mode. Hint: a change of time, place or price notifies the booked.
+  5. **D13-W5. Control vocabulary — three types, no pills:** a single choice of 2–4 short options is an underlined segment (organiser, format, duration, repeat, date strip); a value from a long list is a pick row «label · value · ›» (type, discipline, start, teacher, hall); on/off is a switch. Pill chips remain only for multiple choice in filter cards.
+  6. **Organiser:** the control stays «Організатор» and returns to the underlined segment (W5); the `OptionPicker` of DEC-195 item 2 is withdrawn for it.
+  7. **Domain direction for the draft (owner ruling; Scheduling Task, not built):** `ScheduleSlot.CreateDraft` with a minimal set (owner + title); the full invariants of `Create` are enforced when booking is opened (`OpenBooking`, today's Draft → BookingOpen transition). No separate store of wizard drafts. Hybrid and Paused remain DEC-196 / DEC-192 (steps 3a/3b).
+  8. **Domain dependencies of step 4 and the sheet (not built, recorded):** «перше безкоштовне» and the cancellation terms were not found in Scheduling; whether Booking, Payments or Memberships own them is to be settled in the wizard issue — the UI does not implement them before the domain does.
+- Supersedes (in part): DEC-187 A3 (the dock vocabulary «create: Скасувати · Створити / edit: Скасувати · Зберегти» → W3/W4); DEC-195 item 2 for the organiser («`OptionPicker`»); DEC-172 item 1 is amended — the two-segment control is rendered as an underlined segment per W5 and no longer as an `OptionPicker`; DEC-186 I4 («one form») becomes «one wizard».
+- Impacted Docs: `docs/ui/component-canon.md` §2, §4a, §4a-event; `docs/ui/components/EventCreateModeSwitch/spec.md`, `docs/ui/pages/practitioner/events/**`, `docs/ui/pages/admin/schedule/**`, `docs/domain/commands-and-queries.md` (when the Task lands).
+- Next Action: implementation issue «Event wizard»; Scheduling Task «Slot draft».
+
+## DEC-205
+- Title: The settings screen has no subtitle (D13-S1)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-S1.
+- Owner: Danylo
+- Related: #7286, #7304, DEC-203 (N6), `docs/ui/page-canon.md` §5b
+- Decision:
+  1. **D13-S1.** «Налаштування» has no subtitle; it goes straight to groups of rows (label · hint · chevron). The row «Вигляд» is not there (DEC-203 N6).
+- Impacted Docs: `docs/ui/page-canon.md` §5b, `docs/ui/pages/settings/spec.md`.
+- Next Action: with the «Profile screen» issue.
+
+## DEC-206
+- Title: The public teacher page `/p` — full-bleed hero, transparent header, guest sign-in only on action (D13 group P, A8)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-P1…P6, D13-A8; transfer ruling on the header search.
+- Owner: Danylo
+- Related: #7286, #7304, #6926, DEC-185, DEC-191, DEC-202, `docs/ui/redesign/briefs/D-01-public-showcase.md`
+- Decision:
+  1. **D13-P1.** A full-screen hero photo (the main photo), page dots at the top.
+  2. **D13-P2.** The header is transparent over the photo: only the wordmark + search + share. **Removed:** EN|UA, the theme switch, «Увійти», the chip «Викладачі». **The search is global — over teachers and spaces** (aria-label «Пошук викладачів і просторів»); it is not a schedule filter, so **DEC-185 item 3 («a profile has no filter») stands.**
+  3. **D13-P3.** On the right, round 48px section buttons (glass) with plates: Розклад 9 · Про мене i · Галерея 4 · Зв'язок @.
+  4. **D13-P4.** Bottom-left: avatar 52, eyebrow «ВИКЛАДАЧ · МІСТО · N РОКІВ», the name in Cormorant 40, meta (disciplines · N classes), followers.
+  5. **D13-P5.** At the bottom — the pill «Записатися / найближче — <день>, <час>» (tinted glass, DEC-202 L6) + a round bell «Стежити».
+  6. **D13-P6.** A guest on `/p`: language and theme come from the device. Sign-in appears only on an action («Записатися», «Стежити») as a sheet «Записатися до <імʼя>»: Google · Телефон або e-mail · Ключ доступу; UA/EN at the bottom.
+  7. **D13-A8.** From 1024px: the photo on the left (46%), on the right the name, section tabs instead of round buttons, the schedule at once, «Записатися» (tinted glass) + the bell at the bottom.
+- Supersedes (in part): DEC-191 where it describes the foot action as a filled key (now tinted glass); `docs/ui/page-canon.md` §8a «public header» wording for `/p`.
+- Impacted Docs: `docs/ui/page-canon.md` §8a, `docs/ui/redesign/briefs/D-01-public-showcase.md`, the public-profile spec.
+- Next Action: implementation issue «Public `/p` v3.1 hero».
+
+## DEC-207
+- Title: One breakpoint scale 600 / 768 / 1024; list + detail from 768; the calendar has three views from 768 and two on a phone (D13 group A)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-A1…A4, A6, A7, A9; transfer rulings of the same day.
+- Owner: Danylo
+- Related: #7286, #7304, DEC-188, DEC-189, DEC-203, `docs/ui/component-canon.md` §4d, §5, §6b, `docs/ui/page-canon.md` §2, §4, §5b
+- Decision:
+  1. **D13-A1. One scale (owner ruling):** < 600 phone; 600–767 the phone model (column up to 640, the sheet 600px centred); ≥ 768 list + detail (tablet portrait, tablet landscape, desktop); ≥ 1024 wide. **The centred dialog breakpoint 640 → 600; the settings breakpoint 880 → 768** (from 768 settings are list + detail). The popovers and `InstallPrompt` are already at 768.
+  2. **D13-A2.** List + detail: the sheet becomes a panel on the right; the list stays visible and the selected row is highlighted. Contextual dock keys (Пауза, Змінити, Записатися…) are a glass action bar at the bottom of the panel.
+  3. **D13-A3.** From 768 the navigation is a vertical glass rail on the left: at the top the wordmark and «Вхідні»; at the bottom, bottom-up: **Меню** (the lowest, like «Пуск») · **Календар** · **Актуальне** · **Профіль**.
+  4. **D13-A4.** From 768 the menu is a panel next to the rail, opening from the bottom: «Шукати в усьому», Моє, Мої простори (with quick links Розклад · Оплати · Абонементи), Викладання, Інше. On a phone the menu is a screen.
+  5. **D13-A6.** Calendar from 768: a switch **Список · Тиждень · Місяць**, default **Тиждень** (this changes DEC-188 B12 for ≥768). Week — an hour grid 07–22; the left edge of an event is the role (green — викладаю, grey — мій простір, outline — відвідую); a «now» line; the state in the top-right of the block. Month — up to 3 events per cell + «+N ще».
+  6. **D13-A9.** Calendar on a phone: **Тиждень · Місяць**; there is no separate «Список» — the week is the list, and **B12 («the first non-empty») on a phone is replaced by «Тиждень, scrolled to today»**. Month — a compact grid (46px rows), up to three role dots under the date (same colours, outline — відвідую), today a filled circle, past days muted. Under the grid — the list of classes from the selected day.
+  7. **D13-A7.** The wizard from 1024: three columns — a clickable list of steps · the step's fields · a live card preview; the actions are a glass bar at the bottom.
+- Supersedes (in part): DEC-189 C4 (880 → A5/768); DEC-188 B12 (calendar); DEC-188 B1 on a phone (three views → two); component-canon §4d «from 640px» → 600; page-canon §5b rule 5 «≥880» → 768.
+- Open: swipe rules for rows (D13 §10, deferred beyond wave 1; conflict with the ring's horizontal swipe to be checked).
+- Impacted Docs: `docs/ui/page-canon.md` §2/§4/§5b, `docs/ui/component-canon.md` §4d/§5/§6b, `docs/ui/pages/calendar/spec.md`, `docs/ui/pages/settings/spec.md`.
+- Next Action: implementation issues «Adaptive layouts», «Calendar views».

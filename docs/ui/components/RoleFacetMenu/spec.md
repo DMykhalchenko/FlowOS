@@ -1,5 +1,7 @@
 # RoleFacetMenu — spec
 
+> **RETIRED by DEC-203 (D13-N5, owner 2026-10-12)** together with `FlowRoleBadge`: no global role/facet switch; the role is a filter category. Kept as a record until removed by the navigation issue.
+
 | field | value |
 |---|---|
 | **Type** | `RoleFacetMenu` |

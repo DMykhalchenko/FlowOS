@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Профіль викладача — свій, світла тема</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#495e30}a:hover{color:#2f3e1e}
+button{font-family:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #e8ddc8; font-family: 'Golos Text', system-ui, sans-serif; color: #2a2620">
+
+  <!-- Photo under the header -->
+  <div style="position: absolute; left: 0; right: 0; top: {{photoTop}}; bottom: 0; background: {{photo.bg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: rgba(42,38,32,0.55); font-size: 13px; padding-bottom: 330px; box-sizing: border-box">
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+    <div>{{photo.label}}</div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 470px; background: linear-gradient(0deg, #e8ddc8 46%, rgba(232,221,200,0)); pointer-events: none"></div>
+
+  <button aria-label="Попереднє фото" onClick="{{prevPhoto}}" style="position: absolute; left: 0; top: 96px; width: 160px; height: 300px; background: transparent; border: 0; padding: 0"></button>
+  <button aria-label="Наступне фото" onClick="{{nextPhoto}}" style="position: absolute; left: 160px; top: 96px; width: 150px; height: 300px; background: transparent; border: 0; padding: 0"></button>
+
+  <!-- Paper gradient behind the header -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(180deg, rgba(239,230,214,0.96) 0%, rgba(239,230,214,0.7) 38%, rgba(239,230,214,0) 100%); opacity: {{scrimOp}}; pointer-events: none"></div>
+
+  <!-- App header -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 60px; padding: 0 10px 0 16px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; background: {{headerBg}}; border-bottom: 1px solid {{headerLine}}; z-index: 3">
+    <div style="display: flex; align-items: flex-start; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1">flow<span style="font-family: 'Golos Text', sans-serif; font-style: normal; font-size: 10px; margin-left: 2px">OS</span></div>
+    <button style="height: 36px; padding: 0 8px 0 12px; border-radius: 18px; background: #f6f0e4; border: 0; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #495e30; white-space: nowrap; max-width: 150px; overflow: hidden">Викладач
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div style="flex: 1"></div>
+    <button aria-label="Пошук" style="width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+    <button aria-label="Повідомлення" style="position: relative; width: 40px; height: 44px; background: transparent; border: 0; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg><span style="position: absolute; top: 4px; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; background: #5e7a3f; color: #f6f0e4; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">17</span></button>
+    <span style="width: 32px; height: 32px; border-radius: 16px; background: #f3ecdd; border: 1px solid rgba(42,38,32,0.14); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px">А</span>
+  </div>
+
+  <!-- Photo dots -->
+  <div style="position: absolute; left: 0; right: 0; top: 74px; display: flex; justify-content: center; gap: 6px">
+    <sc-for list="{{segments}}" as="seg" hint-placeholder-count="3">
+      <div style="width: {{seg.w}}; height: 6px; border-radius: 3px; background: {{seg.bg}}; box-shadow: 0 0 0 1px rgba(42,38,32,0.08)"></div>
+    </sc-for>
+  </div>
+
+  <!-- Side rail -->
+  <div style="position: absolute; right: 10px; bottom: 268px; display: flex; flex-direction: column; gap: 10px; align-items: center">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <button onClick="{{t.open}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: 0; padding: 0; width: 68px">
+        <span style="position: relative; width: 50px; height: 50px; border-radius: 25px; background: rgba(246,240,228,0.86); border: 1px solid rgba(42,38,32,0.12); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px; color: #2a2620">{{t.count}}</span>
+        <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: rgba(246,240,228,0.86)">{{t.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <!-- Identity -->
+  <div style="position: absolute; left: 18px; right: 18px; bottom: 112px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <button aria-label="Змінити аватар" style="position: relative; width: 56px; height: 56px; border-radius: 28px; background: radial-gradient(circle, #f6f0e4 50%, #d4dcc1); border: 2px solid #f6f0e4; box-shadow: 0 0 0 1px rgba(42,38,32,0.12); padding: 0; flex-shrink: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 26px">А<span style="position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 11px; background: #5e7a3f; color: #f6f0e4; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path></svg></span></button>
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #495e30">Викладач · Київ · 14 років</div>
+    </div>
+    <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 36px; line-height: 1.02">Ангеліна Миклашевська</h1>
+    <div style="font-size: 14px; color: #574f43">Віньяса · Скрипка · 9 занять</div>
+  </div>
+
+  <!-- Sheet (card above the dock) -->
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Закрити" onClick="{{close}}" style="position: absolute; inset: 60px 0 0 0; background: rgba(42,38,32,0.28); border: 0; padding: 0; z-index: 2"></button>
+    <div style="position: absolute; left: 8px; right: 8px; top: 120px; bottom: 96px; background: #f3ecdd; border-radius: 26px; border: 1px solid rgba(42,38,32,0.1); box-shadow: 0 12px 40px rgba(42,38,32,0.16); display: flex; flex-direction: column; overflow: hidden; z-index: 2">
+      <div style="display: flex; align-items: center; gap: 6px; padding: 12px 6px 8px 12px; overflow-x: auto">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+          <button onClick="{{t.open}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; width: 66px; background: transparent; border: 0; padding: 0">
+            <span style="width: 44px; height: 44px; border-radius: 22px; background: {{t.pill}}; color: {{t.pillFg}}; border: 1px solid rgba(42,38,32,0.16); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px">{{t.count}}</span>
+            <span style="font-size: 11px; font-weight: 600; white-space: nowrap">{{t.label}}</span>
+          </button>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button aria-label="Закрити" onClick="{{close}}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow-y: auto; padding: 4px 18px 20px">
+
+        <sc-if value="{{isSchedule}}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin: 8px 0 2px">
+              <span style="flex: 1; font-size: 13px; color: {{fSummaryFg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{fSummary}}</span>
+              <button aria-label="Фільтр" onClick="{{fToggle}}" style="position: relative; width: 40px; height: 40px; border-radius: 20px; background: {{fBg}}; color: {{fFg}}; border: 1px solid rgba(42,38,32,0.16); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg><sc-if value="{{fBadge}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; border-radius: 8px; background: #5e7a3f; color: #f6f0e4; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{fCount}}</span></sc-if></button>
+            </div>
+            <sc-if value="{{fOpen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 6px">
+                <sc-for list="{{fCats}}" as="c" hint-placeholder-count="5">
+                  <button onClick="{{c.pick}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 62px; flex-shrink: 0; background: transparent; border: 0; padding: 0">
+                    <span style="width: 40px; height: 40px; border-radius: 20px; background: {{c.bg}}; color: {{c.fg}}; border: 1px solid rgba(42,38,32,0.16); display: flex; align-items: center; justify-content: center">
+                      <sc-if value="{{c.isSearch}}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></sc-if>
+                      <sc-if value="{{c.isHall}}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V4h10v17M15 9h4v12"></path></svg></sc-if>
+                      <sc-if value="{{c.isFormat}}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></sc-if>
+                      <sc-if value="{{c.isDisc}}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><circle cx="16" cy="8" r="3"></circle><circle cx="12" cy="15" r="3"></circle></svg></sc-if>
+                      <sc-if value="{{c.isTime}}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg></sc-if>
+                    </span>
+                    <span style="font-size: 11px; font-weight: 600; white-space: nowrap">{{c.label}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-for list="{{sched}}" as="g" hint-placeholder-count="2">
+              <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0 6px; border-bottom: 1.5px solid #2a2620">
+                <span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px; line-height: 1">{{g.title}}</span>
+                <span style="font-size: 12px; color: #574f43">{{g.date}}</span>
+              </div>
+              <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+                <a href="#" style="display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid {{r.line}}; color: #2a2620; text-decoration: none">
+                  <span><span style="display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span><span style="display: block; font-size: 11px; color: #6a6153">{{r.sub}}</span></span>
+                  <span style="min-width: 0"><span style="display: block; font-family: {{r.tf}}; font-weight: 600; font-size: {{r.ts}}; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span><span style="display: block; font-size: 12px; color: #574f43; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.meta}}</span></span>
+                  <span style="text-align: right"><span style="display: block; font-size: 14px; font-weight: 700; color: {{r.sf}}; white-space: nowrap">{{r.state}}</span><span style="display: block; font-size: 11px; color: #6a6153; white-space: nowrap">{{r.sub2}}</span></span>
+                </a>
+              </sc-for>
+            </sc-for>
+            <sc-if value="{{schedEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 0; font-size: 14px; color: #574f43">Нічого не знайдено за цими фільтрами.</div></sc-if>
+          </div>
+        </sc-if>
+        
+<sc-if value="{{isRooms}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{spaces}}" as="p" hint-placeholder-count="2">
+            <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(42,38,32,0.1); color: #2a2620; text-decoration: none">
+              <span style="width: 40px; height: 40px; border-radius: 12px; background: #ece2cf; border: 1px solid rgba(42,38,32,0.12); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px; flex-shrink: 0">{{p.initial}}</span>
+              <span style="flex: 1; min-width: 0">
+                <span style="display: block; font-size: 12px; color: #6a6153">{{p.eyebrow}}</span>
+                <span style="display: block; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px; line-height: 1.15">{{p.name}}</span>
+                <span style="display: block; font-size: 13px; color: #574f43">{{p.detail}}</span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{isTeachers}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{modules}}" as="m" hint-placeholder-count="4">
+            <a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(42,38,32,0.1); color: #2a2620; text-decoration: none">
+              <span style="min-width: 0"><span style="display: block; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 21px; line-height: 1.15">{{m.title}}</span><span style="display: block; font-size: 13px; color: #574f43; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.detail}}</span></span>
+              <span style="text-align: right; font-size: 14px; font-weight: 700">{{m.state}}</span>
+            </a>
+          </sc-for>
+          <div style="font-size: 12px; color: #6a6153; margin-top: 12px">Які розділи стоять на фото, а які тут — вирішуєте в налаштуваннях.</div>
+        </sc-if>
+
+        <sc-if value="{{isAbout}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 8px">
+            <p style="margin: 0; font-size: 15px; line-height: 1.55">[Кілька речень про себе: підхід до практики, для кого заняття, чого чекати на першому уроці.]</p>
+            <div style="display: flex; flex-direction: column">
+              <div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(42,38,32,0.1); font-size: 14px"><span style="color: #6a6153">Місто</span><span>Київ</span></div>
+              <div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(42,38,32,0.1); font-size: 14px"><span style="color: #6a6153">Практикує</span><span>14 років</span></div>
+              <div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(42,38,32,0.1); font-size: 14px"><span style="color: #6a6153">Соцмережі</span><span>Instagram · Telegram · TikTok</span></div>
+              <div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(42,38,32,0.1); font-size: 14px"><span style="color: #6a6153">Сторінка</span><span>/p/anhelina-myklashevska</span></div>
+            </div>
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6a6153; margin-top: 6px">Інші ваші профілі</div>
+            <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; color: #2a2620; text-decoration: none">
+              <span style="width: 40px; height: 40px; border-radius: 20px; background: radial-gradient(circle, #f6f0e4 45%, #d6cdbd); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 19px">А</span>
+              <span style="flex: 1"><span style="display: block; font-size: 12px; color: #6a6153">Учень</span><span style="display: block; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 19px">Ангеліна Миклашевська</span></span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Contextual dock -->
+  <nav aria-label="Дії профілю" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 320px; height: 70px; border-radius: 22px; background: #e3d6bf; border: 1px solid rgba(42,38,32,0.08); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; box-sizing: border-box; z-index: 4">
+    <button style="width: 96px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>Назад</button>
+    <button style="width: 96px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Публічно</button>
+    <button style="width: 96px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 700; color: #495e30"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Редагувати</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"header":{"editor":"enum","options":["градієнт","суцільний"],"default":"градієнт"},"sheet":{"editor":"enum","options":["none","schedule","rooms","teachers","about"],"default":"none"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tones = [
+      { bg: '#bcae95', label: 'Фото викладача 1 · головне' },
+      { bg: '#b3a690', label: 'Фото з заняття' },
+      { bg: '#c7b59b', label: 'Асана крупним планом' }
+    ];
+    const n = tones.length;
+    const idx = typeof st.photo === 'number' ? st.photo : 0;
+    const sheet = st.sheet !== undefined ? st.sheet : (this.props.sheet ?? 'none');
+    const open = (s) => () => this.setState({ sheet: s });
+    const defs = [
+      { id: 'schedule', label: 'Розклад', count: '9' },
+      { id: 'about', label: 'Про мене', count: '\u2192' },
+      { id: 'rooms', label: 'Простори', count: '2' },
+      { id: 'teachers', label: 'Ще', count: '+4' }
+    ];
+    const fSel = st.fSel || {};
+    const fOpen = !!st.fOpen;
+    const PRE = { hall: 'Demo S5', format: 'Онлайн', disc: 'Хатха', time: 'Вечір' };
+    const H = 'Онлайн + офлайн';
+    const SER = "'Cormorant Garamond', Georgia, serif";
+    const R = (o) => Object.assign({ tf: SER, ts: '20px', sf: '#2a2620', sub2: '' }, o);
+    const allRows = [
+      R({ g: 0, time: '18:00', sub: '60 хв', title: 'Віньяса', meta: 'Demo S5 — Постійний цикл', state: '7/12', sub2: 'записані', hall: 'Demo S5', format: 'Офлайн', disc: 'Віньяса', time2: 'Вечір' }),
+      R({ g: 0, time: '20:00', sub: '45 хв', title: 'Скрипка для початківців', meta: 'Онлайн · Zoom', state: '3', sub2: 'записані', hall: '', format: 'Онлайн', disc: 'Скрипка', time2: 'Вечір' }),
+      R({ g: 1, time: '10:00', sub: '75 хв', title: 'Віньяса флоу', meta: 'Demo S7 · у залі й онлайн', state: '4/14', sub2: 'записані', hall: 'Demo S7', format: H, disc: 'Віньяса', time2: 'Ранок' }),
+      R({ g: 1, time: '14:00', sub: 'до 16:00', title: 'Оренда залу', tf: "'Golos Text', sans-serif", ts: '15px', meta: 'Спортзал · Demo S5 — ви орендуєте', state: 'оренда', sf: '#6a6153', hall: 'Demo S5', format: 'Офлайн', disc: '', time2: 'День' }),
+      R({ g: 2, time: '18:00', sub: '3 жовт.', title: 'Віньяса', meta: 'Demo S5 — Постійний цикл', state: '5/12', sub2: 'присутні', hall: 'Demo S5', format: 'Офлайн', disc: 'Віньяса', time2: 'Вечір' }),
+      R({ g: 2, time: '20:00', sub: '1 жовт.', title: 'Скрипка для початківців', meta: 'Онлайн · Zoom', state: '4', sub2: 'присутні', hall: '', format: 'Онлайн', disc: 'Скрипка', time2: 'Вечір' })
+    ];
+    const fKeys = Object.keys(PRE).filter((k) => fSel[k]);
+    const fPass = (r) => fKeys.every((k) => {
+      const v = k === 'time' ? r.time2 : r[k];
+      if (k === 'format') return v === 'Онлайн' || v === H;
+      return v === PRE[k];
+    });
+    const grpDefs = [
+      { title: 'Сьогодні', date: 'пт, 10 жовтня' },
+      { title: 'Завтра', date: 'сб, 11 жовтня' },
+      { title: 'Проведені', date: 'жовтень 2026' }
+    ];
+    const sched = grpDefs.map((gd, gi) => {
+      const rows = allRows.filter((r) => r.g === gi && fPass(r));
+      const mid = (rows.length - 1) / 2;
+      return Object.assign({}, gd, { rows: rows.map((r, i) => Object.assign({}, r, { line: 'rgba(42,38,32,' + (0.08 + 0.14 * (1 - Math.min(1, Math.abs(i - mid) / (mid + 1)))).toFixed(2) + ')' })) });
+    }).filter((g) => g.rows.length > 0);
+    const fLabels = { search: 'Пошук', hall: 'Простір', format: 'Формат', disc: 'Дисципліна', time: 'Час' };
+    const fCats = ['search', 'hall', 'format', 'disc', 'time'].map((k) => ({
+      label: fLabels[k], isSearch: k === 'search', isHall: k === 'hall', isFormat: k === 'format', isDisc: k === 'disc', isTime: k === 'time',
+      bg: fSel[k] ? '#5e7a3f' : 'transparent', fg: fSel[k] ? '#f6f0e4' : '#2a2620',
+      pick: () => k === 'search' ? null : this.setState({ fSel: Object.assign({}, fSel, { [k]: !fSel[k] }) })
+    }));
+    const fSummary = fKeys.length ? fKeys.map((k) => PRE[k]).join(' · ') : 'Усі мої заняття й оренди';
+    return {
+      sched,
+      schedEmpty: sched.length === 0,
+      fOpen,
+      fToggle: () => this.setState({ fOpen: !fOpen }),
+      fCats,
+      fSummary,
+      fSummaryFg: fKeys.length ? '#2a2620' : '#6a6153',
+      fCount: fKeys.length,
+      fBadge: fKeys.length > 0 && !fOpen,
+      fBg: fOpen || fKeys.length ? '#2a2620' : 'transparent',
+      fFg: fOpen || fKeys.length ? '#f6f0e4' : '#2a2620',
+      photo: tones[idx],
+      segments: tones.map((t, i) => ({ w: i === idx ? '18px' : '6px', bg: i === idx ? '#f6f0e4' : 'rgba(246,240,228,0.6)' })),
+      nextPhoto: () => this.setState({ photo: (idx + 1) % n }),
+      prevPhoto: () => this.setState({ photo: (idx - 1 + n) % n }),
+      tabs: defs.map((t) => ({ ...t, open: open(t.id), pill: sheet === t.id ? '#5e7a3f' : 'transparent', pillFg: sheet === t.id ? '#f6f0e4' : '#2a2620' })),
+      close: open('none'),
+      sheetOpen: sheet !== 'none',
+      photoTop: (this.props.header ?? 'градієнт') === 'градієнт' ? '0px' : '60px',
+      scrimOp: (this.props.header ?? 'градієнт') === 'градієнт' && sheet === 'none' ? 1 : 0,
+      headerBg: (this.props.header ?? 'градієнт') === 'градієнт' && sheet === 'none' ? 'transparent' : '#efe6d6',
+      headerLine: (this.props.header ?? 'градієнт') === 'градієнт' && sheet === 'none' ? 'transparent' : 'rgba(42,38,32,0.1)',
+      isSchedule: sheet === 'schedule',
+      isRooms: sheet === 'rooms',
+      isTeachers: sheet === 'teachers',
+      isAbout: sheet === 'about',
+      spaces: [
+        { initial: 'D', eyebrow: 'Колаборація · орендую зал', name: 'Demo S5 — Постійний цикл', detail: 'Дарниця, Київ · Віньяса' },
+        { initial: 'D', eyebrow: 'Колаборація', name: 'Demo S7 — Активація хоста', detail: 'Київ · Віньяса флоу' }
+      ],
+      modules: [
+        { title: 'Сторінки', detail: 'Probe 5122 · [ще сторінка]', state: '2' },
+        { title: 'Магазин', detail: '[товари: килимки, сертифікати]', state: '3' },
+        { title: 'Абонементи', detail: '[ваші пакети занять]', state: '1' },
+        { title: 'Боти й інтеграції', detail: 'Telegram-бот · Google Календар', state: '2' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

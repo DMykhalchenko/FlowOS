@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Фільтр — кругла кнопка з категоріями</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#495e30}a:hover{color:#2f3e1e}
+button{font-family:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #e8ddc8; font-family: 'Golos Text', system-ui, sans-serif; color: #2a2620; display: flex; flex-direction: column">
+
+  <!-- App header -->
+  <div style="height: 60px; flex-shrink: 0; padding: 0 10px 0 16px; display: flex; align-items: center; gap: 8px; background: #efe6d6; border-bottom: 1px solid rgba(42,38,32,0.1)">
+    <div style="display: flex; align-items: flex-start; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1">flow<span style="font-family: 'Golos Text', sans-serif; font-style: normal; font-size: 10px; margin-left: 2px">OS</span></div>
+    <button style="height: 36px; padding: 0 8px 0 12px; border-radius: 18px; background: #f6f0e4; border: 0; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #495e30">{{facet}}
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div style="flex: 1"></div>
+    
+    <span style="width: 32px; height: 32px; border-radius: 16px; background: #f3ecdd; border: 1px solid rgba(42,38,32,0.14); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px">З</span>
+  </div>
+
+  <!-- Title + active filter summary -->
+  <div style="flex-shrink: 0; padding: 16px 16px 6px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1">{{title}}</h1>
+      <span style="font-size: 13px; color: #574f43; white-space: nowrap">{{subtitle}}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 22px">
+      <span style="flex: 1; font-size: 13px; color: {{summaryFg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{summary}}</span>
+      <sc-if value="{{hasActive}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{reset}}" style="border: 0; background: transparent; padding: 0; height: 22px; font-size: 13px; font-weight: 600; color: #495e30; text-decoration: underline">Скинути</button>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- List -->
+  <div style="position: relative; flex: 1; min-height: 0">
+    <div style="position: absolute; inset: 0; overflow-y: auto; padding: 0 16px 140px">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0 8px; border-bottom: 1.5px solid #2a2620">
+          <span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 24px; line-height: 1">{{d.title}}</span>
+          <span style="font-size: 13px; color: #574f43">{{d.date}}</span>
+        </div>
+        <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="3">
+          <a href="#" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid {{r.line}}; color: #2a2620; text-decoration: none; opacity: {{r.op}}">
+            <span><span style="display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span><span style="display: block; font-size: 12px; color: #6a6153">{{r.dur}}</span></span>
+            <span style="min-width: 0"><span style="display: block; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 21px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span><span style="display: block; font-size: 13px; color: #574f43; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.meta}}</span></span>
+            <span style="text-align: right"><span style="display: block; font-size: 14px; font-weight: 700; color: {{r.stateFg}}; white-space: nowrap">{{r.state}}</span><span style="display: block; font-size: 12px; color: #6a6153; white-space: nowrap">{{r.sub}}</span></span>
+          </a>
+        </sc-for>
+      </sc-for>
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 40px 0; text-align: center; font-size: 14px; color: #574f43">Нічого не знайдено в цьому списку.<sc-if value="{{hasLq}}" hint-placeholder-val="{{ false }}"><a href="#" style="display: block; margin-top: 10px; font-weight: 600">{{searchAll}}</a></sc-if></div>
+      </sc-if>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(0deg, #e8ddc8 35%, rgba(232,221,200,0)); pointer-events: none"></div>
+  </div>
+
+  <!-- Backdrop when filter is open -->
+  <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Закрити фільтр" onClick="{{closeAll}}" style="position: absolute; inset: 60px 0 0 0; background: rgba(232,221,200,0.72); backdrop-filter: blur(2px); border: 0; padding: 0; z-index: 2"></button>
+  </sc-if>
+
+  <!-- Category rail (fans up from the filter button) -->
+  <sc-if value="{{showRail}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; right: 16px; bottom: 166px; display: flex; flex-direction: column-reverse; gap: 10px; align-items: flex-end; z-index: 3">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+        <button onClick="{{c.open}}" style="display: flex; align-items: center; gap: 10px; background: transparent; border: 0; padding: 0">
+          <span style="padding: 6px 12px; border-radius: 14px; background: #f6f0e4; border: 1px solid rgba(42,38,32,0.1); font-size: 13px; font-weight: 600; white-space: nowrap">{{c.label}}<span style="color: #495e30">{{c.picked}}</span></span>
+          <span style="position: relative; width: 48px; height: 48px; border-radius: 24px; background: {{c.bg}}; color: {{c.fg}}; border: 1px solid rgba(42,38,32,0.16); display: flex; align-items: center; justify-content: center">
+            <sc-if value="{{c.isSearch}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></sc-if>
+            <sc-if value="{{c.isHall}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V4h10v17M15 9h4v12M11 13v1"></path></svg></sc-if>
+            <sc-if value="{{c.isFormat}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></sc-if>
+            <sc-if value="{{c.isDisc}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><circle cx="16" cy="8" r="3"></circle><circle cx="12" cy="15" r="3"></circle></svg></sc-if>
+            <sc-if value="{{c.isTime}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg></sc-if>
+            <sc-if value="{{c.isRole}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"></path></svg></sc-if>
+            <sc-if value="{{c.isStatus}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg></sc-if>
+            <sc-if value="{{c.hasPick}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: #5e7a3f; color: #f6f0e4; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{c.count}}</span></sc-if>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <!-- Choice card for the open category -->
+  <sc-if value="{{showChoice}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 8px; right: 8px; bottom: 96px; max-height: {{cardMax}}; display: flex; flex-direction: column; background: #f3ecdd; border-radius: 26px; border: 1px solid rgba(42,38,32,0.1); box-shadow: 0 12px 40px rgba(42,38,32,0.16); padding: 16px 16px 14px; box-sizing: border-box; z-index: 3">
+      <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0">
+        <button aria-label="До категорій" onClick="{{backToRail}}" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid rgba(42,38,32,0.16); background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+        <span style="flex: 1; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 24px">{{cur.label}}</span>
+        <button onClick="{{clearCur}}" style="border: 0; background: transparent; font-size: 13px; font-weight: 600; color: #495e30; height: 40px">Усі</button>
+      </div>
+      <sc-if value="{{cur.isDisc}}" hint-placeholder-val="{{ false }}">
+        <label style="display: flex; align-items: center; gap: 8px; margin-top: 12px; border-bottom: 1px solid rgba(42,38,32,0.2); padding: 6px 2px; flex-shrink: 0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6a6153" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input aria-label="Пошук дисципліни" value="{{q}}" onInput="{{onQuery}}" placeholder="Пошук серед {{cur.total}} дисциплін" style="flex: 1; min-width: 0; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #2a2620; outline: none; padding: 6px 0">
+        </label>
+      </sc-if>
+      <sc-if value="{{cur.isSearch}}" hint-placeholder-val="{{ false }}">
+        <label style="display: flex; align-items: center; gap: 8px; margin-top: 12px; border-bottom: 1px solid rgba(42,38,32,0.2); padding: 6px 2px; flex-shrink: 0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6a6153" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input aria-label="Пошук у списку" value="{{lq}}" onInput="{{onListQuery}}" placeholder="Назва, викладач, дисципліна" style="flex: 1; min-width: 0; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #2a2620; outline: none; padding: 6px 0">
+        </label>
+      </sc-if>
+      <div style="flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px">
+        <sc-for list="{{cur.sections}}" as="s" hint-placeholder-count="2">
+          <sc-if value="{{s.hasTitle}}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6a6153; margin: 10px 0 8px">{{s.title}}</div>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{s.opts}}" as="o" hint-placeholder-count="3">
+              <button onClick="{{o.toggle}}" style="height: 40px; padding: 0 14px; border-radius: 20px; background: {{o.bg}}; color: {{o.fg}}; border: 1px solid {{o.bd}}; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; white-space: nowrap">
+                <sc-if value="{{o.hasDot}}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{o.dot}}; flex-shrink: 0"></span></sc-if>{{o.label}}</button>
+            </sc-for>
+          </div>
+        </sc-for>
+        <sc-if value="{{cur.none}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 14px; color: #574f43; padding: 8px 0">Немає такої дисципліни.</div>
+        </sc-if>
+      </div>
+      <div style="font-size: 12px; color: #6a6153; margin-top: 12px; flex-shrink: 0">{{cur.note}}</div>
+    </div>
+  </sc-if>
+
+  <!-- The single filter button -->
+  <button aria-label="Фільтр" onClick="{{toggleOpen}}" style="position: absolute; right: 16px; bottom: 98px; width: 56px; height: 56px; border-radius: 28px; background: {{fab.bg}}; color: {{fab.fg}}; border: 1px solid rgba(42,38,32,0.16); box-shadow: 0 6px 18px rgba(42,38,32,0.14); display: flex; align-items: center; justify-content: center; z-index: 4">
+    <sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+    <sc-if value="{{closed}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg></sc-if>
+    <sc-if value="{{badge}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; border-radius: 10px; background: #5e7a3f; color: #f6f0e4; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #e8ddc8">{{activeCount}}</span></sc-if>
+  </button>
+
+  <nav aria-label="Навігація" style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 300px; height: 70px; border-radius: 22px; background: #e3d6bf; border: 1px solid rgba(42,38,32,0.08); display: flex; align-items: center; justify-content: space-around; padding: 0 6px; box-sizing: border-box; z-index: 4">
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h8"></path></svg>Актуальне</button>
+    <button style="width: 88px; height: 58px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>Меню</button>
+    <button style="width: 88px; height: 58px; border: 0; background: {{calBg}}; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: #574f43"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>Календар</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"context":{"editor":"enum","options":["розклад студії","календар"],"default":"розклад студії"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const ctx = this.props.context ?? 'розклад студії';
+    const isCal = ctx === 'календар';
+    const sel = st.sel || (isCal ? { role: ['Викладаю'] } : {});
+    const open = !!st.open;
+    const cat = st.cat || null;
+    const q = st.q || '';
+    const lq = st.lq || '';
+
+    const EL = { earth: '#bb8a3e', fire: '#b25a42', metal: '#9a958c', water: '#4a6075', wood: '#6f8a4e' };
+    const ALL = [
+      ['Алайнмент','earth'],['Барре','earth'],['Класичний пілатес','earth'],['Хатха','earth'],['Айенгар','earth'],['Мат-пілатес','earth'],['Пілатес','earth'],['Пілатес на реформері','earth'],['Йога','earth'],['Гончарство','earth'],
+      ['Бікрам','fire'],['Бокс','fire'],['Динамічна йога','fire'],['Гаряча йога','fire'],['Крав-мага','fire'],['Пауер-йога','fire'],['Скульпт','fire'],['Йога-скульпт','fire'],['Вокал','fire'],['Скрипка','fire'],
+      ['Дихальні практики','metal'],['Медитація','metal'],['Усвідомленість','metal'],['Пранаяма','metal'],['Відновлювальна йога','metal'],['Звукова терапія','metal'],['Інь-йога','metal'],['Йога-нідра','metal'],['Каліграфія','metal'],
+      ['Айкідо','water'],['Арт-терапія','water'],['Фасціальний реліз','water'],['Розтяжка','water'],['Мобільність','water'],['Цигун','water'],['Соматика','water'],['Стретчинг','water'],['Плавання','water'],['Тайцзи','water'],
+      ['Акройога','wood'],['Аеройога','wood'],['Аштанга','wood'],['Скелелазіння','wood'],['Сучасний танець','wood'],['Танці','wood'],['Флоу','wood'],['Віньяса','wood'],['Хіп-хоп','wood']
+    ];
+    const elOf = {}; ALL.forEach(([n, e]) => { elOf[n] = e; });
+
+    const FORMAT = ['Офлайн', 'Онлайн', 'Онлайн + офлайн'];
+    const catDefs = isCal
+      ? [
+          { id: 'search', label: 'Пошук', icon: 'search', opts: [] },
+          { id: 'role', label: 'Роль', icon: 'role', opts: ['Викладаю', 'Мій простір', 'Відвідую'] },
+          { id: 'status', label: 'Статус', icon: 'status', opts: ['Майбутні', 'Завершені', 'Скасовані'] },
+          { id: 'format', label: 'Формат', icon: 'format', opts: FORMAT },
+          { id: 'disc', label: 'Дисципліна', icon: 'disc', opts: ALL.map((x) => x[0]) }
+        ]
+      : [
+          { id: 'search', label: 'Пошук', icon: 'search', opts: [] },
+          { id: 'hall', label: 'Зал', icon: 'hall', opts: ['Простір студії', 'Спортзал'] },
+          { id: 'format', label: 'Формат', icon: 'format', opts: FORMAT },
+          { id: 'disc', label: 'Дисципліна', icon: 'disc', opts: ALL.map((x) => x[0]) },
+          { id: 'time', label: 'Час', icon: 'time', opts: ['Ранок', 'День', 'Вечір'] }
+        ];
+
+    const pickOf = (id) => (sel[id] || []);
+    const setSel = (id, arr) => this.setState({ sel: Object.assign({}, sel, { [id]: arr }) });
+    const activeCount = catDefs.reduce((n, c) => n + pickOf(c.id).length, 0) + (lq.trim() ? 1 : 0);
+
+    const H = 'Онлайн + офлайн';
+    const rowsSrc = isCal
+      ? [
+          { day: 0, time: '15:00', dur: '60 хв', title: 'Пілатес на мату', meta: 'Простір студії · ви викладаєте', state: '7/12', sub: 'записані', role: 'Викладаю', status: 'Майбутні', format: 'Офлайн', disc: 'Пілатес' },
+          { day: 0, time: '18:00', dur: '60 хв', title: 'Медитація', meta: 'Простір студії + Zoom · ви викладаєте', state: '12', sub: 'записані', role: 'Викладаю', status: 'Майбутні', format: H, disc: 'Медитація' },
+          { day: 0, time: '19:30', dur: '60 хв', title: 'Хатха-йога', meta: 'Боримисл Вергун · ваш простір', state: '11/12', sub: 'записані', role: 'Мій простір', status: 'Майбутні', format: 'Офлайн', disc: 'Хатха' },
+          { day: 0, time: '08:00', dur: '60 хв', title: 'Ранкова віньяса', meta: 'Анна Коваль · ви відвідали', state: '\u2713', sub: 'завершено', role: 'Відвідую', status: 'Завершені', format: 'Офлайн', disc: 'Віньяса' },
+          { day: 1, time: '10:00', dur: '60 хв', title: 'Віньяса флоу', meta: 'Zoom · ви викладаєте', state: '3', sub: 'записані', role: 'Викладаю', status: 'Майбутні', format: 'Онлайн', disc: 'Віньяса' },
+          { day: 1, time: '12:00', dur: '60 хв', title: 'Хатха-йога', meta: 'Скасовано студією', state: '\u2014', sub: 'скасовано', role: 'Мій простір', status: 'Скасовані', format: 'Офлайн', disc: 'Хатха' }
+        ]
+      : [
+          { day: 0, time: '08:00', dur: '60 хв', title: 'Ранкова віньяса', meta: 'Анна Коваль', state: '3 місця', sub: '350 ₴', hall: 'Простір студії', format: 'Офлайн', disc: 'Віньяса', time2: 'Ранок' },
+          { day: 0, time: '10:30', dur: '90 хв', title: 'Хатха-йога', meta: 'Боримисл Вергун', state: 'Повно', sub: 'черга · 2', hall: 'Простір студії', format: 'Офлайн', disc: 'Хатха', time2: 'Ранок' },
+          { day: 0, time: '15:00', dur: '60 хв', title: 'Пілатес на мату', meta: 'Віленіна Палій', state: '5 місць', sub: 'абонемент', hall: 'Спортзал', format: 'Офлайн', disc: 'Пілатес', time2: 'День' },
+          { day: 0, time: '18:00', dur: '60 хв', title: 'Медитація', meta: 'У залі й онлайн · Zoom', state: 'Вільно', sub: '200 ₴', hall: 'Простір студії', format: H, disc: 'Медитація', time2: 'Вечір' },
+          { day: 0, time: '19:30', dur: '60 хв', title: 'Хатха-йога', meta: 'Боримисл Вергун', state: '1 місце', sub: '350 ₴', hall: 'Простір студії', format: 'Офлайн', disc: 'Хатха', time2: 'Вечір' },
+          { day: 1, time: '09:00', dur: '60 хв', title: 'Віньяса флоу', meta: 'Онлайн · Zoom', state: '8 місць', sub: '250 ₴', hall: 'Спортзал', format: 'Онлайн', disc: 'Віньяса', time2: 'Ранок' },
+          { day: 1, time: '11:00', dur: '75 хв', title: 'Йога-скульпт', meta: 'Зборислав Данилко', state: '4 місця', sub: 'абонемент', hall: 'Простір студії', format: 'Офлайн', disc: 'Йога-скульпт', time2: 'День' }
+        ];
+    const key = (id) => (id === 'time' ? 'time2' : id);
+    const formatPass = (p, v) => p.some((x) => x === v || (v === H && (x === 'Онлайн' || x === 'Офлайн')));
+    const passes = (r) => (!lq.trim() || (r.title + ' ' + r.meta + ' ' + (r.disc || '')).toLowerCase().indexOf(lq.trim().toLowerCase()) >= 0) && catDefs.every((c) => {
+      const p = pickOf(c.id);
+      if (p.length === 0) return true;
+      if (c.id === 'format') return formatPass(p, r.format);
+      return p.indexOf(r[key(c.id)]) >= 0;
+    });
+    const shown = rowsSrc.filter(passes);
+    const drum = (rows) => rows.map((r, i) => {
+      const mid = (rows.length - 1) / 2;
+      const k = 1 - Math.min(1, Math.abs(i - mid) / (mid + 1));
+      const faded = isCal && r.status !== 'Майбутні';
+      return Object.assign({}, r, {
+        line: 'rgba(42,38,32,' + (0.08 + 0.14 * k).toFixed(2) + ')',
+        op: faded ? 0.5 : 1,
+        stateFg: r.state === 'Повно' || faded ? '#6a6153' : '#2a2620'
+      });
+    });
+    const dayDefs = [
+      { title: 'Сьогодні', date: 'пт, 10 жовтня' },
+      { title: 'Завтра', date: 'сб, 11 жовтня' }
+    ];
+    const days = dayDefs
+      .map((d, i) => Object.assign({}, d, { rows: drum(shown.filter((r) => r.day === i)) }))
+      .filter((d) => d.rows.length > 0);
+
+    const summaryParts = (lq.trim() ? ['«' + lq.trim() + '»'] : []).concat(catDefs.map((c) => pickOf(c.id).join(', ')).filter(Boolean));
+    const curDef = catDefs.find((c) => c.id === cat);
+    const iconFlags = (icon) => ({ isSearch: icon === 'search', isHall: icon === 'hall', isFormat: icon === 'format', isDisc: icon === 'disc', isTime: icon === 'time', isRole: icon === 'role', isStatus: icon === 'status' });
+
+    const optOf = (id, o, withDot) => {
+      const p = pickOf(id);
+      const on = p.indexOf(o) >= 0;
+      return {
+        label: on ? '\u2713 ' + o : o, hasDot: withDot, dot: EL[elOf[o]] || '#9a958c',
+        bg: on ? '#5e7a3f' : 'transparent', fg: on ? '#f6f0e4' : '#2a2620', bd: on ? '#5e7a3f' : 'rgba(42,38,32,0.18)',
+        toggle: () => setSel(id, on ? p.filter((x) => x !== o) : p.concat([o]))
+      };
+    };
+
+    let cur = { label: '', isDisc: false, isSearch: false, sections: [], none: false, note: '', total: 0 };
+    if (curDef && curDef.id === 'disc') {
+      const p = pickOf('disc');
+      const here = Array.from(new Set(rowsSrc.map((r) => r.disc)));
+      const sections = [];
+      if (q.trim()) {
+        const ql = q.trim().toLowerCase();
+        const found = curDef.opts.filter((o) => o.toLowerCase().indexOf(ql) >= 0);
+        if (found.length) sections.push({ title: 'Знайдено', hasTitle: true, opts: found.map((o) => optOf('disc', o, true)) });
+      } else {
+        if (p.length) sections.push({ title: 'Обрані', hasTitle: true, opts: p.map((o) => optOf('disc', o, true)) });
+        const hereRest = here.filter((o) => p.indexOf(o) < 0);
+        if (hereRest.length) sections.push({ title: isCal ? 'У вашому календарі' : 'Є в цьому розкладі', hasTitle: true, opts: hereRest.map((o) => optOf('disc', o, true)) });
+        const rest = curDef.opts.filter((o) => p.indexOf(o) < 0 && here.indexOf(o) < 0);
+        sections.push({ title: 'Усі дисципліни', hasTitle: true, opts: rest.map((o) => optOf('disc', o, true)) });
+      }
+      cur = { label: curDef.label, isDisc: true, sections, none: sections.length === 0, note: 'Дисципліни — спільний вибір для всіх екранів.', total: curDef.opts.length };
+    } else if (curDef && curDef.id === 'search') {
+      cur = { label: 'Пошук у списку', isDisc: false, isSearch: true, sections: [], none: false, note: 'Шукає за назвою, викладачем і дисципліною в цьому списку. Завжди можна шукати всюди.', total: 0 };
+    } else if (curDef) {
+      cur = { label: curDef.label, isDisc: false, sections: [{ title: '', hasTitle: false, opts: curDef.opts.map((o) => optOf(curDef.id, o, false)) }], none: false, note: curDef.id === 'format' ? '«Онлайн» і «Офлайн» включають заняття, що йдуть в обох форматах.' : 'Вибір запам\u2019ятовується для цього екрана.', total: curDef.opts.length };
+    }
+
+    return {
+      facet: isCal ? 'Викладач' : 'Учень',
+      title: isCal ? 'Календар' : 'Розклад',
+      subtitle: isCal ? 'усі ваші ролі' : 'Demo S5 — Постійний цикл',
+      summary: summaryParts.length ? summaryParts.join(' · ') : 'Усі заняття',
+      summaryFg: summaryParts.length ? '#2a2620' : '#6a6153',
+      hasActive: activeCount > 0,
+      reset: () => this.setState({ sel: {}, lq: '' }),
+      lq,
+      hasLq: !!lq.trim(),
+      searchAll: 'Шукати «' + lq.trim() + '» всюди →',
+      onListQuery: (e) => this.setState({ lq: e && e.target ? e.target.value : '' }),
+      days,
+      isEmpty: days.length === 0,
+      open,
+      closed: !open,
+      showRail: open && !cat,
+      showChoice: open && !!cat,
+      toggleOpen: () => this.setState({ open: !open, cat: null, q: '' }),
+      closeAll: () => this.setState({ open: false, cat: null, q: '' }),
+      backToRail: () => this.setState({ cat: null, q: '' }),
+      onQuery: (e) => this.setState({ q: e && e.target ? e.target.value : '' }),
+      q,
+      cardMax: cur.isDisc ? '600px' : '440px',
+      activeCount,
+      badge: !open && activeCount > 0,
+      fab: open || activeCount > 0 ? { bg: '#2a2620', fg: '#f6f0e4' } : { bg: '#f6f0e4', fg: '#2a2620' },
+      calBg: isCal ? '#d8cbb1' : 'transparent',
+      cats: catDefs.map((c) => {
+        const p = c.id === 'search' ? (lq.trim() ? ['«' + lq.trim() + '»'] : []) : pickOf(c.id);
+        const shownPick = p.length > 2 ? p.slice(0, 2).join(', ') + ' +' + (p.length - 2) : p.join(', ');
+        return Object.assign({ label: c.label, picked: p.length ? ' \u00b7 ' + shownPick : '', count: p.length, hasPick: p.length > 0, bg: p.length ? '#5e7a3f' : '#f6f0e4', fg: p.length ? '#f6f0e4' : '#2a2620', open: () => this.setState({ cat: c.id, q: '' }) }, iconFlags(c.icon));
+      }),
+      cur,
+      clearCur: () => curDef && (curDef.id === 'search' ? this.setState({ lq: '' }) : setSel(curDef.id, []))
+    };
+  }
+}
+</script>
+</body>
+</html>

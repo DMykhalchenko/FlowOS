@@ -1,5 +1,7 @@
 # FlowRoleBadge — spec
 
+> **RETIRED by DEC-203 (D13-N5, owner 2026-10-12).** The role is a filter category («Роль»), not a mode; there is no role switch in the bar. Activation rows live in the menu until the thing exists («Відкрити студію» while there is no space, «Стати викладачем» until a teacher). Kept as the record of #7053 until the component is removed by the navigation issue.
+
 | field | value |
 |---|---|
 | **Type** | `FlowRoleBadge` |
