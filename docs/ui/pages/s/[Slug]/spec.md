@@ -1,4 +1,5 @@
 # Studio public home page (`/s/{slug}`) — page spec
+> **D19 (DEC-238…DEC-243, owner 2026-10-12):** the page shares the base of `/p`, carries only «Поділитися» in the header, shows tiles by operating mode and the sections as sheets; the term is «В обране»; the schedule hides a renter's class moved online.
 
 | field | value |
 |---|---|

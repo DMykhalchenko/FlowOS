@@ -14,6 +14,8 @@ who-sees-whose-intentions visibility concern, not a visual-canon task and not a 
 
 ---
 
+> **D19 (DEC-242, owner 2026-10-12): the UI term for a follow is «В обране» / «В обраному».** The vocabulary of §3 («Follow / стежити») is replaced for the UI and the canon; the code names (`FollowEdge`, `FollowActor`, …) and the rest of this spec stand. «Підписка» is only the payment. No notification channel comes with it (DEC-032).
+
 ## Prior-art finding
 
 The premise "zero traces in domain or UI" is only half true. A follow concept **already ships**,

@@ -1,4 +1,5 @@
 # Practitioner public page (`/p/{slug}`) — page spec
+> **D19 (DEC-238, DEC-242, owner 2026-10-12):** the header carries only «Поділитися» (no search); «Стежити» is «В обране» / «В обраному» with no public counter.
 
 | field | value |
 |---|---|

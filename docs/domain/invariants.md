@@ -81,6 +81,14 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `privacy.export_artifact_required`
 
+### INV-PRIV-003
+- Context: Platform / Privacy
+- Aggregate: — (a rule of every read surface; Relationships, Attendance, Booking)
+- Rule: A student sees only **their own** data. No surface shows a student another student's name, avatar, attendance, favourites («В обране») or session requests. A number without names may be shown **only** where a decision allows it, and then from a threshold of 3 (demand for a host or a teacher, DEC-243). A host or the teacher of a class sees their roster by their own role (DEC-153 for contacts).
+- Severity: High (privacy)
+- Error Code: n/a (a presentation and read-contract rule)
+- Notes: DEC-243 (D19-F6, 2026-10-13). Until now the rule lived in the spec of `EventDetail` («Who sees what», #6709) and in the code of `PastClassClient.CanSeeNames` (#6364); there is no structural guard yet. «Знайомі ходять сюди» with avatars is withdrawn.
+
 ### INV-SIGN-001
 - Context: Platform / Subscriptions
 - Aggregate: DocumentSigningRequest
