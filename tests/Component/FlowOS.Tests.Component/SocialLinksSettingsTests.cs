@@ -30,6 +30,13 @@ public sealed class SocialLinksSettingsTests : FlowOSTestContext
         return cut;
     }
 
+    // A click re-renders the row, so each key is looked up again rather than held across the render.
+    private static void OpenAll(IRenderedComponent<Group> cut)
+    {
+        for (var i = 0; i < ProfileLinks.Networks.Count; i++)
+            cut.FindAll("[aria-expanded]")[i].Click();
+    }
+
     [Fact]
     public void NoTenant_RendersNothing()
     {
@@ -40,9 +47,10 @@ public sealed class SocialLinksSettingsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithASlug_ShowsOneTaggedLinkPerNetwork()
+    public void WithASlug_ShowsOneTaggedLinkPerNetwork_OnceOpened()
     {
         var cut = RenderGroup("sintez");
+        OpenAll(cut);
 
         var links = cut.FindAll(".sls-link").Select(e => e.TextContent).ToList();
         Assert.Equal(ProfileLinks.Networks.Count, links.Count);
@@ -54,11 +62,34 @@ public sealed class SocialLinksSettingsTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ByDefault_ShowsTheKeysAndNoLinkText()
+    {
+        var cut = RenderGroup("sintez");
+
+        Assert.Empty(cut.FindAll(".sls-link"));
+        Assert.Equal(ProfileLinks.Networks.Count, cut.FindAll("[aria-expanded=false]").Count);
+        Assert.DoesNotContain("utm_source", cut.Markup);
+    }
+
+    [Fact]
+    public void ShowLink_OpensOnlyThatRow_AndHideClosesIt()
+    {
+        var cut = RenderGroup("sintez");
+
+        cut.FindAll("[aria-expanded]")[0].Click();
+        Assert.Single(cut.FindAll(".sls-link"));
+        Assert.Contains("utm_source=instagram", cut.Find(".sls-link").TextContent);
+        Assert.Equal("true", cut.FindAll("[aria-expanded]")[0].GetAttribute("aria-expanded"));
+
+        cut.FindAll("[aria-expanded]")[0].Click();
+        Assert.Empty(cut.FindAll(".sls-link"));
+    }
+
+    [Fact]
     public void WithNoSlug_ShowsTheStateLine_AndNoLinks()
     {
         var cut = RenderGroup(null);
 
-        Assert.Empty(cut.FindAll(".sls-link"));
         Assert.Empty(cut.FindAll(".sls-key"));
         Assert.Contains("Set the studio's address to get the links", cut.Markup);
     }
@@ -73,7 +104,7 @@ public sealed class SocialLinksSettingsTests : FlowOSTestContext
 
         cut.Find("button").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal(ProfileLinks.Networks.Count, cut.FindAll(".sls-link").Count));
+        cut.WaitForAssertion(() => Assert.Equal(ProfileLinks.Networks.Count, cut.FindAll("[aria-expanded]").Count));
     }
 
     [Fact]
@@ -83,6 +114,7 @@ public sealed class SocialLinksSettingsTests : FlowOSTestContext
 
         var names = cut.FindAll(".sls-key").Select(e => e.GetAttribute("aria-label")).ToList();
         Assert.Contains("Copy the link for Instagram", names);
+        Assert.Contains("Show the link for Instagram", names);
         Assert.Contains("Copy the link for WhatsApp", names);
     }
 
@@ -90,6 +122,7 @@ public sealed class SocialLinksSettingsTests : FlowOSTestContext
     public void ALinkNeverCarriesATenantId()
     {
         var cut = RenderGroup("sintez");
+        OpenAll(cut);
 
         Assert.DoesNotContain(Tenant.Value.ToString(), cut.Markup, StringComparison.OrdinalIgnoreCase);
     }

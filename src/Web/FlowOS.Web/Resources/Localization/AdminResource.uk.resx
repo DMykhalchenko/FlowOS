@@ -7669,4 +7669,16 @@
   <data name="SocialLinks.LoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити посилання</value>
   </data>
+  <data name="SocialLinks.Show" xml:space="preserve">
+    <value>Показати посилання</value>
+  </data>
+  <data name="SocialLinks.Hide" xml:space="preserve">
+    <value>Сховати посилання</value>
+  </data>
+  <data name="SocialLinks.ShowFor" xml:space="preserve">
+    <value>Показати посилання для {0}</value>
+  </data>
+  <data name="SocialLinks.HideFor" xml:space="preserve">
+    <value>Сховати посилання для {0}</value>
+  </data>
 </root>

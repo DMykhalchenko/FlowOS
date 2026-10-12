@@ -7669,4 +7669,16 @@
   <data name="SocialLinks.LoadFailed" xml:space="preserve">
     <value>Could not load the links</value>
   </data>
+  <data name="SocialLinks.Show" xml:space="preserve">
+    <value>Show link</value>
+  </data>
+  <data name="SocialLinks.Hide" xml:space="preserve">
+    <value>Hide link</value>
+  </data>
+  <data name="SocialLinks.ShowFor" xml:space="preserve">
+    <value>Show the link for {0}</value>
+  </data>
+  <data name="SocialLinks.HideFor" xml:space="preserve">
+    <value>Hide the link for {0}</value>
+  </data>
 </root>

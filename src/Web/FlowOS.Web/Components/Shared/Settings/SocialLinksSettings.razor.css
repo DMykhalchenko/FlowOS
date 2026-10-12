@@ -69,12 +69,15 @@
 .sls-link {
     flex-basis: 100%;
     order: 3;
-    margin: -6px 0 8px;
-    overflow: hidden;
+    margin: -4px 0 10px;
     font-size: 13px;
     color: var(--sumi-2);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.sls-key--quiet {
+    color: var(--sumi-2);
 }
 
 .sls-state {
@@ -97,21 +100,7 @@
 }
 
 @media (min-width: 640px) {
-    .sls-row {
-        flex-wrap: nowrap;
-    }
-
     .sls-net {
         flex: 0 0 110px;
-    }
-
-    .sls-link {
-        flex: 1;
-        order: 0;
-        margin: 0;
-    }
-
-    .sls-key {
-        order: 1;
     }
 }

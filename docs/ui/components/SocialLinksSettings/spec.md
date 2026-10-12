@@ -34,9 +34,13 @@ studio sees which network brought the booking.
    in the social app on the same phone. Copy must work in one tap at 390px.
 2. **Primary action.** None at page level (§5b). The row finishes itself: «Скопіювати».
 3. **Placement.** One row per network, in the order a studio is most likely to need them: Instagram,
-   Facebook, Telegram, TikTok, WhatsApp. The link is the row's value, the copy key its trailing
-   control — *proximity*: the thing and the action on it on one line (§5b rule 3).
-4. **Interaction.** «Скопіювати» writes the link and relabels to «Скопійовано» for 2 seconds
+   Facebook, Telegram, TikTok, WhatsApp. The row is the network's name and two keys — «Скопіювати» and
+   «Показати посилання» — on one line (§5b rule 3). The link text is **not** shown by default (owner,
+   2026-10-12): what the Host came for is to copy it, and a 100-character URL on a phone is noise that
+   truncates anyway. «Показати посилання» opens it beneath its row, selectable, for the Host who wants to
+   read or hand-copy it; «Сховати посилання» closes it.
+4. **Interaction.** Each row opens and closes on its own (several can be open); the open state is not
+   stored. «Скопіювати» writes the link and relabels to «Скопійовано» for 2 seconds
    (`aria-live="polite"`), exactly as the widget's code row does. Nothing is stored; there is no Save.
 5. **Not adding.** No per-platform paste instructions — each app moves its profile fields, and a
    wrong instruction is worse than none; one neutral line covers all. No QR. No editable campaign
@@ -47,7 +51,7 @@ studio sees which network brought the booking.
 
 | Row | Label · value · trailing control |
 |---|---|
-| **Instagram** · **Facebook** · **Telegram** · **TikTok** · **WhatsApp** | the network's name · the link, one line, ellipsised, full text selectable · «Скопіювати» |
+| **Instagram** · **Facebook** · **Telegram** · **TikTok** · **WhatsApp** | the network's name · «Показати посилання» / «Сховати посилання» · «Скопіювати». Open: the link beneath the row, wrapped (never ellipsised), selectable |
 
 A neutral state line under the rows: «Вставте посилання в поле для посилання у профілі соцмережі.» /
 "Paste the link into the link field of the profile." It reports what to do, not a help caption §5b
@@ -78,8 +82,10 @@ rule 2 deletes: without it the group is a list of URLs with no instruction.
 
 - A `<section>` labelled by its heading; the rows are a list. Each key is named with its network
   («Скопіювати посилання для Instagram»).
-- The link is selectable text in a focusable element (`tabindex="0"`), never only a button's payload.
-- All targets ≥ 44px. At 390px the link wraps below the label and the key stays on the label's line.
+- «Показати посилання» is a disclosure button: `aria-expanded`, `aria-controls` the link's id, named with its network
+  («Показати посилання для Instagram»). The open link is selectable text in a focusable element
+  (`tabindex="0"`), never only a button's payload; copying does not depend on opening it.
+- All targets ≥ 44px. At 390px both keys sit on the network's line; the open link wraps beneath it.
 
 ## Composition
 
@@ -93,6 +99,8 @@ rule 2 deletes: without it the group is a list of URLs with no instruction.
 | `SocialLinks.Heading` | Посилання для соцмереж | Links for social networks |
 | `SocialLinks.Copy` · `.Copied` | Скопіювати · Скопійовано | Copy · Copied |
 | `SocialLinks.CopyFor` | Скопіювати посилання для {0} | Copy the link for {0} |
+| `SocialLinks.Show` · `.Hide` | Показати посилання · Сховати посилання | Show link · Hide link |
+| `SocialLinks.ShowFor` · `.HideFor` | Показати посилання для {0} · Сховати посилання для {0} | Show the link for {0} · Hide the link for {0} |
 | `SocialLinks.Hint` | Вставте посилання в поле для посилання у профілі соцмережі. | Paste the link into the link field of the profile. |
 | `SocialLinks.NoSlug` | Задайте адресу студії, щоб отримати посилання | Set the studio's address to get the links |
 | `SocialLinks.LoadFailed` | Не вдалося завантажити посилання | Could not load the links |

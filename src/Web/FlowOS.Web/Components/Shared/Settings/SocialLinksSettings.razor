@@ -41,15 +41,25 @@
             <ul class="sls-list">
                 @foreach (var network in ProfileLinks.Networks)
                 {
-                    var link = LinkFor(network);
+                    var open = _open.Contains(network.Key);
+                    var linkId = $"sls-link-{network.Key}";
                     <li class="sls-row">
                         <span class="sls-net">@network.Name</span>
+                        <button type="button" class="sls-key sls-key--quiet" aria-expanded="@(open ? "true" : "false")"
+                                aria-controls="@(open ? linkId : null)"
+                                aria-label="@Localizer[open ? "SocialLinks.HideFor" : "SocialLinks.ShowFor", network.Name]"
+                                @onclick="() => Toggle(network.Key)">
+                            @Localizer[open ? "SocialLinks.Hide" : "SocialLinks.Show"]
+                        </button>
                         <button type="button" class="sls-key" aria-live="polite"
                                 aria-label="@Localizer["SocialLinks.CopyFor", network.Name]"
                                 @onclick="() => CopyAsync(network)">
                             @Localizer[_copied == network.Key ? "SocialLinks.Copied" : "SocialLinks.Copy"]
                         </button>
-                        <span class="sls-link" tabindex="0">@link</span>
+                        @if (open)
+                        {
+                            <span class="sls-link" id="@linkId" tabindex="0">@LinkFor(network)</span>
+                        }
                     </li>
                 }
             </ul>
@@ -69,6 +79,7 @@
     private bool _loadFailed;
     private string? _slug;
     private string? _copied;
+    private readonly HashSet<string> _open = [];
     private IJSObjectReference? _module;
     private CancellationTokenSource? _copiedTimer;
 
@@ -100,6 +111,12 @@
         {
             _loading = false;
         }
+    }
+
+    private void Toggle(string key)
+    {
+        if (!_open.Remove(key))
+            _open.Add(key);
     }
 
     private async Task CopyAsync(ProfileNetwork network)
