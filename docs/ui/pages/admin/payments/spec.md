@@ -1,6 +1,7 @@
 # Payments (`/admin/payments`) — page spec
 
 > **D15 (DEC-215, owner 2026-10-12):** the space tab **«Оплати»** (first of «Оплати · Розклад · Абонементи»): the week's sum + bars by day, the space's «Потребує дії» («Нагадати», «Повернути»), payment rows with a method mark (К / М / ↩) and the sum on the right (struck through when refunded). **Not yet in code.**
+> **D18 (DEC-235, DEC-237, owner 2026-10-12):** the tab «Оплати» carries the switch «Від учнів · Оренда»; rent settlements are marked «Отримано» by the host only, and rows show «безкоштовно», «скасовано вчасно», «пізнє скасування».
 
 | field | value |
 |---|---|
