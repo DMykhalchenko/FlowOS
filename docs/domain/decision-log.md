@@ -8958,6 +8958,7 @@ broken one (#4788).
 ## DEC-206
 - Title: The public teacher page `/p` — full-bleed hero, transparent header, guest sign-in only on action (D13 group P, A8)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-P1…P6, D13-A8; transfer ruling on the header search.
+- Refined: **Refined by DEC-238 (D19-S5, S2):** the header of `/p` carries only «Поділитися» (no search) and a space's sections are tiles. **Superseded in part by DEC-242 (D19-F1):** item 5 and item 6 — the bell «Стежити» and the action in the sign-in sheet are «В обране».
 - Owner: Danylo
 - Related: #7286, #7304, #6926, DEC-185, DEC-191, DEC-202, `docs/ui/redesign/briefs/D-01-public-showcase.md`
 - Decision:
@@ -9054,6 +9055,7 @@ broken one (#4788).
 ## DEC-212
 - Title: The student's payment — a short sheet with a list of ways (D14 group P)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-P1…P3.
+- Refined: **Refined by DEC-241 (D19-M3):** the applicability of a plan to a class type is a set of areas (`PlanScope`), not one flag.
 - Refined: **Refined by DEC-230 (D17-K1…K5):** item 1 — the eyebrow with the deadline becomes the colour of a value row; the sheet follows the short-sheet rule.
 - Owner: Danylo
 - Related: #7286, #7324, DEC-202, DEC-208, DEC-213, ADR-0017, `docs/ui/components/PaymentDetail/spec.md`
@@ -9135,6 +9137,7 @@ broken one (#4788).
 ## DEC-217
 - Title: Tinted glass tokens `tint` / `tintBd`; two tints, not one (D15 group T)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-T1…T2; owner ruling: two tints (`take-glass` and `tint`/`tintBd`).
+- Refined: **Refined by DEC-238 (D19-B1):** item 1 — the tinted pill inside sheets is stronger (0.24 / border 0.6 light; 0.24 / 0.62 dark); a dock-less sheet has a `take` main button.
 - Refined: **Refined by DEC-247 (D20-A1):** item 4 (D15-S9) — the streak and the badges are shown in Меню → Моє → «Навчання», there is no separate screen «Досягнення».
 - Owner: Danylo
 - Related: #7286, #7324, #7310, DEC-202, DEC-208, DEC-214, `docs/ui/component-canon.md` §9
@@ -9202,6 +9205,7 @@ broken one (#4788).
 ## DEC-223
 - Title: Entry and first launch — the phone is the main door, the first screen is «З чого почнемо?», «Стати викладачем» is one sheet, an empty state has one action (D16 group E)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-E1…E5.
+- Refined: **Refined by DEC-240 (D19-R2, R3):** item 1 for a guest — name and phone in one sheet, a payment choice, the consent line.
 - Owner: Danylo
 - Related: #7286, #7325, #7311, #7312, DEC-203, DEC-206, DEC-209, `docs/ui/pages/onboarding`, `docs/ui/pages/activate`
 - Decision:
@@ -9311,6 +9315,7 @@ broken one (#4788).
 ## DEC-230
 - Title: The short sheet — one rule for the title block, the time line and fact rows; the student's feed without payment marks (D17 K1–K5, L1, L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-K1…K5, D17-L1, D17-L2.
+- Refined: **Refined by DEC-240 (D19-C4):** K4 has one exception — the consent line under the button of a public sheet.
 - Refined: **Supplemented by DEC-245 (D20-T3):** a sheet that asks asks one question at a time and does not ask what is already known.
 - Owner: Danylo
 - Related: #7286, #7365, DEC-209, DEC-212, DEC-213, DEC-225, DEC-232, `docs/ui/component-canon.md` §4e
@@ -9440,6 +9445,101 @@ broken one (#4788).
 - Superseded: **Superseded in part: DEC-228 item 4** — the moment the charge is raised (the window, not each slot) and the event the free-cancel rule listens to; the amounts, `Settle`/`Waive`/`Cancel` and «records only, Settled = the landlord attests» are unchanged.
 - Impacted Docs: `docs/architecture/` (Leasing), `docs/domain/aggregates.md`, `docs/domain/events.md`.
 - Next Action: extend #7337 and #7338; the Task «Leasing: RentCharge.LateCancelledAt and the charge on the window».
+
+## DEC-238
+- Title: The public page of a space `/s` — the shared base with `/p`, tiles by operating mode, the conditions line, the schedule with renters' classes (D19 S1–S8, B1, C6, C7)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-S1…S8, D19-B1 and §5 (C6, C7, C9, C10).
+- Owner: Danylo
+- Related: #7286, #7402, #7403, #7310, #7319, #7343, #7344, #7360, DEC-206, DEC-217, DEC-220, DEC-223, DEC-229, DEC-236
+- Decision:
+  1. **D19-S1. The same base as `/p`:** the photo of the premises over the whole screen; at the bottom the eyebrow «Студія · Поділ, Київ», the name (Cormorant 40), the disciplines, the conditions line; the main button and «В обране» (DEC-242).
+  2. **D19-S5. The header of the public pages (`/p` and `/s`)** carries only «Поділитися» on the right — **no search** (the page is opened by a link and there is no return to a list). The gallery dots sit at the bottom of the photo above the name; a small «на flowOS» under the main button leads to the catalogue. **Refines DEC-206** (D13-P).
+  3. **D19-S6. The logo of the space lives in the section sheets,** beside the name in the sub-title («ПД Простір Дихання»), not in the header and not over the photo. A teacher's page has **no avatar** — the photo on the background is the face.
+  4. **D19-S7. One profile, the accent follows the operating mode (D16-M2, DEC-229):** «Оренда погодинно» → the main button «Знайти вільний час · сьогодні вільно 6 год · від 250 ₴» and the tiles Зали · Умови · Розклад · Викладачі; «Свій розклад» → «Записатися», no «Зали»; «Обидва» → «Записатися» and the tile «Зали». There is no separate page for a rental.
+  5. **D19-S2. The sections are tiles in one row** above the main button: «Розклад 24 · Абонементи 3 · Умови · Зали 2 · Викладачі 6» (the number on top, the label under it, tinted glass); the set depends on the mode. A teacher's `/p` keeps the vertical fan on the right. **Refines DEC-206** for a space.
+  6. **D19-S3. The conditions line under the name is chosen by the host:** up to 2 items of Amenities / Nearby, an **ordered** list of keys. The choice is the row «Під назвою на сторінці · до 2 ›» at the end of the step «Умови» of the premises wizard (and later in the space settings).
+  7. **D19-S4.** «Зали» is shown to **all visitors** (the showcase of hoteling) and only if the space has halls for rent; «Абонементи» only if there are plans.
+  8. **D19-S8 + D19-C6. The schedule of a space shows every class in the premises**, including a renting teacher's (the teacher leads, the place is the hall). **A renter's class moved online (DEC-236) is hidden from the public schedule** — it is not the space's offer; the public read carries the mark «не в залі». In the host's «Розклад» it stays with the mark (D18-T4).
+  9. **D19-C7. The tile «Викладачі»:** teachers with a linked account and consent (DEC-032) **plus instructors whom the host marked «Показувати на сторінці»** (a flag on `StudioInstructor`, **off by default**; D21-N3). An instructor is only a name, without a link.
+  10. **D19-B1. Actions in sheets read as buttons:** the tinted pill is stronger — light `rgba(110,140,74,0.24)` / border `rgba(94,122,63,0.6)`, dark `rgba(159,187,124,0.24)` / `rgba(159,187,124,0.62)`; the main button of a sheet without a dock (public pages) is a `take` fill with light text and a shadow. **Refines DEC-217** (D15-T1).
+  11. **Domain (§3 items 1, 2, 2a, 3):** the highlight is stored with `PlaceCharacteristics` (#7344); the public read-model of a space is a **composition in Web** (name, slug, logo, locality, `OperatingMode`, the highlighted conditions, the counters of classes a week, plans, rental halls, teachers, «сьогодні вільно N год · від X ₴» for the rental mode); the public schedule reads by `TenantId` (a renter's slot carries the landlord's tenant) and **filters** `IncludeInPublicFeed`, `ByInvitation` and the moved-online mark; «Перше заняття · безкоштовно» is the **space's** offer (`TenantTrialPolicy`), not a per-visitor right.
+- Refines: DEC-206 (items 1–6: header and tiles of a space), DEC-217 item 1 (the strength of the pill) — lines only.
+- Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/component-canon.md` §4e, §9; `docs/ui/pages/s/[Slug]/spec.md`, `docs/ui/pages/p/[slug]/spec.md`; briefs D-01, D-03.
+- Next Action: the Tasks «Web: the public read-model of a space», «Scheduling: the public schedule — «не в залі» and renters' classes», the Feature «Public page of a space `/s`»; extend #7310, #7319.
+
+## DEC-239
+- Title: The section sheets of a space — schedule, plans, conditions, route, halls (D19 R1, R4–R7)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-R1, R4, R5, R6, R7 and §3 items 5, 6.
+- Owner: Danylo
+- Related: #7286, #7402, #7403, #7338, #7344, #7361, DEC-220, DEC-225, DEC-228, DEC-230, DEC-238
+- Decision:
+  1. **D19-R1. «Розклад»:** a strip of the week's days (a dot — there are classes that day, the chosen day underlined), under it the classes of the day: «hour · name / who» and the action-price on the right («300 ₴», «безкоштовно» for the first, «Черга» when full). An online class names the platform («Google Meet») in the caption (DEC-232; the link is never public).
+  2. **D19-R4. «Абонементи»:** name · what it covers (ink3) · the price as the action; at the bottom «Перше заняття · безкоштовно». A purchase leads to the sign-in by phone, then to the payment.
+  3. **D19-R5. «Умови»:** the first row is the address («вул. Сагайдачного, 12 / Поділ · 2 поверх») with the action «Маршрут»; then the groups «У приміщенні» (a name and a note), «Поруч» (a distance), «Під час тривоги» (the rule and the threshold). Visible before booking (D16-S4).
+  4. **D19-R6. The map only on demand:** «Маршрут» builds the route from the current position at once (the system maps open with the destination). There is no separate map on `/s`.
+  5. **D19-R7. «Зали»:** preview · name · «N місць · вечір X ₴» · the price of an hour as the action; below «Підтвердження · вручну / автоматично» and «Безкоштовне скасування · за 24 год». The action leads to the sign-in, then to the rental sheet (D16-R5, DEC-225).
+  6. **Domain (§3 items 5, 6):** `StreetAddress`, `AddressLocality`, `Coordinates` and `Telephone` already exist on `Tenant`; **an optional refinement of the address («2 поверх») is new** (P3); the route link is built in the UI (a geo URI or a maps link). The public list of plans is the existing read of `/s/{slug}/buy`; the public list of halls reads `RentalTerms` (#7338).
+- Refines: DEC-230 (the sheets follow the short-sheet rule).
+- Impacted Docs: `docs/ui/pages/s/[Slug]/spec.md`; `docs/ui/page-canon.md` §5; `docs/domain/aggregates.md` (Tenant address).
+- Next Action: the Feature «Public page of a space `/s`» (sections), the Task «Platform: the address refinement».
+
+## DEC-240
+- Title: The guest booking sheet — name and phone in one step, a payment choice, the consent line (D19 R2, R3, C4, C5, §3 item 4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-R2, D19-R3 and §5 (C4, C5); owner ruling on consents (2026-10-12).
+- Owner: Danylo
+- Related: #7286, #7402, #7403, #7352, #7374, #1411, DEC-212, DEC-223, DEC-230, `src/Web/FlowOS.Web/Booking/PublicBookingGuestRegisterEndpoints.cs`
+- Decision:
+  1. **D19-R2. One sheet that shows everything needed** (the short-sheet rule): «Вечірня віньяса / Марія Бондар · Світлий зал» → «19:00 – 20:15 · пн, 12 жовт.» → «Оплата» (a radio: «Перше заняття · безкоштовно» / «Разово · 350 ₴» / «Абонемент · від 1 600 ₴») → the fields «Ім’я» and «Телефон» in one row. **The name is mandatory** — otherwise an account is created with the number in place of a name (the code already refuses a new account without one, `booking.guest_name_required`; one word is accepted).
+  2. **The button names the consequence:** «Записатися безкоштовно» / «Записатися · 350 ₴» / «Обрати абонемент».
+  3. **D19-C5. The order:** name + phone → a code by SMS (OTP, `UnauthenticatedBooking`) → an account → the booking → the payment. «Перше заняття · безкоштовно» is shown as a choice; **the right is checked after the OTP**, and when there is none the sheet shows the updated price before the confirmation. **Today the payment choice is not a parameter** (the trial and the membership are picked automatically): it becomes one — a Task, P1.
+  4. **D19-R3.** For a signed-in user the name and phone fields are not shown, and a payment way that is not available is muted with the reason (D14-P2).
+  5. **Consent (D19-C4).** The basis of the processing for a booking is **the performance of a contract** — **no checkbox**. Under the button one line-link: «Записуючись, ви приймаєте умови й політику» (to `/terms` and `/privacy`; both exist and are published). This is a **deliberate exception to D17-K4 for public sheets only**. Marketing mailings are a **separate explicit opt-in**, never part of this line.
+  6. **Risk recorded:** whether Privacy v2 covers the processing of a guest booking is not confirmed — a note on #1411 (no separate Task).
+- Refines: DEC-223 (D16-E1 — the sign-in of a guest), DEC-230 (the exception of item 5), DEC-212 (D14-P2 muting).
+- Impacted Docs: `docs/ui/component-canon.md` §4e; `docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`; `docs/ui/page-canon.md` §5.
+- Next Action: the Task «Booking + Web: the payment choice of a guest booking»; the sheet follows #7374.
+
+## DEC-241
+- Title: What a plan covers — `PlanScope {Group, Individual, Online, EventsAndWorkshops, Offsite}` (D19 M1–M3, §3 item 7)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-M1…M3.
+- Owner: Danylo
+- Related: #7286, #7402, #7403, #7333, DEC-212, DEC-222, `src/Modules/Memberships`
+- Decision:
+  1. **D19-M1.** When a plan is created the group «Діє на» is a set of switches: **Групові заняття · Індивідуальні · Онлайн · Майстер-класи й події · Виїзні заняття**. Group and individual exist in the product (today one flag, `CoversIndividualSessions`); the rest are new areas.
+  2. **D19-M2.** The student sees the scope **in capitals under the plan's name** («ГРУПОВІ · ОНЛАЙН»); the same text is in the creation form («Учні побачать …»).
+  3. **D19-M3.** At booking a plan that does not cover the class is muted with one phrase (D14-P2), e.g. «не діє на майстер-класи». **Refines DEC-212:** the applicability of a plan to a class type is now **a set of areas, not one flag**.
+  4. **Domain (§3 item 7).** `PlanScope` replaces the flag; `CoversIndividualSessions` maps to `Individual`. The check at booking reads the **type and format of the class** from a contract of Scheduling (`ScheduleEventType`, `ClassFormat`); **«Виїзні» needs a class property that does not exist yet** (`ClassPlace`, #7346) and stays unavailable until then. A migration keeps every existing plan valid.
+- Refines: DEC-212 (applicability) — a line only.
+- Impacted Docs: `docs/domain/aggregates.md` (Memberships); `docs/ui/pages/admin/memberships/new/spec.md`.
+- Next Action: the Task «Memberships: PlanScope»; extend #7333.
+
+## DEC-242
+- Title: The term for `FollowEdge` in the UI — «В обране» / «В обраному»; no notifications, «Підписка» is only a payment (D19 F1, F2)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-F1, D19-F2 and §5 (C1, C8).
+- Owner: Danylo
+- Related: #7286, #7402, #7403, DEC-032, DEC-206, DEC-238, `docs/domain/follow-actor-intentions-spec.md` §3
+- Decision:
+  1. **D19-F1. The term is «В обране» / «В обраному».** The button beside the main one: «В обране» → «В обраному ✓». **No public counter.** The person lands in the feed «Обране». «Стежити», «Стежу», «Підписатися», «Слідкувати» leave the UI (five words were in use); **«Підписка» stays only for the payment (`Subscription`)**.
+  2. **D19-F2. Adding to «обране» gives no notification channel** (DEC-032, Article II). There is no sheet «Ви стежите» and no rows «Сповіщення». If a notification about the favourites is wanted, it is a **separate setting with an explicit consent** in the wave «Сповіщення й повідомлення» (D22).
+  3. **D19-C8.** The number of people who added a space or a teacher is **seen by the host only**; it is never public.
+  4. **The code names stay** (`FollowEdge`, `FollowActor`, `FollowStudio`, `FollowBlock`): the term is UI and docs; the spec §3 («Follow / стежити») is replaced for the UI by this decision.
+- Superseded: **Superseded in part: DEC-206 item 5 / item 6** (the bell «Стежити» and the action «Стежити» in the sign-in sheet become «В обране»). **`follow-actor-intentions-spec` §3** — the vocabulary note (the file is a spec, not a DEC, so it carries a banner).
+- Impacted Docs: `docs/domain/follow-actor-intentions-spec.md`; resx `PractitionerPublic.ActionFollow(ing)`, `Feed.Practitioner.Follow/Unfollow`, `Feed.ViewFavoritesFollows`, `Calendar.ProposeNoFollowed`, `PractitionerPublic.FollowFailed`.
+- Next Action: the Task «Vocabulary: «В обране» in every surface and resource».
+
+## DEC-243
+- Title: Links and privacy — the session request goes to a teacher, demand is an aggregate from 3, recommendations are not on `/s`, a student sees only their own data (D19 F3–F6, C2, C3)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-F3…F6 and §5 (C2, C3); owner ruling on the registry (2026-10-12).
+- Owner: Danylo
+- Related: #7286, #7402, #7403, #6225, #6228, #6709, DEC-032, DEC-153, DEC-242, INV-REL-008, INV-REL-010, INV-REL-013, INV-PRIV-003
+- Decision:
+  1. **D19-F3 + C2. «Запит на заняття»** (`SessionInterestRequest`) stays as in the code: a student → **a teacher** (`PractitionerId`), the space is a **hint** (`StudioHintId`); it is seen only by the addressee, and it is available from «В обраному». There is no addressee «простір»: the sheet reads «Кому · Марія Бондар» → «Надіслати Марії».
+  2. **D19-C3. A student never sees another student's request or a counter.** «Показати іншим» and «вже хочуть те саме · 4» are **not built**.
+  3. **D19-F4. Demand for a host or a teacher** is an aggregate of requests by discipline and time, shown **from 3 people, without names** (#6225, #6228).
+  4. **D19-F5. A recommendation** (`CollaborationRecommendation`) is the mechanic «a studio ↔ a practitioner», not «tell an acquaintance»; it is **not shown on `/s`**. To advise a class to an acquaintance is «Поділитися» (a link), without a new domain.
+  5. **D19-F6. Privacy (GDPR).** A student sees **only their own data**: no other student's name, avatar, attendance, favourites or requests. The line «знайомі ходять сюди» with avatars is **withdrawn**. A number without names may be shown only where a decision allows it and **from 3**. Recorded as INV-PRIV-003; before this it lived only in the spec of `EventDetail` and in #6709.
+- Impacted Docs: `docs/domain/invariants.md` (INV-PRIV-003); `docs/ui/components/EventDetail/spec.md`; `docs/ui/pages/s/[Slug]/spec.md`.
+- Next Action: rewrite #6225, #6228; a guard for INV-PRIV-003 is a follow-up (the rule is by spec until then).
 
 ## DEC-245
 - Title: The sheet «Як пройшло?» — one question at a time after a class: presence, «did it affect trust», roles, «Зараховано» (D20 T1–T10)

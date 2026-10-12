@@ -1,4 +1,5 @@
 # Public class booking (`/s/{Slug}/book/{SlotId}`) — page spec
+> **D19 (DEC-240, owner 2026-10-12):** a guest books in one sheet with a payment choice, «Ім’я» and «Телефон»; the consent line under the button is an exception to K4 for public sheets.
 
 | field | value |
 |---|---|
