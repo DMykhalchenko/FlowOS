@@ -1329,6 +1329,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Ada Lovelace", cut.Find(".cls-filter-val").TextContent));
     }
 
+    // A week fetch is 7 calendar days of the studio's zone, so across a DST change its elapsed length is
+    // 7 days ± 1 hour — an exact `to - from == 7 days` check silently stops matching the week that holds
+    // the change (Kyiv: last Sunday of March / October) and every slot for that window disappears.
+    private static bool IsWeekWindow(DateTimeOffset from, DateTimeOffset to) =>
+        Math.Abs((to - from).TotalHours - 7 * 24) <= 1;
+
     // Regression (found in review before this landed): paging into a period whose distinct-value count
     // for the active filter's dimension drops to ≤1 must CLEAR the stale key, not silently keep
     // excluding slots behind a trigger that has quietly disappeared.
@@ -1345,7 +1351,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         DateTimeOffset? firstWeekFrom = null;
         PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
         {
-            if (to - from != TimeSpan.FromDays(7)) return [];
+            if (!IsWeekWindow(from, to)) return [];
             var start = from.AddDays(1).AddHours(10);
             if (firstWeekFrom is null)
             {
@@ -1388,7 +1394,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         DateTimeOffset? firstWeekFrom = null;
         PublicClassSlot[] SlotsFor(DateTimeOffset from, DateTimeOffset to)
         {
-            if (to - from != TimeSpan.FromDays(7)) return [];
+            if (!IsWeekWindow(from, to)) return [];
             var start = from.AddDays(1).AddHours(10);
             if (firstWeekFrom is null)
             {
