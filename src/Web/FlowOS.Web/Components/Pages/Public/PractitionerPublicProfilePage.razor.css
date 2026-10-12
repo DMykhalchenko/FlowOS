@@ -539,10 +539,7 @@
     outline-offset: -2px;
 }
 
-/* Reserve room so the last in-flow region never sits under the fixed dock. This CTA has no
-   separate paper-tone fade layer behind it (unlike the authenticated ShellDock, FlowDock.razor.css),
-   so it reserves --dock-h — the pill's own footprint, the closest existing token to this dock
-   plate's actual height — rather than hand-rolling a pixel literal (#3315). */
-.pub-shell--has-cta {
-    padding-bottom: var(--dock-h);
-}
+/* The page END is the layout footer, which sits OUTSIDE .pub-shell — a bottom padding on the shell
+   reserved a dead gap between the class list and the footer and left the footer's last line under
+   the fixed bar (#7292). The reserve lives on the footer now: LandingLayout.razor.css, keyed on
+   `.pub-shell--has-cta` (the marker class carries no rule here — it is only that selector's hook). */

@@ -17,6 +17,15 @@ public sealed class LandingFooterLinksWrapCssGuardTests
         Assert.Contains("flex-wrap: wrap", body);
     }
 
+    // #7292 — the /p/{slug} booking plate is `position: fixed`; the footer is the page's last content and
+    // lives outside the page's own shell, so only the footer can reserve room for the plate.
+    [Fact]
+    public void Footer_ReservesTheDockFootprint_WhenThePageCarriesAFixedBookingBar()
+    {
+        var body = Rule(ReadLandingLayoutCss(), @"\.lp-root:has\(\.pub-shell--has-cta\)\s+\.lp-footer\s*\{");
+        Assert.Contains("var(--dock-h)", body);
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");

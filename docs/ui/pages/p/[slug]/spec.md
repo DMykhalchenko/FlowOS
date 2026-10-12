@@ -618,6 +618,11 @@ discoverable, and the page must not confirm it exists.
 
 - Touch targets ≥ 44px hit area; sticky CTA respects
   `padding-bottom: max(16px, env(safe-area-inset-bottom))`.
+- The sticky CTA is `position: fixed`, so the end of the page must clear it: the reserve is the
+  layout footer's bottom padding (`LandingLayout.razor.css`, `.lp-root:has(.pub-shell--has-cta)
+  .lp-footer` → `40px + var(--dock-h)`), not the profile shell's — the footer sits outside the shell,
+  and a shell reserve left the copyright line under the bar (#7292). Over the page body the bar
+  overlays whatever scrolls beneath it; that is the nature of a fixed bar, not a defect.
 - Avatar lazy-loads with explicit dimensions (no layout shift); meaningful `alt`
   (practitioner name), decorative sun-disc `alt=""`.
 - Availability conveys state by **text + colour**, never colour alone. (No trust
