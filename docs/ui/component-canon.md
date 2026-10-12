@@ -532,6 +532,8 @@ Platform sheets a text key inside the body. A person learns one gesture per shee
 > - **Cancelling a rental (teacher):** «Камерний зал / Простір Дихання» → «18:00 – 19:30 · сьогодні» → «Безкоштовне скасування · минуло» → «Залишиться до сплати · 525 ₴» in terracotta; while the free window is open — «Безкоштовне скасування · до 18:00 вчора» and no sum. A class inside adds the label «Вечірня віньяса · 6 записаних», the segment «Скасувати заняття · Перенести онлайн» and the fact row «Записи · збережуться / скасуються»; dock «Назад · Скасувати оренду» in terracotta (D18-T1…T3).
 > - **History rows of a rental** (D18-H6): «безкоштовно» — a green word; «скасовано вчасно» — the sum struck through; «пізнє скасування» — terracotta text, the sum stays.
 
+> **Question sheets (D20-T3, DEC-245).** A sheet that asks puts **one question on the screen at a time** and does not ask what the system already knows (a student the teacher marked is not asked about presence; an empty set of roles removes the trust question). The answer controls are the segment and the circles of §4a; «Готово» opens «Зараховано» with only the parts that changed.
+
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 > **D13 (DEC-207)** — views and phone rules are in `page-canon.md` §4 (Список · Тиждень · Місяць from 768, default Тиждень; Тиждень · Місяць on a phone; role colours on the event edge and as dots in the month cell).
 
