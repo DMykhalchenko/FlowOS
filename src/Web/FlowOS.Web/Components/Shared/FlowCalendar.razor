@@ -688,6 +688,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         if (_swipeModule is not null)
         {
             await JsInteropTeardown.DisposeQuietlyAsync(async () =>
@@ -744,12 +745,25 @@
 
     private async Task Reload() => await LoadAsync();
 
+    // #7299 — loads are serialized and last-wins. CalendarPage re-resolves the loader when the shell restores
+    // the stored facet, so on a fresh circuit two loads start back to back (consumer roles, then the creator's).
+    // Unserialized, the older one could finish last and overwrite the creator's data with the student's, and
+    // both ran on one scoped DbContext, where the overlap threw and the feed degraded the source to empty —
+    // either way the closed chip and the past markers came and went between reloads of the same account.
+    private int _loadGeneration;
+    private bool _disposed;
+    private readonly SemaphoreSlim _loadGate = new(1, 1);
+
     private async Task LoadAsync()
     {
+        var generation = Interlocked.Increment(ref _loadGeneration);
         _state = CalState.Loading;
         StateHasChanged();
+        await _loadGate.WaitAsync();
         try
         {
+            if (generation != _loadGeneration || _disposed)
+                return;
             if (_mode == CalendarMode.Month)
             {
                 // #3058 — the window is a STUDIO month, not a UTC one. Built at UTC midnight, a class at
@@ -770,7 +784,10 @@
                 }
                 else
                 {
-                    _loaded = await LoadItems(from, to);
+                    var items = await LoadItems(from, to);
+                    if (generation != _loadGeneration)
+                        return;
+                    _loaded = items;
                     _cells = BuildCells(Visible(_loaded));
                     await SelectTodayByDefaultAsync();
                 }
@@ -778,7 +795,10 @@
             else
             {
                 var to = StudioTime.StartOfDay(StudioTime.ToDisplay(_weekStart).Date.AddDays(7));
-                _loaded = await LoadItems(_weekStart, to);
+                var items = await LoadItems(_weekStart, to);
+                if (generation != _loadGeneration)
+                    return;
+                _loaded = items;
                 _weekDays = BuildWeekDays(Visible(_loaded));
             }
             _state = CalState.Loaded;
@@ -786,6 +806,10 @@
         catch
         {
             _state = CalState.Error;
+        }
+        finally
+        {
+            _loadGate.Release();
         }
         StateHasChanged();
     }
