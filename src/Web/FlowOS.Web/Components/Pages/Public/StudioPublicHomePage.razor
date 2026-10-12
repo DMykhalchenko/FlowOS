@@ -401,11 +401,7 @@ else
 
     // Same rule as StudioClassesPage.StudioInitials — one studio, one fallback mark, on both of its
     // public surfaces.
-    private string StudioInitials => string.Concat(
-        (_home?.Name ?? "?")
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2)
-            .Select(w => char.ToUpperInvariant(w[0])));
+    private string StudioInitials => NameInitials.Of(_home?.Name, 2);
 
     // #6793 — one row for an own teacher and for a renter alike; a renter differs by the second line alone
     // («Орендує приміщення»), never by a badge or a second list (spec → region 7).
@@ -428,7 +424,7 @@ else
             {
                 <a class="sh-teacher" href="/p/@slug">
                     <span class="sh-teacher-av" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                        <FlowAvatar FirstLetter="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
                     </span>
                     <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
                 </a>
@@ -437,7 +433,7 @@ else
             {
                 <span class="sh-teacher">
                     <span class="sh-teacher-av" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@TeacherInitial(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
+                        <FlowAvatar FirstLetter="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@teacher.AvatarUrl" Size="36" />
                     </span>
                     <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
                 </span>
@@ -464,8 +460,6 @@ else
 
     // #5444 — FlowAvatar's FirstLetter, per teacher. A single initial, same rule the component's own
     // NebulaCacheKey relies on (a display name would collide the cache across different people).
-    private static string TeacherInitial(string displayName) =>
-        string.IsNullOrWhiteSpace(displayName) ? "?" : displayName.TrimStart()[..1].ToUpperInvariant();
 
     private string AddressLine =>
         string.Join(", ", new[] { _home?.StreetAddress, _home?.AddressLocality }

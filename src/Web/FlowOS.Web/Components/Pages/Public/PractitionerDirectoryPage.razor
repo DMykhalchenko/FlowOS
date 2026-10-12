@@ -182,7 +182,7 @@
                with FirstLetter as the generated-initial fallback — never an empty box. *@
             <a class="pd-row pd-row--person" href="@($"/p/{practitioner.ProfileSlug}")">
                 <span class="pd-row-av" aria-hidden="true">
-                    <FlowAvatar FirstLetter="@Initial(practitioner.DisplayName)"
+                    <FlowAvatar FirstLetter="@NameInitials.Of(practitioner.DisplayName)"
                                 ImageSrc="@AvatarSrc(practitioner.ActorId)" Size="36" />
                 </span>
                 <span class="pd-row-body">
@@ -269,7 +269,7 @@
                    empty box, mirroring the practitioner row's own FirstLetter/ImageSrc rule above. *@
                 <a class="pd-row pd-row--studio" href="@($"/s/{studio.Slug}")">
                     <span class="pd-row-av pd-row-av--sq" aria-hidden="true">
-                        <FlowAvatar FirstLetter="@Initial(studio.Name)"
+                        <FlowAvatar FirstLetter="@NameInitials.Of(studio.Name)"
                                     ImageSrc="@StudioLogoSrc(studio.LogoRef)" Size="36" />
                     </span>
                     <span class="pd-row-body">
@@ -543,8 +543,6 @@
         _loading = false;
     }
 
-    private static string Initial(string displayName) =>
-        string.IsNullOrWhiteSpace(displayName) ? "?" : displayName.TrimStart()[..1].ToUpperInvariant();
 
     private string? AvatarSrc(Guid actorId) =>
         _avatars.TryGetValue(actorId, out var mediaRef) ? $"/media/{mediaRef}" : null;

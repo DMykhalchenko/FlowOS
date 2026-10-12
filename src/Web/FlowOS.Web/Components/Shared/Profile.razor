@@ -206,9 +206,7 @@
     private string EffectiveGalleryEditLabel => GalleryEditLabel ?? Localizer["ProfileSocial.EditGallery"];
     private string EffectiveAvatarEditLabel => AvatarEditLabel ?? Localizer["ProfileSocial.EditAvatar"];
 
-    private string Initial => DisplayName.Length > 0
-        ? char.ToUpperInvariant(DisplayName[0]).ToString()
-        : "?";
+    private string Initial => NameInitials.Of(DisplayName);
 
     private IReadOnlyList<string> GalleryImageSrcs =>
         GalleryRefs.Select(r => $"/media/{r}").ToList();

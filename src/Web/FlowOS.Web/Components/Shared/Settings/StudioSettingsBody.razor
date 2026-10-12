@@ -942,11 +942,7 @@
     // media key (Tenant.LogoRef), so `/media/` is composed here, the same as on the public surfaces.
     private string? LogoUrl => _settings?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
-    private string StudioInitials => string.Concat(
-        (_settings?.Name ?? "?")
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2)
-            .Select(w => char.ToUpperInvariant(w[0])));
+    private string StudioInitials => NameInitials.Of(_settings?.Name, 2);
 
     // Upload then set — two steps on purpose. If the upload throws, no tenant state has changed and the
     // studio still has whatever logo it had; only the second step can be refused by the domain, and it

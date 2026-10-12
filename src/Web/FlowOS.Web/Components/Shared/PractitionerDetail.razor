@@ -336,7 +336,7 @@
                     <li>
                         <a class="prd-studio" href="@($"/s/{studio.Slug}")">
                             <span class="prd-studio-logo" aria-hidden="true">
-                                <FlowAvatar FirstLetter="@StudioInitial(studio.Name)"
+                                <FlowAvatar FirstLetter="@NameInitials.Of(studio.Name)"
                                             ImageSrc="@(string.IsNullOrEmpty(studio.LogoRef) ? null : $"/media/{studio.LogoRef}")"
                                             Size="24" CorePortion="1.0" />
                             </span>
@@ -461,8 +461,6 @@
         <span class="prd-key-cap fkr-cap">@(_isFollowing ? Localizer["Feed.Practitioner.Unfollow"] : Localizer["Feed.Practitioner.Follow"])</span>
     </button>;
 
-    private static string StudioInitial(string name) =>
-        name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
 
     // #7218 — the main class list is the nearest class only (no cap constant, no expander); this cap now sizes
     // only the studio relationship region's subset below (spec.md → "Relationship").
@@ -687,7 +685,7 @@
     private void BuildFace()
     {
         var name = Practitioner.DisplayName;
-        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+        _initial = NameInitials.Of(name);
         _photoUrl = string.IsNullOrEmpty(Practitioner.AvatarRef) ? null : $"/media/{Practitioner.AvatarRef}";
         _aura = Practitioner.Element is { Length: > 0 } element
             ? new Dictionary<string, double> { [element.ToLowerInvariant()] = 1.0 }

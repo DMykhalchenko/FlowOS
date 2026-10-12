@@ -323,7 +323,7 @@
             _openGroup = null;
         }
         var name = $"{Card.FirstName} {Card.LastName}".Trim();
-        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+        _initial = NameInitials.Of(name);
         _editingNote = false;
         _noteMessage = null;
         _noteText = Card.PrivateNote ?? string.Empty;

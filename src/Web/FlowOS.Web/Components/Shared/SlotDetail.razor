@@ -48,7 +48,7 @@
     {
         <header class="sld-hero">
             <div class="sld-person">
-                <span class="sld-face"><FlowAvatar FirstLetter="@Initial(teacher)" Size="44" /></span>
+                <span class="sld-face"><FlowAvatar FirstLetter="@NameInitials.Of(teacher)" Size="44" /></span>
                 <div class="sld-person-tx">
                     <h1 class="sld-hero-title">@teacher</h1>
                     <span class="sld-person-cap">@Localizer["Detail.RoleTeacher"]</span>
@@ -203,7 +203,6 @@
     // host that reuses the instance without re-fetching, not at all). Seeded on selection-change below.
     private bool _includeInPublicFeed;
 
-    private static string Initial(string? name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 
     // Same wording as EventDetail: «45 хв» under an hour, else decimal hours with the minutes in brackets.
     private string DurationText

@@ -101,7 +101,7 @@ else
         _disciplines = e is not null && Array.IndexOf(Elements, e) >= 0
             ? new Dictionary<string, double> { [e] = 1.0 }
             : new Dictionary<string, double>();
-        _initial = string.IsNullOrEmpty(Initial) ? "?" : Initial[..1].ToUpperInvariant();
+        _initial = NameInitials.Of(Initial);
         _focusClass = Focus == ProfileEventFocus.Studio ? "per--studio" : "per--teacher";
         _squircleClass = Focus == ProfileEventFocus.Studio ? "per-av--sq" : string.Empty;
     }

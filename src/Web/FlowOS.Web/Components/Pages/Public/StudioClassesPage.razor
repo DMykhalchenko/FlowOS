@@ -590,11 +590,7 @@ else
     // composed here at the render boundary, as this page's sibling surfaces already do for avatars.
     private string? StudioLogoUrl => _nap?.LogoRef is { } logoRef ? $"/media/{logoRef}" : null;
 
-    private string StudioInitials => string.Concat(
-        (StudioName ?? "?")
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2)
-            .Select(w => char.ToUpperInvariant(w[0])));
+    private string StudioInitials => NameInitials.Of(StudioName, 2);
 
     // ── Week/month period geometry (Monday-first) ──
     private DateOnly WeekStart => _anchor.AddDays(-((int)_anchor.DayOfWeek + 6) % 7);
