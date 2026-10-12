@@ -1,6 +1,7 @@
 # Gamification (`/admin/gamification`) — page spec
 
 > **D15 (DEC-216, owner 2026-10-12):** «Досягнення» is a personal screen: Меню → Моє → Досягнення — a streak of weeks (a number + 12 bars) and a 3×N grid of 64px badges (earned — a tinted circle with a `take` outline; not earned — dashed, muted 45%). The streak is a Gamification Task. **Not yet in code.**
+> **D20 (DEC-247, DEC-248, owner 2026-10-12):** the leaderboard is removed; the owner configures rules «за що → що» (attendances · a plan · a streak → a free class · a discount · a badge); a teacher without a studio is an owner too.
 
 | field | value |
 |---|---|

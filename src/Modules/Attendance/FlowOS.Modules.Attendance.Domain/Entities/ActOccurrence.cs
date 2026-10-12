@@ -752,7 +752,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     }
 
     // Optional per-participant, per-edge signal → drives M6 AppendActEntry via TrustSignalIssued (DEC-044).
-    // Persists the issued edge for dedup + the reflection inbox, and is only accepted inside the 24h window.
+    // Persists the issued edge for dedup + the reflection inbox, and is only accepted inside the reflection window (48 h from ExpectedEndAt).
     public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment, DateTimeOffset now)
     {
         if (Status != OccurrenceStatus.Sealed)
@@ -793,7 +793,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     }
 
     // Self-only reflection-inbox projection: the edges this participant may still appraise here —
-    // sealed, inside the 24h window, self present, co-participant present, never student↔student
+    // sealed, inside the reflection window (48 h from ExpectedEndAt), self present, co-participant present, never student↔student
     // (DEC-042), and not already signalled. Empty when nothing is pending.
     public IReadOnlyList<ReflectionEdge> PendingReflectionEdgesFor(TrustSubjectRef self, DateTimeOffset now)
     {

@@ -1,4 +1,5 @@
 # Closing form (`/me/close/{OccurrenceId}`) — page spec
+> **D20 (DEC-245, owner 2026-10-12): superseded in part.** The page is replaced by the sheet «Як пройшло?» opened from «Потребує дії»; the commands (`ConfirmOwnPresence`, `SelfAttestAfterSeal`, `IssueTrustSignal`) are the same, the window is 48 h from `ExpectedEndAt`, and the trust question defaults to «Ні».
 
 | field | value |
 |---|---|

@@ -234,7 +234,7 @@ Two consequences worth stating, because both were missed once: a hover rule on t
 
 ### The one row that ASKS instead of telling — pending trust reflection (#2601)
 
-A row of kind `Trust` is a sealed act you were present at whose **24h reflection window is still open**. It carries a right-column label — `fc-trust-label`: the `trust` icon + «Чи змінила довіру?», `--take`, the same weight as the booked label — and its next-move **navigates** to `/me/reflection/{OccurrenceId}` rather than opening a detail sheet in place (§6b: one detail per feed-item kind; the choice «Сторінки» made in #2510).
+A row of kind `Trust` is a sealed act you were present at whose **reflection window (48 h from the class's expected end) is still open**. It carries a right-column label — `fc-trust-label`: the `trust` icon + «Чи змінила довіру?», `--take`, the same weight as the booked label — and its next-move **navigates** to `/me/reflection/{OccurrenceId}` rather than opening a detail sheet in place (§6b: one detail per feed-item kind; the choice «Сторінки» made in #2510).
 
 It needs the label because **every other row in the feed tells you something and this one asks you something**, and without it the row is visually indistinguishable from the ordinary class row it stands in for — which would leave the trust form as hidden as it was when nothing in the app linked to it at all. Icon **and** text, never the tint alone (status is never carried by colour).
 

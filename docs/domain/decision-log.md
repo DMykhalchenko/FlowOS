@@ -7921,6 +7921,7 @@ broken one (#4788).
 ## DEC-154
 - Title: Gamification serves learning plans of both owner kinds — `Achievement`/`PointTransaction` gain a `GamificationSubject` and become `INullableTenantOwned`; the Pro gate leaves gamification and the standalone «Досягнення» cell is retired
 - Status: Decided (owner, 2026-09-29, on #6534 Q1–Q5)
+- Superseded: **Superseded in part by DEC-248 (D20-R1…R5):** item 6 — the owner configures reward rules «за що → що» (a reduced `RewardRule`), and `Reward` / `RewardGrant` get a `RewardOwner` and a nullable tenant. **Superseded in part by DEC-247 (D20-A1):** item 8 — the history of achievements lives in «Навчання», not beside the Enrollments cell.
 - Priority: P3
 - Owner: Danylo (rulings on #6534 open questions, session chat); design by `flowos-domain-designer` shape, recorded on #6534
 - Supersedes: DEC-146 item 5 («Gamification points stay on studio plans only») — that item deferred exactly this decision («a separate decision»).
@@ -9134,6 +9135,7 @@ broken one (#4788).
 ## DEC-217
 - Title: Tinted glass tokens `tint` / `tintBd`; two tints, not one (D15 group T)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-T1…T2; owner ruling: two tints (`take-glass` and `tint`/`tintBd`).
+- Refined: **Refined by DEC-247 (D20-A1):** item 4 (D15-S9) — the streak and the badges are shown in Меню → Моє → «Навчання», there is no separate screen «Досягнення».
 - Owner: Danylo
 - Related: #7286, #7324, #7310, DEC-202, DEC-208, DEC-214, `docs/ui/component-canon.md` §9
 - Decision:
@@ -9309,6 +9311,7 @@ broken one (#4788).
 ## DEC-230
 - Title: The short sheet — one rule for the title block, the time line and fact rows; the student's feed without payment marks (D17 K1–K5, L1, L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-K1…K5, D17-L1, D17-L2.
+- Refined: **Supplemented by DEC-245 (D20-T3):** a sheet that asks asks one question at a time and does not ask what is already known.
 - Owner: Danylo
 - Related: #7286, #7365, DEC-209, DEC-212, DEC-213, DEC-225, DEC-232, `docs/ui/component-canon.md` §4e
 - Decision:
@@ -9437,3 +9440,67 @@ broken one (#4788).
 - Superseded: **Superseded in part: DEC-228 item 4** — the moment the charge is raised (the window, not each slot) and the event the free-cancel rule listens to; the amounts, `Settle`/`Waive`/`Cancel` and «records only, Settled = the landlord attests» are unchanged.
 - Impacted Docs: `docs/architecture/` (Leasing), `docs/domain/aggregates.md`, `docs/domain/events.md`.
 - Next Action: extend #7337 and #7338; the Task «Leasing: RentCharge.LateCancelledAt and the charge on the window».
+
+## DEC-245
+- Title: The sheet «Як пройшло?» — one question at a time after a class: presence, «did it affect trust», roles, «Зараховано» (D20 T1–T10)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D20-after-class.md` D20-T1…T10.
+- Owner: Danylo
+- Related: #7286, #7390, #7369, DEC-042, DEC-044, DEC-057, DEC-147, DEC-208, DEC-230, `docs/ui/pages/me/close/[OccurrenceId]/spec.md`
+- Decision:
+  1. **D20-T1. The door.** After a class is sealed the student gets a row in «Потребує дії»: «вчора 19:00 · Вечірня віньяса · як пройшло?» with the action «Відповісти», visible while the reflection window is open. **The sheet replaces the page `/me/close/{OccurrenceId}`** (`TrustReflectionPage`, which had replaced `/me/reflection`); what the retired route does (a redirect or a 404) is part of the Task.
+  2. **D20-T2. The window is 48 h from `ExpectedEndAt`**, as the constant `ActOccurrence.ReflectionWindow` already says (#3089). It is shown in the sub-title «вчора, 19:00 · змінити можна до вт, 20:15» — no separate line, no big time block. The «24h» in two code comments and in the specs was stale and is corrected with this decision; the 24 h grace of `OccurrenceTimeoutService` is a different rule and is not touched.
+  3. **D20-T3. One question at a time, and what is already known is not asked.** This **supplements the short-sheet rule (DEC-230)** for sheets that ask.
+  4. **D20-T4. Presence** is asked only when the student was not marked: «Вас не відмітили. Ви були на занятті? Так, був(-ла) / Ні» — `SelfAttestAfterSeal` (which acts after a timeout non-fulfilment); before the seal `ConfirmOwnPresence`. A student the teacher already marked is not asked.
+  5. **D20-T5. «Чи вплинуло заняття на довіру? Ні / Так»**, the default is «Ні»: not every class moves trust, and «Ні» creates no signal (DEC-044: a signal is optional, per participant, per edge). **The question is shown only when `PendingReflectionEdgesFor` is not empty** — a «dormant» edge (both ends only self-attested, #3089) yields an empty set, and then the sheet reduces to the presence question or does not appear. A test for the dormant edge belongs to the Task.
+  6. **D20-T6.** Only after «Так» the table of roles appears: one header «Зміцнило · Послабило» above two columns, each row an avatar, a name and two circles; a second tap clears the mark. This is `TrustSentiment {Strengthened, Weakened}` in `IssueTrustSignal`.
+  7. **D20-T7. The rows are exactly `PendingReflectionEdgesFor`:** a student never rates a student (`act.student_student_edge_forbidden`, DEC-042); the addressee is Present and has a platform account (DEC-057); one signal per (who, whom, edge).
+  8. **D20-T8. The row «Простір»:** the space's name and logo, while in the domain the signal goes to **the host person who was at the class** (the `Host` edge). When no host person was there there is no row; a tenant is never an addressee. The row is rare — the host must confirm their own presence — and this is accepted.
+  9. **D20-T9. «Зараховано»** (W8-03) opens after «Готово»: the plan step, the streak of weeks, the reward with «Використати» — only the parts that actually changed.
+  10. **D20-T10. A class without a studio gets an occurrence.** `ClassLifecycleSweeper` skips a slot with no tenant (#4952), so an independent teacher's class (online included) has no presence, no reflection and no «Зараховано». For such a class the occurrence is opened automatically, `hostSubject` is **the teacher themself** and there is no «Простір» row. Whether «Провести» opens an occurrence by hand for such a class is to be measured in the Task and the difference written there.
+- Refines: DEC-230 (D20-T3 supplements the short-sheet rule). Supersedes in part the page `me/close` (the sheet replaces it; the commands are the same).
+- Impacted Docs: `docs/ui/pages/me/close/[OccurrenceId]/spec.md`, `docs/ui/pages/me/feed/spec.md`, `docs/ui/components/FlowFeedItem/spec.md`, `docs/ui/page-canon.md`, `docs/architecture/domain/act-and-presence-blueprint.md`.
+- Next Action: the Tasks «Student: the sheet «Як пройшло?» in place of /me/close», «Attendance + Scheduling: an occurrence for a class without a studio», «Attendance: the dormant edge in PendingReflectionEdgesFor (test)».
+
+## DEC-246
+- Title: The plan progress form `PathForm {Steps, Levels, Hours}` and the automatic «Зараховано» by discipline or series (D20 L1–L4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D20-after-class.md` D20-L1…L4 and the owner answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7390, #6274, #6573, DEC-146, DEC-154, DEC-245, `src/Modules/LearningPaths`
+- Decision:
+  1. **D20-L1. `PathForm {Steps, Levels, Hours}`** is a property of a `LearningPath`, set at creation and **immutable after the first enrolment**. `Levels` is an ordered list of names on the plan, the current level lives in the `Enrollment` and the teacher raises it; `Hours` is a goal in minutes on the plan, the accumulated minutes live in the `Enrollment`.
+  2. **D20-L2. Presentation.** Steps — segments «4 з 8». Levels — names («Початковий · Базовий · Середній») with the current level partly filled. Hours — a bar to the goal «12 з 40 год», counted from the duration of the attended classes of the plan.
+  3. **D20-L3. The step binds to a discipline** («any віньяса class») **or, optionally, to a series** (`RecurrenceGroupId`). There is no catalogue of class types; **the dangling `PathStep.ClassTypeId` (no referent anywhere in Scheduling) is replaced by this binding.** A step closes by itself when a matching class is sealed and the student was present: `OccurrenceSealed` → a Web handler → `MarkStepComplete`. A step without a class (content, practice) is closed by hand.
+  4. **The subject mapping** is a Web composition: Attendance knows an actor, an enrolment knows `Client | PlatformActor`; the handler joins them through `Client.LinkedActorId`. `OccurrenceSealed` carries only `OccurrenceId, SlotId, TenantId`, so the handler reads the present parts, the slot and the enrolments itself (the precedent of `OccurrenceSealedMasteryHandler`). **No module reference and no new BuildingBlocks contract.**
+  5. **D20-L4. The colour of a plan's dot is the element of its discipline;** «Навчання» is not tied to yoga (examples on the canvas: vinyasa, violin, meditation).
+- Impacted Docs: `docs/domain/aggregates.md` (LearningPaths), `docs/domain/events.md`.
+- Next Action: the Tasks «LearningPaths: PathForm, levels and hours», «Web: close a plan step from OccurrenceSealed».
+
+## DEC-247
+- Title: «Навчання» in place of «Досягнення»; no ranking, the leaderboard is removed (D20 A1–A2)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D20-after-class.md` D20-A1…A2.
+- Owner: Danylo
+- Related: #7286, #7390, #6273, #6573, #7335, #7358, DEC-154, DEC-217, DEC-245
+- Decision:
+  1. **D20-A1.** Меню → Моє → **«Навчання»** holds plans, the streak of weeks, rewards and badges. **There is no separate screen «Досягнення».** The standalone cell is retired (#6573) and its history is not rendered «beside the Enrollments cell» as DEC-154 item 8 said — it lives in «Навчання». **Refines DEC-217 item 4 (D15-S9)**: the streak, the badges (64 px, 3×N) and their grammar are the same, the place and the name change.
+  2. **D20-A2. A student sees only their own data. There is no ranking.** `GET /gamification/leaderboard` and `GetLeaderboardQueryHandler` are **deleted**: the UI has no consumer, and the endpoint answered `(ClientId, Points)` to any principal with a tenant claim, with no role check. The «optional leaderboard» of `docs/domain/gamification.md` is withdrawn.
+- Superseded: **Superseded in part: DEC-154 item 8** (the place of the achievement history).
+- Impacted Docs: `docs/domain/gamification.md`, `docs/ui/pages/admin/gamification/spec.md`, `docs/ui/page-canon.md`.
+- Next Action: rewrite #6573, #7358, #7312; the Task «Gamification + Web: remove the leaderboard».
+
+## DEC-248
+- Title: The owner's reward rules «за що → що», `RewardOwner`, and «trust is not gamification» (D20 R1–R8)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D20-after-class.md` D20-R1…R8 and the owner answers of the same day.
+- Owner: Danylo
+- Related: #7286, #7390, #6570, #6571, #7335, DEC-044, DEC-146, DEC-154, DEC-246, RES-007
+- Decision:
+  1. **D20-R1. The owner configures rules «за що → що»** (W8-06). The owner is a studio **or a teacher without a studio**. This replaces «fixed award rules, no configuration aggregate» of DEC-154.
+  2. **D20-R2. Triggers of the MVP:** N attendances · a plan completed · a streak of N weeks. «A concrete event» is later.
+  3. **D20-R3. Rewards of the MVP:** a free class · a discount · a badge. A gift from the shop is later.
+  4. **D20-R4. `RewardOwner = Studio | Practitioner`**, by the pattern of `PlanOwner` (DEC-146). `Reward` becomes `INullableTenantOwned` with `RewardOwner {Kind, Id}`; `RewardGrant` carries a `GamificationSubject` and a nullable tenant. **The slices of #6570 and `RewardOwner` are one set**, so the tables migrate once.
+  5. **D20-R5.** A badge is **data of a rule**, not a closed enum. `RewardRule {Trigger, Threshold, RewardKind, Value, Owner}`; `PointCost` is not needed for a rule.
+  6. **D20-R6. Issuing.** «A free class» is a **membership of one visit in Memberships** (`CreateMembershipCommand`); «a discount» is a **coupon in Payments, a separate slice after the MVP** (Payments has no coupon; `TrialPricingMode.Discounted` is stored and not charged). A teacher without a studio gets **only badges in the MVP**, until memberships and a payment subject without a tenant exist.
+  7. **D20-R7. Trust is not gamification (RES-007).** A trust signal is never a trigger of a reward, and no rule may count signals.
+  8. **D20-R8. Migration** of `Reward` / `RewardGrant` follows a measurement of the rows (staging, then prod **read-only** `count`): empty → a fresh schema; otherwise additive, `OwnerKind = Studio`, `OwnerId = TenantId`, the tenant becomes nullable. A double award for one class is excluded by distinct sources (`occurrence:<id>:<subject>`, `step:<id>`), and a consumer of attendances in Gamification (`OccurrenceSealed`) is part of the set.
+- Superseded: **Superseded in part: DEC-154 item 6** («fixed award rules, no configuration aggregate»). The `Program` / `Rule` model of `docs/domain/gamification.md` is built in the reduced form of items 2–5.
+- Impacted Docs: `docs/domain/gamification.md`, `docs/domain/aggregates.md`, `docs/ui/pages/admin/gamification/spec.md`.
+- Next Action: rewrite #6570, #6571, #7335; the Tasks «Gamification: RewardRule and the owner's rules», «Gamification: a consumer of OccurrenceSealed», «Memberships: a free-class credit from a reward».

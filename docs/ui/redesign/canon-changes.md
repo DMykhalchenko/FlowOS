@@ -147,6 +147,12 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 | R80 | D18-H4, H5, H6, C7 (DEC-235) | `decision-log.md` DEC-215 | вкладка «Оплати»: платежи учеников | переключатель «Від учнів · Оренда», «Отримано» только у хоста, строки истории | внесено строкой Refined |
 | R81 | D18-C1, C3, LC, EV (DEC-237) | `decision-log.md` DEC-228 п. 4 | расчёт при `ScheduleCreated`, правило на `ClassCancelled` | расчёт на окно при `HallRentalConfirmed`, правило на `HallRentalCancelled`, `LateCancelledAt`, «вечір з» | внесено строкой Superseded in part |
 | R82 | D18-T1…T7, C2, C6 (DEC-236) | `invariants.md` INV-SCH-011 | формат фиксируется при создании | узкое исключение `MoveOnline`; повод отмены «перенесено онлайн»; TenantId не меняется | внесено заметкой в INV-SCH-011 |
+| R83 | D20-T1…T9 (DEC-245) | `page-canon.md` §5 «Closing form»; `pages/me/close` | страница `/me/close` с формой присутствия и доверия | шторка «Як пройшло?» из «Потребує дії», один вопрос за раз | внесено блоком D20 и баннером спеки |
+| R84 | D20-T2, T5 (DEC-245) | `pages/me/feed/spec.md`, `FlowFeedItem/spec.md`, `ActOccurrence.cs` | окно рефлексии «24h» | 48 ч от `ExpectedEndAt`; маршрут двери `/me/close` | исправлено в спеках и комментариях |
+| R85 | D20-T10 (DEC-245) | `ClassLifecycleSweeper` | у занятия без студии нет occurrence | occurrence открывается, `hostSubject` = преподаватель | задача P1 |
+| R86 | D20-L1…L4 (DEC-246) | `PathStep.ClassTypeId` | висячий `ClassTypeId` | `PathForm`, привязка шага к дисциплине или серии, авто-«Зараховано» | внесено в DEC-246 |
+| R87 | D20-A1, A2 (DEC-247) | `decision-log.md` DEC-154 п. 8; DEC-217 п. 4 | «Досягнення» рядом с Enrollments / отдельный экран | «Навчання»; рейтинга нет, leaderboard удаляется | внесено строками Superseded / Refined |
+| R88 | D20-R1…R8 (DEC-248) | `decision-log.md` DEC-154 п. 6 | фиксированные правила наград | правила владельца «за що → що», `RewardOwner` | внесено строкой Superseded in part |
 
 ## Сводка по статусам
 
@@ -167,3 +173,5 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 **D17 (#7365):** добавлены R72–R77 (6 пунктов). Итого R2–R77.
 
 **D18 (#7382):** добавлены R78–R82 (5 пунктов). Итого R2–R82.
+
+**D20 (#7390):** добавлены R83–R88 (6 пунктов). Итого R2–R88.

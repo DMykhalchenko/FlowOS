@@ -374,7 +374,7 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.signaller_not_participant` | optional signal from a non-participant signaller |
 | `act.subject_not_participant` | signal aimed at a subject who was not a present participant |
 | `act.subject_not_platform_registered` | DEC-057 — signal aimed at a tenant-local surrogate subject (`IsPlatformRooted = false`); no platform account to move trust toward |
-| `act.reflection_window_closed` | signal issued after the 24h reflection window from `SealedAt` |
+| `act.reflection_window_closed` | signal issued after the reflection window (48 h from `ExpectedEndAt`, #3089) |
 | `act.trust_signal_already_issued` | duplicate signal on an already-signalled (signaller, subject, edge) |
 
 ---

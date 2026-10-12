@@ -3,6 +3,8 @@
 Trace IDs: TRC-GAMIFICATION-001
 Related: #330
 
+> **D20 (DEC-247, DEC-248, owner 2026-10-12).** The leaderboard is **withdrawn** (a student sees only their own data; `GET /gamification/leaderboard` is removed). The owner configures reward rules «за що → що» in a reduced `RewardRule {Trigger, Threshold, RewardKind, Value, Owner}` with `RewardOwner = Studio | Practitioner`; triggers of the MVP are attendances, a completed plan and a streak of weeks, rewards are a free class (a one-visit membership), a discount (a coupon, later) and a badge. A trust signal is never a trigger (RES-007). The `Program` / `Rule` model below is built only in this reduced form.
+
 ## Purpose
 
 Define a tenant-configurable gamification framework that FlowOS modules can reuse without hardcoding one reward model into booking, attendance, membership, shop, or notification workflows.
