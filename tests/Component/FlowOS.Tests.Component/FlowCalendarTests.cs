@@ -1483,6 +1483,33 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private static DateTimeOffset StudioNoonUtc() =>
         new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
 
+    [Fact]
+    public async Task Month_WhenLoaderIsSwappedMidLoad_TheSlowSupersededLoadNeverOverwritesTheNewerOne()
+    {
+        var today = StudioToday;
+        var slowStarted = new TaskCompletionSource();
+        var releaseSlow = new TaskCompletionSource();
+        Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>> consumer = async (_, _) =>
+        {
+            slowStarted.TrySetResult();
+            await releaseSlow.Task;
+            return [MakeItem("Consumer", today)];
+        };
+        Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>> creator =
+            (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Creator", today)]);
+
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, consumer));
+        await slowStarted.Task;
+
+        cut.Render(p => p.Add(c => c.LoadItems, creator));
+        releaseSlow.SetResult();
+
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Creator"));
+        Assert.DoesNotContain("Consumer", cut.Markup);
+    }
+
     private static TestCalItem MakeItem(
         string title, DateOnly date, string? element = "wood",
         FeedItemKind kind = FeedItemKind.Schedule,
