@@ -9098,6 +9098,7 @@ broken one (#4788).
 ## DEC-215
 - Title: The space has three tabs in a fixed order «Оплати · Розклад · Абонементи»; the summary is a graphic; the space's «Потребує дії» (D15 S1–S5)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S1…S5; owner ruling of the same day: the order of D15-S1 prevails, D13-N8 and DEC-207 A4 are brought to it.
+- Refined: **Refined by DEC-235 (D18-H4):** the tab «Оплати» carries the switch «Від учнів · Оренда»; the three tabs and the summary of a tab stay.
 - Owner: Danylo
 - Related: #7286, #7324, #7312, DEC-203, DEC-207, DEC-208, DEC-216
 - Decision:
@@ -9231,6 +9232,7 @@ broken one (#4788).
 ## DEC-225
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Refined: **Refined by DEC-235 (D18-H1):** item 3 — the `ActionItem` «Підтвердити оренду» is closed by `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`.
 - Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
 - Owner: Danylo
 - Related: #7286, #7325, #7312, #7209, DEC-203, DEC-208, DEC-215, DEC-221, DEC-228
@@ -9273,6 +9275,7 @@ broken one (#4788).
 ## DEC-228
 - Title: Hall rental in Leasing — `HallRentalRequest`, `RentalTerms` (hourly), hall occupancy, the rent charge and the free-cancel rule (D16 §6 items 1–4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 1–4 (v2.1); owner answers of the same day.
+- Superseded: **Superseded in part by DEC-237 (D18-C1, C3):** item 4 — the rent charge is raised **at `HallRentalConfirmed` on the window** (`OccurrenceRef = "rental-<id>"`), and the free-cancel rule runs on `HallRentalCancelled`; the `ScheduleCreated` path stays for grants without a request. Item 5 and item 3 are **Refined by DEC-235** (the `ActionItem` closing; `Pending` in the day of the hall).
 - Owner: Danylo
 - Related: #7286, #7325, #7306, #7322, DEC-094, DEC-096, DEC-098, DEC-221, DEC-225, `src/Modules/Leasing`
 - Decision:
@@ -9384,3 +9387,53 @@ broken one (#4788).
   4. **It is a display setting only.** It does not change when the action appears (DEC-232 item 5) or when a reminder is sent.
 - Impacted Docs: `docs/domain/aggregates.md` (Notifications).
 - Next Action: the domain Task «Notifications: personal countdown threshold» (P3).
+
+## DEC-235
+- Title: The host side of a hall rental — the request as an action, the day of the hall, «Оплати → Оренда», the history rows (D18 H1–H6, domain items 1, 5, 6)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D18-rent-operations.md` D18-H1…H6, domain items 1, 5, 6 and §5 (C4, C5, C7, C8).
+- Owner: Danylo
+- Related: #7286, #7382, #7337, #7339, #7349, #7354, #7360, DEC-208, DEC-211, DEC-215, DEC-225, DEC-228, DEC-230
+- Decision:
+  1. **D18-H1. The request is an action.** «Підтвердити оренду» is an `ActionItem` of the host (DEC-208), created by `HallRentalRequested` and **closed by** `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`. DEC-225 item 3 and DEC-228 item 5 created it but did not say when it closes. **No `ActionItem` is created for a settlement** (`RentCharge` Due): the charge is Leasing's own state and its events are not among the types of #7349.
+  2. **D18-H2. The request sheet** follows the short-sheet rule (DEC-230): «Марія Бондар / Камерний зал · Віньяса» → «18:00 – 19:30 · ср, 14 жовт.» → «Оренда · 525 ₴»; dock «Назад · Відхилити · Підтвердити».
+  3. **D18-H3. The day of the hall** (a tap on the hall's strip in «Зали»): the title «Камерний зал», «8 місць · 250 ₴ / год · вечір 350 ₴», a strip of the week's days with free hours, then rows by the hour — start and end on the left; «Хатха · свій розклад»; «Ірина К. · оренда · 500 ₴»; «Марія Б. · запит → Підтвердити»; «Вільно · 3 год» in green; dock «Назад · Правила». It is a **composition in Web, host view only**: occupancy from Scheduling (DEC-228 item 3) plus the `Pending` requests from Leasing and the amount of a rental. **There is no new projection** — a pending request is not a grant — and the public «Знайти зал» never shows a pending request (#7361).
+  4. **D18-H4. «Оплати → Від учнів · Оренда»** is a switch **inside** the tab, like «Заняття · Зали» in «Розклад» (D16-R1). On top «Чекає 1 025 ₴» (Cormorant 34) and on the right «Жовтень, отримано 4 300 ₴». **Refines DEC-215** (the three tabs and the graphic summary of a tab stay).
+  5. **D18-H5. «Отримано» lives only in «Оплати → Оренда»**, in the block «Потребує дії»: «пн 14:00 · Ірина К. · 500 ₴ → Отримано». It is **the host's mark only** — a teacher never sees it (`SettleRentChargeCommand` is already on the landlord's side). Rent settlements never reach «Актуальне»; only requests do.
+  6. **D18-H6. The rows of the history:** the sum on the right; «безкоштовно» — a green word; «скасовано вчасно» — the sum struck through; «пізнє скасування» — terracotta text, the sum stays.
+  7. **The list query** (domain item 6): `RentCharge` by the host's `TenantId` — Due / Settled / Waived / Cancelled / Due + late — with the sums «чекає» (Due) and «отримано за місяць» (Settled by `SettledAt`, the month in the studio's `TimeZoneId`); payer names are composed in Web (they live in Platform/Practitioner).
+- Refines: DEC-215 (items about the tab «Оплати»), DEC-225 item 3 and DEC-228 item 5 (the `ActionItem` closing), DEC-228 item 3 (the day of the hall adds `Pending`) — lines only; the source rows are not edited.
+- Impacted Docs: `docs/ui/component-canon.md` §4e; `docs/ui/page-canon.md` §5; `docs/ui/pages/admin/payments/spec.md`, `docs/ui/pages/admin/schedule/spec.md`; briefs A-02, A-10, A-41.
+- Next Action: extend the Tasks #7337, #7339, #7349, #7354, #7360, #7361; the Task «Leasing: list of the host's rent charges with sums».
+
+## DEC-236
+- Title: The teacher side of a rental — cancel with consequences, move a class online, the cancellation reason «перенесено онлайн» (D18 T1–T7, C2, C6, C8, domain items 3, 4)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D18-rent-operations.md` D18-T1…T7, domain items 3 and 4, §5 (C2, C6, C8).
+- Owner: Danylo
+- Related: #7286, #7382, #7308, #7338, #7340, #7341, #7361, #7373, DEC-163, DEC-222, DEC-225, DEC-228, DEC-231, INV-SCH-010, INV-SCH-011, INV-SCH-012
+- Decision:
+  1. **D18-T1. Cancelling a rental shows its consequences before the action** (a short sheet, DEC-230): «Камерний зал / Простір Дихання» → «18:00 – 19:30 · сьогодні» → «Безкоштовне скасування · минуло» → «Залишиться до сплати · 525 ₴» (terracotta). While the free-cancel window is open the two rows are «Безкоштовне скасування · до 18:00 вчора» and no sum. Dock «Назад · Скасувати оренду» (terracotta); when no class stands inside, no segment is shown (D18-T3).
+  2. **D18-T2. A class inside a rental asks for a choice:** the label «Вечірня віньяса · 6 записаних», the segment «Скасувати заняття · Перенести онлайн», under it «Записи · збережуться» (online) / «скасуються» (cancel). The default is «Перенести онлайн» **if the week is free within the quota** (DEC-231) **or the teacher has Pro**; otherwise the default is «Скасувати заняття» and «Перенести онлайн» leads to «Активувати Pro». With several classes in the window **the choice applies to all** (D18-T5).
+  3. **D18-C2. `MoveOnline(link)`** — a **narrow exception to INV-SCH-011**: only `InPerson → Online`, only as part of cancelling a rental, only before the start, the slot not cancelled. It clears the hall, address and coordinates (INV-SCH-010), sets the link by the rules of `MeetingLink` (INV-SCH-012) and raises `ScheduleUpdated`. **The quota and the link are checked before the first step** of the operation. The edit form keeps `EnsureFormatUnchanged`.
+  4. **D18-T4. `TenantId` of the moved slot does not change** (the bookings are CRM clients of the landlord). In the host's «Розклад» the slot stays with the mark «онлайн · не в залі»; in «День залу» and in the public «Знайти зал» the window is free again.
+  5. **D18-C6. Bookings are kept**, and after the move **a student may cancel outside the cancellation window with a full refund** — a new cancellation reason «перенесено онлайн», modelled on `CancelBecauseClassCancelled`. The booked people are notified: **a consumer of `ScheduleUpdated` that notifies the booked** does not exist today and is its own Task.
+  6. **D18-T6. The entry point** is the rental row in the teacher's «Актуальне» and the rental sheet after booking (D16-R5).
+  7. **D18-T7. The order of the operation:** first the class (move or cancel), then `HallRentalCancelled`; both parts are idempotent, so a repeat after a failure is safe.
+  8. **D18-C8.** «Is the week free» is the **same query** as the indicator «Ліміт» (#7373) — one read in Scheduling.
+- Superseded: INV-SCH-011 (note, not an edit of the rule) — the exception of item 3.
+- Impacted Docs: `docs/domain/invariants.md` INV-SCH-011 (note); `docs/ui/component-canon.md` §4e; `docs/ui/page-canon.md` §5; briefs A-10, A-41.
+- Next Action: the Tasks «Scheduling: MoveOnline», «Booking: the cancellation reason «перенесено онлайн»», «Notifications: tell the booked a class moved online», «Web: cancel a rental in one operation»; extend #7361.
+
+## DEC-237
+- Title: The rent charge on the rental window, the free-cancel rule on `HallRentalCancelled`, the late-cancellation mark and the evening threshold (D18 C1, C3, LC, EV, domain item 2)
+- Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D18-rent-operations.md` §5 D18-C1, C3, LC, EV and domain item 2.
+- Owner: Danylo
+- Related: #7286, #7382, #7337, #7338, DEC-096, DEC-098, DEC-225, DEC-228, DEC-235, DEC-236, `src/Modules/Leasing`
+- Decision:
+  1. **D18-C1. The charge is on the window.** `RentCharge` is created at `HallRentalConfirmed` with `OccurrenceRef = "rental-<id>"`; the sum is the **snapshot of `RentalTerms`** at confirmation (1,5 h × 350 = 525 ₴). The path through `ScheduleCreated` (a charge per slot at the lease's `RateKopecks`) **stays for ordinary grants without a request**. A class inside a confirmed rental raises no charge of its own.
+  2. **D18-C3. The free-cancel rule runs on `HallRentalCancelled`**, not on `ClassCancelled`: a cancellation earlier than `FreeCancelHours` before the start → `Cancelled`; later → the obligation stays; «Безкоштовно для» → `Waived`. Moving a class online raises no `ClassCancelled`, so it never touches the charge.
+  3. **D18-LC. The late cancellation is a separate mark:** `LateCancelledAt` (nullable) and `LateCancellationReasonCode` on `RentCharge`; **the status stays `Due`**, so `Settle` and `Waive` keep working. A new event `RentChargeLateCancelled`. The mark survives `Settle` — the history shows «пізнє скасування» for a charge later marked «Отримано».
+  4. **D18-EV. «Вечір з»** is set by the host in `RentalTerms`; **the default is 17:00**. It fixes the evening price threshold that D16 and DEC-228 left undefined; the price of a window is computed from it.
+  5. **`RentChargeStatus`** stays append-only: no new value (Due = 0, Settled = 1, Waived = 2, Cancelled = 3).
+- Superseded: **Superseded in part: DEC-228 item 4** — the moment the charge is raised (the window, not each slot) and the event the free-cancel rule listens to; the amounts, `Settle`/`Waive`/`Cancel` and «records only, Settled = the landlord attests» are unchanged.
+- Impacted Docs: `docs/architecture/` (Leasing), `docs/domain/aggregates.md`, `docs/domain/events.md`.
+- Next Action: extend #7337 and #7338; the Task «Leasing: RentCharge.LateCancelledAt and the charge on the window».
