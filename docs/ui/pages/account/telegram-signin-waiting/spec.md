@@ -1,5 +1,7 @@
 # Telegram sign-in, waiting (`/account/telegram-signin/waiting`) — page spec
 
+> **D32 (DEC-290, owner 2026-10-13):** «Підтвердіть вхід у Telegram», «Відкрити Telegram», «Інший спосіб» on the pattern of the code screen.
+
 | field | value |
 |---|---|
 | **Route** | `/account/telegram-signin/waiting` — always with `?code=<si_…>`, minted by the door |

@@ -1,5 +1,7 @@
 # Register (`/account/register`) — page spec
 
+> **D32 (DEC-290, owner 2026-10-13):** there is no separate registration; this route redirects to the door and goes away with `mode=register` and its POST door.
+
 | field | value |
 |---|---|
 | **Route** | `/account/register` |

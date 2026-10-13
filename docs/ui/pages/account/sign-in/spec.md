@@ -1,5 +1,7 @@
 # Sign-in / Register (`/account/sign-in`) — page spec
 
+> **D32 (DEC-290, owner 2026-10-13):** one door for sign-in and sign-up; the SMS code is the primary and «Отримати код у Telegram» the reserve; «Інші способи» is a sheet; a new number asks only the name.
+
 | field | value |
 |---|---|
 | **Route** | `/account/sign-in` |

@@ -1,5 +1,7 @@
 # Tenant unavailable (`/account/tenant-unavailable`) — page spec
 
+> **D32 (DEC-292, owner 2026-10-13):** this page is the owner's or an administrator's view of a suspended space; the student's view is on `/s/{Slug}` and in the booking.
+
 | field | value |
 |---|---|
 | **Route** | `/account/tenant-unavailable` |

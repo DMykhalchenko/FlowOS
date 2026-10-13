@@ -1,5 +1,7 @@
 # Legal document (`/privacy` · `/terms` · `/offer` · `/refund-policy`) — page spec
 
+> **D32 (DEC-293, owner 2026-10-13):** a legal document shows the version, the date of effect, «Що змінилося» and «Попередні»; the cookie banner has two equal keys and «Налаштувати».
+
 | field | value |
 |---|---|
 | **Route** | `/privacy` · `/terms` · `/offer` · `/refund-policy` (one component, four `@page` directives) |
