@@ -58,3 +58,5 @@ Each ADR must include:
 | [0022](0022-operator-audit-trail-and-the-audited-cross-tenant-read-path.md) | Operator Audit Trail and the Audited Cross-Tenant Read Path | Accepted |
 | [0023](0023-release-flags-on-configuration-not-microsoft-featuremanagement.md) | Release Flags Built on `IConfiguration` and a Typed Registry, Not `Microsoft.FeatureManagement` | Accepted |
 | [0024](0024-embeddable-booking-widget-is-a-framed-flowos-page.md) | The Embeddable Booking Widget Is a Framed FlowOS Page Behind a Thin Loader | Accepted |
+| [0025](0025-conversations-module-and-ownership.md) | Conversations Is a New Module; a Conversation Is Owned by Its Participants, Not by a Tenant | Accepted |
+| [0026](0026-live-signals-and-listen-notify-backplane.md) | Live Signals Are Data-Free and Carried by an In-Process Broker with a PostgreSQL LISTEN/NOTIFY Backplane | Accepted |

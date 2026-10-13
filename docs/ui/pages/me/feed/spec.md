@@ -1,4 +1,6 @@
 # Стрічка (`/me/feed`) — page spec
+
+> **D22 + D24 (DEC-263, DEC-266, owner 2026-10-13):** «Потребує дії» and the feed rows update live by a data-free signal; the alarm is a quiet banner with «Маршрут до укриття» — no push, no sound.
 > **D17 (DEC-230, DEC-232, owner 2026-10-12):** a student's rows carry no payment marks (an exception is text on the right); the action «Приєднатися» / «Відкрити» appears in «Потребує дії» from 15 min before the start.
 
 | field | value |

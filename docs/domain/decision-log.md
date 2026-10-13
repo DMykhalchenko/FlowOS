@@ -7911,6 +7911,7 @@ broken one (#4788).
 ## DEC-153
 - Title: A teacher may see a student's tel/mailto contact only while the channel is open, only what the student consented to disclose, and every read is audited on a platform-scoped record
 - Status: Decided
+- Supplemented: **Supplemented by DEC-262 (D24-K2):** a disclosed contact is one of two bases of the right to write inside the service (the other is the channel right of `TeacherStudentEdge`).
 - Priority: P3
 - Owner: Danylo (owner ruling, session chat, 2026-09-29: approved the recommendation «контакт только при открытом канале, только указанный учеником, аудит каждого показа» and, after the tenant-scope finding below, «ок, продолжаем» on the platform-audit + student-consent shape)
 - Related: #6548, #6493, #6263, DEC-011, DEC-035, RES-009, `docs/ui/components/StudentDetail/spec.md`, `docs/ui/components/EventDetail/spec.md`, `docs/architecture/privacy-and-compliance.md`
@@ -9016,6 +9017,7 @@ broken one (#4788).
 ## DEC-209
 - Title: «Актуальне» — «Потребує дії» above the feed of all roles; the role is a caption; an empty block collapses (D14 H1–H6, H11)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-H1…H6, H11. D14-H7…H10 are in DEC-203 items 11–15; H11 is item 16 there.
+- Supplemented: **Supplemented by DEC-265 (D22-R1, R2):** an `ActionItem` carries a class of urgency and a response deadline.
 - Refined: **Refined by DEC-230 (D17-L1):** item 5 — the feed of a student carries no payment marks; an exception is written as text on the right.
 - Owner: Danylo
 - Related: #7286, #7324, #7311, DEC-203, DEC-201, DEC-208, `docs/ui/page-canon.md` §5
@@ -9034,6 +9036,7 @@ broken one (#4788).
 ## DEC-210
 - Title: «Вхідні» — the history of events by day, an action only while it is current (D14 group I)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-I1…I4.
+- Refined: **Refined by DEC-262 (D24-I1):** «Вхідні» have two tabs — «Повідомлення» (conversations) and «Події» (this history of events).
 - Owner: Danylo
 - Related: #7286, #7324, DEC-203, DEC-208, DEC-209, `docs/ui/pages/me/notifications/spec.md`, `docs/architecture/notification-architecture.md`
 - Decision:
@@ -9278,6 +9281,7 @@ broken one (#4788).
 ## DEC-227
 - Title: Conditions and alarm are shown — the sheet badges, the shelter line, the terracotta banner (D16 group A)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-A1…A2.
+- Supplemented: **Supplemented by DEC-266 (D22-A1, D24-A1):** the alarm is shown as a quiet banner in «Актуальне», never as a notification.
 - Owner: Danylo
 - Related: #7286, #7325, #7316, DEC-201, DEC-224, DEC-229
 - Decision:
@@ -9362,6 +9366,7 @@ broken one (#4788).
 ## DEC-232
 - Title: Online class — any link with a recognised platform, «Приєднатися» as an action, the host's room screen (D17 O1–O4, O6)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O1…O4, O6 and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-265 (D22-R2):** «Приєднатися» is the class of urgency «Зараз» (live, otherwise push).
 - Owner: Danylo
 - Related: #7286, #7365, #6978, #7308, #7349, DEC-163, DEC-203, DEC-208, DEC-226, DEC-230, DEC-233, `src/BuildingBlocks/.../Online/MeetingLink.cs`, `src/Web/FlowOS.Web/Booking/OnlineJoinClient.cs`
 - Decision:
@@ -9396,6 +9401,7 @@ broken one (#4788).
 ## DEC-234
 - Title: A person's countdown threshold — `PlatformCountdownPreference` in Notifications (D17 O4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O4 and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-267 (D24-N2):** the personal settings of notifications live in «Профіль → Сповіщення» with the quiet-hours exceptions.
 - Owner: Danylo
 - Related: #7286, #7365, DEC-232, `src/Modules/Notifications/.../PlatformQuietHours.cs`
 - Decision:
@@ -9559,6 +9565,7 @@ broken one (#4788).
 ## DEC-245
 - Title: The sheet «Як пройшло?» — one question at a time after a class: presence, «did it affect trust», roles, «Зараховано» (D20 T1–T10)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D20-after-class.md` D20-T1…T10.
+- Supplemented: **Supplemented by DEC-265 (D22-R5):** the reflection prompt is not pushed; a row in «Потребує дії» and the digest.
 - Owner: Danylo
 - Related: #7286, #7390, #7369, DEC-042, DEC-044, DEC-057, DEC-147, DEC-208, DEC-230, `docs/ui/pages/me/close/[OccurrenceId]/spec.md`
 - Decision:
@@ -9814,3 +9821,100 @@ broken one (#4788).
 - Refines: DEC-231 (supplemented: one definition of the week).
 - Impacted Docs: `docs/ui/pages/me/whats-new/spec.md`; `docs/ui/pages/admin/settings/billing/spec.md`.
 - Next Action: extend #7340 (blocks the screen) and #6974; Task «Web: «Що нового» — read state and «N нових»».
+
+## DEC-262
+- Title: Conversations — messages inside the service replace the manual send of a template; «Вхідні» have two tabs (D22 M1–M5, Q1, Q5; D24 I1–I4, C1–C4, K1–K3, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-M1…M5, Q1, Q5 and `decisions-D24-inbox-conversations.md` D24-I1…I4, C1…C4 and §5a (K1, K2, K3, K7, OWN, T).
+- Owner: Danylo
+- Related: #7286, #7402, #7418, #7349, #7121, #1967, DEC-153, DEC-032, DEC-210, DEC-257, DEC-264, INV-REL-007, INV-PRIV-003, ADR-0025
+- Decision:
+  1. **D22-M1. The main channel is inside FlowOS:** «Вхідні», the live update and the web push. Telegram and Messenger are an additional mirror for those who connected them. Email is only the mandatory: the sign-in and the security of the account, receipts, legal notices.
+  2. **D22-M2 + D22-Q5. The system messenger is finished:** there is no conversation today («Написати» = `tel:` / `mailto:`, #1967). The manual send of a template through a channel (`SendNotificationSheet`) is replaced by a message in a conversation; a template becomes a draft of the text.
+  3. **D24-I1. «Вхідні» have two tabs:** «Повідомлення» (conversations) and «Події» (the history of events, DEC-210). The unread counter is in the tab name and in the header badge.
+  4. **D24-I2.** A conversation row: avatar · name · the context (a class or a role) · the last message · time · the unread dot.
+  5. **D24-I3 + D22-M3. Who talks to whom:** only by existing relations — a space or a teacher ↔ a student (`TeacherStudentEdge`, a CRM client, DEC-153). Student ↔ student — no. An instructor (no account) has no conversation; the host writes on behalf of the space.
+  6. **D24-I4. On behalf of a space** the owner and the administrators write (DEC-257); the conversation and the list **show who** wrote («Марія Б. · 19:01», «пише Анна М.»).
+  7. **D24-C1…C3. The conversation:** at the top, with whom and in what relation; day separators, bubbles, a **class card** where a message belongs to it; the input field instead of the dock: back · «Шаблони» · text · send. **A chosen template is a draft:** it is put in the field with its substitutions and edited before sending; «+ Новий шаблон».
+  8. **D24-C4. «Написати записаним»** from the class sheet: «Кому · N людей», the text, «Шаблони», «Надіслати M людям». Each receives it **in their own conversation**; participants do not see each other (INV-PRIV-003); replies arrive in those personal conversations. **D24-K3:** a CRM client **without an account does not receive** the message; the sheet shows «N без облікового запису · не отримають повідомлення · Запросити»; there is no fallback channel.
+  9. **D22-Q1 + D24-OWN. A new module `Conversations`** (ADR-0025). The aggregate has no scope marker and a participant discriminator `Person(PlatformActorId) | Space(TenantId)`, like `SlotOwner`; it is recorded in the register of marker-less aggregate roots in `AGENTS.md`.
+  10. **D24-K1, K2. The right to write is a contract,** declared in `BuildingBlocks` and implemented in `Relationships`: it takes (sender, recipient) and returns the basis — platform (`TeacherStudentEdge.IsChannelOpen`) or tenant (a CRM client, DEC-153) — or a refusal. `Conversations` **does not consume** the events of the relations; the guard `TeacherEdgeDeliveryReadGuardTests` is not edited; INV-REL-007 names `Conversations` as a sanctioned reader.
+  11. **D24-K7.** A test: the list «Кому · N людей» gives no names to anyone but the owner and the administrators of the space.
+  12. **D24-T. Templates.** System templates (`NotificationTemplates`, the Telegram and Messenger registries) stay the source of drafts; **a user template is a new entity** (a transfer was assumed in the draft and no user storage exists). #436 and #442 (the preferences, closed) stay closed; new work is separate Tasks.
+  13. **D22-M4. A class room** (participants see each other only with each one's explicit consent, D19-F6; closes after the class + the reflection window) is a **future** decision and is not made here.
+- Refines: DEC-210 (**Refined:** the history is a tab «Події»); DEC-153 (**Supplemented:** the contact disclosure is one basis of the right to write).
+- Impacted Docs: `docs/domain/invariants.md` (INV-REL-007); `AGENTS.md` (the register); `docs/adr/0025-conversations-module-and-ownership.md`, `docs/adr/0026-live-signals-and-listen-notify-backplane.md`; `docs/ui/pages/me/notifications/spec.md`; `docs/ui/page-canon.md` §5.
+- Next Action: Task «Conversations: the module, `Conversation`, `Message`, read state»; Task «BuildingBlocks + Relationships: the contract «can A write to B»»; Task «Conversations: user templates»; Task «Web: «Написати записаним»»; remove `SendNotificationSheet` after the replacement.
+
+## DEC-263
+- Title: Live updates — a data-free signal, an in-process broker, a LISTEN/NOTIFY backplane (D22 L1–L6, A2, Q3, Q4; D24 K4, K8, K9)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-L1…L6, A2, Q3, Q4 and `decisions-D24-inbox-conversations.md` §5a (K4, K8, K9).
+- Owner: Danylo
+- Related: #7286, #7402, #7418, #7242, #7349, DEC-262, DEC-265, ADR-0026, ADR-0008, ADR-0014
+- Decision:
+  1. **D22-L1.** No separate SignalR hub for the UI: a live update is a server event → the component re-reads → `StateHasChanged` through the circuit the tab already has.
+  2. **D22-L2. A signal carries no data.** A singleton `ILiveSignals` in Web with subscriptions by `ActorId` (and by `TenantId` for host screens); an outbox consumer publishes `{kind, refId}`; the component re-reads through the ordinary query with every access check.
+  3. **D22-Q3. The initial kinds:** `ActionItemChanged`, `InboxChanged`, `SlotChanged`, `ConversationMessage`; the set is finalised in the wave.
+  4. **D22-L3 + D22-A2. The backplane is PostgreSQL LISTEN/NOTIFY;** one instance — in memory behind the same interface. **D24-K4:** the backplane does not make several replicas possible by itself — a circuit is pinned to its process; ADR-0026 says so.
+  5. **D22-L4 + D22-Q4 + D24-K9.** After the circuit reconnects the component re-reads everything; lost signals are not replayed. **#7242 (the retention of a circuit) is a precondition and goes to P2.**
+  6. **D22-L5. What updates live:** the counter and rows of «Потребує дії», the «Вхідні» badge, the status of a feed row (replacement, pause, alarm, «іде»), «Хто прийшов», «Ліміт». The rest — on opening the screen.
+  7. **D22-L6.** A separate hub is only for non-Blazor clients (the `<booking-door>` widget, the future DeveloperPlatform) — not now.
+  8. **D24-K8.** The delay of `OutboxDrainWorker` is **measured before the word «live» is promised**.
+- Impacted Docs: `docs/architecture/domain-event-outbox.md`; `docs/adr/0026`.
+- Next Action: Task «BuildingBlocks + Web: `ILiveSignals` and the outbox consumer»; Task «Web: the LISTEN/NOTIFY backplane» (P2); raise #7242 to P2; measure the drain delay.
+
+## DEC-264
+- Title: Web Push — a `WebPush` channel, the permission after an action, the minimum in the payload (D22 P1–P5; D24 P1, P2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-P1…P5 and `decisions-D24-inbox-conversations.md` D24-P1, D24-P2.
+- Owner: Danylo
+- Related: #7286, #7402, #7418, #7230, #7349, DEC-262, DEC-265, DEC-267
+- Decision:
+  1. **D22-P1. Web Push (VAPID) through the existing service worker** — a new channel `WebPush` in `Notifications` (appended at the **end** of `NotificationChannel`, which is persisted by ordinal). A subscription is a device: `PushSubscription {endpoint, keys, device, date}`. No native apps, no FCM/APNs.
+  2. **D22-P2 + D24-P2. iOS:** push works only for a PWA added to the home screen (iOS 16.4+); the line «На iPhone спершу додайте FlowOS на головний екран · Як?» is shown on iOS only. The manifest (`display: standalone`, icons, maskable icons, `apple-touch-icon`) already exists.
+  3. **D22-P3 + D24-P1. The permission is asked after an action, when a person waits for an answer** («Сповістити, коли Марія відповість?» · «Не зараз / Сповіщати»), not on the first sign-in. A refusal is not repeated more often than once in 30 days.
+  4. **D22-P4. The payload is the minimum:** the class title, what happened, a link to the screen; **no names of other students**. `tag` = `ActionItemId`: a new notification about the same matter replaces the old one; after the decision the service worker closes it.
+  5. **D22-P5.** Buttons in a notification («Прийняти», «Взяти місце») only where the platform supports them; otherwise a tap opens the sheet (#7230).
+  6. **What exists.** `service-worker.js` has `install`, `activate`, `fetch`, `message` only; no `push`, `notificationclick`, no subscription store.
+- Impacted Docs: `docs/architecture/eventing.md`; `docs/ui/pages/me/settings/spec.md`.
+- Next Action: Task «Notifications: the `WebPush` channel and `PushSubscription` (a 404/410 removes the subscription)»; Task «Web: the service worker — `push`, `notificationclick`, close by `tag`»; Task «Web: the push permission sheet and the iOS hint».
+
+## DEC-265
+- Title: Routing by urgency — one source, three classes, one notification per matter (D22 R1–R5, A3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-R1…R5, D22-A3.
+- Owner: Danylo
+- Related: #7286, #7402, #7418, #7349, #7371, DEC-209, DEC-232, DEC-234, DEC-245, DEC-263, DEC-264, DEC-267
+- Decision:
+  1. **D22-R1. The source is `ActionItem` (#7349)** for what requires a decision and `NotificationRequest` for information. **One dispatcher** chooses the channels by the class of urgency and the settings.
+  2. **D22-R2. Classes:** **«Зараз»** («Приєднатися», a class in 15 minutes) → live, otherwise push; **«Термін»** (a response deadline ≤ 24 h) → push, without push — Telegram / Messenger; **«Інфо»** (confirmations, «Як пройшло?») → in the app and the digest only.
+  3. **D22-R3.** Quiet hours are kept; **what passes through them is chosen by the person** (DEC-267), by default nothing.
+  4. **D22-R4.** One matter — one notification per device; the same fact is not duplicated in Telegram if the push is delivered (by the answer of the push service).
+  5. **D22-R5 + D22-A3. «Як пройшло?» is not pushed:** trust is not begged for (DEC-245); a row in «Потребує дії» and the digest.
+  6. **What exists.** The channel is chosen by the reachability of the recipient; there is no dispatcher by urgency, and `ActionItem` is not built.
+- Refines: DEC-209 (**Supplemented:** `ActionItem` carries a class of urgency and a deadline); DEC-245 (**Supplemented:** no push for the reflection prompt).
+- Impacted Docs: `docs/ui/redesign/briefs/A-10-feed.md`; `docs/architecture/eventing.md`.
+- Next Action: extend #7349 (the class of urgency, the deadline); Task «Notifications: the channel dispatcher by the class of urgency, quiet hours and delivery».
+
+## DEC-266
+- Title: Alarm — FlowOS does not announce it; a quiet banner shows the state of the class and the studio's policy (D22 A1; D24 A1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-A1 and `decisions-D24-inbox-conversations.md` D24-A1.
+- Owner: Danylo
+- Related: #7286, #7402, #7418, #7347, #7348, DEC-227, DEC-229, DEC-263
+- Decision:
+  1. **D22-A1 + D24-A1. FlowOS does not announce an alarm** — specialised apps do. The product shows the **state** of the class and the **policy** of the studio for the time of the alarm (D16-A), and in the app a **quiet banner** in «Актуальне»: «Повітряна тривога» · «19:00 Вечірня віньяса — на паузі» · «Маршрут до укриття» · ✕. **No push, no sound.** A dismissed banner does not return until the next alarm.
+  2. **Source.** The state comes from the slot status `Alarm = 4` (#7347); the signal source is the integration of #7348 (set-up only, not built).
+- Refines: DEC-227 (**Supplemented:** the banner is quiet, never a notification).
+- Impacted Docs: `docs/ui/pages/me/feed/spec.md`.
+- Next Action: Task «Web: the quiet alarm banner» (after #7347).
+
+## DEC-267
+- Title: «Профіль → Сповіщення» — where, quiet hours with what passes through, no fine tuning by type (D22 Q2; D24 N1–N3, K5, K6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-R3, D22-Q2 and `decisions-D24-inbox-conversations.md` D24-N1…N3 and §5a (K5, K6).
+- Owner: Danylo
+- Related: #7286, #7402, #7418, #7121, #7371, DEC-234, DEC-260, DEC-264, DEC-265
+- Decision:
+  1. **D24-N1. «Куди»:** **У FlowOS — завжди**; Push on this device («Увімкнути»); Telegram; Messenger (the person's own connection, #7121); Email — **only the mandatory** (sign-in, receipts, legal).
+  2. **D24-N2. Quiet hours:** the time + «Пропускати в тихі години» by type — the start of my class · a replacement or a cancellation · a reply before the deadline · a message. **D24-K5:** «пропускати» means **let through** the quiet hours; by default nothing passes.
+  3. **D24-K6.** An exception affects only the **moment of delivery**, not the right to switch a type off; `Mandatory` is not weakened.
+  4. **D24-N3.** Fine tuning by notification type is not on the first screen: the urgency is decided by the dispatcher (DEC-265), a person chooses only the channels and the quiet hours.
+  5. **What exists.** `NotificationPreference` is per (tenant, recipient, type, channel) with `isMandatory`; `PlatformQuietHours` is one window (`Start`, `End`, `TimeZoneId`, `IsEnabled`) with no per-type exceptions; digest `PlatformDigestPreference`.
+- Impacted Docs: `docs/ui/pages/me/settings/spec.md`; `docs/ui/pages/me/notifications/spec.md`.
+- Next Action: Task «Notifications: quiet-hours exceptions by type»; Feature «Профіль → Сповіщення»; extend #7121.

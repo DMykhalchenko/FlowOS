@@ -1,5 +1,7 @@
 # My settings (`/me/settings`) — page spec
 
+> **D24 (DEC-264, DEC-267, owner 2026-10-13):** «Сповіщення» has «Куди» (У FlowOS — завжди, Push, Telegram, Messenger, Email — лише обовʼязкове) and the quiet hours with «Пропускати в тихі години» by type; the push permission is asked for after an action.
+
 | field | value |
 |---|---|
 | **Route** | `/me/settings` |
