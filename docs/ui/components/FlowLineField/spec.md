@@ -1,5 +1,7 @@
 # FlowLineField — spec
 
+> **D45 (DEC-348, owner 2026-10-13):** the field takes an error state: an error under the field bound by `aria-describedby`, an icon and words, the border `--field-error`; a ✓ only for a phone, a code and a price; optional fields are marked «· необовʼязково»; the typed value is never erased.
+
 | field | value |
 |---|---|
 | **Type** | `FlowLineField` |
