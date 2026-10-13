@@ -1,5 +1,7 @@
 # Studios — directory and studio detail (`/platform/studios`) — page spec
 
+> **D34 (DEC-302, owner 2026-10-13):** the list by state with chips; the card with the reason and «Відновити», «+7 днів», «Написати власнику».
+
 | field | value |
 |---|---|
 | **Route** | `/platform/studios` (optional `?q=` — the search term, so a result can be linked to and reloaded) · `/platform/studios/{StudioId:guid}` — one studio |

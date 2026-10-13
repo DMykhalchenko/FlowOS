@@ -6901,6 +6901,7 @@ broken one (#4788).
 - Title: A duplicate-identity repair is a MERGE into the phone-keyed account — it never picks a survivor by
   operator choice, moves the person's records, and cannot be undone
 - Status: Decided — the three rulings marked **[owner]** were given on #6005 (2026-09-21); items 4–7
+- Supplemented: **Supplemented by DEC-301 (D34-K-F3):** the repair of accounts is the named exception to «the operator sees aggregates only»: one person outside a privacy request, with a mandatory reason and an audit entry.
   (marked *proposal*) were drafted for review and confirmed by the owner with «Ок» the same day
 - Priority: P2
 - Owner: Danylo (rulings marked [owner]); the rest drafted for review
@@ -6983,6 +6984,7 @@ broken one (#4788).
 ## DEC-138
 - Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
 - Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
+- Supplemented: **Supplemented by DEC-301 (D34-F1):** the shared operator frame shows each item at the grade of its page; the grades themselves are unchanged.
   items 4 and 6 were drafted for review and confirmed by the owner in the same session;
   **§3 and §6 amended by DEC-140** (Support reads invoices and the card display)
 - Priority: P2
@@ -10359,6 +10361,7 @@ broken one (#4788).
 ## DEC-293
 - Title: The cookie banner with two equal keys and the legal document page with a version, a date and «Що змінилося» (D32 L1–L2, K-L1, K-L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-L1, L2 and §6a (K-L1, K-L2).
+- Supplemented: **Supplemented by DEC-304 (D34-L2, K-L2a, K-L2b):** an announcement 14 days ahead with a deferred activation and a repeated consent (a separate domain change) and both locales required to publish.
 - Owner: Danylo
 - Related: #7286, #7518, #7523, #1411, DEC-281, DEC-290
 - Decision:
@@ -10459,3 +10462,87 @@ broken one (#4788).
 - Refines: DEC-289 (the icon contrast) — **Supplemented** with the line weight.
 - Impacted Docs: `docs/ui/components/FlowIcon/spec.md`; `docs/ui/design-tokens.md` is **not** changed here (no token value moves).
 - Next Action: Task «Web: FlowIcon line 1.1 px and the optional `State`» (P2); Task «Web: the menu tiles on FlowIcon, remove Lucide and Solar, merge duplicates, the aria rule» (P3); the 14 pairs as a separate package.
+
+## DEC-301
+- Title: The operator surface `/platform` — one desktop frame, six groups, aggregates and masks, a reason for every action, an overview of what needs attention (D34 F1–F4, O1–O2, K-F3, K-O2, K-S2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D34-platform-landing.md` D34-F1…F4, D34-O1…O2 and §11a (K-F3, K-O2, K-S2).
+- Owner: Danylo
+- Related: #7286, #7518, #7550, DEC-011, DEC-137, DEC-138, DEC-290, ADR-0022, INV-PRIV-003
+- Decision:
+  1. **D34-F1. One desktop frame** shared with the settings: a rail, the tree «Платформа», a list and a panel on the right; the entry is «Меню → Платформа», visible to the operator role only; under the title «роль: оператор · дії пишуться в Аудит». Today the 18 routes `/platform/*` use `MainLayout` by default, have no shared navigation, and «Огляд» is a list of 4 queues and 10 sections with a back link on every page (`PlatformBackLink`).
+  2. **D34-F2. The tree has 6 groups and 16 items for the 18 routes:** Огляд (Огляд, Метрики) · Простори й люди (Простори, Викладачі, Користувачі, Ролі) · Гроші (Підписки) · Доставка (Сповіщення, Черга відправлення, Інтеграції) · Довіра (Запити приватності, Документи, Аудит) · Звʼязок (Відгуки, Ліди). A counter on the right; red only for the legal rows and failures.
+  3. **D34-F3 + K-F3. The operator sees aggregates.** The schedule, the students, the payments and the correspondence of a space are not opened; phones are masked (`••• 12 45`; `PhoneMasked` is already the shape of `PersonAccount` and of the owners of a space). Data of one person is reached only through a privacy request (DEC-303). **The exception is the repair of accounts (DEC-137: the merge, the release of the keys of an empty duplicate, the Telegram binding revoke): it works on one person outside a request, with a mandatory reason and an audit entry (DEC-306).**
+  4. **D34-F4. Every operator action carries a mandatory reason** and a record in the audit; the key is inactive without a reason. Today a reason is mandatory only for some actions (the suspension of a space — at least 10 characters) and optional in the trail (`OperatorAuditEntry.Reason`, up to 1000 characters).
+  5. **D34-O1. «Потребує уваги»** is a list with one key per row, ordered by term and harm: legal terms → delivery failures → the state of spaces → documents → feedback and leads.
+  6. **D34-O2 + K-O2. «Тиждень у числах»:** active spaces, bookings, new accounts (how many without a phone), the SMS codes — **the number and the sum «≈ N ₴»** — the Telegram codes, the share of delivery. The price of one SMS is **configuration**, not a constant in code (the count exists in `/platform/notifications`; the sum is today a documented gap and the figure is an estimate, not the provider's invoice). Only sums, no people.
+  7. **D34-K-S2.** The card of a space shows the number of students and the bookings of the week **through an explicit contract or a read model** in Platform, not through a reference to CRM or Booking.
+- Refines: DEC-138 (the graded roles) — **Supplemented**: the frame shows each item at the grade of its page, nothing is added to the grades.
+- Impacted Docs: `docs/ui/pages/platform/home/spec.md` and the platform page specs; ADR-0022.
+- Next Action: Task «Web: the `/platform` frame — rail, tree, list, panel for the 18 routes» (P3); Task «Platform + Notifications + Web: «Потребує уваги» and «Тиждень у числах»» (P3); Task «Platform: a read model of a space's students and bookings of the week» (P3).
+
+## DEC-302
+- Title: Platform studios — a list by state, a card with the reason and the actions «Відновити», «+7 днів», «Написати власнику» (D34 S1–S2, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-S1, D34-S2 and §11a (K7).
+- Owner: Danylo
+- Related: #7286, #7518, #7550, #7540, DEC-296, DEC-301
+- Decision:
+  1. **D34-S1. The list:** name · city, tariff, **state** (активний / призупинено / налаштування / закрито власником), last activity; filter chips Усі · Призупинені · Налаштування · Pro; search by name, city, owner.
+  2. **D34-S2 + K7. The card:** the state with the reason and the date, the owner (the name, the masked phone), the tariff, **the number** of students, the bookings of the week («не скасовано — вирішує власник», DEC-296), the limits. The actions **«Відновити»** (today `Activate`), **«+7 днів»** and **«Написати власнику»** — the last two are **new actions** (today the page has `Suspend` with a reason of at least 10 characters, `Activate` and `Deactivate` confirmed by the name).
+  3. **The reason of the suspension is a separate display field** (DEC-296): the free text of the operator is for the operator and the audit and is not shown to the owner as it is.
+- Impacted Docs: `docs/ui/pages/platform/studios/spec.md`.
+- Next Action: Task «Web + Platform: the studios list by state and the card with the new actions» (P3).
+
+## DEC-303
+- Title: Privacy requests as steps — the term of 30 days, the account is erased and the history anonymised, the deletion opens after all steps (D34 P1–P2, K-P2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-P1, D34-P2 and §11a (K-P2).
+- Owner: Danylo
+- Related: #7286, #7518, #7550, #1411, #3921, #5986, DEC-301, DEC-306
+- Decision:
+  1. **D34-P1. The queue:** the type (видалення / експорт / виправлення), who (masked), received, **the term of 30 days** (`PrivacyResponseDeadlines.FulfilmentPromise`); red when less than 7 days remain. Today the types are `DataExport` and `AccountDeletion` only; **«виправлення» is a new type**.
+  2. **D34-P2 + K-P2. The card is steps:** the person is confirmed → found (the account, the spaces, the bookings) → the spaces are notified (N of M) → execute. **The deletion is irreversible and opens only after all the steps.** Today the page only records the human work and erases nothing (the choice «erase or anonymise by module» was open); this DEC closes it:
+     - **the account is erased, the history is anonymised:** the name, the phone, the e-mail, the links and the consents are deleted; the bookings and the payments stay as **«Видалений обліковий запис»** (the reporting of a space), the terms of the financial data are #1411's;
+     - the name in the history reads «Видалений обліковий запис»; the payments stay anonymised.
+  3. The steps are **a new model in Platform** (P2): a step has a state, an actor, a time; the notification of the spaces is counted N of M; every step goes to the audit (DEC-306).
+- Refines: `data-retention.md` (#3921: warn, do not refuse, when the account is already gone) — **Supplemented**: the same ruling stands for a request whose account is gone.
+- Impacted Docs: `docs/ui/pages/platform/privacy-requests/spec.md`; `docs/architecture/data-retention.md`.
+- Next Action: Task «Platform + CRM + Web: the steps of a privacy request and the anonymising deletion» (P2).
+
+## DEC-304
+- Title: Legal documents — `ChangeSummary`, an announcement 14 days ahead with a deferred activation, both locales to publish (D34 L1–L2, K-L2a, K-L2b)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-L1, D34-L2 and §11a (K-L2a, K-L2b).
+- Owner: Danylo
+- Related: #7286, #7518, #7550, #7534, #1411, DEC-293, DEC-281, D28-B4
+- Decision:
+  1. **D34-L1. The list:** the document, the version, the date of effect, the state (чинна / чернетка); «Нова версія» creates a draft.
+  2. **D34-L2. The draft:** **«Що змінилося» (`ChangeSummary`, DEC-293)** is seen by everyone on the document page; the consent is by the act at the next booking and the version is recorded (D28-B4); «погодились із vN» is only a number.
+  3. **K-L2a. An announcement 14 days ahead.** A version is announced and **activated later**: the date of effect is **not earlier than 14 days after the publication**, people see «нова версія діє з …» in advance and the consent is asked again at the next booking. **This conflicts with the domain as it is:** `LegalDocument.Publish(effectiveFrom, …)` **refuses a future date** (`legal.effective_date_in_future`) because «published» and «in force» are one thing and a scheduled activation needs a re-prompt scheduler that does not exist. So the deferred activation and the repeated consent are **a separate Task and its own domain change**, not a UI change.
+  4. **K-L2b. Publish requires both locales (`uk`, `en`) non-empty;** today one translation is enough (`legal.translation_required`). Rule on `Publish`: `legal.locale_missing`.
+- Refines: DEC-293 (item 2) — **Supplemented** with the announcement and the locale rule.
+- Impacted Docs: `docs/ui/pages/platform/legal/spec.md`, `docs/ui/pages/privacy/spec.md`.
+- Next Action: Task «Legal: both locales to publish» (P3); Task «Legal + Booking: a deferred activation and the repeated consent» (P3); `ChangeSummary` stays in #7534.
+
+## DEC-305
+- Title: Platform delivery — the channels of the week, «Не доставлено · 24 год» by recipient, repeat and discard, no message text (D34 D1–D2, K6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-D1, D34-D2 and §11a (K6).
+- Owner: Danylo
+- Related: #7286, #7518, #7550, DEC-301, DEC-306
+- Decision:
+  1. **D34-D1. The cards of the channels** for the week: SMS (with the sum «≈»), Telegram, Push, E-mail — the number, the share of delivery, the main cause of failures.
+  2. **D34-D2. «Не доставлено · 24 год»:** when, the channel, the type · to whom (masked), the cause, what next («спроба 3 з 5», «не повторюємо» for a blocked bot, «замінено e-mail»); the card: the attempts and the next one, the provider's error, «якщо не вийде — лишиться в Актуальне». **The operator does not see the text of personal messages.** Actions: «Повторити зараз», «Відкинути».
+  3. **K6. One board, two sources.** `/platform/outbox` is the **stuck domain events** (the subscriber, attempts N/M, «Повторити» for Admin and above, the payload is never shown) and `/platform/notifications` is the delivery by channel and failure code with the count of issued SMS; the new board merges the two views, **each fed by its own source**. By-recipient rows, «Відкинути» and the cost per SMS **do not exist today**.
+- Impacted Docs: `docs/ui/pages/platform/notifications/spec.md`, `docs/ui/pages/platform/outbox/spec.md`.
+- Next Action: Task «Notifications + Web: undelivered by recipient, repeat and discard, the SMS sum» (P3).
+
+## DEC-306
+- Title: Operator audit — before → after, a reason, appended only and kept for 2 years; the city and the browser deferred (D34 A1–A2, K-A1, K-A2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-A1, D34-A2 and §11a (K-A1, K-A2).
+- Owner: Danylo
+- Related: #7286, #7518, #7550, ADR-0022, DEC-301, DEC-303
+- Decision:
+  1. **D34-A1. The journal:** when, who (operator / system), what, over what, the section; filters — operators, the system, a concrete space.
+  2. **D34-A2 + K-A1. An entry:** who, the object, **«було → стало»** (diff fields — P2), the reason. **The city and the browser of the sign-in are deferred** (new personal data, as D33-K5). There are no personal data of students in it.
+  3. **Appended only.** Entries are not edited and not deleted by anyone; the only way out is the retention sweep, itself recorded (`OperatorAuditRetention.Period` = **730 days**). **K-A2: the screen says «записи зберігаються 2 роки».**
+  4. The reason becomes **mandatory for every action that changes something** (today `OperatorAuditEntry.RecordChange` takes it as optional and the rule is the action's own).
+- Refines: ADR-0022 (§1, §4) — **Supplemented**: the diff fields and the mandatory reason.
+- Impacted Docs: `docs/ui/pages/platform/audit/spec.md`; ADR-0022.
+- Next Action: Task «Platform: audit entries with before → after and a mandatory reason» (P2).

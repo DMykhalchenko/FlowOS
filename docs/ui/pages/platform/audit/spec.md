@@ -1,5 +1,7 @@
 # Audit log — who did what to which subject (`/platform/audit`) — page spec
 
+> **D34 (DEC-306, owner 2026-10-13):** before → after, a mandatory reason, appended only, kept for 2 years.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/audit` (optional query: `action`, `kind`, `subject`, `studio`, `actor`, `from`, `to`, `skip`, `asof` — the whole filter, page and snapshot, so a view can be linked to and reloaded) |

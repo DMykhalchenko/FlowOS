@@ -1,5 +1,7 @@
 # Privacy request queue (`/platform/privacy-requests`) — page spec
 
+> **D34 (DEC-303, owner 2026-10-13):** a request is steps with a term of 30 days; the deletion opens after all the steps and anonymises the history.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/privacy-requests` |
