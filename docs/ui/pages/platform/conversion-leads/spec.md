@@ -1,5 +1,7 @@
 # Conversion lead queue (`/platform/conversion-leads`) — page spec
 
+> **D37 (DEC-323, owner 2026-10-13):** states and steps, cities of 90 days, a contact only for open leads, the contact key is audited.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/conversion-leads` |

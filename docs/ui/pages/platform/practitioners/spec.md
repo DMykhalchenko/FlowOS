@@ -1,5 +1,7 @@
 # Practitioners — directory (`/platform/practitioners`) — page spec
 
+> **D37 (DEC-317, owner 2026-10-13):** the states публічний · прихований власником · прихований платформою; a hide with a reason the teacher sees.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/practitioners` (optional `?q=` — the search term, so a result can be linked to and reloaded) |

@@ -1,5 +1,7 @@
 # Feedback queue (`/platform/feedback`) — page spec
 
+> **D37 (DEC-322, owner 2026-10-13):** a type, the screen, TraceId; a reply by the message's channel; a hand-over to a space only by the person's tick.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/feedback` |

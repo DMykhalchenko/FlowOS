@@ -400,12 +400,12 @@
 | W19-05 | PlatformDelivery | десктоп | /platform/notifications + /outbox · Доставка: канали за тиждень, збої з причиною, повтор |
 | W19-06 | PlatformAudit | десктоп | /platform/audit · Аудит: хто, що, над чим, було → стало, причина |
 | W22-01 | PlatformMetrics | десктоп | /platform/metrics · Метрики: тиждень у числах, міста (менше 3 — «Інші»), як рахуємо |
-| W22-02 | PlatformTeachers | десктоп | /platform/practitioners · Викладачі: сторінка, простори, числа, скарги; приховати з каталогу — з причиною |
+| W22-02 | PlatformTeachers | десктоп | /platform/practitioners · Викладачі: сторінка, простори, числа; приховати / повернути в каталог — з причиною (DEC-139) |
 | W22-03 | PlatformUsers | десктоп | /platform/users · Користувачі: маски, способи входу, ролі; ремонт запису (обʼєднати) — з причиною |
-| W22-04 | PlatformRoles | десктоп | /platform/roles · Ролі: оператор · підтримка · юрист, що може кожна; роль надає інший оператор |
-| W22-05 | PlatformSubs | десктоп | /platform/subscriptions · Підписки: стан, наступне списання, спроби; +7 днів і повернення — з причиною |
+| W22-04 | PlatformRoles | десктоп | /platform/roles · Ролі: ступені DEC-138 (підтримка < оператор < адміністратор < власник) + право «Юрист» |
+| W22-05 | PlatformSubs | десктоп | /platform/subscriptions · Підписки: стан, спроби, причина відмови банку; відстрочка до 7 днів — з причиною |
 | W22-06 | PlatformIntegrations | десктоп | /platform/integrations · Інтеграції: оплати, SMS, Telegram, Google, Facebook — стан без секретів |
-| W22-07 | PlatformFeedback | десктоп | /platform/feedback · Відгуки: помилка · скарга · ідея, екран і TraceId, відповідь у Вхідні |
+| W22-07 | PlatformFeedback | десктоп | /platform/feedback · Відгуки: помилка · скарга · ідея, екран і TraceId; відповідь обраним каналом; простору — за галочкою |
 | W22-08 | PlatformLeads | десктоп | /platform/conversion-leads · Ліди: заявки власників, кроки до простору, міста; контакт — у Аудит |
 
 ## Тёмная тема
