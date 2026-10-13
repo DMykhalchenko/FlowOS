@@ -1,5 +1,7 @@
 # Subscription ledger, comp & detail (`/platform/subscriptions`) — page spec
 
+> **D37 (DEC-320, owner 2026-10-13):** one «відстрочка» of up to 7 days for PastDue and Suspended, with a reason; no refund yet.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/subscriptions` (the ledger) · `/platform/subscriptions/{Kind}/{SubjectId:guid}` — one subscription's invoice detail (#5983), `Kind` is `studio` or `practitioner` |

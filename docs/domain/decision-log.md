@@ -6985,6 +6985,7 @@ broken one (#4788).
 ## DEC-138
 - Title: The platform operator role model is graded and hierarchical — Support, Operator, Admin, Owner
 - Status: Decided — the model, the matrix and the migration are the owner's ruling on #6009 (2026-09-21);
+- Supplemented: **Supplemented by DEC-319 (D37-K-R1):** «Юрист» is a separate right over any grade, not a grade; the grades are unchanged.
 - Supplemented: **Supplemented by DEC-301 (D34-F1):** the shared operator frame shows each item at the grade of its page; the grades themselves are unchanged.
   items 4 and 6 were drafted for review and confirmed by the owner in the same session;
   **§3 and §6 amended by DEC-140** (Support reads invoices and the card display)
@@ -7044,6 +7045,7 @@ broken one (#4788).
 - Title: One visibility-hiding layer over a person — account lock and catalogue hide are two sources of one
   effective level, delivered by an outbox event, never by rewriting the person's own settings
 - Status: Decided — the model is the owner's ruling on #6010 (2026-09-21); items 7–9 were drafted for review
+- Supplemented: **Supplemented by DEC-317 (D37-K-T1):** the reason of a platform hide is a display field visible to the teacher.
   and confirmed by the owner in the same session
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-21, on #6010: «to be written up as the DEC»)
@@ -7106,6 +7108,7 @@ broken one (#4788).
 - Title: What a platform operator may do to a subscription — in the subject's favour freely, against it only
   on the subject's own written request, and never for non-payment
 - Status: Decided — the ruling is the owner's, on #5984 (2026-09-21, consolidated after #6008 was closed as a
+- Supplemented: **Supplemented by DEC-320 (D37-K-S1):** one «відстрочка» of up to 7 days for `PastDue` and `Suspended`, with a reason; a refund is a later decision.
   duplicate); items 6, 8 and 9 are marked *proposal* and are drafted for review
 - Priority: P3
 - Owner: Danylo (owner ruling, 2026-09-21, on #5984: «Record this as the DEC»)
@@ -10313,6 +10316,7 @@ broken one (#4788).
 ## DEC-290
 - Title: One door for sign-in and sign-up; the SMS code is the primary and Telegram the reserve; the other ways in a sheet (D32 A1–A9, K-A1, K-A5, K-A6, K3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-A1…A9 and §6a (K-A5, K-A1, K-A6, K3, K-X1).
+- Supplemented: **Supplemented by DEC-321 (D37-K-I2):** the list of sign-in ways is the providers verified by the platform and enabled by the space.
 - Supplemented: **Supplemented by DEC-310 (D36-A1):** the sign-in on the desktop is the same one door in a two-column card; the list of the other ways is drawn in the open.
 - Supplemented: **Supplemented by DEC-294 (D33-D1…D4):** the Telegram wait with a timer, the e-mail door as two requests (sign-in does not tell «no such e-mail» from «wrong password»), «Перевірте пошту», the new password with visible rules.
 - Owner: Danylo
@@ -10470,6 +10474,7 @@ broken one (#4788).
 ## DEC-301
 - Title: The operator surface `/platform` — one desktop frame, six groups, aggregates and masks, a reason for every action, an overview of what needs attention (D34 F1–F4, O1–O2, K-F3, K-O2, K-S2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D34-platform-landing.md` D34-F1…F4, D34-O1…O2 and §11a (K-F3, K-O2, K-S2).
+- Supplemented: **Supplemented by DEC-315 (D37-K-G3):** the e-mail of an owner on the card of a space is masked `n•••@gmail.com`.
 - Owner: Danylo
 - Related: #7286, #7518, #7550, DEC-011, DEC-137, DEC-138, DEC-290, ADR-0022, INV-PRIV-003
 - Decision:
@@ -10656,3 +10661,116 @@ broken one (#4788).
   2. **K-C1.** The template has a **mandatory closing call to action**; the block `Cta` stays inside the text as it is. «Оновлено» is the date of the last edit and «хв читання» is computed; today the page shows «Опубліковано» (`PublishedAt`) only and a call to action is a block of any position.
 - Impacted Docs: `docs/ui/pages/pages/[TenantSlug]/spec.md`, `docs/ui/pages/p/[ActorSlug]/pages/[PageSlug]/spec.md`.
 - Next Action: Task «Web: the content page template with a closing action» (P3).
+
+## DEC-315
+- Title: The remaining operator sections — one frame, a reason and an audit entry for every action, no student data, masks for phones, cards and e-mail (D37 G1–G3, K-G3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D37-platform-rest.md` D37-G1…G3 and §4a (K-G3).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, #7560, DEC-301, DEC-306, DEC-137, INV-PRIV-003
+- Decision:
+  1. **D37-G1.** The same frame as DEC-301 (the rail, the tree, the list, the panel); the actions are at the bottom of the panel. **Every action carries a reason and an audit entry** (DEC-301 item 4, DEC-306).
+  2. **D37-G2.** **No role of the platform sees the data of students:** bookings, payments, the correspondence of a space. The numbers — yes, the people — no. The exception is the repair of an account (DEC-301 item 3).
+  3. **D37-G3 + K-G3. Masks:** a phone `••• 12 45`, a card — the last 4 digits, an e-mail `n•••@gmail.com`. The full contact is shown only for a lead (DEC-323), by the key «Показати контакт» with an audit entry. Today the card of a space shows the owner's e-mail in full — it moves to the mask (Task to DEC-301).
+  4. All 8 pages of this wave already exist: `/platform/metrics`, `/practitioners`, `/users`, `/roles`, `/subscriptions` (and its detail), `/integrations`, `/feedback`, `/conversion-leads`; no route lies outside the tree of DEC-301.
+- Refines: DEC-301 — **Supplemented**: the e-mail mask and the list of the pages of the wave.
+- Impacted Docs: the `docs/ui/pages/platform/*` specs.
+- Next Action: Task «Web: the e-mail mask on the card of a space» joins Task #7555; the reason is #7560.
+
+## DEC-316
+- Title: Platform metrics — tiles of the week, a table by city with a threshold of 3 spaces, «Як рахуємо» (D37 M1, K-M1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-M1 and §4a (K-M1).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, DEC-301, DEC-306
+- Decision:
+  1. **D37-M1.** The tiles: active spaces, bookings of the week, spaces with Pro, the SMS codes in hryvnias («≈», D34-K-O2); a table by city: spaces, bookings, Pro; **a city with fewer than 3 spaces goes into «Інші міста»** so that the number of one space cannot be recognised; the panel of a metric: by day of the week, a breakdown, **«Як рахуємо»** (the definition).
+  2. **K-M1. First the numbers, then the trend and the period.** The first slice is the table by city with the threshold and the definitions; the line of the trend and the switch Тиждень · Місяць · Квартал come after.
+  3. **Today** the page has four independent sections — spaces by status, subscriptions by status, signups, the payment funnel (`EventRollup`/`PaymentFunnelRollup`, Admin) — and **no city, no bookings, no trend**. The city exists only in the directory listing, so the threshold needs **a new read model in Platform** (an aggregate without names).
+- Impacted Docs: `docs/ui/pages/platform/metrics/spec.md`.
+- Next Action: Task «Platform + Web: the metrics read model by city with the threshold of 3 and the definitions» (P3).
+
+## DEC-317
+- Title: Platform teachers — the states of the page and hide or restore with a reason the teacher can see (D37 T1, K-T1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-T1 and §4a (K-T1).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, DEC-139, DEC-301
+- Decision:
+  1. **D37-T1 + K-T1. The first step is the states of DEC-139:** **публічний · прихований власником · прихований платформою.** The platform hides from the catalogue and restores **with a reason that the teacher sees** in the settings of the page (a separate display field, not the operator's free text — DEC-296). The action exists today (`CatalogueHideSheet`, #6043).
+  2. The list: the name · the city, the directions, the spaces, the tariff, the state of the page, the activity; the panel: the link to `/p`, the spaces (the collaboration confirmed by both sides), **the students and the followers — only numbers**; the actions «Написати викладачу» and the hide with a reason.
+  3. **«Чернетка» and «скарга» come after the model of the feedback** (DEC-322): a complaint has no source today.
+- Refines: DEC-139 — **Supplemented**: the reason shown to the teacher.
+- Impacted Docs: `docs/ui/pages/platform/practitioners/spec.md`.
+- Next Action: Task «Practitioner + Platform + Web: the reason of a platform hide is visible to the teacher» (P3).
+
+## DEC-318
+- Title: Users and the repair of an account — search by the last digits, one SMS after a merge (D37 U1, U2, K-U2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-U1, D37-U2 and §4a (K-U2).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, DEC-137, DEC-122, DEC-315, #5975, #7008
+- Decision:
+  1. **D37-U1.** The list: the name (the initial of the surname) and the mask, the ways to sign in, the roles, the state (активний / можливий дубль / без телефону / видалено / заблоковано), the last sign-in. **The search is by the last digits of a phone or by e-mail;** the full number is not shown. Today the lookup is by a full phone or an e-mail, and the phones are already masked (`PhoneMasked`).
+  2. **D37-U2. The repair (DEC-137):** two records side by side (the way to sign in, since when, **the number** of records), why it is a duplicate, what a merge does (the ways to sign in, the records and the consents B → A, B is closed), a mandatory reason (`AccountMerge.Reason` exists). Another action — «Вийти на всіх пристроях».
+  3. **K-U2. After a merge, one SMS** goes to the phone of the surviving account. The cost is accepted (DEC-122 item 5): the event is rare and it changes the way to sign in. Today a merge sends the person nothing.
+- Impacted Docs: `docs/ui/pages/platform/users/spec.md`.
+- Next Action: Task «Platform + Web: search by the last digits, the mask, one SMS after a merge» (P2).
+
+## DEC-319
+- Title: Roles — the grades of DEC-138 stay, «Юрист» is a separate right over any grade (D37 R1, K-R1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-R1 and §4a (K-R1).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, DEC-138, DEC-303, DEC-304
+- Decision:
+  1. **K-R1. The grades of DEC-138 stay and are hierarchical:** Підтримка = Support < Оператор = Operator < Адміністратор = Admin < Власник = Owner. The roles are given by an owner; **nobody can give a role to himself**; the last owner cannot be removed; every grant and removal is with a reason in the audit.
+  2. **«Юрист» is a separate right over any grade, not a grade:** privacy requests (DEC-303) and documents (DEC-304). It is given and taken like a role, with a reason. The three roles of the first proposal «Оператор · Підтримка · Юрист» become the two named grades and one right.
+  3. The rights are shown as a list «можна / не можна». Today the page lists the holders, a revoke, a grant by an owner; there is **no «Юрист»**, and the refusal of a self-grant in the handler is to be proven in the Task.
+- Refines: DEC-138 — **Supplemented**: the right «Юрист» over any grade.
+- Impacted Docs: `docs/ui/pages/platform/roles/spec.md`.
+- Next Action: Task «Platform + Web: the right «Юрист» over a grade, a test for a refused self-grant» (P2).
+
+## DEC-320
+- Title: Subscriptions — one «відстрочка» for PastDue and Suspended, a successor of DEC-140; a refund is later (D37 S1, K-S1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-S1 and §4a (K-S1).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, DEC-140, DEC-093, DEC-296, DEC-302
+- Decision:
+  1. **K-S1. «Відстрочка»:** for a subscription in `PastDue` or `Suspended`, **one per case of non-payment, up to 7 days, with a reason** and an audit entry; the space sees «відстрочка до …» in its settings. It succeeds DEC-140, which allows only the extension of a trial (only while `Trialing` and once).
+  2. **A refund is not here.** It is the money of a provider and its own decision, later; it is removed from the board and from the Tasks.
+  3. **D37-S1.** The list: who (a space or a teacher), the plan, the next charge, the way (the last 4 digits), the state (активна / не оплачено / відстрочка / скасовано); **the amounts come from the tariff catalogue** (D23-R1); the panel: the state and the reason of the bank's refusal, the attempts, the history (the count of charges), the bookings of the week — «не скасовано, вирішує власник» (DEC-296). The retry of a charge exists today (when no charge is in flight), as do the stop and the restart.
+  4. **Statuses today:** `Trialing`, `Active`, `PastDue`, `Suspended`, `Cancelled`; the cancellation needs the written request of the subject (DEC-140).
+- Refines: DEC-140 — **Supplemented** with the «відстрочка».
+- Impacted Docs: `docs/ui/pages/platform/subscriptions/spec.md`.
+- Next Action: Task «Billing + Web: one «відстрочка» of up to 7 days for PastDue and Suspended» (P3).
+
+## DEC-321
+- Title: Integrations — the state of the providers without secrets and a platform flag «verified» that gates the sign-in buttons (D37 I1, I2, K-I2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-I1, D37-I2 and §4a (K-I2).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, #4396, #4520, #5168, DEC-290
+- Decision:
+  1. **D37-I1.** A list of monobank, LiqPay, the SMS provider (the balance in days), the Telegram bot, Google (sign-in and the calendar — the check #4396), Facebook (the development mode, #4520): the state, the last event, the failures of 24 hours. **Keys and secrets are not shown and not edited** — only the state and the term of a key. The action «Перевірити зʼєднання». Today the page shows the failures grouped by space, provider and code and the heartbeats of the workers of **this** process.
+  2. **D37-I2 + K-I2. The list of sign-in ways (DEC-290) is the providers verified by the platform AND enabled by the space.** A **new platform flag «verified»** is set by «Позначити перевіреним» with a reason; the flags of a space (`IsGoogleSignInEnabled`, `IsFacebookSignInEnabled`) are the second condition. People do not see a sign-in that does not work (Facebook: no button until verified).
+- Refines: DEC-290 (item 2) — **Supplemented**: the list is verified ∧ enabled.
+- Impacted Docs: `docs/ui/pages/platform/integrations/spec.md`, `docs/ui/pages/account/sign-in/spec.md`.
+- Next Action: Task «Integrations + Web: the state by provider, the check, the platform flag of a sign-in provider» (P3).
+
+## DEC-322
+- Title: Feedback — a type, a screen, `TraceId`; the reply by the channel of the message; a hand-over to a space only by the person's tick (D37 F1, F2, K-F1, K-F2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-F1, D37-F2 and §4a (K-F1, K-F2).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, DEC-262, DEC-292, INV-PRIV-003
+- Decision:
+  1. **D37-F1.** A type (помилка · скарга · ідея · дубль), the screen, from whom (a role plus a mask or the name of a space), the text, the state (нове / у роботі / вирішено / у плані). The message is what the person sent to FlowOS themselves: **the operator sees the text**. The panel: the screen and the version, **`TraceId`** (DEC-292), the reply. Actions: «Відповісти», «Завести задачу», «Закрити». Today the queue has `New` and `InProgress`, an age and one action; no type, no `TraceId`.
+  2. **K-F1. Until the conversations (D24, DEC-262) exist the reply goes by the channel the person gave in the message;** «Вхідні» come after D24.
+  3. **D37-F2 + K-F2. A dispute about a payment or a booking is solved by the space.** The operator hands the message to the space **only by the tick of the person** in the message, with an audit entry; the space gets the text and `TraceId`, **no contact**; the operator does not open the bookings and the payments of the space.
+- Impacted Docs: `docs/ui/pages/platform/feedback/spec.md`; the feedback form.
+- Next Action: Task «Platform + Web: the type, the screen and `TraceId` of a feedback, the reply, the hand-over to a space» (P3; «Вхідні» after D24).
+
+## DEC-323
+- Title: Leads — states and steps, the cities of 90 days, a contact only for open leads, the contact key is audited (D37 L1, L2, K-L2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-L1, D37-L2 and §4a (K-L2).
+- Owner: Danylo
+- Related: #7286, #7518, #7577, #7575, #1411, DEC-312, DEC-315
+- Decision:
+  1. **D37-L1.** The applications from `/bring-flowos` (DEC-312): the name, the role, the city, the masked contact, when, the state (нова / звʼязалися / показали запис / простір створено / не зараз); under the list **the applications by city for 90 days** (the density aim of the spec stays as an aggregate); the steps in the panel: the application → contacted → the schedule moved from the table → the booking and payment shown → the space created (the owner passes the wizard themselves). Today `ConversionLead` has `Unanswered`, `Answered`, `Dismissed`.
+  2. **D37-L2 + K-L2.** The contact of a lead is only for this application and is not passed to spaces or students; «Показати контакт» is audited; **the contact is kept only for open leads**, a closed one is anonymised; the term is by #1411 when it exists.
+- Impacted Docs: `docs/ui/pages/platform/conversion-leads/spec.md`.
+- Next Action: Task «Platform + Web: the states and steps of a lead, the cities of 90 days, the audited contact, the anonymising of closed leads» (P3), after #7575.

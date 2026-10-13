@@ -1,5 +1,7 @@
 # Integration failures & worker heartbeats (`/platform/integrations`) — page spec
 
+> **D37 (DEC-321, owner 2026-10-13):** the state by provider without secrets; a platform flag «verified» gates the sign-in buttons.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/integrations` |

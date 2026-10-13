@@ -1,5 +1,7 @@
 # Platform metrics (`/platform/metrics`) — page spec
 
+> **D37 (DEC-316, owner 2026-10-13):** a table by city with a threshold of 3 spaces and «Як рахуємо»; numbers first, trend later.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/metrics` |

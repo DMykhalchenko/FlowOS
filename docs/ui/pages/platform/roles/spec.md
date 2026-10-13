@@ -1,5 +1,7 @@
 # Platform roles — who may act on the platform (`/platform/roles`) — page spec
 
+> **D37 (DEC-319, owner 2026-10-13):** the grades of DEC-138 stay; «Юрист» is a right over any grade; no self-grant.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/roles` |
