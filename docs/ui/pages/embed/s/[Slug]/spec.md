@@ -1,5 +1,7 @@
 # Booking widget (`/embed/s/{Slug}`) — page spec
 
+> **D43 (DEC-342, owner 2026-10-13):** the query takes `hall`, `teacher`, `discipline` (a filter on the read) and `variant`; the entry-point mark `utm_source=widget` + `utm_medium=flowos` (DEC-341); «розклад по днях» is «незабаром».
+
 > **D30 (DEC-288, owner 2026-10-13):** the widget reads the space accent (`WidgetColour` overrides it), shows only free seats («Київ · лише вільні місця»), has the form of `/s` without the account switch and offers «Створити акаунт» after the booking; no path without a code.
 
 | field | value |

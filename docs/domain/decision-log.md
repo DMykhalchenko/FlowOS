@@ -10284,6 +10284,7 @@ broken one (#4788).
 ## DEC-288
 - Title: The booking widget — the schedule by day, the space accent, the form of /s without the account switch, no path without a code (D30 W1–W4, K1–K5)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D30-shop-widget.md` D30-W1…W4 and §5a (K1…K5).
+- Supplemented: **Supplemented by DEC-342 (D43-W1, K-5, K-7):** the widget takes the parameters hall, teacher and discipline on the read, the variant of the button; the order is #7606 then #7258; the schedule by day is «незабаром».
 - Owner: Danylo
 - Related: #7286, #7402, #7511, #5442, #7229, #7258, #5441, #7494, ADR-0024, DEC-259, DEC-281, DEC-282
 - Decision:
@@ -10893,6 +10894,7 @@ broken one (#4788).
 ## DEC-332
 - Title: No personal data in the dataLayer, Consent Mode v2, one plan of events, no GA identifiers passed on while first-touch attribution stays, the policy lists GA (D40 A2–A6, K5, K6)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D40-A2…A6 and §3a (K5, K6).
+- Supplemented: **Supplemented by DEC-341 (D43-S1):** the entry-point mark is carried in `utm_source` (`qr`, `button`, `widget`, `maps`, `tg`, `link`) and `utm_medium=flowos`; the first-touch attribution is unchanged.
 - Owner: Danylo
 - Related: #7286, #7518, #7604, #7565, DEC-331, INV-PRIV-003
 - Decision:
@@ -11004,3 +11006,55 @@ broken one (#4788).
   3. **The missing messages** (§5): the personal booking link (D33-B), the suspension of a space to the owner, the «відстрочка» of Pro, the SMS after a merge (DEC-318), the status of a privacy request to the person (DEC-326), the announcement of a new document version (`legal.version_announced`, DEC-324), the invitation of an instructor (#7437).
 - Impacted Docs: `docs/architecture/notification-architecture.md`.
 - Next Action: Task «Notifications: the new message keys of §5» (P3); Task «Notifications: one reminder of non-payment» (P3).
+
+## DEC-340
+- Title: «Поділитися й вбудувати» — one section in the page settings; the link, the QR and the poster for every plan, the button on a site for Pro; the QR on the library already in the solution, the poster a print page (D43 H1, Q1, Q2, K-1, K-2, K-6, K-10)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D43-entry-points.md` D43-H1, D43-Q1, D43-Q2 and §5a (1, 2, 6, 10).
+- Owner: Danylo
+- Related: #7286, #7518, #7630, #7248, #7249, #7258, ADR-0024, DEC-288, D23-R1
+- Decision:
+  1. **D43-H1 + K-10. A new section «Поділитися й вбудувати»** in Налаштування → Сторінка: the link `/s` with «Копіювати»; the QR (SVG · PNG · the poster); the button for a site; the settings of the button. **`BookingWidgetSettings` moves there from «Інтеграції»** (today the group «Віджет запису» of `IntegrationsSettingsBody`, #7248).
+  2. **K-6. The tier:** **the link, the QR and the poster are on every plan; the button on a site is Pro** (as `EmbedFrameAncestors` already decides: no Pro → no framing). A Pro mark with a way to the tariffs is shown on the button; **the sum is not fixed** (D23-R1).
+  3. **D43-Q1 + K-1. The QR is made by `Net.Codecrete.QrCodeGenerator` 3.2.1 (MIT, no dependencies, already in `Directory.Packages.props`) through the existing `QrCodeSvg.Encode`** — correction level M, quiet zone 4 modules, black on white. The PNG is `ToPngBitmap`. **QRCoder is not introduced.** The QR of a class is in the «Поділитися» sheet of the class and leads to `/s/{slug}/book/{slotId}`.
+  4. **D43-Q2 + K-2. The poster A5 is a print page** (HTML / SVG with `@page A5`): the mark and the name of the space, «Запис на заняття», the QR, the short link, «запис через FlowOS»; «Друкувати» / «Зберегти як PDF» are the browser's. **No PDF on the server and no raster composition:** PDFsharp lives only in the Platform module and ImageSharp only in the E2E tests (advisories).
+- Impacted Docs: `docs/ui/pages/settings/spec.md`; `docs/ui/components/BookingWidgetSettings/spec.md`; `docs/ui/page-canon.md`.
+- Next Action: Task «Web: the page «Поділитися й вбудувати» — the link, the QR, the poster, the button with a Pro mark» (P3, depends on the Pro check of the button); Task «Web: the QR endpoints SVG and PNG for `/s` and a class on `Net.Codecrete.QrCodeGenerator`, with a cache» (P3); Task «Web: the A5 print page» (P3).
+
+## DEC-341
+- Title: The entry-point mark is carried in the UTM fields — `utm_source` is `qr`, `button`, `widget`, `maps`, `tg` or `link`, `utm_medium` is `flowos`; the owner's own UTM wins; `AttributionInfo` is not changed (D43 S1, K-3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D43-S1 and §5a (3).
+- Owner: Danylo
+- Related: #7286, #7518, #7630, #7256, #7263, DEC-288, DEC-332, ADR-0024
+- Decision:
+  1. **D43-S1 + K-3.** Every entry point appends `utm_source=<qr|button|widget|maps|tg|link>` and `utm_medium=flowos` to the link it produces; **there is no separate `src` field.** `BookingSource` is a formatter over `AttributionInfo` (five `utm_*` values and the referring host) and already shows «utm_source · utm_campaign»; **the shape of `AttributionInfo` and its converters are not changed**, so no legacy row is touched.
+  2. **A value the owner put into a link himself is the first touch and wins** — the mark fills only the empty fields (first-touch, #7256). The widget hand-off keeps `fos_ref` (#7263).
+  3. **No GA and no personal data** (DEC-332 item 4): the mark is product attribution of a booking for the host, visible in «Оплати» and «Учні».
+- Refines: DEC-332 (item 4) — **Supplemented** with the values of the mark.
+- Impacted Docs: `docs/architecture/seo-analytics-attribution.md`.
+- Next Action: Task «Web: the mark of the entry point in the UTM fields on the link, the QR, the button and the maps link» (P3).
+
+## DEC-342
+- Title: The button on a site — the current mode of the loader with the parameters hall, teacher and discipline and a variant; the schedule by day is «незабаром»; the order #7606 then #7258 (D43 B1, W1, K-4, K-5, K-7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D43-B1, D43-W1 and §5a (4, 5, 7).
+- Owner: Danylo
+- Related: #7286, #7518, #7630, #7229, #7258, #7606, #7250, #7251, ADR-0024, DEC-288, DEC-331
+- Decision:
+  1. **D43-B1 + K-4. The button is the current mode of the loader** (`booking-door.js` draws one trigger and opens the panel); **the attribute `mode` is not introduced.** New: the parameters `hall`, `teacher`, `discipline` and **`variant`** — a fill or an outline × `theme`. The colour is the space accent (AA, DEC-288 item 2). Without the script the button is an ordinary link carrying the mark `button` (DEC-341).
+  2. **D43-W1 + K-5. The filters are a query of `/embed/s/{slug}` and are applied on the read** (`PublicClassSlot` already carries the discipline, the instructor and the hall); today the filters of `/s/{slug}/classes` are client-side (#5454) and are not reused.
+  3. **The settings:** the language (as the visitor / UK / EN), the theme, the variant, the allowed sites (the CSP `frame-ancestors` list, `WidgetAggregate.MaxOrigins`), the code and the preview of the panel, the hints for the site builders. The form rules are D30-K1…K4 (DEC-288).
+  4. **«Розклад по днях» is «незабаром»** — it is the board W16-02 and is not built; **not a Task now.**
+  5. **K-7. The order: #7606 (`/embed/*` out of GTM and the banner, DEC-331 item 4) → #7258 (turn the widget on).**
+- Impacted Docs: `docs/ui/pages/embed/s/[Slug]/spec.md`; `docs/ui/components/BookingWidgetSettings/spec.md`; `docs/architecture/seo-analytics-attribution.md`.
+- Next Action: Task «Web: the button parameters hall, teacher, discipline and the variant in the loader and `/embed/s/{slug}`» (P3); #7229 and #7258 are extended (the order); the schedule by day is not started.
+
+## DEC-343
+- Title: Maps and messengers — the link for the business card with `utm_source=maps` and LocalBusiness on `/s`; no booking inside the maps; Viber waits for the figures of #7230 (D43 M1, C1, K-8, K-9)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D43-M1, D43-C1 and §5a (8, 9).
+- Owner: Danylo
+- Related: #7286, #7518, #7630, #7230, #7231, #1411, DEC-336, DEC-341
+- Decision:
+  1. **D43-M1 + K-9. Maps:** the link for the booking is `…/s/{slug}?utm_source=maps` (DEC-341) for the card of the business in Google, Apple and Visicom, with a step-by-step note for the owner. **`LocalBusiness` is added to the home `/s`** (today it is only on `/s/{slug}/classes`; `/s` has the membership offers). **Booking inside the maps (Reserve with Google and the like) is later** — it needs a partner programme and a feed of the schedule (#7231, stays open).
+  2. **D43-C1 + K-8. Messengers:** the confirmations and the actions are **Telegram** (our own, free, inline buttons — DEC-338); Messenger is the mirror. **Viber through an aggregator only for one scenario** — the confirmation of a paid booking of a person without Telegram instead of the second SMS — **and only if the research #7230 shows it cheaper than SMS.** **Until the figures DEC-336 is not changed;** if Viber is cheaper DEC-336 is supplemented. WhatsApp is later, on the request of spaces. An aggregator is a new processor of personal data: an item in the policy and the consent to the channel (#1411).
+- Refines: DEC-336 (item 1) — **not changed**, awaits #7230.
+- Impacted Docs: `docs/architecture/seo-analytics-attribution.md`; `docs/architecture/notification-architecture.md` (no change).
+- Next Action: Task «Web: `LocalBusiness` on `/s` and the owner's note for the maps card» (P3); #7230 and #7231 stay open with the reference to D43 §5a.

@@ -1,5 +1,7 @@
 # Studio public home page (`/s/{slug}`) — page spec
 
+> **D43 (DEC-341, DEC-343, owner 2026-10-13):** the link of `/s` carries the entry-point mark (`qr`, `button`, `maps`, `tg`, `link`); `LocalBusiness` is added to the home page.
+
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop a two-column frame shared with `/p`; the tabs are only of the built sections (Про простір · Розклад · Абонементи · Викладачі · Сторінки); «Зали», «Умови» and «Магазин» wait for their read models and #5950.
 > **D19 (DEC-238…DEC-243, owner 2026-10-12):** the page shares the base of `/p`, carries only «Поділитися» in the header, shows tiles by operating mode and the sections as sheets; the term is «В обране»; the schedule hides a renter's class moved online.
 

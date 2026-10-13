@@ -251,6 +251,11 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 | R184 | D42-E1…E5, K-E1, K-E2, K-E5 (DEC-337) | `EmailLetterComposer`, `EmailOptions` | проза, кнопка, подвал «FromName · FromAddress» | таблица деталей, реквизиты, имя «{Простір} через FlowOS», «Це не я» после DEC-295 | внесено блоком D42 |
 | R185 | D42-T1, T2, K-T1 (DEC-338) | `TelegramCancelBookingHandler`, `TelegramCreateBookingHandler` | callback `booking:cancel:` и `booking:create:` | подтверждение вторым шагом, «Взяти місце», «Маршрут» | внесено блоком D42 |
 | R186 | D42-W1…W6, §5, K-W6 (DEC-339) | `payment.client_checkout_abandoned(+final)` | два напоминания о неоплате, пробелы в сообщениях | один напоминатель, новые ключи из §5 | внесено блоком D42 |
+| R187 | D43-H1, K-10 (DEC-340) | `IntegrationsSettingsBody` + `BookingWidgetSettings` | группа «Віджет запису» в «Інтеграції» | раздел «Поділитися й вбудувати» в «Сторінка»; ссылка, QR, плакат — всем, кнопка — Pro | внесено блоком D43 |
+| R188 | D43-Q1, Q2, K-1, K-2 (DEC-340) | `QrCodeSvg`, `Net.Codecrete.QrCodeGenerator` | QR в чекауте и оплате, нет PNG, нет плаката | та же библиотека, PNG через `ToPngBitmap`, плакат A5 — печатная страница | внесено блоком D43 |
+| R189 | D43-S1, K-3 (DEC-341) | `AttributionInfo`, `BookingSource`, `WidgetAttribution` | UTM + реферер, нет метки точки входа | `utm_source` = qr/button/widget/maps/tg/link, `utm_medium=flowos`, формат не меняется | внесено блоком D43 |
+| R190 | D43-B1, W1, K-4, K-5, K-7 (DEC-342) | `booking-door.js`, `/embed/s/{slug}` | атрибуты studio/lang/theme, фильтры только клиентские | `hall`/`teacher`/`discipline` на чтении, `variant`; #7606 → #7258 | внесено блоком D43 |
+| R191 | D43-M1, C1, K-8, K-9 (DEC-343) | `JsonLdSchemas`, #7230, #7231 | LocalBusiness только на /classes | LocalBusiness на `/s`, ссылка `utm_source=maps`; Viber после цифр #7230 | внесено блоком D43 |
 
 ## Сводка по статусам
 
@@ -317,3 +322,5 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 **D41 (#7609):** добавлены R180–R182 (3 пункта). Итого R2–R182.
 
 **D42 (#7610):** добавлены R183–R186 (4 пункта). Итого R2–R186.
+
+**D43 (#7630):** добавлены R187–R191 (5 пунктов). Итого R2–R191.
