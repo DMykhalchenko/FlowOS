@@ -7911,6 +7911,7 @@ broken one (#4788).
 ## DEC-153
 - Title: A teacher may see a student's tel/mailto contact only while the channel is open, only what the student consented to disclose, and every read is audited on a platform-scoped record
 - Status: Decided
+- Supplemented: **Supplemented by DEC-271 (D25-S2, K4):** on the student card «Подзвонити» is shown only when the phone is disclosed; `mailto:` is not shown.
 - Supplemented: **Supplemented by DEC-262 (D24-K2):** a disclosed contact is one of two bases of the right to write inside the service (the other is the channel right of `TeacherStudentEdge`).
 - Priority: P3
 - Owner: Danylo (owner ruling, session chat, 2026-09-29: approved the recommendation «контакт только при открытом канале, только указанный учеником, аудит каждого показа» and, after the tenant-scope finding below, «ок, продолжаем» on the platform-audit + student-consent shape)
@@ -9112,6 +9113,7 @@ broken one (#4788).
 ## DEC-215
 - Title: The space has three tabs in a fixed order «Оплати · Розклад · Абонементи»; the summary is a graphic; the space's «Потребує дії» (D15 S1–S5)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S1…S5; owner ruling of the same day: the order of D15-S1 prevails, D13-N8 and DEC-207 A4 are brought to it.
+- Refined: **Refined by DEC-268 (D25-O1):** the chip row of a space starts with «Огляд» (Огляд · Оплати · Розклад · Абонементи · Учні · Магазин).
 - Refined: **Refined by DEC-235 (D18-H4):** the tab «Оплати» carries the switch «Від учнів · Оренда»; the three tabs and the summary of a tab stay.
 - Owner: Danylo
 - Related: #7286, #7324, #7312, DEC-203, DEC-207, DEC-208, DEC-216
@@ -9132,6 +9134,7 @@ broken one (#4788).
 ## DEC-216
 - Title: «Учні» and «Магазин» are sections of the space outside the tabs; «Досягнення» is personal (D15 S6–S9)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S6…S9; owner rulings of the same day: «Учні» replaces the working list «Люди / Контакти» of a space.
+- Supplemented: **Supplemented by DEC-271 (D25-S):** the section «Учні» opens the student card.
 - Owner: Danylo
 - Related: #7286, #7324, #7312, #7313, DEC-188, DEC-193, DEC-203, DEC-215
 - Decision:
@@ -9451,6 +9454,7 @@ broken one (#4788).
 ## DEC-237
 - Title: The rent charge on the rental window, the free-cancel rule on `HallRentalCancelled`, the late-cancellation mark and the evening threshold (D18 C1, C3, LC, EV, domain item 2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D18-rent-operations.md` §5 D18-C1, C3, LC, EV and domain item 2.
+- Supplemented: **Supplemented by DEC-268 (D25-O4, K1):** a settled rent charge is part of the «надійшло» of a space, composed in Web.
 - Supplemented: **Supplemented by DEC-255 (D21-K10):** the free-cancel rule is generalised to the family «заняття змінено хостом».
 - Owner: Danylo
 - Related: #7286, #7382, #7337, #7338, DEC-096, DEC-098, DEC-225, DEC-228, DEC-235, DEC-236, `src/Modules/Leasing`
@@ -9551,6 +9555,7 @@ broken one (#4788).
 ## DEC-243
 - Title: Links and privacy — the session request goes to a teacher, demand is an aggregate from 3, recommendations are not on `/s`, a student sees only their own data (D19 F3–F6, C2, C3)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-F3…F6 and §5 (C2, C3); owner ruling on the registry (2026-10-12).
+- Supplemented: **Supplemented by DEC-270 (D25-D2, K5):** the threshold 3 is one constant; a host sees demand as an aggregate by discipline, time and format.
 - Owner: Danylo
 - Related: #7286, #7402, #7403, #6225, #6228, #6709, DEC-032, DEC-153, DEC-242, INV-REL-008, INV-REL-010, INV-REL-013, INV-PRIV-003
 - Decision:
@@ -9918,3 +9923,76 @@ broken one (#4788).
   5. **What exists.** `NotificationPreference` is per (tenant, recipient, type, channel) with `isMandatory`; `PlatformQuietHours` is one window (`Start`, `End`, `TimeZoneId`, `IsEnabled`) with no per-type exceptions; digest `PlatformDigestPreference`.
 - Impacted Docs: `docs/ui/pages/me/settings/spec.md`; `docs/ui/pages/me/notifications/spec.md`.
 - Next Action: Task «Notifications: quiet-hours exceptions by type»; Feature «Профіль → Сповіщення»; extend #7121.
+
+## DEC-268
+- Title: The overview of a space — four numbers, a comparison, attendance by weeks, the fill of classes (D25 O1–O7, K1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-O1…O7 and §6a (K1).
+- Owner: Danylo
+- Related: #7286, #7402, #7419, #4628, #4689, #4690, #4691, DEC-215, DEC-235, DEC-270
+- Decision:
+  1. **D25-O1. The entry** is the chip «Огляд» in «Мої простори» (Огляд · Оплати · Розклад · Абонементи · Учні · Магазин).
+  2. **D25-O2.** The period is «Тиждень / Місяць / Квартал» in the owner's time zone.
+  3. **D25-O3. Four numbers with a comparison to the previous period:** **відвідування** (present), **заповненість**, **надійшло**, **нові учні** (and how many came back).
+  4. **D25-O4 + D25-K1. «Надійшло» of a space includes the income from hall rent;** under the number the split «учні N · оренда N» (the sources are Payments and `RentCharge` Settled, DEC-237). It is a **composition in Web** (Payments and Leasing are read there, never referencing each other), as in D18-H5; when a number is needed as an event, `RentChargeSettled` has a subscriber in Web.
+  5. **D25-O5. Attendance by weeks:** one row of bars of one colour with the value over each bar; the current unfinished week is lighter; a table on tap. Two measures are not combined on one chart.
+  6. **D25-O6. The fill of classes** — rows with a bar, the fullest on top.
+  7. **D25-O7.** The row «Попит · N запитів від 3+ людей» leads to DEC-270.
+  8. **What exists.** `EventRollup` holds **counters by event type** (`TenantId`, `EventType`, `BucketStartUtc`, `Count`) and `PaymentFunnelRollup` the payment funnel: they serve the attendance by weeks; the fill (needs capacity) and the income (needs amounts) are composed from Booking, Attendance and Payments.
+- Refines: DEC-215 (**Refined:** the chip row of a space starts with «Огляд»).
+- Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/pages/admin/**` (the overview spec is new).
+- Next Action: Task «Web: the read model of the overview of a space (with rent)»; extend #4628, #4689, #4690, #4691.
+
+## DEC-269
+- Title: The overview of a teacher — all classes by every organiser, where they lead, only what is paid to them (D25 T1–T4, K2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-T1…T4 and §6a (K2).
+- Owner: Danylo
+- Related: #7286, #7402, #7419, #6225, DEC-094, DEC-249, DEC-268, DEC-270
+- Decision:
+  1. **D25-T1.** The entry is Меню → Викладання → «Огляд». The same period and numbers over **all classes of the teacher**: «особисто», in their own space and in the studios where they lead.
+  2. **D25-T2. «Де ви ведете»:** attendance by place (a space, «особисто», a studio) and who receives the payment («оплата простору / вам / студії»).
+  3. **D25-T3. «Надійшло» is only the payments that come to the teacher** («особисто»). The income of a studio is not shown in the teacher's overview.
+  4. **D25-T4.** Instead of the aggregate «Попит» — the teacher's own «Запити на заняття» (addressed to them, shown by name, as now).
+  5. **D25-K2. A platform query of slots by the leader's `ActorId`, «only their own».** From a foreign studio only the **fact «я там вів»** is read (the date, the class, the attendance), **without the studio's data**. Today the tenant read (`GetInWindowAsync`) filters by `TenantId` only and cannot gather a teacher's classes across tenants.
+- Impacted Docs: `docs/ui/pages/practitioner/**`; `docs/domain/commands-and-queries.md`.
+- Next Action: Task «Scheduling/Web: the teacher's overview — a query of slots by the leader»; DEC-254 constraint: an instructor has no overview.
+
+## DEC-270
+- Title: Demand for a host — only aggregates from 3 people, without names; «Створити» opens the wizard (D25 D1–D3, K5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-D1…D3 and §6a (K5).
+- Owner: Danylo
+- Related: #7286, #7402, #7419, #6225, #6228, DEC-243, DEC-268, INV-PRIV-003
+- Decision:
+  1. **D25-D1. Two groups:** **Запити на заняття** (`SessionInterestRequest` by the space's `StudioHintId`) and **Інтерес до дисциплін** (among the space's students).
+  2. **D25-D2. Only aggregates from 3 people, without names** (INV-PRIV-003). A row: what · when / format · «N людей» · «Створити».
+  3. **D25-D3.** «Створити» opens the wizard with the discipline, the days and the format taken from the request.
+  4. **D25-K5. The threshold 3 is one constant** shared by every aggregate of demand, with a test that at 2 the row is absent and at 3 it appears.
+  5. **What exists.** `SessionInterestRequest` (a student → a teacher, the space as a hint) exists; the aggregate from 3 and the interest in disciplines by space do not (#6228 is open).
+- Refines: DEC-243 (**Supplemented:** the threshold is a constant and what a host sees is fixed).
+- Impacted Docs: `docs/domain/invariants.md` (INV-PRIV-003); `docs/ui/pages/admin/crm/spec.md`.
+- Next Action: extend #6228 and #6225; the guard of INV-PRIV-003 (the Task of D19) covers the constant.
+
+## DEC-271
+- Title: The student card — the header, «Написати» and «Подзвонити», five rows, the note, «Записати» (D25 S1–S5, K3, K4, K6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-S1…S5 and §6a (K3, K4, K6).
+- Owner: Danylo
+- Related: #7286, #7402, #7419, #6562, DEC-153, DEC-216, DEC-257, DEC-262, INV-PRIV-003
+- Decision:
+  1. **D25-S1. The header:** avatar, name, «ходить з <місяць>», the contact status («телефон розкрито / контакт не розкрито»).
+  2. **D25-S2 + D25-K4. Actions:** **«Написати»** — a conversation (DEC-262); **«Подзвонити»** — only if the student disclosed the phone (DEC-153), otherwise there is no button. **`mailto:` is not shown at all;** #6562 is rewritten.
+  3. **D25-S3. Rows:** Абонемент (the rest, the term) · Відвідування (total, last) · Наступне · Оплати (the last payment) · Навчання (the plan and the progress). Each leads to its own section. **D25-K6:** «Навчання» is hidden for a client without an account.
+  4. **D25-S4 + D25-K3. The note** (`Client.PrivateNote`, `SetClientNoteCommand`) is seen **only by the owner and the administrators of the space** (DEC-257); the student does not see it; it **is part of the export of the person's data on request**. Today it is **not** in the export — **a GDPR defect**, filed as its own Task (P2).
+  5. **D25-S5.** In the dock «Записати» — to enrol the student in a class (a sheet of choice).
+- Refines: DEC-153 (**Supplemented:** the call is the only reach glyph; no `mailto:`); DEC-216 (the section «Учні» gets the card).
+- Impacted Docs: `docs/ui/pages/admin/crm/spec.md`; privacy (`PrivacyRequest` export).
+- Next Action: Task «CRM + Privacy: `PrivateNote` in the export on request» (P2); Task «Web: the student card — a summary of Memberships, Attendance, Scheduling, Payments, LearningPaths»; rewrite #6562.
+
+## DEC-272
+- Title: The word «борг» is not used until there is a debt mechanic (D25 W1, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-W1 and §6a (K7).
+- Owner: Danylo
+- Related: #7286, #7402, #7419, #7323, DEC-271
+- Decision:
+  1. **D25-W1.** There is no word «борг» while there is no mechanic of a debt. In its place: «Оплати · останнє 450 ₴ · 2 жовт.» in the card, «чекає 250 ₴» in the list of students (an unpaid booking with a deadline, #7323).
+  2. **D25-K7. Three occurrences in the resources are replaced:** two in `AdminResource.uk.resx` («Боргів з оренди немає», «є заборгованість») and one in `PublicResource.uk.resx` («Борг лишається за учнем…»); the public line is rephrased by meaning («неоплачений запис»).
+- Impacted Docs: `docs/domain/ubiquitous-language.md`; the resources.
+- Next Action: Task «Vocabulary: replace «борг»» (P3); depends on the deadline of #7323 for «чекає N ₴».
