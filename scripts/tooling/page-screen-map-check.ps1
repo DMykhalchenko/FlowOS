@@ -30,7 +30,7 @@ function Get-NormalisedRoute([string]$route) {
 }
 
 # Route-shaped tokens in a markdown file, normalised. Wildcards (/x/*) are returned separately.
-function Get-RouteTokens([string]$path) {
+function Get-RouteToken([string]$path) {
     $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
     $exact = New-Object 'System.Collections.Generic.HashSet[string]'
     $prefix = New-Object 'System.Collections.Generic.List[string]'
@@ -50,9 +50,9 @@ $pages = Get-ChildItem -Path (Join-Path $Root 'src/Web') -Recurse -Filter *.razo
             ForEach-Object { [pscustomobject]@{ Route = $_.Matches[0].Groups[1].Value; File = $file.FullName.Substring($Root.Length + 1).Replace('\', '/') } }
     }
 
-$mapTokens = Get-RouteTokens (Join-Path $Root $Map)
+$mapTokens = Get-RouteToken (Join-Path $Root $Map)
 $exceptionsPath = Join-Path $Root $Exceptions
-$exc = if (Test-Path -LiteralPath $exceptionsPath) { Get-RouteTokens $exceptionsPath } else { @{ Exact = (New-Object 'System.Collections.Generic.HashSet[string]'); Prefix = @() } }
+$exc = if (Test-Path -LiteralPath $exceptionsPath) { Get-RouteToken $exceptionsPath } else { @{ Exact = (New-Object 'System.Collections.Generic.HashSet[string]'); Prefix = @() } }
 
 function Test-Covered([string]$route, $set) {
     if ($set.Exact.Contains($route)) { return $true }
