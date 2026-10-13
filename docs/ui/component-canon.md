@@ -757,6 +757,8 @@ To add when the canon stabilises (flag, don't silently skip): **no solid `--take
 
 ## 12. Consent notice (system surface) — `CookieConsent`
 
+> **D40 (DEC-331, owner 2026-10-13):** the notice is shown **by route** — only on the public marketing routes where GTM can run (`/`, `/pricing`, `/practitioners`, `/bring-flowos`, the legal pages) — and not in the app, on `/s`, `/p`, in the booking, in the widget or under `/embed/*`.
+
 A **non-blocking, bottom-anchored consent notice** shown on first visit until the visitor makes a
 choice. It is a **fourth surface kind** — not a Feed, Form or Settings, and deliberately **not** one
 of §4's modal dialogs. Full spec: [`components/CookieConsent/spec.md`](components/CookieConsent/spec.md).
