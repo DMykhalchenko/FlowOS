@@ -1,5 +1,7 @@
 # Стрічка (`/me/feed`) — page spec
 
+> **D29 (DEC-285, owner 2026-10-13):** a lost connection is a thin band under the header («дії поки недоступні»), after a 1–2 s delay; a lost circuit reloads the page and restores the typed text from a component draft.
+
 > **D26 (DEC-273, owner 2026-10-13):** the top of «Актуальне» carries the countdown strip (threshold 60 minutes by default); any banner has ✕ «Сховати» and does not return until the next event.
 
 > **D22 + D24 (DEC-263, DEC-266, owner 2026-10-13):** «Потребує дії» and the feed rows update live by a data-free signal; the alarm is a quiet banner with «Маршрут до укриття» — no push, no sound.
