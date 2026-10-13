@@ -1,5 +1,7 @@
 # BookingWidgetSettings — spec
 
+> **D43 (DEC-340, DEC-342, owner 2026-10-13):** the component moves from «Інтеграції» to the section «Поділитися й вбудувати» of «Сторінка»; new parameters hall / teacher / discipline and the variant of the button; the button is Pro, the link and the QR are not.
+
 | field | value |
 |---|---|
 | **Type** | `BookingWidgetSettings` |

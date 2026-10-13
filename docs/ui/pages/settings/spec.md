@@ -1,5 +1,7 @@
 # Unified settings tree (`/settings`) — page spec
 
+> **D43 (DEC-340, owner 2026-10-13):** a new section «Поділитися й вбудувати» in «Сторінка» — the link, the QR, the A5 poster (every plan) and the button on a site (Pro); the group «Віджет запису» moves there from «Інтеграції».
+
 > **D27 (DEC-279, owner 2026-10-13):** «Доступи» — the owner and the administrators; a role policy protects the lists.
 
 > **D23 (DEC-256…DEC-261, owner 2026-10-13):** the order of the groups is unchanged; the categories of «Простір» are composed as in DEC-256 (профіль і сторінка · ведучі · зали й оренда · оплата · інтеграції · сповіщення учням · доступи · тариф і рахунки); the tariff is the owner's own.
