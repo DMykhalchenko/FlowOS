@@ -1,5 +1,7 @@
 # Tenant analytics (`/admin/analytics`) — page spec
 
+> **D25 (DEC-268, DEC-270, owner 2026-10-13):** the overview of a space — the period, four numbers with a comparison, «надійшло» with the rent, attendance by weeks, the fill of classes, a row «Попит» (aggregates from 3).
+
 | field | value |
 |---|---|
 | **Route** | `/admin/analytics` (new) |
