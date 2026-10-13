@@ -8894,6 +8894,7 @@ broken one (#4788).
 ## DEC-202
 - Title: Layers are glass; the primary action is tinted glass; no solid fill anywhere; the dock sits above the sheets; the theme background is a vertical gradient (D13 groups L and T)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-L1…L7, D13-T1…T2; transfer ruling: «tinted glass replaces the filled primary everywhere, including the public §3a».
+- Supplemented: **Supplemented by DEC-289 (D31-T1, T4):** the light `take` is `#58733a` and the hover `--take-hi` is `#4f6a33`; the primary action stays tinted glass.
 - Owner: Danylo
 - Related: #7286, #7304, #6670, DEC-189, DEC-195, DEC-187, `docs/ui/component-canon.md` §0, §3, §3a, §4d, `docs/ui/design-tokens.md`
 - Context: Q45 («no `Filled` controls») left two fills in the canon: the named exception §3a (the filled public primary, #6670) and the translucency rule of §0 that did not say what a layer over content is made of.
@@ -9165,6 +9166,7 @@ broken one (#4788).
 ## DEC-217
 - Title: Tinted glass tokens `tint` / `tintBd`; two tints, not one (D15 group T)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-T1…T2; owner ruling: two tints (`take-glass` and `tint`/`tintBd`).
+- Refined: **Refined by DEC-289 (D31-T1, K2):** the tints of the light theme derive from `rgba(88,115,58,…)`, the hue of the new `take` `#58733a`.
 - Refined: **Refined by DEC-238 (D19-B1):** item 1 — the tinted pill inside sheets is stronger (0.24 / border 0.6 light; 0.24 / 0.62 dark); a dock-less sheet has a `take` main button.
 - Refined: **Refined by DEC-247 (D20-A1):** item 4 (D15-S9) — the streak and the badges are shown in Меню → Моє → «Навчання», there is no separate screen «Досягнення».
 - Owner: Danylo
@@ -9491,6 +9493,7 @@ broken one (#4788).
 ## DEC-238
 - Title: The public page of a space `/s` — the shared base with `/p`, tiles by operating mode, the conditions line, the schedule with renters' classes (D19 S1–S8, B1, C6, C7)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-S1…S8, D19-B1 and §5 (C6, C7, C9, C10).
+- Refined: **Refined by DEC-289 (D31-T1, K2):** item 10 — the light values of the stronger tint (`rgba(110,140,74,0.24)` / `rgba(94,122,63,0.6)`) follow the new hue of `take`.
 - Supplemented: **Supplemented by DEC-258 (D23-L2):** the flag «Показувати на сторінці» is edited in the leader's sheet in settings.
 - Supplemented: **Supplemented by DEC-254 (D21-N3):** the flag «Показувати на сторінці» is defined there.
 - Owner: Danylo
@@ -10278,3 +10281,20 @@ broken one (#4788).
 - Refines: DEC-281 (**Supplemented:** the widget variant of the form and the channel); DEC-282 (**Supplemented:** no path without a code in the widget); DEC-259 (**Supplemented:** the widget reads the accent). ADR-0024 is not contradicted.
 - Impacted Docs: `docs/ui/pages/embed/s/[Slug]/spec.md`; `docs/ui/redesign/briefs/D-05-booking.md`.
 - Next Action: extend #5442, #7229, #7258; Task «Web: the widget form — no switch, the extended consent line, «Створити акаунт», the channel `widget`» (P3); Task «Web: the widget schedule by day with the space accent» (P3).
+
+## DEC-289
+- Title: Accessibility of the tokens — the light `take`, the hover, the avatar letters, the names of switches and colour radios (D31 T1–T4, L1–L2, P1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D31-accessibility.md` D31-T1…T4, D31-L1, L2, P1 and §2a (K1…K5).
+- Owner: Danylo
+- Related: #7286, #7402, #7512, #5441, DEC-202, DEC-217, DEC-238, DEC-259, `docs/ui/design-tokens.md`
+- Decision:
+  1. **D31-T1. The light `--take` is `#58733a`** instead of `#5e7a3f`. The text of a button (`#f9f5ee` on `take`) was **4.46** — below AA for 16 px — and is **4.92**. The tints of the light theme (`--take-lo`, `--take-glow`, `--take-rgb`, `tint`, `tintBd`) are derived from the same hue (`rgba(88,115,58,…)`). The dark theme does not change.
+  2. **D31-T4 + D31-K1. The hover `--take-hi` is darker than the base:** `#6e8c4a` → `#4f6a33` (`#f9f5ee` on it is **5.6**, was **3.5**). `--take-ink` `#495e30` does not change.
+  3. **D31-T2. The avatar of a teacher** (`#8a9e6c`): dark letters `#2a2620` instead of light (2.6 → **5.15**); the background stays.
+  4. **D31-T3.** The secondary text on light surfaces is not lighter than `#6b6458` (5.6 on `#fbf9f5`).
+  5. **D31-L1. Every `role="switch"` has an accessible name** (the visible caption of the row → `aria-label`). There is no `FlowSwitch` component; the places without a name are `CookieConsent`, `StudioSettingsBody`, `AppearanceSettingsBody` (`BookingSettingsBody` has them). **D31-L2.** The colour variants of the accent are `role="radio"` with the name of the colour («Оливковий», «Синій» …).
+  6. **D31-P1.** The rule for new screens: axe A/AA = 0 before hand-over, both themes. The check was axe-core 4.10 over 47 boards of waves 10–16: 2 classes of violations (41 nodes) before, 0 after. There is no axe in the repository's tests today.
+  7. **D31-K3. The replacement is one change.** The token, its derivatives, the fallback literals `var(--take, #5e7a3f)` and `rgba(94,122,63,…)` (`app.css` — 8 places, `.razor.css` — 44) and `docs/ui/design-tokens.md` move **together**: `DesignTokenDocFidelityGuardTests` compares the document with `radzen-theme.css`. **This record changes neither the CSS nor `design-tokens.md`.**
+- Refines: DEC-217 (**Refined:** the tints of the light theme derive from `rgba(88,115,58,…)`); DEC-238 item 10 (**Refined:** the light values `rgba(110,140,74,0.24)` / `rgba(94,122,63,0.6)` of the stronger tint follow the new hue); DEC-202 (the primary action stays tinted glass).
+- Impacted Docs: `docs/ui/design-tokens.md` (with the implementation Task); `docs/ui/component-canon.md` §9; `wwwroot/css/radzen-theme.css`.
+- Next Action: Task «Web: the `take` token and derivatives, the literals, `design-tokens.md` in one change» (P2); Task «Web: the avatar letter colour» (P3); Task «Web: accessible names of switches and colour radios» (P2); Task «CI: axe in component tests» (P3, a new dependency, justified in the Task).
