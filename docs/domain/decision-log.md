@@ -10299,6 +10299,7 @@ broken one (#4788).
 ## DEC-289
 - Title: Accessibility of the tokens — the light `take`, the hover, the avatar letters, the names of switches and colour radios (D31 T1–T4, L1–L2, P1)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D31-accessibility.md` D31-T1…T4, D31-L1, L2, P1 and §2a (K1…K5).
+- Supplemented: **Supplemented by DEC-333 (D41-F1, K-F1):** one focus ring token `--focus-ring` in the colour of the text for both themes, with the tokens of the states, changed together with `design-tokens.md` in one change.
 - Owner: Danylo
 - Related: #7286, #7402, #7512, #5441, DEC-202, DEC-217, DEC-238, DEC-259, `docs/ui/design-tokens.md`
 - Decision:
@@ -10860,6 +10861,7 @@ broken one (#4788).
 ## DEC-330
 - Title: The gestures outside rows and their arbitration with the ring (D39 G1–G3, K-W7, K-G2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D39-G1…G3 and §6a (K-W7, K-G2).
+- Supplemented: **Supplemented by DEC-335 (D41-V3, K-V3):** a sheet follows the finger as a local JS transform and closes past 30 % of the height; the pull-up to the full screen is part of the same motion.
 - Owner: Danylo
 - Related: #7286, #7518, #7597, DEC-329, D19-S5, D15-W7
 - Decision:
@@ -10899,3 +10901,52 @@ broken one (#4788).
   6. **The audit of the tags in the GTM container** (remove pixels, remarketing and tags on app pages that contradict DEC-331 and item 1) is **the owner's operational action**, not a Task.
 - Impacted Docs: `docs/architecture/seo-analytics-attribution.md`; the privacy policy documents.
 - Next Action: Task «Web + docs: the plan of events and the dataLayer calls on the marketing pages» (P3); #7565 is extended (GA and the categories of cookie).
+
+## DEC-333
+- Title: Six states of an element, one focus ring of the text colour, the focus managed for sheets, the panel, pages, confirmations and forms (D41 S1–S5, F1–F7, K-F1, K-F5, K-T)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D41-states-focus-a11y.md` D41-S1…S5, D41-F1…F7 and §6a (K-F1, K-F5, K-T).
+- Owner: Danylo
+- Related: #7286, #7518, #7609, DEC-289, DEC-330, D31, D39-R2
+- Decision:
+  1. **D41-S1…S5. Six states** of a button (main · tinted · outline · destructive), a list row, a chip, a field and a link: normal · hover · press · keyboard focus · disabled · busy. **Hover:** the main is darker (`#4f6a33` light / `#afc98d` dark), the outline and the row get an `ink` underlay of 6–7 %, the destructive terracotta 10–12 %, **the tinted one in the light theme is lighter (16 %) with a solid `take` border** (a darker fill would drop the text under 4.5). **Press:** one step deeper and `scale(.98)`, the text at least 4.5. **Disabled:** a dashed border and a muted text **with the reason in words beside**, never a transparent button. **Busy:** the button stays, the text does not vanish, an indicator on the left, `aria-busy`, a repeated press is ignored.
+  2. **D41-F1 + K-F1. One focus ring token `--focus-ring` for both themes:** 2 px in the **colour of the text** (`#2a2620` / `#ece4d4`), offset 2 px (inside rows and fields, `−2px`), only `:focus-visible` (no ring for a mouse or a touch); 12.4 / 13.9 : 1 on the page. Today the ring is `2px solid var(--take)` with a varying offset in about 300 rules (14 in `app.css`, 289 in component CSS) and 53 rules `outline: none/0` are not audited. **The token and the tokens of the states change together with `design-tokens.md` in one change** (`DesignTokenDocFidelityGuardTests`).
+  3. **D41-F2.** The focus is never covered by the dock or a sheet (WCAG 2.4.11): `scroll-padding-bottom` equals the height of the dock.
+  4. **D41-F3 + F4.** A modal sheet: the focus goes to the title, Tab only inside, Esc / «Назад» / pull down close, **the focus returns to what opened it**. The desktop panel (not modal): the focus goes to the title of the panel, the list stays reachable, ↑ ↓ over rows update the panel without moving the focus, Esc closes with a return to the row.
+  5. **D41-F5 + K-F5.** A new page: the focus on `h1` (already `<FocusOnNavigate Selector="h1">` in `Routes.razor`), the tab title updated; **the first Tab is «До змісту»** — today only the public layouts have it (`a.lp-skip`, `skip-link.js`), and it is **added to `MainLayout` and to sheets**; «Назад» returns the focus to the row and the same scroll.
+  6. **D41-F6.** A destructive confirmation: the focus on the safe key, Enter does not confirm the destructive one; after it the focus on the next row and an announcement. **D41-F7.** A form error: the focus on the first field with an error, the text bound to the field (today `aria-describedby` is used in 19 places), an icon and words, the entered value kept.
+  7. **K-T. A test:** axe and a keyboard pass over the booking, the payment and a sheet (none exists today).
+- Refines: DEC-289 (the ring and the state tokens) — **Supplemented**.
+- Impacted Docs: `docs/ui/component-canon.md` §17; `docs/ui/design-tokens.md` (with the CSS, in the Task).
+- Next Action: Task «Web (CSS): the tokens of the states and `--focus-ring`» (P2); Task «Web: «До змісту» in the app and the focus manager of sheets and the panel» (P2); Task «Web: form errors with the focus on the first field» (P2); Task «Tests: axe and a keyboard pass» (P3).
+
+## DEC-334
+- Title: The rest of accessibility and the cursor — live regions, the code field, the keyboard, target size, reduced motion, zoom, forced colours, the system cursors only (D41 L1, A1, K1, T1, M1, Z1, C1, D1, H1, R1, U1–U3, K-A1, K-C1, K-U2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D41-L1…R1, D41-U1…U3 and §6a (K-A1, K-C1, K-U2).
+- Owner: Danylo
+- Related: #7286, #7518, #7609, DEC-333, DEC-329, D22, D32
+- Decision:
+  1. **D41-L1.** Live regions: a new item in «Потребує дії» is `polite` without moving the focus; a toast is `status` for at least 5 s, with an action «Скасувати» up to 10 s; the countdown «через 45 хв» is updated no more often than once a minute.
+  2. **D41-A1 + K-A1. The code from SMS is one field `autocomplete="one-time-code"`** (cells are only a look), paste allowed, no captcha (3.3.8), «Надіслати ще раз» announced when it appears. **The exception:** a code that arrives **on another person's phone** (a host adds a person in `EventDetail`) has **no autofill** — the device must not offer its own messages. Today the widget, the forgot-password screen and the phone change use `one-time-code`; `EventDetail` deliberately does not.
+  3. **D41-K1.** Everything without a mouse; ↑ ↓ in lists; Esc closes; «Дії» instead of a swipe (D39-R2). **D41-T1.** A target is at least 44 px on a phone and 24 px on a desktop (2.5.8), a gap between the keys of a swipe.
+  4. **D41-M1 + C1 + Z1.** `prefers-reduced-motion`: sheets and the countdown only appear (there is a block in `app.css` and 39 component files today); **`forced-colors`: the ring and the borders stay visible in system colours — there is none today (K-C1, a separate Task);** zoom 200 % and a large system font: nothing is clipped, the dock does not cover a field.
+  5. **D41-D1.** Drag with an alternative (2.5.7): a sheet — «Назад»; an order — the keys ↑ ↓. **D41-H1.** One `h1`, the order of headings, `lang` by the language (`<html lang>` exists). **D41-R1.** Colour is never the only signal: «повно», «не оплачено», terracotta carry a word.
+  6. **D41-U1…U3 + K-U2. System cursors only:** `default` — background and text; `pointer` — whatever opens or does; `text` — fields and the text of a conversation; `grab` / `grabbing` — the handle of a sheet and a drag of an order; `progress` for «виконується» (never `wait`); `zoom-in` — a photo; `col-resize` — a list/panel border if it resizes. **`not-allowed` is not used** — a disabled key shows the normal arrow and the reason in words; **the 33 places become `default`.** No brand cursor; none on touch.
+- Impacted Docs: `docs/ui/component-canon.md` §17.
+- Next Action: Task «Web: live regions and toasts» (P3); Task «Web: `forced-colors`, zoom 200 %, target sizes» (P3); Task «Web (CSS): cursors, `not-allowed` out» (P3).
+
+## DEC-335
+- Title: Motion — three curves, durations of at most 300 ms, no springs; a sheet follows the finger with a local transform and closes past 30 % (D41 V1–V7, K-V1, K-V3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D41-V1…V7 and §6a (K-V1, K-V3).
+- Owner: Danylo
+- Related: #7286, #7518, #7609, #7603, DEC-330, DEC-333, component-canon §4d
+- Decision:
+  1. **D41-V1 + K-V1. Three curves as tokens** `--ease-out` `cubic-bezier(.2,.8,.2,1)` (appear), `--ease-in` `cubic-bezier(.4,0,1,1)` (disappear), `--ease-std` `cubic-bezier(.2,0,0,1)` (a state change), and tokens of duration; transitions at most 300 ms; **no springs, bounces, parallax or autoplay.** The overshoot curve `cubic-bezier(.34,1.3,.64,1)` (in `FlowSegmented.razor.css` and `app.css`) is replaced by the standard one; the other `ease` and the scattered durations (.08–.28 s) are moved onto the tokens.
+  2. **D41-V2.** Press 80 ms (`scale .98` and darker), release 120 ms; hover 120 ms; the focus ring at once, without an animation.
+  3. **D41-V3 + K-V3. A sheet:** opens in 280 ms (out) from below with a dimming 0 → 34 % in 200 ms; closes in 220 ms (in); **it follows the finger 1 : 1 as a local JS transform and calls .NET once on release** (as `sheet-swipe.js` does with one call today — never a position per move); released past **30 % of the height** or fast — closes, else returns in 200 ms (the threshold was 60 px); up by the handle — to the full screen (DEC-330). **A sheet is not opened over a sheet:** the next step replaces the content of the same sheet (appear 160 ms) — **the stacks of sheets are audited, and where replacing is not possible the case is recorded.**
+  4. **D41-V4.** The desktop panel 220 ms (shift 24 px and appear), closing 160 ms; **a page transition is only the appearance of the content in 160 ms,** no slide from the side (no view-transitions exist).
+  5. **D41-V5.** A row swipe follows the finger, settles in 180 ms, another open row closes in 180 ms; the strip of days shifts by 16 px and appears in 200 ms.
+  6. **D41-V6.** A live update: a new row's tint fades in 1.2 s, the other rows shift in 200 ms; a toast rises 8 px, 200 / 160 ms; «виконується» shows an indicator only after 300 ms; a countdown digit is not animated.
+  7. **D41-V7.** `prefers-reduced-motion`: shifts and scale become an appearance of 120 ms; press — colour only; the busy indicator — dots without rotation.
+- Refines: DEC-330 (item 2, the pull-up of a sheet) — **Supplemented** with the follow-the-finger behaviour and the threshold.
+- Impacted Docs: `docs/ui/component-canon.md` §4d and §17.
+- Next Action: Task «Web: the motion tokens, the springs out, the sheet follows the finger» (P3); #7603 is extended (the pull-up).

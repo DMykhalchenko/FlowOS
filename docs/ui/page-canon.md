@@ -188,6 +188,11 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 > - **GA / GTM only on the marketing routes** (`/`, `/pricing`, `/practitioners`, `/bring-flowos`, legal) after consent; the cookie banner is by route; `/embed/*` excluded; the app events (`view_storefront`, `begin_booking`, `complete_booking`, `workspace_tile_open`) leave the GTM layer (DEC-331).
 > - **No personal data in the dataLayer;** Consent Mode v2 (built); one plan of events; no GA identifiers passed on, first-touch UTM attribution stays; the policy lists GA (DEC-332).
 
+> **D41 (DEC-333…DEC-335, owner 2026-10-13) — states, focus, cursor, accessibility, motion.**
+> - **States and focus:** six states of an element; one `--focus-ring` of the text colour; the first Tab is «До змісту»; the focus managed for sheets, the panel, pages, confirmations and forms (DEC-333).
+> - **The rest:** live regions, the one-time-code field (with the exception of a code on another person's phone), target size, reduced motion, forced colours, system cursors only — **`not-allowed` out** (DEC-334).
+> - **Motion:** three curves as tokens, ≤ 300 ms, no springs; a sheet follows the finger locally, closes past 30 % (DEC-335).
+
 **Home landing = «Актуальне» (#6368, owner ruling 2026-09-26; reverses #6318's workspace, which had superseded #2230's Стрічка).** Every facet lands on **«Актуальне»** (`/me/feed`) after sign-in, after a facet switch (§1, #4794) and after Host activation (registration-as-host, the onboarding wizard). Актуальне is role-scoped to the active facet, and every other destination is one tap away in the launcher sheet the dock's «Меню» raises. «Актуальне» is itself a dock key again (#6944), so it is one tap from anywhere, not a tile in that sheet. The calendar stays the *planning* surface reached from the dock. The login redirect, the `returnUrl` fallback, an existing account's Telegram sign-in, a new Telegram registration without an intent (DEC-159 retired the secure-your-account step) and the `/` route all resolve to `/me/feed`; an explicit, validated `returnUrl` still wins. #6318 is kept in the history because the workspace it landed on no longer exists as a page: the launcher is a sheet, not a place to land.
 
 ## 5. Onboarding gate (TRC-IA-NAV-001 · TRC-ONBOARDING-001)
