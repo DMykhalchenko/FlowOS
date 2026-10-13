@@ -1,5 +1,7 @@
 # Forgot password (`/account/forgot-password`) — page spec
 
+> **D33 (DEC-294, owner 2026-10-13):** the answer goes to one «Перевірте пошту» screen shared with e-mail confirmation (where, the term, three hints, resend after 60 s).
+
 | field | value |
 |---|---|
 | **Route** | `/account/forgot-password` |

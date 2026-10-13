@@ -1,5 +1,7 @@
 # Storefront membership purchase (`/s/{Slug}/buy/{PlanId}`) — page spec
 
+> **D33 (DEC-298, owner 2026-10-13):** what the membership applies to and what not, «Для кого», «Як оплатити» («На місці» only when the space accepts it), the refund rules of the space.
+
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/buy/{PlanId:guid}` |

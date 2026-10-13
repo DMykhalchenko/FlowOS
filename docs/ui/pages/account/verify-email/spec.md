@@ -1,5 +1,7 @@
 # Verify email (`/account/verify-email`) — page spec
 
+> **D33 (DEC-294, owner 2026-10-13):** «Перевірте пошту» is one screen with the password reset; an expired or used link goes to «Посилання застаріло» (DEC-292).
+
 | field | value |
 |---|---|
 | **Route** | `/account/verify-email` |

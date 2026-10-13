@@ -1,5 +1,7 @@
 # Reset password (`/account/reset-password`) — page spec
 
+> **D33 (DEC-294, owner 2026-10-13):** the rules (≥ 10, a digit, upper and lower case, a symbol) are shown before an error and tick as typed; after the change other devices are signed out and this one stays.
+
 | field | value |
 |---|---|
 | **Route** | `/account/reset-password` |

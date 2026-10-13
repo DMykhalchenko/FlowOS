@@ -1,5 +1,7 @@
 # FlowIcon — spec
 
+> **D33 (DEC-300, owner 2026-10-13):** the line is 1.1 px on screen at every size, an optional `State` modifier in the corner (14 base+state pairs as a separate package), the menu tiles on FlowIcon, the Lucide and Solar adapters removed, the `aria-label` on the button.
+
 | field | value |
 |---|---|
 | **Type** | `FlowIcon` |

@@ -1,5 +1,7 @@
 # InstallPrompt — spec
 
+> **D33 (DEC-299, owner 2026-10-13):** the sheet appears after the first booking, «Не зараз» is silent for 30 days (`localStorage`), `offline.html` promises neither a cache nor Wallet.
+
 | field | value |
 |---|---|
 | **Type** | `InstallPrompt` |
