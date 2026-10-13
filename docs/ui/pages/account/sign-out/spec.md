@@ -1,5 +1,7 @@
 # Sign out (`/account/sign-out`) — page spec
 
+> **D32 (DEC-290, owner 2026-10-13):** sign-out has no page: it goes to the welcome screen with the plate «Ви вийшли».
+
 | field | value |
 |---|---|
 | **Route** | `/account/sign-out` |

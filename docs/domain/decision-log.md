@@ -5829,6 +5829,7 @@ broken one (#4788).
   move behind the "other ways" sheet, and everything a new account still lacks is collected by a
   settings gate after the code, not by the door
 - Status: Decided
+- Supplemented: **Supplemented by DEC-290 (D32-A1):** the door is one for sign-in and sign-up; the separate registration page is only a redirect and is removed with its POST door.
 - Priority: P1
 - Owner: Danylo (owner ruling, 2026-09-06, stated three times before it was acted on — see Context),
   recorded by Zenbook while implementing #5236
@@ -5874,6 +5875,7 @@ broken one (#4788).
 - Title: Telegram is the PRIMARY confirmation branch of the phone door; SMS is an alternative the
   person chooses, not a fallback the server picks
 - Status: Decided
+- Superseded: **Superseded in part by DEC-290 (D32-A5, K-A5):** items 1 and 2 — the code of the door is sent by SMS and «Отримати код у Telegram» is the reserve path; the cost of SMS is accepted knowingly. The rest stands: the response does not reveal whether a number is bound to Telegram (#5249); the fallback after a failed send to a chosen Telegram chat (item 6).
 - Priority: P1
 - Owner: Danylo (owner ruling, 2026-09-07), recorded by Zenbook while implementing #5284
 - Supersedes: DEC-121 ruling 2 ("**The code is what authenticates and what registers.** One SMS
@@ -7918,6 +7920,7 @@ broken one (#4788).
 ## DEC-153
 - Title: A teacher may see a student's tel/mailto contact only while the channel is open, only what the student consented to disclose, and every read is audited on a platform-scoped record
 - Status: Decided
+- Supplemented: **Supplemented by DEC-291 (D32-I2):** the invitation screen says that the phone is closed until the person opens it.
 - Refined: **Refined by DEC-283 (D28-M2, K10):** the disclosure is an override per edge on top of the global setting; an existing edge inherits the global value.
 - Supplemented: **Supplemented by DEC-271 (D25-S2, K4):** on the student card «Подзвонити» is shown only when the phone is disclosed; `mailto:` is not shown.
 - Supplemented: **Supplemented by DEC-262 (D24-K2):** a disclosed contact is one of two bases of the right to write inside the service (the other is the channel right of `TeacherStudentEdge`).
@@ -10157,6 +10160,7 @@ broken one (#4788).
 ## DEC-281
 - Title: The guest booking form — the account switch, the marketing consent «Новини простору», consent by action with a recorded version (D28 B1–B4, K1, K2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-B1…B4 and §9a (K1, K2 and the report's proposals K3–K5).
+- Supplemented: **Supplemented by DEC-290 (D32-A6, K-A6):** the consent given at sign-in is recorded through `ConsentRecord` with the channel `sign-in`; DEC-293 keeps «consent by the act» until #1411 decides.
 - Supplemented: **Supplemented by DEC-288 (D30-K1, K5):** in the widget the form has no account switch and the consent channel is `widget`.
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #6213, #1411, #7408, DEC-032, DEC-133, DEC-240, DEC-276
@@ -10172,6 +10176,7 @@ broken one (#4788).
 ## DEC-282
 - Title: The last seat is taken — the queue, also for an actor subject; the SMS code — 3 attempts per purpose, a 60-second resend, a path without a code (D28 T1–T2, C1–C3, K6, K7, K9)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-T1, T2, C1…C3 and §9a (K6, K7, K9 and the report's proposals K8).
+- Supplemented: **Supplemented by DEC-290 (D32-K3):** the attempts of the code of the door are a parameter of the purpose of sign-in.
 - Supplemented: **Supplemented by DEC-288 (D30-K4):** the widget has no path without a code and no queue.
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #6213, #7353, DEC-133, DEC-213, DEC-240, DEC-276, DEC-281
@@ -10298,3 +10303,62 @@ broken one (#4788).
 - Refines: DEC-217 (**Refined:** the tints of the light theme derive from `rgba(88,115,58,…)`); DEC-238 item 10 (**Refined:** the light values `rgba(110,140,74,0.24)` / `rgba(94,122,63,0.6)` of the stronger tint follow the new hue); DEC-202 (the primary action stays tinted glass).
 - Impacted Docs: `docs/ui/design-tokens.md` (with the implementation Task); `docs/ui/component-canon.md` §9; `wwwroot/css/radzen-theme.css`.
 - Next Action: Task «Web: the `take` token and derivatives, the literals, `design-tokens.md` in one change» (P2); Task «Web: the avatar letter colour» (P3); Task «Web: accessible names of switches and colour radios» (P2); Task «CI: axe in component tests» (P3, a new dependency, justified in the Task).
+
+## DEC-290
+- Title: One door for sign-in and sign-up; the SMS code is the primary and Telegram the reserve; the other ways in a sheet (D32 A1–A9, K-A1, K-A5, K-A6, K3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-A1…A9 and §6a (K-A5, K-A1, K-A6, K3, K-X1).
+- Owner: Danylo
+- Related: #7286, #7518, #7523, #7494, #7496, #5249, DEC-116, DEC-117, DEC-120, DEC-121, DEC-122, DEC-281, DEC-282
+- Decision:
+  1. **D32-A1 + K-A1. One door.** There is no separate «Реєстрація» in the interface. `/account/register` already redirects to `/account/sign-in?mode=register`; `mode=register` and the POST endpoint `/account/register` are removed **together**, as a separate Task.
+  2. **D32-A2, A3. The welcome screen** has **Телефон** (the main one), **Ключ доступу** and the link «Інші способи»; the sheet lists **Telegram** (confirm in the bot), **Google**, **Facebook**, **E-mail** (mail and password) with the note «Ті самі кнопки — і для входу, і для нового облікового запису». The buttons of a provider follow its brand rules.
+  3. **D32-A5 + D32-K-A5. The code of the door is sent by SMS** (6 digits, a resend after 60 s, «Змінити номер», as D28-C) and **«Отримати код у Telegram» is the reserve** path. **This replaces items 1 and 2 of DEC-122** («the primary branch of the door is Telegram; SMS is an alternative the person chooses») — **Superseded in part**, the cost of SMS is accepted knowingly. **The rest of DEC-122 stands:** the response does not reveal whether a number is bound to Telegram (anti-enumeration, #5249); the server does not fall back silently except after a failed send to an already chosen Telegram chat (item 6). For a number with no binding «код у Telegram» opens the bot by a link. A person without an account has no account-less path at sign-in.
+  4. **D32-K3. The attempts** of the code of the door: today 5 per 10 minutes (`PhoneVerificationCode.MaxAttempts`) and a per-IP limit; there is no lock of the account. The number is a parameter of the purpose of sign-in (#7496); the screen does not show it before an error.
+  5. **D32-A4, A6. A person who signed in by another way** is asked for the phone when it is needed for a booking (D28); several ways are one account, added in «Профіль → Безпека». A new number after the code: **only the name** (the surname optional), the phone «підтверджено ✓»; consent **by the act** («Продовжуючи, ви погоджуєтесь…», as D28-B3); the versions of the documents are recorded through `ConsentRecord` with the channel `sign-in` (#7494). The e-mail is not asked for.
+  6. **D32-A7, A8.** The Telegram wait (`/account/telegram-signin/waiting`) and the doors of e-mail and Facebook (`/forgot-password`, `/reset-password`, `/verify-email`, `/complete-facebook-signup-form`) ask only what is missing, one action per screen. `/complete-phone-signup-form` is W17-03.
+  7. **D32-A9 + D32-K-X1. Sign-out has no page of its own:** it goes straight to the welcome screen with the plate «Ви вийшли». Today `/account/sign-out` is a confirmation page whose «Скасувати» leads to `/admin/schedule` — a defect for a student, fixed independently.
+- Refines: DEC-122 items 1–2 (**Superseded in part**); DEC-121 (**Supplemented:** the door is one for sign-in and sign-up); DEC-282 (**Supplemented:** the attempts are a parameter of the purpose of sign-in).
+- Impacted Docs: `docs/ui/pages/account/sign-in`, `register`, `sign-out`, `telegram-signin-waiting`; `docs/ui/redesign/briefs/D-18-auth-door.md`; `docs/ui/page-canon.md` §5.
+- Next Action: Tasks «Web + Platform: the sheet «Інші способи», the SMS primary and the Telegram reserve» (P2), «Web: sign-out without a confirmation» (P3), «Web: remove `mode=register` and the POST door» (P3); extend #7494 (channel `sign-in`), #7496.
+
+## DEC-291
+- Title: The invitation screen — a teacher's or a space's, and the four reasons it does not work (D32 I1–I5, K-I1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-I1…I5 and §6a (K-I1).
+- Owner: Danylo
+- Related: #7286, #7518, #7523, #7437, DEC-032, DEC-153, DEC-276, DEC-277
+- Decision:
+  1. **D32-I1. `/invite/{token}` gets a screen** instead of a redirect to the sign-in with no explanation (`InvitationEndpoints` is a `MapGet`). On top: who invites (the avatar, the name, what they lead).
+  2. **D32-I2. The title «Марія запрошує вас у свої учні»** and three facts: the classes in the calendar; you can write to each other; **the phone is closed until you open it** (DEC-153). The term is visible.
+  3. **D32-I3.** The action: «Прийняти · увійти телефоном» (not signed in) / «Прийняти» (signed in); «Не зараз» has no consequence.
+  4. **D32-I4 + D32-K-I1.** An invitation of a **space** (`ClientInvitation`) is the same screen with the space on top and only for a `Client` of the space; the facts are what the space sees (the name and the phone, D27). An invitation of a **teacher** is `TeacherStudentInvitation`.
+  5. **D32-I5. «Запрошення вже не діє»** has a separate line for each reason — **«минув строк» · «відкликано» · «вже прийнято» · «невідоме»** (the code already tells them: `relationships.invitation_expired`, `_revoked`, `_already_accepted`, `invite_unknown`) — and three ways: ask for a new one; book a class (the link appears after a booking); already accepted — sign in. The action is «Сторінка Марії» (`/p`).
+  6. **What exists.** Both invitations live **14 days** and are single-use; today the reasons arrive as `error=` on the sign-in screen.
+- Impacted Docs: a new spec `docs/ui/pages/account/invite/spec.md` (no spec exists); `docs/ui/pages/account/sign-in/spec.md`.
+- Next Action: Task «Web: the `/invite/{token}` screen for both invitations and the four reasons» (P2).
+
+## DEC-292
+- Title: Errors and service pages — what happened, what with your data, one action; the shared «Посилання застаріло»; maintenance at the edge (D32 E1–E6, K-E3, K-E4, K-E5, K9)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-E1…E6 and §6a (K-E3, K-E4, K-E5, K9).
+- Owner: Danylo
+- Related: #7286, #7518, #7523, #6971, DEC-290, DEC-291
+- Decision:
+  1. **The rule for every page:** what happened → what with your data → one action; no «Ой», no technical words; the logo and the language on top.
+  2. **D32-E1. 404** «Такої сторінки немає»: three address hints (`/s/назва`, `/p/імʼя`, «Актуальне»), the action «Знайти заняття». **D32-E2. 403** «Немає доступу»: for whom the page is, **who you are signed in as** (the name, the last digits of the phone), who gives access (Налаштування → Ведучі); «До «Актуальне»», «Увійти іншим обліковим записом».
+  3. **D32-E4 + K-E4. 500** «Щось пішло не так»: the error is on our side, the data are in place; **a code** (`TraceId`) with «Скопіювати»; «Спробувати ще раз», «Написати в підтримку» (the code goes into `/feedback`). The code travels through `StatusCodePages` (a cookie or `TempData`) or `/error/500?ref=`; a test proves it discloses no detail. Today `/error/500` is static.
+  4. **D32-E3 + K-E3. A suspended space.** The student's view is **on `/s/{Slug}` and in the booking** (the error `tenant.suspended`), **not** on `/account/tenant-unavailable`: only a signed-in person with a tenant in the token reaches that page — the owner or an administrator (the screen W18-07). A **public status by slug** is a separate Task. The reason is not known at the moment of the display; the owner sees the state, the reason comes from Billing when it exists.
+  5. **D32-E5 + K-E5. Maintenance is a static Cloudflare page** (#6971) whose end time comes from configuration; it refreshes itself by its own script. **The announcement in «Що нового» a day before is a separate decision later** (a source of the schedule is needed); the line is removed from W17-10.
+  6. **D32-E6 + K9. «Посилання застаріло»** is one screen for any expired link: what the link is → why it does not work → one action («Надіслати нову» or «Увійти»). The reason is named **only when known exactly**: the invitations and the codes of the phone differ «expired» from «used»; the tokens of Identity (a password reset, an e-mail confirmation) **cannot be told apart** today, so the screen says «посилання не діє» until an own token or a wrapper exists (a separate P2 Task).
+- Impacted Docs: `docs/ui/pages/error/403`, `404`, `500`; `docs/ui/pages/account/tenant-unavailable`; a new spec for «Посилання застаріло».
+- Next Action: Tasks «Web: 404, 403, 500 by the rule, the code on 500» (P2), «Web: «Посилання застаріло» shared screen» (P2), «Platform: an own token or a wrapper over Identity tokens — expired vs used» (P2), «Public: the status of a suspended space by slug» (P3); extend #6971.
+
+## DEC-293
+- Title: The cookie banner with two equal keys and the legal document page with a version, a date and «Що змінилося» (D32 L1–L2, K-L1, K-L2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-L1, L2 and §6a (K-L1, K-L2).
+- Owner: Danylo
+- Related: #7286, #7518, #7523, #1411, DEC-281, DEC-290
+- Decision:
+  1. **D32-L1 + K-L1. The cookie banner** («Потрібні — для входу й запису. Аналітика — лише з вашої згоди») has **two equal keys «Лише потрібні» / «Дозволити все»**, a link **«Налаштувати»** (the categories analytics and marketing) and a link «Політика приватності». It is shown **when the GTM container is configured** (`Analytics:Gtm:ContainerId`). Today the keys are unequal («Дозволити все» is the primary) and there is a third key «Керувати».
+  2. **D32-L2 + K-L2. The document page** (`LegalDocumentPage`) shows the title, **the version and the date of effect**, **«Попередні»** (a public list of versions), the plate **«Що змінилося»**, the content by sections and the other documents (Приватність · Оферта · Повернення · Видалення даних · Контакти). **«Що змінилося» is a field of the document's translation (`ChangeSummary`)**; today `LegalDocument` has the version, the status, `EffectiveFrom`, `PublishedAt` and the translations (the title, the body) and no such field; the previous versions are kept and not published.
+  3. **The text of a document is the owner's and #1411's;** the consent by the act (DEC-281) stays accepted until #1411 decides.
+- Impacted Docs: `docs/ui/pages/privacy/spec.md`; the spec of `CookieConsent`.
+- Next Action: Task «Web: the cookie banner — equal keys, «Налаштувати», shown by the GTM container» (P3); Task «Legal: `ChangeSummary` and the public list of previous versions» (P3).

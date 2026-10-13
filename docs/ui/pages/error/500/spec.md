@@ -1,5 +1,7 @@
 # Server error (`/error/500`) — page spec
 
+> **D32 (DEC-292, owner 2026-10-13):** shows an error code with «Скопіювати»; the code goes into `/feedback`.
+
 | field | value |
 |---|---|
 | **Route** | `/error/500` |

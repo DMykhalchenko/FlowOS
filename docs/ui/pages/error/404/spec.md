@@ -1,5 +1,7 @@
 # Not found (`/error/404`) — page spec
 
+> **D32 (DEC-292, owner 2026-10-13):** three address hints and «Знайти заняття».
+
 | field | value |
 |---|---|
 | **Route** | `/error/404` |

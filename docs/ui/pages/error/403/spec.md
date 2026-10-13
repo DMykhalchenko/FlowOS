@@ -1,5 +1,7 @@
 # Forbidden (`/error/403`) — page spec
 
+> **D32 (DEC-292, owner 2026-10-13):** names who you are signed in as and who gives access.
+
 | field | value |
 |---|---|
 | **Route** | `/error/403` |
