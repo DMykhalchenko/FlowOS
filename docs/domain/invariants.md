@@ -158,6 +158,38 @@ This is a source of truth for:
   documented now to close that drift, not because the rule changed. `INV-REL-001` is not currently
   used anywhere in this codebase.
 
+### INV-REL-003
+- Context: Relationships
+- Aggregate: TeacherClientAct, TeacherClientProfile (platform-owned by the teacher)
+- Rule: **Isolation by construction.** The query that resolves a teacher's relationships joins only on `TeacherId`; no code path accepts a bare `TenantId`. A teacher's list and a space's list are never one query (DEC-276, D27-G1).
+- Severity: High (privacy)
+- Error Code: n/a (a query-shape rule)
+- Notes: DEC-097. Existed only in code comments until D27 (DEC-278).
+
+### INV-REL-004
+- Context: Relationships
+- Aggregate: TeacherClientAct, TeacherClientProfile
+- Rule: **No PII on the chain row.** A `TeacherClientAct` row carries two opaque ids, an opaque occurrence ref and a timestamp. A display name lives on `StudentProfile`; the one-time first-name snapshot of a studio's client lives on `TeacherClientProfile.DisplayLabel` and is **cleared on `ClientDataErased`** (`ScrubOnClientDataErased`).
+- Severity: High (privacy)
+- Error Code: n/a
+- Notes: DEC-097; the consumer of `ClientDataErased` that calls the scrub is missing — DEC-278 (D27-T4), a P2 defect.
+
+### INV-REL-005
+- Context: Relationships
+- Aggregate: TeacherClientAct
+- Rule: **Survives the end of a tenant relationship.** A `TeacherClientAct` row carries no reference to `StudioCollaboration` (nor a tenant), so ending a collaboration or any tenant-side change cannot reach it.
+- Severity: Medium
+- Error Code: n/a
+- Notes: DEC-097. The studio tag of D27-T3 is read at display by `OccurrenceRef`, so this rule is unchanged.
+
+### INV-REL-006
+- Context: Relationships
+- Aggregate: TeacherClientAct
+- Rule: **No student ↔ student rows.** A row's two sides come one from `{Host, Teacher}` and one from `{Student}` of the same sealed occurrence; enforced by the composing handler.
+- Severity: High (privacy)
+- Error Code: n/a
+- Notes: DEC-097, mirrors DEC-042 / EDGE-001.
+
 ### INV-REL-007
 - Context: Relationships
 - Aggregate: TeacherStudentEdge (Relationships module, `IPlatformOwned`)

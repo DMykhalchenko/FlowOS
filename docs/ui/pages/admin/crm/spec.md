@@ -1,5 +1,7 @@
 # CRM client roster (`/admin/crm`) — page spec
 
+> **D27 (DEC-276, DEC-277, owner 2026-10-13):** the list shows the source tag «Звідки» and the segments Нові · Ходять · Зникли by attendance (30 days); a person without an account has a dashed avatar and «Запросити»; students of a renter's slot are not here.
+
 > **D25 (DEC-271, DEC-272, owner 2026-10-13):** the student card has «Написати», «Подзвонити» only with a disclosed phone (no `mailto:`), five rows, the note (owner and administrators), «Записати»; the word «борг» is replaced by «чекає N ₴».
 
 > **D15 (DEC-216, owner 2026-10-12):** in a space the working list of clients is the section **«Учні»** (outside the tabs): «Ходять · Нові · Зникли», «Давно не були» + «Написати», «Усі · за останнім візитом», filter Стан · Абонемент. It replaces «Люди / Контакти» for a space (DEC-188 B9, DEC-193 G3 in part); staff and access stay in Налаштування → Доступи. **Not yet in code.**

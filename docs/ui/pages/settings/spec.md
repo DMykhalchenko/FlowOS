@@ -1,5 +1,7 @@
 # Unified settings tree (`/settings`) — page spec
 
+> **D27 (DEC-279, owner 2026-10-13):** «Доступи» — the owner and the administrators; a role policy protects the lists.
+
 > **D23 (DEC-256…DEC-261, owner 2026-10-13):** the order of the groups is unchanged; the categories of «Простір» are composed as in DEC-256 (профіль і сторінка · ведучі · зали й оренда · оплата · інтеграції · сповіщення учням · доступи · тариф і рахунки); the tariff is the owner's own.
 
 > **D13 (DEC-205, DEC-207, owner 2026-10-12):** no subtitle on the screen; list + detail from **768px** (was 880); theme and language moved to «Профіль» — the row «Вигляд» is removed.
