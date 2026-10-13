@@ -1,5 +1,7 @@
 # FlowTimeField — spec
 
+> **D47 (DEC-351, owner 2026-10-13):** chips by 15 minutes in ранок · день · вечір; the busy by the hall struck through, the crossing the duration toned; the duration as chips; typing by digits (1900 → 19:00); the end moves with the start.
+
 | field | value |
 |---|---|
 | **Type** | `FlowTimeField` |

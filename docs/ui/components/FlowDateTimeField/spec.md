@@ -1,5 +1,7 @@
 # FlowDateTimeField — spec
 
+> **D47 (DEC-351, owner 2026-10-13):** no native input remains (the `datetime-local` mode and the two hour / minute `select` go); quick chips, a dot for a class in the hall, a struck-through past day; a phone — a sheet with «Готово», a desktop — a popover with a text field; `FlowDateRange` for a period; the occupancy of a hall by the month is one ranged query.
+
 | field | value |
 |---|---|
 | **Type** | `FlowDateTimeField` (`InputBase<string?>` contract) |

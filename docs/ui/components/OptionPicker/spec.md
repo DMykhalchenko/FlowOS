@@ -1,5 +1,7 @@
 # OptionPicker\<TValue\> — spec
 
+> **D47 (DEC-350, owner 2026-10-13):** the one component for a choice from a list — a popover under the field on the desktop (≤ 8 rows), a sheet on a phone; a multiple choice with chips in the field and «Очистити»; search from 8 items; an unavailable item is muted with a reason; `combobox` with `aria-activedescendant`. The name `FlowSelect` is not revived.
+
 | field | value |
 |---|---|
 | **Type** | `OptionPicker<TValue>` |

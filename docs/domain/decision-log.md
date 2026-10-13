@@ -8844,6 +8844,7 @@ broken one (#4788).
 ## DEC-198
 - Title: #7053 reversed in part — a tap on the header avatar opens the profile; the account menu moves into the profile header (D12-I11)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-draft-D12.md` I11.
+- Supplemented: **Supplemented by DEC-349 (D46-N2):** the avatar in the header opens the «Акаунт» screen (the account menu moved into it); the «Профіль» showcase is a row there and a tile in «Меню».
 - Superseded: **Superseded by DEC-203 (D13-N3, N5):** items 1–2 (the entry to the profile is the «Профіль» dock key; the account menu is the profile screen, N7); item 3 and #7053 (the role switch is retired).
 - Owner: Danylo
 - Related: #7286, #7053, #6368, DEC-186, DEC-195, `docs/ui/components/FlowAccountMenu/spec.md:9,14`, `docs/ui/components/FlowRoleBadge/spec.md`
@@ -8926,6 +8927,7 @@ broken one (#4788).
 ## DEC-203
 - Title: Navigation — dock Актуальне · Календар · Меню · Профіль, start on Актуальне; the role is a filter, not a mode; a space is a place; the menu is a screen (D13 group N)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-N1…N9 (revised the same day: four-key dock, start on «Актуальне»); `decisions-D14-canvas-wave2.md` D14-H7…H11 (source, order and visibility of «Потребує дії», no counter on «Актуальне»); `decisions-D15-canvas-wave3.md` D15-S1 (the tab order); transfer rulings of the same day.
+- Superseded: **Superseded in part by DEC-349 (D46-N1, N2, N3):** items 1 and 3 — the phone dock is three keys (Актуальне · Меню · Календар), the avatar is in the header and leads to «Акаунт»; the screen of items 9–10 is called «Акаунт» and its public-profile row stays.
 - Owner: Danylo
 - Related: #7286, #7304, #6944, #6368, #7053, #6926, DEC-186, DEC-188, DEC-195, DEC-198, `docs/ui/components/FlowDock/spec.md`, `docs/ui/page-canon.md` §1, §5
 - Decision:
@@ -9105,6 +9107,7 @@ broken one (#4788).
 ## DEC-213
 - Title: Short confirmation sheets — one choice or one input is a sheet, not a screen (D14 group S)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-S1…S3.
+- Supplemented: **Supplemented by DEC-356 (D50-S2):** the hold of the seat for the queue is a floating window — up to 2 h, not later than 30 min before the start, 30 min in the last 2 h; the text «Місце тримаємо до …» stays.
 - Supplemented: **Supplemented by DEC-282 (D28-T2):** at a lost last seat the main key is «Стати в чергу · ви N-а».
 - Refined: **Refined by DEC-230 (D17-K5):** item 1 — «Місце тримаємо до 18:00» becomes a value row with a coloured value; no eyebrow.
 - Owner: Danylo
@@ -9313,6 +9316,7 @@ broken one (#4788).
 ## DEC-227
 - Title: Conditions and alarm are shown — the sheet badges, the shelter line, the terracotta banner (D16 group A)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-A1…A2.
+- Supplemented: **Supplemented by DEC-352 (D48):** the conditions are pills of a small taxonomy with a detail; the badges of the sheet read from them.
 - Supplemented: **Supplemented by DEC-266 (D22-A1, D24-A1):** the alarm is shown as a quiet banner in «Актуальне», never as a notification.
 - Owner: Danylo
 - Related: #7286, #7325, #7316, DEC-201, DEC-224, DEC-229
@@ -9361,6 +9365,7 @@ broken one (#4788).
 ## DEC-230
 - Title: The short sheet — one rule for the title block, the time line and fact rows; the student's feed without payment marks (D17 K1–K5, L1, L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-K1…K5, D17-L1, D17-L2.
+- Supplemented: **Supplemented by DEC-356 (D50-S2):** the time in «Місце тримаємо до …» is the end of the floating window of the queue offer.
 - Supplemented: **Supplemented by DEC-274 (D26-B1):** the sheet of a booked class follows K1–K4 with «Де», «Що взяти» and «Скасувати».
 - Refined: **Refined by DEC-240 (D19-C4):** K4 has one exception — the consent line under the button of a public sheet.
 - Refined: **Supplemented by DEC-245 (D20-T3):** a sheet that asks asks one question at a time and does not ask what is already known.
@@ -9529,6 +9534,7 @@ broken one (#4788).
 ## DEC-239
 - Title: The section sheets of a space — schedule, plans, conditions, route, halls (D19 R1, R4–R7)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-R1, R4, R5, R6, R7 and §3 items 5, 6.
+- Supplemented: **Supplemented by DEC-352 (D48-A6):** «Умови» on `/s` — the same groups as pills, read only, with what is absent in «Доступність».
 - Owner: Danylo
 - Related: #7286, #7402, #7403, #7338, #7344, #7361, DEC-220, DEC-225, DEC-228, DEC-230, DEC-238
 - Decision:
@@ -11130,3 +11136,138 @@ broken one (#4788).
 - Refines: DEC-333 (D41-S4) — **Supplemented:** a disabled state is never the answer to an invalid form.
 - Impacted Docs: `docs/ui/components/FlowLineField/spec.md`; `docs/ui/design-tokens.md` (by the Task, with the code).
 - Next Action: Task «Web: the field component — the states, the hint, `aria-describedby`, the summary with the focus, the check of 17 forms» (P2); Task «Web + resources: the dictionary key → field → uk/en and the mapping of `InvalidOperationException`» (P2); Task «Web: the plate of a general error with the `TraceId` and a retry» (P3); Task «Web: the audit of the 95 disabled submit keys» (P3); Task «Web: the audit of the texts of the 262 keys» (P3).
+
+## DEC-349
+- Title: Navigation — three keys in the dock, the avatar and «Вхідні» in the header, the «Акаунт» screen, a rail on the desktop (D46 N1–N7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D46-navigation.md` D46-N1…N7, §1a and §2a.
+- Refines: DEC-203 — **Superseded in part:** items 1 and 3 (the four-key dock with «Профіль», the avatar leaves the header) and the name «Профіль» of the account screen in items 9–10; DEC-198 — returns in the form of N2.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, #6944, #7053, DEC-198, DEC-203, DEC-207, DEC-333, DEC-334, DEC-344, DEC-346, `docs/ui/components/FlowDock/spec.md`, `docs/ui/components/FlowAccountMenu/spec.md`
+- Decision:
+  1. **D46-N1. The dock is three keys** on a phone and a tablet (< 1024): **Актуальне · Меню · Календар**, «Меню» in the middle. In a sheet and in the wizard the dock keeps showing the actions of the screen (D39). The code already has this (#6944, `NavDockThreeKeysGuardTests`); the dock is not changed.
+  2. **D46-N2. The avatar is in the header** (the initial or the photo, a disc of 30 px in a target of 44 px), at the right after the «Вхідні» icon. **It leads to the «Акаунт» screen:** theme, language, notifications, security, the plan and «Розблокувати Pro», the platform doors (only for an operator), «Вийти» — the items of today's avatar menu move there. **«Мій публічний профіль →»** is the first row of «Акаунт» and a tile in «Меню»; the showcase `/me/profile` keeps its route. On «Акаунт» the avatar is ringed with the `take` colour and carries `aria-current="page"`; nothing is lit in the dock.
+  3. **D46-N3. The bell is «Вхідні» only** (the icon of D33-I, state «нове»); notifications and conversations fall there (the tabs «Потребує дії» · «Повідомлення»). The counter is the unread number; the name of the key carries it for a reader: «Вхідні, 3 нових». **«Стежити» / «В обране»** on the public pages (`PractitionerDetail`, the public profile, the studio home) take another icon of D33-I — the bell no longer means «follow».
+  4. **D46-N4, N5. The desktop (≥ 1024) has a rail on the left,** variant Б: the wordmark, the avatar, **under it the bell**; at the bottom Актуальне · Календар, **3–4 sections of the menu** (for a space: Огляд, Учні, Зали, Магазин), then «Меню» the lowest. A section that is already a tab of the feed (Оплати, Розклад, Абонементи) is not on the rail. The set depends on the role (a student has their own). The rail is a separate component **`FlowRail` behind a default-off flag** (DEC-346, D44-R3): it changes the frame of every desktop page. `DockBottomReserveGuardTests` changes with it.
+  5. **D46-N6. The tab order:** a phone — the wordmark → (the role switch, if there is one) → «Вхідні» → the avatar → the content → the dock; a desktop — the rail first (the wordmark → the avatar → «Вхідні» → the sections), «До змісту» skips it (D41).
+  6. **D46-N7. The routes and the content of the screens do not change** — only the place of the entry to the account and the icon of «Вхідні». DEC-198 (the avatar opens the profile) returns in the form of N2; DEC-203 D13-N5 (the role is a filter) stands.
+- Impacted Docs: `docs/ui/components/FlowDock/spec.md`, `docs/ui/components/FlowAccountMenu/spec.md`, `docs/ui/page-canon.md` §1.
+- Next Action: Task «Web: the avatar → the «Акаунт» screen, the «Вхідні» bell and its accessible name» (P2); Task «Web: `FlowRail` behind a default-off flag» (P3); Task «Web: «Стежити» / «В обране» take their own icon» (P3).
+
+## DEC-350
+- Title: Scroll and the choice from a list — thin scrollbar tokens, the edge shadow, one `OptionPicker` for a choice, a popover on the desktop (D47 S1–S4, L1–L3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D47-scroll-select-pickers.md` D47-S1…S4, D47-L1…L3, §2a.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, #5848, DEC-333, DEC-334, DEC-335, DEC-344, `docs/ui/components/OptionPicker/spec.md`, `docs/ui/components/FlowSelect/spec.md`
+- Decision:
+  1. **D47-S1. The scrollbar:** 6 px over the content (10 px on hover), `scrollbar-width: thin; scrollbar-color` plus `::-webkit-scrollbar`; the tokens `--scroll-thumb` (ink 26 % / 32 % dark), `--scroll-thumb-hover` (45 %), `--scroll-track`, in `design-tokens.md` in the same change. A phone keeps the system bar. Measured: styled in 14 files with no tokens.
+  2. **D47-S2. The edge shadow:** a soft 14–18 px shadow at the top or the bottom of a list or a panel while the content goes on; gone at the edge.
+  3. **D47-S3. A sheet:** `overscroll-behavior: contain`; at the top of the list a pull down closes it (D41); `scroll-padding-bottom` is the height of the dock (D41-F2; today 0 declarations).
+  4. **D47-S4. A horizontal strip** (the days, the chips): no bar, `scroll-snap`, a shadow at the right, buttons ‹ › on the desktop; no own JS scroll and no hidden bar on the desktop.
+  5. **D47-L1. One component for a choice from a list — `OptionPicker<TValue>`.** The name `FlowSelect` is **not** revived (the component was deleted in #5848, TS-001); in every D-document «FlowSelect» reads as `OptionPicker`. A phone — a sheet from below; a desktop — a popover under the field (above if it does not fit), ≤ 8 rows, then a scroll. A native `<select>` is not used in the UI; its 32 call sites keep their API.
+  6. **D47-L2. One choice:** ✓ at the chosen, closes at once. **Several:** ticks, the chosen are chips in the field with ×, «Очистити», the list stays open. From 8 items a search on top. An unavailable item is muted with the reason, not hidden.
+  7. **D47-L3. Keyboard and aria:** `combobox`, `aria-activedescendant`; ↑ ↓, Home/End, Enter, Esc (unchanged), letters jump to an item.
+- Impacted Docs: `docs/ui/components/OptionPicker/spec.md`, `docs/ui/components/FlowSelect/spec.md` (the stub says «read as OptionPicker»), `docs/ui/design-tokens.md`.
+- Next Action: Task «Web: `OptionPicker` — the desktop popover, a multiple choice, the disabled reason, combobox and keyboard» (P2); Task «Web: the scrollbar tokens, the edge shadow and `scroll-padding-bottom`» (P3); Task «Web: the native selects and dates of 5 platform pages and the public form» (P3).
+
+## DEC-351
+- Title: Own date and time pickers on every device — `FlowDateTimeField`, `FlowTimeField`, a new `FlowDateRange`; the occupancy of a hall by the month (D47 P1–P6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D47-scroll-select-pickers.md` D47-P1…P6, §2a.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, #5844, #3301, #6827, DEC-334, DEC-345, DEC-348, `docs/ui/components/FlowDateTimeField/spec.md`, `docs/ui/components/FlowTimeField/spec.md`
+- Decision:
+  1. **D47-P1. Own pickers everywhere,** a native `input type=date/time` is not used. The names stay **`FlowDateTimeField`** and **`FlowTimeField`** (16 call sites, their specs); **`FlowDateRange`** is added. What remains native inside `FlowDateTimeField` (the `datetime-local` mode on touch and the two `select` of hours and minutes) is removed. A phone — a sheet with «Готово»; a desktop — a popover under the field, the field stays a text field and typing has priority.
+  2. **D47-P2. A date:** the quick chips (Сьогодні · Завтра · the nearest Saturday), a month from Monday, today ringed, **a dot — a class in this hall**, a past day struck through, not hidden. Typing: `16.10`, `16.10.2026`, «завтра».
+  3. **D47-P3. A time:** chips by 15 minutes in ранок · день · вечір; busy by the hall — struck through, crossing the chosen duration — toned; the duration as chips; the crossing is visible before the save. Typing by digits (1900 → 19:00). The end moves with the start.
+  4. **D47-P4. A period** (the filters of Огляд, Оплати): the ready ranges and two months side by side — `FlowDateRange`.
+  5. **D47-P5. Format:** «пт, 16 жовтня» in the field, 24 h, the week from Monday (in EN too). The time zone is the space's (Europe/Kyiv); on a device in another zone the caption «за київським часом».
+  6. **D47-P6. Accessibility:** the calendar is `role="grid"`, a day is a `gridcell` with the full date in `aria-label`; arrows, PgUp/PgDn, Home/End; a target ≥ 44 px on a phone. A domain error (a busy hall) is under the field (DEC-348); the key is named by the Task that builds the check — no such key exists in the code today.
+  7. **The data.** The dots and the struck-through need **one ranged query — the occupancy of a hall by the month**, not a query per day; it does not exist today.
+- Impacted Docs: `docs/ui/components/FlowDateTimeField/spec.md`, `docs/ui/components/FlowTimeField/spec.md`.
+- Next Action: Task «Web: `FlowDateTimeField` and `FlowTimeField` — no native remains, the chips, the dots, `FlowDateRange`» (P2); Task «Scheduling: the occupancy of a hall by the month» (P3).
+
+## DEC-352
+- Title: The amenities of a space — pills, five groups of system amenities, an own one, one catalogue with the disciplines (D48 A1–A8)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D48-space-amenities.md` D48-A1…A8, §2a.
+- Refines: DEC-227, DEC-239 — **Supplemented:** the amenities are pills of a small taxonomy, not a list of switches; the badges of the class sheet and the section «Умови» read from them.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, DEC-227, DEC-229, DEC-239, DEC-260, DEC-266, DEC-353, `docs/ui/pages/s/[Slug]/spec.md`
+- Decision:
+  1. **D48-A1. Pills instead of switches:** unselected — an outline; selected — the `take` tone with ✓; 44 px high; the detail (if any) is inside («Генератор · до 6 год»).
+  2. **D48-A2. Five groups of system amenities:** **Світло й безпека** (Генератор — hours, Інтернет без світла, Укриття — where and minutes on foot, Аптечка) shown first; **Доступність** (Без сходинок, Ліфт — floor, Широкі двері ≥ 90 см, Доступний туалет, Тихий простір, Супровід за потреби); **Зручності** (Душ, Роздягальня, Шафки, Питна вода, Рушники, Фен, Парковка — free / paid); **Реквізит** (Килимки, Блоки, Болстери, Ремені, Пледи, Реформери); **Хто може прийти** (З тваринами, З дітьми, Лише для жінок).
+  3. **D48-A3. A detail** only on a few: Генератор (hours), Укриття (where, minutes, what we do in an alarm — linked to «Під час тривоги»), Ліфт (floor), Парковка (type). A tap on a selected pill with a detail opens a sheet; «Прибрати» clears the mark.
+  4. **D48-A4. An own amenity:** «+ Додати своє» — a name up to 30 characters, a group (or «Інше»), up to 10. A hint «схоже на системне» when it matches. It lives only on the page of the space: no search, no translation, a dashed border in the editor, the mark «своє» on `/s`.
+  5. **D48-A5. Promotion:** the same own amenity in ≥ 10 spaces — the operator makes it system (key, translation, icon); in the spaces it becomes system and enters the search. **v1: the system list is in a JSON file and the promotion is an edit of it with a release; a table and an operator screen come later.**
+  6. **D48-A6. `/s` · Умови:** the same groups as pills with no frame (read only); in «Доступність» **also what is absent** («немає: ліфт, доступний туалет»); «Поруч» from the map as today.
+  7. **D48-A7. A filter in the catalogue of spaces** (`/practitioners`): system amenities only; amenities in one filter combine by «і».
+  8. **D48-A8. The model:** a system amenity = a key (`power.generator`), a group, a translation uk/en, an icon, an optional detail of a defined type (hours, minutes, floor, a choice). An own = the space's text with no key. The data of the space's owner, no personal data. The amenity at the level of a hall (reformers only in the small hall) comes later.
+  9. **The storage is new** (nothing of amenities or of the alarm rule is in the code today): the shelter and «Під час тривоги» live in one new model. **The module (Scheduling next to `Hall`, or Platform / Tenants) is decided by a `flowos-domain-designer` review before the Tasks are cut.** **One catalogue serves D48 and D49** (DEC-353): `IDisciplineTaxonomyReader` is generalised, not copied.
+- Impacted Docs: `docs/ui/pages/s/[Slug]/spec.md`, the spec of the new space (W3-03c).
+- Next Action: Task «Domain: one catalogue of system entries» (P2, review first); Task «Domain: the amenities of a space — the model, the storage, the alarm rule with the shelter» (P2); Task «Web: the amenity pills» (P3); Task «Web: `/s` · Умови and the catalogue filter by the amenity keys» (P3).
+
+## DEC-353
+- Title: Disciplines — three levels, nine directions, «Що викладаю» with pills, an own one only at the teacher, a space chooses and adds none, the stored name stays the key (D49 D1–D11)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D49-disciplines.md` D49-D1…D11, §2a.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, DEC-184, DEC-243, DEC-246, DEC-352, DEC-354, DEC-342, `config/disciplines/taxonomy.json`, `docs/product/discipline-taxonomy.md`
+- Decision:
+  1. **D49-D1. Three levels: direction → family → discipline.** A direction is navigation and the catalogue filter; a discipline is what sits in a pill. The list starts from what the spaces already have and grows by «own» → system.
+  2. **D49-D2. Nine directions** (the domain is any practical skill, not only a movement; also a time of war): **Рух і тіло** (Йога, Пілатес і барре, Танець, Бойові мистецтва, Мобільність і стретчинг, Цигун і тайцзі, Фітнес); **Психологічна підтримка** (Групи підтримки, Арт-терапія, Психоедукація, Робота зі стресом і втратою, Підтримка дітей — led by a specialist); **Перша допомога й безпека** (Домедична допомога, Тактична медицина, Цивільний захист, Мінна безпека); **Реабілітація** (Після поранень, Адаптивний спорт, Ерготерапія, Дихання й тіло для відновлення); **Музика**; **Мистецтво й ремесла**; **Мови**; **Розум і дихання**; **Навички**.
+  3. **D49-D3. A teacher — «Що викладаю»:** the search on top, «Мої» first, the directions open to the families with pills. **★ up to three main** — first on `/p` and in the catalogue. A detail (a sheet): the direction and the family, main, «викладаю з» (a year), «сертифікат або освіта» (text).
+  4. **D49-D4. `/p`:** «Веду» — the main ★ with the year, then the rest, an own one marked «своя»; «Для кого»; «Освіта й сертифікати» as rows (discipline → text), **with no «зі слів» and no «перевірено»**.
+  5. **D49-D5. A space — «Дисципліни простору»:** from the classes — by themselves (read only); **a choice from the system list — yes** (what goes on or what the premises suit); **its own — no**, teachers add theirs in the profile. Seen on `/s` and in the catalogue of spaces.
+  6. **D49-D7. An own discipline — only at the teacher:** up to 30 characters, up to 5, with a direction; only on `/p`, not in the filter; a frequent one (≥ 10 teachers) — the operator makes it system (**v1: an edit of the JSON file with a release**, as DEC-352).
+  7. **D49-D8. A class:** the discipline is one of the teacher's disciplines (in the wizard — pills from their list, «+ інша» adds to the profile); a compound class (yoga + sound healing) — up to two disciplines. Today `ScheduleSlot.Discipline` is one free string and there is no check «only from own»; the change is a domain change of `ScheduleSlot` with `FeedSlotMapper` and the calendar (P3).
+  8. **D49-D9. The element colour** of a system discipline — a dot in a pill, in the schedule and in the calendar. The element names stay internal (`discipline-taxonomy.md`).
+  9. **D49-D10. Search and filter:** the system ones in the filter «Дисципліна», the catalogue `/practitioners`, the widget (D43, the parameter `discipline`); search by synonyms uk/en (Power yoga → Віньяса, violin → Скрипка).
+  10. **D49-D11. The model and the key.** A discipline has a key, a direction, a family, a translation uk/en, synonyms, an element. **The stored name is NOT renamed:** the name («Vinyasa») stays the key in `PractitionerDiscipline`, `ScheduleSlot.Discipline` and `DisciplineMastery`; new entries get a slug; the direction, the family and the synonyms are fields of `taxonomy.json` v4 (v3: 67 entries, `name`, `element`, `nameUk`). The limit of the profile stays 10 (`DisciplineSelectionLimit.Max`).
+  11. The content of v4 for the nine directions is a Task of its own: the list above is the source.
+- Impacted Docs: `docs/product/discipline-taxonomy.md`, `docs/ui/components/DisciplineMultiSelect/spec.md`, the specs of the profile and `/p`.
+- Next Action: Task «Content: `taxonomy.json` v4 — nine directions, families, synonyms» (P2); Task «Web: «Що викладаю»» (P2); Task «Domain: a class takes up to two disciplines from the teacher's list» (P3); Task «Web: the space disciplines and the search by synonyms» (P3).
+
+## DEC-354
+- Title: Confidential classes and the audience «Для кого» — the principle is ratified, the implementation waits for a privacy review (D49 D6, D12)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D49-disciplines.md` D49-D6, D49-D12 and §2a item 5 — **the principle; the implementation only after the review below.**
+- Owner: Danylo
+- Related: #7286, #7633, #7654, DEC-243, DEC-353, DEC-355, DEC-356, DEC-153
+- Decision:
+  1. **D49-D6. «Для кого»** is its own group (Початківці, Діти, Підлітки, Вагітні, 60+, **Ветерани, Родини військових, ВПО, Після поранень**): an audience, not a discipline; present in the profile and in the class. There is no such group in the code today.
+  2. **D49-D12. A confidential class:** the disciplines of psychological support and the groups «Ветерани» and «Родини військових» are confidential by default — **the names of the participants are seen only by the leader; the space and the owner of the hall see only the count; `/s` and the catalogue show no counter of the registered** («Є місця» / «Запис закрито»). The leader may switch it on for any of their classes (the board W33-12).
+  3. **The review comes first:** `/privacy`, the export and the deletion of data, the logs, the notifications and the audit are reviewed for what a roster or an audience reveals (the attendance of a support group can reveal a state of health or a war experience). **No flag and no facet is built before the review is recorded.** The rest of D49 goes without waiting.
+- Impacted Docs: `docs/ui/redesign/decisions-D49-disciplines.md`; `/privacy` and the data export to be reviewed.
+- Next Action: Task «Privacy: the review of confidential classes and the audience» (P2) — **blocks** Task «Domain: the confidential class» (P2) and Task «Domain: the audience «Для кого»» (P3).
+
+## DEC-355
+- Title: The coming class — who sees what: the leader, the space, the owner of a rented hall, the student, the queue; the actions on a student; the move of a student (D50 E1–E9, the facets)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D50-event-facets.md` D50-E1…E9, §2 and §4a.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, DEC-153, DEC-343, DEC-353, DEC-354, DEC-356, 
+- Decision:
+  1. **D50-E1 (W33-01). The leading teacher:** the numbers «записано 9/12 · оплатили 7 · у черзі 2»; the roster — name, «вперше», the payment (оплачено / абонемент N з M / на місці / не оплачено), **the student's note (the leader only)**; the queue in order; the dock «Написати всім · Змінити · Скасувати»; 4 rows and «Ще N».
+  2. **D50-E2 (W33-02). The owner / the admin of the space:** the same numbers, the sum of payments, the block «Веде» with «Замінити», the roster **with no notes**.
+  3. **D50-E3 (W33-06). The desktop (the owner):** a side panel with four numbers (+ «вперше»), a table of the registered (the payment, **where from** — `utm_source`, DEC-343), the queue, the buttons Написати всім · Змінити · Замінити ведучу · Скасувати.
+  4. **D50-E4 (W33-03). A registered student:** how paid, where + the shelter and «Маршрут», who leads + «Написати», «Записано 9 з 12 · ще 3 місця» **with no names**, until when to cancel free; the dock «У календар · Скасувати запис».
+  5. **D50-E5 (W33-04). A student in the queue:** the place, how «Взяти місце» arrives (the app, push, Telegram), **the window of the offer — DEC-356**, nothing is charged, «Вийти з черги».
+  6. **D50-E6 (W33-05). The owner of a rented hall:** the hours, the rent, **only the count of people**; the students, the payments and the queue are the renter's; «Правила залу», «Скасувати оренду».
+  7. **D50-E7 (W33-13). Actions on a student** (a tap on a phone, «⋯» on a desktop), the same for the leader and the space: Написати · Подзвонити (only if the student allowed the number, else the item is unavailable with the reason — `StudentTeacherContactDisclosureSet`, DEC-153) · Перенести на інше заняття · Відмітити оплату на місці (desktop) · Скасувати її запис (refund, the seat to the queue).
+  8. **D50-E8 (W33-14). Move a student:** the nearest classes of the same discipline with seats; the payment moves, at another price a surcharge; the full ones — only the queue; an optional message. **It is a proposal:** until the student answers the seat is held in both classes; no answer until the free-cancellation limit — it stays as it was.
+  9. **D50-E9 (W33-15). The student gets the proposal** (push, Telegram, the app): was → will be, the leader's word, «Оплата переходить»; «Погодитись» / «Залишити як є». After «так» the freed seat goes to the queue.
+  10. **The facets (W33-07), seven roles × what is seen.** The students do not see each other (GDPR) — a count only. **The student's note is seen only by the leader.** A phone — «Написати» only; the number if the student allowed it (W11-04). A guest on `/s` and in the widget — «є місця» / «повно». At a rent the students are the renter's; the hall's owner sees a count. An instructor with no account — a Telegram reminder (if linked), no names. **The platform operator does not see classes.** A confidential class — DEC-354.
+  11. **The student's note is a new thing,** not the CRM `Client.PrivateNote`: the student writes it at the booking (a field on W28-02), the leader sees it; `Client.PrivateNote` of the studio stays as it is and is not shown in the roster of a class.
+  12. **What the code has today:** no single read model «a class + the registered» (there are `GetSlotWaitlistQuery` and `BookingDto`); no «вперше» on a booking; no note on a booking; no command to move a booking; the rent is in the `Leasing` module. Not measured and left to the audit Task: what the owner of a hall sees of a renter's bookings, `utm` on `Booking`, six of the seven roles of the facets.
+- Impacted Docs: `docs/ui/components/EventDetail/spec.md`, `docs/ui/components/WaitlistDetail/spec.md`, `docs/ui/pages/me/event/[SlotId]/spec.md`.
+- Next Action: Task «Read model: the coming class with its roster for the leader and for the space» (P2); Task «Domain: the student's note on a booking» (P2); Task «Booking: move a student to another class» (P3); Task «Web: the actions on a student» (P3); Task «Web: the hall owner's view of a rented class» (P3); Task «Audit: the unmeasured items of D46–D50» (P3).
+
+## DEC-356
+- Title: The scenarios of a class — a booking, a cancellation with a floating queue window, the reminders and the changes, the warning «мало записаних» (D50 S1–S4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D50-event-facets.md` D50-S1…S4 and §4a item 2.
+- Refines: DEC-213, DEC-230 — **Supplemented:** the text «Місце тримаємо до 18:00» stays; the time is the floating window of item 2.
+- Owner: Danylo
+- Related: #7286, #7633, #7654, DEC-213, DEC-230, DEC-282, DEC-266, DEC-355, DEC-337, `WaitlistEntry.PromotionWindow`
+- Decision:
+  1. **D50-S1. A booking:** the leader gets no message per booking — the counter and the list only; the sheet «Оплату отримано» if the student paid; full → «Стати в чергу», nothing is charged.
+  2. **D50-S2. A cancellation:** before the limit — a refund / the class back to the plan; after — «Скасувати без повернення» with a warning in advance; **the seat goes to the first in the queue — «Місце для вас» (push, Telegram, the app) — and the window is floating: the seat is held up to 2 hours but not later than 30 minutes before the start; in the last 2 hours before the class — 30 minutes;** then the next; the last — the seat opens for all. **The code holds a fixed 2 hours (`WaitlistEntry.PromotionWindow`); the Task makes it floating.** A class cancelled by the leader or the space — push + Telegram + **a mandatory sheet** (the money returns automatically) to all registered, the queue quietly in the app.
+  3. **D50-S3. Reminders and changes:** a day before — push / Telegram with «Маршрут» and «Не зможу»; to the leader «Завтра: 9 записано, 1 вперше» in the app; 60 minutes before — the countdown in «Актуальне»; a change of time or place — «Залишитись / Скасувати безкоштовно»; «Написати всім» — separate conversations; the quiet hours are D42. The move of a student — DEC-355 E8, E9.
+  4. **D50-S4. The warning:** «мало записаних» (the threshold is a setting of the space, **6 hours before by default**) — to the leader and the owner «провести / перенести / скасувати»; the leader cannot — a substitute (W9-11…14), the students «Залишитись / Скасувати безкоштовно»; an alarm — a quiet banner, no push (DEC-266); not marked present — «Потребує дії». There is no planner and no threshold in the code today.
+  5. **The existing parts:** `ParticipantReminderService` (the reminders), `UnclosedOccurrenceReminderService` (not marked), `ExpireWaitlistPromotionsCommand` with `WaitlistPromotionExpiryWorker` (the expiry and the next in the queue).
+- Impacted Docs: `docs/ui/components/WaitlistDetail/spec.md`, `docs/ui/components/EventDetail/spec.md`; `docs/domain/decision-log.md` (DEC-213, DEC-230 supplemented).
+- Next Action: Task «Booking: the floating waitlist window» (P2); Task «Scheduling: the low-attendance warning — the planner and the threshold» (P3).
