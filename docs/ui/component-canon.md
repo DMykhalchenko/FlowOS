@@ -973,3 +973,16 @@ Owner ruling 2026-09-14, #5619.
 - **Arbitration:** a swipe of a row starts only over the row; the ratchet of the feed (`flow-ring.js`, 36 px) works outside a row; a page gesture starts after its threshold.
 - **The places** and their readiness are DEC-329 (the refund in the payments feed first; pause and a reversible stock need a domain change; conversations, replacement and «Прибрати» wait).
 - **Contrast:** the keys keep the contrast of DEC-289; the terracotta key carries a word, not colour alone.
+
+---
+
+## 17. States, focus and motion tokens — D41
+
+> **Owner 2026-10-13, spec-first (DEC-333, DEC-334, DEC-335).** The tokens are **not built**; this section is the contract.
+
+- **Six states** for a button, a row, a chip, a field, a link: normal · hover · press · keyboard focus · disabled · busy. A disabled element shows the reason in words; a busy one keeps its text and `aria-busy`.
+- **One focus ring `--focus-ring`:** 2 px in the colour of the text, offset 2 px (−2 px inside rows and fields), `:focus-visible` only; the tokens of the states and the ring change together with `design-tokens.md`.
+- **Focus management:** a sheet takes the focus to its title and returns it to what opened it; the desktop panel keeps the list reachable; a new page takes the focus to `h1`; the first Tab is «До змісту»; a destructive confirmation focuses the safe key; a form error focuses the first field.
+- **Motion tokens:** `--ease-out` `cubic-bezier(.2,.8,.2,1)`, `--ease-in` `cubic-bezier(.4,0,1,1)`, `--ease-std` `cubic-bezier(.2,0,0,1)`; transitions at most 300 ms; no springs; `prefers-reduced-motion` turns a move into an appearance of 120 ms.
+- **A sheet follows the finger** as a local transform, calls the server once on release, closes past 30 % of the height; the pull-up opens it to the full screen.
+- **Cursors:** system only; `not-allowed` is not used.
