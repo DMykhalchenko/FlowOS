@@ -1,5 +1,7 @@
 # Booking widget (`/embed/s/{Slug}`) — page spec
 
+> **D30 (DEC-288, owner 2026-10-13):** the widget reads the space accent (`WidgetColour` overrides it), shows only free seats («Київ · лише вільні місця»), has the form of `/s` without the account switch and offers «Створити акаунт» after the booking; no path without a code.
+
 | field | value |
 |---|---|
 | **Route** | `/embed/s/{Slug}` — query: `lang=uk\|en`, `theme=light\|dark`, `host=<origin>`, `tz=<IANA zone>`, `utm_*` |
