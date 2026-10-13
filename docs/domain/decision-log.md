@@ -5875,6 +5875,7 @@ broken one (#4788).
 - Title: Telegram is the PRIMARY confirmation branch of the phone door; SMS is an alternative the
   person chooses, not a fallback the server picks
 - Status: Decided
+- Supplemented: **Supplemented by DEC-297 (D33-K-B1):** a booking made without an account gets a personal link without an SMS of its own (the cost of DEC-122 item 5); an SMS with the link only for a paid booking.
 - Superseded: **Superseded in part by DEC-290 (D32-A5, K-A5):** items 1 and 2 — the code of the door is sent by SMS and «Отримати код у Telegram» is the reserve path; the cost of SMS is accepted knowingly. The rest stands: the response does not reveal whether a number is bound to Telegram (#5249); the fallback after a failed send to a chosen Telegram chat (item 6).
 - Priority: P1
 - Owner: Danylo (owner ruling, 2026-09-07), recorded by Zenbook while implementing #5284
@@ -10160,6 +10161,7 @@ broken one (#4788).
 ## DEC-281
 - Title: The guest booking form — the account switch, the marketing consent «Новини простору», consent by action with a recorded version (D28 B1–B4, K1, K2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-B1…B4 and §9a (K1, K2 and the report's proposals K3–K5).
+- Supplemented: **Supplemented by DEC-298 (D33-P1):** the guest form of an instructor's event has no «Обліковий запис» switch and the toggle «Новини <імʼя викладача>».
 - Supplemented: **Supplemented by DEC-290 (D32-A6, K-A6):** the consent given at sign-in is recorded through `ConsentRecord` with the channel `sign-in`; DEC-293 keeps «consent by the act» until #1411 decides.
 - Supplemented: **Supplemented by DEC-288 (D30-K1, K5):** in the widget the form has no account switch and the consent channel is `widget`.
 - Owner: Danylo
@@ -10307,6 +10309,7 @@ broken one (#4788).
 ## DEC-290
 - Title: One door for sign-in and sign-up; the SMS code is the primary and Telegram the reserve; the other ways in a sheet (D32 A1–A9, K-A1, K-A5, K-A6, K3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-A1…A9 and §6a (K-A5, K-A1, K-A6, K3, K-X1).
+- Supplemented: **Supplemented by DEC-294 (D33-D1…D4):** the Telegram wait with a timer, the e-mail door as two requests (sign-in does not tell «no such e-mail» from «wrong password»), «Перевірте пошту», the new password with visible rules.
 - Owner: Danylo
 - Related: #7286, #7518, #7523, #7494, #7496, #5249, DEC-116, DEC-117, DEC-120, DEC-121, DEC-122, DEC-281, DEC-282
 - Decision:
@@ -10339,6 +10342,8 @@ broken one (#4788).
 ## DEC-292
 - Title: Errors and service pages — what happened, what with your data, one action; the shared «Посилання застаріло»; maintenance at the edge (D32 E1–E6, K-E3, K-E4, K-E5, K9)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-E1…E6 and §6a (K-E3, K-E4, K-E5, K9).
+- Supplemented: **Supplemented by DEC-296 (D33-T1, T2):** the owner's and the administrators' view of a suspended space — the display reason, the facts, viewing without writes; booked classes are never cancelled by the platform.
+- Refined: **Refined by DEC-294 (D33-E1):** the reason is named only when it is known exactly — for the invitations «минув строк / відкликано / вже прийнято»; for the Identity links (reset, e-mail confirmation) «строк або вже використано» until an own token exists (#7531).
 - Owner: Danylo
 - Related: #7286, #7518, #7523, #6971, DEC-290, DEC-291
 - Decision:
@@ -10362,3 +10367,95 @@ broken one (#4788).
   3. **The text of a document is the owner's and #1411's;** the consent by the act (DEC-281) stays accepted until #1411 decides.
 - Impacted Docs: `docs/ui/pages/privacy/spec.md`; the spec of `CookieConsent`.
 - Next Action: Task «Web: the cookie banner — equal keys, «Налаштувати», shown by the GTM container» (P3); Task «Legal: `ChangeSummary` and the public list of previous versions» (P3).
+
+## DEC-294
+- Title: The e-mail and Telegram doors — one request each, one check-your-mail screen, a new password with visible rules (D33 D1–D4, K-D2, K3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D33-links-pwa-icons.md` D33-D1…D4 and §11a (K-D2, K3).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, #7525, #7526, #7531, DEC-116, DEC-117, DEC-121, DEC-290, DEC-292
+- Decision:
+  1. **D33-D1. The Telegram wait** (`/account/telegram-signin/waiting`): «Підтвердіть у Telegram», the status «Чекаємо підтвердження» with a timer, «Відкрити Telegram», «Інший спосіб». The page continues by itself once the bot confirms (it polls `/account/telegram-signin/status`; the code lives `TelegramLinkCode.Lifetime` = 15 minutes). If Telegram does not open on this device, the screen says to confirm on the phone. Today the screen has no timer.
+  2. **D33-D2 + K-D2. E-mail sign-in and e-mail sign-up are two different requests in one door.** Sign-in by an unknown e-mail keeps the answer `invalid` and **does not tell «no such e-mail» from «wrong password»** (anti-enumeration). An account is created **only in `mode=register`**, with the confirmation letter; a typo can never create somebody else's account. The label on the e-mail screen is «Вхід або реєстрація», with the link «Зареєструватися поштою». Item 1 of DEC-290 (the `mode=register` mode and the POST door go together) is **not** changed: this DEC only fixes what the e-mail screen does until that Task lands.
+  3. **D33-D3. «Перевірте пошту»** is one screen for password reset and e-mail confirmation: where it was sent, the term, three hints (check the spam folder; not that mail — change it; you can sign in by phone), «Надіслати ще раз» after 60 s.
+  4. **D33-D4 + K3. The new password.** The rules are shown before an error and tick as the person types, **by the actual Identity policy**: at least 10 characters, a digit, an upper-case and a lower-case letter, a symbol. After the change the other devices are signed out (`UpdateSecurityStampAsync`) and **this one stays** (`RefreshSignInAsync`), signed in at once.
+- Refines: DEC-290 item 6 (the doors of e-mail and Facebook ask only what is missing) — **Supplemented** with the concrete screens.
+- Impacted Docs: specs `account/telegram-signin-waiting`, `account/forgot-password`, `account/reset-password`, `account/verify-email`, `account/sign-in`; brief D-18.
+- Next Action: Task «Web + Platform: «Перевірте пошту» and the visible password rules» (P2); the Telegram wait with the timer joins Task #7525.
+
+## DEC-295
+- Title: The ways to sign in — add and remove, never the last one; sign out of the other devices; the list of devices deferred (D33 S1–S2, K5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-S1, D33-S2 and §11a (K5).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, #7242, DEC-290, DEC-122
+- Decision:
+  1. **D33-S1. «Способи входу»** in `/account/settings/security` is a list: Телефон (the main one), Ключ доступу (device, date), Telegram, Google, Facebook, E-mail і пароль — each with «Додати» / «Прибрати». **Any one can be removed except the last.** The phone is changed by a code to the new number. Today the guard (`last_credential`) exists for the phone, e-mail, passkeys and the external logins; **the Telegram binding has no such guarantee** and gets it in the Task.
+  2. **D33-S2 + K5. «Вийти на всіх інших пристроях»** is `UpdateSecurityStampAsync` followed by `RefreshSignInAsync` — P2. **The list «Де ви ввійшли» (device, browser, city, when; «Вийти» in each row) is deferred**: it needs a store of sessions and a geolocation by IP, that is new personal data, and is a separate decision (P3). W18-06 is drawn without the list.
+- Impacted Docs: spec `account/settings` (security).
+- Next Action: Task «Platform + Web: the list of ways to sign in with the «not the last» guard for Telegram» (P2); Task «Platform: sign out of the other devices» (P2); the list of devices is **not** filed.
+
+## DEC-296
+- Title: A suspended space — the owner sees why and can look, nothing booked is cancelled by the platform (D33 T1–T2, K-T2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-T1, D33-T2 and §11a (K-T2).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, #7532, DEC-292, DEC-276
+- Decision:
+  1. **D33-T1. `/account/tenant-unavailable` for the owner and the administrators:** «Простір призупинено», the reason **when it is known from Billing**, three facts — what the students see («зараз не приймає записи» and the contacts), what is open for viewing (the schedule, the students, the payments, the history), what is unavailable (new bookings, payments, mailings) — and the actions «Оплатити тариф», «Змінити тариф».
+  2. **K-T2. The reason is a separate field for display** — it is **not** the free text the operator wrote to `Tenant.Suspend(actor, reason ≥ 10 characters)` (that text is for the operator and the audit and goes to the owner only through a separate, reviewed field).
+  3. **D33-T2. A booked class is never cancelled by the platform.** To hold or to cancel is the owner's decision; on a cancellation the students are written to on the owner's behalf. I found no consumer that cancels classes on suspension — the behaviour stays.
+  4. **Viewing in a suspended space** is an **exception in `TenantSuspensionMiddleware` for `GET` of a fixed set** (the schedule, the students, the payments, the history) **plus a ban on writes**; P2 with tests. Today the middleware cuts everything (HTML → redirect, API → 403, except sign-out and the page itself).
+- Refines: DEC-292 item 4 (the student's view of a suspended space on `/s`) — **Supplemented** with the owner's view.
+- Impacted Docs: spec `account/tenant-unavailable`; `TenantSuspensionMiddleware` documentation.
+- Next Action: Task «Platform + Web: read-only access in a suspended tenant and the display reason for the owner» (P2).
+
+## DEC-297
+- Title: A personal link to a booking made without an account — no SMS of its own, one-time cancellation, minimum data (D33 B1–B3, K-B1, K-B3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-B1…B3 and §11a (K-B1, K-B3).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, #7242, DEC-153, DEC-274, DEC-281, DEC-282, DEC-122
+- Decision:
+  1. **D33-B1 + K-B1. A booking made without an account (D28-B1 off) gets a personal link** to the booking: the class, when, where + «Маршрут», who leads, the payment + «Квитанція», «Додати в календар», «Скасувати запис · безкоштовно до …» by the cancellation rule of the class (DEC-274). The screen warns that the link is personal. **There is no SMS of its own with the link** (an SMS costs money, DEC-122 item 5). The link is on the «Записано» screen, in the calendar event and in Telegram when it is bound. **An SMS with the link is sent only for a paid booking** (there is a receipt and a refund).
+  2. **The link is private data:** `noindex`, revocable, **cancellation through it is single-use**, it shows the minimum (the name, no phone).
+  3. **D33-B2. After a cancellation:** the refund (the amount, the card, the bank's term), the place offered to the first in the queue (D14), the instructor and the space see the cancellation; an offer to create an account is a secondary link.
+  4. **D33-B3 + K-B3. The link lives until the end of the class + 30 days**; after that — «Посилання застаріло» (DEC-292). A cancellation after the free window follows the rule of the class and shows the amount withheld before the confirmation. **The term of the link does not change the retention of the booking and of the receipt** (`data-retention.md`).
+- Impacted Docs: a new public spec of the booking link (to be written with the Task); `data-retention.md` unchanged.
+- Next Action: Task «Booking + Payments + Notifications + Web: the personal link — token, receipt, one-time cancellation» (P2; large, split in the Task).
+
+## DEC-298
+- Title: The guest forms of an instructor event and of a membership purchase (D33 P1–P2, K-P1, K-P2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-P1, D33-P2 and §11a (K-P1, K-P2).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, DEC-119, DEC-276, DEC-281, D23-K7
+- Decision:
+  1. **D33-P1 + K-P1. `/events/{SlotId}/book`** (an instructor's event without a space): the header with the instructor, the title, when, where + «Маршрут», and the D28 form — the name, the phone, the code, **«Новини <імʼя викладача>»** (off) instead of «Новини простору», the line of consent. **There is no «Обліковий запис FlowOS» switch** — the account is required on an instructor's slot (DEC-281, DEC-276) — **and no price** while the event has no payment in the domain (DEC-119). Today the page is `[AllowAnonymous]` but offers only sign-in.
+  2. **D33-P2 + K-P2. The purchase of a membership** (`/s/{Slug}/buy/{PlanId}`): the name, the price, the price per class, the term («30 днів від першого заняття»), what it applies to (directions as chips) and what it does not, «Для кого» (a signed-in person or a code by phone), «Як оплатити»: «Карткою зараз», **«На місці» only when the space accepts it (D23-K7) and the payment is recorded by the host**, otherwise one button; the consent to the terms and the **refund rules of the space**; «Оплатити N ₴». Today the page redirects to sign-in and pays online only.
+- Impacted Docs: specs of the booking widget and `s/{Slug}/buy`; the guest form of D28.
+- Next Action: Task «Web: the guest form on `/events/{SlotId}/book` and on the membership purchase» (P2).
+
+## DEC-299
+- Title: PWA — the offline page, the install prompt after the first booking, and the app icon, link cards and wordmark (D33 W1–W2, A1–A3, K-W1, K-W2, K-A1…K-A3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-W1, W2, A1…A3 and §11a (K-W1, K-W2, K-A1, K-A2, K-A3).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, #7232, #3839, DEC-289
+- Decision:
+  1. **D33-W1 + K-W1. `offline.html`:** «Немає інтернету», the page opens by itself when the connection returns, bookings and payments are not lost. **No promise of an offline cache** (D29) and **nothing about Wallet** until Wallet (#7232) is built.
+  2. **D33-W2 + K-W2. «FlowOS на головному екрані»** (Android/Chrome, `beforeinstallprompt`) — a sheet **after the first booking** (an event from Booking), never at the first sign-in: the icon, two facts, «Встановити» / «Не зараз». «Не зараз» is kept in `localStorage` for **30 days** (not account data). The iPhone prompt is W10b-07.
+  3. **D33-A1 + K-A1. The app icon is not replaced — the trisceleon stays.** Only what failed the five checks is fixed: **the colour of the mark `#4f6a33`** (4.53 against `#e8ddc8`, instead of 3.59), **a monochrome icon in the manifest**, **a 16 px favicon** without the outer ring (the holes merge at 16 px); **`manifest.id`** is added. The variant «f» is dropped. D33-A2 lists the set: `icon-192/512` (any), `icon-maskable-192/512`, `apple-touch-icon` 180 (opaque), the monochrome one, `favicon` 16/32 and SVG, `manifest.id`; `<link rel="icon">`, `apple-touch-icon` and `manifest` are already in `App.razor`.
+  4. **K-A2. The wordmark of the interface is the wordmark of `og-default`** (the handwritten line «flow» with the wave and «OS»). It is already the canonical `docs/ui/components/FlowWordmark/brand/wordmark-mono.svg` (5 paths, `currentColor`) that the `FlowWordmark` component inlines; no new asset is drawn and the traced file is not committed as a brand asset. The italic text «flow» on the canvas is replaced everywhere.
+  5. **D33-A3 + K-A3. Link cards (OG) 1200×630 by the type of page** (a space, an instructor, an event) are **rendered when the page changes and stored as a file**; the style is `og-default` (beige `#e8ddc8`, the wordmark, the address); the text is at least 40 px at 1200 (the address on `og-default` is raised to 40 px); **no personal data of students**. Today only `BookingPage` and `PublicContentPage` give a per-page OG and there is no renderer.
+- Impacted Docs: `docs/ui/blueprints/mobile-pwa-experience.md`; `docs/ui/brand-mark-wordmark-and-spinner.md` (unchanged: the wordmark was already settled).
+- Next Action: Task «Web: `offline.html`, the install sheet, `manifest.id`, the monochrome icon and the 16 px favicon» (P3); Task «Web: link cards rendered by the type of page» (P3).
+
+## DEC-300
+- Title: One icon set — the line 1.1 px on screen, a State modifier, the menu on FlowIcon, accessible names (D33 I1–I5, K-I1…K-I3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-I1…I5 and §11a (K-I1, K-I2, K-I3).
+- Owner: Danylo
+- Related: #7286, #7518, #7535, DEC-289
+- Decision:
+  1. **D33-I1 + K-I1. The line is 1.1 px on screen at every size — a deliberate lightening**, not an alignment: today `_sw` already compensates the size (`sm 1.3 / md 1.5 / lg 1.75` × 24 / Size). The premise of «≈0.9 px at 16» was wrong and is corrected. In the 24 grid `stroke = 1.1 × 24 / Size`; the ends and the joins are round, no fill.
+  2. **D33-I2 + K-I2. The state is a modifier in the top-right corner, one per icon**: a mark of ⌀ 6.6 centred at (18.5; 5.5) with a cut-out of ⌀ 11.2 in the base. The marks: plus, check, clock, cross, a **take** dot (new), a **fire** dot (needs action); the mark has the line and the colour of the base, only the dots are coloured. `State` is an **optional parameter** (the default is as now), the mask id is unique per instance.
+  3. **D33-I3. The 14 pairs base + state** — `calendar+plus/check/clock/x`, `person+plus/check/clock`, `mail+dot`, `studio+plus/alert`, `ticket+check/clock`, `bell+dot/alert` — are drawn as **a separate package**; the remaining ~118 names are not touched except for the line. In code: `<FlowIcon Name="calendar" State="check" />`. The only new base is `learning` (a book).
+  4. **D33-I4 + K-I3. One set — FlowIcon.** The «Меню» tiles (`WorkspaceTileIcons`) move to FlowIcon with the **same 12 meaning keys**; Lucide and the empty Solar adapter are removed. Duplicates: `email` → `mail`, `teacher-profile` → `profile`; «Студії» — `studio`.
+  5. **D33-I5. Accessibility.** An icon beside text is `aria-hidden`; the state is repeated in a word («3 нових», «прийшов»); a button with only an icon has its Ukrainian `aria-label` **on the button**, not the technical key on the icon (today `aria-label` is the key, e.g. «check»).
+- Refines: DEC-289 (the icon contrast) — **Supplemented** with the line weight.
+- Impacted Docs: `docs/ui/components/FlowIcon/spec.md`; `docs/ui/design-tokens.md` is **not** changed here (no token value moves).
+- Next Action: Task «Web: FlowIcon line 1.1 px and the optional `State`» (P2); Task «Web: the menu tiles on FlowIcon, remove Lucide and Solar, merge duplicates, the aria rule» (P3); the 14 pairs as a separate package.

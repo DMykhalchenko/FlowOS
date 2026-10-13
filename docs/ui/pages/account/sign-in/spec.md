@@ -1,5 +1,7 @@
 # Sign-in / Register (`/account/sign-in`) — page spec
 
+> **D33 (DEC-294, owner 2026-10-13):** the e-mail screen is «Вхід або реєстрація»; sign-in by an unknown e-mail answers `invalid` as before, an account is created only in the registration request.
+
 > **D32 (DEC-290, owner 2026-10-13):** one door for sign-in and sign-up; the SMS code is the primary and «Отримати код у Telegram» the reserve; «Інші способи» is a sheet; a new number asks only the name.
 
 | field | value |

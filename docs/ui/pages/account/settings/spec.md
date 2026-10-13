@@ -1,5 +1,7 @@
 # Account settings (`/account/settings`) — page spec
 
+> **D33 (DEC-295, owner 2026-10-13):** the security category lists the ways to sign in (any but the last can be removed) and «Вийти на всіх інших пристроях»; the list «Де ви ввійшли» is deferred.
+
 | field | value |
 |---|---|
 | **Route** | none — conceptual path only, see Purpose; the one literal route under this path is `/account/settings/security` (a deep-link fallback) |

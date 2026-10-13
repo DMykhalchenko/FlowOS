@@ -1,5 +1,7 @@
 # Tenant unavailable (`/account/tenant-unavailable`) — page spec
 
+> **D33 (DEC-296, owner 2026-10-13):** the owner sees the display reason, what students see, what is open for viewing and what is unavailable; booked classes are not cancelled by the platform.
+
 > **D32 (DEC-292, owner 2026-10-13):** this page is the owner's or an administrator's view of a suspended space; the student's view is on `/s/{Slug}` and in the booking.
 
 | field | value |

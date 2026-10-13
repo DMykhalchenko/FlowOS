@@ -1,5 +1,7 @@
 # Book a venue-less event (`/events/{SlotId}/book`) — page spec
 
+> **D33 (DEC-298, owner 2026-10-13):** the D28 guest form — name, phone, code, «Новини <імʼя викладача>» (off), the consent line; no account switch and no price while the event has no payment.
+
 Trace ID: TRC-004, TRC-005
 
 | field | value |

@@ -1,5 +1,7 @@
 # Telegram sign-in, waiting (`/account/telegram-signin/waiting`) — page spec
 
+> **D33 (DEC-294, owner 2026-10-13):** a timer «Чекаємо підтвердження»; if Telegram does not open on this device — confirm on the phone.
+
 > **D32 (DEC-290, owner 2026-10-13):** «Підтвердіть вхід у Telegram», «Відкрити Telegram», «Інший спосіб» on the pattern of the code screen.
 
 | field | value |
