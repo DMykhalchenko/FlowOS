@@ -10842,3 +10842,29 @@ broken one (#4788).
 - Refines: DEC-322 — **Supplemented** with the form side.
 - Impacted Docs: `docs/ui/pages/feedback/spec.md`.
 - Next Action: #7586 is extended with the form side; Task «Web: `/feedback` — the type, the channel by the sign-in, the automatic context, the tick by the context, the sent screen» (P3).
+
+## DEC-329
+- Title: The swipe of a list row — touch only below 768 px, the «Дії» key is mandatory, no row swipe on public pages, the places and what is built (D39 R1–R3, S1–S7, N1–N4, K-R3, K-S, K-R2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D39-swipes.md` D39-R1…R3, S1…S7, N1…N4 and §6a (K-R3, K-S, K-R2).
+- Owner: Danylo
+- Related: #7286, #7518, #7597, DEC-153, DEC-289, DEC-303, D15-W1…W7, D24
+- Decision:
+  1. **The rules D15-W1…W7 stand:** a swipe only accelerates (the same action is in the sheet or the panel), only to the left, at most two keys, the positive first, the destructive in terracotta and through a confirmation, one open row, **a row with a visible button gets no swipe**, the horizontal gestures of the page start after a threshold.
+  2. **D39-R1.** A swipe is **touch only and only below 768 px**; on the desktop, the tablet and the platform the actions of a row are on hover and in the panel. **D39-R2.** A row with a swipe has a key **«Дії»** (visible to screen readers and on keyboard focus) with the same items; without it the actions are unreachable without a gesture. **D39-R3 + K-R3.** Public pages (`/s`, `/p`, the catalog, the widget) have **no swipe on rows** — a guest does not know gestures; the strip of days and the photo gallery stay.
+  3. **The places and what is built (K-S).** **Today the row swipe does not exist in code** — boards W1-M8-03…05 and W24 run ahead; what exists is the sheet swipe-down (`sheet-swipe.js`, ≥ 60 px), the swipe over the month grid, the ratchet of the feed (`flow-ring.js`, ≥ 36 px) and the gallery drag. **S2 «Повернути» / «Чек» in the payments feed — at once,** and the key is shown only where the provider supports the refund of that means (else hidden, the reason in the sheet). **S3 «Продовжити» / «Пауза» (memberships) and S6 a reversible «Немає в наявності» (shop) need a domain change first** — neither exists. **S1 «Прочитано» / «Архів» (conversations), S4 «Написати», S7 «Знайти заміну» wait for D24 and the replacement of a leader.** **S5 «Прибрати» (my teachers) waits for one command in Relationships** that closes the disclosure of the contact (DEC-153) and removes the person from the list.
+  4. **Where there is no swipe:** «Потребує дії», «Нові замовлення», the requests of rent (a button is already in the row); «Хто прийшов» (a toggle is in the row; an accidental mark is worse than a slow one); the public pages; the desktop, the tablet, the platform.
+- Impacted Docs: `docs/ui/component-canon.md` §16.
+- Next Action: Task «Web: the row-swipe component with the «Дії» key» (P3); Task «Web: S2 refund in the payments feed» (P3); Task «Memberships: pause and extend» (P3); Task «Shop: a reversible «немає в наявності»» (P3).
+
+## DEC-330
+- Title: The gestures outside rows and their arbitration with the ring (D39 G1–G3, K-W7, K-G2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D39-G1…G3 and §6a (K-W7, K-G2).
+- Owner: Danylo
+- Related: #7286, #7518, #7597, DEC-329, D19-S5, D15-W7
+- Decision:
+  1. **D39-G1.** The strip of days (`/s`, a day of a hall, the calendar): a swipe left or right over the strip or the list of classes moves to the neighbouring day (a week in the calendar); the arrows ‹ › stay. Today the month grid of the calendar pages by swipe (`flow-calendar.js`); the strip of days of `/s` does not.
+  2. **D39-G2 + K-G2.** A sheet: pull down by the handle to close (exists, §4d), **pull up to open to the full screen (new)**; «Назад» stays.
+  3. **D39-G3.** The photos of `/s` and `/p` are leafed with dots below (D19-S5; the drag of the gallery exists).
+  4. **K-W7. The arbitration on «Актуальне»:** a swipe of a row starts **only over the row**; the ratchet of the feed (36 px) works **outside** a row; the threshold of a page gesture is respected (D15-W7). **Spec and mockup first, code after.**
+- Impacted Docs: `docs/ui/component-canon.md` §16 and §4d.
+- Next Action: Task «Web: the swipe of the strip of days and the pull-up of a sheet» (P3).

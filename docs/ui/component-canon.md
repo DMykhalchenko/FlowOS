@@ -958,3 +958,16 @@ Owner ruling 2026-09-14, #5619.
   same "lifted by tone" treatment §6's calendar "today" cell uses), a faint `--take-glow` on the
   banner's own line (§0 law 1 — already raised, so the glow marks existing depth rather than inventing
   a state), and copy promoted from `--sumi-2` to `--sumi` (it is an offer, not row metadata).
+
+---
+
+## 16. Row swipe (list row, phone) — D39
+
+> **Owner 2026-10-13, spec-first (DEC-329, DEC-330).** The component is **not built**; this section is the contract it is built to.
+
+- **Only an accelerator:** the same action is in the sheet or the panel; **only to the left**; at most two keys, the positive first; a destructive key is terracotta and opens a confirmation; **one open row at a time**; a row with a visible button has no swipe (D15-W1…W7).
+- **Touch only, below 768 px.** The desktop, the tablet and the platform show the actions on hover and in the panel. **Public pages have no row swipe.**
+- **A key «Дії» is mandatory** on every row with a swipe — visible to screen readers and on keyboard focus — with the same items; without it the actions are unreachable without a gesture.
+- **Arbitration:** a swipe of a row starts only over the row; the ratchet of the feed (`flow-ring.js`, 36 px) works outside a row; a page gesture starts after its threshold.
+- **The places** and their readiness are DEC-329 (the refund in the payments feed first; pause and a reversible stock need a domain change; conversations, replacement and «Прибрати» wait).
+- **Contrast:** the keys keep the contrast of DEC-289; the terracotta key carries a word, not colour alone.
