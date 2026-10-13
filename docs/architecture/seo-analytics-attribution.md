@@ -215,3 +215,11 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
 - `docs/ui/blueprints/privacy-consent-legal-ux.md`
 - `docs/ui/blueprints/settings-ux.md`
 - `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+
+## D40 delta (DEC-331, DEC-332, owner 2026-10-13, #7604)
+
+- **Routes.** GTM, `gtm-loader.js` and the cookie banner run **only on the public marketing routes** (`/`, `/pricing`, `/practitioners`, `/bring-flowos`, the legal pages) and only after the consent to analytics. They do **not** run in the app, on `/s`, `/p`, in the booking of a guest or in the widget; **`/embed/*` is excluded explicitly** (a framed page on a foreign site).
+- **Events.** `view_storefront`, `begin_booking`, `complete_booking` and `workspace_tile_open` leave the GTM layer; the product measurement stays in `EventRollup`/`PaymentFunnelRollup`. The start set of marketing events: `landing_cta`, `role_section_view`, `pricing_view`, `catalog_filter`, `catalog_card_open`, `bring_flowos_submit`, `sign_in_start`; conversions: `bring_flowos_submit`, `sign_in_start`.
+- **No personal data** in the dataLayer (no name, phone, e-mail, person id, `TraceId`); the slug of a public space or teacher is allowed.
+- **Attribution.** No GA identifier is passed into the app; the first-touch UTM attribution without personal data (`attribution.js`, `FlowOSUser.Attribution`, `BookingSource`, `WidgetAttribution`, `ConversionLead.Attribution`) stays.
+- **The audit of the tags in the GTM container** is the owner's operational action.

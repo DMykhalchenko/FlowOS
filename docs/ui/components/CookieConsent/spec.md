@@ -1,5 +1,7 @@
 # CookieConsent — spec
 
+> **D40 (DEC-331, owner 2026-10-13):** the notice is shown by route — only on the public marketing routes where GTM can run; not in the app, on `/s`, `/p`, in the booking, the widget or `/embed/*`.
+
 | field | value |
 |---|---|
 | **Type** | `CookieConsent` |

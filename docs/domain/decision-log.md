@@ -10368,6 +10368,7 @@ broken one (#4788).
 ## DEC-293
 - Title: The cookie banner with two equal keys and the legal document page with a version, a date and «Що змінилося» (D32 L1–L2, K-L1, K-L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-L1, L2 and §6a (K-L1, K-L2).
+- Supplemented: **Supplemented by DEC-331 (D40-K1):** the cookie banner is shown by route — only where GTM can run (the marketing routes) — and not on `/s`, `/p`, the booking, the widget or the app.
 - Supplemented: **Supplemented by DEC-324 (D38-L1…L3):** the public template shows «Попередні», «Що змінилося» and the table of contents; the announcement banner waits for #7558 and #7557.
 - Supplemented: **Supplemented by DEC-304 (D34-L2, K-L2a, K-L2b):** an announcement 14 days ahead with a deferred activation and a repeated consent (a separate domain change) and both locales required to publish.
 - Owner: Danylo
@@ -10868,3 +10869,33 @@ broken one (#4788).
   4. **K-W7. The arbitration on «Актуальне»:** a swipe of a row starts **only over the row**; the ratchet of the feed (36 px) works **outside** a row; the threshold of a page gesture is respected (D15-W7). **Spec and mockup first, code after.**
 - Impacted Docs: `docs/ui/component-canon.md` §16 and §4d.
 - Next Action: Task «Web: the swipe of the strip of days and the pull-up of a sheet» (P3).
+
+## DEC-331
+- Title: GA and GTM only on the public marketing routes after consent — the banner by route, the app events out of the GTM layer, `/embed/*` excluded (D40 A1, K1, K2, K3, K4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D40-analytics-tags.md` D40-A1 and §3a (K1, K2, K3, K4).
+- Owner: Danylo
+- Related: #7286, #7518, #7604, DEC-293, #2636, #3340, #6275
+- Decision:
+  1. **D40-A1 + K1. GTM is loaded only on the public marketing routes:** `/`, `/pricing`, `/practitioners`, `/bring-flowos` and the legal pages — **after the consent to analytics** (the cookie «Налаштувати»). **In the app, on `/s`, `/p`, in the booking of a guest and in the widget there is no GA**; there only the own product analytics without personal data (`EventRollup`) works. **Today** the container id is put as a `<meta>` into `App.razor` — the root `<head>` of every route — and `gtm-loader.js` loads GTM on any route after the consent; the `CookieConsent` is also rendered in `App.razor` on every route.
+  2. **K1. The cookie banner is by route,** not only by the presence of a container: it appears only where GTM can run. This refines D32-K-L1 (DEC-293).
+  3. **K2. The events `view_storefront`, `begin_booking`, `complete_booking`** (on `/s`, `/p`, the booking, the shop, the classes) **and `workspace_tile_open`** (in the app, #6275) **leave the GTM layer;** the product measurement stays in `EventRollup`. `generate_lead` of `/bring-flowos` stays (a marketing page).
+  4. **K3. `/embed/*` is excluded explicitly:** in the iframe on a foreign site neither GTM nor the banner appears. It is written into `seo-analytics-attribution.md`.
+  5. **K4. `sign_in_start`** is the press of the sign-in key on a marketing page; the sign-in itself is in the app, without GA.
+- Refines: DEC-293 (item 1, the cookie banner) — **Supplemented**: shown by route.
+- Impacted Docs: `docs/architecture/seo-analytics-attribution.md`; `docs/ui/component-canon.md` §12; `docs/ui/components/CookieConsent/spec.md`.
+- Next Action: Task «Web: GTM meta, loader and the cookie banner only on the marketing routes, `/embed/*` excluded, a test» (P2); Task «Web: take the app events out of the GTM layer» (P2).
+
+## DEC-332
+- Title: No personal data in the dataLayer, Consent Mode v2, one plan of events, no GA identifiers passed on while first-touch attribution stays, the policy lists GA (D40 A2–A6, K5, K6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D40-A2…A6 and §3a (K5, K6).
+- Owner: Danylo
+- Related: #7286, #7518, #7604, #7565, DEC-331, INV-PRIV-003
+- Decision:
+  1. **D40-A2. No personal data in the dataLayer:** no name, phone, e-mail, person id or `TraceId`; the slug of a space or a teacher on the catalog is allowed (public data).
+  2. **D40-A3. Consent Mode v2:** `analytics_storage` and `ad_storage` are `denied` by default; `granted` only after «Дозволити все» or a choice in «Налаштувати»; the marketing (advertising) tags are a separate category, off by default. **Already built:** `gtm-loader.js` sets `denied` for `analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization` with `wait_for_update: 500` and loads GTM only when analytics is granted.
+  3. **D40-A4. One plan of events** (the section «Conversion Events» and the «Coverage audit» of `seo-analytics-attribution.md`, extended): the event, where, the parameters, the consent category. The start set: `landing_cta`, `role_section_view`, `pricing_view`, `catalog_filter`, `catalog_card_open` (kind), `bring_flowos_submit` (role, city — no contact), `sign_in_start`; the conversions in GA are `bring_flowos_submit` and `sign_in_start`.
+  4. **D40-A5 + K5. GA identifiers (`client_id` and the like) are not passed into the app.** **The first-touch UTM attribution without personal data stays** (`attribution.js`, `FlowOSUser.Attribution`, `BookingSource`, `WidgetAttribution`, `ConversionLead.Attribution`): it is the product attribution of a booking for the host.
+  5. **D40-A6 + K6.** The privacy policy lists GA and the categories of cookie (with #7565).
+  6. **The audit of the tags in the GTM container** (remove pixels, remarketing and tags on app pages that contradict DEC-331 and item 1) is **the owner's operational action**, not a Task.
+- Impacted Docs: `docs/architecture/seo-analytics-attribution.md`; the privacy policy documents.
+- Next Action: Task «Web + docs: the plan of events and the dataLayer calls on the marketing pages» (P3); #7565 is extended (GA and the categories of cookie).
