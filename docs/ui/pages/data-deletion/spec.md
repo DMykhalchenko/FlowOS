@@ -1,5 +1,7 @@
 # Data deletion (`/data-deletion`) — page spec
 
+> **D38 (DEC-325, owner 2026-10-13):** the page stays anonymous for the Meta status; «Надіслати запит» and «Забрати копію» are for a signed-in person, confirmed the way they signed in; notes of a space stay without the name; the status and the cancellation of a request are DEC-326.
+
 | field | value |
 |---|---|
 | **Route** | `/data-deletion` (optional `?code=<confirmation code>`) |
