@@ -5876,6 +5876,7 @@ broken one (#4788).
 - Title: Telegram is the PRIMARY confirmation branch of the phone door; SMS is an alternative the
   person chooses, not a fallback the server picks
 - Status: Decided
+- Supplemented: **Supplemented by DEC-336 (D42-C2, C4):** e-mail is only the mandatory by default and SMS only a code and the link of a paid guest booking; the matrix of the channels is written.
 - Supplemented: **Supplemented by DEC-297 (D33-K-B1):** a booking made without an account gets a personal link without an SMS of its own (the cost of DEC-122 item 5); an SMS with the link only for a paid booking.
 - Superseded: **Superseded in part by DEC-290 (D32-A5, K-A5):** items 1 and 2 — the code of the door is sent by SMS and «Отримати код у Telegram» is the reserve path; the cost of SMS is accepted knowingly. The rest stands: the response does not reveal whether a number is bound to Telegram (#5249); the fallback after a failed send to a chosen Telegram chat (item 6).
 - Priority: P1
@@ -10709,6 +10710,7 @@ broken one (#4788).
 ## DEC-318
 - Title: Users and the repair of an account — search by the last digits, one SMS after a merge (D37 U1, U2, K-U2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-U1, D37-U2 and §4a (K-U2).
+- Supplemented: **Supplemented by DEC-336 (D42-C4):** the SMS after a merge is a notification key of the catalogue and counts in the SMS budget.
 - Owner: Danylo
 - Related: #7286, #7518, #7577, DEC-137, DEC-122, DEC-315, #5975, #7008
 - Decision:
@@ -10760,6 +10762,7 @@ broken one (#4788).
 ## DEC-322
 - Title: Feedback — a type, a screen, `TraceId`; the reply by the channel of the message; a hand-over to a space only by the person's tick (D37 F1, F2, K-F1, K-F2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-F1, D37-F2 and §4a (K-F1, K-F2).
+- Supplemented: **Supplemented by DEC-339 (D42-W5):** the messages about feedback follow the language of the person.
 - Supplemented: **Supplemented by DEC-328 (D38-F1, K-F1, K-F2):** the form side — the type, the reply channel by who is signed in, the automatic context, the tick only with a context.
 - Owner: Danylo
 - Related: #7286, #7518, #7577, DEC-262, DEC-292, INV-PRIV-003
@@ -10950,3 +10953,54 @@ broken one (#4788).
 - Refines: DEC-330 (item 2, the pull-up of a sheet) — **Supplemented** with the follow-the-finger behaviour and the threshold.
 - Impacted Docs: `docs/ui/component-canon.md` §4d and §17.
 - Next Action: Task «Web: the motion tokens, the springs out, the sheet follows the finger» (P3); #7603 is extended (the pull-up).
+
+## DEC-336
+- Title: The channel matrix — the inbox always, push for what cannot wait, Telegram as a mirror, e-mail only the mandatory by default, SMS only a code and a paid guest booking (D42 C1–C4, K-C2, K-C3, K-C4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D42-messages.md` D42-C1…C4 and §7a (K-C2, K-C3, K-C4).
+- Owner: Danylo
+- Related: #7286, #7518, #7610, #7230, DEC-122, DEC-318, D22, D24
+- Decision:
+  1. **D42-C1. The matrix:** «Вхідні» and «Потребує дії» always; push for what does not wait; Telegram / Messenger as a mirror; e-mail only the mandatory; SMS only a code and a paid booking link for a guest without Telegram. The channels in code today are `Telegram`, `Email`, `Messenger` (Facebook/Instagram Graph, the 24 h window) and `InApp`; **SMS is not a notification channel** (only `ISmsSender` for codes) and **there is no `Push`**.
+  2. **D42-C2 + K-C2. E-mail is only the mandatory by default:** the confirmation of a payment, security (a new sign-in, a password reset), documents (a new version 14 days ahead), data (the copy is ready, the deletion done), the Pro subscription (to the owner). **The 136 keys `Email.*` are classified mandatory / not.** The not mandatory (hints, the digest) are **off in e-mail by default** and a person may switch them on in «Сповіщення»; a mandatory one cannot be switched off. There is no unsubscribe from a mandatory one — the footer says why the letter came.
+  3. **D42-C3 + K-C3. Push** — the countdown, a place from the queue, a new message, an invitation or request; **one per subject** (`tag` replaces the previous), at most one button, quiet hours; «Як пройшло?», the payments to a host and «Що нового» have no push. **One channel `Push` with a `tag`; it depends on D22 (WebPush is not built).**
+  4. **D42-C4 + K-C4. SMS:** a code (`FlowOS: код 482917. Нікому не кажіть.` and a line `@flowos.in.ua #482917` for autofill — **the domain must equal the sign-in domain**) and the link of a paid guest booking (a new template); the sender is the alpha name «FlowOS» (`TurboSmsOptions.Sender`); the length in segments is counted before sending (Cyrillic 70 / 67). No names and no sums.
+- Refines: DEC-122 (item 5, the cost of SMS) and DEC-318 — **Supplemented** with the matrix.
+- Impacted Docs: `docs/architecture/notification-architecture.md`.
+- Next Action: Task «Notifications: the message catalogue — one source, the classification of `Email.*` as mandatory / not, a test» (P2); Task «Notifications + Web: optional e-mail off by default, the switch in «Сповіщення»» (P3); Task «Notifications + Web: the Push channel (WebPush) with a `tag`, quiet hours» (P2, after D22); Task «Platform: SMS templates — the code with the domain line, the paid booking link, segments» (P3).
+
+## DEC-337
+- Title: The letter shell — a details table, one button, a footer with the reason and the requisites, a sender name «{Простір} через FlowOS», «Це не я» (D42 E1–E5, K-E1, K-E2, K-E5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D42-E1…E5 and §7a (K-E1, K-E2, K-E5).
+- Owner: Danylo
+- Related: #7286, #7518, #7610, #4123, #4253, DEC-295, DEC-327
+- Decision:
+  1. **D42-E1 + K-E1. The shell** (all letters already go through `EmailLetterComposer`): the wordmark; the eyebrow «від чийого імені · тема»; the heading; one phrase; **a table of details** (what, when, where, the sum, the number) — **new, today the letter is prose, a button and a footer**; **one button**; a line after (the cancellation rule); the footer — «чому ви отримали лист», the requisites and the address **from `PricingCatalogueOptions.Merchant`** (DEC-327), the policy. The sender identity today is «FromName · FromAddress»; the preferences link exists.
+  2. **D42-E2 + K-E2.** The subject = the heading + the subject of the matter: «Оплату отримано · Вечірня віньяса, вт 19:00». **The sender name is «Простір Дихання через FlowOS»; the address stays `no-reply@flowos.ua`** (`ReplyToAddress` has no default, deliberately).
+  3. **D42-E3.** «Оплату отримано» is **not a fiscal receipt** (D30-K9) and the text says so.
+  4. **D42-E4.** The dark theme of a mail client — a separate wordmark asset (`wordmark-dark@2x` exists), the colours from the dark tokens, the button is the dark `take` with a dark text.
+  5. **D42-E5 + K-E5. «Новий вхід»** has the key **«Це не я»** (sign out of all devices and change the way of signing in); if it is you nothing needs to be done. **It follows DEC-295** (sign out of the other devices, #7539).
+- Impacted Docs: `docs/ui/components/EmailLetter/spec.md`; component-canon §14.
+- Next Action: Task «Web/Notifications: the letter shell — the table of details, the footer requisites, the sender name» (P2, with the check in clients #4253); Task «Web + Platform: «Це не я» in the new sign-in letter» (P3, after #7539).
+
+## DEC-338
+- Title: Telegram — a bold heading, up to two inline buttons, a destructive action confirmed as a second step in the bot with a check of the binding (D42 T1, T2, K-T1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D42-T1, D42-T2 and §7a (K-T1).
+- Owner: Danylo
+- Related: #7286, #7518, #7610, #7230, DEC-122
+- Decision:
+  1. **D42-T1 + K-T1.** A bold heading as the first line (what · the subject), 1–2 lines of details; **up to two inline buttons**: a safe action is done in the bot and confirmed by a reply; **a destructive one is a second step in the bot** («Точно? Повернення — за правилами простору» [Так, скасувати · Ні]) **with a check that the `telegram_id` is bound to the account of the booking.** The text of a conversation only as the first line; «Відповісти у FlowOS». **Inline callbacks exist today** — `booking:cancel:{id}` and `booking:create:{id}`; **new: «Взяти місце» and «Маршрут» (a link).** Cancelling a booking in the bot stays, now with the confirmation step.
+  2. **D42-T2.** Inline buttons in Telegram are **our own channel at no extra cost**; aggregators (Viber and others, #7230) are a separate decision in W27. Messenger — the 24 h window, no action buttons.
+- Impacted Docs: `docs/architecture/notification-architecture.md`.
+- Next Action: Task «Telegram: the confirmation step of a cancel, the callbacks «Взяти місце» and «Маршрут»» (P3).
+
+## DEC-339
+- Title: The text and the tone of a message, the language of the person, one reminder of non-payment, the missing messages (D42 W1–W6, §5, K-W6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D42-W1…W6 and §7a (K-W6).
+- Owner: Danylo
+- Related: #7286, #7518, #7610, #7437, DEC-318, DEC-326, DEC-324
+- Decision:
+  1. **D42-W1…W5.** The heading says what happened with the subject: «Місце для вас · Mat Pilates»; no «Шановний», no exclamations, never the word «борг». The date «вт, 14 жовтня · 19:00», in SMS «вт 14.10 19:00». From the name of the space or the teacher; FlowOS only for security, documents, data. No data of other students; sums only to the payer and the host. **uk and en for every key (today 136 `Email.*` keys are equal in both); the language is the person's, not the space's.**
+  2. **D42-W6 + K-W6. One reminder of non-payment**, without pressure: `payment.client_checkout_abandoned` stays and **`payment.client_checkout_abandoned_final` is removed.**
+  3. **The missing messages** (§5): the personal booking link (D33-B), the suspension of a space to the owner, the «відстрочка» of Pro, the SMS after a merge (DEC-318), the status of a privacy request to the person (DEC-326), the announcement of a new document version (`legal.version_announced`, DEC-324), the invitation of an instructor (#7437).
+- Impacted Docs: `docs/architecture/notification-architecture.md`.
+- Next Action: Task «Notifications: the new message keys of §5» (P3); Task «Notifications: one reminder of non-payment» (P3).

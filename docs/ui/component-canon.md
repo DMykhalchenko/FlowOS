@@ -845,6 +845,8 @@ as §12 (`CookieConsent`) — not a Feed, Form or Settings, not a §4 modal. Ful
 
 ## 14. Transactional letter (foreign surface) — `EmailLetter`
 
+> **D42 (DEC-337, owner 2026-10-13):** the shell gains a table of details and the requisites in the footer; the sender name is «{Простір} через FlowOS»; only the mandatory letters are sent by default.
+
 The single HTML shell every outbound FlowOS email renders inside — the **fifth surface kind (foreign)**,
 one shell with **six moods**, wrapping the 20 `Email.*` templates the product sends. Full spec:
 [`components/EmailLetter/spec.md`](components/EmailLetter/spec.md), which holds the anatomy, the
