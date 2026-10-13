@@ -1,5 +1,7 @@
 # What's new (`/me/whats-new`) — page spec
 
+> **D23 (DEC-261, owner 2026-10-13):** the segment «Для мене / Усе», groups by the release window, role tags in capitals, a dot for unread; the entry shows «N нових».
+
 | field | value |
 |---|---|
 | **Route** | `/me/whats-new` (query `?for=practitioner\|studio\|client` pre-selects the filter) |

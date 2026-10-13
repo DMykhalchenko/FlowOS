@@ -850,6 +850,7 @@ code-anchor) and are removed from that file as they are formalized.
 ## DEC-032
 - Title: Dual identity (teacher & student) and the consent principle
 - Status: Decided
+- Supplemented: **Supplemented by DEC-258 (D23-L3, K6):** the invitation of an instructor is by SMS with a copyable link as the fallback; the history survives the link.
 - Supplemented: **Supplemented by DEC-254 (D21-N5):** the history of an instructor's classes survives the link.
 - Priority: P1
 - Owner: Platform Domain Lead
@@ -8541,6 +8542,7 @@ broken one (#4788).
 ## DEC-178
 - Title: Settings hold behaviour only — policies, catalogues, rent, access, integrations, payment, security, notifications, appearance (HO-D4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — profile v3.1 handoff, decision D4. Detailed by DEC-193 (D12-G).
+- Refined: **Refined by DEC-256 (D23-T2, K1):** the categories of «Простір» — профіль і сторінка · дисципліни · заняття й політики · абонементи · ведучі · зали й оренда · магазин · оплата · інтеграції · сповіщення учням · доступи · тариф і рахунки.
 - Owner: Danylo
 - Related: #7286, #6941, DEC-176, DEC-193, handoff R9
 - Context: The settings tree mixes behaviour with fields that others see (`docs/ui/redesign/registry/C-settings-d4.md` §3).
@@ -9341,6 +9343,7 @@ broken one (#4788).
 ## DEC-231
 - Title: Online quota by week — 1 online class a week without Pro, hybrid counts; replaces the month of DEC-222 (D17 Q1–Q5)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-Q1…Q5 and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-261 (D23-K9):** the week Mon–Sun in the owner's time zone is one definition shared with the tariff screen.
 - Owner: Danylo
 - Related: #7286, #7365, #7340, #7341, DEC-093, DEC-163, DEC-221, DEC-222, DEC-229
 - Decision:
@@ -9458,6 +9461,7 @@ broken one (#4788).
 ## DEC-238
 - Title: The public page of a space `/s` — the shared base with `/p`, tiles by operating mode, the conditions line, the schedule with renters' classes (D19 S1–S8, B1, C6, C7)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-S1…S8, D19-B1 and §5 (C6, C7, C9, C10).
+- Supplemented: **Supplemented by DEC-258 (D23-L2):** the flag «Показувати на сторінці» is edited in the leader's sheet in settings.
 - Supplemented: **Supplemented by DEC-254 (D21-N3):** the flag «Показувати на сторінці» is defined there.
 - Owner: Danylo
 - Related: #7286, #7402, #7403, #7310, #7319, #7343, #7344, #7360, DEC-206, DEC-217, DEC-220, DEC-223, DEC-229, DEC-236
@@ -9526,6 +9530,7 @@ broken one (#4788).
 ## DEC-242
 - Title: The term for `FollowEdge` in the UI — «В обране» / «В обраному»; no notifications, «Підписка» is only a payment (D19 F1, F2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-F1, D19-F2 and §5 (C1, C8).
+- Supplemented: **Supplemented by DEC-256 (D23-T4):** in settings the row «Обране» replaces «Підписки».
 - Owner: Danylo
 - Related: #7286, #7402, #7403, DEC-032, DEC-206, DEC-238, `docs/domain/follow-actor-intentions-spec.md` §3
 - Decision:
@@ -9588,6 +9593,7 @@ broken one (#4788).
 ## DEC-247
 - Title: «Навчання» in place of «Досягнення»; no ranking, the leaderboard is removed (D20 A1–A2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D20-after-class.md` D20-A1…A2.
+- Supplemented: **Supplemented by DEC-256 (D23-M1):** the menu item «Досягнення» is removed.
 - Owner: Danylo
 - Related: #7286, #7390, #6273, #6573, #7335, #7358, DEC-154, DEC-217, DEC-245
 - Decision:
@@ -9684,12 +9690,13 @@ broken one (#4788).
   1. **D21-C1.** After a booking the sheet «Записано» (the short sheet, DEC-230 K1–K4: title · «Записано · хто · де» · time) carries a block «Додати в календар»: Google Календар (a link), Apple and Outlook (`.ics`). The same block is in the sheet of a class the student is booked to.
   2. **D21-K7. No room link in the file or in the Google link.** The place reads «онлайн · FlowOS» and the link to the class in FlowOS; «Приєднатися» opens the room by the rules of the window (DEC-232, INV-SCH-012). A link in a calendar file before the window would be a bypass of the window.
   3. **What exists.** `IcalFeedRenderer` renders a `VCALENDAR` for the token feed of a host (`/feeds/ical/{token}.ics`); there is no single-booking `.ics` and no Google link.
-- Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`; `docs/ui/pages/me/event/spec.md`.
+- Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`; `docs/ui/pages/me/event/[SlotId]/spec.md`.
 - Next Action: Task «Web: «Додати в календар» (`.ics` without the room, the Google link)»; extend #7235.
 
 ## DEC-254
 - Title: Instructors — leaders without an account; the row «Веде»; the constraints; becoming a teacher without losing history (D21 N1–N5, K8, K12)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-N1…N5 and §9 (K8, K12).
+- Supplemented: **Supplemented by DEC-258 (D23-L1…L5):** the leaders list, the sheet, the archive, the phone and the invitation.
 - Owner: Danylo
 - Related: #7286, #7402, #7416, #7411, #7345, #7406, DEC-031, DEC-032, DEC-057, DEC-238, DEC-249, DEC-251
 - Decision:
@@ -9720,3 +9727,90 @@ broken one (#4788).
 - Refines: DEC-031 (**Refined:** the substitution gets a request, an original leader and a series scope); DEC-147 (**Supplemented:** the moving of a part after the open); DEC-236 and DEC-237 (**Supplemented:** the free-cancel reason is a family).
 - Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`, `docs/ui/redesign/briefs/A-10-feed.md`; `docs/ui/page-canon.md` §5; `docs/domain/events.md` (when the Task lands).
 - Next Action: Task «Scheduling: `ReplaceLeader`, `OriginalLeader`, `SubstitutionRequest`»; Task «Attendance: moving the leader part after the open»; extend #7385 and #7349.
+
+## DEC-256
+- Title: The settings tree — Акаунт · Учень · Викладач · Простір, the composition of «Простір», the tariff of each owner (D23 T1–T5, K1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-T1…T5 and §8a (K1).
+- Owner: Danylo
+- Related: #7286, #7402, #6941, #7052, #7053, DEC-178, DEC-205, DEC-221, DEC-231, DEC-242, DEC-257, `docs/ui/pages/settings/spec.md`
+- Decision:
+  1. **D23-T1. The order stays as ratified in #6941:** **Акаунт → Учень → Викладач → Простір · <назва>**. Only the groups of the person's roles are visible. (The unified `/settings` route with four sections already exists in code.)
+  2. **D23-T2. The composition of «Простір» (D23-K1: no category disappears; some are merged and renamed):** **профіль і сторінка** (the former «Профіль простору» + «Сторінки»: name, logo, address, accent, cover) · **дисципліни** · заняття й політики · абонементи · **ведучі** (the former «Викладачі») · **зали й оренда** (the former «Приміщення») · **магазин** · **оплата** (the providers) · **інтеграції** (calendars + the space's Telegram + Messenger — the former separate categories) · **сповіщення учням** (the former «Сповіщення студії», the tenant defaults) · **доступи** (DEC-257) · **тариф і рахунки** (the former «Біллінг»). The row carries a short state on the right («3 викладачі · 2 інструктори», «без Pro»).
+  3. **D23-T3.** «Викладач»: заняття · виплати · плани навчання · **тариф**.
+  4. **D23-T4.** «Учень»: способи оплати · **обране** (instead of «Підписки», DEC-242). «Акаунт»: профіль і вхід · **що нового** (DEC-261).
+  5. **D23-T5. The tariff is the owner's own** — a space and a teacher each have one; the limits of Pro belong to the owner (D17-Q, DEC-221, DEC-231).
+  6. **D23-M1.** The menu item «Досягнення» is gone (DEC-247); «Публічна сторінка · N в обраному» — the number is seen by the owner only (DEC-243).
+- Refines: DEC-178 (the list of what settings hold — **Refined**: the categories above); the tree of #6941/#7052 (page-canon §5a) — **Refined / Superseded in part**: the set of categories and their names, not the order.
+- Impacted Docs: `docs/ui/page-canon.md` §5, §5a; `docs/ui/pages/settings/spec.md`; `docs/domain/ubiquitous-language.md`; `docs/ui/sitemap.md`.
+- Next Action: Task «Web: the settings tree as one navigation model» (#6941); replace `Canvas: pending wave 10` in #6941, #5441, #6974.
+
+## DEC-257
+- Title: «Доступи» — an owner and administrators of a space (D23 K2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` §8a (D23-K2).
+- Owner: Danylo
+- Related: #7286, #7402, DEC-256, DEC-258, DEC-032, DEC-153, `docs/architecture/authorization-model.md`
+- Decision:
+  1. **A new mechanism.** A space has an **owner** and **administrators**. An administrator can do everything except: the tariff and the invoices, the payment providers, and deleting the space.
+  2. **On behalf of the space** the owner and the administrators write messages and see the notes about a student; the author is always visible (DEC-262: D24-I4; DEC-271: D25-K3).
+  3. **What exists today.** A studio has one role, `FlowOSRoles.Host`; there is no screen and no invitation of a second person. How the existing Host accounts map onto owner and administrator is settled in the Task (the creator of the tenant is the owner).
+  4. **Authorization is a policy, not a UI hide:** the three restricted areas are checked on the server.
+- Impacted Docs: `docs/architecture/authorization-model.md`; `docs/domain/aggregates.md` (Platform); `docs/ui/pages/settings/spec.md`.
+- Next Action: Task «Platform: the owner and administrators of a space» (P2) — blocks the conversation on behalf of a space (D24) and the note visibility (D25).
+
+## DEC-258
+- Title: Leaders in settings — teachers and instructors, the sheet, the archive, the phone, the invitation (D23 L1–L5, K3–K6)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-L1…L5 and §8a (K3, K4, K5, K6).
+- Owner: Danylo
+- Related: #7286, #7402, #6941, #7406, #1411, DEC-032, DEC-057, DEC-238, DEC-254, DEC-255, DEC-257
+- Decision:
+  1. **D23-L1. The list «Ведучі»** is split into **Викладачі** (with an account, an avatar) and **Інструктори** (without, a dashed circle). An invited person who has not accepted: «запрошення надіслано · чекає». «+ Додати інструктора» at the bottom.
+  2. **D23-L2. The leader's sheet.** For an instructor: «Імʼя» and «Телефон» are edited in the sheet, «Зберегти» in the dock; «Веде» is read-only; «Показувати на сторінці» (off by default, DEC-238 item 9, DEC-254 item 3); «Запросити до FlowOS»; «Прибрати з простору» in red.
+  3. **D23-L3. The invitation is a link to a phone (SMS).** An instructor who accepts becomes a teacher: the account is linked (`LinkedActorId`, the consent of DEC-032) and the history of his classes stays (DEC-254 item 5). **D23-K6:** without an SMS key the button does not fail silently — the host gets an explicit error and a fallback: an invitation link to copy.
+  4. **D23-L4. «Прибрати з простору»** opens a confirmation: the future classes are first handed to another leader (the button «Замінити на N заняттях» → DEC-255), only then «Прибрати» (**D23-K5**: a dependency on `ReplaceLeader`). Past classes keep the name; the phone is deleted. At the person's request the name in the history is anonymised. It is an **archive, not a hard delete**: the instructor leaves the lists and the choice of a leader.
+  5. **D23-L5. A teacher with an account is not edited by the host** — the profile belongs to the person. Only «Прибрати з простору» is available: the collaboration ends (`StudioCollaboration`) with the same order for future classes.
+  6. **D23-K3. The model.** `StudioInstructor` (it lives in **Scheduling**) gets `IsArchived` and `ShowOnPublicPage`; the hard delete stays only for a row with no references (#4750, #6792); the spec phrase «no rename/delete» is replaced by the rules above.
+  7. **D23-K4. The phone** of an instructor (a person without an account): the basis is the **legitimate interest of the space** (a working contact of the leader); it is kept while the instructor is active, **deleted on archive**, and **included in the export on request**. Linked to #1411 (the legal review, not confirmed).
+  8. **What the code keeps today.** `CollaborationEnded` unlinks and deletes the row when nothing references it, otherwise it stays unlinked (#6792); there is **no** check of future classes. `InviteCollaborationCommand` designates an existing placeholder (`TargetStudioInstructorId`, #4456), but only for a person who already has a profile; an invitation by phone to a person without an account is **not built**.
+- Refines: DEC-254 (supplemented: edit, archive, invitation); DEC-032 (supplemented: the history survives the link); DEC-057 stands.
+- Impacted Docs: `docs/ui/pages/practitioner/instructors/spec.md`; `docs/domain/aggregates.md` (Scheduling); `docs/domain/ubiquitous-language.md`; privacy (`PrivacyRequest` export).
+- Next Action: Task «Scheduling: `StudioInstructor` — edit, phone, `ShowOnPublicPage`, archive»; Task «Practitioner + Notifications: an invitation by phone (SMS) and a copyable link»; Task «Practitioner: ending a collaboration checks the future classes».
+
+## DEC-259
+- Title: The page of a space in settings — the accent with a contrast check, the cover, the conditions line (D23 P1–P3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-P1…P3.
+- Owner: Danylo
+- Related: #7286, #7402, #5441, DEC-238, DEC-256
+- Decision:
+  1. **D23-P1.** Above the form a preview of the `/s` card with the button «Записатися» in the accent colour.
+  2. **D23-P2. The accent:** 6 ready colours + «Свій». The row «Контраст кнопки · 5,1 · AA». The contrast of the button text must be **≥ 4.5 (AA)**; otherwise the value is red («1,6 · замало») with the reason under the row, and **such a colour cannot be saved**. The check is also **on the server**.
+  3. **D23-P3.** The cover (photo), «Під назвою · до 2» (the ordered list, DEC-238 item 6), the address with a refinement («2 поверх»).
+  4. **What exists.** `Tenant` has no accent field today (only the accents of feed items); #5441 is open.
+- Impacted Docs: `docs/ui/pages/admin/settings/studio/spec.md`; `docs/ui/page-canon.md` §5.
+- Next Action: Task «Platform: the tenant accent with the AA check»; extend #5441.
+
+## DEC-260
+- Title: Payment and integrations in settings — the providers by group, cash, where a refund goes, the calendar link, the alarm source (D23 O1–O2, I1–I3, K7, K8)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-O1, O2, I1…I3 and §8a (K7, K8).
+- Owner: Danylo
+- Related: #7286, #7402, #6530, #4395, #7121, #7348, DEC-094, DEC-256
+- Decision:
+  1. **D23-O1. The providers by group:** **Онлайн** (monobank — картка · Apple Pay · Google Pay; LiqPay) and **На місці** (Tap to Phone monobank, the POS terminal of ПриватБанк, готівка — a switch). The state on the right: «підключено» or «Підключити». **D23-K7:** «підключено» is `PaymentProviderConnection.Status`; Apple Pay and Google Pay are properties of the monobank checkout, not providers; **«приймаємо готівку» is a new tenant setting** (today cash is only a kind of settlement, `SettlementKind.Cash`).
+  2. **D23-O2. «Куди повертаємо»** — the way a refund goes (default «тим самим способом»). **D23-K8:** a new tenant field. A refund by T2P is «Повернути» in «Оплати» (#6530).
+  3. **D23-I1. Calendar:** Google Календар (connected, the number of calendars); the iCal link with «Скопіювати · Оновити посилання · Вимкнути» (#4395) — the domain exists (`TenantFeedToken.Rotate / Disable / Reactivate`).
+  4. **D23-I2. The channels of a space:** the space's Telegram bot and the Messenger of the space's page. A person's own Messenger connection (#7121) is in Профіль → Сповіщення (DEC-267).
+  5. **D23-I3. Alarm:** «Джерело сигналу» (D16-A2, #7348). There are no alarm notifications (DEC-266).
+- Impacted Docs: `docs/ui/pages/admin/payments/spec.md`; `docs/ui/pages/admin/settings/**`; `docs/domain/aggregates.md` (Payments).
+- Next Action: Task «Payments: the tenant settings «приймаємо готівку» and «Куди повертаємо»»; extend #6530, #4395, #7348.
+
+## DEC-261
+- Title: The tariff screen and «Що нового» — weekly limits by owner, release windows by role (D23 R1, N1, N2, K9, K10)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-R1, D23-N1, D23-N2 and §8a (K9, K10).
+- Owner: Danylo
+- Related: #7286, #7402, #7340, #6974, DEC-221, DEC-231, DEC-256
+- Decision:
+  1. **D23-R1. The tariff:** at the top the state («Без Pro · безкоштовно» or «Pro до …»); the limits of the week (Mon–Sun, the owner's time zone) as bars, an exhausted one in red; below «З Pro — без ліміту»; «Активувати Pro» in the dock. Prices are not fixed on the canvas. **D23-K9:** the screen is blocked by #7340 (`IPlanQuotaQuery`, absent in code today); **the week Mon–Sun in the owner's zone is one definition** for D17-Q (DEC-231) and this screen.
+  2. **D23-N1. «Що нового»:** the segment «Для мене / Усе» (by the person's roles); groups by the release window (date), the change title, role tags in capitals, a dot for unread. **D23-K10:** the audiences map `Client → Учень`, `Practitioner → Викладач`, `Studio → Простір`; «Акаунт» has no tag; «прочитано» and «N нових» are added (not built: `WhatsNewPage` and `ChangelogRelease` exist, with no read state).
+  3. **D23-N2.** The entry: Профіль → «Що нового · N нових» and Налаштування → Акаунт.
+- Refines: DEC-231 (supplemented: one definition of the week).
+- Impacted Docs: `docs/ui/pages/me/whats-new/spec.md`; `docs/ui/pages/admin/settings/billing/spec.md`.
+- Next Action: extend #7340 (blocks the screen) and #6974; Task «Web: «Що нового» — read state and «N нових»».
