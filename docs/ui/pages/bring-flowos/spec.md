@@ -1,5 +1,7 @@
 # Bring FlowOS to your city (`/bring-flowos`) — page spec
 
+> **D36 (DEC-312, owner 2026-10-13):** this page becomes an owner's request («Ваш простір у FlowOS»): the role, the space, the city, a phone or Telegram; «NOT a request access form» below is superseded.
+
 | field | value |
 |---|---|
 | **Route** | `/bring-flowos` |

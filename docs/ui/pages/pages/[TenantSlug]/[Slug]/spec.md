@@ -1,5 +1,7 @@
 # Tenant public content page (`/pages/{TenantSlug}/{Slug}`) — page spec
 
+> **D36 (DEC-314, owner 2026-10-13):** a mandatory closing action, «оновлено» and «хв читання» computed.
+
 | field | value |
 |---|---|
 | **Route** | `/pages/{TenantSlug}/{Slug}` |
