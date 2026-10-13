@@ -66,6 +66,15 @@ Prefer, in this order: remove the step · merge it into the row that already exi
 inline-apply · and only then add a control. **Adding a control is the last resort**, because every
 control is a second place the same decision can be made from — the argument #2132 itself turned on.
 
+## Checking an implementation against its board
+
+The rendered boards of the design canvas are pinned in `docs/ui/redesign/canvas/` (snapshot v144;
+file name = the «Доска» column of `docs/ui/redesign/flowos-screen-map-2026-10-13.md` + `.html`).
+Compare a `cdpshot.js` screenshot of the page next to a screenshot of its board at the board's size
+(D44-F2). The board shows how it should look; where it disagrees with a ratified `decisions-D*.md`
+or DEC, the decision wins — say so as a finding. Never edit a board file; the snapshot is replaced
+whole.
+
 ## Verifying a claim about behaviour
 
 A screenshot proves a key EXISTS, never that it WORKS. When a finding is about what happens on
