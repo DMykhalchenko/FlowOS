@@ -8947,6 +8947,7 @@ broken one (#4788).
 ## DEC-204
 - Title: Creating and editing a class is one five-step wizard with a draft on every step; the form-control vocabulary has three types and no pills (D13 group W)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-W1…W5; transfer rulings of the same day.
+- Supplemented: **Supplemented by DEC-285 (D29-K6):** the wizard has only the server draft; the component draft store does not duplicate it.
 - Supplemented: **Supplemented by DEC-274 (D26-K7):** step 1 carries the collapsed block «Додатково» with the optional field «Що взяти з собою».
 - Superseded: **Superseded in part by DEC-249 (D21-O1, O2):** item 6 — the organiser is a row «Організатор» with the sheet «Хто організовує», not an underlined segment. **Supplemented by DEC-250 (D21-P):** item 8 — «перше безкоштовне» and the payment terms live on the slot.
 - Owner: Danylo
@@ -9876,6 +9877,7 @@ broken one (#4788).
 ## DEC-263
 - Title: Live updates — a data-free signal, an in-process broker, a LISTEN/NOTIFY backplane (D22 L1–L6, A2, Q3, Q4; D24 K4, K8, K9)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-L1…L6, A2, Q3, Q4 and `decisions-D24-inbox-conversations.md` §5a (K4, K8, K9).
+- Supplemented: **Supplemented by DEC-285 (D29-C3):** after a lost circuit the page reloads itself and the typed text returns from the draft; the data are fresh.
 - Owner: Danylo
 - Related: #7286, #7402, #7418, #7242, #7349, DEC-262, DEC-265, ADR-0026, ADR-0008, ADR-0014
 - Decision:
@@ -10205,3 +10207,37 @@ broken one (#4788).
 - Refines: DEC-228 (**Refined:** the evening is a window «від–до»; the step is the rental step); DEC-224 (**Supplemented:** the quota on step 5); DEC-221 (**Supplemented:** the quota is shown at creation).
 - Impacted Docs: `docs/ui/pages/practitioner/venues/spec.md`; `docs/ui/redesign/briefs/C-32-space-bookings-policies.md`.
 - Next Action: extend #7342 («Без оренди», step 5) and #7338 (the window, the per-step price, weekends); Task «Leasing + Web: the quota row on step 5» (P2, after #7340/#7342).
+
+## DEC-285
+- Title: The connection band instead of the reconnect card, the automatic reload with a component draft store, the offline data cache as a separate decision (D29 C1–C4, K1–K9)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D29-connection-empty.md` D29-C1…C4 and §2a (K1…K9).
+- Owner: Danylo
+- Related: #7286, #7402, #7492, #7242, #7239, #7241, #6622, #3897, #3839, #7306, DEC-204, DEC-263
+- Decision:
+  1. **D29-C1 + K2 + K3 + K9. A thin band under the header** replaces the card of `#components-reconnect-modal` (#3897): «Немає звʼязку. Перепідключаємось — дії поки недоступні». The screen stays readable, the content muted, the buttons inert; **no modal and no «Reload»**. The band appears after a **delay of 1–2 s** (a constant, refined by the telemetry of #7239). Blazor Server does not queue actions, so nothing is promised to «wait». A manual «Сторінку не вдалося оновити · Оновити» remains **only** while the automatic reload is cooling down (30 s).
+  2. **D29-C2 + K8. No internet** — the same band: «Немає інтернету. Дії недоступні, доки звʼязок не повернеться» **only when `navigator.onLine === false`**, otherwise «Немає звʼязку»; no claim of accuracy.
+  3. **D29-K1. «Показуємо збережене» is not promised.** An offline cache of data contradicts the guarantee of `service-worker.js` (#3839: only a fixed list of tenant-agnostic static assets is cached, nothing carrying tenant or user data) and needs **its own DEC and an ADR** — storage by actor, term, cleaning at sign-out and at a change of account or space, a shared phone. Until then the guarantee stands.
+  4. **D29-C3 + K4. A lost circuit (#7242):** the page reloads itself, the typed text is restored from the draft, the band «Сторінку оновлено. Чернетку збережено» with ✕; the data are fresh (D22-L4). A **dirty screen reloads only when the draft is guaranteed written**; otherwise the earlier warning stays; the 30-second guard against a loop stays.
+  5. **D29-C4 + K5 + K7. The draft:** a component store `IDraftStore` through JS interop; the component puts the value back in `OnInitialized`, **JS does not set the DOM**. The key is **`actorId + screen + object`**; the term is the session of the tab; cleared on sending and **at sign-out** (the same message that clears the cache of the service worker); excluded by field attributes — `type=password`, `autocomplete=one-time-code`, the payment fields.
+  6. **D29-K6. The wizard has only the server draft** (D13-W, DEC-204 item 7, `ScheduleSlot.CreateDraft`, #7306); the store does not duplicate it. Until #7306 the wizard has no draft.
+  7. **What exists.** An own card with «Повторити» / «Перезавантажити»; the auto-reload of a **clean** screen (#6622) with a 30-second cooldown; the telemetry of reconnect episodes (#7239); no drafts, no online / offline events; the retention of a circuit stays at the default of 3 minutes, a number to be decided by #7242 (ADR-0008).
+- Refines: DEC-263 (**Supplemented:** the reconnect behaviour of D22-L4); DEC-204 item 7 (**Supplemented:** the wizard has no second draft).
+- Impacted Docs: `docs/ui/pages/me/feed/spec.md`; `docs/ui/component-canon.md`; `docs/ui/redesign/briefs/A-10-feed.md`.
+- Next Action: extend #7242 (the band, the automatic reload; the retention number stays its decision); Task «Web: the connection band» (P2); Task «Web: `IDraftStore` and restoration in components» (P2); Task «ADR: the offline cache of data» then its implementation (P3).
+
+## DEC-286
+- Title: Empty states — how a list fills; `FlowEmptyState` gets `Title` and `Steps`; a zero counter is not shown (D29 E1–E6, K10–K14)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D29-connection-empty.md` D29-E1…E6 and §2a (K10…K14).
+- Owner: Danylo
+- Related: #7286, #7402, #7492, #7489, #7459, #7468, DEC-262, DEC-268, DEC-278, DEC-283
+- Decision:
+  1. **D29-E1 + K10. An empty state says how the list fills:** a title, one line, **2–3 numbered ways**, one action. `FlowEmptyState` gains **`Title` and `Steps`**; the action stays **one**. The spec and the mockup come first.
+  2. **D29-K12. Applied on pages and tabs, not in the cells of the feed** (there — the assist rows, §0 / §6a).
+  3. **D29-E2. «Мої учні»:** booked to your class (in person, online, in a rented hall) · accepted an invitation · came to your class in a studio (a name only). Action «Запросити учня».
+  4. **D29-E3 + K11. «Повідомлення»:** write to a student from the card · write to the booked from the class sheet · students write to you if you are linked. **No action** — an accepted exception.
+  5. **D29-E4. «Огляд»:** the numbers after the first closed class, the comparison after a full period; «надійшло» after the first payment or rent; demand from 3 people. Action «Відкрити розклад».
+  6. **D29-E5 + K14. «Мої викладачі»:** appears after a booking or an accepted invitation; the phone is not visible until you open it. Action «Знайти заняття».
+  7. **D29-E6 + K13. A zero counter in a tab («Повідомлення · 2») is not shown** — one rule in the canon (§ counters), not per surface.
+- Refines: `component-canon.md` §4 «Empty state» (**Refined:** a title and numbered ways; the single action stays).
+- Impacted Docs: `docs/ui/components/FlowEmptyState/spec.md`; `docs/ui/component-canon.md` §4.
+- Next Action: Task «Web: `FlowEmptyState` — `Title`, `Steps`» (P3); Task «canon: the zero-counter rule» (P3); extend #7489, #7459, #7468 and the «Мої викладачі» Feature.

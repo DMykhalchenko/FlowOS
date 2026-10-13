@@ -1,5 +1,7 @@
 # FlowEmptyState — spec
 
+> **D29 (DEC-286, owner 2026-10-13):** the component gets `Title` and `Steps` (2–3 numbered ways); the action stays one; used on pages and tabs, not in feed cells.
+
 | field | value |
 |---|---|
 | **Type** | `FlowEmptyState` |
