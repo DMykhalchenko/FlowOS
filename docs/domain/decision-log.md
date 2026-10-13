@@ -10608,7 +10608,7 @@ broken one (#4788).
 
 ## DEC-311
 - Title: One catalog of teachers and spaces — a card is the head of `/p` or `/s`, new profile fields, a batch read of the nearest classes (D36 P1–P4, K-P1…K-P3, K6, K7)
-- Status: **RATIFIED BY THE OWNER 2026-10-13** — D36-P1…P4 and §3a (K-P1, K-P2, K-P3); the route is **open** (K7).
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D36-P1…P4, D36-K7 and §3a (K-P1, K-P2, K-P3).
 - Owner: Danylo
 - Related: #7286, #7518, #7568, DEC-308, INV-PRIV-003, D19-S3, D19-S5, D19-S7
 - Decision:
@@ -10618,7 +10618,7 @@ broken one (#4788).
   4. **D36-P4. The phone:** the same cards in one column, one nearest row, no numbers (classes, followers) in the head, the search as an icon in the header. Only data of the public pages; no students and no counts of students (except «N місць»).
   5. **K-P1. The city and the experience are new fields of the teacher's profile** (the city; «практикую з року», the experience is computed) shown in the head of `/p` and in the card **from one source**. **The followers are an aggregate** `FollowEdge` (a number, no names). Today `PublicPractitionerProfileDto` carries the name, the slug, the disciplines, the gallery, the bio and the social links — none of the three.
   6. **K-P2. The nearest classes, «Онлайн» and «Є місця сьогодні» are one batch read for N actors** in `IPublicScheduleClient` (composition in Web, no reference between modules), not N queries; the free places of a slot are checked in `PublicSlotDto` and added to the same read if absent.
-  7. **The route is not decided (K7).** `/practitioners` is linked from the header of `LandingLayout`, its footer, the back eyebrow «← Каталог» of `/s` and `/p`, the sitemap policy and an anonymous endpoint group under the same prefix (`PractitionerDiscoveryEndpoints`); `/discover` is an authorized redirect to the feed group «Discover» used by the feed assist, the calendar and the student profile. A neutral route (`/catalog`, `?kind=practitioner|space`) with a 301 is the owner's decision after the report of 2026-10-13; **the route is not changed by this DEC.**
+  7. **The route stays `/practitioners` (owner 2026-10-13, K7).** What changes is the content and the heading «Каталог»; the header and the footer of `LandingLayout`, the back eyebrow «← Каталог» of `/s` and `/p`, the sitemap policy and the anonymous endpoint group `PractitionerDiscoveryEndpoints` under the same prefix are not touched. `/discover` stays an authorized redirect to the feed group «Discover» used by the feed assist, the calendar and the student profile.
 - Impacted Docs: `docs/ui/pages/practitioners/spec.md`; the briefs D-03; the profile spec.
 - Next Action: Task «Practitioner + Web: the profile fields city and «практикую з року», the followers count» (P3); Task «Web + Scheduling: the batch read of the nearest classes and free windows» (P3); Task «Web: the catalog — the switcher, the cards as the heads, the new chips» (P3).
 

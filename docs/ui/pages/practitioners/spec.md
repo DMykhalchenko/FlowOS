@@ -1,6 +1,6 @@
 # Practitioner directory (`/practitioners`) — page spec
 
-> **D36 (DEC-311, owner 2026-10-13):** this is the catalog of teachers and spaces — a switcher Усі · Викладачі · Простори, a card is the head of `/p` or `/s`, the chips «Онлайн», «Є місця сьогодні», «Зали погодинно»; the route is an open decision.
+> **D36 (DEC-311, owner 2026-10-13):** this is the catalog of teachers and spaces — a switcher Усі · Викладачі · Простори, a card is the head of `/p` or `/s`, the chips «Онлайн», «Є місця сьогодні», «Зали погодинно»; the route stays `/practitioners`.
 
 | field | value |
 |---|---|
