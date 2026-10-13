@@ -1,5 +1,7 @@
 # My notifications (`/me/notifications`) — page spec
 
+> **D22 + D24 (DEC-262, DEC-265, DEC-267, owner 2026-10-13):** «Вхідні» have the tabs «Повідомлення» and «Події»; the manual send by channel is replaced by a message in a conversation; the quiet hours carry exceptions by type.
+
 > **D14 (DEC-210, DEC-208, DEC-214, owner 2026-10-12):** «Вхідні» is the history of events by day in the action row (one row, one action, a tinted pill, no second line); an action is shown only while it is current and then becomes an informational row; unread is a dot on the type mark, never bold; «Позначити все прочитаним» is in the title; opens from the header icon (phone) / the rail (from 768); the swipe is «Прочитано · Сховати». The source is the same `ActionItem` as «Потребує дії» (DEC-203 item 11). **Not yet in code.**
 
 | field | value |

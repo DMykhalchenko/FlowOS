@@ -167,7 +167,7 @@ This is a source of truth for:
   this field as a hard precondition; `false` is terminal, never a downgrade. Enforced structurally today
   by `TeacherEdgeDeliveryReadGuardTests` (`tests/Architecture/`), which refuses any code outside the
   `Relationships` module that references either event type at all, until a sanctioned consumer honoring
-  this invariant is named in that guard's own allowlist.
+  this invariant is named in that guard's own allowlist. `Conversations` (DEC-262, ADR-0025) is a sanctioned **reader** of `IsChannelOpen` through a contract declared in `BuildingBlocks` and implemented in `Relationships`; it does not reference either event type, so the guard is not edited.
 - Severity: Critical
 - Error Code: n/a (a structural/architectural guard, not a domain-thrown error — see `TeacherStudentEdge
   .RevokeChannel()`'s idempotent state transition for the aggregate-level behaviour this invariant

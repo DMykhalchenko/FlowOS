@@ -1,5 +1,7 @@
 # Notifications (`/admin/notifications`) — page spec
 
+> **D22 + D24 (DEC-262, owner 2026-10-13):** the manual send of a template through a channel (`SendNotificationSheet`) is replaced by a message in a conversation; «Шаблони» are drafts of the text.
+
 | field | value |
 |---|---|
 | **Route** | `/admin/notifications` — **a redirect, not a screen** |
