@@ -9146,6 +9146,7 @@ broken one (#4788).
 ## DEC-216
 - Title: «Учні» and «Магазин» are sections of the space outside the tabs; «Досягнення» is personal (D15 S6–S9)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S6…S9; owner rulings of the same day: «Учні» replaces the working list «Люди / Контакти» of a space.
+- Supplemented: **Supplemented by DEC-287 (D30-S1…S4):** the cell «Магазин» shows the payment state of a new order and «Видати» with the payment in one step.
 - Supplemented: **Supplemented by DEC-277 (D27-S3, K5):** the segments are by attendance, mutually exclusive, one constant of 30 days.
 - Supplemented: **Supplemented by DEC-271 (D25-S):** the section «Учні» opens the student card.
 - Owner: Danylo
@@ -9814,6 +9815,7 @@ broken one (#4788).
 ## DEC-259
 - Title: The page of a space in settings — the accent with a contrast check, the cover, the conditions line (D23 P1–P3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-P1…P3.
+- Supplemented: **Supplemented by DEC-288 (D30-K2):** the booking widget reads the space accent; `WidgetColour` overrides it until the accent exists.
 - Owner: Danylo
 - Related: #7286, #7402, #5441, DEC-238, DEC-256
 - Decision:
@@ -9827,6 +9829,7 @@ broken one (#4788).
 ## DEC-260
 - Title: Payment and integrations in settings — the providers by group, cash, where a refund goes, the calendar link, the alarm source (D23 O1–O2, I1–I3, K7, K8)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` D23-O1, O2, I1…I3 and §8a (K7, K8).
+- Supplemented: **Supplemented by DEC-287 (D30-S3):** the ways offered at the issue of an unpaid order are the connected ones (the card, Tap to Phone, cash).
 - Owner: Danylo
 - Related: #7286, #7402, #6530, #4395, #7121, #7348, DEC-094, DEC-256
 - Decision:
@@ -10151,6 +10154,7 @@ broken one (#4788).
 ## DEC-281
 - Title: The guest booking form — the account switch, the marketing consent «Новини простору», consent by action with a recorded version (D28 B1–B4, K1, K2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-B1…B4 and §9a (K1, K2 and the report's proposals K3–K5).
+- Supplemented: **Supplemented by DEC-288 (D30-K1, K5):** in the widget the form has no account switch and the consent channel is `widget`.
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #6213, #1411, #7408, DEC-032, DEC-133, DEC-240, DEC-276
 - Decision:
@@ -10165,6 +10169,7 @@ broken one (#4788).
 ## DEC-282
 - Title: The last seat is taken — the queue, also for an actor subject; the SMS code — 3 attempts per purpose, a 60-second resend, a path without a code (D28 T1–T2, C1–C3, K6, K7, K9)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-T1, T2, C1…C3 and §9a (K6, K7, K9 and the report's proposals K8).
+- Supplemented: **Supplemented by DEC-288 (D30-K4):** the widget has no path without a code and no queue.
 - Owner: Danylo
 - Related: #7286, #7402, #7491, #6213, #7353, DEC-133, DEC-213, DEC-240, DEC-276, DEC-281
 - Decision:
@@ -10241,3 +10246,35 @@ broken one (#4788).
 - Refines: `component-canon.md` §4 «Empty state» (**Refined:** a title and numbered ways; the single action stays).
 - Impacted Docs: `docs/ui/components/FlowEmptyState/spec.md`; `docs/ui/component-canon.md` §4.
 - Next Action: Task «Web: `FlowEmptyState` — `Title`, `Steps`» (P3); Task «canon: the zero-counter rule» (P3); extend #7489, #7459, #7468 and the «Мої викладачі» Feature.
+
+## DEC-287
+- Title: The shop order — its payment state, «Видати» in one step with the payment, cancel with the stock back (D30 S1–S4, K6–K9)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D30-shop-widget.md` D30-S1…S4 and §5a (K6, K7, K8, K9).
+- Owner: Danylo
+- Related: #7286, #7402, #7511, #5950, #6089, #6088, #7334, #6359, #2873, DEC-216, DEC-260, ADR-0017
+- Decision:
+  1. **D30-S1 + D30-K8. The payment state** is under the name in «Нові замовлення»: **«оплачено · N ₴»** (green) **only when Payments has a settlement of the order**, otherwise «оплата при видачі · N ₴». The word «карткою» is withdrawn. The axis «pending» of the old cell «Замовлення» goes (#5950; #6089 was closed as its duplicate). Today `OrderFeedItem.IsPending` reads `Order.Status == Pending`, which `Order.Place` never sets; the payment state is read from Payments in the Web composition (`OrderPlacedProvisionsPaymentsOrderHandler` provisions the Payments order, `GetOutstandingOrdersInWindowQuery` does not depend on the subject). There is **no online payment of a shop order** at present; the public shop is a catalogue, so in practice the second line shows.
+  2. **D30-S2. «Видати» of a paid order** is at once, the order closes.
+  3. **D30-S3 + D30-K7. «Видати» of an unpaid order** opens a sheet: the lines, «Оплата · при видачі», «Як платить» — Картка · Tap to Phone / Готівка by the connected ways (DEC-260). The key **«Отримати N ₴ і видати»** does payment and issue **in one step**: **the settlement first (Payments), then the issue (Shop)**; a repeat is idempotent; if the issue fails the settlement stays visible in «Оплати» and the order stays «до видачі». The two modules are two transactions; no saga store is introduced.
+  4. **D30-S4. «Скасувати замовлення»** is red in the sheet; the goods return to stock (`CancelOrderHandler` already releases the stock; `PaymentRefundOwedOnShopOrderCancellationHandler` records a refund owed).
+  5. **D30-K6. The state «видано»** is a new value `OrderStatus.Issued = 4` appended **at the end** (`Pending = 1, Confirmed = 2, Cancelled = 3`; the column is stored as an integer, so the order of existing values is untouched), together with #7334.
+  6. **D30-K9. No receipt is promised.** The tax receipt (ПРРО) is its own line (#4294, #4295); the phrase «Чек — покупателю» of D30-S3 is withdrawn.
+- Refines: DEC-216 (**Supplemented:** the sheet «Видати» and the payment state of «Магазин» D15-S8); DEC-260 (**Supplemented:** the ways offered at issue are the connected ones).
+- Impacted Docs: `docs/ui/pages/me/feed/spec.md` («Замовлення»); `docs/ui/redesign/briefs/A-10-feed.md`; `docs/domain/aggregates.md` (Shop).
+- Next Action: extend #5950, #7334, #6359; Task «Shop + Payments: «Отримати і видати», settle then issue, idempotent» (P3).
+
+## DEC-288
+- Title: The booking widget — the schedule by day, the space accent, the form of /s without the account switch, no path without a code (D30 W1–W4, K1–K5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D30-shop-widget.md` D30-W1…W4 and §5a (K1…K5).
+- Owner: Danylo
+- Related: #7286, #7402, #7511, #5442, #7229, #7258, #5441, #7494, ADR-0024, DEC-259, DEC-281, DEC-282
+- Decision:
+  1. **D30-W1 + D30-K3. The schedule by day** (Сьогодні · Завтра · the days of the week), a row «час · назва · хто, місця · Записатися». **Full classes are not shown** (the spec of `/embed/s/{Slug}` stands: «a full class is absent, not greyed»); the header reads «Київ · лише вільні місця» and the time zone of the space is visible. **There is no «У чергу» in the widget.**
+  2. **D30-W2 + D30-K2. The colour of the buttons is the space's accent;** the widget **reads** the accent, and `WidgetColour` in the widget settings is an **override** until the tenant accent exists (#5441). The AA 4.5 check is the one shared rule (`WidgetColour` already enforces it).
+  3. **D30-W3 + D30-K1. The form is the form of `/s` without the switch «Обліковий запис FlowOS»:** the frame has no cookie, so an account can neither be created nor signed in (ADR-0024; the spec: no email field, no «create an account» checkbox; a phone with an account books as that account without a session). The fields: the name, the phone, «Новини простору» (off), the consent line extended with «Обліковий запис FlowOS можна створити після запису.» The account is created **after**, by the link «Створити акаунт» on the screen «Записано».
+  4. **D30-W4 + D30-K4. A confirmed code is mandatory;** the path without a code of D28-K9 does not exist in the widget (a frame on a foreign site). The attempts and the resend of the purpose `UnauthenticatedBooking` (DEC-282) apply. If the last seat is taken after sending, a plate and a link to the queue on `/s`.
+  5. **D30-K5.** The consent given in the widget is recorded through `ConsentRecord` (#7494) with the channel `widget`; `GdprConsentGiven: true` without a version in `WidgetBookingClient` goes.
+  6. **State.** The widget is built behind `Release.Booking.EmbedWidget` (#7250 the page, #7251 the loader); turning it on is #7258.
+- Refines: DEC-281 (**Supplemented:** the widget variant of the form and the channel); DEC-282 (**Supplemented:** no path without a code in the widget); DEC-259 (**Supplemented:** the widget reads the accent). ADR-0024 is not contradicted.
+- Impacted Docs: `docs/ui/pages/embed/s/[Slug]/spec.md`; `docs/ui/redesign/briefs/D-05-booking.md`.
+- Next Action: extend #5442, #7229, #7258; Task «Web: the widget form — no switch, the extended consent line, «Створити акаунт», the channel `widget`» (P3); Task «Web: the widget schedule by day with the space accent» (P3).

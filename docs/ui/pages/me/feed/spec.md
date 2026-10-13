@@ -1,5 +1,7 @@
 # Стрічка (`/me/feed`) — page spec
 
+> **D30 (DEC-287, owner 2026-10-13):** «Нові замовлення» show the payment state («оплачено · N ₴» only with a Payments settlement, otherwise «оплата при видачі»); «Видати» of an unpaid order is one step with the payment.
+
 > **D29 (DEC-285, owner 2026-10-13):** a lost connection is a thin band under the header («дії поки недоступні»), after a 1–2 s delay; a lost circuit reloads the page and restores the typed text from a component draft.
 
 > **D26 (DEC-273, owner 2026-10-13):** the top of «Актуальне» carries the countdown strip (threshold 60 minutes by default); any banner has ✕ «Сховати» and does not return until the next event.
