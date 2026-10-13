@@ -3757,6 +3757,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-094
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
+- Supplemented: **Supplemented by DEC-274 (D26-K5):** the cancellation window of a booking is the slot owner's — a studio's `Tenant.CancellationWindowHours`, a teacher's `PractitionerProfile.CancellationWindowHours`.
 - Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.
 - Supplemented: **Supplemented by DEC-221 (D16-M6/M7):** rules 5 and 6 stand; the monetisation is a subscription with quotas (halls for rent), rent is hourly only and recorded, never moved by the platform.
 - Priority: P1
@@ -8939,6 +8940,7 @@ broken one (#4788).
 ## DEC-204
 - Title: Creating and editing a class is one five-step wizard with a draft on every step; the form-control vocabulary has three types and no pills (D13 group W)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-W1…W5; transfer rulings of the same day.
+- Supplemented: **Supplemented by DEC-274 (D26-K7):** step 1 carries the collapsed block «Додатково» with the optional field «Що взяти з собою».
 - Superseded: **Superseded in part by DEC-249 (D21-O1, O2):** item 6 — the organiser is a row «Організатор» with the sheet «Хто організовує», not an underlined segment. **Supplemented by DEC-250 (D21-P):** item 8 — «перше безкоштовне» and the payment terms live on the slot.
 - Owner: Danylo
 - Related: #7286, #7304, DEC-172, DEC-186 (I4), DEC-187 (A3), DEC-192, DEC-195, DEC-196, `docs/ui/component-canon.md` §4a-event, `docs/ui/redesign/briefs/I4-event-form.md`
@@ -9331,6 +9333,7 @@ broken one (#4788).
 ## DEC-230
 - Title: The short sheet — one rule for the title block, the time line and fact rows; the student's feed without payment marks (D17 K1–K5, L1, L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-K1…K5, D17-L1, D17-L2.
+- Supplemented: **Supplemented by DEC-274 (D26-B1):** the sheet of a booked class follows K1–K4 with «Де», «Що взяти» and «Скасувати».
 - Refined: **Refined by DEC-240 (D19-C4):** K4 has one exception — the consent line under the button of a public sheet.
 - Refined: **Supplemented by DEC-245 (D20-T3):** a sheet that asks asks one question at a time and does not ask what is already known.
 - Owner: Danylo
@@ -9369,6 +9372,7 @@ broken one (#4788).
 ## DEC-232
 - Title: Online class — any link with a recognised platform, «Приєднатися» as an action, the host's room screen (D17 O1–O4, O6)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O1…O4, O6 and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-273 (D26-C1, K2, K3):** «Приєднатися» in «Актуальне» is the countdown strip; before the window it reads «відкриється о HH:mm».
 - Supplemented: **Supplemented by DEC-265 (D22-R2):** «Приєднатися» is the class of urgency «Зараз» (live, otherwise push).
 - Owner: Danylo
 - Related: #7286, #7365, #6978, #7308, #7349, DEC-163, DEC-203, DEC-208, DEC-226, DEC-230, DEC-233, `src/BuildingBlocks/.../Online/MeetingLink.cs`, `src/Web/FlowOS.Web/Booking/OnlineJoinClient.cs`
@@ -9404,6 +9408,7 @@ broken one (#4788).
 ## DEC-234
 - Title: A person's countdown threshold — `PlatformCountdownPreference` in Notifications (D17 O4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-O4 and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-273 (D26-C2, K12):** the default threshold is 60 minutes; one personal value for the countdown strip and for «Зараз».
 - Supplemented: **Supplemented by DEC-267 (D24-N2):** the personal settings of notifications live in «Профіль → Сповіщення» with the quiet-hours exceptions.
 - Owner: Danylo
 - Related: #7286, #7365, DEC-232, `src/Modules/Notifications/.../PlatformQuietHours.cs`
@@ -9696,6 +9701,7 @@ broken one (#4788).
 ## DEC-253
 - Title: «Додати в календар» — one booking, Google link and `.ics`, never the room link (D21 C1, K7)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-C1 and §9 (K7).
+- Supplemented: **Supplemented by DEC-274 (D26-K6):** «У календар» opens this block; «У Wallet» is a separate button beside it.
 - Owner: Danylo
 - Related: #7286, #7402, #7416, #7235, #4395, DEC-230, DEC-232, DEC-163, INV-SCH-012
 - Decision:
@@ -9725,6 +9731,7 @@ broken one (#4788).
 ## DEC-255
 - Title: Leader replacement — the request to a teacher, the assignment of an instructor, the original leader, the free cancel (D21 S1–S6, K9–K11)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-S1…S6 and §9 (K9, K10, K11).
+- Supplemented: **Supplemented by DEC-275 (D26-W3, K10):** `SlotLeaderReplaced` updates the Wallet pass.
 - Owner: Danylo
 - Related: #7286, #7402, #7416, #7385, #7349, #7345, DEC-031, DEC-057, DEC-147, DEC-201, DEC-209, DEC-236, DEC-237, DEC-254
 - Decision:
@@ -9885,6 +9892,7 @@ broken one (#4788).
 ## DEC-265
 - Title: Routing by urgency — one source, three classes, one notification per matter (D22 R1–R5, A3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-R1…R5, D22-A3.
+- Supplemented: **Supplemented by DEC-273 (D26-K12):** the class «Зараз» reads the personal countdown threshold.
 - Owner: Danylo
 - Related: #7286, #7402, #7418, #7349, #7371, DEC-209, DEC-232, DEC-234, DEC-245, DEC-263, DEC-264, DEC-267
 - Decision:
@@ -9901,6 +9909,7 @@ broken one (#4788).
 ## DEC-266
 - Title: Alarm — FlowOS does not announce it; a quiet banner shows the state of the class and the studio's policy (D22 A1; D24 A1)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-A1 and `decisions-D24-inbox-conversations.md` D24-A1.
+- Supplemented: **Supplemented by DEC-273 (D26-C3, K1):** the rule of hiding a banner is general (the countdown and the alarm); the episode of an alarm is «slot + the moment it began»; the mark is stored on the actor.
 - Owner: Danylo
 - Related: #7286, #7402, #7418, #7347, #7348, DEC-227, DEC-229, DEC-263
 - Decision:
@@ -9996,3 +10005,49 @@ broken one (#4788).
   2. **D25-K7. Three occurrences in the resources are replaced:** two in `AdminResource.uk.resx` («Боргів з оренди немає», «є заборгованість») and one in `PublicResource.uk.resx` («Борг лишається за учнем…»); the public line is rephrased by meaning («неоплачений запис»).
 - Impacted Docs: `docs/domain/ubiquitous-language.md`; the resources.
 - Next Action: Task «Vocabulary: replace «борг»» (P3); depends on the deadline of #7323 for «чекає N ₴».
+
+## DEC-273
+- Title: The countdown strip in «Актуальне», the personal threshold, and one rule for hiding a banner (D26 C1–C3, K1–K3, K12)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D26-before-class.md` D26-C1…C3 and §6a (K1, K2, K3, K12).
+- Owner: Danylo
+- Related: #7286, #7402, #7371, #7376, DEC-232, DEC-234, DEC-265, DEC-266, INV-SCH-012
+- Decision:
+  1. **D26-C1. The strip.** When less than the threshold remains to a class the person is booked to, the top of «Актуальне» carries a **tinted strip**: the minutes as a large number, the title, the time and the hall, «Маршрут». For an online class — «Приєднатися» (D17-O2). A tap opens the sheet of the booked class (DEC-274).
+  2. **D26-K2. Before the join window** (INV-SCH-012) the strip of an online class reads «Приєднатися відкриється о HH:mm» and carries no link.
+  3. **D26-K3. One surface:** the strip **is** the surface of #7376 (D17-O2); there is one banner, and #7376 is rewritten under D26-C1.
+  4. **D26-C2 + D26-K12. The threshold is 60 minutes by default** and one personal setting per actor — `PlatformCountdownPreference` (DEC-234, #7371, not built); «Зараз» of DEC-265 reads the same value.
+  5. **D26-C3. Any banner at the top of «Актуальне» (the countdown, the alarm of DEC-266) has ✕ «Сховати».** A hidden banner does not return until the next event (the next class or the next alarm).
+  6. **D26-K1. The episode and where the mark lives.** An alarm episode is «slot + the moment the alarm began» (or the id of the source event, #7348); a countdown is per slot. The «hidden» mark is stored **on the actor**, not in the browser. It is compatible with DEC-266 (a dismissed alarm banner does not return until the next alarm).
+- Refines: DEC-234 (**Supplemented:** the default is 60 minutes, one value for the strip and for «Зараз»); DEC-266 (**Supplemented:** the rule of hiding is general); DEC-232 (**Supplemented:** the strip is the surface of «Приєднатися» in «Актуальне»); DEC-265 (**Supplemented:** «Зараз» reads the personal threshold).
+- Impacted Docs: `docs/ui/pages/me/feed/spec.md`; `docs/ui/redesign/briefs/A-10-feed.md`; `docs/ui/page-canon.md` §5.
+- Next Action: extend #7371 (default 60, one value) and #7376 (rewrite under D26-C1); Task «Web/Notifications: the «hidden until the next event» mark on the actor» (P3).
+
+## DEC-274
+- Title: The booked class sheet — where, what to bring, cancel without refund after the window of the slot's owner (D26 B1–B3, K4–K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D26-before-class.md` D26-B1…B3 and §6a (K4, K5, K6, K7).
+- Owner: Danylo
+- Related: #7286, #7402, #7235, #7416, DEC-094, DEC-204, DEC-230, DEC-253, DEC-255, DEC-276
+- Decision:
+  1. **D26-B1. The sheet** follows K1–K4 of DEC-230: the title · «Записано · хто · де» · the time with «через N хв» · **Де** (the address with its refinement + «Маршрут») · **Що взяти** · **Скасувати**.
+  2. **D26-K4. After the window the cancellation is «Скасувати без повернення».** The cancellation is **allowed**, the payment is **not returned**, the seat goes to the first in the queue. There is **no paid late cancellation and no new money mechanic.** In the sheet: «Скасувати · без повернення оплати · вікно минуло о 15:00»; in the dock «Скасувати без повернення». Inside the window: «безкоштовно до 15:00». Today `Booking.Cancel` throws `booking.cancellation_window_expired` and the client maps it to `CancelOutcome.WindowClosed` («Скасування вже недоступне») — both change to a cancellation without a refund.
+  3. **D26-K5. The window is the slot owner's** (DEC-094): a studio — `Tenant.CancellationWindowHours` (default 4), a teacher («особисто», a rented hall) — `PractitionerProfile.CancellationWindowHours`. **The sheet of a booked class exists for a slot with no studio too:** the `RequireTenantId` guard in `EventDetailClient` is removed.
+  4. **D26-B2 + D26-K6.** At the bottom «У календар · У Wallet» side by side. «У календар» opens the block of DEC-253 (Google · Apple · Outlook · .ics); «У Wallet» is a separate button, shown by platform — iOS Apple Wallet, Android Google Wallet, desktop both — and an unsupported platform gets a clear refusal. The dock: «Скасувати запис».
+  5. **D26-B3 + D26-K7. «Що взяти з собою»** is an optional field (≤ 200) in the **collapsed block «Додатково» of step 1** of the wizard; it is copied into a series; shown in the sheet and on the **back** of the pass, **never on the lock screen**. An edit after bookings does not notify; the pass updates.
+- Refines: DEC-230 (**Supplemented:** the booked class sheet); DEC-253 (**Supplemented:** «У календар» opens the block, «У Wallet» beside it); DEC-204 item 1 (**Supplemented:** «Додатково» in step 1); DEC-094 (**Supplemented:** the cancellation window is the owner's).
+- Impacted Docs: `docs/ui/pages/me/event/[SlotId]/spec.md`; `docs/ui/redesign/briefs/A-41-detail-sheets.md`, `I4-event-form.md`; `docs/domain/aggregates.md` (Booking, Scheduling).
+- Next Action: Task «Booking: cancellation after the window without a refund» (P2); Task «Scheduling: `WhatToBring`, copied into a series» (P3); Task «Web: the booked class sheet for a slot with no studio».
+
+## DEC-275
+- Title: The pass in Apple Wallet and Google Wallet — the direction; the decision on the issuer and the keys waits for the research (D26 W1–W3, K8–K11)
+- Status: **RATIFIED AS A DIRECTION BY THE OWNER 2026-10-13** — `decisions-D26-before-class.md` D26-W1…W3 and §6a (K8, K9, K10, K11). The implementation is gated by #7232 and ADR-0027.
+- Owner: Danylo
+- Related: #7286, #7402, #7232, #7230, #7427, DEC-201, DEC-255, DEC-274
+- Decision:
+  1. **D26-W1. The content:** the logo and the name, the title, the date, the time, the hall, who leads, the address. **D26-K11:** the name and the logo are the **organiser of the slot's** (D21-O2): a studio — its logo; «особисто» — the teacher's name and photo.
+  2. **D26-W2. No QR:** presence is marked as now (D14-T).
+  3. **D26-W3. The pass updates itself** on a change of the time, the place or the leader (DEC-201, DEC-255); a cancelled booking marks the pass «скасовано». The reminder on the lock screen **at the countdown threshold is a hypothesis of #7232 (item 3), not a promise** (D26-K8).
+  4. **D26-K9. A guest without an account** gets a one-time link to the pass, with no device registration and no promise of updates. The store is platform-owned: `WalletPass {bookingRef, serial, authToken, devices}`.
+  5. **D26-K10.** The consumers of `ScheduleUpdated`, `BookingCancelled` and `SlotLeaderReplaced` for Wallet arrive with the Wallet Task; the dependency on #7427 is explicit. Today `ScheduleUpdated` is read by the calendar sync and the Telegram announcements only.
+  6. **D26-K8. Gate.** This record is the direction. ADR-0027 (the issuer — platform or per studio; certificates and keys in configuration, as VAPID; the privacy of the content on the lock screen) and the implementation Tasks follow the result of **#7232**.
+- Impacted Docs: `docs/adr/` (ADR-0027, after #7232); `docs/ui/pages/me/event/[SlotId]/spec.md`.
+- Next Action: finish #7232 (build / defer, issuer model, matrix); then ADR-0027 and Tasks «Wallet: issue, sign, update, `WalletPass`».

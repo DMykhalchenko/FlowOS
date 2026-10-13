@@ -1,5 +1,7 @@
 # Event detail (`/me/event/{SlotId}`) — page spec
 
+> **D26 (DEC-274, DEC-275, owner 2026-10-13):** the sheet of a booked class — «Де», «Що взяти», «У календар · У Wallet»; after the window «Скасувати без повернення» (the window is the slot owner's); it exists for a slot with no studio too.
+
 | field | value |
 |---|---|
 | **Route** | `/me/event/{SlotId:guid}` |

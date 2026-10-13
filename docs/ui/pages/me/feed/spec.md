@@ -1,5 +1,7 @@
 # Стрічка (`/me/feed`) — page spec
 
+> **D26 (DEC-273, owner 2026-10-13):** the top of «Актуальне» carries the countdown strip (threshold 60 minutes by default); any banner has ✕ «Сховати» and does not return until the next event.
+
 > **D22 + D24 (DEC-263, DEC-266, owner 2026-10-13):** «Потребує дії» and the feed rows update live by a data-free signal; the alarm is a quiet banner with «Маршрут до укриття» — no push, no sound.
 > **D17 (DEC-230, DEC-232, owner 2026-10-12):** a student's rows carry no payment marks (an exception is text on the right); the action «Приєднатися» / «Відкрити» appears in «Потребує дії» from 15 min before the start.
 
