@@ -1,5 +1,7 @@
 # Create schedule slot (`/admin/schedule/new`) — page spec
 
+> **D21 (DEC-249, DEC-250, DEC-254, owner 2026-10-13):** the organiser is a row with the sheet «Хто організовує»; a foreign studio is a request; payment terms are «Передоплата / На місці» and «Перше заняття»; the leader row is «Веде».
+
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule/new` |

@@ -1,5 +1,7 @@
 # Import schedule (`/admin/schedule/import`) — page spec
 
+> **D21 (DEC-251, DEC-254, owner 2026-10-13):** the import goes to drafts and stops at the row («Рядок N з M», «Виправити / Пропустити»); skipped rows are kept in «Пропущено»; an unknown leader name opens «Немає серед викладачів та інструкторів простору».
+
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule/import` |

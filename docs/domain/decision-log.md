@@ -811,6 +811,7 @@ code-anchor) and are removed from that file as they are formalized.
 ## DEC-031
 - Title: Slot↔teacher attribution — roster FK on the slot, not a separate assignment aggregate
 - Status: Decided
+- Refined: **Refined by DEC-255 (D21-S):** the substitution has a request to a teacher, a deadline, the original leader and a series scope.
 - Priority: P1
 - Owner: Platform Domain Lead
 - Decision Deadline: before M7 student-feed implementation
@@ -849,6 +850,7 @@ code-anchor) and are removed from that file as they are formalized.
 ## DEC-032
 - Title: Dual identity (teacher & student) and the consent principle
 - Status: Decided
+- Supplemented: **Supplemented by DEC-254 (D21-N5):** the history of an instructor's classes survives the link.
 - Priority: P1
 - Owner: Platform Domain Lead
 - Decision Deadline: before M7 student-feed implementation
@@ -1574,6 +1576,7 @@ code-anchor) and are removed from that file as they are formalized.
 ## DEC-057
 - Title: Walk-in subject resolution at the seam — unlinked participant cannot block sealing; presence fact recorded, trust signal dormant
 - Status: Decided
+- Supplemented: **Supplemented by DEC-254 (D21-N3):** the constraints of a leader without an account are listed explicitly.
 - Priority: P1
 - Owner: Platform Domain Lead
 - Decision Deadline: Before M7 `ActOccurrence` sealing implementation begins
@@ -3753,6 +3756,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-094
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
+- Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.
 - Supplemented: **Supplemented by DEC-221 (D16-M6/M7):** rules 5 and 6 stand; the monetisation is a subscription with quotas (halls for rent), rent is hourly only and recorded, never moved by the platform.
 - Priority: P1
 - Owner: Danylo (owner direction and rulings, 2026-08-26)
@@ -7527,6 +7531,7 @@ broken one (#4788).
   `ActOccurrence`, refused to anyone else by the aggregate, with the studio's hosts as the fallback
   when the class has no teacher with a platform account
 - Status: **Proposed — awaiting owner ratification before #6362's conduct PR merges.** The ruling is
+- Supplemented: **Supplemented by DEC-255 (D21-K9):** after the occurrence is open the Teacher part is moved by a separate host-only command.
   the owner's (2026-09-26); the shape below is the implementer's and is what needs ratifying.
 - Priority: P1
 - Owner: Danylo (ruling 2026-09-26 on #6362: «Проводит занятие тот, кто указан преподавателем в
@@ -8930,6 +8935,7 @@ broken one (#4788).
 ## DEC-204
 - Title: Creating and editing a class is one five-step wizard with a draft on every step; the form-control vocabulary has three types and no pills (D13 group W)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-W1…W5; transfer rulings of the same day.
+- Superseded: **Superseded in part by DEC-249 (D21-O1, O2):** item 6 — the organiser is a row «Організатор» with the sheet «Хто організовує», not an underlined segment. **Supplemented by DEC-250 (D21-P):** item 8 — «перше безкоштовне» and the payment terms live on the slot.
 - Owner: Danylo
 - Related: #7286, #7304, DEC-172, DEC-186 (I4), DEC-187 (A3), DEC-192, DEC-195, DEC-196, `docs/ui/component-canon.md` §4a-event, `docs/ui/redesign/briefs/I4-event-form.md`
 - Decision:
@@ -9256,6 +9262,7 @@ broken one (#4788).
 ## DEC-226
 - Title: Event wizard additions — practice parts, the place, the settlement with the space (D16 group W)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-W1…W3.
+- Supplemented: **Supplemented by DEC-250 (D21-P1):** for the organiser «особисто» the row is «Оплата · Передоплата / На місці»; the row «Розрахунок із простором» stands for a space.
 - Refined: **Refined by DEC-231 / DEC-232 (D17-Q2…Q4, O1):** the step «Де» for an online or hybrid class carries the «Ліміт» indicator, any link with a recognised platform, and «Активувати Pro» in the dock.
 - Owner: Danylo
 - Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-228, DEC-229
@@ -9416,6 +9423,7 @@ broken one (#4788).
 ## DEC-236
 - Title: The teacher side of a rental — cancel with consequences, move a class online, the cancellation reason «перенесено онлайн» (D18 T1–T7, C2, C6, C8, domain items 3, 4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D18-rent-operations.md` D18-T1…T7, domain items 3 and 4, §5 (C2, C6, C8).
+- Supplemented: **Supplemented by DEC-255 (D21-K10):** the free-cancel reason «перенесено онлайн» belongs to one family «заняття змінено хостом».
 - Owner: Danylo
 - Related: #7286, #7382, #7308, #7338, #7340, #7341, #7361, #7373, DEC-163, DEC-222, DEC-225, DEC-228, DEC-231, INV-SCH-010, INV-SCH-011, INV-SCH-012
 - Decision:
@@ -9434,6 +9442,7 @@ broken one (#4788).
 ## DEC-237
 - Title: The rent charge on the rental window, the free-cancel rule on `HallRentalCancelled`, the late-cancellation mark and the evening threshold (D18 C1, C3, LC, EV, domain item 2)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D18-rent-operations.md` §5 D18-C1, C3, LC, EV and domain item 2.
+- Supplemented: **Supplemented by DEC-255 (D21-K10):** the free-cancel rule is generalised to the family «заняття змінено хостом».
 - Owner: Danylo
 - Related: #7286, #7382, #7337, #7338, DEC-096, DEC-098, DEC-225, DEC-228, DEC-235, DEC-236, `src/Modules/Leasing`
 - Decision:
@@ -9449,6 +9458,7 @@ broken one (#4788).
 ## DEC-238
 - Title: The public page of a space `/s` — the shared base with `/p`, tiles by operating mode, the conditions line, the schedule with renters' classes (D19 S1–S8, B1, C6, C7)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-S1…S8, D19-B1 and §5 (C6, C7, C9, C10).
+- Supplemented: **Supplemented by DEC-254 (D21-N3):** the flag «Показувати на сторінці» is defined there.
 - Owner: Danylo
 - Related: #7286, #7402, #7403, #7310, #7319, #7343, #7344, #7360, DEC-206, DEC-217, DEC-220, DEC-223, DEC-229, DEC-236
 - Decision:
@@ -9604,3 +9614,109 @@ broken one (#4788).
 - Superseded: **Superseded in part: DEC-154 item 6** («fixed award rules, no configuration aggregate»). The `Program` / `Rule` model of `docs/domain/gamification.md` is built in the reduced form of items 2–5.
 - Impacted Docs: `docs/domain/gamification.md`, `docs/domain/aggregates.md`, `docs/ui/pages/admin/gamification/spec.md`.
 - Next Action: rewrite #6570, #6571, #7335; the Tasks «Gamification: RewardRule and the owner's rules», «Gamification: a consumer of OccurrenceSealed», «Memberships: a free-class credit from a reward».
+
+## DEC-249
+- Title: The organiser of a class is a row and a sheet; a class in a foreign studio is a request that the studio confirms (D21 O1–O4, K1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-O1…O4 and §9 (K1).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #7209, #7317, #7349, DEC-204, DEC-094, DEC-221, DEC-228, DEC-235, DEC-254
+- Decision:
+  1. **D21-O1. The organiser is a row, not a segment.** In step 1 of the wizard the control «Організатор» becomes the row «Організатор · <name> · <role> ›»; the underlined two-option segment is removed. The row opens the sheet «Хто організовує».
+  2. **D21-O2. The variants** in the sheet: **особисто** (the teacher themself) · **мій простір** · **the studios where I teach** (N items, marked «за запитом»); the chosen one has ✓. The organiser decides who receives the payment (DEC-094 item 1) and whose Pro limits apply (DEC-094 item 7, DEC-221, DEC-231). One wizard replaces the two pages chosen by `EventCreateModeSwitch` (`/admin/schedule/new` and `/practitioner/events/new`).
+  3. **D21-O3. A foreign studio is a request and a confirmation.** The review step shows the line «Організатор · потрібне підтвердження» and the button «Надіслати студії» instead of «Створити». The studio sees the request in «Потребує дії» with «Підтвердити / Відхилити»; the class appears in the studio's schedule only after the confirmation; until then the slot is the teacher's draft-request.
+  4. **D21-O4.** «Особисто» with a rented hall: the place is chosen in step «Де» among the **confirmed rentals** (DEC-228, DEC-235).
+  5. **D21-K1. A separate aggregate.** The request is `SlotHostingRequest` in Scheduling (`Pending → Confirmed / Declined / Cancelled`), **without any overlap with Leasing**: `HallRentalRequest` is a rental of a hall for money; a hosting request is a class whose organiser and payment recipient is the studio. On `Confirmed` the slot is published in the studio's tenant.
+  6. **Domain.** The organiser of a slot is a value `Self | OwnSpace | HostStudio(tenantId)`; the list «studios where I teach» is read from the existing practitioner ↔ studio relation (`StudioCollaboration`, active). An instructor without an account cannot be an organiser (DEC-254). Today the organiser is only the choice of a page and `SlotOwner {Studio, Practitioner}`; a teacher cannot create a slot in a foreign tenant except through a lease grant.
+- Refines: DEC-204 item 6 (the organiser is no longer an underlined segment) — **superseded in part**; DEC-204 item 1 (the step 1 list) is unchanged.
+- Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/components/EventCreateModeSwitch/spec.md`; `docs/ui/pages/admin/schedule/new/spec.md`, `docs/ui/pages/practitioner/events/new/spec.md`; `docs/domain/aggregates.md` (Scheduling).
+- Next Action: Task «Scheduling: `SlotOrganizer` and Pro limits by organiser»; Task «Scheduling + Notifications: `SlotHostingRequest`»; extend #7209 and #7349.
+
+## DEC-250
+- Title: Payment terms of a class — Prepay or OnSite, a trial discount in percent, locked after the first booking (D21 P1–P3, K2–K4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-P1…P3 and §9 (K2, K3, K4).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #7140, #7317, DEC-094, DEC-204, DEC-226, DEC-212, DEC-249
+- Decision:
+  1. **D21-P1. Where the terms come from.** For the organiser «особисто» step 4 shows «Оплата · Передоплата / На місці» and «Перше заняття». For a space the space's rules apply: the row «Розрахунок із простором» (DEC-226) and the switch «Перше заняття безкоштовне».
+  2. **D21-P2. «Перше заняття».** Quick choices «Безкоштовно · −50% · Повна» and «Своя»; «Своя» opens the field «Знижка на перше заняття · N %». The teacher sets the discount themself.
+  3. **D21-K2. The discount is stored as a percent on the slot;** the price of the trial = the slot price × (1 − N %). `TenantTrialPolicy` of a studio (an **absolute** `DiscountedPriceKopecks`) stays for the studio. Charging the discount at booking is part of the task — today `Mode = Discounted` is stored and not charged.
+  4. **D21-K3. The timing value is narrower than the studio's enum:** for «особисто» it is `Prepay | OnSite`. DEC-094 leaves the **timing policy** with the venue's desk (a question about whose desk it is); a class without a venue has no desk, so the class carries its own timing. For a studio class the studio's `PaymentTimingPolicy` stands.
+  5. **D21-P3 + D21-K4. After the first booking the terms are locked:** the segments become inactive and the row «Умови оплати зафіксовано · N записів» with a lock appears. A series copies the terms. Scheduling knows no bookings, so the flag «has bookings» is **passed into the command from the composition in Web** (the same way as the capacity and format locks).
+  6. **Domain.** `PaymentTerms` on the slot: `Prepay | OnSite` and `TrialOffer {Free | Percent(n) | None}`; a Scheduling value that Payments and Booking read through a contract (Scheduling cannot reference Payments).
+- Refines: DEC-094 (the timing policy of the venue — **Refined**: a venue-less class carries its own `Prepay | OnSite`); DEC-204 item 8 — the open question «where «перше безкоштовне» lives» is answered: a slot-level `PaymentTerms`; DEC-226 (the row «Розрахунок із простором» stands).
+- Impacted Docs: `docs/ui/page-canon.md` §5; `docs/ui/pages/admin/schedule/new/spec.md`, `docs/ui/pages/practitioner/events/new/spec.md`; `docs/domain/aggregates.md`.
+- Next Action: Task «Scheduling: payment terms on a slot» (blocks the discount charge in Booking); extend #7140.
+
+## DEC-251
+- Title: Schedule import — to drafts, one row at a time, a skipped row is not lost (D21 I1–I3, K6, K13)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-I1…I3 and §9 (K6, K13).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #4335, #7306, DEC-204, DEC-254
+- Decision:
+  1. **D21-I1. Entry and result.** Розклад → «+» → «Імпорт з таблиці»; the source is «Вставити / Файл CSV». The result goes to **drafts**, not into the schedule at once.
+  2. **D21-I2. The error is shown during the import.** The import stops at the row and opens the sheet «Рядок 7 з 12»: the row data, the field with the error (red underline and the reason), the counter «Готово · 6 з 12». Choices: «Виправити» (fix and continue) or «Пропустити».
+  3. **D21-I3. A skipped row is kept.** At the end it is in the group «Пропущено» with the reason and «Виправити»; the rest are in «Готово». The button «Створити N чернеток».
+  4. **D21-N4 (DEC-254).** A leader's name that is not among the space's teachers and instructors stops the import with the sheet «Немає серед викладачів та інструкторів простору»: «Додати інструктора · Обрати зі списку · Пропустити».
+  5. **D21-K6. Order of work.** Drafts depend on `ScheduleSlot.CreateDraft` (DEC-204 item 7, #7306): the Task of the import flow is blocked by it.
+  6. **D21-K13. What already exists.** `ParseScheduleImportCommand` and `ConfirmScheduleImportCommand` and the page `/admin/schedule/import` (#4335) are the engine: rows are parsed with an error per row and an unmatched hall or instructor is carried (`UnmatchedInstructorName`); `Confirm` creates slots directly. #4335 is rewritten to the remainder — drafts, the row-by-row flow, creating an instructor, the spec.
+  7. **Domain.** A row status `Ok | Error(reason) | Skipped`; a skipped row can be corrected and re-enter the batch.
+- Impacted Docs: `docs/ui/pages/admin/schedule/import/spec.md`; `docs/ui/page-canon.md` §5.
+- Next Action: rewrite #4335; Task «Web: the import flow»; blocked by #7306.
+
+## DEC-252
+- Title: The membership plan form — «Кількість занять / Безліміт» and the limits of the fields (D21 M1, M2, K5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-M1, D21-M2 and §9 (K5).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #7355, DEC-215, DEC-241, DEC-246
+- Decision:
+  1. **D21-M1.** The type is a segment «Кількість занять / Безліміт». Fields: «Назва», «Занять» (only for «Кількість»), «Діє», «Ціна», then «Діє на» (`PlanScope`, DEC-241).
+  2. **D21-M2. Validation:** the name is required; classes 1–100; validity 1–365 days; price greater than 0. An error is a red underline and a reason under the field («Вкажіть ціну»).
+  3. **D21-K5. Existing plans.** Today `MembershipPlan.EnsureSellable` requires the name (≤128), visits > 0 without an upper bound, validity 1–3650 and price > 0. The new limits are applied **on creation and when the corresponding field is edited**; an existing plan is valid until the field is edited, so no stored plan becomes unreadable.
+- Impacted Docs: `docs/ui/pages/admin/memberships/new/spec.md`, `docs/ui/pages/admin/memberships/plans/spec.md`; `docs/domain/invariants.md` (when the Task lands).
+- Next Action: Task «Memberships: plan validation 1–100 / 1–365»; extend #7355.
+
+## DEC-253
+- Title: «Додати в календар» — one booking, Google link and `.ics`, never the room link (D21 C1, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-C1 and §9 (K7).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #7235, #4395, DEC-230, DEC-232, DEC-163, INV-SCH-012
+- Decision:
+  1. **D21-C1.** After a booking the sheet «Записано» (the short sheet, DEC-230 K1–K4: title · «Записано · хто · де» · time) carries a block «Додати в календар»: Google Календар (a link), Apple and Outlook (`.ics`). The same block is in the sheet of a class the student is booked to.
+  2. **D21-K7. No room link in the file or in the Google link.** The place reads «онлайн · FlowOS» and the link to the class in FlowOS; «Приєднатися» opens the room by the rules of the window (DEC-232, INV-SCH-012). A link in a calendar file before the window would be a bypass of the window.
+  3. **What exists.** `IcalFeedRenderer` renders a `VCALENDAR` for the token feed of a host (`/feeds/ical/{token}.ics`); there is no single-booking `.ics` and no Google link.
+- Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`; `docs/ui/pages/me/event/spec.md`.
+- Next Action: Task «Web: «Додати в календар» (`.ics` without the room, the Google link)»; extend #7235.
+
+## DEC-254
+- Title: Instructors — leaders without an account; the row «Веде»; the constraints; becoming a teacher without losing history (D21 N1–N5, K8, K12)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-N1…N5 and §9 (K8, K12).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #7411, #7345, #7406, DEC-031, DEC-032, DEC-057, DEC-238, DEC-249, DEC-251
+- Decision:
+  1. **D21-N1. Two words.** A host has leaders **without an account — «інструктори»** (in code `StudioInstructor` with no `LinkedActorId`); «Викладач» is a leader **with** an account. The UI does not mix them. **D21-K8:** the resources `Instructors.*` and the roster page are renamed in the vocabulary task; the generic «Викладач» of #7052 is narrowed to the account-holder.
+  2. **D21-N2. The row «Веде».** Step 4 names the row «Веде», not «Викладач». The sheet «Хто веде»: teachers with an avatar and instructors with a dashed circle, the role on the right; «+ Додати інструктора» (name, an optional phone). **D21-K12:** one row while the class has one part; with several parts — a list of leaders by part (#7345).
+  3. **D21-N3. Constraints of an instructor:** not an organiser (DEC-249), does not rent a hall, does not send a request to a studio, gets no trust signal and is not a row in «Як пройшло?» (DEC-057, DEC-245), owns no learning plan and no rewards, has no `/p`. On `/s` he is in «Викладачі» without a link and **only if the host turned on «Показувати на сторінці»** (off by default, DEC-238 item 9). The host marks presence at his class.
+  4. **D21-N4. Import** of an unknown name — DEC-251 item 4.
+  5. **D21-N5. An instructor becomes a teacher** when he accepts the invitation and the account is linked (`LinkedActorId`, the consent of DEC-032); the history of his classes stays.
+  6. **What the code already keeps:** a class whose leader has no linked account names nobody as conductor and the host conducts (`ClassLifecycleSweeper`); DEC-057 keeps an unlinked leader out of reflection; `InviteCollaborationCommand` designates an existing placeholder (`TargetStudioInstructorId`, #4456), so the link keeps the history. **Not built:** the flag `ShowOnPublicPage`, creating an instructor from the wizard and from the import.
+- Refines: DEC-032 (supplemented: the history survives the link); DEC-057 (supplemented: the list of constraints is explicit); DEC-238 item 9 (supplemented: the source of the flag is this DEC).
+- Impacted Docs: `docs/domain/ubiquitous-language.md` (the `Instructor` row); `docs/ui/pages/practitioner/instructors/spec.md`; `docs/ui/page-canon.md` §5.
+- Next Action: vocabulary Task (#7411 or beside); Task «Scheduling/Platform: `ShowOnPublicPage`, creating an instructor from the wizard and the import».
+
+## DEC-255
+- Title: Leader replacement — the request to a teacher, the assignment of an instructor, the original leader, the free cancel (D21 S1–S6, K9–K11)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-S1…S6 and §9 (K9, K10, K11).
+- Owner: Danylo
+- Related: #7286, #7402, #7416, #7385, #7349, #7345, DEC-031, DEC-057, DEC-147, DEC-201, DEC-209, DEC-236, DEC-237, DEC-254
+- Decision:
+  1. **D21-S1. Who starts it.** The host of the class, or the leader who cannot come («Знайти заміну» in the slot sheet). Until a replacement exists the host has in «Потребує дії» «Марія не зможе → Замінити» and in the feed the red line «шукаємо заміну».
+  2. **D21-S2. The sheet «Заміна викладача».** «Це заняття / Усі в серії», then the space's leaders with the state on the right («вільна», «інструктор», «зайнята о 19:00» — inactive). The original leader is not in the list.
+  3. **D21-S3. A teacher is asked, an instructor is assigned.** «Марія просить замінити» in the teacher's «Потребує дії» with a response deadline and «Прийняти / Відмовитись»; an instructor is assigned by the host at once («Призначити»). **D21-K11:** two new `ActionItem` types in #7349 — `SlotHostingRequest` (DEC-249) and `SubstitutionRequest` — each with a deadline; a sweeper moves an expired one to `Expired`.
+  4. **D21-S4.** If nobody accepted by the deadline the class stays with the host in «Потребує дії»: ask another or cancel the class.
+  5. **D21-S5. The booked are told** «Веде Олена Коваль · замість Марії Бондар» and may stay or **cancel free outside the cancellation window** — the same reason family as D18-C6. **D21-K10:** one family of free-cancel reasons «заняття змінено хостом» (moved online, leader replaced) — generalise #7385 and the rule of DEC-237.
+  6. **D21-S6. Who actually led.** The slot keeps the actual leader and the originally assigned one (as `OriginalStart`, DEC-201). Presence, the trust signal (DEC-245) and mastery (`DisciplineMastery`) go to the actual leader. The feed marks the class «заміна».
+  7. **D21-K9. When a replacement is allowed.** Until the class starts it is a Scheduling operation (`ReplaceLeader(slot | series, newLeader)`). After the occurrence is open (the conductor is fixed at the start, DEC-147) a separate command moves the **Teacher part** in Attendance, **only the host**; mastery is already credited to every Present part.
+  8. **Domain (§7 item 5b).** `ReplaceLeader`, `OriginalLeader`, `SubstitutionRequest {Pending → Accepted / Declined / Expired}`, the event `SlotLeaderReplaced` → a notification to the booked and the free-cancel reason. Today `ScheduleSlot.AssignInstructor` (DEC-031) exists with no request, no deadline, no original leader, no series scope and no notification; `SlotInstructorAssigned` is consumed only by the practitioner calendar sync.
+- Refines: DEC-031 (**Refined:** the substitution gets a request, an original leader and a series scope); DEC-147 (**Supplemented:** the moving of a part after the open); DEC-236 and DEC-237 (**Supplemented:** the free-cancel reason is a family).
+- Impacted Docs: `docs/ui/redesign/briefs/A-41-detail-sheets.md`, `docs/ui/redesign/briefs/A-10-feed.md`; `docs/ui/page-canon.md` §5; `docs/domain/events.md` (when the Task lands).
+- Next Action: Task «Scheduling: `ReplaceLeader`, `OriginalLeader`, `SubstitutionRequest`»; Task «Attendance: moving the leader part after the open»; extend #7385 and #7349.

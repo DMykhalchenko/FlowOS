@@ -1,5 +1,7 @@
 # Create membership (`/admin/memberships/new`) — page spec
 
+> **D21 (DEC-252, owner 2026-10-13):** the type is «Кількість занять / Безліміт»; 1–100 classes, 1–365 days, price > 0, applied on creation and on editing the field.
+
 | field | value |
 |---|---|
 | **Route** | `/admin/memberships/new` |
