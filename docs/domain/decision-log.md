@@ -10910,6 +10910,7 @@ broken one (#4788).
 ## DEC-333
 - Title: Six states of an element, one focus ring of the text colour, the focus managed for sheets, the panel, pages, confirmations and forms (D41 S1–S5, F1–F7, K-F1, K-F5, K-T)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D41-states-focus-a11y.md` D41-S1…S5, D41-F1…F7 and §6a (K-F1, K-F5, K-T).
+- Supplemented: **Supplemented by DEC-348 (D45-V3):** a disabled state (D41-S4) is never the answer to an invalid form; the submit key of a form is always active.
 - Owner: Danylo
 - Related: #7286, #7518, #7609, DEC-289, DEC-330, D31, D39-R2
 - Decision:
@@ -11036,6 +11037,7 @@ broken one (#4788).
 ## DEC-342
 - Title: The button on a site — the current mode of the loader with the parameters hall, teacher and discipline and a variant; the schedule by day is «незабаром»; the order #7606 then #7258 (D43 B1, W1, K-4, K-5, K-7)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D43-B1, D43-W1 and §5a (4, 5, 7).
+- Supplemented: **Supplemented by DEC-346 (D44-R3):** the route and the parameters of the widget are never changed; a new version only as `/embed/v2`.
 - Owner: Danylo
 - Related: #7286, #7518, #7630, #7229, #7258, #7606, #7250, #7251, ADR-0024, DEC-288, DEC-331
 - Decision:
@@ -11058,3 +11060,73 @@ broken one (#4788).
 - Refines: DEC-336 (item 1) — **not changed**, awaits #7230.
 - Impacted Docs: `docs/architecture/seo-analytics-attribution.md`; `docs/architecture/notification-architecture.md` (no change).
 - Next Action: Task «Web: `LocalBusiness` on `/s` and the owner's note for the maps card» (P3); #7230 and #7231 stay open with the reference to D43 §5a.
+
+## DEC-344
+- Title: One chain of design sources, replacement rather than addition, the legacy removed only after a plan to rewrite the links; the D-documents stay in place (D44 D1–D4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D44-delivery-process.md` D44-D1…D44-D4 and §7a.
+- Owner: Danylo
+- Related: #7286, #7518, #7633, #7639, DEC-343
+- Decision:
+  1. **D44-D1. The chain:** the canvas (the visual) → the D-document (the decision) → the DEC (recorded) → the page spec (`docs/ui/pages/**/spec.md`) → `component-canon.md` / `design-tokens.md` (the rules) → the code. Each link names the previous one by ID; a rule is written nowhere else.
+  2. **D44-D2. Replacement, not addition:** a section of the canon, a spec or `docs/ui/**` that contradicts D13–D43 is removed in the PR that brings the new rule; the history is git and the DEC as Superseded. **The removal follows a plan to rewrite the links** — `blueprints/` (19 files) is cited by 290 files and `contracts/` (7 files) by 210, and `DocsUiLinkGuardTests` and the links from the code would break.
+  3. **D44-D3. The audit of `docs/ui`** is its own PR: each file is current / replace / remove with the DEC that replaces it; the root files (`design-policy`, `sitemap`, `ux-foundation`, `archetypes`) are classified by content there. Measured: 1047 files; 21 of 125 component specs have no code; 9 of 126 page specs have no `@page`; 23 routes have no spec.
+  4. **D44-D4. The D-documents are not moved** into `redesign/decisions/` (165 mentions in 18 files would break). They stay in place with a header «Перенесено: DEC-…».
+- Impacted Docs: `docs/ui/redesign/decisions-D44-delivery-process.md`.
+- Next Action: Task «Docs: the audit of `docs/ui` and the plan to rewrite the links of blueprints and contracts» (P2, E0); nothing is deleted in this transfer.
+
+## DEC-345
+- Title: The UX designer role extends the existing agent; the checks are architecture guards in a ratchet mode; the hook names the board (D44 A1–A4, K5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D44-A1…A4 and §7a.
+- Owner: Danylo
+- Related: #7286, #7518, #7633, #7639, DEC-333, DEC-334, DEC-335
+- Decision:
+  1. **D44-A1. No second agent:** the existing `flowos-ux-designer` is extended — the screen map, the tokens, D41 and D45, the rule «a board → its ID in `Trace IDs`». **D44-A4:** the hook `canon-remind` names the board ID; a small change.
+  2. **D44-A2. The boards as pictures** in `docs/ui/redesign/boards/` if the canvas exports PNG, otherwise by hand through `cdpshot.js` from the board HTML (there are no W13–W28 boards in `docs/ui` today).
+  3. **D44-A3. The checks are architecture guards in a ratchet mode** (as `TokenAllowlistGuardTests`: the count may only fall): `cursor: not-allowed` (33 today in 23 files), `outline: none` without `:focus-visible` (53 in 30), `cubic-bezier` outside the `--ease-*` tokens (16 in 10), a hex / rgb colour outside the tokens (2003 hex in 199 files, mostly the definitions of the tokens). «Every `@page` is in the map or in the exceptions» is a script (the map is markdown). **axe over the key pages comes after the components exist** (the E2E suite has 2 axe methods and is in no gate).
+- Impacted Docs: `.claude/agents/flowos-ux-designer.md` (changed by the Task, not by this transfer); `docs/ui/redesign/flowos-screen-map-2026-10-13.md`.
+- Next Action: Task «Tests: the ratchet guards of the design rules (`not-allowed`, `outline`, `cubic-bezier`, colours outside the tokens)» (P3); Task «Agents: extend `flowos-ux-designer` and `canon-remind` with the board ID» (P3); Task «Scripts: every `@page` is in the screen map or in the exceptions» (P3).
+
+## DEC-346
+- Title: Components first, a page rewritten in its own file and route — whole or behind a default-off flag, the routes with external links never change, tests are triaged and not deleted wholesale (D44 R1–R5, K2–K4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D44-R1…R5 and §7a.
+- Owner: Danylo
+- Related: #7286, #7518, #7633, #7639, DEC-331, DEC-342, DEC-343, ADR-0024
+- Decision:
+  1. **D44-R1. The shared components first,** then the pages. Missing today: the six states and `--focus-ring`, `FlowKeyRow` (a spec with no code), the focus manager of a sheet, an error in `FlowLineField`, the strip of days, the alarm plate, the head card of `/p` and `/s`.
+  2. **D44-R2. The audit of the unused** is smaller than it looked: the shared components are already under `DeadComponentGuardTests` (2 unreferenced outside `Shared`); what remains is **CSS** (83 classes in `app.css` and `radzen-theme.css`, 135 scoped), **resx** (an upper estimate of 702 / 226 / 203 keys — keys built by concatenation are false positives) and **7 pages** without a literal link, **each checked by hand for an external link** (`/error/500` is called by the middleware). The removals are separate PRs by module, each with a green `fast`.
+  3. **D44-R3. A page is rewritten in the same file and route.** A PR that brings the page to its board whole needs no flag; a PR that cannot is **behind a default-off release flag** (`AGENTS.md`). **A route and its parameters with an external link never change:** `/me/event/{id}`, `/me/feed?group=&item=`, `/me/whats-new`, `/me/settings?active=`, `/preferences`, `/start`, `/pending`, `/s/{slug}`, `/s/{slug}/book/{slotId}`, `/s/{slug}/shop`, `/s/{slug}/buy/{planId}`, `/p/{slug}/pages/…`, `/pages/{tenant}/{slug}`, `/account/sign-in?error=`, `/embed/s/{slug}` with `booking-door.js` (a new version only as `/embed/v2`), `/discover`, `/offline.html`, `start_url`. The letters, the Telegram links, the printed QR codes, the widget on a foreign site, the sitemap and the PWA live on them.
+  4. **D44-R4. The tests are triaged, not deleted whole.** A test of a class or a structure goes with the old markup; a test of a behaviour («pressed → the command was called», a state) is rewritten to a role / a text / `data-testid`; the scenario tests are adapted; the domain and application tests are not touched. Measured: 4906 bUnit tests in 265 files, about 4810 selectors by a CSS class and 135 by a role; the E2E suite has 50 methods, 0 role locators and is in no gate.
+  5. **D44-R5. The selectors are by role and text,** plus `data-testid` where a role is not enough.
+- Refines: DEC-342 — **Supplemented:** the widget route is changed only as `/embed/v2`.
+- Impacted Docs: `docs/ui/component-canon.md`.
+- Next Action: Task «Web (E0): the cleanup of unused CSS classes, resx keys and 7 pages after a check of external links» (P3); Task «Tests (E0): the triage of the 73 architecture guards that read markup» (P2); Task «Tests (E0): the triage of the bUnit tests — structure out, behaviour rewritten» (P2) — both **before the first page of P1**.
+
+## DEC-347
+- Title: The order E0–E4 and P1–P5 with the dependencies, the feature pages in `docs/features/` with screenshots by `cdpshot.js`, the tooling in `flowos-ops` (D44 §4, F1–F3, T1–T4, K6, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D44 §4, F1…F3, T1…T4 and §7a.
+- Owner: Danylo
+- Related: #7286, #7518, #7633, #7639, #7603, #7606, DEC-335
+- Decision:
+  1. **The order.** E0 the cleanup (#7606, the unused, the audit of the docs, **the triage of the 73 guards that read markup** — keep and rewrite a rule, remove the structure of the old page with the page — **the triage of bUnit**, the new guards in a ratchet at once) → E1 the tokens (D41, one change with `design-tokens.md`) → E2 the frame (the dock / rail, «До змісту», the sheet and the panel; **depends on D22 — push and live signals — and D24 — conversations**, without which «Актуальне» and «Вхідні» cannot be built) → E3 the components → E4 the checks → P1 the guest booking and the payment → P2 the host → P3 the teacher → P4 the public pages → P5 the platform, the letters, the entry points. A P is a vertical slice: the page, its tests, its feature page and the removal of the old. **P1 changes no external entry point** (DEC-331, DEC-342, DEC-343).
+  2. **D44-F1. One page per feature** in `docs/features/<feature>.md` (the folder does not exist yet): for whom, what it does, the steps with screenshots (phone and desktop), the rules (links to DEC), what is not there and why; written in the PR of the feature (the Definition of Done).
+  3. **D44-F2. The screenshots are taken by `cdpshot.js`,** not Playwright (the bundled Chromium does not start on the agent hosts), on demo data, in both themes, with no real personal data. **D44-F3:** a help for people (uk / en) from the same pages is a separate decision.
+  4. **D44-T1…T4. The tooling lives in the private `flowos-ops`,** not in this repository: T1 the board ID in `Trace IDs` of a PR with `.razor` / `.css` and a template «Redesign page» (0.5–1 d); T2 `flowos ui inventory` — a route → a component → a board → a status (2–3 d); T3 `flowos docs screenshots` (3–5 d) and `flowos ui boards` (not estimated, it depends on the export of the canvas); T4 a label `area:redesign` and a project field «Redesign step» (0.5 d). The estimates are not measurements.
+- Impacted Docs: `docs/ui/redesign/decisions-D44-delivery-process.md`.
+- Next Action: Tasks in `flowos-ops`: T1, T2, T4 (T3 follows the decision on the export of the canvas); Task «Docs: `docs/features/` and the recipe of the screenshots by `cdpshot.js`» (P3).
+
+## DEC-348
+- Title: Validation — the submit key is always active, the error under the field and bound to it, one dictionary key → (field, uk, en), `--field-error`, the plate of a general error on the warning token, the typed value never erased (D45 V1–V8, K-1…K-7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D45-validation.md` D45-V1…V8 and «Ответы на шаг 1».
+- Owner: Danylo
+- Related: #7286, #7518, #7633, #7639, DEC-333, DEC-334, DEC-339, DEC-288
+- Decision:
+  1. **D45-V1, V2, V4, V5.** The check runs after the first «Надіслати» or at leaving a field with a value, not while typing; after an error the field is checked live. The message is under the field, bound by `aria-describedby`, an icon and words; not a toast, not a modal. The optional fields are marked «· необовʼязково», the required ones have no asterisk. The text says what is wrong and how to fix it, with no «Помилка!» and no blame. **A ✓ only on a phone, a code and a price.**
+  2. **D45-V3 + K-1. The submit key of a form is always active.** A press with errors puts the focus on the first field with an error and, with two or more errors or a form longer than the screen, shows a summary on top with links to the fields. **«Недоступна» (D41-S4) is for an action without the right, over a limit or outside the time — not for an invalid form;** «виконується» is a separate state (D41-S5). Today 13 `disabled="@!…"` and 82 `Disabled="@…"` exist.
+  3. **D45-V8 + K-2. One dictionary: a key → (a field, uk, en).** `DomainErrorLocalizer` (a 663-line file with two dictionaries, uk and en; 262 `DomainErrorCodes`; about 225 call sites) stays the source of the text; the field is new — today the key maps to a text only and the page decides where to put it.
+  4. **D45-V2 + K-4.** A token **`--field-error`** (a terracotta border of 2 px) is added in the same change as `design-tokens.md`.
+  5. **D45-V7 + K-6. A server error of a field** (a number is taken, a seat is taken) is under the field; **a general one** (no connection, 500) is a plate above the keys on the **existing warning token** with the `TraceId` and «Спробувати ще раз», the retry idempotent. A new yellow is not introduced; if the warning token fails AA on its background it is reported and decided separately.
+  6. **D45-V6 + K-7. A typed value is never erased,** neither by a field error nor by a server error; the 17 `EditForm` are checked for it in the Task of the field component.
+  7. **K-3. The texts of the 262 keys are audited** against V5 and the tone of D42.
+- Refines: DEC-333 (D41-S4) — **Supplemented:** a disabled state is never the answer to an invalid form.
+- Impacted Docs: `docs/ui/components/FlowLineField/spec.md`; `docs/ui/design-tokens.md` (by the Task, with the code).
+- Next Action: Task «Web: the field component — the states, the hint, `aria-describedby`, the summary with the focus, the check of 17 forms» (P2); Task «Web + resources: the dictionary key → field → uk/en and the mapping of `InvalidOperationException`» (P2); Task «Web: the plate of a general error with the `TraceId` and a retry» (P3); Task «Web: the audit of the 95 disabled submit keys» (P3); Task «Web: the audit of the texts of the 262 keys» (P3).
