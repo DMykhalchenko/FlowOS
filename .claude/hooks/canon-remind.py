@@ -25,6 +25,50 @@ import hook_readback as rb
 HOOK_NAME = "canon-remind"
 
 
+BOARD_ROW = re.compile(
+    r"^\|\s*(W[0-9A-Za-z]+-[0-9A-Za-z-]+)\s*\|\s*([A-Za-z0-9_]+)\s*\|"
+)
+
+
+def board_hint(root, stem):
+    """D44-A4/T1 — name the design board for this surface and say where its ID goes.
+
+    The screen map's rows are `| ID | Доска | form factor | title |`; a row whose «Доска» equals the
+    file stem (or the stem without a `Page` suffix) is the board. Nothing found is not an error: the
+    reminder then points at the map instead of naming a board it cannot prove.
+    """
+    base = "docs/ui/redesign"
+    try:
+        maps = sorted(
+            n
+            for n in os.listdir(os.path.join(root, base))
+            if n.startswith("flowos-screen-map-")
+        )
+    except OSError:
+        maps = []
+    wanted = {stem, stem.removesuffix("Page")}
+    for name in reversed(maps):
+        try:
+            with open(
+                os.path.join(root, base, name), encoding="utf-8", errors="ignore"
+            ) as fh:
+                rows = [BOARD_ROW.match(line) for line in fh]
+        except OSError:
+            continue
+        found = [(m.group(1), m.group(2)) for m in rows if m and m.group(2) in wanted]
+        if found:
+            ids = ", ".join(f"{i} ({b}.html)" for i, b in found)
+            return (
+                f" Board: {ids} in {base}/canvas/ — compare with a cdpshot.js screenshot at the "
+                f"board's size, and put the ID in `Trace IDs:` of the issue and the PR (D44-T1)."
+            )
+        return (
+            f" No board named {stem} in {base}/{name}: find it there and put its ID (W..-..) in "
+            f"`Trace IDs:` of the issue and the PR (D44-T1)."
+        )
+    return ""
+
+
 def resolve_canon(root, fp):
     """Return (message, canon_path) for a src/Web UI surface, or (None, None) if not applicable.
 
@@ -78,6 +122,7 @@ def resolve_canon(root, fp):
         f"📐 docs/ui canon-check ({stem}): read {canon} for this surface. "
         f"If the design changes, update the canon SPEC-FIRST (mockup + spec + §) — never a parallel mockup "
         f"(AGENTS.md hard gate). Resolve with '{resolve}'."
+        f"{board_hint(root, stem)}"
     )
     return message, canon_path
 

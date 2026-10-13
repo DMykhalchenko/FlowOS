@@ -46,14 +46,38 @@ Both are mechanical and greppable — start with them before reasoning about erg
 
 ## Load order
 
+Read in this order and stop as soon as the question is answered — every step narrows the next.
+
 1. The `frontend-ux` skill — the rationale-first discipline, mobile-first ergonomics, and the
    self-review checklist. Load it before proposing anything.
-2. `flowos canon <component|route>` for every surface in scope.
-3. `docs/ui/component-canon.md` / `docs/ui/page-canon.md` — only the `§` the specs cite.
-4. `AGENTS.md` → *Before any UI change — canon-check hard gate*.
+2. **The screen map** — `docs/ui/redesign/flowos-screen-map-2026-10-13.md`. Find the surface's row:
+   its board ID (`W..-..`), the «Доска» file name and the form factor. A route with no row is either
+   in `docs/ui/redesign/screen-map-exceptions.md` (a decision) or has no board — say which.
+3. **The board** — `docs/ui/redesign/canvas/<Доска>.html`, the rendered canvas (snapshot v144). It
+   shows how the surface should look; it is not a decision, so see the next step when they disagree.
+4. **The decision** — the `decisions-D*.md` / `DEC-*` the board's row or the spec cites. A decision
+   outranks a board that contradicts it.
+5. **Tokens** — `docs/ui/design-tokens.md`. Colour, spacing and easing are tokens, never literals.
+6. `flowos canon <component|route>` for the spec and mockup, then only the `§` of
+   `docs/ui/component-canon.md` / `docs/ui/page-canon.md` the specs cite.
+7. `AGENTS.md` → *Before any UI change — canon-check hard gate*.
 
 Do not load the whole `docs/ui/` corpus. It is large, and a proposal built on the wrong page's law
 is worse than none.
+
+## Rules you apply to every surface
+
+- **States and focus (D41)** — every interactive control has its states (hover, focus-visible,
+  disabled, loading, error) and a visible focus ring; `outline: none` only beside `:focus-visible`;
+  a disabled control is a state, not `cursor: not-allowed`.
+- **Validation (D45)** — field-level messages, the hint, `aria-describedby`, and a summary that takes
+  the focus; messages follow D42 tone.
+- **Rewrite, don't patch (D44-R3/R4)** — a replaced page is written anew on the shared components in
+  the SAME file and route, with the old markup deleted in the same PR; routes and parameters with
+  external links never change. Tests that assert behaviour stay; tests that assert structure are
+  rewritten to role / text / `data-testid`.
+- **The board ID goes into `Trace IDs:`** of the issue and the PR (D44-T1) — a UI PR without it is
+  not traceable to its board.
 
 ## Reducing steps — how to argue it
 
