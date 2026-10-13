@@ -10572,6 +10572,7 @@ broken one (#4788).
 ## DEC-307
 - Title: The landing — the brand first screen as `og-default`, three role screens «as it is now → with FlowOS», the tools, Ukraine and Trust (D35 §1, Q1, Q2, C9; replaces D34-W1/W2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D35-landing.md` §1, §2, §4a (Q1, Q2) and §6a (C9, Hero).
+- Supplemented: **Supplemented by DEC-357 (D51-L1, L8, L9):** the texts of the first screen and of the role screens are neutral across the directions; **by DEC-358 (D51-L2…L7):** one section «Напрями» is added behind a default-off flag after the taxonomy v4; the structure of the landing stays.
 - Owner: Danylo
 - Related: #7286, #7518, #7561, DEC-299, DEC-093, DEC-289, INV-PRIV-003
 - Decision:
@@ -11271,3 +11272,36 @@ broken one (#4788).
   5. **The existing parts:** `ParticipantReminderService` (the reminders), `UnclosedOccurrenceReminderService` (not marked), `ExpireWaitlistPromotionsCommand` with `WaitlistPromotionExpiryWorker` (the expiry and the next in the queue).
 - Impacted Docs: `docs/ui/components/WaitlistDetail/spec.md`, `docs/ui/components/EventDetail/spec.md`; `docs/domain/decision-log.md` (DEC-213, DEC-230 supplemented).
 - Next Action: Task «Booking: the floating waitlist window» (P2); Task «Scheduling: the low-attendance warning — the planner and the threshold» (P3).
+
+## DEC-357
+- Title: The landing texts are neutral across the directions — one subtitle, examples from different directions, «студія» no longer the only word; the code already is (D51 L1, L8–L10, §2a items 1, 4, 5, 8)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D51-landing-directions.md` D51-L1, L8, L9, L10 and §2a.
+- Refines: DEC-307 — **Supplemented:** the first screen and the role screens take the texts below; the structure of the landing does not change.
+- Owner: Danylo
+- Related: #7286, #7633, #7683, DEC-307, DEC-308, DEC-353, DEC-358, `src/Web/FlowOS.Web/Components/Pages/Home.razor`
+- Decision:
+  1. **D51-L1. The subtitle of the first screen** (og-default, W20-01): «Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття. FlowOS не бере відсотка з ваших оплат.» The phone (W20-07): «…звʼязок з учнями — для будь-якого вміння. Без відсотка FlowOS з оплат.» The wording «для йоги та руху» is used nowhere — not in the page, not in `<meta name="description">`, not in `og:description`. **The claim «не бере відсотка» is a tariff policy, not a feature: before it is copied into a resource it is checked against `Pricing.*`; if the wording there differs, the pricing wording is taken** (DEC-308: the landing claims only what is shipped).
+  2. **D51-L8. The examples on the role screens are from different directions:** a student (W20-04) — Мобільність · Домедична допомога · Англійська B1 (online) · Інь-йога (full → queue); a space (W20-03) — 14:00 «Домедична допомога» instead of «Пілатес»; the answer «Пошук і запис» — «за напрямом — від йоги до мов, музики й домедичної допомоги; …».
+  3. **D51-L9. Small neutral edits:** a teacher (W20-02) — «у кількох просторах, онлайн і в парку» (was «студіях»); a space — «Студія, зал, громадський центр, коворкінг чи офіс…»; the tools — «Магазин: реквізит, матеріали, книги» (was «килимки й реквізит»). The heading «Учні йдуть за вами, а не за стінами студії» stays — «студія» is a general word there.
+  4. **D51-L10. The demo data is not touched:** the public page of a yoga space (W19-*, `DeskSpacePublic`) and the profile of Марія Бондар stay — an example of a concrete space, not the positioning.
+  5. **What the code has (measured 2026-10-13):** `/` is `Home.razor` (blocks Scope · Steps · Barrier · Faq · Final, 86 `Home.*` keys); `Home.ScopeTitle` is «Йога. Скрипка. Мови. Гончарство. Усе, що передається особисто» and `Home.ScopeDisciplines` lists 23 examples (20 of them taxonomy names); `Home.MetaDescription` and `og:description` do not name yoga. The wording «для йоги та руху» was only on the early boards of the canvas (before D35); **nothing is deleted from the code.** `Home.FaqQ2` «Це лише для йоги й руху?» with the answer «Ні…» **stays** — it is a question that works for D51, not a promise. The English `Home.RoleEntryHost`, `B3Role1Point1`, `B3Role2Point1`, `BarrierInstrument3Body` and `FaqA2` carry «studio» and are edited by the Task.
+  6. **The texts go first,** as one small Task: resources uk/en only, **no flag**.
+- Impacted Docs: `docs/ui/pages/index/spec.md`; the resources `PublicResource.resx` and `PublicResource.uk.resx`.
+- Next Action: Task «Web: the landing texts — the subtitle, the meta and og, the examples by role, the neutral words (D51-L1, L8, L9)» (P3, no blocker).
+
+## DEC-358
+- Title: The section «Напрями» on the landing — nine tiles from the catalogue, «Знайти →», «Для кого», the card for an own discipline; behind a default-off flag after the taxonomy v4 (D51 L2–L7, §2a items 2, 3, 6, 7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D51-landing-directions.md` D51-L2…L7 and §2a.
+- Owner: Danylo
+- Related: #7286, #7633, #7683, #7663, #7667, #7668, #7671, #7672, DEC-307, DEC-308, DEC-353, DEC-354, DEC-346
+- Decision:
+  1. **D51-L2. The navigation of the landing:** Викладачам · Просторам · Учням · **Напрями** · Можливості · Ціни; «Напрями» is an anchor to the section (W34-01); on a phone a menu item.
+  2. **D51-L3. The section (W34-01, W34-02):** the heading «Будь-яке вміння — від людини до людини»; **nine tiles** in the order of D49-D2 (Рух і тіло · Психологічна підтримка · Перша допомога й безпека · Реабілітація · Музика · Мистецтво й ремесла · Мови · Розум і дихання · Навички), each with an icon, 3–5 example disciplines and «Знайти →»; on a phone a list of rows with «›». **The names and the examples are read from the catalogue** (`taxonomy.json` v4, #7663, #7667), not written in the page. A public page reads the singleton `IDisciplineTaxonomyReader` (no sign-in, no cache needed); the names uk/en through `DisciplineDisplayName`.
+  3. **D51-L4. «Знайти →»:** **until v4 it is `/practitioners?disciplines=<the names of the direction's disciplines>`** (the directory filters by disciplines today); the parameter `dir=<key>` is introduced by the Task of the catalogue together with v4. **No counters** of classes or people on a tile — the landing shows no number that in a small town could point at one group.
+  4. **D51-L5. «Для кого»:** a row of pills — Початківці, Діти, Підлітки, Вагітні, 60+ solid; **Ветерани, Родини військових, ВПО, Після поранень dashed with «незабаром»** until the privacy review (#7672, DEC-354) is recorded; afterwards solid, the layout unchanged. A phone shows the first and scrolls the rest.
+  5. **D51-L6. The tile «Психологічна підтримка»** carries «веде фахівець; учасників бачить лише ведучий · незабаром» (DEC-354) — with «незабаром» until the flag of confidential classes is built.
+  6. **D51-L7. «Не знайшли свого вміння?»:** a card at the bottom — «Викладач додає власну дисципліну — вона одразу на його сторінці, а після перевірки зʼявляється в пошуку для всіх» + «Почати як викладач». A space adds no discipline of its own (DEC-353).
+  7. **«Незабаром» on a public page is accepted on purpose** (against DEC-308, «only what is shipped») **and only inside the flag:** the section goes to production after v4, and the dashes come off by the result of #7672.
+  8. **The delivery (D44-R3):** the section is **its own PR behind a default-off release flag** (`IReleaseFlagGate`, `ReleaseFlags`) as soon as the taxonomy v4 exists; the rewrite of the landing in P4 only switches it on. The section is not built before v4. `Home.ScopeDisciplines` (23 lines, 3 not in the taxonomy) is read from the catalogue at the rewrite; the three extra names go into v4 (#7667) or are removed.
+- Impacted Docs: `docs/ui/pages/index/spec.md`.
+- Next Action: Task «Web: the section «Напрями» and the navigation item behind a default-off flag» (P3, blocked by #7667, #7663, #7668); Task «Web: «Для кого» on the landing» (P3, blocked by #7671, #7672); Task «Catalogue: the parameter `dir=` in `/practitioners`» (P3, blocked by #7667, #7663); Task «Web: the landing `/` whole by D35 and D51» (P4, #7655, #7657).

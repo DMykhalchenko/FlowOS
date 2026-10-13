@@ -1,5 +1,7 @@
 # Landing (`/`) — page spec
 
+> **D51 (DEC-357, DEC-358, owner 2026-10-13):** the texts and the examples are neutral across the directions; one section «Напрями» (nine tiles from the catalogue, «Для кого», the card for an own discipline) is added behind a default-off flag after the taxonomy v4; the structure of D35 is unchanged.
+
 | field | value |
 |---|---|
 | **Route** | `/` |
