@@ -1,5 +1,7 @@
 # Studio settings (`/admin/settings/studio`) — page spec
 
+> **D23 (DEC-259, owner 2026-10-13):** the page has a preview of the `/s` card, the accent of 6 colours + «Свій» with a server-checked contrast ≥ 4.5, the cover and «Під назвою · до 2».
+
 | field | value |
 |---|---|
 | **Route** | `/admin/settings/studio` |
