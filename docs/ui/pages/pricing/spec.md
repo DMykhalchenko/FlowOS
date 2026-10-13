@@ -368,3 +368,7 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 - **"Our thesis" / "Open source"** — the two remaining `data-coming-soon` footer items were untouched
   by *this* page becoming real; #4911 later turned them from dead fragment anchors into non-interactive
   spans (see `docs/ui/pages/index/spec.md` §8).
+
+## D35 / D34-W3 delta (DEC-309, owner 2026-10-13)
+
+Three columns on the canvas board W20-10: Учень · Без Pro · Pro. The amount of Pro stays in `PricingCatalogueOptions`. **The weekly limits are not written on the page** («з лімітами; ліміти й ціна — з каталогу тарифу») until the product enforces them (DEC-231); online card payment is named «з Pro»; `Pricing.Free.Cap6` gains monobank Tap to Phone.
