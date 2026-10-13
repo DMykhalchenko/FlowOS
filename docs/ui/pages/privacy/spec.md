@@ -1,5 +1,7 @@
 # Legal document (`/privacy` · `/terms` · `/offer` · `/refund-policy`) — page spec
 
+> **D38 (DEC-324, owner 2026-10-13):** one template for the four documents — «діє з», «Попередні», «Що змінилося», the table of contents; the announcement banner after #7558; no PDF.
+
 > **D32 (DEC-293, owner 2026-10-13):** a legal document shows the version, the date of effect, «Що змінилося» and «Попередні»; the cookie banner has two equal keys and «Налаштувати».
 
 | field | value |

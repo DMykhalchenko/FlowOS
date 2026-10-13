@@ -1,5 +1,7 @@
 # Feedback (`/feedback`) — page spec
 
+> **D38 (DEC-328, owner 2026-10-13):** a type, a reply channel by who is signed in («Не треба» only for a signed-in person), the automatic screen and `TraceId`, a tick to hand over to a space only with a context.
+
 | field | value |
 |---|---|
 | **Route** | `/feedback` |

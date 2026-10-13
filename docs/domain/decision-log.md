@@ -10368,6 +10368,7 @@ broken one (#4788).
 ## DEC-293
 - Title: The cookie banner with two equal keys and the legal document page with a version, a date and «Що змінилося» (D32 L1–L2, K-L1, K-L2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-L1, L2 and §6a (K-L1, K-L2).
+- Supplemented: **Supplemented by DEC-324 (D38-L1…L3):** the public template shows «Попередні», «Що змінилося» and the table of contents; the announcement banner waits for #7558 and #7557.
 - Supplemented: **Supplemented by DEC-304 (D34-L2, K-L2a, K-L2b):** an announcement 14 days ahead with a deferred activation and a repeated consent (a separate domain change) and both locales required to publish.
 - Owner: Danylo
 - Related: #7286, #7518, #7523, #1411, DEC-281, DEC-290
@@ -10504,6 +10505,7 @@ broken one (#4788).
 ## DEC-303
 - Title: Privacy requests as steps — the term of 30 days, the account is erased and the history anonymised, the deletion opens after all steps (D34 P1–P2, K-P2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-P1, D34-P2 and §11a (K-P2).
+- Supplemented: **Supplemented by DEC-326 (D38-D2):** the person sees the steps of their own request and can withdraw it before the spaces are notified; a status `Cancelled` is added.
 - Owner: Danylo
 - Related: #7286, #7518, #7550, #1411, #3921, #5986, DEC-301, DEC-306
 - Decision:
@@ -10519,6 +10521,7 @@ broken one (#4788).
 ## DEC-304
 - Title: Legal documents — `ChangeSummary`, an announcement 14 days ahead with a deferred activation, both locales to publish (D34 L1–L2, K-L2a, K-L2b)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D34-L1, D34-L2 and §11a (K-L2a, K-L2b).
+- Supplemented: **Supplemented by DEC-324 (D38-L2):** the public announcement of a next version — «Нова версія N діє з …» — after the deferred activation.
 - Owner: Danylo
 - Related: #7286, #7518, #7550, #7534, #1411, DEC-293, DEC-281, D28-B4
 - Decision:
@@ -10755,6 +10758,7 @@ broken one (#4788).
 ## DEC-322
 - Title: Feedback — a type, a screen, `TraceId`; the reply by the channel of the message; a hand-over to a space only by the person's tick (D37 F1, F2, K-F1, K-F2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D37-F1, D37-F2 and §4a (K-F1, K-F2).
+- Supplemented: **Supplemented by DEC-328 (D38-F1, K-F1, K-F2):** the form side — the type, the reply channel by who is signed in, the automatic context, the tick only with a context.
 - Owner: Danylo
 - Related: #7286, #7518, #7577, DEC-262, DEC-292, INV-PRIV-003
 - Decision:
@@ -10774,3 +10778,67 @@ broken one (#4788).
   2. **D37-L2 + K-L2.** The contact of a lead is only for this application and is not passed to spaces or students; «Показати контакт» is audited; **the contact is kept only for open leads**, a closed one is anonymised; the term is by #1411 when it exists.
 - Impacted Docs: `docs/ui/pages/platform/conversion-leads/spec.md`.
 - Next Action: Task «Platform + Web: the states and steps of a lead, the cities of 90 days, the audited contact, the anonymising of closed leads» (P3), after #7575.
+
+## DEC-324
+- Title: One legal document template, an announcement of the next version, no PDF, the data statement first in the policy (D38 L1–L4, K-L2, K-L3, K-L4)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D38-legal-data-feedback.md` D38-L1…L4 and §3a (K-L2, K-L3, K-L4).
+- Owner: Danylo
+- Related: #7286, #7518, #7590, #7557, #7558, #7565, DEC-293, DEC-304, D35-K4
+- Decision:
+  1. **D38-L1. One template for all documents** — `/terms`, `/privacy`, `/offer`, `/refund-policy` (today already one component, `LegalDocumentPage`, the route picks the document): the eyebrow «Документ», the title, «Версія N · діє з …», «Попередні», the plate «Що змінилося» (`ChangeSummary`, DEC-293), the table of contents by sections. There are no boards per document. Today the page shows the version and «діє з» only; the list of the previous versions, the summary and the table of contents are new.
+  2. **D38-L2 + K-L2. The announcement of the next version** — a plate «Нова версія N діє з …» with «що зміниться» and «Прочитати версію N», and «погодитись можна при наступному записі — до … діє версія N−1». **After #7558 (the deferred activation) and #7557 (both locales).** Until then the page shows the current version, «діє з» and «Попередні»; a published version is in force at once, a future date is refused (`legal.effective_date_in_future`).
+  3. **D38-L3 + K-L3. The desktop:** on the left the title, the version, «Попередні версії», the table of contents with the current section, UA · EN; on the right «Що змінилося» and the text of a section, the new in a version is marked with a frame; the text is at most 720 px. **There is no PDF** — no generator exists and none is added; it was removed from the board.
+  4. **D38-L4 + K-L4. «Ми не продаємо ваші дані й не передаємо їх рекламним мережам»** is written in the privacy policy first (#7565, uk and en, a new version with `ChangeSummary`) and only then taken to the landing (DEC-308).
+- Refines: DEC-293 (item 2) and DEC-304 — **Supplemented** with the public template.
+- Impacted Docs: `docs/ui/pages/privacy/spec.md`.
+- Next Action: Task «Web + Legal: the document template — «діє з», «Попередні», «Що змінилося», the table of contents, the desktop» (P3); #7558 is extended with the banner; #7565 stays.
+
+## DEC-325
+- Title: `/data-deletion` — the Meta status stays anonymous, the request and the copy are an action of a signed-in person, confirmed the way they signed in (D38 D1, K-D1, K-D1a, K-D1b)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D38-D1 and §3a (K-D1, K-D1a, K-D1b).
+- Owner: Danylo
+- Related: #7286, #7518, #7590, #3855, #3921, DEC-303, DEC-116, DEC-122
+- Decision:
+  1. **K-D1. The page stays anonymous** (the status by the confirmation code of the Meta callback and the instructions — #3855: a person who signed in only through Facebook has no password, and an authenticated route would restore the gap). **The actions «Надіслати запит на видалення» and «Забрати копію даних» are for a signed-in person;** a visitor who is not signed in gets the door (Facebook is among the ways). Today the route is a status page and instructions; the request itself is made from the settings tab «Приватність» (`RequestAccountDeletionAsync`) and creates a `PrivacyRequest`.
+  2. **D38-D1. The content:** «Що видалимо» — the name, the phone, the e-mail, the photo; the links, the subscriptions, the consents; the messages when conversations exist (D24); «Що лишиться — без вашого імені» — the bookings and the payments as «Видалений обліковий запис» (DEC-303) **and the notes a space wrote about the person (#6562): they are the space's data and stay without the name** (K-D1b). First the offer «Забрати копію даних»; the term is at most 30 days; the main action in a fire outline, the copy second.
+  3. **K-D1a. The confirmation is the way the person signed in:** a code by SMS, by Telegram or a letter. There is no mandatory SMS: an account keyed by e-mail has no phone (DEC-116) and an SMS costs money (DEC-122 item 5).
+- Impacted Docs: `docs/ui/pages/data-deletion/spec.md`; `docs/architecture/data-retention.md` (no change).
+- Next Action: Task «Platform + Web: `/data-deletion` as an action of a signed-in person — the request, the confirmation by the way of sign-in, the copy first» (P2).
+
+## DEC-326
+- Title: The status of a request for the person, a cancellation before the spaces are notified (D38 D2, K-D2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D38-D2 and §3a (K-D2).
+- Owner: Danylo
+- Related: #7286, #7518, #7590, #7556, #3860, DEC-303, DEC-325
+- Decision:
+  1. **D38-D2. The status in «Мої дані»:** the steps as the operator has them (DEC-303) — отримано → особу підтверджено → простори повідомлено N з M → видалено; the term as a date; **«Скасувати запит» until the spaces are notified.** The future bookings are cancelled after the deletion, the money is returned by the space by its own rules.
+  2. **K-D2. A status `Cancelled` is added** to `PrivacyRequestStatus` (persisted as a string, so adding a member is safe); the requester withdraws a request only **before the step «простори повідомлено»**; after it the deletion is not withdrawn. Today the statuses are `Requested`, `Completed`, `Rejected` and a self-service cancellation was explicitly out of scope (#3860).
+  3. **It depends on the steps of #7556**; the Task follows it.
+- Refines: DEC-303 — **Supplemented** with the person's view and the cancellation.
+- Impacted Docs: `docs/ui/pages/data-deletion/spec.md`, the privacy tab of the account settings.
+- Next Action: Task «Platform + Web: the person's status of a request and the cancellation (`Cancelled`)» (P2, after #7556).
+
+## DEC-327
+- Title: `/contacts` — the space first, one source of requisites, new fields (D38 C1, K-C1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D38-C1 and §3a (K-C1).
+- Owner: Danylo
+- Related: #7286, #7518, #7590, #4161, DEC-322
+- Decision:
+  1. **D38-C1.** The first line: «питання про запис чи оплату швидше вирішить простір» (its contacts are on `/s`); then the support (the Telegram bot), the mail, «Відгук про FlowOS» → `/feedback`, the requisites of the operator and the address. Nothing of it is fixed on the canvas.
+  2. **K-C1. One source:** `PricingCatalogueOptions.Merchant` (the section `Pricing`, validated at start; shared with `/pricing` on purpose for the acquirer review so the requisites cannot drift) **plus new fields** — the support bot and the link to the feedback; **no second source is introduced.** A row with no value is omitted, as today.
+- Impacted Docs: `docs/ui/pages/contacts/spec.md`.
+- Next Action: Task «Web: `/contacts` — the space line, the support and the feedback rows from the one options object» (P3).
+
+## DEC-328
+- Title: `/feedback` — a type, a reply channel by who is signed in, automatic context, a tick to hand over to a space only with a context (D38 F1, F2, K-F1, K-F2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D38-F1, D38-F2 and §3a (K-F1, K-F2).
+- Owner: Danylo
+- Related: #7286, #7518, #7590, #7586, #5604, DEC-322, DEC-292
+- Decision:
+  1. **D38-F1.** A type (Помилка · Скарга · Ідея), the text; **the screen, the space and `TraceId` are added by the system**; «Куди відповісти» — Telegram · E-mail · Не треба. Today the form is `Name` (optional), `Email` (**required**, #5604) and `Message`.
+  2. **K-F1. The reply channel by who is signed in:** «Не треба» is offered **only to a signed-in person**; an anonymous visitor must give an e-mail (an anonymous report without one is unanswerable, #5604); Telegram only when it is bound.
+  3. **K-F2. The tick «Передати простору …» is shown only when the context came as a parameter** (from `/s`, a booking, a receipt); without a context there is no tick. The space gets the text and the error number, **no contact** (DEC-322).
+  4. **D38-F2. «Відгук надіслано»:** where the reply will come, the number of the feedback, the number of the error, what was handed to the space.
+- Refines: DEC-322 — **Supplemented** with the form side.
+- Impacted Docs: `docs/ui/pages/feedback/spec.md`.
+- Next Action: #7586 is extended with the form side; Task «Web: `/feedback` — the type, the channel by the sign-in, the automatic context, the tick by the context, the sent screen» (P3).

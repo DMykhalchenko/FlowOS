@@ -1,5 +1,7 @@
 # Contacts (`/contacts`) — page spec
 
+> **D38 (DEC-327, owner 2026-10-13):** the space first, then support, mail and feedback; one source `PricingCatalogueOptions.Merchant` plus new fields.
+
 | field | value |
 |---|---|
 | **Route** | `/contacts` |
