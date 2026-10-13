@@ -1,5 +1,7 @@
 # Create a venue-less event (`/practitioner/events/new`) — page spec
 
+> **D21 (DEC-249, DEC-250, DEC-254, owner 2026-10-13):** one wizard for every organiser — the row «Організатор», payment terms and «Перше заняття», the leader row «Веде».
+
 Trace ID: TRC-004
 
 | field | value |
