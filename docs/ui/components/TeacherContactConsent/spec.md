@@ -1,5 +1,7 @@
 # TeacherContactConsent — spec
 
+> **D28 (DEC-283, owner 2026-10-13):** the disclosure is an override per edge on top of the global setting («Що бачить <ім'я>»).
+
 | field | value |
 |---|---|
 | **Type** | `TeacherContactConsent` |

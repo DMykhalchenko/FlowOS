@@ -850,6 +850,7 @@ code-anchor) and are removed from that file as they are formalized.
 ## DEC-032
 - Title: Dual identity (teacher & student) and the consent principle
 - Status: Decided
+- Supplemented: **Supplemented by DEC-281 (D28-B4):** the fact of consent is recorded with the version of the platform's terms and policy, the time and the channel.
 - Supplemented: **Supplemented by DEC-258 (D23-L3, K6):** the invitation of an instructor is by SMS with a copyable link as the fallback; the history survives the link.
 - Supplemented: **Supplemented by DEC-254 (D21-N5):** the history of an instructor's classes survives the link.
 - Priority: P1
@@ -6736,6 +6737,7 @@ broken one (#4788).
 - Title: A CRM client may have no email when it has a phone — a phone-keyed account books, and is then
   asked once to add an email
 - Status: Decided
+- Supplemented: **Supplemented by DEC-282 (D28-C3, K9):** an unconfirmed phone is never a dedup key; a new record is created and the host merges.
 - Priority: P1
 - Owner: Danylo (owner ruling, 2026-09-18, in session on #5894: «лучше записывать на телефон и присылать
   уведомление о необходимости заполнить емейл с ссылкой на страницу редактирования»)
@@ -7916,6 +7918,7 @@ broken one (#4788).
 ## DEC-153
 - Title: A teacher may see a student's tel/mailto contact only while the channel is open, only what the student consented to disclose, and every read is audited on a platform-scoped record
 - Status: Decided
+- Refined: **Refined by DEC-283 (D28-M2, K10):** the disclosure is an override per edge on top of the global setting; an existing edge inherits the global value.
 - Supplemented: **Supplemented by DEC-271 (D25-S2, K4):** on the student card «Подзвонити» is shown only when the phone is disclosed; `mailto:` is not shown.
 - Supplemented: **Supplemented by DEC-262 (D24-K2):** a disclosed contact is one of two bases of the right to write inside the service (the other is the channel right of `TeacherStudentEdge`).
 - Priority: P3
@@ -9089,6 +9092,7 @@ broken one (#4788).
 ## DEC-213
 - Title: Short confirmation sheets — one choice or one input is a sheet, not a screen (D14 group S)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D14-canvas-wave2.md` D14-S1…S3.
+- Supplemented: **Supplemented by DEC-282 (D28-T2):** at a lost last seat the main key is «Стати в чергу · ви N-а».
 - Refined: **Refined by DEC-230 (D17-K5):** item 1 — «Місце тримаємо до 18:00» becomes a value row with a coloured value; no eyebrow.
 - Owner: Danylo
 - Related: #7286, #7324, #7322, DEC-202, DEC-208, `docs/ui/component-canon.md` §4d
@@ -9190,6 +9194,7 @@ broken one (#4788).
 ## DEC-221
 - Title: Monetisation is a subscription with quotas, no percentage — the quota of halls for rent; supplements DEC-094 (D16 M6, M7)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-M6, M7 (v2.1) and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-284 (D28-Q1):** the quota of halls for rent is shown at the creation of a hall.
 - Refined: **Refined by DEC-231 (D17-Q1):** item 3 — `QuotaKind.OnlineClassesPerMonth` is `OnlineClassesPerWeek`.
 - Owner: Danylo
 - Related: #7286, #7325, DEC-093, DEC-094, DEC-096, DEC-098, DEC-222, DEC-228, `src/BuildingBlocks/.../Entitlements/IProEntitlementQuery.cs`
@@ -9244,6 +9249,7 @@ broken one (#4788).
 ## DEC-224
 - Title: Creating a premises is a five-step wizard; every term is set at creation; «Правила оренди» is only for editing (D16 group S)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-S1…S6 (v2.1).
+- Supplemented: **Supplemented by DEC-284 (D28-Q1, Q2):** the quota of halls for rent is shown on step 5; «Без оренди» creates the hall without renting.
 - Owner: Danylo
 - Related: #7286, #7325, #7317, DEC-204, DEC-220, DEC-221, DEC-225, DEC-227
 - Decision:
@@ -9305,6 +9311,7 @@ broken one (#4788).
 ## DEC-228
 - Title: Hall rental in Leasing — `HallRentalRequest`, `RentalTerms` (hourly), hall occupancy, the rent charge and the free-cancel rule (D16 §6 items 1–4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` §6 items 1–4 (v2.1); owner answers of the same day.
+- Refined: **Refined by DEC-284 (D28-E1, E2, K15, K16):** the evening is a window «від–до» (18:00–22:00 by default), outside it the day tariff; the price is counted by the rental step, each step at the tariff of its hour.
 - Superseded: **Superseded in part by DEC-237 (D18-C1, C3):** item 4 — the rent charge is raised **at `HallRentalConfirmed` on the window** (`OccurrenceRef = "rental-<id>"`), and the free-cancel rule runs on `HallRentalCancelled`; the `ScheduleCreated` path stays for grants without a request. Item 5 and item 3 are **Refined by DEC-235** (the `ActionItem` closing; `Pending` in the day of the hall).
 - Owner: Danylo
 - Related: #7286, #7325, #7306, #7322, DEC-094, DEC-096, DEC-098, DEC-221, DEC-225, `src/Modules/Leasing`
@@ -9521,6 +9528,7 @@ broken one (#4788).
 ## DEC-240
 - Title: The guest booking sheet — name and phone in one step, a payment choice, the consent line (D19 R2, R3, C4, C5, §3 item 4)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D19-public-space.md` D19-R2, D19-R3 and §5 (C4, C5); owner ruling on consents (2026-10-12).
+- Refined: **Refined by DEC-281 (D28-B1…B3):** the guest form has the account switch and the separate consent «Новини простору»; the line of consent names FlowOS terms and the privacy policy.
 - Owner: Danylo
 - Related: #7286, #7402, #7403, #7352, #7374, #1411, DEC-212, DEC-223, DEC-230, `src/Web/FlowOS.Web/Booking/PublicBookingGuestRegisterEndpoints.cs`
 - Decision:
@@ -10065,6 +10073,7 @@ broken one (#4788).
 ## DEC-276
 - Title: Lists of people are not merged between owners; a booking follows the owner of the slot, not the tenant of the place (D27 G1–G4, K1, K8)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D27-people-lists.md` D27-G1…G4 and §7a (K1, K8, data).
+- Supplemented: **Supplemented by DEC-281, DEC-282, DEC-283 (D28):** no account-less path and no path without a code on a practitioner's slot; the queue works for an actor subject; a rented slot shows the teacher in «Мої викладачі».
 - Owner: Danylo
 - Related: #7286, #7402, #7472, DEC-094, DEC-097, DEC-119, DEC-123, DEC-133, DEC-153, DEC-238, DEC-249, INV-PRIV-003, INV-REL-003
 - Decision:
@@ -10136,3 +10145,63 @@ broken one (#4788).
 - Refines: DEC-207 (**Supplemented:** the wide-screen layout of the people and inbox surfaces).
 - Impacted Docs: `docs/ui/component-canon.md` (FlowMasterDetail, DeskSpace, DeskActual); the canvas rows W13-04…W13-06 and W13-11…W13-15.
 - Next Action: none beyond the canon; the surfaces use the existing master-detail component.
+
+## DEC-281
+- Title: The guest booking form — the account switch, the marketing consent «Новини простору», consent by action with a recorded version (D28 B1–B4, K1, K2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-B1…B4 and §9a (K1, K2 and the report's proposals K3–K5).
+- Owner: Danylo
+- Related: #7286, #7402, #7491, #6213, #1411, #7408, DEC-032, DEC-133, DEC-240, DEC-276
+- Decision:
+  1. **D28-B1. The switch «Обліковий запис FlowOS»** under «Імʼя · Телефон» (see own bookings, get messages · a code by SMS) is **on by default** (the code already defaults the checkbox ON). Off — a booking without an account (#6213): a `Client` without `LinkedActorId`, no messages in FlowOS (D24-K3). **On a slot a practitioner owns the switch is not offered** — a guest there must get an account (DEC-276 item 4).
+  2. **D28-B2. «Новини простору»** is a separate consent, **off by default**: the space's marketing mailing (new classes, schedule changes). Without it only the messages about the booking arrive. Stored on the `Client`, withdrawn by a link in the message (a person without an account has no actor to sign in as), checked before every mailing of the space.
+  3. **D28-B3 + D28-K1/K2. Consent by action, no checkbox,** accepted **until #1411 decides**: the line under the form reads «Записуючись, ви погоджуєтесь з умовами FlowOS і політикою приватності. Простір бачить ваші імʼя й телефон.» There is **no document «умови простору»**; the links are the platform's `/terms` and `/privacy`. If an explicit mark is required only this element changes.
+  4. **D28-B4. The fact of consent is recorded** with the version of the **platform's** terms and policy (`LegalDocument.Version`), the time and the channel (`/s`, widget): a `ConsentRecord` on the booking / client, **separate from `AttributionInfo`** (utm). Today consent is the boolean `GdprConsentGiven = true` set by the act, with no version and no time.
+- Refines: DEC-240 (**Refined:** the text of the consent line and the two switches); DEC-032 (**Supplemented:** the recorded version); DEC-276 (**Supplemented:** no account-less path on a practitioner's slot).
+- Impacted Docs: `docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`; `docs/ui/redesign/briefs/D-05-booking.md`; `docs/domain/aggregates.md` (CRM, Booking).
+- Next Action: Task «Booking + Web: the account switch and `ConsentRecord`» (P2); Task «CRM + Notifications: the «Новини простору» consent — storage, withdrawal by link, the check in mailings» (P2); a note on #1411.
+
+## DEC-282
+- Title: The last seat is taken — the queue, also for an actor subject; the SMS code — 3 attempts per purpose, a 60-second resend, a path without a code (D28 T1–T2, C1–C3, K6, K7, K9)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-T1, T2, C1…C3 and §9a (K6, K7, K9 and the report's proposals K8).
+- Owner: Danylo
+- Related: #7286, #7402, #7491, #6213, #7353, DEC-133, DEC-213, DEC-240, DEC-276, DEC-281
+- Decision:
+  1. **D28-T1.** If the last seat is taken between the opening of the form and the sending, a plate «Останнє місце щойно зайняли» explains it; the name and the phone **stay**. Today the booking page shows the generic `Booking.Error.ClassFull` and has no queue; after a registration the person is already signed in.
+  2. **D28-T2 + D28-K6. The main key is «Стати в чергу · ви N-а»,** beside it «Інші заняття сьогодні». The queue is the existing mechanic (D14-S, #7353) and **works for a booking with an actor subject** (a practitioner's slot, DEC-276) the same way as for a client of a space.
+  3. **D28-C1 + D28-K7. 6 digits, 3 attempts,** after an error «Код не підходить · ще N спроби». **The number of attempts is a parameter of the purpose `UnauthenticatedBooking`,** not of all doors (`PhoneVerificationCode.MaxAttempts = 5` stays for sign-in, registration and the account-key change); the answer carries `attemptsLeft` (today only the codes `OtpIncorrect` / `OtpAttemptsExceeded`).
+  4. **D28-C2. A resend after 60 seconds** with the counter «Надіслати ще раз через 0:42», **enforced on the server** per number and purpose (today only a per-IP window, `BookingPhoneOtpSend`: 5 per 10 minutes); «Змінити номер» stays beside the number.
+  5. **D28-C3 + D28-K9. «Записатися без облікового запису» is a path without a code.** The phone is **not confirmed**: the space sees «телефон не підтверджено». Consequence: an unconfirmed phone **does not match** an existing client by phone (DEC-133, #6213: the dedup key is a verified phone); a new record is created and the host merges (DEC-277). The path is not offered on a practitioner's slot (DEC-281).
+- Refines: DEC-213 (**Supplemented:** the queue is offered at the lost seat); DEC-276 (**Supplemented:** the queue for an actor subject); DEC-133 (**Supplemented:** an unconfirmed phone is never a dedup key).
+- Impacted Docs: `docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md`; `docs/ui/redesign/briefs/D-05-booking.md`.
+- Next Action: Task «Booking + Web: the lost seat → the queue, with the input kept» (P2, after #7353); Task «Platform: OTP — attempts per purpose, `attemptsLeft`, a resend interval per number» (P2); a decision in the Task on the queue entry of an actor subject.
+
+## DEC-283
+- Title: «Мої викладачі» — one surface for the links, the disclosure per edge, closing a link is irreversible (D28 M1–M4, K10, K11, K13)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-M1…M4 and §9a (K10, K11, K13 and the report's proposals K12).
+- Owner: Danylo
+- Related: #7286, #7402, #7491, #6562, #6950, DEC-032, DEC-153, DEC-276, DEC-277, INV-REL-007
+- Decision:
+  1. **D28-M1 + D28-K13. Меню → Моє → «Мої викладачі»** lists the teachers with whom there is a link (`TeacherStudentEdge`) and the spaces where the person is booked; under the name what is visible («бачить телефон» / «лише повідомлення у FlowOS»). It **replaces the student's lens of «Люди» in settings** (#6950); «Люди» stays for a teacher and a space.
+  2. **D28-M2 + D28-K10. The sheet «Що бачить <ім'я>»:** the switches **Телефон** and **Email**. The disclosure is **an override per edge on top of the global setting** (today one phone and one email per student for all teachers, `StudentProfile.DisclosedTeacherPhone / Email`, DEC-153 item 2); an existing edge inherits the global value. Messages in FlowOS — «завжди» while there is a link.
+  3. **D28-M3 + D28-K11. «Прибрати з моїх викладачів» closes the link and it is irreversible** (INV-REL-007: `IsChannelOpen = false` is terminal): the contact is hidden, writing is impossible, the bookings stay. A sheet asks: «Марія не бачитиме контакт і не зможе писати. Записи лишаються. Повернути звʼязок — лише новим записом або її запрошенням.» The edge row stays (`RevokeChannel` does not delete it).
+  4. **D28-M4 + report K12.** The spaces are read-only: «імʼя й телефон із запису · власник і адміністратори» (DEC-032, D27). A space appears only where a `Client` exists; for a rented slot the teacher is shown, not the space (DEC-276). The deletion of data at a space is a request for erasure (GDPR), not here.
+- Refines: DEC-153 (**Refined:** the disclosure is per edge over the global value); DEC-276 (**Supplemented:** a rented slot shows the teacher).
+- Impacted Docs: `docs/ui/components/PeopleSettingsBody/spec.md`, `docs/ui/components/TeacherContactConsent/spec.md`; `docs/ui/pages/me/settings/spec.md`; `docs/ui/redesign/briefs/C-18-people.md`.
+- Next Action: Task «Relationships: a disclosure override per edge» (P2); Feature «Мої викладачі» (P2); extend #6562.
+
+## DEC-284
+- Title: The hall quota on step 5 and «Без оренди»; the evening tariff «Від – До», charged by the rental step (D28 Q1–Q2, E1–E3, K15–K17)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D28-consents-limits.md` D28-Q1, Q2, E1…E3 and §9a (K15, K16, K17 and the report's proposal K14).
+- Owner: Danylo
+- Related: #7286, #7402, #7491, #7340, #7342, #7337, #7338, DEC-221, DEC-224, DEC-228, DEC-231, DEC-237
+- Decision:
+  1. **D28-Q1.** An excess of the quota of halls for rent is seen **at once on step 5** of the premises wizard: a red row «2 з 1 · понад ліміт» and which hall is already rented out.
+  2. **D28-Q2.** In the dock **«Без оренди»** (create the hall without renting; the own schedule works) and **«Активувати Pro»**. The server check is the same (#7342).
+  3. **Order of work (report K14).** `IPlanQuotaQuery` (#7340) → the check at `IsRentable` (#7342) → step 5. Neither the quota query nor `IsRentable` exists in code today.
+  4. **D28-E1. The border of the evening is «Від – До»,** by default 18:00–22:00, in «Правила оренди» → «Вечір». **D28-K15:** outside the window the **day tariff** applies.
+  5. **D28-E2 + D28-K16. The price is counted by the rental step** from the rules (30 minutes); each step is charged at **the tariff of its hour**; «half an hour = half an hour's price» is withdrawn. The example in the sheet: «17:00–19:00 = 300 ₴ + 400 ₴».
+  6. **D28-E3 + D28-K17.** «Вихідні — увесь день за вечірнім» is an option, **off by default**; weekends are **Saturday and Sunday** in the studio's time zone, **no holidays**.
+  7. **What exists.** `RentalTerms` is not built (#7337, #7338); the evening price is one field in DEC-228. The earlier note «вечір з 17:00» in #7338 is replaced by the window.
+- Refines: DEC-228 (**Refined:** the evening is a window «від–до»; the step is the rental step); DEC-224 (**Supplemented:** the quota on step 5); DEC-221 (**Supplemented:** the quota is shown at creation).
+- Impacted Docs: `docs/ui/pages/practitioner/venues/spec.md`; `docs/ui/redesign/briefs/C-32-space-bookings-policies.md`.
+- Next Action: extend #7342 («Без оренди», step 5) and #7338 (the window, the per-step price, weekends); Task «Leasing + Web: the quota row on step 5» (P2, after #7340/#7342).
