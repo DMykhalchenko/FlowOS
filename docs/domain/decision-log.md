@@ -3757,6 +3757,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-094
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
+- Supplemented: **Supplemented by DEC-276 (D27-G2):** the student of a slot a practitioner owns is the practitioner's data; the host of the hall is shown only a number.
 - Supplemented: **Supplemented by DEC-274 (D26-K5):** the cancellation window of a booking is the slot owner's — a studio's `Tenant.CancellationWindowHours`, a teacher's `PractitionerProfile.CancellationWindowHours`.
 - Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.
 - Supplemented: **Supplemented by DEC-221 (D16-M6/M7):** rules 5 and 6 stand; the monetisation is a subscription with quotas (halls for rent), rent is hourly only and recorded, never moved by the platform.
@@ -4042,6 +4043,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Title: A client relationship is portable because it is DERIVED from an append-only chain of joint
   acts, not stored as a mutable edge
 - Status: Decided (fully — owner ruled on all six open questions 2026-08-27, see below)
+- Supplemented: **Supplemented by DEC-278 (D27-T3, T4):** the display of a studio's student is cut to a name, a count and a tag read at display; the erasure consumer of `ClientDataErased` is required.
 - Priority: P2
 - Owner: Tesseract (design, 2026-08-27, answering #4546 — DEC-094 contradiction 4, the sharpest
   tenancy question in the epic). **Corrected same-day by the owner** after the first draft (a mutable
@@ -5648,6 +5650,7 @@ broken one (#4788).
 - Title: `Booking` gains a nullable-tenant `BookingSubject` instead of a second venue-less booking
   surface; booking confirmation alone — not attendance — authorizes the no-studio `ClientBase` write
 - Status: Decided
+- Superseded: **Superseded in part by DEC-276 (D27-G2, K1):** the rule «`Subject.Kind == PlatformActor` iff no tenant» — the subject and the tenant of a booking are two axes; a booking of a rented slot keeps the tenant of the place and carries the student's `PlatformActor` subject.
 - Priority: P2
 - Owner: Danylo (owner ruling, 2026-09-05, answering #5126's two acceptance criteria), recorded by QA
 - Supersedes: nothing — extends DEC-107's chain (the correction filed at #5126) and applies DEC-109's
@@ -6020,6 +6023,7 @@ broken one (#4788).
   channel-right's delivery/revocation half is deferred because it has no state to defer TO, not
   merely a missing consumer
 - Status: Decided (design convergence inside DEC-032/DEC-033/DEC-119's already-ratified terms — not a
+- Supplemented: **Supplemented by DEC-276 (D27-G2):** a booking of a rented slot forms the teacher → student edge by the same path as a venue-less booking.
   new owner ruling; DEC-107 point 5 framed this explicitly as the trio's own design question, not a
   tenancy one, and left it to be resolved at this level)
 - Priority: P3
@@ -8988,6 +8992,7 @@ broken one (#4788).
 ## DEC-207
 - Title: One breakpoint scale 600 / 768 / 1024; list + detail from 768; the calendar has three views from 768 and two on a phone (D13 group A)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D13-canvas-wave1.md` D13-A1…A4, A6, A7, A9; transfer rulings of the same day.
+- Supplemented: **Supplemented by DEC-280 (D27-W1):** the wide-screen layout of the people and inbox surfaces (a rail, a list, a right panel).
 - Owner: Danylo
 - Related: #7286, #7304, DEC-188, DEC-189, DEC-203, `docs/ui/component-canon.md` §4d, §5, §6b, `docs/ui/page-canon.md` §2, §4, §5b
 - Decision:
@@ -9136,6 +9141,7 @@ broken one (#4788).
 ## DEC-216
 - Title: «Учні» and «Магазин» are sections of the space outside the tabs; «Досягнення» is personal (D15 S6–S9)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D15-canvas-wave3.md` D15-S6…S9; owner rulings of the same day: «Учні» replaces the working list «Люди / Контакти» of a space.
+- Supplemented: **Supplemented by DEC-277 (D27-S3, K5):** the segments are by attendance, mutually exclusive, one constant of 30 days.
 - Supplemented: **Supplemented by DEC-271 (D25-S):** the section «Учні» opens the student card.
 - Owner: Danylo
 - Related: #7286, #7324, #7312, #7313, DEC-188, DEC-193, DEC-203, DEC-215
@@ -9673,6 +9679,7 @@ broken one (#4788).
 ## DEC-251
 - Title: Schedule import — to drafts, one row at a time, a skipped row is not lost (D21 I1–I3, K6, K13)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D21-wizard-plus.md` D21-I1…I3 and §9 (K6, K13).
+- Supplemented: **Supplemented by DEC-277 (D27-S4):** the same mechanism imports clients.
 - Owner: Danylo
 - Related: #7286, #7402, #7416, #4335, #7306, DEC-204, DEC-254
 - Decision:
@@ -9766,6 +9773,7 @@ broken one (#4788).
 ## DEC-257
 - Title: «Доступи» — an owner and administrators of a space (D23 K2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D23-settings.md` §8a (D23-K2).
+- Supplemented: **Supplemented by DEC-279 (D27-A1, A2):** the «Доступи» screen; a role policy closes the lists before the launch.
 - Owner: Danylo
 - Related: #7286, #7402, DEC-256, DEC-258, DEC-032, DEC-153, `docs/architecture/authorization-model.md`
 - Decision:
@@ -9954,6 +9962,7 @@ broken one (#4788).
 ## DEC-269
 - Title: The overview of a teacher — all classes by every organiser, where they lead, only what is paid to them (D25 T1–T4, K2)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-T1…T4 and §6a (K2).
+- Supplemented: **Supplemented by DEC-278 (D27-T1):** «Мої учні» sits beside the overview in Меню → Викладання.
 - Owner: Danylo
 - Related: #7286, #7402, #7419, #6225, DEC-094, DEC-249, DEC-268, DEC-270
 - Decision:
@@ -9983,6 +9992,7 @@ broken one (#4788).
 ## DEC-271
 - Title: The student card — the header, «Написати» and «Подзвонити», five rows, the note, «Записати» (D25 S1–S5, K3, K4, K6)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D25-host-sees.md` D25-S1…S5 and §6a (K3, K4, K6).
+- Supplemented: **Supplemented by DEC-277 (D27-S6):** the card has the block «Звідки в списку».
 - Owner: Danylo
 - Related: #7286, #7402, #7419, #6562, DEC-153, DEC-216, DEC-257, DEC-262, INV-PRIV-003
 - Decision:
@@ -10051,3 +10061,78 @@ broken one (#4788).
   6. **D26-K8. Gate.** This record is the direction. ADR-0027 (the issuer — platform or per studio; certificates and keys in configuration, as VAPID; the privacy of the content on the lock screen) and the implementation Tasks follow the result of **#7232**.
 - Impacted Docs: `docs/adr/` (ADR-0027, after #7232); `docs/ui/pages/me/event/[SlotId]/spec.md`.
 - Next Action: finish #7232 (build / defer, issuer model, matrix); then ADR-0027 and Tasks «Wallet: issue, sign, update, `WalletPass`».
+
+## DEC-276
+- Title: Lists of people are not merged between owners; a booking follows the owner of the slot, not the tenant of the place (D27 G1–G4, K1, K8)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D27-people-lists.md` D27-G1…G4 and §7a (K1, K8, data).
+- Owner: Danylo
+- Related: #7286, #7402, #7472, DEC-094, DEC-097, DEC-119, DEC-123, DEC-133, DEC-153, DEC-238, DEC-249, INV-PRIV-003, INV-REL-003
+- Decision:
+  1. **D27-G1. No merging between owners.** A space (a tenant, CRM `Client`) and a teacher (the platform, `TeacherStudentEdge` / `TeacherClientAct`) are different owners of data; one person has a separate record at each. The same person sees «Учні» as a space owner and «Мої учні» as a teacher.
+  2. **D27-G2 + D27-K1. A booking follows the slot's owner** (`SlotOwner`), not the tenant of the place. **Variant B:** the booking **keeps the tenant of the place** (the hall, the alarm, the count in the hall's day) and its **subject is the student's `PlatformActor`**; the host's `Client` is **not created**. The owner of the student's data is the renting teacher (a `StudentProfile` + an edge, as for a venue-less class); the host sees **only the number** in the day of the hall. The payment goes to the slot's owner as before (DEC-094).
+  3. **Refinement of DEC-119.** The rule «`Subject.Kind == PlatformActor` iff the booking has no tenant» is replaced: the subject and the tenant of a booking are two axes, as `SlotOwner` and `TenantId` are on a slot. A `Client` subject remains for a slot the tenant owns; a `PlatformActor` subject may carry a tenant when the slot's owner is a practitioner. Tenant-scoped readers (`GetBySlotAsync(tenantId, slotId)`: the roster, the reminders, the reflection) keep seeing such a booking; **none of them gives the host a name** (a test).
+  4. **Routing.** One Web selector «whose booking is it» by `slot.Owner.Kind` replaces the copies of the condition. The call points are `PublicBookingEndpoints`, `PublicBookingGuestRegisterEndpoints`, `EventDetailClient`, `RescheduleClient`, `TelegramBookingAdapter`, `WidgetBookingClient` (linked and unlinked), `ConductorPhoneAddClient`, `BookingAdminClient`. The refusal `booking.not_a_venueless_slot` is replaced by the rule by owner. A guest on a teacher's slot **must get an account** (the unlinked path of #6213 does not apply). A plan purchase (`MembershipPurchaseClient`) is not a slot booking and stays with the plan's tenant.
+  5. **D27-K8.** An owner who leads «особисто» in their own hall (D21 `Self`): the student is in «Мої учні», not in «Учні» of the space (G1).
+  6. **Existing data.** Clients whose bookings are only on renters' slots (created before G2) **stay** in «Учні» of the space; new ones are not created.
+  7. **D27-G3.** A student does not see other students: aggregates from 3 without names (INV-PRIV-003); no public counter (D19-C8). **D27-G4.** The map W13-01 is the canon «who is in which list»; every new point that creates a record of a person is added to it and to a DEC.
+- Refines: DEC-119 (**Superseded in part:** the axis rule); DEC-094 (**Supplemented:** the data of a student of a rented slot belongs to the renter); DEC-123 (**Supplemented:** the edge of a rented slot is formed by the booking).
+- Impacted Docs: `docs/domain/aggregates.md` (Booking); `docs/domain/invariants.md`; `docs/ui/redesign/surfaces-inventory.md` (the map W13-01).
+- Next Action: Task «Booking + Web: routing of a booking by the slot's owner» (P1, a test per call point); Task «Booking: readers of a booking with an actor subject and a tenant».
+
+## DEC-277
+- Title: Students of a space — sources, segments by attendance, import, de-duplication (D27 S1–S7, K5, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D27-people-lists.md` D27-S1…S7 and §7a (K5, K7).
+- Owner: Danylo
+- Related: #7286, #7402, #7472, #7356, #4335, #6562, DEC-133, DEC-216, DEC-251, DEC-271, DEC-276
+- Decision:
+  1. **D27-S1. The source tag «Звідки»:** **запис** (a platform participant, `ResolveOrCreateLinked`) · **абонемент** (a purchase) · **ведучий за телефоном** (#6362) · **гість** (no account: the widget, `/s` without registration, «Гість») · **вручну** (`CreateClientCommand`) · **імпорт**. The tag is derived from the existing paths, **no new aggregate**.
+  2. **D27-S2.** A person without an account: a dashed avatar and «Запросити» (`ClientInvitation` → `Client.Link`); no messages (D24-K3).
+  3. **D27-S3 + D27-K5. Segments by attendance, not by the CRM status,** mutually exclusive: **Нові** — the first attendance ≤ 30 days; **Ходять** — a visit ≤ 30 days and not new; **Зникли** — the last visit > 30 days; **Усі**. The threshold is **one constant, 30 days**. A read «the last visit of a client» is needed (none exists today).
+  4. **D27-S4 + D27-K7. Import of clients** (CSV / paste) by the mechanism of #4335 (DEC-251): a preview, the errors by row with «продовжити / виправити». Imported are without an account, tag «імпорт». A phone matching an existing student → the row «Перевірте» with «Обʼєднати»; a row **without a phone → «Виправити»**; a repeated import is idempotent; the switch «Надіслати запрошення всім» (SMS) is off by default.
+  5. **D27-S5. De-duplication:** linked — by (tenant, actor), then by email (as now); unlinked — by (tenant, phone) on exactly one match (no unique index on a phone exists today). The host gets **a merge of two `Client`** and a rule on the phone.
+  6. **D27-S6.** The student card has the block **«Звідки в списку»** (the source and the date); the note is for the owner and the administrators (DEC-271).
+  7. **D27-S7. Filters:** Без облікового запису · Чекає оплату · Абонемент закінчується · Звідки.
+- Refines: DEC-216 (**Supplemented:** the segments are by attendance, mutually exclusive, 30 days); DEC-251 (**Supplemented:** the same mechanism imports clients); DEC-271 (**Supplemented:** «Звідки в списку»).
+- Impacted Docs: `docs/ui/pages/admin/crm/spec.md`; `docs/ui/redesign/briefs/C-18-people.md`.
+- Next Action: extend #7356 (the read of the last visit, the constant, the definitions); extend #4335; Tasks «CRM: the source tag», «CRM: merge of two clients and the phone rule», «CRM + Web: import of clients».
+
+## DEC-278
+- Title: «Мої учні» of a teacher — sources, the students of a studio as a name and a count, erasure is mandatory (D27 T1–T6, K2, K3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D27-people-lists.md` D27-T1…T6 and §7a (K2, K3).
+- Owner: Danylo
+- Related: #7286, #7402, #7472, #7356, #6652, #4953, DEC-097, DEC-123, DEC-153, DEC-276, DEC-277, INV-REL-003, INV-REL-005
+- Decision:
+  1. **D27-T1.** «Мої учні» is a new item of Меню → Викладання (tabs «Огляд · Учні · Виплати · Сторінка»); the same segments (DEC-277); a separate tab **«Підписники»** (names, the block — as now).
+  2. **D27-T2. Sources:** **особисто** / **онлайн** (a venue-less booking forms the edge automatically) · **оренда · зал** (DEC-276) · **запрошення** (`TeacherStudentInvitation`). A pending invitation is not shown (14 days, then scrubbed).
+  3. **D27-T3 + D27-K2/K3. The students of a studio where the teacher leads** stay in their list (as now: `TeacherClientAct` on `OccurrenceSealed`), tagged «<Студія> · студія», but **only the name and the number of their classes** — no contact, payments, plan or the studio's notes. The tag is **read at display** by `OccurrenceRef` (through the occurrence's tenant, composed in Web); **the chain row is not changed** (`TeacherClientAct` carries no tenant, DEC-097, INV-REL-003, INV-REL-005). A contact only through the edge and the disclosure (DEC-153).
+  4. **D27-T4. Erasure is mandatory.** `ClientDataErased` of a studio must scrub the copy of the name at the teacher (`TeacherClientProfile.ScrubOnClientDataErased`). **A GDPR defect, P2:** the method exists and **has no consumer**. The label is a one-time copy of the studio's `FirstName` (DEC-097).
+  5. **D27-T5.** A person without an account is **not** in a teacher's list and no new entity is introduced: the way is an invitation.
+  6. **D27-T6. The teacher's student card:** Відвідування (your classes) · Наступне · Оплати вам · Навчання (your plan); «Звідки в списку»; **no studio note**.
+- Refines: DEC-097 (**Supplemented:** the display is cut to a name, a count and a tag; the erasure consumer is required); DEC-269 (**Supplemented:** «Мої учні» sits beside the overview).
+- Impacted Docs: a new spec `docs/ui/pages/practitioner/students/spec.md` (today only `students/invite` exists — the spec is written first by the Feature); `docs/domain/invariants.md` (INV-REL-003…006); privacy.
+- Next Action: Task «Relationships: a consumer of `ClientDataErased` → `ScrubOnClientDataErased`» (P2); Task «Web: «Мої учні» — the menu item, the segments, «Підписники», the cut display»; extend #7356.
+
+## DEC-279
+- Title: «Доступи» screen and the role policy that protects the lists (D27 A1–A3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D27-people-lists.md` D27-A1…A3.
+- Owner: Danylo
+- Related: #7286, #7402, #7472, #7435, #7412, DEC-257, DEC-271, INV-PRIV-003
+- Decision:
+  1. **D27-A1. The screen «Доступи»:** the owner · the administrators (+ «Додати адміністратора», an invitation · pending); a panel «Може / Лише власник» by D23-K2 (DEC-257); «Забрати доступ».
+  2. **D27-A2. A role policy** (the owner / an administrator) closes the groups `/clients`, `/bookings`, `/orders` and `PeopleClient`; **a single `tenant_id` claim is no longer enough.** Today these groups hold `RequireAuthorization()` and the claim, which only a host account carries (`AssignTenant` at onboarding). With «Доступи» the tenant accounts become several, so the policy **blocks the launch of «Доступи»**.
+  3. **D27-A3.** The guard of INV-PRIV-003 (#7412) covers `/clients`, `/bookings`, `/orders`, `PeopleClient` and `PastClassClient`.
+- Refines: DEC-257 (**Supplemented:** the screen and the dependency of the policy).
+- Impacted Docs: `docs/architecture/authorization-model.md`; `docs/ui/pages/settings/spec.md`.
+- Next Action: extend #7435 and #7412; Task «Web + Platform: a role policy on `/clients`, `/bookings`, `/orders`, `PeopleClient`» (P2).
+
+## DEC-280
+- Title: Wide screens ≥ 1024 — a rail, a list and a right panel (D27 W1, W2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D27-people-lists.md` D27-W1, D27-W2.
+- Owner: Danylo
+- Related: #7286, #7402, #7472, DEC-207, DEC-255, DEC-262, DEC-268, DEC-271, DEC-274
+- Decision:
+  1. **D27-W1.** From 1024: a rail + a list + a right panel (as DeskSpace and DeskActual). «Учні»: a list + the student card; «Вхідні»: conversations + a conversation with the input and «Шаблони»; settings: the tree + a section + a panel; the overview: four numbers in a row, charts in two columns.
+  2. **D27-W2. No new decisions** for the row «Широкі екрани · хвилі 8, 9, 12»: «Як пройшло?» and the booked class with the countdown — a panel to the right of «Актуальне» of the student; a leader replacement — a panel to the right of «Розклад»; the wizard steps «Хто й скільки» and «Перевірка» — the layout of D20, D21 and D26.
+- Refines: DEC-207 (**Supplemented:** the wide-screen layout of the people and inbox surfaces).
+- Impacted Docs: `docs/ui/component-canon.md` (FlowMasterDetail, DeskSpace, DeskActual); the canvas rows W13-04…W13-06 and W13-11…W13-15.
+- Next Action: none beyond the canon; the surfaces use the existing master-detail component.
