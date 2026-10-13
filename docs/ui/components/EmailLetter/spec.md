@@ -1,5 +1,7 @@
 # EmailLetter — spec
 
+> **D42 (DEC-337, owner 2026-10-13):** a table of details, one button, a footer with the reason and the requisites from one source, the sender name «{Простір} через FlowOS», «Це не я» in the new-sign-in letter after DEC-295.
+
 | field | value |
 |---|---|
 | **Type** | `EmailLetter` |

@@ -125,3 +125,10 @@ deliberately withheld while Meta App Review was outstanding for the messaging pe
 - payment success
 - membership expiration
 - reward granted
+
+## D42 delta (DEC-336…DEC-339, owner 2026-10-13, #7610)
+
+- **Matrix.** «Вхідні» and «Потребує дії» always; push for what does not wait (one `Push` channel with a `tag`, depends on D22); Telegram / Messenger as a mirror; e-mail only the mandatory by default — the 136 `Email.*` keys are classified mandatory / not and the optional ones are off by default and switchable in «Сповіщення»; SMS only a code and the link of a paid guest booking.
+- **Letter shell** (`EmailLetterComposer`): a table of details, one button, the footer with the reason and the requisites from `PricingCatalogueOptions.Merchant`; the sender name «{Простір} через FlowOS» at `no-reply@flowos.ua`; «Це не я» in the new-sign-in letter after DEC-295.
+- **Telegram.** Up to two inline buttons; a destructive action is confirmed as a second step in the bot with a check that the `telegram_id` is bound to the account of the booking; new callbacks «Взяти місце» and «Маршрут».
+- **Text.** One reminder of non-payment (`payment.client_checkout_abandoned`; the `_final` key is removed); uk and en for every key; the language is the person's.
