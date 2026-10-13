@@ -1,5 +1,7 @@
 # FlowSelect — spec
 
+> **D47 (DEC-350):** in every D-document «FlowSelect» reads as [`OptionPicker`](../OptionPicker/spec.md); the name is not revived.
+
 | field | value |
 |---|---|
 | **Type** | `FlowSelect` |

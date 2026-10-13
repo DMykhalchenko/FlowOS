@@ -1,5 +1,7 @@
 # FlowAccountMenu — spec
 
+> **D46 (DEC-349, owner 2026-10-13):** the avatar in the header leads to the **«Акаунт»** screen (theme, language, notifications, security, the plan and «Розблокувати Pro», the platform doors for an operator, «Вийти»); the items of this menu move there; «Мій публічний профіль →» is its first row. On that screen the avatar is ringed with `take` and has `aria-current="page"`.
+
 > **Superseded by DEC-203 (D13-N3, N7, owner 2026-10-12):** there is no avatar trigger in the header; the account items (Налаштування · Розблокувати Pro · Вийти) are part of the «Профіль» screen, with theme and language (N6).
 
 | field | value |

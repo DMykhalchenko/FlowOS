@@ -1,5 +1,7 @@
 # DisciplineMultiSelect — spec
 
+> **D49 (DEC-353, owner 2026-10-13):** disciplines are pills in three levels (direction → family → discipline); a teacher chooses with ★ up to three main; an own discipline only at the teacher (≤ 5, ≤ 30 characters); a space chooses from the system list and adds none. The stored name stays the key.
+
 | field | value |
 |---|---|
 | **Type** | `DisciplineMultiSelect` |
