@@ -1,5 +1,7 @@
 # Legal document authoring (`/platform/legal`) — page spec
 
+> **D34 (DEC-304, owner 2026-10-13):** an announcement 14 days ahead with a deferred activation, `ChangeSummary`, both locales to publish.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/legal` (list) · `/platform/legal/{Id:guid}` (version editor) |

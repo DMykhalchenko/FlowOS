@@ -1,5 +1,7 @@
 # Platform home — work queues and navigation (`/platform`) — page spec
 
+> **D34 (DEC-301, owner 2026-10-13):** the operator frame — a rail, the tree of 6 groups, a list and a panel; «Потребує уваги» and «Тиждень у числах».
+
 | field | value |
 |---|---|
 | **Route** | `/platform` |

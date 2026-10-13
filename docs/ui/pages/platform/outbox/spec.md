@@ -1,5 +1,7 @@
 # Stuck outbox events (`/platform/outbox`) — page spec
 
+> **D34 (DEC-305, owner 2026-10-13):** stuck domain events are one source of the delivery board; the payload is never shown.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/outbox` |

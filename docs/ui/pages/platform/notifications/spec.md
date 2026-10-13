@@ -1,5 +1,7 @@
 # Notifications & SMS (`/platform/notifications`) — page spec
 
+> **D34 (DEC-305, owner 2026-10-13):** the channels of the week and «Не доставлено · 24 год» by recipient, without the message text.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/notifications` |

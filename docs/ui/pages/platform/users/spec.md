@@ -1,5 +1,7 @@
 # Users — person lookup and duplicate identities (`/platform/users`) — page spec
 
+> **D34 (DEC-301, owner 2026-10-13):** the repair of accounts is the exception to «aggregates only», with a mandatory reason and an audit entry.
+
 | field | value |
 |---|---|
 | **Route** | `/platform/users` (optional `?q=` — the lookup term, so a result can be linked to and reloaded) |
