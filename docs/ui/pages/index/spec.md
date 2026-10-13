@@ -1331,3 +1331,18 @@ Measured after (headless Chrome, both themes, anonymous, `getBoundingClientRect`
 and #6836's **8px** retained at 340px (where the two groups now clear each other by 7.5px, up from 2.7px at
 12px). Every box is still 44px tall and every right-group control reports `cy = 32` (EN/UA, theme, key on one
 line) — so «raised» was already false and nothing moved vertically.
+
+## Copy v4 (D35, DEC-307…DEC-309) — the landing by the pain of each role
+
+> **Owner 2026-10-13, spec-first (D35-C9).** This section is written **before** the markup changes and supersedes the hero of «Copy v3 (#5616)» and the role columns of #6704; the rest of the page contract stands.
+
+| Screen | Content |
+|---|---|
+| W20-01 First screen | A large `FlowWordmark` in the centre, the slogan «Твої знання. Твої люди. Твоя Довіра.» as the heading, a line, the subtitle with «FlowOS не бере відсотка з ваших оплат», two actions «Почати безкоштовно» / «Знайти заняття», three role cards (знання · гостинність · допитливість). No wordmark in the first screen's menu; no trisceleon. |
+| W20-02…04 Roles | A promise heading, a paragraph, «Як зараз» → «Як з FlowOS» (5 answers with an icon), one action, a product screen in a phone. |
+| W20-05 Можливості | 18 tools from **one source with a readiness mark**; unshipped ones dashed with «незабаром». |
+| W20-06 Україна і Довіра | «Заняття відбуваються — навіть коли все навколо ні»; «Інструмент із совістю»; the footer with the wordmark, the slogan and the documents. |
+| W20-07…09 | The phone: first screen, «Викладачам», «Можливості» as one column. |
+| W20-10 | `/pricing` — see DEC-309 and the pricing spec. |
+
+**Hazard list additions (DEC-308).** In addition to the list above, the copy may **not** say: that the alarm rule, a shelter, a generator, Starlink or a shower are shown before a booking (not built — «незабаром»); «поруч» or a map for a student; that the shop sells (until #5950); online card payment without «з Pro»; a weekly limit as a fact of the product (not enforced yet); «дані не продаємо» until the privacy policy says so; an open code or a public repository; a replacement of a leader, conversations, an overview with demand, access roles and an import of students as shipped.

@@ -3691,6 +3691,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 ## DEC-093
 - Title: One paid tier, priced by commitment length — 500 ₴/month · 2700 ₴/6 months · 5000 ₴/year
 - Status: Decided. **Одна строка частично отменена: DEC-118 (owner ruling 2026-09-05, #4893)**
+- Supplemented: **Supplemented by DEC-309 (D35 W20-10):** `/pricing` shows Учень · Без Pro · Pro, the amounts from `PricingCatalogueOptions`, no weekly limits written.
   снимает «Everything else stays free, permanently» и заменяет её принципом размещения из
   `docs/product/licensing-and-monetization.md` §18. Всё остальное в этой записи действует без
   изменений — один платный тир, цены, три отпирания, приём денег в студии. Текст решения ниже
@@ -9376,6 +9377,7 @@ broken one (#4788).
 ## DEC-231
 - Title: Online quota by week — 1 online class a week without Pro, hybrid counts; replaces the month of DEC-222 (D17 Q1–Q5)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D17-online-sheets.md` D17-Q1…Q5 and the owner's answers of the same day.
+- Supplemented: **Supplemented by DEC-309 (D35-C5):** the weekly limits are not written on `/pricing` until they are built; the page says «з лімітами» and takes the limits and the price from the tariff catalogue.
 - Supplemented: **Supplemented by DEC-261 (D23-K9):** the week Mon–Sun in the owner's time zone is one definition shared with the tariff screen.
 - Owner: Danylo
 - Related: #7286, #7365, #7340, #7341, DEC-093, DEC-163, DEC-221, DEC-222, DEC-229
@@ -10437,6 +10439,7 @@ broken one (#4788).
 ## DEC-299
 - Title: PWA — the offline page, the install prompt after the first booking, and the app icon, link cards and wordmark (D33 W1–W2, A1–A3, K-W1, K-W2, K-A1…K-A3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-W1, W2, A1…A3 and §11a (K-W1, K-W2, K-A1, K-A2, K-A3).
+- Supplemented: **Supplemented by DEC-307 (D35 W20-01):** the landing's first screen is the wordmark and the slogan as on `og-default`; the trisceleon is the app icon and is not used on the landing.
 - Owner: Danylo
 - Related: #7286, #7518, #7535, #7232, #3839, DEC-289
 - Decision:
@@ -10546,3 +10549,46 @@ broken one (#4788).
 - Refines: ADR-0022 (§1, §4) — **Supplemented**: the diff fields and the mandatory reason.
 - Impacted Docs: `docs/ui/pages/platform/audit/spec.md`; ADR-0022.
 - Next Action: Task «Platform: audit entries with before → after and a mandatory reason» (P2).
+
+## DEC-307
+- Title: The landing — the brand first screen as `og-default`, three role screens «as it is now → with FlowOS», the tools, Ukraine and Trust (D35 §1, Q1, Q2, C9; replaces D34-W1/W2)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D35-landing.md` §1, §2, §4a (Q1, Q2) and §6a (C9, Hero).
+- Owner: Danylo
+- Related: #7286, #7518, #7561, DEC-299, DEC-093, DEC-289, INV-PRIV-003
+- Decision:
+  1. **The first screen is like `og-default` (W20-01):** a large `FlowWordmark` in the centre, under it the slogan **«Твої знання. Твої люди. Твоя Довіра.»** as the heading, a line, the subtitle «Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Для викладачів, просторів і тих, хто шукає своє заняття. FlowOS не бере відсотка з ваших оплат.», two actions «Почати безкоштовно» and «Знайти заняття», and under them three role cards (знання · гостинність · допитливість), each a link to its screen. The menu of the first screen has no wordmark — it is in the centre. **The trisceleon is the app icon (DEC-299) and is not used on the landing.** Today `/` is «Ваша цікавість. Ваші знання. Ваша практика.» with one key «Почати викладати» and two role entries; that copy is **replaced** and D34-W1/W2 are replaced with it.
+  2. **The welcome screen of the app (W3-01)** carries the wordmark and the slogan, and «Заняття, учні й простір — в одному місці» one line below.
+  3. **Three role screens (W20-02…04):** for each role a promise heading, a paragraph, «Як зараз» (the pain, 4–5 lines) → «Як з FlowOS» (5 answers with an icon) → one action, and a product screen in a phone. The roles: **Викладачам · знання** — «Учні йдуть за вами, а не за стінами студії»; **Просторам · гостинність** — «Розклад, каса й оренда — без пʼяти таблиць і чатів»; **Учням · допитливість** — «Своє заняття — за хвилину, без директу й дзвінків».
+  4. **W20-05 «Можливості»:** a grid of **18 tools** (an icon, a name, a line). **W20-06 «Україна і Довіра»:** «Заняття відбуваються — навіть коли все навколо ні» and «Інструмент із совістю» — a subscription, not a percentage; people are not a commodity; the data can be taken (an export and a deletion within 30 days). The footer: the wordmark, the slogan, the documents. Phone: W20-07…09 as one column.
+  5. **Q2 (accepted):** «FlowOS не бере відсотка з ваших оплат; комісія банку — за тарифом вашого провайдера».
+  6. **C9. Spec-first:** the three roles «знання / гостинність / допитливість» are written into `docs/ui/pages/index/spec.md` as **Copy v4** **before** the markup changes, and its hazard list is updated to the claims below.
+- Refines: DEC-299 (the wordmark) — **Supplemented**: the landing's first screen. D34-W1 and D34-W2 — **Superseded** (see DEC-301's source file).
+- Impacted Docs: `docs/ui/pages/index/spec.md`; `docs/ui/pages/index/mockup.html`; the welcome screen W3-01 (D-18 brief).
+- Next Action: Task «Web: the landing `/` by W20-01…09, spec-first (Copy v4)» (P2).
+
+## DEC-308
+- Title: The landing claims only what is shipped — the readiness of the 18 tools from one source, the claims held back, the data statement after the policy (D35 §3, C1–C7, K3, K4, Q3–Q5)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D35 §3, §4a (Q3–Q5) and §6a (C1–C7, K3, K4).
+- Owner: Danylo
+- Related: #7286, #7518, #7561, #1411, #5950, #5986, DEC-307, DEC-287
+- Decision:
+  1. **The principle:** the landing states only what is shipped; the rest is «незабаром», and the mark comes off **in the release that ships the function** (through «Що нового»). The existing hazard list of `index/spec.md` stays in force.
+  2. **The list of tools is one source with a readiness mark,** not a literal in the markup, so the mark is lifted together with the release. Readiness as measured 2026-10-13: shipped — Розклад і запис · Оплати й абонементи · Учні й звʼязки · Онлайн · Черга й місця · Нагадування · Сторінка й віджет · Плани навчання · Імпорт розкладу; **partly** — Оренда залів («зали в оренду й правила; запити викладачів і вечірній тариф — незабаром»; the request object `SlotHostingRequest` is not built), Виїзні події («з адресою»); **незабаром** — **Тривога й умови**, **Магазин** (until #5950), Заміна ведучого, Розмови, Огляд і попит, Доступи, Імпорт учнів.
+  3. **Held back (C1–C7):** **C1** the alarm rule, shelter, generator, Starlink and shower are «незабаром» everywhere, including the lines «Під час тривоги» and «Без світла» of the block «Україна» (the block stays). **C2** no «поруч»: the search is «заняття ваших просторів, викладачів і онлайн»; no map is promised to a student. **C3** the shop — «незабаром». **C4** online payment (monobank, LiqPay) is **«з Pro»**; in person — cash and the terminal. **C6** «Зал на годину» of an instructor is a request «незабаром». **C7** «Дані можна забрати (до 30 днів)» stays while the export is fulfilled (#5986).
+  4. **K4 + Q3. «Люди — не товар: дані не продаємо» goes into the privacy policy first** (uk and en, a new version with `ChangeSummary`, #1411) and **only then** onto the landing; until then the phrase is not published. Today the policy has no such sentence.
+  5. **Q4 + K3. The core is closed:** nothing is written about an open code; the third pillar of «Довіра» is «Дані можна забрати». The repository is private; the licence headers and the README that say Apache 2.0 do not change what the landing says. **Q5:** the interface has English (`SupportedCultures` = `en`, `uk`), «English — для гостей міста» stays.
+- Impacted Docs: `docs/ui/pages/index/spec.md` (hazard list and the readiness source); the privacy policy documents.
+- Next Action: Task «Web: one source of the tools with readiness marks» (P3); Task «Legal: «дані не продаємо» in the privacy policy, uk and en» (P3); Task «Docs: update the hazard list of the landing spec» (P3).
+
+## DEC-309
+- Title: `/pricing` — Учень · Без Pro · Pro, the amounts from the tariff catalogue, no weekly limits written (D35 W20-10, C4, C5; D34-W3)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D35 §1 (W20-10), §6a (C4, C5) and D34-W3.
+- Owner: Danylo
+- Related: #7286, #7518, #7561, DEC-093, DEC-231, DEC-232, DEC-307, DEC-308
+- Decision:
+  1. **W20-10 shows three columns: Учень · Без Pro · Pro.** The amount of Pro is **never fixed on the canvas or in the markup** (D23-R1): it comes from `PricingCatalogueOptions`, as the page does today; the tariff stays one paid tier priced by commitment length (DEC-093).
+  2. **C5. The weekly limits are not written on the page:** «з лімітами; ліміти й ціна — з каталогу тарифу». The limits are ratified (DEC-231: 1 online class a week; hall rental by weekly count) but **not in code** (`QuotaKind.OnlineClassesPerMonth` is still the shipped name), and the page may not state a limit the product does not enforce. **This supersedes the lines of D34-W3 «1 зал в оренду, 1 онлайн на тиждень» and «Ліміти рахуються за тиждень пн–нд…»**; they return when the limits are built.
+  3. **C4.** Online card payment is named as a Pro capability («з Pro»); in person is free. The line of the free tier lists the in-person means as the page does today (cash, the terminal); `Pricing.Free.Cap6` is missing monobank Tap to Phone — to be added.
+- Refines: DEC-093 — **Supplemented**; D34-W3 — **Superseded in part** (the limits).
+- Impacted Docs: `docs/ui/pages/pricing/spec.md`.
+- Next Action: Task «Web + Billing: `/pricing` by W20-10, no limits, Tap to Phone in the free tier» (P3).
