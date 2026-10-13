@@ -1,5 +1,7 @@
 # Sign-in / Register (`/account/sign-in`) — page spec
 
+> **D36 (DEC-310, owner 2026-10-13):** on the desktop the door is a two-column card — the wordmark and the slogan on the left, «Вхід або реєстрація» on the right.
+
 > **D33 (DEC-294, owner 2026-10-13):** the e-mail screen is «Вхід або реєстрація»; sign-in by an unknown e-mail answers `invalid` as before, an account is created only in the registration request.
 
 > **D32 (DEC-290, owner 2026-10-13):** one door for sign-in and sign-up; the SMS code is the primary and «Отримати код у Telegram» the reserve; «Інші способи» is a sheet; a new number asks only the name.

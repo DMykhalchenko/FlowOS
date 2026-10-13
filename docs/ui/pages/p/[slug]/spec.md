@@ -1,4 +1,6 @@
 # Practitioner public page (`/p/{slug}`) — page spec
+
+> **D36 (DEC-310, DEC-311, owner 2026-10-13):** the desktop frame is shared with `/s`; the head carries the city and the experience («практикую з року») of the profile and the followers count — the same source as the catalog card.
 > **D19 (DEC-238, DEC-242, owner 2026-10-12):** the header carries only «Поділитися» (no search); «Стежити» is «В обране» / «В обраному» with no public counter.
 
 | field | value |

@@ -1,5 +1,7 @@
 # Content Hub hosted sub-page (`/p/{ActorSlug}/pages/{PageSlug}`) — page spec
 
+> **D36 (DEC-314, owner 2026-10-13):** a mandatory closing action, «оновлено» and «хв читання» computed.
+
 | field | value |
 |---|---|
 | **Route** | `/p/{ActorSlug}/pages/{PageSlug}` |

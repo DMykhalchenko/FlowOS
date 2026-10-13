@@ -10313,6 +10313,7 @@ broken one (#4788).
 ## DEC-290
 - Title: One door for sign-in and sign-up; the SMS code is the primary and Telegram the reserve; the other ways in a sheet (D32 A1–A9, K-A1, K-A5, K-A6, K3)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D32-doors-errors.md` D32-A1…A9 and §6a (K-A5, K-A1, K-A6, K3, K-X1).
+- Supplemented: **Supplemented by DEC-310 (D36-A1):** the sign-in on the desktop is the same one door in a two-column card; the list of the other ways is drawn in the open.
 - Supplemented: **Supplemented by DEC-294 (D33-D1…D4):** the Telegram wait with a timer, the e-mail door as two requests (sign-in does not tell «no such e-mail» from «wrong password»), «Перевірте пошту», the new password with visible rules.
 - Owner: Danylo
 - Related: #7286, #7518, #7523, #7494, #7496, #5249, DEC-116, DEC-117, DEC-120, DEC-121, DEC-122, DEC-281, DEC-282
@@ -10592,3 +10593,66 @@ broken one (#4788).
 - Refines: DEC-093 — **Supplemented**; D34-W3 — **Superseded in part** (the limits).
 - Impacted Docs: `docs/ui/pages/pricing/spec.md`.
 - Next Action: Task «Web + Billing: `/pricing` by W20-10, no limits, Tap to Phone in the free tier» (P3).
+
+## DEC-310
+- Title: `/s` and the sign-in on the desktop — a frame shared with `/p`, tabs only of the built sections, the same one door (D36 S1, A1, K-S1, K-A1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D36-public-rest.md` D36-S1, D36-A1 and §3a (K-S1, K-A1).
+- Owner: Danylo
+- Related: #7286, #7518, #7568, DEC-290, DEC-308, DEC-309, D19-S1…S7
+- Decision:
+  1. **D36-S1 + K-S1. `/s/{Slug}` on the desktop is built like `/p`**: the photo on the left (46 %), on the right the space's sign, the type and the district, the name, the directions and the address with «Маршрут», the tabs, the strip of days, the rows «time · class · who, hall · places · price / «У чергу»», at the bottom «Записатися» (the nearest) and «В обране». **The tabs are only of the built sections:** Про простір · Розклад · Абонементи · Викладачі (with the renting teachers) · Сторінки. **«Зали» and «Умови» come with a public read model (D19 §3); «Магазин» after #5950;** «Маршрут» also needs the read model. The two-column desktop is a new frame shared with `/p` (P2). Today `/s` and `/p` are one column in `LandingLayout`, there are no tabs and the shop is not linked from the home of a space.
+  2. **D36-A1 + K-A1. The sign-in on the desktop is the same one door** (DEC-290): on the left the wordmark and the slogan, on the right a card «Вхід або реєстрація» — the phone → «Отримати код» (the SMS is the primary), «Ключ доступу», the row «Telegram · Google · Facebook · E-mail» (the same list as the sheet «Інші способи», drawn in the open because the desktop has room), the consent by the act, the language.
+- Refines: DEC-290 — **Supplemented** with the desktop frame.
+- Impacted Docs: `docs/ui/pages/s/[Slug]/spec.md`, `docs/ui/pages/p/[slug]/spec.md`, `docs/ui/pages/account/sign-in/spec.md`.
+- Next Action: Task «Web: `/s` on the desktop in the frame shared with `/p`» (P2); Task «Web: the sign-in on the desktop» (P3).
+
+## DEC-311
+- Title: One catalog of teachers and spaces — a card is the head of `/p` or `/s`, new profile fields, a batch read of the nearest classes (D36 P1–P4, K-P1…K-P3, K6, K7)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D36-P1…P4, D36-K7 and §3a (K-P1, K-P2, K-P3).
+- Owner: Danylo
+- Related: #7286, #7518, #7568, DEC-308, INV-PRIV-003, D19-S3, D19-S5, D19-S7
+- Decision:
+  1. **D36-P1. The catalog lists teachers and spaces in one list** («Каталог»; today it lives at `/practitioners`, which has **two sections already — «Practitioners» from `SearchPractitionersQuery` and «Studios» from `GetListableStudiosAsync`**, with a name search, the city chips and a discipline filter). A switcher **Усі · Викладачі · Простори** with the count, the search «Імʼя, простір або напрям», the chips: directions, city, **«Онлайн», «Є місця сьогодні», «Зали погодинно»** (the last three are new). **A card is the head of `/p` or `/s` as its owner sees it** — there are no fields for the catalog: what the page shows, the card shows.
+  2. **D36-P2. The card of a teacher:** the main photo as a cover; over it a round avatar, «роль · місто · N років», the name, «напрями · N занять · N підписників», the place; below **the 2 nearest classes in the `/p` format** (day and time · class · space and hall / park / Zoom · price, «У чергу»); «Записатися — найближче …» and «Сторінка →».
+  3. **D36-P3. The card of a space:** the main photo; over it a **square sign**, «тип · район, місто», the name, «напрями · N занять · N підписників», **a line of conditions chosen by the host** (D19-S3, up to 2 items; absent until a public read model of the conditions exists); below the 2 nearest classes in the `/s` format. **The accent by the premises mode (D19-S7):** «Оренда погодинно» — the eyebrow «Зали погодинно», «N зали · до N людей» instead of the directions, free windows in the rows, the action «Знайти вільний час · сьогодні вільно N год».
+  4. **D36-P4. The phone:** the same cards in one column, one nearest row, no numbers (classes, followers) in the head, the search as an icon in the header. Only data of the public pages; no students and no counts of students (except «N місць»).
+  5. **K-P1. The city and the experience are new fields of the teacher's profile** (the city; «практикую з року», the experience is computed) shown in the head of `/p` and in the card **from one source**. **The followers are an aggregate** `FollowEdge` (a number, no names). Today `PublicPractitionerProfileDto` carries the name, the slug, the disciplines, the gallery, the bio and the social links — none of the three.
+  6. **K-P2. The nearest classes, «Онлайн» and «Є місця сьогодні» are one batch read for N actors** in `IPublicScheduleClient` (composition in Web, no reference between modules), not N queries; the free places of a slot are checked in `PublicSlotDto` and added to the same read if absent.
+  7. **The route stays `/practitioners` (owner 2026-10-13, K7).** What changes is the content and the heading «Каталог»; the header and the footer of `LandingLayout`, the back eyebrow «← Каталог» of `/s` and `/p`, the sitemap policy and the anonymous endpoint group `PractitionerDiscoveryEndpoints` under the same prefix are not touched. `/discover` stays an authorized redirect to the feed group «Discover» used by the feed assist, the calendar and the student profile.
+- Impacted Docs: `docs/ui/pages/practitioners/spec.md`; the briefs D-03; the profile spec.
+- Next Action: Task «Practitioner + Web: the profile fields city and «практикую з року», the followers count» (P3); Task «Web + Scheduling: the batch read of the nearest classes and free windows» (P3); Task «Web: the catalog — the switcher, the cards as the heads, the new chips» (P3).
+
+## DEC-312
+- Title: `/bring-flowos` is an owner's request — the role, the space, the city, a phone or Telegram (D36 B1, K-B1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D36-B1 and §3a (K-B1).
+- Owner: Danylo
+- Related: #7286, #7518, #7568, #1411, DEC-301
+- Decision:
+  1. **D36-B1. «Ваш простір у FlowOS»:** who you are (Я власник · Я викладач · Я учень — хочу, щоб мій простір був тут), the name of the space, the city, a contact (a phone or Telegram), the block «Що далі» (we will contact you → move the schedule from the table → show booking and payment), «Надіслати». It is an application: a lead in `/platform` → «Ліди» (D34).
+  2. **K-B1. The spec changes:** «NOT a «request access» form» becomes a request of a space or of a teacher. Today the form is `Name`, `Email`, `City`, `Discipline` and goes to `ConversionLead` (`IPlatformGlobal`, `/platform/conversion-leads`).
+  3. **`ConversionLead` is extended:** the role, the name of the space, a phone or a Telegram handle in place of the e-mail. **The phone is a new personal datum:** the purpose is to contact the applicant on the request, the term of keeping is by #1411, the consent is by the act on the form.
+- Impacted Docs: `docs/ui/pages/bring-flowos/spec.md`, `docs/ui/pages/platform/conversion-leads/spec.md`.
+- Next Action: Task «Web + Platform: `/bring-flowos` by D36-B1 and the extension of `ConversionLead`» (P3).
+
+## DEC-313
+- Title: The space's shop on the public side — a storefront now, an order after #5950 (D36 M1, M2, K-M1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D36-M1, D36-M2 and §3a (K-M1).
+- Owner: Danylo
+- Related: #7286, #7518, #7568, #5950, DEC-287, DEC-281, DEC-308
+- Decision:
+  1. **D36-M1. `/s/{Slug}/shop`:** a storefront in tiles (photo, name, price, availability), the subtitle «Замовте тут — заберете на рецепції». It is a catalogue **without a buy action** today and is **not linked from the home of a space**.
+  2. **D36-M2 + K-M1. The product is a sheet:** the quantity, «Забрати — на рецепції, адреса», «Оплата — при видачі · готівка чи картка» (no online payment of an order, D30-K8), the name and the phone **with a code** (the D28 form), «простір бачить імʼя й телефон, щоб видати замовлення», «Замовити · N ₴». The order appears with the host in «Нові замовлення» (D30-S1).
+  3. **The public order is after #5950:** it extends #5950 — the code by phone, the D28 form, `ShopClientId` ↔ the CRM client, «оплата при видачі», «Нові замовлення». Today `PlaceOrderCommand(TenantId, ShopClientId, Items)` and the endpoint need a known client id. Until then the storefront has no purchase and **the landing keeps «Магазин — незабаром»** (DEC-308).
+- Impacted Docs: `docs/ui/pages/s/[Slug]/shop/spec.md`; DEC-287.
+- Next Action: #5950 is extended (the public order); no separate Task.
+
+## DEC-314
+- Title: A content page — a mandatory closing action, «оновлено» and «хв читання» computed (D36 C1, K-C1)
+- Status: **RATIFIED BY THE OWNER 2026-10-13** — D36-C1 and §3a (K-C1).
+- Owner: Danylo
+- Related: #7286, #7518, #7568
+- Decision:
+  1. **D36-C1. The page of a space or of a teacher** (`/pages/{TenantSlug}/{Slug}`, `/p/{ActorSlug}/pages/{PageSlug}`) is an article: an eyebrow with the owner, the title, «оновлено · хв читання», the text and the lists, **one action at the bottom** (for example «Записатися на перше заняття»); back — to `/s` or `/p`.
+  2. **K-C1.** The template has a **mandatory closing call to action**; the block `Cta` stays inside the text as it is. «Оновлено» is the date of the last edit and «хв читання» is computed; today the page shows «Опубліковано» (`PublishedAt`) only and a call to action is a block of any position.
+- Impacted Docs: `docs/ui/pages/pages/[TenantSlug]/spec.md`, `docs/ui/pages/p/[ActorSlug]/pages/[PageSlug]/spec.md`.
+- Next Action: Task «Web: the content page template with a closing action» (P3).
