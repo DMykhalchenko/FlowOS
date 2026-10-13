@@ -1,5 +1,7 @@
 # Venues / halls (`/practitioner/venues`) — page spec
 
+> **D28 (DEC-284, owner 2026-10-13):** step 5 shows the quota of halls for rent with «Без оренди»; the evening tariff is a window «від–до», counted by the rental step.
+
 | field | value |
 |---|---|
 | **Route** | `/practitioner/venues` |

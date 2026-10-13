@@ -1,5 +1,7 @@
 # PeopleSettingsBody — spec
 
+> **D28 (DEC-283, owner 2026-10-13):** the student's lens is replaced by «Мої викладачі» (Меню → Моє); «Люди» stays for a teacher and a space.
+
 | field | value |
 |---|---|
 | **Type** | `PeopleSettingsBody` |
