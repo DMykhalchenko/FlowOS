@@ -13,7 +13,7 @@
 // Blazor handler from, and CSP `script-src 'self'` forbids the inline alternative.
 (function () {
     document.addEventListener('click', function (e) {
-        var link = e.target instanceof Element ? e.target.closest('a.lp-skip') : null;
+        var link = e.target instanceof Element ? e.target.closest('a.lp-skip, a.flow-skip') : null;
         if (!link) return;
 
         var id = (link.getAttribute('href') || '').split('#')[1];

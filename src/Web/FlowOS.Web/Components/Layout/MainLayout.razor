@@ -28,6 +28,10 @@
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
+    @* D41-K-F5 / #7613 — the first Tab on an app page is «До змісту». The href carries the current path, not a bare
+       fragment: App.razor's <base href="/"> would otherwise send a fragment-only link to the homepage (#5468).
+       Its own class: .lp-skip is public chrome owned by LandingLayout (PublicChromeOwnershipGuardTests). *@
+    <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>
     <div class="flow-main">
         <header class="flow-header">
             <div class="flow-brand-cluster">
@@ -82,7 +86,7 @@
             </div>
         </header>
 
-        <main class="flow-content">
+        <main id="@MainLandmarkId" class="flow-content" tabindex="-1">
             <ErrorBoundary>
                 <ChildContent>
                     @* #5137 — the body is withheld while the account-key gate holds this circuit on a
@@ -114,6 +118,10 @@
 
 @code {
     // A standalone PWA has no browser reload control, so the boundary fallback must carry its own.
+    private const string MainLandmarkId = "flow-main";
+
+    private string SkipHref => $"{new Uri(Nav.Uri).PathAndQuery}#{MainLandmarkId}";
+
     private void ReloadPage() => Nav.NavigateTo(Nav.Uri, forceLoad: true);
 
     [CascadingParameter]

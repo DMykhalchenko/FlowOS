@@ -1,4 +1,27 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+
+/* «До змісту» (D41-K-F5, #7613): the first Tab stop of an app page, off-screen until it holds the focus. Same
+   geometry as the public .lp-skip; its own class because that one is public chrome (LandingLayout). */
+.flow-skip {
+    position: absolute;
+    left: -999px;
+    top: 8px;
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    padding: 8px 14px;
+    border-radius: 6px;
+    z-index: 30;
+}
+
+.flow-skip:focus {
+    left: 12px;
+}
+
+.flow-skip:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 /* MainLayout scoped styles — shell-level component overrides.
    Global layout grid and nav-dock CSS live in wwwroot/css/app.css. */
 
