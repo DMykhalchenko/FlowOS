@@ -88,4 +88,10 @@
   <data name="Conditions.Choice.paid" xml:space="preserve">
     <value>paid</value>
   </data>
+  <data name="Filter.Label" xml:space="preserve">
+    <value>Amenities</value>
+  </data>
+  <data name="Filter.Count" xml:space="preserve">
+    <value>Amenities: {0}</value>
+  </data>
 </root>

@@ -28,8 +28,14 @@ public interface IPublicStudioDirectoryClient
     // section (spec.md → Paging). HasMore reports whether unexplored candidates remain beyond `take`,
     // which is the only honest continuation signal here: there is no total-listable-count read, and a
     // sparse or empty window does not by itself mean nothing further exists.
+    //
+    // #7666 / D48-A7 — `amenityKeys` narrows the listable candidates to the places that declared EVERY one of
+    // these system amenities. Unlike the listability rule it is applied BEFORE the window is cut (the read is
+    // unpaged when keys are given): a match past the first `take` candidates must not read as «none». HasMore is
+    // then exact — more matching places remain beyond `take`.
     Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
-        int take, CancellationToken cancellationToken, string? addressLocality = null);
+        int take, CancellationToken cancellationToken, string? addressLocality = null,
+        IReadOnlyList<string>? amenityKeys = null);
 
     // #3888 — the set of localities a visitor may ever filter by: derived from LISTABLE tenants only
     // (the same predicate GetListableStudiosAsync applies), never from the raw Active set. Offering a
@@ -83,21 +89,39 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
     public PublicStudioDirectoryClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
-        int take, CancellationToken cancellationToken, string? addressLocality = null)
+        int take, CancellationToken cancellationToken, string? addressLocality = null,
+        IReadOnlyList<string>? amenityKeys = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
+        // #7666 / D48-A7 — an amenity filter cannot be applied AFTER windowing: the window is the first `take`
+        // candidates by name, so the places that match could all sit past it and the feed would answer
+        // «none» (and offer «Очистити») while a match exists. With amenity keys the read is unpaged, the
+        // filters run, and only then is the visitor's window cut — the same unpaged read the locality
+        // options and the sitemap already make.
+        var filteredByAmenity = amenityKeys is { Count: > 0 };
+
         var (candidates, candidateTotal) = await sp.GetRequiredService<ITenantRepository>()
-            .ListActiveAsync(0, take, cancellationToken, addressLocality)
+            .ListActiveAsync(0, filteredByAmenity ? int.MaxValue : take, cancellationToken, addressLocality)
             .ConfigureAwait(false);
 
-        var hasMore = candidateTotal > take;
+        var hasMore = !filteredByAmenity && candidateTotal > take;
 
         if (candidates.Count == 0)
             return ([], hasMore);
 
         var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
+
+        if (filteredByAmenity)
+        {
+            var withAll = (await sp.GetRequiredService<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>()
+                .SearchTenantsByAmenitiesAsync(amenityKeys!, cancellationToken).ConfigureAwait(false)).ToHashSet();
+            listable = listable.Where(t => withAll.Contains(t.Id)).ToList();
+            hasMore = listable.Count > take;
+            listable = listable.Take(take).ToList();
+        }
+
         return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality, t.LogoRef)).ToList(), hasMore);
     }
 

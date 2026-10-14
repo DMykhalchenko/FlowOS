@@ -27,6 +27,15 @@ internal sealed class FakePlaceCharacteristicsRepository : IPlaceCharacteristics
         return Task.FromResult(result);
     }
 
+    public Task<IReadOnlyList<TenantId>> SearchTenantsByAmenitiesAsync(IReadOnlyList<string> amenityKeys, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<TenantId> result = _stored is not null && amenityKeys.Count > 0
+            && amenityKeys.All(k => _stored.Amenities.Any(a => string.Equals(a.Key, k, StringComparison.OrdinalIgnoreCase)))
+            ? [_stored.TenantId]
+            : [];
+        return Task.FromResult(result);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => Task.CompletedTask;
 }

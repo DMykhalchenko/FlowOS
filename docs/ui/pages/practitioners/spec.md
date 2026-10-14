@@ -520,6 +520,28 @@ error states and the meta read **«Навчальні простори»** / *le
   This spec keeps saying *Studios feed* where it describes the read; the visitor never reads that word.
 - **Scope is this page.** Other public surfaces that say «студія» (landing, `/s/{slug}`) are not renamed here.
 
+## Amenity filter — spaces feed (#7666, D48-A7, DEC-352)
+
+The spaces feed («Навчальні простори») filters by what a place has. **Only this feed**: a practitioner has no
+amenities, so the Викладачі feed carries no such control (a test pins the absence).
+
+- **Control:** the catalogue's SYSTEM amenities (`ICatalogueReader`, kind `Amenity`) as toggle pills in their five
+  groups, in the bar under the city picker. A pill is a button with `aria-pressed`; the pressed one takes the tonal
+  ground and a darker edge. Own amenities (D48-A4) are **not** here and are never searched.
+- **Semantics:** selected conditions combine through **«і»** — a place must have every one of them. The filter is
+  applied **before** the visitor's window is cut (`IPublicStudioDirectoryClient.GetListableStudiosAsync`'s
+  `amenityKeys` makes the read unpaged): applied after, a matching place past the first window would read as
+  «none» and offer «Очистити» while it exists. `HasMore` is then exact — more matching places remain.
+- **State in the URL:** `conditions=power.generator,comfort.shower` (system keys, comma-separated). A key the
+  catalogue does not know is dropped on parse — the same rule as an unlisted city — so the page never narrows the
+  list to nothing by a lever nobody can see. «Очистити» clears it with the city.
+- **Collapsed bar (phone):** the summary names it as «Умови: N».
+- **Empty:** the filtered-empty message and «Очистити фільтр» of the spaces feed apply to this filter too.
+- **The bar exists** for the spaces feed whenever the catalogue has amenities, even with no listable locality
+  (before this, no locality meant no bar to toggle).
+- **Not here:** the desktop board W31-05's taxonomy panel and search-by-synonym inside the filter are a later
+  step; this is the pills.
+
 ## Location filter (#3888)
 
 Sits **above** `.pd-filter` on narrow widths, **beside** it from desktop up (*Filter bar* above) — the

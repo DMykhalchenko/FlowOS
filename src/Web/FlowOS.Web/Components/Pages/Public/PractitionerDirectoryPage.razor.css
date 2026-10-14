@@ -413,3 +413,54 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* #7666 / D48-A7 — the spaces feed's amenity filter: the catalogue's system entries as toggle pills in their
+   five groups. A pill is a button; the selected one takes the tonal ground the page's other chosen chips use. */
+.pd-cond {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.pd-cond-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.pd-cond-group-name {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.pd-cond-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.pd-cond-pill {
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.pd-cond-pill:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: 2px;
+}
+
+.pd-cond-pill--on {
+    background: var(--paper-2);
+    border-color: var(--sumi);
+}
