@@ -91,7 +91,7 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
                         $"Catalogue key '{key}' does not match the key format (e.g. 'power.generator').");
                 var kind = ParseKind(raw.Kind, $"entry '{key}'");
                 var detail = CatalogueDetailKind.None;
-                if (raw.Detail is not null && !Enum.TryParse(raw.Detail, ignoreCase: true, out detail))
+                if (raw.Detail is not null && !(Enum.TryParse(raw.Detail, ignoreCase: true, out detail) && Enum.IsDefined(detail)))
                     throw new InvalidOperationException($"Catalogue entry '{key}' has unknown detail '{raw.Detail}'.");
                 if ((detail == CatalogueDetailKind.Choice) != (raw.DetailOptions is { Count: > 0 }))
                     throw new InvalidOperationException(
@@ -111,7 +111,7 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
     }
 
     private static CatalogueKind ParseKind(string? raw, string owner) =>
-        Enum.TryParse<CatalogueKind>(raw, ignoreCase: true, out var kind)
+        Enum.TryParse<CatalogueKind>(raw, ignoreCase: true, out var kind) && Enum.IsDefined(kind)
             ? kind
             : throw new InvalidOperationException($"Catalogue {owner} has unknown kind '{raw}'.");
 

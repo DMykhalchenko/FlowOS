@@ -117,6 +117,18 @@ public sealed class JsonCatalogueReaderTests
         Assert.Contains("unknown group", ex.Message);
     }
 
+    [Theory]
+    [InlineData("detail", "99")]
+    [InlineData("kind", "7")]
+    public void NumericEnumValue_IsRefused_NotSilentlyAccepted(string field, string value)
+    {
+        var bad = field == "detail"
+            ? Entry("power.generator").Replace("}", $", \"detail\": \"{value}\" }}")
+            : Entry("power.generator").Replace("\"kind\": \"Amenity\"", $"\"kind\": \"{value}\"");
+
+        Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(bad)));
+    }
+
     [Fact]
     public void ChoiceDetail_NeedsOptions_AndOnlyChoiceMayHaveThem()
     {
