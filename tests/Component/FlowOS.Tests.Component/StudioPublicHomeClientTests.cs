@@ -432,6 +432,108 @@ public sealed class StudioPublicHomeClientTests
         Assert.Empty(page.Plans);
     }
 
+    // ── #7666 / D48-A6 — Умови ──
+
+    private static FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics Declared(
+        TenantId tenant,
+        IReadOnlyList<FlowOS.Modules.Platform.Domain.Places.PlaceAmenity> system,
+        IReadOnlyList<FlowOS.Modules.Platform.Domain.Places.OwnAmenity>? own = null)
+    {
+        var place = FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics.Create(tenant);
+        place.SetAmenities(system, own ?? [], "owner", DateTimeOffset.UtcNow);
+        return place;
+    }
+
+    [Fact]
+    public async Task Conditions_ANeverDeclaredPlace_ReadsAsNull_NotAnEmptyRegion()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Null(page.Conditions);
+    }
+
+    [Fact]
+    public async Task Conditions_AreGroupedByTheCatalogue_AndAccessibilityListsWhatIsMissing()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.Place = Declared(
+            tenant.Id,
+            [
+                FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.WithHours("power.generator", 6),
+                FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.Plain("access.step_free"),
+            ]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var conditions = Assert.IsType<StudioPublicConditions>(page!.Conditions);
+        Assert.Equal(["safety", "access"], conditions.Groups.Select(g => g.Key));
+        var safety = conditions.Groups[0];
+        Assert.Equal(6, Assert.Single(safety.Items).Hours);
+        Assert.Empty(safety.Missing);
+        var access = conditions.Groups[1];
+        Assert.Equal("access.step_free", Assert.Single(access.Items).Key);
+        Assert.Single(access.Missing);
+    }
+
+    [Fact]
+    public async Task Conditions_NothingDeclaredAboutAccess_NeverSaysWhatAccessLacks()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        // The owner ticked only a generator and wrote one own amenity with no group: nothing about access.
+        harness.Place = Declared(
+            tenant.Id,
+            [FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.WithHours("power.generator", 6)],
+            [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Кіт Барсик", null)]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var groups = page!.Conditions!.Groups;
+        // Control: the group list is there and holds what was declared, so «no access group» is a statement
+        // about access and not about a region that failed to compose.
+        Assert.Contains(groups, g => g.Key == "safety");
+        Assert.DoesNotContain(groups, g => g.Key == "access");
+        Assert.All(groups, g => Assert.Empty(g.Missing));
+        var own = groups.Last();
+        Assert.Equal("own", own.Key);
+        Assert.True(Assert.Single(own.Items).IsOwn);
+    }
+
+    [Fact]
+    public async Task Conditions_AnOwnAmenityInTheAccessGroup_CountsAsHavingSaidSomethingAboutAccess()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.Place = Declared(
+            tenant.Id, [], [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Пандус з бокового входу", "access")]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var access = page!.Conditions!.Groups.Single(g => g.Key == "access");
+        Assert.True(Assert.Single(access.Items).IsOwn);
+        Assert.Equal(2, access.Missing.Count);
+    }
+
+    [Fact]
+    public async Task Conditions_AnOwnAmenityWhoseGroupLeftTheCatalogue_IsDrawnInOwn_NotLost()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.Place = Declared(
+            tenant.Id, [], [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Стара група", "retired-group")]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var own = Assert.Single(page!.Conditions!.Groups);
+        Assert.Equal("own", own.Key);
+        Assert.Equal("Стара група", Assert.Single(own.Items).Name);
+    }
+
     // #5453 — Gallery. GalleryImages is not a stored tenant field (unlike Teachers/Plans, which read
     // their own aggregates); it is composed from the tenant's Hall.PhotoUrl, the one photographic asset a
     // studio already publishes about itself. A hall with no photo contributes nothing — the control below
@@ -654,6 +756,20 @@ public sealed class StudioPublicHomeClientTests
         public List<TenantId> CountedForTenants { get; } = [];
         public IHostLeaseRepository Leases { get; }
 
+        internal const string AmenityCatalogue = """
+            { "version": "v1",
+              "disciplines": [ { "name": "Vinyasa", "element": "Wood" } ],
+              "groups": [
+                { "key": "safety", "kind": "Amenity", "nameUk": "Світло й безпека", "nameEn": "Light and safety" },
+                { "key": "access", "kind": "Amenity", "nameUk": "Доступність", "nameEn": "Accessibility" } ],
+              "entries": [
+                { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator", "detail": "Hours" },
+                { "key": "access.step_free", "kind": "Amenity", "group": "access", "nameUk": "Без сходинок", "nameEn": "Step-free" },
+                { "key": "access.lift", "kind": "Amenity", "group": "access", "nameUk": "Ліфт", "nameEn": "Lift", "detail": "Floor" } ] }
+            """;
+
+        public FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics? Place { get; set; }
+
         public Harness(
             Tenant tenant,
             IReadOnlyList<ScheduleSlot>? slots,
@@ -739,7 +855,16 @@ public sealed class StudioPublicHomeClientTests
             Leases.ListForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<IReadOnlyList<HostLease>>(leases ?? []));
 
+            // #7666 — the place's declared amenities, read lazily so a test sets `Place` after construction.
+            var places = Substitute.For<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>();
+            places.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(_ => Task.FromResult(Place));
+
             var services = new ServiceCollection();
+            services.AddScoped(_ => places);
+            services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceAmenitiesHandler>();
+            services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
+                _ => FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(AmenityCatalogue));
             services.AddScoped(_ => Tenants);
             services.AddScoped(_ => Leases);
             services.AddScoped(_ => slotRepository);
