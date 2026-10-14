@@ -66,7 +66,7 @@ const STUB = `(() => {
   ];
   for (const c of cases) {
     await nav(send, `${baseUrl}/account/sign-in`, 2000);
-    const pk = await evaluate(send, `(() => { try { localStorage.clear(); localStorage.${c.memory ? "setItem('flowos.passkey.device','1')" : "removeItem('flowos.passkey.device')"}; } catch (e) {} return 1; })()`);
+    await evaluate(send, `(() => { try { localStorage.clear(); localStorage.${c.memory ? "setItem('flowos.passkey.device','1')" : "removeItem('flowos.passkey.device')"}; } catch (e) {} return 1; })()`);
     await nav(send, `${baseUrl}/account/sign-in`, 2000); // reload: the number prefill is read at load, so storage is arranged BEFORE it
     const t = c.noStub ? 'function' : await evaluate(send, STUB);
     if (t !== 'function') { fail(`${c.label} — PublicKeyCredential is ${t}; the stub cannot stand in`); continue; }

@@ -16,8 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   fs.mkdirSync(out, { recursive: true });
   const { send } = await connect(port);
   await setup(send, {});
-  let failures = 0;
-  const check = (label, ok, detail) => { console.log(`${ok ? '✓' : '✗'} ${label}: ${detail}`); if (!ok) failures++; };
+  const check = (label, ok, detail) => { console.log(`${ok ? '✓' : '✗'} ${label}: ${detail}`); };
   const shot = async name => {
     const r = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(`${out}/${name}.png`, Buffer.from(r.data, 'base64'));

@@ -8,7 +8,6 @@ const base = process.argv[3];
 const slug = process.argv[4];
 const slotId = process.argv[5];
 const out = process.argv[6] || '.tmp/probe-7178';
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -5,7 +5,6 @@
 const fs = require('fs');
 const { connect, setup, nav, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, sleep, evaluate, setTheme, setDeviceMetrics, clickSelector } = require('./_cdp.js');
 const [port, base, email, pass, outDir, textOn = '1'] = process.argv.slice(2);
-const R = e => `(()=>{const r=${e}.getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom),h:Math.round(r.height),w:Math.round(r.width)}})()`;
 const month = `JSON.stringify((() => {
   const q = s => document.querySelector(s);
   const g = q('.fcal-grid'), f = q('.fcal-filter'), dock = q('.flow-dock, .nav-dock, [class*="dock"]');

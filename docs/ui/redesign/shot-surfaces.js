@@ -151,7 +151,7 @@ async function main() {
           const shot = await send('Page.captureScreenshot', { format: 'png' });
           const finalUrl = await evaluate(send, 'location.pathname + location.search');
           let theme_eff = '';
-          try { theme_eff = await effective(); } catch (e) { theme_eff = 'ERR'; }
+          try { theme_eff = await effective(); } catch { theme_eff = 'ERR'; }
           const onGate = await isDisciplinesGateActive(send);
           // Контрольная сумма ДАННЫХ (текст без разметки и темы): две темы одного маршрута и вьюпорта из одного прогона сида
           // обязаны дать одну сумму; расхождение = другие данные, а не другая тема.

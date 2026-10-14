@@ -23,6 +23,20 @@ Trace ID: D44-D1
 8. Форматы: «claim #N …», «ready #PR», «review #PR: approve | changes: …», «blocked #N: причина, нужен @кто», «canon-request #N → @Tesseract». Заблокирован — переходи к следующей своей задаче.
 9. Удаления E0 — только по строкам, подтверждённым в «Триаж E0».
 
+## Draft → ready и режимы CI
+
+Владелец, 2026-10-14 (#7710). У личного аккаунта нет merge queue, поэтому порядок такой:
+
+1. Пока агент работает над PR, PR в **draft**. Push в draft гоняет **быстрый набор**: `./dev.ps1 ci-fast` (restore, lint, audit, строгая сборка, format, secrets — без тестов и release-publish check).
+2. **Полный набор** (`./dev.ps1 ci`) — на `ready_for_review` и на push в PR, который уже не draft.
+3. concurrency: группа = PR, `cancel-in-progress: true` — новый push отменяет прогон устаревшего.
+4. Push в `main` — только деплой, без полного набора. Coverage — ночной `schedule`.
+5. branch protection `main`: обязательный контекст `ci` + «Require branches to be up to date».
+
+Пункты 1–5 включаются вместе с переводом `ci.yml` на выбранную платформу (решение владельца после пилота, #7710 — только стадия и текст); до тех пор протокол пункта 6 выше не меняется.
+
+Пробел в инструментах: `flowos issue finish` / `flowos pr open` не умеют `--draft`, а `flowos` не умеет «ready for review». До появления команды: `gh pr ready <N>` (в flowos-ops заведена задача); «ready #PR» в канале остаётся, когда PR снят с draft и CI зелёный.
+
 ## Метрики волны
 
 - доля PR с пересборкой ветки из-за конфликта/behind (<15%);

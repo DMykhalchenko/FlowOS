@@ -34,6 +34,7 @@ const post = (report) => {
             fetch(REPORT_URL, { method: 'POST', body, keepalive: true }).catch(() => {});
         }
     } catch {
+        // best-effort: telemetry must never throw into the page
     }
 };
 
