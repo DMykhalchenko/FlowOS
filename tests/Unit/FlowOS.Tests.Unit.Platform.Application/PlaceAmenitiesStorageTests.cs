@@ -57,11 +57,13 @@ public sealed class PlaceAmenitiesStorageTests
     }
 
     [Fact]
-    public void AStoredRowThatBreaksAnInvariant_IsRefusedOnRead_NotTrusted()
+    public void AStoredRowOutsideTodaysBounds_StillReads_AReadNeverThrows()
     {
         var converter = Property(nameof(PlaceCharacteristics.Amenities)).GetValueConverter()!;
 
-        Assert.Throws<InvalidOperationException>(() => converter.ConvertFromProvider(
-            """[{"Key":"power.generator","Hours":99,"Floor":null,"Choice":null,"ShelterWhere":null,"ShelterMinutes":null,"ShelterOnAlarm":null}]"""));
+        var back = (IReadOnlyList<PlaceAmenity>)converter.ConvertFromProvider(
+            """[{"Key":"power.generator","Hours":99,"Floor":null,"Choice":null,"ShelterWhere":null,"ShelterMinutes":null,"ShelterOnAlarm":null}]""")!;
+
+        Assert.Equal(99, Assert.Single(back).Hours);
     }
 }

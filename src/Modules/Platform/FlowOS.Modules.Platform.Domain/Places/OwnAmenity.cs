@@ -26,4 +26,7 @@ public sealed record OwnAmenity
 
         return new OwnAmenity(trimmed, string.IsNullOrWhiteSpace(group) ? null : group.Trim());
     }
+
+    // Storage only — see PlaceAmenity.Rehydrate: a read never throws.
+    public static OwnAmenity Rehydrate(string text, string? group) => new(text, group);
 }

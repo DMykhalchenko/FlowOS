@@ -114,6 +114,20 @@ public sealed class SetPlaceAmenitiesHandlerTests
     }
 
     [Fact]
+    public async Task ChoiceAndGroup_AreStoredInTheCataloguesOwnSpelling()
+    {
+        var (handler, _) = Create();
+
+        var result = await Set(
+            handler,
+            [new("comfort.parking", null, null, "PAID", null, null, null)],
+            [new("Чайна", "COMFORT")]);
+
+        Assert.Equal("paid", result.Amenities.Single().Choice);
+        Assert.Equal("comfort", result.OwnAmenities.Single().Group);
+    }
+
+    [Fact]
     public async Task GetPlaceAmenities_ForATenantThatNeverDeclaredAny_IsEmpty()
     {
         var repo = new FakePlaceCharacteristicsRepository();

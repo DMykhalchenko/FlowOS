@@ -41,7 +41,13 @@ public sealed record PlaceAmenity
     public static PlaceAmenity Shelter(string key, string where, int minutes, string? onAlarm) =>
         Build(key, null, null, null, where, minutes, onAlarm);
 
-    // Rehydration from storage goes through the same checks: a row is never trusted to be valid.
+    // Storage only. Reading a row must never throw: the bounds above are sanity limits that a later change
+    // may move, and a read that re-validated would turn every existing row — and with it the studio's
+    // welcomed disciplines, which share the row — unreadable. Writes go through Build.
+    public static PlaceAmenity Rehydrate(string key, int? hours, int? floor, string? choice,
+        string? shelterWhere, int? shelterMinutes, string? shelterOnAlarm) =>
+        new(key, hours, floor, choice, shelterWhere, shelterMinutes, shelterOnAlarm);
+
     public static PlaceAmenity Build(string key, int? hours, int? floor, string? choice,
         string? shelterWhere, int? shelterMinutes, string? shelterOnAlarm)
     {

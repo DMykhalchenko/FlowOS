@@ -317,7 +317,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                 v => (IReadOnlyList<string>)v.ToList()));
             // ADR-0027 / D48 — amenities are stored as jsonb through flat stored shapes, because the domain
-            // value objects have private constructors and are rebuilt (and re-validated) by their factories.
+            // value objects have private constructors; reading rehydrates without re-validating (see Rehydrate).
             var amenitiesProp = b.Property(p => p.Amenities)
              .HasColumnName("amenities")
              .HasColumnType("jsonb")
@@ -327,7 +327,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
                      (System.Text.Json.JsonSerializerOptions?)null),
                  v => (IReadOnlyList<PlaceAmenity>)(System.Text.Json.JsonSerializer
                      .Deserialize<List<StoredAmenity>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<StoredAmenity>())
-                     .Select(a => PlaceAmenity.Build(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm))
+                     .Select(a => PlaceAmenity.Rehydrate(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm))
                      .ToList());
             amenitiesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<PlaceAmenity>>(
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
@@ -342,7 +342,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
                      (System.Text.Json.JsonSerializerOptions?)null),
                  v => (IReadOnlyList<OwnAmenity>)(System.Text.Json.JsonSerializer
                      .Deserialize<List<StoredOwnAmenity>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<StoredOwnAmenity>())
-                     .Select(a => OwnAmenity.Create(a.Text, a.Group))
+                     .Select(a => OwnAmenity.Rehydrate(a.Text, a.Group))
                      .ToList());
             ownAmenitiesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<OwnAmenity>>(
                 (a, c) => a != null && c != null && a.SequenceEqual(c),

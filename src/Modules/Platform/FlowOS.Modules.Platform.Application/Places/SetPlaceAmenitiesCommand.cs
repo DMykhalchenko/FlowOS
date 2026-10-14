@@ -30,13 +30,16 @@ public sealed class SetPlaceAmenitiesHandler
     {
         var amenities = command.Amenities.Select(Validate).ToList();
 
-        var groups = _catalogue.GetGroups(CatalogueKind.Amenity).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // The stored group is the catalogue's own spelling, so «Comfort» and «comfort» are one group.
+        var groups = _catalogue.GetGroups(CatalogueKind.Amenity).Select(g => g.Key)
+            .ToDictionary(k => k, k => k, StringComparer.OrdinalIgnoreCase);
         var own = new List<OwnAmenity>(command.OwnAmenities.Count);
         foreach (var raw in command.OwnAmenities)
         {
-            if (!string.IsNullOrWhiteSpace(raw.Group) && !groups.Contains(raw.Group.Trim()))
+            string? group = null;
+            if (!string.IsNullOrWhiteSpace(raw.Group) && !groups.TryGetValue(raw.Group.Trim(), out group))
                 throw new InvalidOperationException("place.own_amenity_group_unknown");
-            own.Add(OwnAmenity.Create(raw.Text, raw.Group));
+            own.Add(OwnAmenity.Create(raw.Text, group));
         }
 
         var characteristics = await _repository
@@ -71,11 +74,15 @@ public sealed class SetPlaceAmenitiesHandler
         if (!matches)
             throw new InvalidOperationException("place.amenity_detail_mismatch");
 
-        if (entry.Detail == CatalogueDetailKind.Choice && dto.Choice is not null
-            && !(entry.DetailOptions ?? []).Contains(dto.Choice.Trim(), StringComparer.OrdinalIgnoreCase))
-            throw new InvalidOperationException("place.amenity_choice_unknown");
+        // The stored choice is the catalogue's own spelling of the option.
+        var choice = dto.Choice;
+        if (entry.Detail == CatalogueDetailKind.Choice && choice is not null)
+        {
+            choice = (entry.DetailOptions ?? []).FirstOrDefault(o => string.Equals(o, choice.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException("place.amenity_choice_unknown");
+        }
 
         return PlaceAmenity.Build(
-            entry.Key, dto.Hours, dto.Floor, dto.Choice, dto.ShelterWhere, dto.ShelterMinutes, dto.ShelterOnAlarm);
+            entry.Key, dto.Hours, dto.Floor, choice, dto.ShelterWhere, dto.ShelterMinutes, dto.ShelterOnAlarm);
     }
 }

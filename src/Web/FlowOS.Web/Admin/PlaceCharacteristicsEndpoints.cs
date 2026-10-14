@@ -63,7 +63,7 @@ internal static class PlaceCharacteristicsEndpoints
 
             var dto = await handler.HandleAsync(new GetPlaceAmenitiesQuery(tenantId), ct);
             return Results.Ok(new { amenities = dto.Amenities, own = dto.OwnAmenities });
-        });
+        }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
 
         group.MapPut("/amenities", async (
             AmenitiesRequest request,
@@ -86,7 +86,7 @@ internal static class PlaceCharacteristicsEndpoints
             {
                 return Results.BadRequest(new { error = ex.Message });
             }
-        });
+        }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
 
         return app;
     }
