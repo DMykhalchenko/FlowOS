@@ -31,8 +31,8 @@
     }
 
     .mp-back:focus-visible {
-        outline: 2px solid var(--take, #6e8c4a);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
         border-radius: 4px;
     }
 
@@ -111,8 +111,8 @@
     }
 
     .mp-buy:focus-visible {
-        outline: 2px solid var(--take, #6e8c4a);
-        outline-offset: 3px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
         border-radius: 4px;
     }
 
@@ -186,8 +186,8 @@
     }
 
     .mp-onward:focus-visible {
-        outline: 2px solid var(--wave-ink, #425669);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
         border-radius: 4px;
     }
 

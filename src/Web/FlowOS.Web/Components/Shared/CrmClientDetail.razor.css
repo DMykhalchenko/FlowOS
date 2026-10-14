@@ -129,7 +129,7 @@
 @media (hover: hover) {
     .cc-ak:hover { background: var(--take-lo); }
 }
-.cc-ak:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.cc-ak:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 .cc-ak-prim {
     color: var(--take-ink);
@@ -269,7 +269,7 @@
 @media (hover: hover) {
     .cc-note-display:hover { background: var(--take-lo); }
 }
-.cc-note-display:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.cc-note-display:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 .cc-note-text {
     flex: 1;

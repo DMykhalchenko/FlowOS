@@ -70,8 +70,8 @@
 }
 
 .auth-alt a:focus-visible {
-    outline: 2px solid var(--take, #7d8f69);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-radius: 4px;
 }
 

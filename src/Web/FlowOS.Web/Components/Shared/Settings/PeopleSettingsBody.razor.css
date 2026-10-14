@@ -72,8 +72,8 @@
 .ppl-more:focus-visible {
     background: var(--key-press, rgba(42, 38, 32, .06));
     color: var(--sumi, #2a2620);
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 .ppl-more:disabled {
@@ -156,8 +156,8 @@
 }
 
 .ppl-filter-key:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* #7154 — the detail slot: the «since» line, then the badges wrapping under it. */

@@ -22,6 +22,6 @@
     font: 600 14px var(--sans); border-radius: var(--r-sm); padding: 0 16px; min-height: 44px;
     border: 1px solid var(--line-1); background: var(--paper-2); color: var(--sumi); cursor: pointer;
 }
-.ox-sheet-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.ox-sheet-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .ox-sheet-key:disabled { opacity: .5; cursor: default; }
 .ox-sheet-primary { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }

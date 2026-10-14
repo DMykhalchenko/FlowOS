@@ -25,6 +25,6 @@
 }
 
 .pbl:focus-visible {
-    outline: 2px solid var(--take-dark);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }

@@ -145,8 +145,8 @@
 }
 
 .hld-input:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .hld-note {
@@ -188,8 +188,8 @@
 .hld-class:last-child::after { display: none; }
 
 .hld-class:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
     border-radius: 4px;
 }
 
@@ -235,8 +235,8 @@
 }
 
 .hld-classes-more:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 /* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own

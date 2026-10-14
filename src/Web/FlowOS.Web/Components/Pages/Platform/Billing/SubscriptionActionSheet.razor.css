@@ -23,7 +23,7 @@
     font: 400 15px var(--sans); background: none; border: 0; padding: 0 4px; min-height: 44px;
     cursor: pointer; color: var(--sumi-2);
 }
-.sas-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.sas-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 @media (hover: hover) { .sas-key:hover:not(:disabled) { color: var(--sumi); } }
 .sas-key:active:not(:disabled) { color: var(--sumi); }
 .sas-primary { color: var(--ouchre-ink); }

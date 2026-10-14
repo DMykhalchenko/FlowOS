@@ -61,8 +61,8 @@
 }
 
 .cve-opt:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
     background: var(--paper-2, #f3f1ea);
 }
 

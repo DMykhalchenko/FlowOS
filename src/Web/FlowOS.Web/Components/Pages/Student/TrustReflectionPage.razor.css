@@ -156,7 +156,7 @@
 }
 /* Canon (component-canon.md §1) requires focus-visible on every interactive element; the outline matches
    the established dock-key ring (.auth-dock .adk:focus-visible in app.css). */
-.tr-dk:focus-visible { color: var(--sumi); outline: 2px solid var(--take); outline-offset: -2px; }
+.tr-dk:focus-visible { color: var(--sumi); outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 /* FlowOS#4274: this rule and L164's `:focus-visible` are the same (0,2,0) specificity, so source order
    decides a focus+hover intersection — this one sits BELOW focus-visible and used to win, silently

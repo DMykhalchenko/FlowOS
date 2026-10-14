@@ -76,7 +76,7 @@
 
 .rps-opt:last-of-type::after { display: none; }
 
-.rps-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+.rps-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
 
 .rps-opt-body { flex: 1; }
 .rps-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
@@ -97,4 +97,4 @@
 /* #6424 — the Tap-to-Phone deeplink, own class rather than borrowing EventDetail's .ev-qr-link (#5176:
    a borrowed scoped-CSS class name renders with no rules). Same muted-link treatment. */
 .rps-terminal-link { display: block; margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
-.rps-terminal-link:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+.rps-terminal-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

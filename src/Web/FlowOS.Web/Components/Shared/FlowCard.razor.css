@@ -435,7 +435,7 @@
     cursor: pointer;
 }
 
-.fc-card--clickable:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.fc-card--clickable:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 /* #3997 — the row-wide hover signal: reuse the SAME bottom-border line every row already carries
    (.fc-card::after), lit + widened the way the drum's «зараз» focus row lights fd-line (FeedPage.razor.css)

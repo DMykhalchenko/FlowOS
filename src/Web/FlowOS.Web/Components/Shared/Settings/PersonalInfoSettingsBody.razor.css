@@ -216,12 +216,14 @@
 }
 
 .pinf-url-open:focus-visible {
-    outline: 2px solid var(--take);
+    outline: var(--focus-ring);
     border-radius: var(--r-md);
+outline-offset: var(--focus-ring-offset);
 }
 
 .pinf-url-copy:focus-visible {
-    outline: 2px solid var(--take);
+    outline: var(--focus-ring);
+outline-offset: var(--focus-ring-offset);
 }
 
 .pinf-url-live {

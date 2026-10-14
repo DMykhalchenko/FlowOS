@@ -96,7 +96,7 @@
     .ip-key:hover { background: var(--paper-deep); }
 }
 .ip-key:active { transform: translateY(1px); }
-.ip-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ip-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Primary = install. The one lit key. */
 .ip-key-primary {

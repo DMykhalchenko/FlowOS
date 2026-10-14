@@ -33,7 +33,7 @@
     font: 400 16px var(--sans); padding: 6px 0; min-height: 44px;
     appearance: none; -webkit-appearance: none;
 }
-.rl-fld-in:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.rl-fld-in:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .rl-hint { font-size: 12px; color: var(--sumi-2); margin: 6px 20px 0; }
 
 .rl-ac-facts { display: block; font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 5px 0 7px; }
@@ -53,7 +53,7 @@
 @media (hover: hover) {
     .rl-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
-.rl-key:focus-visible, .rl-sel:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.rl-key:focus-visible, .rl-sel:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .rl-key:disabled { opacity: .6; cursor: default; }
 
 .rl-msg { margin: 12px 20px 0; }

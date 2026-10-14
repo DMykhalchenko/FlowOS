@@ -7,11 +7,18 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Subscriptions;
@@ -23,9 +30,13 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using ShopOrderDto = FlowOS.Modules.Shop.Application.Queries.OrderDto;
 using ActCommitKind = FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind;
 using ActSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 using ActSubject = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef;
@@ -119,7 +130,12 @@ internal sealed class MockupsScenario : ISeedScenario
 
         var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
         var studioTime = services.GetRequiredService<StudioTime>();
-        var now = DateTimeOffset.UtcNow;
+        var monday = studioTime.Today.AddDays(-(((int)studioTime.Today.DayOfWeek + 6) % 7));
+        // Every date the seed STORES is measured from the start of this week, so two runs in one week agree. The
+        // clock is read once, through the same TimeProvider the handlers use, and only to tell a class that
+        // already happened from one still ahead — the one question that cannot be answered from the calendar.
+        var weekStart = studioTime.StartOfDay(monday);
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
 
         // ── the studio ────────────────────────────────────────────────────────────────────────────
         var tenantId = TenantId.New();
@@ -161,7 +177,7 @@ internal sealed class MockupsScenario : ISeedScenario
 
         // Pro for the studio: the online class below needs it, and a mockup of a Pro surface should look like one.
         await services.GetRequiredService<GrandfatherProTrialHandler>()
-            .GrantAsync([SubscriptionSubject.Studio(tenantId)], now, TimeSpan.FromDays(365), cancellationToken)
+            .GrantAsync([SubscriptionSubject.Studio(tenantId)], weekStart, TimeSpan.FromDays(365), cancellationToken)
             .ConfigureAwait(false);
 
         // ── halls (two, with photos) ──────────────────────────────────────────────────────────────
@@ -274,10 +290,9 @@ internal sealed class MockupsScenario : ISeedScenario
         var membership = await services.GetRequiredService<CreateMembershipHandler>()
             .HandleAsync(new CreateMembershipCommand(
                 tenantId, new MembershipClientId(studentClient.Value), "Абонемент на 8 занять", Visits: 8,
-                now.AddDays(-14), now.AddDays(46)), cancellationToken).ConfigureAwait(false);
+                weekStart.AddDays(-14), weekStart.AddDays(46)), cancellationToken).ConfigureAwait(false);
 
         // ── the week ──────────────────────────────────────────────────────────────────────────────
-        var monday = studioTime.Today.AddDays(-(((int)studioTime.Today.DayOfWeek + 6) % 7));
         var create = services.GetRequiredService<CreateScheduleSlotHandler>();
         var createPast = services.GetRequiredService<CreateHistoricalScheduleSlotHandler>();
         var cancel = services.GetRequiredService<CancelSlotHandler>();
@@ -370,6 +385,15 @@ internal sealed class MockupsScenario : ISeedScenario
                     CoverImageUrl: null), cancellationToken).ConfigureAwait(false);
         }
 
+        // ── the screens the redesign shoots on money, rent and the queue (#7698) ─────────────────
+        await SeedPaymentsAsync(services, tenantId, otherClients, watermark, cancellationToken).ConfigureAwait(false);
+        await SeedRentAsync(services, tenantId, teacher.ActorId, bright, studioTime, monday, watermark, cancellationToken)
+            .ConfigureAwait(false);
+        await SeedQueueAsync(
+                services, tenantId, halls[1], instructors[2], studioTime, monday, new ClientId(studentClient.Value), otherClients,
+                watermark, cancellationToken)
+            .ConfigureAwait(false);
+
         // ── a host with a name and no practitioner profile, owning a studio with no schedule ─────
         await SeedHostWithoutProfileAsync(services, cancellationToken).ConfigureAwait(false);
 
@@ -384,19 +408,156 @@ internal sealed class MockupsScenario : ISeedScenario
         await follow.HandleAsync(new FollowActorCommand(passkeyStudent, teacher.ActorId), cancellationToken).ConfigureAwait(false);
         await follow.HandleAsync(new FollowActorCommand(passkeyStudent, host.ActorId), cancellationToken).ConfigureAwait(false);
         await SuppressPasskeyOfferAsync(
-            services, [HostEmail, TeacherEmail, StudentEmail, HostWithoutProfileEmail, .. OtherStudentEmails], cancellationToken)
+            services, [HostEmail, TeacherEmail, StudentEmail, HostWithoutProfileEmail, .. OtherStudentEmails],
+            weekStart.AddYears(5), cancellationToken)
             .ConfigureAwait(false);
 
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Payments, shop orders included (W2-10). Placed through the real shop path, which provisions the Payments
+    // order on the outbox; each order is then taken to the state the screen draws:
+    //   · mat, paid in cash;  · two straps, a payment attempt still pending;  · mat + strap, paid and then refunded;
+    //   · one strap, placed and untouched (owed, no attempt yet).
+    // All of it is recorded now, which is inside the current week the screens read.
+    private static async Task SeedPaymentsAsync(
+        IServiceProvider services, TenantId tenantId, IReadOnlyList<ClientId> clients, long watermark,
+        CancellationToken cancellationToken)
+    {
+        var createProduct = services.GetRequiredService<CreateProductHandler>();
+        var mat = await createProduct
+            .HandleAsync(new CreateProductCommand(tenantId, "Килимок для йоги", "Інвентар", 95_000, 20), cancellationToken)
+            .ConfigureAwait(false);
+        var strap = await createProduct
+            .HandleAsync(new CreateProductCommand(tenantId, "Ремінь для розтяжки", "Інвентар", 25_000, 40), cancellationToken)
+            .ConfigureAwait(false);
+
+        var place = services.GetRequiredService<PlaceOrderHandler>();
+        async Task<ShopOrderDto> PlaceAsync(ClientId client, params (Guid Product, int Quantity)[] lines) =>
+            await place.HandleAsync(new PlaceOrderCommand(
+                    tenantId, new ShopClientId(client.Value), [.. lines.Select(l => new OrderItemRequest(l.Product, l.Quantity))]),
+                cancellationToken).ConfigureAwait(false);
+
+        var paid = await PlaceAsync(clients[0], (mat.Id, 1)).ConfigureAwait(false);
+        var pending = await PlaceAsync(clients[1], (strap.Id, 2)).ConfigureAwait(false);
+        var refunded = await PlaceAsync(clients[2], (mat.Id, 1), (strap.Id, 1)).ConfigureAwait(false);
+        await PlaceAsync(clients[3], (strap.Id, 1)).ConfigureAwait(false);
+        // The Payments order is provisioned from the event, so it has to be delivered before anything settles it.
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        var record = services.GetRequiredService<RecordOfflinePaymentHandler>();
+        async Task<PaymentId> CashAsync(ShopOrderDto order) =>
+            await record.HandleAsync(new RecordOfflinePaymentCommand(
+                    tenantId, PaymentClientId.ForCrmClient(order.ClientId), ShopOrderPaymentOrderId.For(order.Id),
+                    order.TotalKopecks, "Оплата замовлення", "cash"), cancellationToken).ConfigureAwait(false);
+
+        await CashAsync(paid).ConfigureAwait(false);
+        var refundedPayment = await CashAsync(refunded).ConfigureAwait(false);
+        await services.GetRequiredService<RefundPaymentHandler>()
+            .HandleAsync(new RefundPaymentCommand(
+                tenantId, refundedPayment, "Повернення: не підійшов розмір", "seed", "mockups-refund-1"), cancellationToken)
+            .ConfigureAwait(false);
+
+        // A payment attempt that has not settled: the row exists, nothing has been accepted.
+        var subjectRef = ShopOrderPaymentOrderId.For(pending.Id);
+        var order2 = await services.GetRequiredService<OrderProvisioner>()
+            .FindAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Mockups seed: the Payments order of the pending shop order was not provisioned");
+        var attempt = Payment.Create(
+            tenantId, order2.Id, PaymentClientId.ForCrmClient(pending.ClientId), subjectRef, pending.TotalKopecks,
+            "Оплата замовлення", SettlementKind.Cash);
+        var payments = services.GetRequiredService<IPaymentRepository>();
+        await payments.AddAsync(attempt, cancellationToken).ConfigureAwait(false);
+        await payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // Rent (W6-04): the independent teacher holds a live lease on the host's halls and teaches three classes in the
+    // bright hall, so the landlord's ledger has charges raised by the real path — the grant projection exists
+    // first, then each class creates its own charge. The third class is cancelled the day before it starts: its
+    // charge is cancelled with it (a cancelled occurrence never happened, DEC-096), which is the ledger's
+    // «late cancellation» row. The first charge is settled, the second stays owed.
+    private static async Task SeedRentAsync(
+        IServiceProvider services, TenantId tenantId, PlatformActorId renter, HallId hall, StudioTime studioTime,
+        DateTime monday, long watermark, CancellationToken cancellationToken)
+    {
+        const long rate = 30_000;
+        var today = studioTime.StartOfDay(studioTime.Today);
+        var lease = await services.GetRequiredService<ProposeHostLeaseHandler>()
+            .HandleAsync(new ProposeHostLeaseCommand(
+                tenantId, renter, HallId: null, today, today.AddDays(90), rate, StudioTimeZoneId: "Europe/Kyiv"), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<AcceptHostLeaseHandler>()
+            .HandleAsync(new AcceptHostLeaseCommand(tenantId, lease.Id, renter), cancellationToken).ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        // Tuesday to Thursday of NEXT week at noon: always ahead of today, and clear of the studio's own classes.
+        var create = services.GetRequiredService<CreateScheduleSlotHandler>();
+        var slots = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            var start = studioTime.StartOfDay(monday.AddDays(8 + i)).AddHours(12);
+            var slot = await create.HandleAsync(new CreateScheduleSlotCommand(
+                    tenantId, "Хатха-йога (оренда залу)", start, start.AddHours(1), 12, "Hatha",
+                    HallId: hall, CreatedByActorId: renter,
+                    CoverImageUrl: await DemoPeople.UploadCoverAsync(services, tenantId, "cover-1.jpg", cancellationToken).ConfigureAwait(false)),
+                cancellationToken).ConfigureAwait(false);
+            slots.Add(slot.Id);
+        }
+
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        var charges = (await services.GetRequiredService<IRentChargeRepository>()
+            .ListForLeaseAsync(tenantId, lease.Id, cancellationToken).ConfigureAwait(false))
+            .OrderBy(c => c.RecordedAt).ToList();
+        if (charges.Count != slots.Count)
+            throw new InvalidOperationException("Mockups seed: the rent charges of the hosted lease were not raised");
+
+        await services.GetRequiredService<SettleRentChargeHandler>()
+            .HandleAsync(new SettleRentChargeCommand(tenantId, charges[0].Id), cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<CancelSlotHandler>()
+            .HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slots[2]), "renter.cancelled_late"), cancellationToken)
+            .ConfigureAwait(false);
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The queue (W2-08): a class of three that is full, with three people waiting. A booked person then cancels, and
+    // the freed seat goes to the first in line — the student, who can now take it — so the queue behind her reads
+    // first place and second place. Next Wednesday evening, so the class is ahead of today whatever day it is.
+    private static async Task SeedQueueAsync(
+        IServiceProvider services, TenantId tenantId, HallId hall, StudioInstructorId? instructor, StudioTime studioTime,
+        DateTime monday, ClientId student, IReadOnlyList<ClientId> clients, long watermark, CancellationToken cancellationToken)
+    {
+        const int capacity = 3;
+        var start = studioTime.StartOfDay(monday.AddDays(9)).AddHours(18).AddMinutes(30);
+        var slot = await services.GetRequiredService<CreateScheduleSlotHandler>().HandleAsync(new CreateScheduleSlotCommand(
+                tenantId, "Pilates: мала група", start, start.AddMinutes(55), capacity, "Pilates",
+                HallId: hall, InstructorId: instructor,
+                CoverImageUrl: await DemoPeople.UploadCoverAsync(services, tenantId, "cover-5.jpg", cancellationToken).ConfigureAwait(false)),
+            cancellationToken).ConfigureAwait(false);
+
+        var book = services.GetRequiredService<CreateBookingHandler>();
+        var seats = new List<BookingDto>();
+        for (var i = 0; i < capacity; i++)
+            seats.Add(await BookAsync(book, tenantId, clients[i], slot.Id, capacity, start, null, cancellationToken).ConfigureAwait(false));
+
+        var join = services.GetRequiredService<JoinWaitlistHandler>();
+        foreach (var waiting in new[] { student, clients[3], clients[4] })
+            await join.HandleAsync(new JoinWaitlistCommand(
+                    tenantId, waiting, new SlotId(slot.Id), capacity, start,
+                    SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false), cancellationToken).ConfigureAwait(false);
+
+        await services.GetRequiredService<CancelBookingHandler>()
+            .HandleAsync(new CancelBookingCommand(tenantId, new BookingId(seats[0].Id), start, TimeSpan.FromHours(2), "client.cancelled"),
+                cancellationToken).ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
     }
 
     // The offer is an account-side state (PasskeyPromptClient.ShouldOfferAsync reads PasskeyOfferDismissedUntil), so the
     // seed sets it through the domain method instead of hiding the banner in the page.
     private static async Task SuppressPasskeyOfferAsync(
-        IServiceProvider services, IEnumerable<string> emails, CancellationToken cancellationToken)
+        IServiceProvider services, IEnumerable<string> emails, DateTimeOffset until, CancellationToken cancellationToken)
     {
         var users = services.GetRequiredService<UserManager<FlowOSUser>>();
-        var until = DateTimeOffset.UtcNow.AddYears(5);
         foreach (var email in emails)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -421,7 +582,7 @@ internal sealed class MockupsScenario : ISeedScenario
             .HandleAsync(new SetPractitionerLocationCommand(actor, "Київ"), cancellationToken).ConfigureAwait(false);
     }
 
-    private static Task BookAsync(
+    private static Task<BookingDto> BookAsync(
         CreateBookingHandler book, TenantId tenantId, ClientId client, Guid slotId, int capacity, DateTimeOffset start,
         Guid? membershipId, CancellationToken cancellationToken) =>
         book.HandleAsync(new CreateBookingCommand(

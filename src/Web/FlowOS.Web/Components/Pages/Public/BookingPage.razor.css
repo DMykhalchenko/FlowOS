@@ -181,8 +181,8 @@
     }
 
     .bk-slot-teacher-link:focus-visible {
-        outline: 2px solid var(--take, #6e8c4a);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
         border-radius: 4px;
     }
 
@@ -246,8 +246,8 @@
     }
 
     .bk-slot-directions:focus-visible {
-        outline: 2px solid var(--take, #6e8c4a);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
         border-radius: 4px;
     }
 

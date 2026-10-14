@@ -32,8 +32,8 @@
 
 .ven-eyebrow:focus-visible {
     color: var(--sumi);
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* ── Hero ─────────────────────────────────────────────────────── */
@@ -401,7 +401,7 @@
 .ven-dk-btn--danger:disabled { opacity: .55; cursor: default; }
 
 .ven-dk-btn--save:focus-visible,
-.ven-dk-btn--danger:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ven-dk-btn--danger:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #4970 — uniform, independent short cards with no per-row inline-expanding content reflow into a
    responsive grid at wide width, the same idiom FindSpacePage's .fsp-grid already ships. Below this
