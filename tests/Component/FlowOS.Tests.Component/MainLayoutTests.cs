@@ -63,6 +63,31 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form.flow-logout-form"));
     }
 
+    // D41-K-F5 / #7613 — the first Tab on an app page is «До змісту», and it lands on the <main> landmark.
+    [Fact]
+    public void SkipLink_IsTheFirstFocusableElement_OfTheShell()
+    {
+        var cut = RenderShell();
+
+        var first = cut.Find(".flow-shell").QuerySelectorAll("a[href], button").First();
+
+        Assert.Contains("flow-skip", first.ClassName);
+        Assert.False(string.IsNullOrWhiteSpace(first.TextContent));
+    }
+
+    [Fact]
+    public void SkipLink_TargetsTheMainLandmark_WhichCanTakeProgrammaticFocus()
+    {
+        var cut = RenderShell();
+
+        var link = cut.Find("a.flow-skip");
+        var main = cut.Find("main.flow-content");
+
+        Assert.EndsWith("#" + main.Id, link.GetAttribute("href"));
+        Assert.Equal("flow-main", main.Id);
+        Assert.Equal("-1", main.GetAttribute("tabindex"));
+    }
+
     [Fact]
     public void Brand_Logo_Points_To_Calendar_Home_Route()
     {
