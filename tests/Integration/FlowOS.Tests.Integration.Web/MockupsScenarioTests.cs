@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Tests.TestKit;
+using FlowOS.Web.Seeding;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+// #7698 — the mockups seed is the one data profile the redesign's screenshots are taken on, so the rows the
+// screens need (Payments W2-10, Rent W6-04, Queue W2-08) must exist, and running the scenario again must
+// change nothing (the second boot of a stand, and the second run of the C3 determinism check).
+//
+// The host boots with migrations applied and the scenario is then run against it directly. The environment
+// variables are process-wide, so this class is its own collection and restores them on the way out.
+[Trait("Category", "RequiresContainer")]
+[Collection(MockupsSeedCollection.Name)]
+public sealed class MockupsScenarioTests : IAsyncLifetime
+{
+    private readonly SharedPostgresContainer _postgres = new();
+    private readonly string _databaseName = "flowos_mockups_seed_" + Guid.NewGuid().ToString("N");
+    private readonly Dictionary<string, string?> _savedEnvironment = [];
+
+    private MockupsWebFactory _factory = default!;
+    private string _connectionString = string.Empty;
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.InitializeAsync();
+        await _postgres.EnsureDatabaseAsync(_databaseName);
+        _connectionString = _postgres.GetConnectionString(_databaseName);
+
+        SetEnvironment("FLOWOS_APPLY_MIGRATIONS", "true");
+        // The seed uploads photos; the default media root is /var/flowos, which a test host cannot write.
+        SetEnvironment("Media__Filesystem__RootPath", Path.Combine(Path.GetTempPath(), "flowos-mockups-seed-media", Guid.NewGuid().ToString("N")));
+        SetEnvironment("ConnectionStrings__Platform", _connectionString);
+        SetEnvironment("ConnectionStrings__Integrations", _connectionString);
+
+        _factory = new MockupsWebFactory(_connectionString);
+        // Building the host is what migrates. The scenario is run by the test itself: SeedRunner swallows a
+        // failing scenario's exception, and a swallowed failure here would read as «no rows».
+        _ = _factory.Services;
+    }
+
+    public async Task DisposeAsync()
+    {
+        _factory.Dispose();
+        foreach (var (name, value) in _savedEnvironment)
+            Environment.SetEnvironmentVariable(name, value);
+        await _postgres.DisposeAsync();
+    }
+
+    // One fact on purpose: the boot (migrations plus the whole seed) is minutes, and xUnit builds the class again per fact.
+    [Fact]
+    public async Task Seed_HasThePaymentsTheRentLedgerAndTheQueueTheScreensNeed_AndRunningItAgainChangesNothing()
+    {
+        await SeedAsync();
+
+        // Payment.Status: Pending = 1, Refunded = 4, Accepted = 5. A shop order is a payment's subject.
+        var paymentStatuses = await ColumnAsync("select status from payments.payments order by status");
+        Assert.Equal([1, 4, 5], paymentStatuses);
+        Assert.Equal(4, await CountAsync("shop.orders"));
+
+        // RentChargeStatus: Due = 0, Settled = 1, Cancelled = 3 — the late cancellation is the third.
+        var rentStatuses = await ColumnAsync("select status from leasing.rent_charges order by status");
+        Assert.Equal([0, 1, 3], rentStatuses);
+
+        // WaitlistStatus: Queued = 0, Promoted = 1. One person can take the freed seat; the queue behind
+        // them is first and second place (and the older full class keeps its own waiting entry).
+        var promoted = await CountAsync("booking.waitlist_entries where status = 1");
+        var queued = await CountAsync("booking.waitlist_entries where status = 0");
+        Assert.Equal(1, promoted);
+        Assert.Equal(3, queued);
+
+        var before = await SnapshotAsync();
+
+        await SeedAsync();
+
+        Assert.Equal(before, await SnapshotAsync());
+    }
+
+    private async Task SeedAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        await new MockupsScenario().SeedAsync(scope.ServiceProvider, CancellationToken.None);
+    }
+
+    private async Task<string> SnapshotAsync()
+    {
+        string[] tables =
+        [
+            "platform.tenants", "payments.payments", "payments.orders", "shop.orders", "shop.products",
+            "leasing.rent_charges", "leasing.host_leases", "booking.waitlist_entries", "booking.bookings",
+            "scheduling.schedule_slots",
+        ];
+        var counts = new List<string>();
+        foreach (var table in tables)
+            counts.Add($"{table}={await CountAsync(table)}");
+        return string.Join(';', counts);
+    }
+
+    private async Task<long> CountAsync(string fromClause)
+    {
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand($"select count(*) from {fromClause}", connection);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    private async Task<int[]> ColumnAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var values = new List<int>();
+        while (await reader.ReadAsync())
+            values.Add(reader.GetInt32(0));
+        return [.. values];
+    }
+
+    private void SetEnvironment(string name, string value)
+    {
+        _savedEnvironment[name] = Environment.GetEnvironmentVariable(name);
+        Environment.SetEnvironmentVariable(name, value);
+    }
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class MockupsSeedCollection
+{
+    public const string Name = "mockups-seed";
+}
+
+internal sealed class MockupsWebFactory(string connectionString) : FlowOSWebFactory(connectionString)
+{
+    // Every module's context at the one container: the seed touches most of them, and the list of modules
+    // is not this test's to keep, so every registered context is repointed.
+    protected override void ConfigureContexts(IServiceCollection services)
+    {
+        var contexts = services
+            .Select(d => d.ServiceType)
+            .Where(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(DbContextOptions<>))
+            .Select(t => t.GetGenericArguments()[0])
+            .Where(t => typeof(DbContext).IsAssignableFrom(t))
+            .Distinct()
+            .ToList();
+
+        var repoint = typeof(FlowOSWebFactory)
+            .GetMethod(nameof(Repoint), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        foreach (var context in contexts)
+            repoint.MakeGenericMethod(context).Invoke(this, [services]);
+    }
+}
