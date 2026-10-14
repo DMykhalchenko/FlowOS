@@ -55,7 +55,7 @@ public sealed class FlowSheetFocusTests : FlowOSTestContext
 
         // The call is recorded when DisposeAsync STARTS. It is not awaited: the sheet-swipe module's detach, which
         // DisposeAsync awaits next, is set up once in FlowOSTestContext without a result and would hang here.
-        _ = cut.Instance.DisposeAsync();
+        _ = cut.Instance.DisposeAsync().AsTask();
 
         Assert.Single(_focus.Invocations["detach"]);
     }
