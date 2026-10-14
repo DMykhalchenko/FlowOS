@@ -10918,6 +10918,7 @@ broken one (#4788).
 - Title: Six states of an element, one focus ring of the text colour, the focus managed for sheets, the panel, pages, confirmations and forms (D41 S1–S5, F1–F7, K-F1, K-F5, K-T)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D41-states-focus-a11y.md` D41-S1…S5, D41-F1…F7 and §6a (K-F1, K-F5, K-T).
 - Supplemented: **Supplemented by DEC-348 (D45-V3):** a disabled state (D41-S4) is never the answer to an invalid form; the submit key of a form is always active.
+- Supplemented: **Supplemented by D41-F1a (owner Danylo, 2026-10-14):** a text field has no ring — the focus is its bottom line grown to 2 px of `take` (`#58733a` light 4.4 : 1, `#9fbb7c` dark 8.3 : 1), because a text field gets `:focus-visible` from touch and click too; under `forced-colors` the system outline. The ring of item 2 stays on keys, rows, chips, links and the rows of pickers; its «inside rows and fields» reads «inside rows».
 - Owner: Danylo
 - Related: #7286, #7518, #7609, DEC-289, DEC-330, D31, D39-R2
 - Decision:
