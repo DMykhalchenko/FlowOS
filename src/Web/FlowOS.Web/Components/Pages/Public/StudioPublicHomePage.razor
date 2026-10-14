@@ -24,6 +24,7 @@
 @inject StudioTime StudioTime
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<StudioConditionsResource> Conditions
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
@@ -368,12 +369,64 @@ else
             </section>
         }
 
+        @* Умови (#7666, D48-A6, board W31-04) — what the place has, read-only pills. A studio that declared
+           nothing draws nothing: an empty heading would announce a hole. «Немає» is only for Доступність and
+           only when something was declared (see the spec's region 9). *@
+        @if (_home.Conditions is { } conditions)
+        {
+            <section class="sh-section" aria-labelledby="sh-conditions-title">
+                <h2 class="sh-section-title" id="sh-conditions-title">@Conditions["Conditions.Heading"]</h2>
+                @foreach (var group in conditions.Groups)
+                {
+                    <div class="sh-cond-group">
+                        <h3 class="sh-cond-group-title">@(group.Key == "own" ? Conditions["Conditions.OwnGroup"].Value : group.Name)</h3>
+                        <ul class="sh-cond-pills">
+                            @foreach (var item in group.Items)
+                            {
+                                <li class="sh-cond-pill @(item.IsOwn ? "sh-cond-pill--own" : "")">
+                                    <span>@item.Name</span>
+                                    @if (ConditionDetail(item) is { } detail)
+                                    {
+                                        <span class="sh-cond-detail">· @detail</span>
+                                    }
+                                    @if (item.IsOwn && group.Key != "own")
+                                    {
+                                        <span class="sh-cond-own">@Conditions["Conditions.Own"]</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                        @if (group.Missing.Count > 0)
+                        {
+                            <p class="sh-cond-missing">@string.Format(Conditions["Conditions.Missing"].Value, string.Join(", ", group.Missing))</p>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
         </div>
 
     </div>
 }
 
 @code {
+    private string? ConditionDetail(StudioPublicConditionItem item)
+    {
+        if (item.ShelterMinutes is { } minutes)
+            return string.Format(Conditions["Conditions.Shelter"].Value, item.ShelterWhere, minutes);
+        if (item.Hours is { } hours)
+            return string.Format(Conditions["Conditions.HoursUpTo"].Value, hours);
+        if (item.Floor is { } floor)
+            return string.Format(Conditions["Conditions.Floor"].Value, floor);
+        if (item.Choice is { } choice)
+        {
+            var known = Conditions["Conditions.Choice." + choice];
+            return known.ResourceNotFound ? choice : known.Value;
+        }
+        return null;
+    }
+
     [Parameter] public string Slug { get; set; } = string.Empty;
 
     private StudioPublicHome? _home;
