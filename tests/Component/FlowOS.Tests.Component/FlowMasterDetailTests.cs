@@ -140,4 +140,57 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
         }
         throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
     }
+
+    // D41-F4 (#7613) — the panel's focus follows its closed → open and open → closed transitions only.
+    private IRenderedComponent<FlowMasterDetail> RenderPanel(bool open) => Render<FlowMasterDetail>(ps => ps
+        .Add(p => p.Master, (RenderFragment)(b => b.AddMarkupContent(0, "<button>row</button>")))
+        .Add(p => p.Detail, (RenderFragment)(b => b.AddMarkupContent(0, "<h2>Title</h2>")))
+        .Add(p => p.DetailOpen, open));
+
+    [Fact]
+    public void OpeningThePanel_HandsTheFocusModuleThePanel_AndClosingItReleasesTheSameToken()
+    {
+        var module = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("open", _ => true).SetVoidResult();
+        module.SetupVoid("close", _ => true).SetVoidResult();
+        var cut = RenderPanel(open: false);
+        Assert.Empty(module.Invocations["open"]);
+
+        cut.Render(ps => ps.Add(p => p.DetailOpen, true));
+        cut.WaitForState(() => module.Invocations["open"].Count == 1);
+        var token = module.Invocations["open"].Single().Arguments[0];
+
+        cut.Render(ps => ps.Add(p => p.DetailOpen, false));
+        cut.WaitForState(() => module.Invocations["close"].Count == 1);
+
+        Assert.Equal(token, module.Invocations["close"].Single().Arguments[0]);
+    }
+
+    [Fact]
+    public void APanelThatArrivesAlreadyOpen_LeavesTheFocusWhereTheNewPageHadPutIt()
+    {
+        var module = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("open", _ => true).SetVoidResult();
+        module.SetupVoid("close", _ => true).SetVoidResult();
+
+        RenderPanel(open: true);
+
+        Assert.Empty(module.Invocations["open"]);
+    }
+
+    [Fact]
+    public void ChoosingAnotherRowWhileThePanelIsOpen_DoesNotMoveTheFocus()
+    {
+        var module = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("open", _ => true).SetVoidResult();
+        module.SetupVoid("close", _ => true).SetVoidResult();
+        var cut = RenderPanel(open: false);
+        cut.Render(ps => ps.Add(p => p.DetailOpen, true));
+        cut.WaitForState(() => module.Invocations["open"].Count == 1);
+
+        // The caller re-renders the open panel with another selection's content: no second open().
+        cut.Render(ps => ps.Add(p => p.Detail, (RenderFragment)(b => b.AddMarkupContent(0, "<h2>Another</h2>"))));
+
+        Assert.Single(module.Invocations["open"]);
+    }
 }

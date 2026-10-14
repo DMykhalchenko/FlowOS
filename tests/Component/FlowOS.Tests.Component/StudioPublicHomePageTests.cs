@@ -30,10 +30,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         StudioPublicTeacher[]? teachers = null, MembershipPlanDto[]? plans = null, string? logoRef = null,
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
+        StudioPublicConditions? conditions = null,
         params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -756,16 +757,98 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".sh-trial-line"));
     }
 
+    // ── #7666 / D48-A6 — the «Умови» region ──
+
+    private static StudioPublicConditions SomeConditions() => new(
+    [
+        new StudioPublicConditionGroup("safety", "Світло й безпека",
+        [
+            new StudioPublicConditionItem("power.generator", "Генератор", IsOwn: false, Hours: 6),
+            new StudioPublicConditionItem("safety.shelter", "Укриття", IsOwn: false, ShelterWhere: "підвал", ShelterMinutes: 2),
+        ], []),
+        new StudioPublicConditionGroup("access", "Доступність",
+            [new StudioPublicConditionItem("access.step_free", "Без сходинок", IsOwn: false)],
+            ["Ліфт", "Доступний туалет"]),
+        new StudioPublicConditionGroup("props", "Реквізит",
+            [new StudioPublicConditionItem("Пледи для шавасани", "Пледи для шавасани", IsOwn: true)], []),
+        new StudioPublicConditionGroup("own", "",
+            [new StudioPublicConditionItem("Кіт Барсик", "Кіт Барсик", IsOwn: true)], []),
+    ]);
+
+    [Fact]
+    public void Conditions_DeclaredByTheOwner_AreDrawnAsPillsInTheirGroups_WithDetailInThePill()
+    {
+        var cut = RenderPage(conditions: SomeConditions());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(4, cut.FindAll(".sh-cond-group").Count);
+            Assert.Equal(5, cut.FindAll(".sh-cond-pill").Count);
+            var generator = cut.FindAll(".sh-cond-pill").First(p => p.TextContent.Contains("Генератор"));
+            Assert.Contains("6", generator.QuerySelector(".sh-cond-detail")!.TextContent);
+            var shelter = cut.FindAll(".sh-cond-pill").First(p => p.TextContent.Contains("Укриття"));
+            Assert.Contains("підвал", shelter.QuerySelector(".sh-cond-detail")!.TextContent);
+        });
+    }
+
+    [Fact]
+    public void Conditions_AccessibilityNamesWhatIsMissing_AndOnlyThere()
+    {
+        var cut = RenderPage(conditions: SomeConditions());
+
+        cut.WaitForAssertion(() =>
+        {
+            var missing = cut.FindAll(".sh-cond-missing");
+            Assert.Single(missing);
+            Assert.Contains("Ліфт", missing[0].TextContent);
+            Assert.Contains("Доступний туалет", missing[0].TextContent);
+            Assert.DoesNotContain("Без сходинок", missing[0].TextContent);
+        });
+    }
+
+    [Fact]
+    public void Conditions_AnOwnAmenity_IsMarkedOwn_AndASystemOneIsNot()
+    {
+        var cut = RenderPage(conditions: SomeConditions());
+
+        cut.WaitForAssertion(() =>
+        {
+            var own = cut.FindAll(".sh-cond-pill--own");
+            Assert.Equal(2, own.Count);
+            // In a catalogue group the pill carries the small «своє» label; in the «Своє» group the heading says it.
+            var inProps = cut.FindAll(".sh-cond-pill").First(p => p.TextContent.Contains("Пледи"));
+            Assert.NotNull(inProps.QuerySelector(".sh-cond-own"));
+            var generator = cut.FindAll(".sh-cond-pill").First(p => p.TextContent.Contains("Генератор"));
+            Assert.Null(generator.QuerySelector(".sh-cond-own"));
+            Assert.DoesNotContain("sh-cond-pill--own", generator.ClassName);
+        });
+    }
+
+    [Fact]
+    public void Conditions_ANullDeclaration_DrawsNoRegionAtAll()
+    {
+        var cut = RenderPage(conditions: null);
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the page did render its sections, so an absent region is a statement about this one.
+            Assert.NotEmpty(cut.FindAll(".sh-section-title"));
+            Assert.Empty(cut.FindAll("#sh-conditions-title"));
+            Assert.Empty(cut.FindAll(".sh-cond-pill"));
+        });
+    }
+
     private sealed class FakeStudioPublicHomeClient(
         AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, MembershipPlanDto[] plans, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc,
         string? logoRef = null, TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
-        StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null) : IStudioPublicHomeClient
+        StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
+        StudioPublicConditions? conditions = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
-                RentingTeachers: rentingTeachers));
+                RentingTeachers: rentingTeachers, Conditions: conditions));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

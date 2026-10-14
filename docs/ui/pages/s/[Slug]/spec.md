@@ -2,7 +2,7 @@
 
 > **D43 (DEC-341, DEC-343, owner 2026-10-13):** the link of `/s` carries the entry-point mark (`qr`, `button`, `maps`, `tg`, `link`); `LocalBusiness` is added to the home page.
 
-> **D36 (DEC-310, owner 2026-10-13):** on the desktop a two-column frame shared with `/p`; the tabs are only of the built sections (Про простір · Розклад · Абонементи · Викладачі · Сторінки); «Зали», «Умови» and «Магазин» wait for their read models and #5950.
+> **D36 (DEC-310, owner 2026-10-13):** on the desktop a two-column frame shared with `/p`; the tabs are only of the built sections (Про простір · Розклад · Абонементи · Викладачі · Сторінки); «Зали» and «Магазин» wait for their read models and #5950; «Умови» is built by #7666.
 > **D19 (DEC-238…DEC-243, owner 2026-10-12):** the page shares the base of `/p`, carries only «Поділитися» in the header, shows tiles by operating mode and the sections as sheets; the term is «В обране»; the schedule hides a renter's class moved online.
 
 | field | value |
@@ -746,6 +746,32 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    > **Open for review** — this region is the one part of #3720 that adds a *region* to a spec
    > ratified two days ago, rather than an `href`. If review prefers the single-link form, it is
    > the same PR.
+
+9. **Умови (#7666, D48-A6, board W31-04 `AmenPublic`, DEC-352)** — what the place has, as **read-only pills
+   with no frame**, grouped as in the catalogue (Світло й безпека · Доступність · Зручності · Реквізит ·
+   Хто може прийти), in that order, a group with nothing selected not drawn.
+   - **Source:** `GetPlaceAmenitiesQuery` for the studio's tenant (ADR-0027: the system entries come from
+     `ICatalogueReader` kind `Amenity`; the owner's own ones are text on `PlaceCharacteristics`). Read on
+     the same call as the rest of the page (`IStudioPublicHomeClient`), in the same scope.
+   - **Name of a pill:** the catalogue's `NameUk` / `NameEn` by the viewer's culture — not a resx value, because
+     the name is catalogue data. The words around it («Умови», «своє», «немає:», the detail phrases) are
+     resx, in `PublicResource`.
+   - **Detail is in the pill:** a generator `до 6 год`; a shelter `поруч, 2 хв` (the `where` and minutes the owner
+     gave; «що робимо при тривозі» is **not** shown here — it belongs to the alarm banner, DEC-266); a lift
+     `2 поверх`; parking `платна` / `безкоштовна`.
+   - **Accessibility says what is missing (D48-A6):** in «Доступність» a line `немає: ліфт, доступний
+     туалет` lists the system entries of that group the owner did **not** select. A person in a wheelchair
+     needs the «no» more than the «yes». It is drawn only when the owner declared **at least one accessibility
+     item** (a system one or an own one in that group): a studio that ticked only «Душ» has said nothing
+     about access, and «немає: ліфт» would be a claim it never made (the same rule `DisciplinesWelcomed`
+     follows — an empty declaration is «no opinion»).
+   - **Own amenities (D48-A4):** drawn in their group (or in «Своє» when none, or when the stored group is no longer in the catalogue), with the small label `своє`
+     and the dashed edge; never searchable, never in a filter.
+   - **Not here:** «Поруч · з карти» waits for the maps card (#7634); the region renders without it. The
+     catalogue filter on `/practitioners` (D48-A7) is a separate surface.
+   - **Empty:** a studio that declared nothing draws no region at all — not an empty heading.
+   - **Tabs on the desktop:** «Умови» is a section of the right column after «Сторінки»; D36's «wait for
+     their read models» is now satisfied for this one.
 
 ## Required states
 
