@@ -316,6 +316,38 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                 v => (IReadOnlyList<string>)v.ToList()));
+            // ADR-0027 / D48 — amenities are stored as jsonb through flat stored shapes, because the domain
+            // value objects have private constructors; reading rehydrates without re-validating (see Rehydrate).
+            var amenitiesProp = b.Property(p => p.Amenities)
+             .HasColumnName("amenities")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => System.Text.Json.JsonSerializer.Serialize(
+                     v.Select(a => new StoredAmenity(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm)).ToList(),
+                     (System.Text.Json.JsonSerializerOptions?)null),
+                 v => (IReadOnlyList<PlaceAmenity>)(System.Text.Json.JsonSerializer
+                     .Deserialize<List<StoredAmenity>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<StoredAmenity>())
+                     .Select(a => PlaceAmenity.Rehydrate(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm))
+                     .ToList());
+            amenitiesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<PlaceAmenity>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<PlaceAmenity>)v.ToList()));
+            var ownAmenitiesProp = b.Property(p => p.OwnAmenities)
+             .HasColumnName("own_amenities")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => System.Text.Json.JsonSerializer.Serialize(
+                     v.Select(a => new StoredOwnAmenity(a.Text, a.Group)).ToList(),
+                     (System.Text.Json.JsonSerializerOptions?)null),
+                 v => (IReadOnlyList<OwnAmenity>)(System.Text.Json.JsonSerializer
+                     .Deserialize<List<StoredOwnAmenity>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<StoredOwnAmenity>())
+                     .Select(a => OwnAmenity.Rehydrate(a.Text, a.Group))
+                     .ToList());
+            ownAmenitiesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<OwnAmenity>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<OwnAmenity>)v.ToList()));
             b.Ignore(p => p.DomainEvents);
         });
 
@@ -928,4 +960,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
         public string Network { get; set; } = null!;
         public string Url { get; set; } = null!;
     }
+
+    private sealed record StoredAmenity(
+        string Key, int? Hours, int? Floor, string? Choice, string? ShelterWhere, int? ShelterMinutes, string? ShelterOnAlarm);
+
+    private sealed record StoredOwnAmenity(string Text, string? Group);
 }

@@ -718,10 +718,20 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<string>("Amenities")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("amenities");
+
                     b.Property<string>("DisciplinesWelcomed")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("disciplines_welcomed");
+
+                    b.Property<string>("OwnAmenities")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("own_amenities");
 
                     b.HasKey("TenantId");
 

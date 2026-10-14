@@ -53,8 +53,45 @@ internal static class PlaceCharacteristicsEndpoints
             }
         });
 
+        group.MapGet("/amenities", async (
+            ClaimsPrincipal user,
+            GetPlaceAmenitiesHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.Forbid();
+
+            var dto = await handler.HandleAsync(new GetPlaceAmenitiesQuery(tenantId), ct);
+            return Results.Ok(new { amenities = dto.Amenities, own = dto.OwnAmenities });
+        }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
+
+        group.MapPut("/amenities", async (
+            AmenitiesRequest request,
+            ClaimsPrincipal user,
+            SetPlaceAmenitiesHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.Forbid();
+
+            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "admin";
+
+            try
+            {
+                var dto = await handler.HandleAsync(
+                    new SetPlaceAmenitiesCommand(tenantId, request.Amenities ?? [], request.Own ?? [], actor), ct);
+                return Results.Ok(new { amenities = dto.Amenities, own = dto.OwnAmenities });
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
+
         return app;
     }
+
+    internal sealed record AmenitiesRequest(IReadOnlyList<PlaceAmenityDto>? Amenities, IReadOnlyList<OwnAmenityDto>? Own);
 
     internal sealed record DisciplinesWelcomedRequest(IReadOnlyList<string> Disciplines);
 }

@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Places;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Platform.Domain;
+
+public sealed class PlaceAmenitiesTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    [Fact]
+    public void SetAmenities_ReplacesTheWholeSet_AndRaisesOneEvent()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+        place.SetAmenities([PlaceAmenity.Plain("comfort.shower")], [OwnAmenity.Create("Чайна кімната", "comfort")], "owner", Now);
+
+        place.SetAmenities([PlaceAmenity.WithHours("power.generator", 6)], [], "owner", Now);
+
+        Assert.Equal("power.generator", Assert.Single(place.Amenities).Key);
+        Assert.Empty(place.OwnAmenities);
+        Assert.Equal(2, place.DomainEvents.OfType<PlaceAmenitiesUpdated>().Count());
+    }
+
+    [Fact]
+    public void SetAmenities_EmptyIsValid_NoOpinion()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+
+        place.SetAmenities([], [], "owner", Now);
+
+        Assert.Empty(place.Amenities);
+    }
+
+    [Fact]
+    public void SetAmenities_DuplicateKey_IgnoringCase_IsRefused()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => place.SetAmenities(
+            [PlaceAmenity.Plain("comfort.shower"), PlaceAmenity.Plain("COMFORT.SHOWER")], [], "owner", Now));
+        Assert.Equal("place.amenity_duplicate", ex.Message);
+    }
+
+    [Fact]
+    public void SetAmenities_MoreThanTenOwn_IsRefused()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+        var own = Enumerable.Range(1, 11).Select(i => OwnAmenity.Create($"Своє {i}", null)).ToList();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => place.SetAmenities([], own, "owner", Now));
+        Assert.Equal("place.own_amenities_limit", ex.Message);
+    }
+
+    [Fact]
+    public void SetAmenities_TenOwn_IsTheLimitAndAllowed()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+        var own = Enumerable.Range(1, 10).Select(i => OwnAmenity.Create($"Своє {i}", null)).ToList();
+
+        place.SetAmenities([], own, "owner", Now);
+
+        Assert.Equal(10, place.OwnAmenities.Count);
+    }
+
+    [Fact]
+    public void SetAmenities_DuplicateOwnText_IgnoringCase_IsRefused()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => place.SetAmenities(
+            [], [OwnAmenity.Create("Піаніно", null), OwnAmenity.Create("піаніно", "props")], "owner", Now));
+        Assert.Equal("place.own_amenity_duplicate", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void OwnAmenity_BlankText_IsRefused(string text) =>
+        Assert.Equal("place.own_amenity_text_required",
+            Assert.Throws<InvalidOperationException>(() => OwnAmenity.Create(text, null)).Message);
+
+    [Fact]
+    public void OwnAmenity_ThirtyCharactersFit_ThirtyOneDoNot()
+    {
+        Assert.Equal(30, OwnAmenity.Create(new string('а', 30), null).Text.Length);
+        Assert.Equal("place.own_amenity_text_too_long",
+            Assert.Throws<InvalidOperationException>(() => OwnAmenity.Create(new string('а', 31), null)).Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(25)]
+    public void Hours_OutsideSanityBounds_IsRefused(int hours) =>
+        Assert.Equal("place.amenity_hours_invalid",
+            Assert.Throws<InvalidOperationException>(() => PlaceAmenity.WithHours("power.generator", hours)).Message);
+
+    [Fact]
+    public void Shelter_NeedsWhereAndMinutesTogether()
+    {
+        var full = PlaceAmenity.Shelter("safety.shelter", "підвал за двором", 4, "пауза, ідемо в укриття");
+        Assert.Equal(4, full.ShelterMinutes);
+
+        Assert.Equal("place.amenity_shelter_incomplete",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Build("safety.shelter", null, null, null, "підвал", null, null)).Message);
+        Assert.Equal("place.amenity_shelter_incomplete",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Build("safety.shelter", null, null, null, null, 4, null)).Message);
+    }
+
+    [Fact]
+    public void TwoDetailsOnOneAmenity_AreRefused() =>
+        Assert.Equal("place.amenity_detail_ambiguous",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Build("access.lift", 3, 2, null, null, null, null)).Message);
+}

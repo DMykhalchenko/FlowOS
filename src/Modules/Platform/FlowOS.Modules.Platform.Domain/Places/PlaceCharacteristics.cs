@@ -7,10 +7,14 @@ namespace FlowOS.Modules.Platform.Domain.Places;
 public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
 {
     private readonly List<string> _disciplinesWelcomed = [];
+    private readonly List<PlaceAmenity> _amenities = [];
+    private readonly List<OwnAmenity> _ownAmenities = [];
     private readonly List<object> _events = [];
 
     public TenantId TenantId { get; private set; }
     public IReadOnlyList<string> DisciplinesWelcomed => _disciplinesWelcomed.AsReadOnly();
+    public IReadOnlyList<PlaceAmenity> Amenities => _amenities.AsReadOnly();
+    public IReadOnlyList<OwnAmenity> OwnAmenities => _ownAmenities.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -24,5 +28,26 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
         _disciplinesWelcomed.Clear();
         _disciplinesWelcomed.AddRange(validatedNames);
         _events.Add(new DisciplinesWelcomedUpdated(TenantId, validatedNames, actor, now));
+    }
+
+    public const int MaxOwnAmenities = 10;
+
+    // The whole set is replaced, like DisciplinesWelcomed: an owner edits the list in one sheet and
+    // saves it. Empty means the host declared nothing — "no opinion", not "has nothing".
+    public void SetAmenities(
+        IReadOnlyList<PlaceAmenity> amenities, IReadOnlyList<OwnAmenity> ownAmenities, string actor, DateTimeOffset now)
+    {
+        if (amenities.Select(a => a.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != amenities.Count)
+            throw new InvalidOperationException("place.amenity_duplicate");
+        if (ownAmenities.Count > MaxOwnAmenities)
+            throw new InvalidOperationException("place.own_amenities_limit");
+        if (ownAmenities.Select(a => a.Text).Distinct(StringComparer.OrdinalIgnoreCase).Count() != ownAmenities.Count)
+            throw new InvalidOperationException("place.own_amenity_duplicate");
+
+        _amenities.Clear();
+        _amenities.AddRange(amenities);
+        _ownAmenities.Clear();
+        _ownAmenities.AddRange(ownAmenities);
+        _events.Add(new PlaceAmenitiesUpdated(TenantId, amenities.Select(a => a.Key).ToList(), ownAmenities.Count, actor, now));
     }
 }
