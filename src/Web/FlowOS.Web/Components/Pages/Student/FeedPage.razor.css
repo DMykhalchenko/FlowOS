@@ -501,7 +501,7 @@
     border-radius: 11px;
 }
 
-.fd-period-line-action:focus-visible { background: var(--take-lo); outline: none; }
+.fd-period-line-action:focus-visible { background: var(--take-lo); outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 @media (hover: hover) {
     .fd-period-line-action:hover { background: var(--take-lo); }
@@ -538,10 +538,10 @@
     border-radius: 11px;
 }
 
-.fd-empty-action:focus-visible { background: var(--take-lo); outline: none; }
+.fd-empty-action:focus-visible { background: var(--take-lo); outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 @media (hover: hover) {
-    .fd-empty-action:hover { background: var(--take-lo); outline: none; }
+    .fd-empty-action:hover { background: var(--take-lo); }
 }
 
 /* #3316 — same fix as the @supports-not fallback above, and for the same reason: dropping the motion

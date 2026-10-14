@@ -111,7 +111,7 @@
 
 .hs-row:focus-visible,
 .hs-grp:focus-visible,
-.hs-hit:focus-visible { outline: none; background: var(--key-press); }
+.hs-hit:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); background: var(--key-press); }
 
 .hs-nm { flex: 1 1 auto; min-width: 0; font-size: 15px; }
 .hs-go { font-size: 12px; color: var(--sumi-2); }
