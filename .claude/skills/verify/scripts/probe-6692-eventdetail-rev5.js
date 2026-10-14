@@ -4,7 +4,7 @@
 // Usage: node probe-6692-eventdetail-rev5.js <wsPort> <baseUrl> <outDir> <slotLive> <slotEnded> <slotNoPrice> <slotUpcoming>
 const fs = require('fs');
 const { connect, setup, setTheme, nav, sleep, evaluate, fillAndSubmitLogin,
-        isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, clearCookies } = require('./_cdp');
+        isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics } = require('./_cdp');
 
 const [port, base, out, live, ended, noPrice, upcoming] = process.argv.slice(2);
 const ACC = { email: 'stand.host@demo.flowos.ua', pass: 'Demo!Stand#2026' };

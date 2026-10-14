@@ -3,7 +3,7 @@
 // descend / return cell rendered, does a ?group= deep link land on that cell, and does a real peek click move
 // the ring. Usage: node probe-7184-flat-ring.js 9222 <base> <email> <pass> [deepLinkGroup] [shotPrefix]
 const { connect, setup, nav, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, sleep, evaluate, clickSelector } = require('./_cdp.js');
-const [port, base, email, pass, group, shotPrefix] = process.argv.slice(2);
+const [port, base, email, pass, group] = process.argv.slice(2);
 
 // Cells are read from the position dots (one per ring cell, #2904) and from the ring's own roles: the dots are
 // the only complete inventory, because the ring itself shows three cells at a time.

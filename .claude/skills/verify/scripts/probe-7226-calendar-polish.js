@@ -107,7 +107,7 @@ async function openBusiestDay(send) {
     })()`));
     report[`week-${w}`] = wk;
     console.log('week', w, JSON.stringify(wk));
-    const first = await evaluate(send, `(() => { const c = document.querySelector('.fcal-week-item .csm'); if (c) c.scrollIntoView({block:'center'}); return !!c; })()`);
+    await evaluate(send, `(() => { const c = document.querySelector('.fcal-week-item .csm'); if (c) c.scrollIntoView({block:'center'}); return !!c; })()`);
     await sleep(800);
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(OUT, `cal7226-week-${w}.png`), Buffer.from(shot.data, 'base64'));

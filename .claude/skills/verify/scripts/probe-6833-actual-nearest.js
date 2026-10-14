@@ -9,7 +9,7 @@ const out = process.argv[6] || '.tmp/v6833';
 const tag = process.argv[7] || email.split('@')[0];
 
 const ROWS = `(() => JSON.stringify([...document.querySelectorAll('.fd-item')].map(e => ({
-  title: e.querySelector('.fc-title')?.textContent.trim(), text: e.innerText.replace(/\s+/g,' ').slice(0,160), id: e.querySelector('[data-id],[id]')?.id ?? null,
+  title: e.querySelector('.fc-title')?.textContent.trim(), text: e.innerText.replace(/\\s+/g,' ').slice(0,160), id: e.querySelector('[data-id],[id]')?.id ?? null,
   time: e.querySelector('.fc-time, .fc-when, time')?.textContent.trim() ?? null,
   more: e.querySelector('.fc-series-more')?.textContent.trim() ?? null,
   booked: !!e.querySelector('.fc-booked-label'),

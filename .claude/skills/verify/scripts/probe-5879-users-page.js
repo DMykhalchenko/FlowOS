@@ -63,11 +63,11 @@ const q = (send, expr) => evaluate(send, expr);
       await q(send, `document.querySelector('.us input.us-fld-in').focus()`);
       await type(send, term);
       await sleep(400);
-      const before = await q(send, `document.querySelectorAll('.us-group').length`);
+      await q(send, `document.querySelectorAll('.us-group').length`);
       await clickSelector(send, '.us-fld .us-key');
       await sleep(2500);
 
-      const found = await q(send, `JSON.stringify(Array.from(document.querySelectorAll('.us-rows')).map(u => u.parentElement && u.querySelectorAll(':scope > .us-ac').length))`);
+      await q(send, `JSON.stringify(Array.from(document.querySelectorAll('.us-rows')).map(u => u.parentElement && u.querySelectorAll(':scope > .us-ac').length))`);
       const foundHeading = await q(send, `Array.from(document.querySelectorAll('.us-group')).map(h => h.textContent.trim()).join(' | ')`);
       check(`${tag}: the click looked the number up (a «found» group appeared)`, /·\s*2\b/.test(foundHeading), foundHeading);
       const keys = await q(send, `JSON.stringify(Array.from(document.querySelectorAll('.us-ac-key')).map(e => e.textContent.trim()))`);
