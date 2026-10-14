@@ -66,6 +66,26 @@ def run():
             path is None,
         )
 
+        # D44-A4/T1 — the board and where its ID goes.
+        os.makedirs(os.path.join(root, "docs/ui/redesign"), exist_ok=True)
+        pathlib.Path(
+            root, "docs/ui/redesign/flowos-screen-map-2026-10-13.md"
+        ).write_text(
+            "| ID | Доска | Форм-фактор | Экран |\n|---|---|---|---|\n"
+            "| W9-99 | FlowThing | телефон | Тест |\n",
+            encoding="utf-8",
+        )
+        m, _ = cr.resolve_canon(root, comp)
+        check(
+            "surface with a board → names the ID, the file and Trace IDs",
+            "W9-99 (FlowThing.html)" in m and "Trace IDs" in m,
+        )
+        m, _ = cr.resolve_canon(root, page)
+        check(
+            "surface with no board → points at the map, names no invented board",
+            "No board named CalPage" in m and "W9-99" not in m,
+        )
+
         os.makedirs(os.path.join(root, "docs/ui/pages/calendar"), exist_ok=True)
         pathlib.Path(root, "docs/ui/pages/calendar/spec.md").write_text(
             "# Calendar", encoding="utf-8"
