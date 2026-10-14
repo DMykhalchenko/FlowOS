@@ -68,12 +68,16 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
         var rentStatuses = await ColumnAsync("select status from leasing.rent_charges order by status");
         Assert.Equal([0, 1, 3], rentStatuses);
 
-        // WaitlistStatus: Queued = 0, Promoted = 1. One person can take the freed seat; the queue behind
-        // them is first and second place (and the older full class keeps its own waiting entry).
-        var promoted = await CountAsync("booking.waitlist_entries where status = 1");
-        var queued = await CountAsync("booking.waitlist_entries where status = 0");
-        Assert.Equal(1, promoted);
-        Assert.Equal(3, queued);
+        // WaitlistStatus: Queued = 0, Promoted = 1. The queue screen is drawn on ONE class, the one the seed creates
+        // for next week, so it exists on every weekday: one person who can take the freed seat, and the two behind
+        // them as first and second place. The week's own full class (Wednesday 18:30) is not counted here: once its
+        // start has passed the seed creates it as a past class with no queue, so a total over all classes would
+        // depend on the day and the hour the test runs.
+        var onQueueClass =
+            "booking.waitlist_entries w join scheduling.schedule_slots s on s.id = w.slot_id "
+            + $"where s.title = '{MockupsScenario.QueueClassTitle}' and w.status = ";
+        Assert.Equal(1, await CountAsync(onQueueClass + "1"));
+        Assert.Equal(2, await CountAsync(onQueueClass + "0"));
 
         var before = await SnapshotAsync();
 
