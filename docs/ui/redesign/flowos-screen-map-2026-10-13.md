@@ -625,3 +625,43 @@ FeedNarrowedDark, ActualDark, InboxDark, AttendDark, PayDark, PaymentsDark, Achi
 | Квота залов, вечер | W14-05, W14-06 | нет (#7337, #7338, #7340) |
 | Рефлексия | W8-01…W8-03 | старые /me/close/{id}, /me/reflection/{id} (заменяет шторка D20) |
 | Компоненты, не страницы | W12-01, W15-01…03, W10b-08, W9-06 | страниц не нужно |
+
+## Маршрути ↔ дошки (повні маршрути)
+
+Додано в #7646: кожен маршрут `@page` записано повним шляхом і з номерами дощок, щоб `scripts/tooling/page-screen-map-check.ps1` порівнював точно. Тут лише маршрути, чиї дошки названо в таблицях вище без повного шляху. Маршрут без дошки сюди не вписується: це розбіжність, і скрипт її показує.
+
+| Маршрут | Дошки |
+|---|---|
+| /account/complete-phone-signup-form | W17-03 |
+| /account/forgot-password | W18-02, W18-03 |
+| /account/reset-password | W18-04 |
+| /account/verify-email | W18-02, W18-03 |
+| /account/telegram-signin/waiting | W18-01 |
+| /admin/memberships/plans/new | W7-11, W9-05 |
+| /admin/memberships/plans/{PlanId}/edit | W7-11, W9-05 |
+| /admin/schedule/{SlotId}/edit | W1-M5-06, W1-M5-07, W9-03 |
+| /admin/schedule/import | W9-04, W9-08, W9-10 |
+| /admin/settings/billing/plans | W10-07 |
+| /calendar | W1-M1-05, W1-M1-07 |
+| /embed/s/{Slug} | W16-02, W16-03 |
+| /error/500 | W17-09 |
+| /me/event/{SlotId} | W1-M2-01 |
+| /me/feed | W2-01, W2-05, W2-07 |
+| /me/feedback | W23-06, W23-07 |
+| /me/profile | W1-M6-03 |
+| /me/whats-new | W10-08 |
+| /p/{Slug} | W1-M7-01, W1-M7-01b, W32-03 |
+| /platform/legal/{Id} | W19-04 |
+| /platform/outbox | W19-05 |
+| /platform/studios/{StudioId} | W19-02 |
+| /platform/subscriptions/{Kind}/{SubjectId} | W22-05 |
+| /practitioner/events/{SlotId}/edit | W1-M5-06, W1-M5-07 |
+| /practitioner/find-space | W4-03 |
+| /practitioner/host-leases/new | W4-04 |
+| /practitioner/instructors | W10-01 |
+| /practitioner/instructors/new | W10-01, W10-02 |
+| /practitioner/venues/new | W3-03, W3-03b, W3-03c, W3-03d, W3-03e |
+| /s/{Slug} | W7-01, W21-01 |
+| /s/{Slug}/book/{SlotId} | W7-03, W14-01, W14-02 |
+| /s/{Slug}/classes | W7-02 |
+| /settings | W1-M6-01 |
