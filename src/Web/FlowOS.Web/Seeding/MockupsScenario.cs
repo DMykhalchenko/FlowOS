@@ -58,6 +58,10 @@ internal sealed class MockupsScenario : ISeedScenario
     internal const string Slug = "mock-prostir";
     internal const string EmptySlug = "mock-prostir-empty";
 
+    // The class the queue screen (W2-08) is drawn on. It is created for the NEXT week, so it is ahead of «now»
+    // on every weekday, unlike the week's own classes (a class whose start has passed is seeded as a past one).
+    internal const string QueueClassTitle = "Pilates: мала група";
+
     internal const string HostEmail = "mock.host@mockups.flowos.ua";
     internal const string TeacherEmail = "mock.teacher@mockups.flowos.ua";
     internal const string StudentEmail = "mock.student@mockups.flowos.ua";
@@ -530,7 +534,7 @@ internal sealed class MockupsScenario : ISeedScenario
         const int capacity = 3;
         var start = studioTime.StartOfDay(monday.AddDays(9)).AddHours(18).AddMinutes(30);
         var slot = await services.GetRequiredService<CreateScheduleSlotHandler>().HandleAsync(new CreateScheduleSlotCommand(
-                tenantId, "Pilates: мала група", start, start.AddMinutes(55), capacity, "Pilates",
+                tenantId, QueueClassTitle, start, start.AddMinutes(55), capacity, "Pilates",
                 HallId: hall, InstructorId: instructor,
                 CoverImageUrl: await DemoPeople.UploadCoverAsync(services, tenantId, "cover-5.jpg", cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
