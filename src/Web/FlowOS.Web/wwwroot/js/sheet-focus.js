@@ -5,25 +5,54 @@
 //   open   → the control that opened the sheet is remembered BEFORE the focus moves, then the focus goes to the
 //            sheet's title (the element aria-labelledby names), or to the dialog itself when it carries only an
 //            aria-label;
-//   Tab    → stays inside the sheet: from the last control it wraps to the first, from the first (or from the
-//            title) Shift+Tab wraps to the last;
+//   Tab    → while the focus is inside the sheet it stays inside: from the last control Tab wraps to the first, from
+//            the first (or from the title) Shift+Tab wraps to the last. The dialog's own keydown listener sees only
+//            keys pressed while the focus is already inside, so it cannot catch a focus that arrives from outside;
+//   focus  → a focus that arrives from OUTSIDE (a script, a screen reader's virtual cursor, the dock) is pulled back
+//            to where it last was inside, by one document-level focusin guard on the TOPMOST sheet only. The page
+//            behind is not made inert; this is a guard, not a wall;
 //   close  → the focus returns to the control that opened the sheet, if that control is still on the page.
 //
 // A control that is no longer connected (the sheet was opened from a row the page has since replaced) is not
 // refocused: the focus falls to the document, which is the honest answer rather than a jump to a stranger.
 const bound = new WeakMap();
+// The attached sheets, topmost last. Only the top one guards the focus: a sheet opened over a sheet must be able to
+// take the focus away from the one below it.
+const stack = [];
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), '
     + 'select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 // getClientRects() is empty for display:none; offsetParent is null for position:fixed, which a sheet's own
-// children can legitimately be.
-const shown = node => !node.hidden && node.getClientRects().length > 0;
+// children can legitimately be. visibility:hidden keeps the box but is not focusable, so it is checked on its own.
+const shown = node => !node.hidden
+    && node.getClientRects().length > 0
+    && getComputedStyle(node).visibility !== 'hidden';
+
+function onFocusIn(e) {
+    const top = stack[stack.length - 1];
+    if (!top || !top.el.isConnected) return;
+
+    if (top.el.contains(e.target)) {
+        top.last = e.target;
+        return;
+    }
+    // The control that last held the focus may have been re-rendered away; the title is always there.
+    const back = top.last.isConnected && top.el.contains(top.last) ? top.last : top.target;
+    back.focus({ preventScroll: true });
+}
+
+function pop(record) {
+    const at = stack.indexOf(record);
+    if (at >= 0) stack.splice(at, 1);
+    if (stack.length === 0) document.removeEventListener('focusin', onFocusIn);
+}
 
 function unbind(el) {
     const record = bound.get(el);
     if (record) {
         el.removeEventListener('keydown', record.onKeyDown);
+        pop(record);
         bound.delete(el);
     }
     return record;
@@ -39,7 +68,6 @@ export function attach(el, titleId) {
     const target = named && el.contains(named) ? named : el;
     if (target !== el && !target.hasAttribute('tabindex'))
         target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
 
     const onKeyDown = e => {
         if (e.key !== 'Tab') return;
@@ -52,10 +80,7 @@ export function attach(el, titleId) {
         }
 
         const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
-        if (!el.contains(at)) {
-            e.preventDefault();
-            first.focus({ preventScroll: true });
-        } else if (e.shiftKey && (at === first || at === target || at === el)) {
+        if (e.shiftKey && (at === first || at === target || at === el)) {
             e.preventDefault();
             last.focus({ preventScroll: true });
         } else if (!e.shiftKey && at === last) {
@@ -64,8 +89,13 @@ export function attach(el, titleId) {
         }
     };
 
+    const record = { el, target, opener, onKeyDown, last: target };
     el.addEventListener('keydown', onKeyDown);
-    bound.set(el, { onKeyDown, opener });
+    if (stack.length === 0) document.addEventListener('focusin', onFocusIn);
+    stack.push(record);
+    bound.set(el, record);
+
+    target.focus({ preventScroll: true });
 }
 
 export function detach(el) {

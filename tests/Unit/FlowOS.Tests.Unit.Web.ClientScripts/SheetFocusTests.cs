@@ -14,13 +14,19 @@ public sealed class SheetFocusTests
     // A sheet with a title and two controls, and an opener outside it. `document.activeElement` is a plain
     // variable that focus() assigns, which is all the module reads.
     private const string Stub = """
-        var document = { activeElement: null, body: { name: 'body' }, byId: {} };
+        var document = { activeElement: null, body: { name: 'body' }, byId: {}, listeners: {} };
         document.getElementById = function (id) { return document.byId[id] || null; };
+        document.addEventListener = function (t, fn) { document.listeners[t] = fn; };
+        document.removeEventListener = function (t) { delete document.listeners[t]; };
+        function getComputedStyle(n) { return { visibility: n.visibility || 'visible' }; }
         function El(name, inside) {
             this.name = name; this.attrs = {}; this.listeners = {}; this.hidden = false;
             this.isConnected = true; this.rects = 1; this.inside = inside || [];
         }
-        El.prototype.focus = function () { document.activeElement = this; };
+        El.prototype.focus = function () {
+            document.activeElement = this;
+            if (document.listeners.focusin) document.listeners.focusin({ target: this });
+        };
         El.prototype.hasAttribute = function (a) { return a in this.attrs; };
         El.prototype.setAttribute = function (a, v) { this.attrs[a] = v; };
         El.prototype.addEventListener = function (t, fn) { this.listeners[t] = fn; };
@@ -104,13 +110,79 @@ public sealed class SheetFocusTests
     }
 
     [Fact]
-    public void Tab_WhenTheFocusLeftTheSheet_PullsItBackIn()
+    public void AFocusThatArrivesFromOutside_IsPulledBackToWhereItLastWasInside()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); first.focus(); opener.focus();");
+
+        Assert.Equal("first", Active(js));
+    }
+
+    [Fact]
+    public void AFocusFromOutside_BeforeAnythingInsideWasFocusedByHand_GoesToTheTitle()
     {
         var js = Load();
         js.Execute("attach(sheet, 't'); opener.focus();");
 
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void WhenTheLastFocusedControlLeftThePage_TheFocusGoesToTheTitle()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); first.focus(); first.isConnected = false; opener.focus();");
+
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void AfterDetach_TheFocusMovesFreely()
+    {
+        var js = Load();
+        js.Execute("var other = new El('other'); attach(sheet, 't'); detach(sheet); other.focus();");
+
+        // The positive half is AFocusThatArrivesFromOutside_…: the same move while attached IS reversed.
+        Assert.Equal("other", Active(js));
+    }
+
+    [Fact]
+    public void OnlyTheTopmostSheetGuardsTheFocus()
+    {
+        var js = Load();
+        js.Execute("""
+            var top = new El('top', [new El('topTitle')]); var topTitle = top.inside[0];
+            top.stops = []; document.byId['tt'] = topTitle;
+            attach(sheet, 't'); attach(top, 'tt');
+            """);
+
+        // The upper sheet holds the focus; moving it into the lower one is moving it outside the upper one.
+        js.Execute("first.focus();");
+        Assert.Equal("topTitle", Active(js));
+
+        // Closing the upper one hands the guard back: now the lower sheet is the one that pulls a stray focus in.
+        js.Execute("detach(top); opener.focus();");
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void AControlThatIsVisibilityHidden_IsSkippedWhenWrapping()
+    {
+        var js = Load();
+        js.Execute("last.visibility = 'hidden'; attach(sheet, 't'); first.focus();");
+
+        // `first` is now the only usable stop, so it is both ends of the loop.
         Assert.True(js.Evaluate("press('Tab', false)").AsBoolean());
         Assert.Equal("first", Active(js));
+    }
+
+    [Fact]
+    public void AttachingTwice_DoesNotStackTheGuard()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); attach(sheet, 't'); detach(sheet); document.activeElement = null;");
+
+        Assert.False(js.Evaluate("'focusin' in document.listeners").AsBoolean());
     }
 
     [Fact]
