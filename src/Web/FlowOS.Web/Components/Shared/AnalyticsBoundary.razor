@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Analytics
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject NavigationManager Nav
+@* DEC-331 / D40-K1 — App.razor renders the GTM meta and the cookie notice once per document, by the
+   path that document was requested at. A navigation INSIDE the Blazor circuit does not re-render
+   App.razor, and a loaded GTM cannot be unloaded: its History Change trigger fires on every
+   pushState. So the boundary between a marketing route and the rest is crossed with a full document
+   load, which re-runs App.razor for the destination and gives it the right tag layer (or none). *@
+@code {
+    private bool _marketing;
+    private bool _crossing;
+
+    protected override void OnInitialized() => _marketing = IsMarketing(Nav.Uri);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (_crossing || IsMarketing(e.Location) == _marketing)
+            return;
+
+        _crossing = true;
+        Nav.NavigateTo(e.Location, forceLoad: true);
+    }
+
+    private static bool IsMarketing(string uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var parsed)
+        && AnalyticsRoutes.IsMarketing(new Microsoft.AspNetCore.Http.PathString(parsed.AbsolutePath));
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}
