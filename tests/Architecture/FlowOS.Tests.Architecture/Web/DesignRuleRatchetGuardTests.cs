@@ -19,164 +19,32 @@ public sealed class DesignRuleRatchetGuardTests
 
     private static readonly string WebRoot = Path.Combine(Root, "src", "Web", "FlowOS.Web");
 
-    // Per-file baselines. Remove an entry when its count reaches zero; never add or raise one.
-    private static readonly IReadOnlyDictionary<string, int> NotAllowedBaseline = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Practitioners/CatalogueHideSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Users/AccountControlSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Users/MergeAccountsSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Users/ReleaseEmptyDuplicateSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Users/TelegramBindingRevokeSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/PrivacySettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/StoredPaymentMethodsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/wwwroot/css/app.css"] = 6,
-    };
+    // Per-file baselines live in Web/Baselines/<rule>.txt. Remove a line when its count reaches zero; never add or raise one.
+    private static readonly IReadOnlyDictionary<string, int> NotAllowedBaseline = LoadBaseline("not-allowed.txt");
 
-    private static readonly IReadOnlyDictionary<string, int> OutlineBaseline = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Feedback/MeFeedbackPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionActionSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioStatusSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/FeedbackPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowHeaderSearch.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowRing.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/wwwroot/css/app.css"] = 3,
-    };
+    private static readonly IReadOnlyDictionary<string, int> OutlineBaseline = LoadBaseline("outline-no-focus-visible.txt");
 
-    private static readonly IReadOnlyDictionary<string, int> BezierBaseline = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["src/Web/FlowOS.Web/Components/Pages/Home.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowRing.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/wwwroot/css/app.css"] = 2,
-    };
+    private static readonly IReadOnlyDictionary<string, int> BezierBaseline = LoadBaseline("cubic-bezier-outside-ease.txt");
 
-    private static readonly IReadOnlyDictionary<string, int> ColorBaseline = new Dictionary<string, int>(StringComparer.Ordinal)
+    private static readonly IReadOnlyDictionary<string, int> ColorBaseline = LoadBaseline("color-literals.txt");
+
+    // One file per rule (#7706), sorted by path, so a page rewrite edits only the lines of the files it
+    // touched and two parallel PRs do not collide on one source file.
+    private static IReadOnlyDictionary<string, int> LoadBaseline(string file)
     {
-        ["src/Web/FlowOS.Web/Components/Layout/AccountLayout.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/ForgotPasswordPage.razor.css"] = 10,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor.css"] = 9,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/SignInPage.razor.css"] = 9,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/SignOutPage.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/TelegramSignInWaitingPage.razor.css"] = 6,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor.css"] = 8,
-        ["src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Pages/Errors/ForbiddenPage.razor.css"] = 6,
-        ["src/Web/FlowOS.Web/Components/Pages/Errors/NotFoundPage.razor.css"] = 6,
-        ["src/Web/FlowOS.Web/Components/Pages/Errors/ServerErrorPage.razor.css"] = 6,
-        ["src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css"] = 18,
-        ["src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css"] = 11,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor.css"] = 34,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor.css"] = 9,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/FindSpacePage.razor.css"] = 17,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/ProposeHostLeasePage.razor.css"] = 5,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/RentChargesPage.razor.css"] = 8,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/SchedulePage.razor.css"] = 8,
-        ["src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css"] = 47,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css"] = 27,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor.css"] = 15,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css"] = 18,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css"] = 17,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css"] = 58,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css"] = 14,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css"] = 14,
-        ["src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css"] = 18,
-        ["src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css"] = 4,
-        ["src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor.css"] = 10,
-        ["src/Web/FlowOS.Web/Components/Shared/AuthLangTheme.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Shared/ContentBlockEditor.razor.css"] = 4,
-        ["src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/EnrollmentDetail.razor.css"] = 4,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowAccountMenu.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css"] = 4,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowCard.razor.css"] = 8,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowDock.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowEventFacts.razor.css"] = 9,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowHeaderSearch.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowLanguageSwitcher.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowQrCode.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowRoleBadge.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowSkeleton.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css"] = 19,
-        ["src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css"] = 19,
-        ["src/Web/FlowOS.Web/Components/Shared/HostLeaseDetail.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor.css"] = 4,
-        ["src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor.css"] = 5,
-        ["src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/Profile.razor.css"] = 8,
-        ["src/Web/FlowOS.Web/Components/Shared/PublicClassCapacity.razor.css"] = 5,
-        ["src/Web/FlowOS.Web/Components/Shared/PublicClassCard.razor.css"] = 10,
-        ["src/Web/FlowOS.Web/Components/Shared/PublicClassPrice.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/SeoPreviewCard.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/BookingWidgetSettings.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/MembershipPlansSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/NewAccountGateBody.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor.css"] = 18,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/PaymentsSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/PeopleSettingsBody.razor.css"] = 35,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/PrivacySettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/RoomsSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/ShopSettingsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/StoredPaymentMethodsBody.razor.css"] = 1,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css"] = 2,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor.css"] = 6,
-        ["src/Web/FlowOS.Web/Components/Shared/Settings/TenantNotificationDefaultsBody.razor.css"] = 3,
-        ["src/Web/FlowOS.Web/wwwroot/css/app.css"] = 82,
-    };
+        var path = Path.Combine(Root, "tests", "Architecture", "FlowOS.Tests.Architecture", "Web", "Baselines", file);
+        var baseline = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var line in File.ReadAllLines(path))
+        {
+            if (line.Length == 0 || line[0] == '#')
+                continue;
+
+            var parts = line.Split('\t');
+            baseline[parts[0]] = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return baseline;
+    }
 
     [Fact]
     public void CursorNotAllowed_NeverRisesAboveBaseline() =>
