@@ -356,16 +356,12 @@ a.pub-fd-row:focus-visible {
 }
 
 .pub-fd-when,
-.pub-fd-seats,
-.pub-fd-teacher {
+.pub-fd-seats {
     font-size: 0.875rem;
     opacity: 0.75;
 }
 
 /* #6793 — the teacher opens its own line between title and seats (spec → region 5, field order). */
-.pub-fd-teacher {
-    flex-basis: 100%;
-}
 
 /* #5497 — seats always opens its own line: title · when · price is line 1, seats is line 2,
    deterministically. Left to `flex-wrap`'s content-width heuristic alone, the row wraps at
@@ -389,16 +385,6 @@ a.pub-fd-row:focus-visible {
 
 /* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether the
    visitor reads on, and a free class says so quietly rather than showing nothing (page canon § Price). */
-.pub-fd-price {
-    font-size: 0.875rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.pub-fd-price--free {
-    font-weight: 500;
-    opacity: 0.75;
-}
 
 /* #5594 — the trial-offer mark, relocated from a per-row pill to one line above the schedule list
    (canon § Розклад addendum, owner ruling 2026-09-14). Outlined pill (never filled), same visual

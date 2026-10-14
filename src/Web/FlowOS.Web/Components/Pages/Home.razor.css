@@ -469,7 +469,7 @@ p { margin: 0; }
         animation: lp-rise .8s cubic-bezier(.2,.7,.2,1) forwards;
     }
     .lp-d1 { animation-delay: .05s; }
-    .lp-d2 { animation-delay: .15s; }
+
     .lp-d3 { animation-delay: .27s; }
     .lp-d4 { animation-delay: .38s; }
 }

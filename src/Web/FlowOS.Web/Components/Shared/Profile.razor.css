@@ -132,23 +132,6 @@
 }
 
 /* Ouroboros avatar — glass-morphism circle */
-.pf-av {
-    position: relative;
-    z-index: 1;
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--paper-2) 42%, transparent);
-    backdrop-filter: blur(9px);
-    -webkit-backdrop-filter: blur(9px);
-    display: grid;
-    place-items: center;
-    font: 600 36px/1 var(--serif);
-    color: var(--sumi);
-    margin-bottom: 16px;
-    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--paper-2) 55%, transparent),
-                0 0 0 4.5px color-mix(in srgb, var(--paper) 28%, transparent);
-}
 
 .pf-name {
     position: relative;
@@ -271,10 +254,6 @@
     place-items: center;
     cursor: pointer;
     border-radius: 50%;
-}
-
-.pf-av-up ::deep .pf-av-edit .pf-av {
-    margin-bottom: 16px;
 }
 
 /* While busy the label is inert — FlowUpload adds `fu-trigger--disabled` (pointer-events: none) from
