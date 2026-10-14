@@ -477,26 +477,61 @@ public sealed class StudioPublicHomeClientTests
         Assert.Empty(safety.Missing);
         var access = conditions.Groups[1];
         Assert.Equal("access.step_free", Assert.Single(access.Items).Key);
-        Assert.Equal(1, access.Missing.Count);
+        Assert.Single(access.Missing);
     }
 
     [Fact]
-    public async Task Conditions_OnlyOwnAmenitiesDeclared_StillSayWhatAccessibilityLacks_AndOwnHasItsGroup()
+    public async Task Conditions_NothingDeclaredAboutAccess_NeverSaysWhatAccessLacks()
     {
         var tenant = ActiveTenant();
         using var harness = Build(tenant);
+        // The owner ticked only a generator and wrote one own amenity with no group: nothing about access.
         harness.Place = Declared(
-            tenant.Id, [], [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Кіт Барсик", null)]);
+            tenant.Id,
+            [FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.WithHours("power.generator", 6)],
+            [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Кіт Барсик", null)]);
 
         var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
 
         var groups = page!.Conditions!.Groups;
-        // Something was declared, so the owner has an opinion and «немає» is allowed to speak: both
-        // accessibility entries are missing.
-        Assert.Equal(2, groups.Single(g => g.Key == "access").Missing.Count);
+        // Control: the group list is there and holds what was declared, so «no access group» is a statement
+        // about access and not about a region that failed to compose.
+        Assert.Contains(groups, g => g.Key == "safety");
+        Assert.DoesNotContain(groups, g => g.Key == "access");
+        Assert.All(groups, g => Assert.Empty(g.Missing));
         var own = groups.Last();
         Assert.Equal("own", own.Key);
         Assert.True(Assert.Single(own.Items).IsOwn);
+    }
+
+    [Fact]
+    public async Task Conditions_AnOwnAmenityInTheAccessGroup_CountsAsHavingSaidSomethingAboutAccess()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.Place = Declared(
+            tenant.Id, [], [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Пандус з бокового входу", "access")]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var access = page!.Conditions!.Groups.Single(g => g.Key == "access");
+        Assert.True(Assert.Single(access.Items).IsOwn);
+        Assert.Equal(2, access.Missing.Count);
+    }
+
+    [Fact]
+    public async Task Conditions_AnOwnAmenityWhoseGroupLeftTheCatalogue_IsDrawnInOwn_NotLost()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        harness.Place = Declared(
+            tenant.Id, [], [FlowOS.Modules.Platform.Domain.Places.OwnAmenity.Create("Стара група", "retired-group")]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        var own = Assert.Single(page!.Conditions!.Groups);
+        Assert.Equal("own", own.Key);
+        Assert.Equal("Стара група", Assert.Single(own.Items).Name);
     }
 
     // #5453 — Gallery. GalleryImages is not a stored tenant field (unlike Teachers/Plans, which read

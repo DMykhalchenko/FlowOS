@@ -325,8 +325,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
 
     // D48-A6 — grouped as the catalogue declares them. The catalogue names the system entries; an owner's own
     // entry is text and carries a small «своє» label in the page. «Немає» is computed only for «Доступність»
-    // and only when the owner declared anything at all: an empty declaration is «no opinion», and turning it
-    // into «there is no lift» would be a claim nobody made.
+    // and only when the owner declared at least one accessibility item (system or own): a studio that ticked
+    // only «Душ» has said nothing about access, and «немає: ліфт» would be a claim it never made.
     private static async Task<StudioPublicConditions?> ComposeConditionsAsync(
         IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -342,6 +342,14 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         const string AccessibilityGroup = "access";
         var chosen = declared.Amenities.Select(a => a.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var entries = catalogue.GetAll(CatalogueKind.Amenity);
+        var knownGroups = catalogue.GetGroups(CatalogueKind.Amenity).Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // A stored own amenity may name a group the catalogue has since dropped; it is drawn in «Своє», not lost.
+        bool OwnGroupKnown(OwnAmenityDto o) => o.Group is not null && knownGroups.Contains(o.Group);
+        var declaredAccess =
+            declared.Amenities.Any(a => catalogue.TryGet(CatalogueKind.Amenity, a.Key, out var e)
+                                        && string.Equals(e.Group, AccessibilityGroup, StringComparison.OrdinalIgnoreCase))
+            || declared.OwnAmenities.Any(o => string.Equals(o.Group, AccessibilityGroup, StringComparison.OrdinalIgnoreCase));
         var groups = new List<StudioPublicConditionGroup>();
 
         foreach (var group in catalogue.GetGroups(CatalogueKind.Amenity))
@@ -361,7 +369,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
                 .Where(o => string.Equals(o.Group, group.Key, StringComparison.OrdinalIgnoreCase))
                 .Select(o => new StudioPublicConditionItem(o.Text, o.Text, IsOwn: true)));
 
-            var missing = string.Equals(group.Key, AccessibilityGroup, StringComparison.OrdinalIgnoreCase)
+            var missing = declaredAccess && string.Equals(group.Key, AccessibilityGroup, StringComparison.OrdinalIgnoreCase)
                 ? entries.Where(e => string.Equals(e.Group, group.Key, StringComparison.OrdinalIgnoreCase)
                                      && !chosen.Contains(e.Key))
                     .Select(e => Name(e.NameUk, e.NameEn)).ToList()
@@ -372,7 +380,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         }
 
         // An own amenity with no group has no catalogue group to sit in; it gets its own at the end.
-        var ungrouped = declared.OwnAmenities.Where(o => o.Group is null).ToList();
+        var ungrouped = declared.OwnAmenities.Where(o => !OwnGroupKnown(o)).ToList();
         if (ungrouped.Count > 0)
             groups.Add(new StudioPublicConditionGroup(
                 "own", "", ungrouped.Select(o => new StudioPublicConditionItem(o.Text, o.Text, IsOwn: true)).ToList(), []));

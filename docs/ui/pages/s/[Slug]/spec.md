@@ -761,10 +761,11 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
      `2 поверх`; parking `платна` / `безкоштовна`.
    - **Accessibility says what is missing (D48-A6):** in «Доступність» a line `немає: ліфт, доступний
      туалет` lists the system entries of that group the owner did **not** select. A person in a wheelchair
-     needs the «no» more than the «yes». It is drawn only when the owner has declared anything at all in the
-     place's amenities — an empty declaration means «no opinion», and reading it as «there is no lift»
-     would be a claim nobody made (the same rule `DisciplinesWelcomed` follows).
-   - **Own amenities (D48-A4):** drawn in their group (or in «Своє» when none), with the small label `своє`
+     needs the «no» more than the «yes». It is drawn only when the owner declared **at least one accessibility
+     item** (a system one or an own one in that group): a studio that ticked only «Душ» has said nothing
+     about access, and «немає: ліфт» would be a claim it never made (the same rule `DisciplinesWelcomed`
+     follows — an empty declaration is «no opinion»).
+   - **Own amenities (D48-A4):** drawn in their group (or in «Своє» when none, or when the stored group is no longer in the catalogue), with the small label `своє`
      and the dashed edge; never searchable, never in a filter.
    - **Not here:** «Поруч · з карти» waits for the maps card (#7634); the region renders without it. The
      catalogue filter on `/practitioners` (D48-A7) is a separate surface.
