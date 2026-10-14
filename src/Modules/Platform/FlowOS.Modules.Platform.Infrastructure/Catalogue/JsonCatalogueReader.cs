@@ -16,13 +16,27 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
     [GeneratedRegex(@"^[a-z0-9]+(\.[a-z0-9_]+)+$")]
     private static partial Regex KeyFormat();
 
+    // Same rules as JsonDisciplineTaxonomyReader, which this reader must be a drop-in for: a lookup ignores
+    // case, case-only duplicates are refused, and a discipline's element is one of the five.
+    private static readonly IReadOnlySet<string> ValidElements =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Wood", "Fire", "Earth", "Metal", "Water" };
+
+    private sealed class KeyComparer : IEqualityComparer<(CatalogueKind Kind, string Key)>
+    {
+        public bool Equals((CatalogueKind Kind, string Key) x, (CatalogueKind Kind, string Key) y) =>
+            x.Kind == y.Kind && string.Equals(x.Key, y.Key, StringComparison.OrdinalIgnoreCase);
+
+        public int GetHashCode((CatalogueKind Kind, string Key) obj) =>
+            HashCode.Combine(obj.Kind, StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Key));
+    }
+
     private readonly IReadOnlyDictionary<CatalogueKind, IReadOnlyList<CatalogueEntry>> _byKind;
     private readonly IReadOnlyDictionary<(CatalogueKind, string), CatalogueEntry> _byKey;
 
     private JsonCatalogueReader(IReadOnlyList<CatalogueEntry> all)
     {
         _byKind = all.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => (IReadOnlyList<CatalogueEntry>)g.ToList());
-        _byKey = all.ToDictionary(e => (e.Kind, e.Key));
+        _byKey = all.ToDictionary(e => (e.Kind, e.Key), new KeyComparer());
     }
 
     public static JsonCatalogueReader FromJson(string json)
@@ -35,14 +49,17 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
             throw new InvalidOperationException("Catalogue config contains no disciplines.");
 
         var all = new List<CatalogueEntry>();
-        var seen = new HashSet<(CatalogueKind, string)>();
+        var seen = new HashSet<(CatalogueKind, string)>(new KeyComparer());
 
         foreach (var raw in doc.Disciplines)
         {
             var key = Required(raw.Name, "discipline name");
+            var element = Required(raw.Element, $"element of '{key}'");
+            if (!ValidElements.Contains(element))
+                throw new InvalidOperationException(
+                    $"Discipline '{key}' has unknown element '{element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
             Add(all, seen, new CatalogueEntry(
-                key, CatalogueKind.Discipline, raw.NameUk?.Trim() ?? key, key,
-                Presentation: Required(raw.Element, $"element of '{key}'")));
+                key, CatalogueKind.Discipline, raw.NameUk?.Trim() ?? key, key, Presentation: element));
         }
 
         foreach (var raw in doc.Entries ?? [])

@@ -17,14 +17,24 @@ public sealed class CatalogueContractBoundaryTests
     public void NothingOutsidePlatformOrTheCompositionRoot_ReferencesTheCatalogueImplementation()
     {
         var root = RepoRoot();
-        var offenders = Directory
+        var sep = Path.DirectorySeparatorChar;
+        var sources = Directory
             .EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Platform{Path.DirectorySeparatorChar}FlowOS.Modules.Platform.Infrastructure{Path.DirectorySeparatorChar}"))
+            .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}"))
+            .ToArray();
+        var mentioning = sources
             .Where(f => File.ReadAllText(f).Contains(ImplementationNamespace, StringComparison.Ordinal))
+            .ToArray();
+        var offenders = mentioning
+            .Where(f => !f.Contains($"{sep}Platform{sep}FlowOS.Modules.Platform.Infrastructure{sep}"))
             .Select(f => Path.GetRelativePath(root, f))
             .ToArray();
+
+        // The controls: the file set must be non-empty, and the search must be able to say "yes" — the
+        // implementation itself declares the namespace, so it has to be among the matches before the
+        // Platform filter drops it. Without both, an empty offender list could mean "scanned nothing".
+        Assert.True(sources.Length > 100, $"Scanned only {sources.Length} source files — the scan root is wrong.");
+        Assert.Contains(mentioning, f => f.EndsWith("JsonCatalogueReader.cs", StringComparison.Ordinal));
 
         // The control: the namespace string must be one a real type actually lives in, or an empty result
         // proves only that the search term was wrong.
@@ -51,6 +61,10 @@ public sealed class CatalogueContractBoundaryTests
             Assert.Equal(d.Name, entry.NameEn);
             Assert.True(legacy.TryGetElement(d.Name, out var element));
             Assert.Equal(element, entry.Presentation);
+
+            // The legacy lookup is case-insensitive; a drop-in must answer the same for a differently cased name.
+            Assert.True(legacy.TryGetElement(d.Name.ToUpperInvariant(), out _));
+            Assert.True(catalogue.TryGet(CatalogueKind.Discipline, d.Name.ToUpperInvariant(), out _), d.Name);
         }
     }
 

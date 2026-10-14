@@ -75,6 +75,38 @@ public sealed class JsonCatalogueReaderTests
     }
 
     [Fact]
+    public void Lookup_IgnoresCase_LikeTheDisciplineReaderItReplaces()
+    {
+        var reader = JsonCatalogueReader.FromJson(Doc(Entry("power.generator")));
+
+        Assert.True(reader.TryGet(CatalogueKind.Discipline, "vinyasa", out var entry));
+        Assert.Equal("Vinyasa", entry.Key);
+        Assert.True(reader.TryGet(CatalogueKind.Amenity, "POWER.generator", out _));
+    }
+
+    [Fact]
+    public void CaseOnlyDuplicateDisciplines_AreRefused()
+    {
+        const string json = """
+            { "version": "v3", "disciplines": [
+              { "name": "Vinyasa", "element": "Wood" },
+              { "name": "vinyasa", "element": "Wood" } ] }
+            """;
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(json));
+        Assert.Contains("duplicated", ex.Message);
+    }
+
+    [Fact]
+    public void UnknownElement_IsRefused()
+    {
+        const string json = """{ "version": "v3", "disciplines": [ { "name": "Vinyasa", "element": "Air" } ] }""";
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(json));
+        Assert.Contains("unknown element", ex.Message);
+    }
+
+    [Fact]
     public void ShippedDocument_LoadsAndIsNotEmpty()
     {
         var dir = AppContext.BaseDirectory;
