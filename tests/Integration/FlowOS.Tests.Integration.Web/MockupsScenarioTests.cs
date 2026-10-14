@@ -79,6 +79,18 @@ public sealed class MockupsScenarioTests : IAsyncLifetime
         Assert.Equal(1, await CountAsync(onQueueClass + "1"));
         Assert.Equal(2, await CountAsync(onQueueClass + "0"));
 
+        // The «Умови» of the place: the mock studio declares fifteen system amenities and two own ones; the second
+        // studio declares nothing, so the empty case stays drawable.
+        const string byStudio =
+            "from platform.place_characteristics c join platform.tenants t on t.id = c.tenant_id where t.slug = ";
+        var systemAmenities = await ColumnAsync($"select jsonb_array_length(c.amenities) {byStudio}'{MockupsScenario.Slug}'");
+        var ownAmenities = await ColumnAsync($"select jsonb_array_length(c.own_amenities) {byStudio}'{MockupsScenario.Slug}'");
+        var emptyStudio = await ColumnAsync(
+            $"select jsonb_array_length(c.amenities) + jsonb_array_length(c.own_amenities) {byStudio}'{MockupsScenario.EmptySlug}'");
+        Assert.Equal([15], systemAmenities);
+        Assert.Equal([2], ownAmenities);
+        Assert.All(emptyStudio, declared => Assert.Equal(0, declared));
+
         var before = await SnapshotAsync();
 
         await SeedAsync();

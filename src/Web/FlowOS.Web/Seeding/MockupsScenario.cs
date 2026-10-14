@@ -196,6 +196,33 @@ internal sealed class MockupsScenario : ISeedScenario
                 DisciplinesWelcomed: ["Pilates", "Restorative"]), cancellationToken).ConfigureAwait(false);
         var halls = new[] { bright, small };
 
+        // The «Умови» of the place (W31-04), through the real handler so the catalogue validates every key. Chosen
+        // to draw each case the screen has: a detail in a pill (generator hours, shelter where + minutes, lift
+        // floor, parking choice), «немає:» in Доступність (the lift and wide doors are declared, the rest of the
+        // group is not), an own amenity in a group and one with no group. The second studio declares nothing.
+        await services.GetRequiredService<SetPlaceAmenitiesHandler>()
+            .HandleAsync(new SetPlaceAmenitiesCommand(
+                tenantId,
+                [
+                    new("power.generator", 6, null, null, null, null, null),
+                    new("power.internet_offline", null, null, null, null, null, null),
+                    new("safety.shelter", null, null, null, "У дворі, біля арки", 2, "Спускаємося разом, заняття на паузі"),
+                    new("safety.first_aid", null, null, null, null, null, null),
+                    new("access.lift", null, 2, null, null, null, null),
+                    new("access.wide_doors", null, null, null, null, null, null),
+                    new("comfort.shower", null, null, null, null, null, null),
+                    new("comfort.lockers", null, null, null, null, null, null),
+                    new("comfort.drinking_water", null, null, null, null, null, null),
+                    new("comfort.parking", null, null, "paid", null, null, null),
+                    new("props.mats", null, null, null, null, null, null),
+                    new("props.blocks", null, null, null, null, null, null),
+                    new("props.bolsters", null, null, null, null, null, null),
+                    new("props.straps", null, null, null, null, null, null),
+                    new("welcome.children", null, null, null, null, null, null),
+                ],
+                [new OwnAmenityDto("Чайна зона", "comfort"), new OwnAmenityDto("Тихий двір", null)],
+                Actor: "seed"), cancellationToken).ConfigureAwait(false);
+
         // ── people ────────────────────────────────────────────────────────────────────────────────
         var host = await DemoPeople.CreatePractitionerAsync(
             services, HostEmail, "Олена Коваль", ["Hatha", "Vinyasa", "Yin"], tenantId,
