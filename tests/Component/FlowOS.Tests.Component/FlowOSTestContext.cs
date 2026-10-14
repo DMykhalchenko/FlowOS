@@ -459,6 +459,10 @@ public abstract class FlowOSTestContext : BunitContext
         var launcherSheet = JSInterop.SetupModule($"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
         launcherSheet.SetupVoid("attach", _ => true);
         launcherSheet.SetupVoid("detach", _ => true);
+        // D41-F3 (#7613) — every sheet panel also imports js/sheet-focus.js (focus to the title, Tab trap, return to the opener).
+        var sheetFocus = JSInterop.SetupModule($"./js/sheet-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        sheetFocus.SetupVoid("attach", _ => true);
+        sheetFocus.SetupVoid("detach", _ => true);
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
 
         // #6172 — MainLayout mounts FlowHeaderSearch, which injects CrossFeedSearch. It resolves the feed
