@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: Apache-2.0
+using Jint;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Web.ClientScripts;
+
+/// #7613 — the modal sheet's focus management (D41-F3), executed as the SHIPPED JavaScript against a minimal
+/// DOM stub.
+///
+/// What this covers: WHERE the focus goes on open, how Tab wraps, and what happens on close. What it cannot: that
+/// a real browser delivers the key events or honours `focus({ preventScroll })` — that is the live keyboard pass.
+public sealed class SheetFocusTests
+{
+    // A sheet with a title and two controls, and an opener outside it. `document.activeElement` is a plain
+    // variable that focus() assigns, which is all the module reads.
+    private const string Stub = """
+        var document = { activeElement: null, body: { name: 'body' }, byId: {} };
+        document.getElementById = function (id) { return document.byId[id] || null; };
+        function El(name, inside) {
+            this.name = name; this.attrs = {}; this.listeners = {}; this.hidden = false;
+            this.isConnected = true; this.rects = 1; this.inside = inside || [];
+        }
+        El.prototype.focus = function () { document.activeElement = this; };
+        El.prototype.hasAttribute = function (a) { return a in this.attrs; };
+        El.prototype.setAttribute = function (a, v) { this.attrs[a] = v; };
+        El.prototype.addEventListener = function (t, fn) { this.listeners[t] = fn; };
+        El.prototype.removeEventListener = function (t) { delete this.listeners[t]; };
+        El.prototype.getClientRects = function () { return { length: this.rects }; };
+        El.prototype.contains = function (n) { return n === this || this.inside.indexOf(n) >= 0; };
+        El.prototype.querySelectorAll = function () { return this.stops; };
+
+        var opener = new El('opener');
+        var title = new El('title');
+        var first = new El('first');
+        var last = new El('last');
+        var sheet = new El('sheet', [title, first, last]);
+        sheet.stops = [first, last];
+        document.byId['t'] = title;
+        document.activeElement = opener;
+
+        function press(key, shift) {
+            var e = { key: key, shiftKey: !!shift, prevented: false, preventDefault: function () { this.prevented = true; } };
+            if (sheet.listeners.keydown) sheet.listeners.keydown(e);
+            return e.prevented;
+        }
+        """;
+
+    [Fact]
+    public void Attach_FocusesTheTitle_NotTheDialog()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't');");
+
+        Assert.Equal("title", Active(js));
+        Assert.Equal("-1", js.Evaluate("title.attrs.tabindex").AsString());
+    }
+
+    [Fact]
+    public void Attach_WithoutALabelledTitle_FocusesTheDialogItself()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, null);");
+
+        Assert.Equal("sheet", Active(js));
+    }
+
+    [Fact]
+    public void Attach_IgnoresATitleThatLivesOutsideTheSheet()
+    {
+        var js = Load();
+        js.Execute("var stray = new El('stray'); document.byId['x'] = stray; attach(sheet, 'x');");
+
+        Assert.Equal("sheet", Active(js));
+    }
+
+    [Fact]
+    public void Tab_FromTheLastControl_WrapsToTheFirst()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); last.focus();");
+
+        Assert.True(js.Evaluate("press('Tab', false)").AsBoolean());
+        Assert.Equal("first", Active(js));
+    }
+
+    [Fact]
+    public void ShiftTab_FromTheTitle_WrapsToTheLast()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't');");
+
+        Assert.True(js.Evaluate("press('Tab', true)").AsBoolean());
+        Assert.Equal("last", Active(js));
+    }
+
+    [Fact]
+    public void Tab_InTheMiddleOfTheSheet_IsLeftToTheBrowser()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); first.focus();");
+
+        Assert.False(js.Evaluate("press('Tab', false)").AsBoolean());
+        Assert.Equal("first", Active(js));
+    }
+
+    [Fact]
+    public void Tab_WhenTheFocusLeftTheSheet_PullsItBackIn()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); opener.focus();");
+
+        Assert.True(js.Evaluate("press('Tab', false)").AsBoolean());
+        Assert.Equal("first", Active(js));
+    }
+
+    [Fact]
+    public void AKeyOtherThanTab_IsNotTouched()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't');");
+
+        Assert.False(js.Evaluate("press('Escape', false)").AsBoolean());
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void Tab_InASheetWithNoControls_KeepsTheFocusOnTheTitle()
+    {
+        var js = Load();
+        js.Execute("sheet.stops = []; attach(sheet, 't');");
+
+        Assert.True(js.Evaluate("press('Tab', false)").AsBoolean());
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void AControlThatIsNotShown_IsSkippedWhenWrapping()
+    {
+        var js = Load();
+        js.Execute("last.rects = 0; attach(sheet, 't'); first.focus();");
+
+        // `first` is now the only shown stop, so it is both ends of the loop.
+        Assert.True(js.Evaluate("press('Tab', false)").AsBoolean());
+        Assert.Equal("first", Active(js));
+    }
+
+    [Fact]
+    public void Detach_ReturnsTheFocusToTheOpener()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); detach(sheet);");
+
+        Assert.Equal("opener", Active(js));
+    }
+
+    [Fact]
+    public void Detach_DoesNotRefocusAnOpenerThatLeftThePage()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); opener.isConnected = false; detach(sheet);");
+
+        // The positive half is Detach_ReturnsTheFocusToTheOpener: the same setup, connected, DOES move it.
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void Detach_RemovesTheKeyListener()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); detach(sheet);");
+
+        Assert.False(js.Evaluate("'keydown' in sheet.listeners").AsBoolean());
+    }
+
+    [Fact]
+    public void AttachingAgain_DoesNotReturnTheFocus_OrStackListeners()
+    {
+        var js = Load();
+        js.Execute("attach(sheet, 't'); first.focus(); attach(sheet, 't');");
+
+        // The second attach re-captures the opener from where the focus is NOW, which is the first control.
+        js.Execute("detach(sheet);");
+        Assert.Equal("first", Active(js));
+    }
+
+    private static string Active(Engine js) => js.Evaluate("document.activeElement.name").AsString();
+
+    private static Engine Load()
+    {
+        var engine = new Engine();
+        // The shipped file is an ES module; Jint runs it as a script, so its two exports are made plain functions.
+        engine.Execute(Stub + ReadShipped().Replace("export function", "function"));
+        return engine;
+    }
+
+    /// Walks up from the test binary to the repo root and reads the file the browser is served — not a copy.
+    private static string ReadShipped()
+    {
+        const string relative = "src/Web/FlowOS.Web/wwwroot/js/sheet-focus.js";
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, relative.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(candidate))
+                return File.ReadAllText(candidate);
+
+            dir = dir.Parent;
+        }
+
+        throw new InvalidOperationException($"could not locate {relative} above {AppContext.BaseDirectory}");
+    }
+}
