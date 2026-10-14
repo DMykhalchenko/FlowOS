@@ -209,7 +209,8 @@
        FIRST selector in this SAME list (the `:not()` gives it higher specificity), so both always
        apply the identical declaration together. No cascade risk. */
     /* stylelint-disable-next-line no-descending-specificity */
-    .cl-btn:active:not(:disabled), .cl-btn:focus-visible { background: var(--key-press, rgba(42,38,32,.07)); outline: none; }
+    .cl-btn:active:not(:disabled), .cl-btn:focus-visible { background: var(--key-press, rgba(42,38,32,.07)); }
+    .cl-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .cl-btn--primary { color: var(--take-ink, #4b6132); }
     .cl-btn--secondary { color: var(--sumi, #2a2620); }
