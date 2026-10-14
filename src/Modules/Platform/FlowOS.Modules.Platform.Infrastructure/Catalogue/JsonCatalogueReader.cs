@@ -33,53 +33,93 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
     private readonly IReadOnlyDictionary<CatalogueKind, IReadOnlyList<CatalogueEntry>> _byKind;
     private readonly IReadOnlyDictionary<(CatalogueKind, string), CatalogueEntry> _byKey;
 
-    private JsonCatalogueReader(IReadOnlyList<CatalogueEntry> all)
+    private readonly IReadOnlyDictionary<CatalogueKind, IReadOnlyList<CatalogueGroup>> _groups;
+
+    private JsonCatalogueReader(IReadOnlyList<CatalogueEntry> all, IReadOnlyList<CatalogueGroup> groups)
     {
+        _groups = groups.GroupBy(g => g.Kind).ToDictionary(g => g.Key, g => (IReadOnlyList<CatalogueGroup>)g.ToList());
         _byKind = all.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => (IReadOnlyList<CatalogueEntry>)g.ToList());
         _byKey = all.ToDictionary(e => (e.Kind, e.Key), new KeyComparer());
     }
 
-    public static JsonCatalogueReader FromJson(string json)
+    public static JsonCatalogueReader FromJson(string json) => FromJson([json]);
+
+    // One document per concern: the discipline taxonomy and each further kind's own file. The disciplines
+    // section may live in any of them, but across all documents it must not be empty.
+    public static JsonCatalogueReader FromJson(IEnumerable<string> jsons)
     {
-        var doc = JsonSerializer.Deserialize<Document>(json, Options)
-            ?? throw new InvalidOperationException("Catalogue config is empty.");
-        if (string.IsNullOrWhiteSpace(doc.Version))
-            throw new InvalidOperationException("Catalogue config is missing version.");
-        if (doc.Disciplines is null || doc.Disciplines.Count == 0)
+        var all = new List<CatalogueEntry>();
+        var groups = new List<CatalogueGroup>();
+        var seen = new HashSet<(CatalogueKind, string)>(new KeyComparer());
+        var seenGroups = new HashSet<(CatalogueKind, string)>(new KeyComparer());
+        var disciplineCount = 0;
+
+        foreach (var json in jsons)
+        {
+            var doc = JsonSerializer.Deserialize<Document>(json, Options)
+                ?? throw new InvalidOperationException("Catalogue config is empty.");
+            if (string.IsNullOrWhiteSpace(doc.Version))
+                throw new InvalidOperationException("Catalogue config is missing version.");
+
+            foreach (var raw in doc.Disciplines ?? [])
+            {
+                var key = Required(raw.Name, "discipline name");
+                var element = Required(raw.Element, $"element of '{key}'");
+                if (!ValidElements.Contains(element))
+                    throw new InvalidOperationException(
+                        $"Discipline '{key}' has unknown element '{element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
+                Add(all, seen, new CatalogueEntry(
+                    key, CatalogueKind.Discipline, raw.NameUk?.Trim() ?? key, key, Presentation: element));
+                disciplineCount++;
+            }
+
+            foreach (var raw in doc.Groups ?? [])
+            {
+                var key = Required(raw.Key, "group key");
+                var kind = ParseKind(raw.Kind, $"group '{key}'");
+                if (!seenGroups.Add((kind, key)))
+                    throw new InvalidOperationException($"Catalogue group '{key}' is duplicated in kind {kind}.");
+                groups.Add(new CatalogueGroup(key, kind, Required(raw.NameUk, $"nameUk of group '{key}'"),
+                    Required(raw.NameEn, $"nameEn of group '{key}'")));
+            }
+
+            foreach (var raw in doc.Entries ?? [])
+            {
+                var key = Required(raw.Key, "entry key");
+                if (!KeyFormat().IsMatch(key))
+                    throw new InvalidOperationException(
+                        $"Catalogue key '{key}' does not match the key format (e.g. 'power.generator').");
+                var kind = ParseKind(raw.Kind, $"entry '{key}'");
+                var detail = CatalogueDetailKind.None;
+                if (raw.Detail is not null && !Enum.TryParse(raw.Detail, ignoreCase: true, out detail))
+                    throw new InvalidOperationException($"Catalogue entry '{key}' has unknown detail '{raw.Detail}'.");
+                if ((detail == CatalogueDetailKind.Choice) != (raw.DetailOptions is { Count: > 0 }))
+                    throw new InvalidOperationException(
+                        $"Catalogue entry '{key}': a Choice detail needs options, and only a Choice detail may have them.");
+                if (raw.Group is not null && !seenGroups.Contains((kind, raw.Group.Trim())))
+                    throw new InvalidOperationException($"Catalogue entry '{key}' names unknown group '{raw.Group}'.");
+                Add(all, seen, new CatalogueEntry(
+                    key, kind, Required(raw.NameUk, $"nameUk of '{key}'"), Required(raw.NameEn, $"nameEn of '{key}'"),
+                    raw.Group?.Trim(), raw.Synonyms ?? [], raw.Presentation?.Trim(), detail, raw.DetailOptions));
+            }
+        }
+
+        if (disciplineCount == 0)
             throw new InvalidOperationException("Catalogue config contains no disciplines.");
 
-        var all = new List<CatalogueEntry>();
-        var seen = new HashSet<(CatalogueKind, string)>(new KeyComparer());
-
-        foreach (var raw in doc.Disciplines)
-        {
-            var key = Required(raw.Name, "discipline name");
-            var element = Required(raw.Element, $"element of '{key}'");
-            if (!ValidElements.Contains(element))
-                throw new InvalidOperationException(
-                    $"Discipline '{key}' has unknown element '{element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
-            Add(all, seen, new CatalogueEntry(
-                key, CatalogueKind.Discipline, raw.NameUk?.Trim() ?? key, key, Presentation: element));
-        }
-
-        foreach (var raw in doc.Entries ?? [])
-        {
-            var key = Required(raw.Key, "entry key");
-            if (!KeyFormat().IsMatch(key))
-                throw new InvalidOperationException(
-                    $"Catalogue key '{key}' does not match the key format (e.g. 'power.generator').");
-            if (!Enum.TryParse<CatalogueKind>(raw.Kind, ignoreCase: true, out var kind))
-                throw new InvalidOperationException($"Catalogue entry '{key}' has unknown kind '{raw.Kind}'.");
-            Add(all, seen, new CatalogueEntry(
-                key, kind, Required(raw.NameUk, $"nameUk of '{key}'"), Required(raw.NameEn, $"nameEn of '{key}'"),
-                raw.Group?.Trim(), raw.Synonyms ?? [], raw.Presentation?.Trim()));
-        }
-
-        return new JsonCatalogueReader(all);
+        return new JsonCatalogueReader(all, groups);
     }
+
+    private static CatalogueKind ParseKind(string? raw, string owner) =>
+        Enum.TryParse<CatalogueKind>(raw, ignoreCase: true, out var kind)
+            ? kind
+            : throw new InvalidOperationException($"Catalogue {owner} has unknown kind '{raw}'.");
 
     public IReadOnlyList<CatalogueEntry> GetAll(CatalogueKind kind) =>
         _byKind.TryGetValue(kind, out var entries) ? entries : [];
+
+    public IReadOnlyList<CatalogueGroup> GetGroups(CatalogueKind kind) =>
+        _groups.TryGetValue(kind, out var groups) ? groups : [];
 
     public bool TryGet(CatalogueKind kind, string key, out CatalogueEntry entry) =>
         _byKey.TryGetValue((kind, key), out entry!);
@@ -96,7 +136,8 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
             ? throw new InvalidOperationException($"Catalogue config has a blank {what}.")
             : value.Trim();
 
-    private sealed record Document(string? Version, IReadOnlyList<RawDiscipline>? Disciplines, IReadOnlyList<RawEntry>? Entries);
+    private sealed record Document(string? Version, IReadOnlyList<RawDiscipline>? Disciplines, IReadOnlyList<RawGroup>? Groups, IReadOnlyList<RawEntry>? Entries);
     private sealed record RawDiscipline(string? Name, string? Element, string? NameUk);
-    private sealed record RawEntry(string? Key, string? Kind, string? NameUk, string? NameEn, string? Group, IReadOnlyList<string>? Synonyms, string? Presentation);
+    private sealed record RawGroup(string? Key, string? Kind, string? NameUk, string? NameEn);
+    private sealed record RawEntry(string? Key, string? Kind, string? NameUk, string? NameEn, string? Group, IReadOnlyList<string>? Synonyms, string? Presentation, string? Detail, IReadOnlyList<string>? DetailOptions);
 }
