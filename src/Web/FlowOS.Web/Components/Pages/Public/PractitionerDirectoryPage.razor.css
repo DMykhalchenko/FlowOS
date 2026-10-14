@@ -77,8 +77,8 @@
 }
 
 .pd-filters-toggle:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* #6716 — the city filter is an OptionPicker (component-canon §0a); this only gives it the same full
@@ -167,8 +167,8 @@
 }
 
 .pd-search-input:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* The row's trailing chevron (spec.md → Entry by intent, #6706): decorative, the row stays the one link. */
@@ -186,8 +186,8 @@
 .pd-key:focus-visible,
 .pd-more:focus-visible,
 .pd-row:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* Element colour = the INK twin (#3595), on the result-row discipline tags only now — the filter's
@@ -410,6 +410,6 @@
 }
 
 .pd-window:focus-visible {
-    outline: 2px solid var(--take-ink);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }

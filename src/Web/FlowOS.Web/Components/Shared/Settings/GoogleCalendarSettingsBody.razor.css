@@ -115,8 +115,8 @@
 }
 
 .gcs-action:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* #7155 — the row's action(s), right-aligned on the value row (Security settings' placement, #7147). */

@@ -40,8 +40,8 @@
 }
 
 .fu-trigger:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* Disabled lives on the LABEL, not on the input: InputFile has no working `disabled` (#2487) — the attribute
@@ -65,8 +65,8 @@
 }
 
 .fu-trigger-custom:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .fu-icon {
@@ -216,8 +216,8 @@
 
 .fu-zoom-range:focus-visible::-webkit-slider-thumb,
 .fu-zoom-range:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .fu-zoom-range:disabled {
@@ -235,8 +235,8 @@
 }
 
 .fu-crop-acts .fu-trigger:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* The confirm key is a button, not a label, so it needs the trigger's clothes restated — and it stays a

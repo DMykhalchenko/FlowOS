@@ -32,8 +32,8 @@
 
     .cl-back:focus-visible {
         color: var(--sumi);
-        outline: 2px solid var(--take);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
     }
 
     /* #4715 — a third `.cl-secondary-link` chip joins the header (Host-only Invite is conditional, so up

@@ -127,8 +127,8 @@
 }
 
 .mf-optin input[type="checkbox"]:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* Submitted state — a plain acknowledgement (no locale-density promise, matching the public page). */

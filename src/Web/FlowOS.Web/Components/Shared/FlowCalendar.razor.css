@@ -95,7 +95,7 @@
 @media (hover: hover) {
     .fcal-nav-btn:hover { color: var(--take-ink); }
 }   /* take colour only, no fill (accent C / §3) */
-.fcal-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.fcal-nav-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 /* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
    shared FlowSegmented default treatment carries a moving take underline; the calendar suppresses it
@@ -337,7 +337,7 @@
 @media (hover: hover) {
     .fcal-cell[role="button"]:hover .fcal-cell-num { color: var(--take-ink); }
 }
-.fcal-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 12px; }
+.fcal-cell[role="button"]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 12px; }
 
 /* Skeleton */
 .fcal-cell--skel { pointer-events: none; }
@@ -393,7 +393,7 @@
 @media (hover: hover) {
     .fcal-retry:hover { background: var(--take-lo); color: var(--take-ink); }
 }
-.fcal-retry:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
+.fcal-retry:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* ── Day mini-menu (drill-in) ───────────────────────────────────────────── */
 /* Narrow: it PUSHES the calendar to the top half (a 50/50 split, never an overlay — §5).
@@ -472,7 +472,7 @@
         background-color: transparent;
         translate: none;
     }
-    .fcal-panel-grip:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 8px; }
+    .fcal-panel-grip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 8px; }
     .fcal-panel-grip-bar {
         width: 36px;
         height: 4px;
@@ -644,8 +644,8 @@
 }
 
 .fcal-week-dayhdr:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 .fcal-week-dayname {
@@ -854,6 +854,6 @@
 }
 
 .fcal-chip:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }

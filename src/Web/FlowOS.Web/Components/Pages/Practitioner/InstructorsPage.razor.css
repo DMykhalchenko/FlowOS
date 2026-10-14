@@ -30,7 +30,7 @@
 @media (hover: hover) {
     .ins-add:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
 }
-.ins-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ins-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* ── List ────────────────────────────────────────────────────── */
 
@@ -89,7 +89,7 @@
 @media (hover: hover) {
     .ins-del:hover { color: var(--rose-ink); background: var(--rose-lo); }
 }
-.ins-del:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ins-del:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #5505 — the end-collaboration affordance, in the same trailing slot .ins-del uses and mutually
    exclusive with it by row state. Same 44px hit area and rose hover; a `cancel` glyph, not `close`. */
@@ -102,7 +102,7 @@
 @media (hover: hover) {
     .ins-end:hover { color: var(--rose-ink); background: var(--rose-lo); }
 }
-.ins-end:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ins-end:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #5544 — the grant-Порука affordance, sharing the trailing slot's geometry with .ins-end (same 44px
    hit area, same quiet resting ink) and differing only in hover: this key ADDS a trust act, so it
@@ -116,7 +116,7 @@
 @media (hover: hover) {
     .ins-poruka:hover { color: var(--take-ink); background: var(--take-lo); }
 }
-.ins-poruka:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ins-poruka:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #5505 — a statement, not a warning: the collaboration ended and the roster row deliberately stayed.
    Same plate idiom as .ins-error, in the quiet ink the unlinked note uses rather than rose. */
@@ -155,7 +155,7 @@
 @media (hover: hover) {
     .ins-add-cta:hover { background: color-mix(in srgb, var(--take) 12%, transparent); }
 }
-.ins-add-cta:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ins-add-cta:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ins-skel { height: 64px; background: var(--paper-2); border-radius: 12px; animation: ins-pulse 1.4s ease-in-out infinite; }
 @keyframes ins-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
@@ -243,8 +243,8 @@
 }
 
 .ins-confirm-acts button:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* #5544 — the studio's pending requests for space, above the roster because someone is waiting on
@@ -303,4 +303,4 @@
 }
 
 .ins-request-acts button:disabled { color: var(--sumi-4); cursor: default; }
-.ins-request-acts button:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ins-request-acts button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

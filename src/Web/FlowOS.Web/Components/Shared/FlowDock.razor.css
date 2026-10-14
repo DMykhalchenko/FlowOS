@@ -213,8 +213,8 @@
 /* One focus ring for all three nav keys, the auth-dock's (app.css .auth-dock .adk): the two links used
    to take the UA default and the button would have taken a different one. */
 .dk-key:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 /* The fade hides while the launcher sheet is up (#6368): the sheet reserves only the pill (--dock-h),

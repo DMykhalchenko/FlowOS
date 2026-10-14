@@ -16,7 +16,7 @@
     width: 100%; border: 0; border-bottom: 1px solid var(--line-1); background: transparent; color: var(--sumi);
     font: 400 16px var(--sans); padding: 6px 0; min-height: 44px; appearance: none; -webkit-appearance: none;
 }
-.tbrs-fld-in:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.tbrs-fld-in:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .tbrs-fld-in:disabled { opacity: .6; }
 
 .tbrs-hint { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 6px 0 0; }
@@ -26,7 +26,7 @@
     font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2); border: 1px solid var(--line-1);
     border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
 }
-.tbrs-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.tbrs-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .tbrs-key:disabled { opacity: .6; cursor: not-allowed; }
 .tbrs-primary { flex: 1; min-height: 48px; background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
 .tbrs-primary:disabled { background: var(--paper-2); color: var(--sumi-3); border-color: var(--line-1); opacity: 1; }

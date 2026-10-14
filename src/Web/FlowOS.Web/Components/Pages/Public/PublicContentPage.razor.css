@@ -39,8 +39,8 @@
 }
 
 .pub-content-share:focus-visible {
-    outline: 2px solid var(--sumi, #2a2620);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .pub-content-title {
@@ -85,8 +85,8 @@
 
 .pub-content-eyebrow:focus-visible {
     color: var(--sumi, #2a2620);
-    outline: 2px solid var(--sumi, #2a2620);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* Shared state surface — not-found / error, mirrors the /error/404 look inside the public shell (#2227). */
@@ -254,8 +254,8 @@
 }
 
 .pub-content-cta:focus-visible {
-    outline: 2px solid var(--sumi, #2a2620);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* #4990 — same borrowed-class gap as #4736/#4812: these classes had no rule in this component's own

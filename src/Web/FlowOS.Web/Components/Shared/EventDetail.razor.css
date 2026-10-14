@@ -489,7 +489,7 @@ a.ev-hero-studio:focus-visible,
     accent-color: var(--take);
 }
 
-.ev-pay-opt input:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ev-pay-opt input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .ev-pay-opt input:checked + span { color: var(--sumi); font-weight: 600; }
 
 .ev-pay-fact { margin: 0; font-size: 13px; color: var(--sumi-2); }
@@ -537,7 +537,7 @@ a.ev-hero-studio:focus-visible,
 }
 
 .ev-opt:last-of-type::after { display: none; }
-.ev-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+.ev-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
 .ev-opt-tx { font-family: var(--serif); font-size: 15px; color: var(--sumi); }
 
 /* The chosen option reads as chosen — the dock's confirm key is what acts on it (same law as
@@ -566,7 +566,7 @@ a.ev-hero-studio:focus-visible,
     content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 1px; background: var(--line);
 }
 .ev-resched-opt:last-of-type::after { display: none; }
-.ev-resched-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ev-resched-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .ev-resched-opt.is-selected { background: color-mix(in srgb, var(--take) 10%, transparent); }
 .ev-resched-opt.is-selected::after { display: none; }
 .ev-resched-title { font-family: var(--serif); font-size: 15px; color: var(--sumi); }
@@ -630,7 +630,7 @@ a.ev-hero-studio:focus-visible,
 @media (hover: hover) {
     .ev-reach:hover { background: var(--paper-2); color: var(--sumi); }
 }
-.ev-reach:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ev-reach:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .ev-reach:active { background: var(--paper-deep); }
 
 /* #6914 — the sign-up row is a DISCLOSURE: tap the row, its actions open under it (one at a time, state in
@@ -648,7 +648,7 @@ a.ev-hero-studio:focus-visible,
 .ev-signup-row--toggle {
     width: 100%; min-height: 48px; background: none; border: 0; font: inherit; text-align: left; color: inherit; cursor: pointer;
 }
-.ev-signup-row--toggle:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ev-signup-row--toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .ev-signup-chev { flex: none; display: grid; place-items: center; width: 20px; color: var(--sumi-3); transition: transform .15s; }
 .ev-signup-row--toggle[aria-expanded="true"] .ev-signup-chev { transform: rotate(180deg); }
 .ev-signup-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 0 4px 10px 52px; }
@@ -750,7 +750,7 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-roster-btn--pay:active { background: var(--paper-2); }
 .ev-roster-btn:disabled { opacity: .5; cursor: default; }
-.ev-roster-btn:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+.ev-roster-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* ── #3932 — the add-walk-in disclosure. Inline in the step body, below the list. ───────────────── */
 .ev-walkin-toggle {
@@ -763,7 +763,7 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-walkin-toggle:active { background: var(--paper-2); }
 .ev-walkin-toggle:disabled { opacity: .5; cursor: default; }
-.ev-walkin-toggle:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+.ev-walkin-toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ev-walkin { margin: 0 0 12px; }
 
@@ -791,7 +791,7 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-walkin-row:active { background: var(--paper-deep); }
 .ev-walkin-row:disabled { opacity: .5; cursor: default; }
-.ev-walkin-row:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: -2px; }
+.ev-walkin-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 .ev-walkin-hint { font-size: 13px; color: var(--sumi-3); margin: 0 0 8px; }
 
@@ -803,7 +803,7 @@ a.ev-hero-studio:focus-visible,
     .ev-walkin-cancel:hover { color: var(--sumi); }
 }
 .ev-walkin-cancel:active { color: var(--sumi); background: var(--paper-2); border-radius: 8px; }
-.ev-walkin-cancel:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+.ev-walkin-cancel:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #3402, #6700 — the provider control of the pay step (LiqPay's form submit / monobank's link). It is NOT a body
    button any more: the dock «Оплатити» is the one pay action and activates THIS element (ActivatePayControlAsync), a real
@@ -838,7 +838,7 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-phone-line:active { background: var(--paper-2); border-radius: 8px; }
 .ev-phone-line:disabled { opacity: .5; cursor: default; }
-.ev-phone-line:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+.ev-phone-line:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ev-step-title { font-size: 15px; font-weight: 600; color: var(--sumi); margin: 0 0 4px; }
 .ev-phone-actions { display: flex; justify-content: space-between; gap: 8px; }
@@ -847,4 +847,4 @@ a.ev-hero-studio:focus-visible,
 .ev-phone-error { font-size: 13px; color: var(--ouchre-ink); margin: 4px 0 0; }
 /* #6362 PR 4b — the checkout link beside the QR plate, for a phone that cannot scan. Wraps: it is a long URL. */
 .ev-qr-link { display: block; margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
-.ev-qr-link:focus-visible { outline: 2px solid var(--sumi-3); outline-offset: 2px; }
+.ev-qr-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

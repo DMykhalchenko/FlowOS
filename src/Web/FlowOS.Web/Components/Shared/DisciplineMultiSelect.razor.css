@@ -315,8 +315,8 @@
 }
 
 .dms-tag:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .dms-tag--on {
