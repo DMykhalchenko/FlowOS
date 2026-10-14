@@ -60,3 +60,4 @@ Each ADR must include:
 | [0024](0024-embeddable-booking-widget-is-a-framed-flowos-page.md) | The Embeddable Booking Widget Is a Framed FlowOS Page Behind a Thin Loader | Accepted |
 | [0025](0025-conversations-module-and-ownership.md) | Conversations Is a New Module; a Conversation Is Owned by Its Participants, Not by a Tenant | Accepted |
 | [0026](0026-live-signals-and-listen-notify-backplane.md) | Live Signals Are Data-Free and Carried by an In-Process Broker with a PostgreSQL LISTEN/NOTIFY Backplane | Accepted |
+| [0027](0027-one-reference-catalogue-of-system-entries.md) | One Reference Catalogue of System Entries — Disciplines and Space Amenities Read Through the Same Contract | Proposed |
