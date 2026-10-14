@@ -29,8 +29,11 @@
     <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Current" />
     @* GTM container id from config (empty in dev/base → the whole tag layer no-ops). gtm-loader.js
        reads it here and loads GTM only after analytics consent (#2636). Not hard-coded; per-env. *@
+    @* DEC-331 / D40-A1,K1,K3 — the container meta, and with it the loader, exist only on the public
+       marketing and legal routes (AnalyticsRoutes). Without the meta gtm-loader.js no-ops, so the app,
+       /s, /p, the guest booking and /embed/* never request GTM. *@
     @{ var gtmContainer = Configuration["Analytics:Gtm:ContainerId"]; }
-    @if (!string.IsNullOrWhiteSpace(gtmContainer))
+    @if (!string.IsNullOrWhiteSpace(gtmContainer) && ShowAnalytics)
     {
         <meta name="flowos-gtm-container" content="@gtmContainer" />
     }
@@ -53,7 +56,7 @@
     @* #7250, ADR-0024 — the framed booking page (/embed) is a FlowOS document inside someone else's site.
        It carries no consent notice (it sets no cookie and loads no analytics), and none of the app
        shell's scripts: only the reconnect wiring, the phone-field formatter and the framework itself. *@
-    @if (!IsEmbed)
+    @if (ShowAnalytics)
     {
         @* Document-level consent notice — static markup so it reaches anonymous static-SSR public pages
            with no circuit; behaviour lives in consent.js (component-canon §12, #3340). *@
@@ -154,6 +157,11 @@
 
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    // The notice and the GTM meta are by route, not by the presence of a container (D40-K1). An embed path
+    // is never a marketing path, so this also keeps both out of the framed widget (K3).
+    private bool ShowAnalytics =>
+        HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
 
     private bool IsEmbed =>
         HttpContext?.Request.Path.StartsWithSegments(FlowOS.Web.Embed.EmbedCulture.PathPrefix, StringComparison.OrdinalIgnoreCase) == true;
