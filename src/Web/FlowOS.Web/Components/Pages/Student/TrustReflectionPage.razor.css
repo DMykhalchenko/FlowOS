@@ -98,7 +98,7 @@
 .tr-ya:focus-visible { text-shadow: 0 0 13px var(--take-glow); outline: none; }
 
 @media (hover: hover) {
-    .tr-ya:hover { text-shadow: 0 0 13px var(--take-glow); outline: none; }
+    .tr-ya:hover { text-shadow: 0 0 13px var(--take-glow); }
 }
 .tr-ya:active { transform: translateY(1px); }
 
@@ -110,7 +110,7 @@
 .tr-na:focus-visible { color: var(--sumi); outline: none; }
 
 @media (hover: hover) {
-    .tr-na:hover { color: var(--sumi); outline: none; }
+    .tr-na:hover { color: var(--sumi); }
 }
 
 /* presence gate (#3144): both keys disable while the self-attest is in flight */

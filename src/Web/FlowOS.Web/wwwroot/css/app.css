@@ -756,8 +756,8 @@ a {
 .flow-logout-btn:focus-visible,
 .flow-theme-switch:focus-visible,
 .flow-header-toggle:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--paper, #efe7d6), 0 0 0 4px var(--take, #5e7a3f);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .flow-logout-form {
@@ -1392,8 +1392,8 @@ a {
 }
 
 .flow-button:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--paper, #efe7d6), 0 0 0 4px var(--take, #5e7a3f);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .flow-button .flow-button-label:empty {
