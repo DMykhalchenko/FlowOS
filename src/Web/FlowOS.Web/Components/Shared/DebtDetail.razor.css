@@ -82,7 +82,7 @@
 
 .dd-opt:last-of-type::after { display: none; }
 
-.dd-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+.dd-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
 
 .dd-opt-body { flex: 1; }
 .dd-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }

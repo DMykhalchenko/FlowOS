@@ -138,8 +138,8 @@
 }
 
 .prd-row:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
     border-radius: 4px;
 }
 
@@ -256,8 +256,8 @@
 }
 
 .prd-studio:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 /* #6839 — «Переглянути» + «Стежити», one key group below the bio (spec.md → "The key group"). Two keys sit
@@ -312,7 +312,7 @@
     .prd-key:hover:not(:disabled) { background: var(--take-lo); }
 }
 
-.prd-key:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.prd-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 .prd-keys-solo {
     display: flex;
@@ -478,6 +478,6 @@
 }
 
 .prd-classes-more:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }

@@ -168,8 +168,8 @@
 
 .ns-more:focus-visible,
 .ns-menu-item:focus-visible {
-    outline: 2px solid var(--take-ink);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 .ns-more:disabled { opacity: .5; cursor: not-allowed; }

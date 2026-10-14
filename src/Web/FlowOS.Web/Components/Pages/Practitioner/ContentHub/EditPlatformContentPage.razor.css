@@ -48,7 +48,7 @@
 @media (hover: hover) {
     .ch-back:hover { background: var(--paper-2); }
 }
-.ch-back:focus-visible { outline: 2px solid var(--take); }
+.ch-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ch-eyebrow {
     font: 500 12px/1 var(--sans);

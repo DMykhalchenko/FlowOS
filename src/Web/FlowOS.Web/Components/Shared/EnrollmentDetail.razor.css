@@ -114,7 +114,7 @@
     .end-box--pending:hover { border-color: var(--sumi-2); }
 }
 .end-box--pending:active { border-color: var(--take-ink, #4b6132); }
-.end-box--pending:focus-visible { outline: 2px solid var(--take-ink, #4b6132); outline-offset: 2px; }
+.end-box--pending:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .end-box--pending:disabled { opacity: .4; cursor: default; }
 
 .end-row-title { color: var(--sumi); flex: 1; }

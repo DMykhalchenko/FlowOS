@@ -30,8 +30,8 @@
 }
 
 .flow-lang-cycle:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 /* Separator variant (auth surfaces, Smith 2026-07-06): both languages shown, active emphasised, a `|`
@@ -64,8 +64,8 @@
 }
 
 .flow-lang-opt:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-radius: 3px;
 }
 

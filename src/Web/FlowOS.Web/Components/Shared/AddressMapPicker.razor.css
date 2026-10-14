@@ -35,8 +35,8 @@
 }
 
 .amp-trigger:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* A FlowSheet (component-canon §4d, #6831) — the shared panel supplies the chrome. */
@@ -104,6 +104,6 @@
 }
 
 .amp-confirm:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }

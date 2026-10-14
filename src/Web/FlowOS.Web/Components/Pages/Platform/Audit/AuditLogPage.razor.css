@@ -17,7 +17,7 @@
     min-height: 44px; border: 0; background: transparent; color: var(--sumi); font: 400 16px var(--sans);
     padding: 0; appearance: none; -webkit-appearance: none; width: 100%; min-width: 0;
 }
-.au-in:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.au-in:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .au-go { display: flex; gap: 8px; margin: 10px 0 0; }
 
 .au-key {
@@ -28,7 +28,7 @@
 @media (hover: hover) {
     .au-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
-.au-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.au-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .au-key:disabled { opacity: .6; cursor: default; }
 
 .au-note { font-size: 12px; line-height: 1.5; color: var(--sumi-2); margin: 12px 20px 0; }
@@ -51,7 +51,7 @@
    at the same height so a row's facts align. */
 .au-fact { display: inline-flex; align-items: center; min-height: 44px; color: var(--sumi); overflow-wrap: anywhere; }
 a.au-fact { text-decoration: underline; text-decoration-color: var(--line-1); text-underline-offset: 3px; }
-a.au-fact:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+a.au-fact:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 span.au-fact { color: var(--sumi-2); }
 .au-fact b { font-weight: 600; color: var(--sumi-2); margin-right: 4px; }
 .au-id { font-family: var(--num); font-size: 12px; margin-left: 6px; color: var(--sumi-2); }

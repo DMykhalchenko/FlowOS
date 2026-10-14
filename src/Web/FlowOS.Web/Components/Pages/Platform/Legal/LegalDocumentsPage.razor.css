@@ -83,8 +83,8 @@
 }
 
 .lg-row:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 /* A superseded or draft version is quieter, but never hidden — a consent record points at it.
@@ -191,8 +191,8 @@
 }
 
 .lg-add:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-radius: 4px;
 }
 

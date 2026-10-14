@@ -6,7 +6,7 @@
 
 .sd-head { padding: 2px 20px 12px; }
 .sd-back { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--sumi-2); text-decoration: none; }
-.sd-back:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.sd-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .sd-title { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0; overflow-wrap: anywhere; }
 .sd-sub { margin: 6px 0 0; }
 
@@ -20,7 +20,7 @@
     font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
     border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
 }
-.sd-key:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.sd-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* #5985/DEC-140 — the operator action keys beside the status pill and in Нарахування. Same visual
    language as .sd-key (plain, no fill); grouped so two keys in the same area don't wrap unpredictably. */
@@ -29,7 +29,7 @@
     font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
     border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
 }
-.sd-act:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.sd-act:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* Cancel ends paid access even though the subject asked — danger ink, never the take fill
    (component-canon §4a, same reasoning as the ledger's «Зняти»). */
 .sd-act-danger { color: var(--ouchre-ink); }

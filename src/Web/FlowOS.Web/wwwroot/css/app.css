@@ -276,8 +276,8 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
 .lp-btn-glass:active { background: var(--key-glass-hover); }
 
 .lp-root :where(a, .lp-btn):focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* FlowOS#4238: flagged against the higher-specificity `button:not(:disabled):active` above (L108) —
@@ -409,8 +409,8 @@ a {
 }
 
 .auth-back a:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-radius: 4px;
 }
 
@@ -474,7 +474,7 @@ a {
     .auth-dock .adk:hover { color: var(--sumi-2); }
 }
 .auth-dock .adk:active { background: var(--key-press); }
-.auth-dock .adk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.auth-dock .adk:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .auth-dock .adk:disabled { opacity: .5; cursor: not-allowed; }
 @media (hover: hover) {
     .auth-dock .adk:disabled:hover { color: var(--sumi-3); background: transparent; }
@@ -567,7 +567,7 @@ a {
 @media (hover: hover) {
     .flow-btn-link:hover { opacity: .75; }
 }
-.flow-btn-link:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 2px; }
+.flow-btn-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 2px; }
 
 .flow-btn-link.flow-btn-danger { color: var(--ouchre-ink); }
 .flow-btn-link.flow-btn-danger:focus-visible { outline-color: var(--ouchre); }
@@ -1066,8 +1066,8 @@ a {
 }
 
 .opt-chip:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .opt-chip svg { color: var(--take-ink); }
@@ -1176,8 +1176,8 @@ a {
 }
 
 .flow-checkbox input[type="checkbox"]:focus-visible {
-    outline: 2px solid var(--take-lo);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .flow-checkbox-disabled {
@@ -2338,8 +2338,8 @@ a {
 }
 
 .flow-inspector-close:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* Empty-state hint when nothing is selected */
@@ -2569,8 +2569,8 @@ input[type="number"] {
 }
 
 .fkr-toggle:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 /* Expanded: one grid, equal columns, so every key is the same width on every line. */
