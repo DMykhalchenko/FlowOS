@@ -141,8 +141,8 @@
 .ftf-half:focus-visible,
 .ftf-nudge:focus-visible,
 .ftf-done:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
 }
 
 .ftf-fine {

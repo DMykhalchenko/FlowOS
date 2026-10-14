@@ -104,8 +104,8 @@
 }
 
 .mn-card-open:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: -2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
     border-radius: 8px;
 }
 
@@ -151,8 +151,8 @@
 }
 
 .mn-card-mark:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .mn-unread-dot {

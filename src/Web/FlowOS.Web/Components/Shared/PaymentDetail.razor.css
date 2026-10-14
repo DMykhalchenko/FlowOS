@@ -64,7 +64,7 @@
 @media (hover: hover) {
     .pd-reach-btn:hover { background: var(--paper-2); color: var(--sumi); }
 }
-.pd-reach-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.pd-reach-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .pd-reach-btn:active { background: var(--paper-deep); }
 
 .pd-methods { display: flex; flex-direction: column; }
@@ -89,7 +89,7 @@
 
 .pd-opt:last-of-type::after { display: none; }
 
-.pd-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+.pd-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
 
 .pd-opt-body { flex: 1; }
 .pd-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
@@ -153,7 +153,7 @@
 @media (hover: hover) {
     .pd-row--link:hover { background: var(--paper-2); }
 }
-.pd-row--link:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.pd-row--link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 .pd-row--link:active { background: var(--paper-deep); }
 
 /* #6436 — a pending online payment: a checkout in flight. A status line where the method chooser would sit,
@@ -193,7 +193,7 @@
     color: var(--sumi-3);
     font-size: 13px;
 }
-.pd-disclose:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+.pd-disclose:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
 @media (hover: hover) {
     .pd-disclose:hover { color: var(--sumi-2); }
 }

@@ -18,7 +18,7 @@
     border-top: 1px solid var(--line); min-height: 44px; cursor: pointer;
 }
 .ox-rows > li:first-child .ox-row { border-top: none; }
-.ox-row:focus-visible { outline: 2px solid var(--take-dark); outline-offset: 2px; }
+.ox-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .ox-name { display: flex; flex-direction: column; gap: 2px; font: 400 14px var(--sans); color: var(--sumi); min-width: 0; }
 .ox-name small { font: 400 11px var(--num); color: var(--sumi-3); overflow-wrap: anywhere; }
 .ox-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }

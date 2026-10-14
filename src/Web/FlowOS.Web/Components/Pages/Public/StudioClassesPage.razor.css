@@ -95,8 +95,8 @@
     }
 
     .cls-studio-home:focus-visible {
-        outline: 2px solid var(--sumi, #2a2620);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
     }
 
     /* --sumi-2, not --sumi-3 (#3438) — measured 2.96:1 on light --paper, ~3.25:1 on dark --paper-2,
@@ -138,8 +138,8 @@
     }
 
     .cls-studio-link:focus-visible {
-        outline: 2px solid var(--take, #6e8c4a);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
         border-radius: 4px;
     }
 
@@ -359,8 +359,8 @@
 
     .cls-filter-trigger:focus-visible,
     .cls-filter-trigger.cls-filter-open {
-        outline: 2px solid var(--take, #5e7a3f);
-        outline-offset: 2px;
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-ring-offset);
     }
 
     .cls-filter-label {
@@ -471,7 +471,7 @@
     @media (hover: hover) {
         .cls-page-btn:hover { background: var(--paper-3, #ece2cf); }
     }
-    .cls-page-btn:focus-visible { outline: 2px solid var(--take, #5e7a3f); outline-offset: 2px; }
+    .cls-page-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
     .cls-period-label {
         min-width: 172px;
@@ -656,7 +656,7 @@
             background: var(--take-lo, rgba(94,122,63,.08));
         }
 
-        .cls-month-cell:focus-visible { outline: 2px solid var(--take, #5e7a3f); outline-offset: 2px; }
+        .cls-month-cell:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
         .cls-month-num {
             font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);

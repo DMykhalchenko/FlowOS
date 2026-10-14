@@ -129,8 +129,8 @@
 
 .le-fld-in:focus-visible,
 .le-fld-area:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-radius: 2px;
 }
 
@@ -186,8 +186,8 @@
 }
 
 .le-key:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* ── loading skeleton — the form's own dimensions, so nothing shifts ────── */
@@ -252,8 +252,8 @@
 }
 
 .le-link:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-radius: 4px;
 }
 

@@ -211,8 +211,8 @@
 /* stylelint-disable-next-line no-descending-specificity */
 .gallery-default-chip:focus-visible,
 .gallery-remove-btn:focus-visible {
-    outline: 2px solid var(--take, #5e7a3f);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .gallery-default-mark { color: var(--take-ink, #4b6132); }

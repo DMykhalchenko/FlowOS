@@ -39,8 +39,8 @@
 
 .sh-eyebrow:focus-visible {
     color: var(--sumi);
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .sh-loading,
@@ -124,7 +124,7 @@
     .sh-follow:hover:not(:disabled) { color: var(--sumi); }
 }
 
-.sh-follow:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 6px; }
+.sh-follow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 6px; }
 .sh-follow:disabled { opacity: .4; cursor: default; }
 .sh-follow[aria-pressed="true"] { color: var(--take-ink); }
 
@@ -193,7 +193,7 @@
     .sh-act-key:hover { background: var(--take-lo); }
 }
 .sh-social-key:focus-visible,
-.sh-act-key:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.sh-act-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 /* «розділені лініями» — a hairline BETWEEN keys, never around the row: `+` so the first key has none,
    `border-left` rather than a gap so the divider is the boundary itself. Same accepted trade the
@@ -279,8 +279,8 @@
 }
 
 .sh-window:focus-visible {
-    outline: 2px solid var(--take-ink);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .sh-teachers {
@@ -334,8 +334,8 @@ a.pub-fd-row:focus-visible {
 }
 
 a.pub-fd-row:focus-visible {
-    outline: 2px solid var(--sumi, #2a2620);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* #3745 — the gated row: same row shape as .pub-fd-row, no link, no touch-target rule (nothing to
@@ -512,8 +512,8 @@ a.sh-teacher:focus-visible {
 }
 
 .sh-page:focus-visible {
-    outline: 2px solid var(--sumi, #2a2620);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .sh-more {

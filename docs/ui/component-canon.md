@@ -980,7 +980,7 @@ Owner ruling 2026-09-14, #5619.
 
 ## 17. States, focus and motion tokens — D41
 
-> **Owner 2026-10-13, spec-first (DEC-333, DEC-334, DEC-335).** The tokens are **not built**; this section is the contract.
+> **Owner 2026-10-13, spec-first (DEC-333, DEC-334, DEC-335).** The ring tokens (`--focus-ring`, `--focus-ring-offset`, `--focus-ring-inset`) are built (#7612); the state and motion tokens are **not built**; this section is the contract.
 
 - **Six states** for a button, a row, a chip, a field, a link: normal · hover · press · keyboard focus · disabled · busy. A disabled element shows the reason in words; a busy one keeps its text and `aria-busy`.
 - **One focus ring `--focus-ring`:** 2 px in the colour of the text, offset 2 px (−2 px inside rows and fields), `:focus-visible` only; the tokens of the states and the ring change together with `design-tokens.md`.

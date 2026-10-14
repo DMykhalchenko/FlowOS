@@ -338,7 +338,7 @@
 @media (hover: hover) {
     .pf-edit:hover { text-decoration: underline; }
 }
-.pf-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+.pf-edit:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 4px; }
 
 /* #6696 — «Переглянути публічно»: the text-link idiom of .pf-edit, on its own line under it, with the 44px
    hit area a touch target needs. */
@@ -354,7 +354,7 @@
 @media (hover: hover) {
     .pf-view-public:hover { text-decoration: underline; }
 }
-.pf-view-public:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+.pf-view-public:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 4px; }
 
 /* Gallery drum --------------------------------------------------------- */
 .pf-gallery-wrap {
@@ -381,5 +381,5 @@
 @media (hover: hover) {
     .pf-gallery-edit:hover { text-decoration: underline; }
 }
-.pf-gallery-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+.pf-gallery-edit:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-radius: 4px; }
 

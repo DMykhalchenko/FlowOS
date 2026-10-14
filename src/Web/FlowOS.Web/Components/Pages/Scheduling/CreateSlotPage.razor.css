@@ -208,8 +208,8 @@
 }
 
 .cs-stepper-btn:not(:disabled):focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .cs-stepper-value {

@@ -103,8 +103,8 @@
 }
 
 .rc-input:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 1px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own

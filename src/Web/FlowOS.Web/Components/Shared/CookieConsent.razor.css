@@ -63,7 +63,7 @@
 @media (hover: hover) {
     .cc-policy:hover { color: var(--take-ink); }
 }
-.cc-policy:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.cc-policy:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* In the manager the link stands alone under the title, so it carries the paragraph rhythm itself. */
 .cc-policy-row {
@@ -93,7 +93,7 @@
     .cc-key:hover { background: var(--paper-deep); }
 }
 .cc-key:active { transform: translateY(1px); }
-.cc-key:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.cc-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Primary = accept-all / save. The one lit key. */
 /* #6688 — component-canon §3a tinted glass, the same key as the landing primary. */
@@ -198,7 +198,7 @@
     right: 2px;
     background: var(--ink-on-take);
 }
-.cc-switch:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.cc-switch:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .cc-switch-locked {
     opacity: .6;

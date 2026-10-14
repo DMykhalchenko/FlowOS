@@ -112,8 +112,8 @@
     .sub-assist:hover .sub-assist-t { color: var(--take-ink); }
 }
 .sub-assist:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 3px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .sub-assist-av {
@@ -204,8 +204,8 @@
 .sub-cancel-link ::deep svg { color: var(--ouchre-ink); }
 
 .sub-cancel-link:focus-visible {
-    outline: 2px solid var(--ouchre);
-    outline-offset: 3px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 /* Confirm step — a tonal plane (--paper-1), same family as the toast/inline-feedback pattern (§4), not a
@@ -302,8 +302,8 @@
 .sub-doc-key:disabled { color: var(--sumi-3); cursor: default; }
 
 .sub-doc-key:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 3px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 @media (hover: hover) {
@@ -337,8 +337,8 @@
 .sub-signer-key:disabled { color: var(--sumi-3); cursor: default; }
 
 .sub-signer-key:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 3px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 @media (hover: hover) {

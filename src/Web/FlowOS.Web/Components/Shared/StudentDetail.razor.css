@@ -152,7 +152,7 @@
 .sd-plan-n { font-size: 12px; color: var(--sumi-3); }
 .sd-plan--sel .sd-plan-t, .sd-plan--sel { color: var(--take-ink); }
 
-.sd-plan:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.sd-plan:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
 @media (hover: hover) {
     .sd-plan:hover .sd-plan-t { text-decoration: underline; }
