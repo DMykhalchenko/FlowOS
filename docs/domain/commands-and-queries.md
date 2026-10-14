@@ -557,6 +557,24 @@ HTTP: `PUT /admin/place/disciplines` — requires auth; `TenantId` from claims.
 Body: `{ "disciplines": ["Hatha Yoga", "Vinyasa"] }`
 Errors: `place.discipline_unknown` (400) when any name is not in the taxonomy.
 
+### SetPlaceAmenitiesCommand / GetPlaceAmenitiesQuery (#7664, D48, ADR-0027)
+
+```
+SetPlaceAmenitiesCommand(TenantId, IReadOnlyList<PlaceAmenityDto> Amenities, IReadOnlyList<OwnAmenityDto> OwnAmenities, string Actor)
+→ PlaceAmenitiesDto
+GetPlaceAmenitiesQuery(TenantId) → PlaceAmenitiesDto   (a tenant that never declared any reads as empty)
+```
+
+HTTP: `GET /admin/place/amenities`, `PUT /admin/place/amenities` — requires auth; `TenantId` from claims.
+Body: `{ "amenities": [{ "key": "power.generator", "hours": 6 }], "own": [{ "text": "Чайна кімната", "group": "comfort" }] }`
+Stored on `PlaceCharacteristics` (`amenities`, `own_amenities`, jsonb); the whole set is replaced. A system
+amenity is a key of the catalogue (`ICatalogueReader`, kind Amenity) plus the detail its catalogue entry
+names (hours, floor, choice, or the shelter's where/minutes/on-alarm); «своє» is a text of up to 30
+characters, at most 10, with an optional group. Errors (400): `place.amenity_unknown`,
+`place.amenity_duplicate`, `place.amenity_detail_mismatch`, `place.amenity_choice_unknown`,
+`place.amenity_hours_invalid`, `place.amenity_floor_invalid`, `place.amenity_shelter_*`,
+`place.own_amenity_*`, `place.own_amenities_limit`.
+
 ### GetPlaceCharacteristicsQuery
 
 ```

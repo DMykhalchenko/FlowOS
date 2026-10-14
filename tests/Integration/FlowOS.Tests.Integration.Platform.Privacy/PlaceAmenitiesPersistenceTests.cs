@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Places;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Platform.Privacy;
+
+/// <summary>
+/// #7664 / D48 against a REAL database: that the amenity set survives a round trip through jsonb in a
+/// fresh context, that a second save really replaces it (the value comparer sees the change), and that
+/// a row written before the migration reads back as "declared nothing".
+/// </summary>
+[Trait("Category", "RequiresContainer")]
+[Collection(PlatformPrivacyPostgresCollection.Name)]
+public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"place_amenities_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = Db();
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private PlatformDbContext Db() => new(
+        new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
+            .Options);
+
+    [Fact]
+    public async Task Amenities_SurviveARoundTrip_AndASecondSaveReplacesThem()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        await using (var write = Db())
+        {
+            var place = PlaceCharacteristics.Create(tenant);
+            place.SetAmenities(
+                [PlaceAmenity.WithHours("power.generator", 6), PlaceAmenity.Shelter("safety.shelter", "підвал", 4, "пауза")],
+                [OwnAmenity.Create("Чайна кімната", "comfort")],
+                "owner", DateTimeOffset.UtcNow);
+            write.PlaceCharacteristics.Add(place);
+            await write.SaveChangesAsync();
+        }
+
+        await using (var read = Db())
+        {
+            var place = await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == tenant);
+            Assert.Equal(["power.generator", "safety.shelter"], place.Amenities.Select(a => a.Key));
+            Assert.Equal(4, place.Amenities[1].ShelterMinutes);
+            Assert.Equal("Чайна кімната", Assert.Single(place.OwnAmenities).Text);
+
+            place.SetAmenities([PlaceAmenity.Plain("comfort.shower")], [], "owner", DateTimeOffset.UtcNow);
+            await read.SaveChangesAsync();
+        }
+
+        await using var again = Db();
+        var replaced = await again.PlaceCharacteristics.SingleAsync(p => p.TenantId == tenant);
+        Assert.Equal("comfort.shower", Assert.Single(replaced.Amenities).Key);
+        Assert.Empty(replaced.OwnAmenities);
+    }
+
+    [Fact]
+    public async Task ARowWrittenBeforeTheColumnsExisted_ReadsAsDeclaredNothing()
+    {
+        var tenant = Guid.NewGuid();
+        await using (var raw = Db())
+        {
+            // The columns have a default of '[]' in the migration; a row inserted without naming them is
+            // exactly what an existing tenant's row looks like after the migration runs.
+            await raw.Database.ExecuteSqlInterpolatedAsync(
+                $"""INSERT INTO platform.place_characteristics (tenant_id, disciplines_welcomed) VALUES ({tenant}, '[]'::jsonb)""");
+        }
+
+        await using var read = Db();
+        var place = await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == new TenantId(tenant));
+
+        Assert.Empty(place.Amenities);
+        Assert.Empty(place.OwnAmenities);
+    }
+}

@@ -39,6 +39,24 @@ public static class DomainErrorCodes
         // set on every toggle — so the next chip tapped raised this, and nothing caught it. Now something
         // does; this is what it says.
         public const string DisciplineUnknown = "place.discipline_unknown";
+
+        // #7664 / D48 — amenities of a place.
+        public const string AmenityUnknown = "place.amenity_unknown";
+        public const string AmenityDuplicate = "place.amenity_duplicate";
+        public const string AmenityKeyInvalid = "place.amenity_key_invalid";
+        public const string AmenityDetailMismatch = "place.amenity_detail_mismatch";
+        public const string AmenityDetailAmbiguous = "place.amenity_detail_ambiguous";
+        public const string AmenityHoursInvalid = "place.amenity_hours_invalid";
+        public const string AmenityFloorInvalid = "place.amenity_floor_invalid";
+        public const string AmenityShelterMinutesInvalid = "place.amenity_shelter_minutes_invalid";
+        public const string AmenityShelterIncomplete = "place.amenity_shelter_incomplete";
+        public const string AmenityTextInvalid = "place.amenity_text_invalid";
+        public const string AmenityChoiceUnknown = "place.amenity_choice_unknown";
+        public const string OwnAmenityTextRequired = "place.own_amenity_text_required";
+        public const string OwnAmenityTextTooLong = "place.own_amenity_text_too_long";
+        public const string OwnAmenitiesLimit = "place.own_amenities_limit";
+        public const string OwnAmenityDuplicate = "place.own_amenity_duplicate";
+        public const string OwnAmenityGroupUnknown = "place.own_amenity_group_unknown";
     }
 
     public static class Schedule
