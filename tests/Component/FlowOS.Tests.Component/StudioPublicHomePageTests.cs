@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -7,6 +8,8 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -33,6 +36,66 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
+    }
+
+    // <HeadContent> reaches the markup only alongside a <HeadOutlet> (StudioClassesPageTests, #3963).
+    private IRenderedComponent<IComponent> RenderPageWithHead(string? telephone = null, string? mapUrl = null)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton<IStudioPublicHomeClient>(
+            new FakeStudioPublicHomeClient([], [], [], true, null, telephone: telephone, mapUrl: mapUrl));
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+        return Render(builder =>
+        {
+            builder.OpenComponent<HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<StudioPublicHomePage>(1);
+            builder.AddAttribute(2, nameof(StudioPublicHomePage.Slug), Slug);
+            builder.CloseComponent();
+        });
+    }
+
+    private static JsonElement? LocalBusiness(IRenderedComponent<IComponent> cut)
+    {
+        foreach (var script in cut.FindAll("script[type='application/ld+json']"))
+        {
+            var doc = JsonDocument.Parse(script.TextContent).RootElement;
+            if (doc.GetProperty("@type").GetString() == "LocalBusiness")
+                return doc;
+        }
+
+        return null;
+    }
+
+    // #7637 / DEC-343 — the front door carries LocalBusiness with the facts the hero shows.
+    [Fact]
+    public void FrontDoor_CarriesLocalBusiness_WithTheFactsTheHeroShows()
+    {
+        var cut = RenderPageWithHead(telephone: "+380441234567", mapUrl: "https://maps.example/demo");
+
+        cut.WaitForAssertion(() => Assert.NotNull(LocalBusiness(cut)));
+        var business = LocalBusiness(cut)!.Value;
+
+        Assert.Equal("Demo Studio", business.GetProperty("name").GetString());
+        Assert.EndsWith($"/s/{Slug}", business.GetProperty("url").GetString());
+        Assert.Equal("вул. Прикладна, 1", business.GetProperty("address").GetProperty("streetAddress").GetString());
+        Assert.Equal("Київ", business.GetProperty("address").GetProperty("addressLocality").GetString());
+        Assert.Equal("+380441234567", business.GetProperty("telephone").GetString());
+        Assert.Equal("https://maps.example/demo", business.GetProperty("hasMap").GetString());
+    }
+
+    // The control: a space with no telephone and no map link must not invent them — an absent field is
+    // absent from the markup, not an empty string a validator would flag.
+    [Fact]
+    public void FrontDoor_OmitsTheFieldsTheSpaceNeverSet()
+    {
+        var cut = RenderPageWithHead();
+
+        cut.WaitForAssertion(() => Assert.NotNull(LocalBusiness(cut)));
+        var business = LocalBusiness(cut)!.Value;
+
+        Assert.False(business.TryGetProperty("telephone", out _));
+        Assert.False(business.TryGetProperty("hasMap", out _));
     }
 
     private static AvailableSlotDto Slot(Guid id) =>

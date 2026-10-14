@@ -772,6 +772,12 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
   own (#3612), and the locale switcher must remain hit-testable over the page's content (#3614).
 - The page is indexable and must carry its own title/description and be reachable in the sitemap
   sweep that #3606 established for public routes.
+- **`LocalBusiness` JSON-LD (D43-M1, DEC-343, #7637).** The head carries one `schema.org/LocalBusiness`
+  for the space — `name`, `url` (the canonical `/s/{slug}`), `address` (street and locality, when the
+  space set them), `telephone`, `hasMap` (its Google Business Profile link) — built by the same
+  `JsonLdSchemas.LocalBusiness` that `/s/{slug}/classes` uses, from the same fields the hero renders.
+  It is the markup behind the link an owner pastes into a maps card (`?utm_source=maps`); booking
+  inside the maps is later (#7231). An unknown space renders none.
 - **Top spacing below the sticky header (#5594).** Owner-reported on staging 2026-09-13: the gap
   between `LandingLayout`'s sticky `.lp-nav` and this page's first text (the hero) read as too
   tight. `.sh-shell`'s own top padding is what sits in that gap — this page owns it because
