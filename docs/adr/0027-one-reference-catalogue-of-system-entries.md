@@ -43,6 +43,12 @@ all (D48 §2a-2).
        aggregate (#7664); the catalogue only says which kind an entry takes.
    - `ICatalogueReader` — `Get(kind)`, `TryGet(kind, key)`, `Search(kind, text, culture)`, groups in their
      declared order. Singleton, loaded once, immutable, fail-fast on a malformed document (as today).
+   - **Where the loader lives.** The contract (`ICatalogueReader`, `CatalogueEntry`, the kinds) is in
+     `BuildingBlocks.Domain.Catalogue`; the **loader** (file read, fail-fast validation, `Search`) is in
+     `BuildingBlocks.Infrastructure`, registered once as a singleton by the composition root. It cannot
+     sit in `BuildingBlocks.Domain` (no I/O there) and cannot stay in `Practitioner.Application` once
+     Scheduling and Platform read amenities. If the owner picks `Platform` for Q1, the contract and loader
+     move together to its Domain and Infrastructure projects.
 3. **What the catalogue is not.** An owner's **own** entry («своє»: a text of at most 30 characters, no
    key, no translation, not searchable) is not in the catalogue and is never read through it — it is data
    of the space or the practitioner (#7664, #7668). **Promotion** of an own entry to a system one (≥ 10
