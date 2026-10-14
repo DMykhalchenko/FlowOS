@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.Modules.Platform.Infrastructure.Catalogue;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Places;
@@ -33,6 +35,17 @@ public static class PlatformInfrastructureExtensions
         var connectionString = configuration.GetConnectionString("Platform")
             ?? throw new InvalidOperationException(
                 "Connection string 'Platform' is required but not configured.");
+
+        // ADR-0027 — the system reference catalogue. Contract in BuildingBlocks; this is its only implementation.
+        services.AddSingleton<ICatalogueReader>(_ =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "config", "disciplines", "taxonomy.json");
+            if (!File.Exists(path))
+                throw new InvalidOperationException(
+                    $"Catalogue document not found at '{path}'. Ensure config/disciplines/ ships to the app output directory.");
+
+            return JsonCatalogueReader.FromJson(File.ReadAllText(path));
+        });
 
         services.AddDbContext<PlatformDbContext>(options =>
         {
