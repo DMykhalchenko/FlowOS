@@ -16,6 +16,8 @@
     bottom: 0;
     z-index: 28;
     max-height: calc(100% - 48px);
+    /* D41-F2 (#7613): the dock sits above a sheet (component-canon §4d), so a focused control scrolls to above it. */
+    scroll-padding-bottom: var(--dock-h);
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;

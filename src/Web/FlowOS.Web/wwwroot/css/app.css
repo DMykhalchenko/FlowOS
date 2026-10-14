@@ -774,6 +774,9 @@ a {
 .flow-content {
     padding: var(--space-6);
     padding-bottom: calc(var(--space-6) + var(--dock-fade-h));
+    /* D41-F2 (#7613): a control the keyboard focus scrolls into view stops ABOVE the dock, not under it. The padding
+       above only makes room for the content's end; this is what the browser aligns a focused element against. */
+    scroll-padding-bottom: var(--dock-h);
     overflow-y: auto;
     overscroll-behavior: contain;
     min-height: 0;
