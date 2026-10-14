@@ -16,6 +16,8 @@ namespace FlowOS.Tests.Integration.Web;
 // variables are process-wide, so this class is its own collection and restores them on the way out.
 [Trait("Category", "RequiresContainer")]
 [Collection(MockupsSeedCollection.Name)]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
+    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
 public sealed class MockupsScenarioTests : IAsyncLifetime
 {
     private readonly SharedPostgresContainer _postgres = new();
