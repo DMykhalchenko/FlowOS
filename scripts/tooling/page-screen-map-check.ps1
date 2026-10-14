@@ -8,7 +8,8 @@
   docs/ui/redesign/flowos-screen-map-2026-10-13.md, or in the list of routes that have no
   board by decision (docs/ui/redesign/screen-map-exceptions.md, one route per row with the
   reason and the DEC). Route parameters are compared by position, not by name ({SlotId} == {id}).
-  A trailing wildcard in the map (/platform/*) covers every route under that prefix.
+  The comparison is exact: no wildcard or prefix covers a route, so a new page cannot hide behind
+  a neighbour's entry (#7646).
 
   Report mode: exits 0 unless -Strict is given, so it does not gate CI yet.
 #>
@@ -29,17 +30,15 @@ function Get-NormalisedRoute([string]$route) {
     return $r
 }
 
-# Route-shaped tokens in a markdown file, normalised. Wildcards (/x/*) are returned separately.
+# Route-shaped tokens in a markdown file, normalised.
 function Get-RouteToken([string]$path) {
     $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
     $exact = New-Object 'System.Collections.Generic.HashSet[string]'
-    $prefix = New-Object 'System.Collections.Generic.List[string]'
-    foreach ($m in [regex]::Matches($text, '(?<![\w/])/[A-Za-z0-9_\-./{}]*(?:/\*)?')) {
+    foreach ($m in [regex]::Matches($text, '(?<![\w/])/[A-Za-z0-9_\-./{}]*')) {
         $t = $m.Value
-        if ($t.EndsWith('/*')) { $prefix.Add((Get-NormalisedRoute $t.Substring(0, $t.Length - 2))); continue }
         [void]$exact.Add((Get-NormalisedRoute $t.TrimEnd('.')))
     }
-    return @{ Exact = $exact; Prefix = $prefix }
+    return $exact
 }
 
 $pages = Get-ChildItem -Path (Join-Path $Root 'src/Web') -Recurse -Filter *.razor -File |
@@ -52,13 +51,9 @@ $pages = Get-ChildItem -Path (Join-Path $Root 'src/Web') -Recurse -Filter *.razo
 
 $mapTokens = Get-RouteToken (Join-Path $Root $Map)
 $exceptionsPath = Join-Path $Root $Exceptions
-$exc = if (Test-Path -LiteralPath $exceptionsPath) { Get-RouteToken $exceptionsPath } else { @{ Exact = (New-Object 'System.Collections.Generic.HashSet[string]'); Prefix = @() } }
+$exc = if (Test-Path -LiteralPath $exceptionsPath) { Get-RouteToken $exceptionsPath } else { New-Object 'System.Collections.Generic.HashSet[string]' }
 
-function Test-Covered([string]$route, $set) {
-    if ($set.Exact.Contains($route)) { return $true }
-    foreach ($p in $set.Prefix) { if ($route -eq $p -or $route.StartsWith($p + '/')) { return $true } }
-    return $false
-}
+function Test-Covered([string]$route, $set) { return $set.Contains($route) }
 
 $missing = @()
 foreach ($p in $pages) {
