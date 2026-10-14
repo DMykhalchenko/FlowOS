@@ -1,0 +1,351 @@
+{
+  "version": "v1",
+  "groups": [
+    {
+      "key": "safety",
+      "kind": "Amenity",
+      "nameUk": "Світло й безпека",
+      "nameEn": "Light and safety"
+    },
+    {
+      "key": "access",
+      "kind": "Amenity",
+      "nameUk": "Доступність",
+      "nameEn": "Accessibility"
+    },
+    {
+      "key": "comfort",
+      "kind": "Amenity",
+      "nameUk": "Зручності",
+      "nameEn": "Comfort"
+    },
+    {
+      "key": "props",
+      "kind": "Amenity",
+      "nameUk": "Реквізит",
+      "nameEn": "Props"
+    },
+    {
+      "key": "welcome",
+      "kind": "Amenity",
+      "nameUk": "Хто може прийти",
+      "nameEn": "Who can come"
+    }
+  ],
+  "entries": [
+    {
+      "key": "power.generator",
+      "kind": "Amenity",
+      "group": "safety",
+      "nameUk": "Генератор",
+      "nameEn": "Generator",
+      "detail": "Hours",
+      "synonyms": [
+        "генератор",
+        "світло",
+        "електрика",
+        "generator",
+        "power"
+      ]
+    },
+    {
+      "key": "power.internet_offline",
+      "kind": "Amenity",
+      "group": "safety",
+      "nameUk": "Інтернет без світла",
+      "nameEn": "Internet without power",
+      "synonyms": [
+        "інтернет",
+        "wifi",
+        "starlink",
+        "internet"
+      ]
+    },
+    {
+      "key": "safety.shelter",
+      "kind": "Amenity",
+      "group": "safety",
+      "nameUk": "Укриття",
+      "nameEn": "Shelter",
+      "detail": "Shelter",
+      "synonyms": [
+        "укриття",
+        "сховище",
+        "бомбосховище",
+        "shelter"
+      ]
+    },
+    {
+      "key": "safety.first_aid",
+      "kind": "Amenity",
+      "group": "safety",
+      "nameUk": "Аптечка",
+      "nameEn": "First-aid kit",
+      "synonyms": [
+        "аптечка",
+        "first aid"
+      ]
+    },
+    {
+      "key": "access.step_free",
+      "kind": "Amenity",
+      "group": "access",
+      "nameUk": "Без сходинок",
+      "nameEn": "Step-free",
+      "synonyms": [
+        "без сходів",
+        "пандус",
+        "step-free",
+        "ramp"
+      ]
+    },
+    {
+      "key": "access.lift",
+      "kind": "Amenity",
+      "group": "access",
+      "nameUk": "Ліфт",
+      "nameEn": "Lift",
+      "detail": "Floor",
+      "synonyms": [
+        "ліфт",
+        "поверх",
+        "lift",
+        "elevator"
+      ]
+    },
+    {
+      "key": "access.wide_doors",
+      "kind": "Amenity",
+      "group": "access",
+      "nameUk": "Широкі двері ≥ 90 см",
+      "nameEn": "Wide doors, 90 cm or more",
+      "synonyms": [
+        "двері",
+        "візок",
+        "wide doors",
+        "wheelchair"
+      ]
+    },
+    {
+      "key": "access.accessible_toilet",
+      "kind": "Amenity",
+      "group": "access",
+      "nameUk": "Доступний туалет",
+      "nameEn": "Accessible toilet",
+      "synonyms": [
+        "туалет",
+        "accessible toilet"
+      ]
+    },
+    {
+      "key": "access.quiet_space",
+      "kind": "Amenity",
+      "group": "access",
+      "nameUk": "Тихий простір",
+      "nameEn": "Quiet space",
+      "synonyms": [
+        "тиша",
+        "тихо",
+        "quiet"
+      ]
+    },
+    {
+      "key": "access.assistance",
+      "kind": "Amenity",
+      "group": "access",
+      "nameUk": "Супровід за потреби",
+      "nameEn": "Assistance on request",
+      "synonyms": [
+        "супровід",
+        "допомога",
+        "assistance"
+      ]
+    },
+    {
+      "key": "comfort.shower",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Душ",
+      "nameEn": "Shower",
+      "synonyms": [
+        "душ",
+        "shower"
+      ]
+    },
+    {
+      "key": "comfort.changing_room",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Роздягальня",
+      "nameEn": "Changing room",
+      "synonyms": [
+        "роздягальня",
+        "переодягнутися",
+        "changing room"
+      ]
+    },
+    {
+      "key": "comfort.lockers",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Шафки",
+      "nameEn": "Lockers",
+      "synonyms": [
+        "шафки",
+        "locker"
+      ]
+    },
+    {
+      "key": "comfort.drinking_water",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Питна вода",
+      "nameEn": "Drinking water",
+      "synonyms": [
+        "вода",
+        "drinking water"
+      ]
+    },
+    {
+      "key": "comfort.towels",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Рушники",
+      "nameEn": "Towels",
+      "synonyms": [
+        "рушники",
+        "towel"
+      ]
+    },
+    {
+      "key": "comfort.hair_dryer",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Фен",
+      "nameEn": "Hair dryer",
+      "synonyms": [
+        "фен",
+        "hair dryer"
+      ]
+    },
+    {
+      "key": "comfort.parking",
+      "kind": "Amenity",
+      "group": "comfort",
+      "nameUk": "Парковка",
+      "nameEn": "Parking",
+      "detail": "Choice",
+      "detailOptions": [
+        "free",
+        "paid"
+      ],
+      "synonyms": [
+        "парковка",
+        "паркінг",
+        "parking"
+      ]
+    },
+    {
+      "key": "props.mats",
+      "kind": "Amenity",
+      "group": "props",
+      "nameUk": "Килимки",
+      "nameEn": "Mats",
+      "synonyms": [
+        "килимки",
+        "мат",
+        "mats"
+      ]
+    },
+    {
+      "key": "props.blocks",
+      "kind": "Amenity",
+      "group": "props",
+      "nameUk": "Блоки",
+      "nameEn": "Blocks",
+      "synonyms": [
+        "блоки",
+        "blocks"
+      ]
+    },
+    {
+      "key": "props.bolsters",
+      "kind": "Amenity",
+      "group": "props",
+      "nameUk": "Болстери",
+      "nameEn": "Bolsters",
+      "synonyms": [
+        "болстери",
+        "bolster"
+      ]
+    },
+    {
+      "key": "props.straps",
+      "kind": "Amenity",
+      "group": "props",
+      "nameUk": "Ремені",
+      "nameEn": "Straps",
+      "synonyms": [
+        "ремені",
+        "straps"
+      ]
+    },
+    {
+      "key": "props.blankets",
+      "kind": "Amenity",
+      "group": "props",
+      "nameUk": "Пледи",
+      "nameEn": "Blankets",
+      "synonyms": [
+        "пледи",
+        "blanket"
+      ]
+    },
+    {
+      "key": "props.reformers",
+      "kind": "Amenity",
+      "group": "props",
+      "nameUk": "Реформери",
+      "nameEn": "Reformers",
+      "synonyms": [
+        "реформери",
+        "пілатес",
+        "reformer"
+      ]
+    },
+    {
+      "key": "welcome.pets",
+      "kind": "Amenity",
+      "group": "welcome",
+      "nameUk": "З тваринами",
+      "nameEn": "Pets welcome",
+      "synonyms": [
+        "тварини",
+        "собаки",
+        "pets"
+      ]
+    },
+    {
+      "key": "welcome.children",
+      "kind": "Amenity",
+      "group": "welcome",
+      "nameUk": "З дітьми",
+      "nameEn": "Children welcome",
+      "synonyms": [
+        "діти",
+        "children"
+      ]
+    },
+    {
+      "key": "welcome.women_only",
+      "kind": "Amenity",
+      "group": "welcome",
+      "nameUk": "Лише для жінок",
+      "nameEn": "Women only",
+      "synonyms": [
+        "жінки",
+        "women only"
+      ]
+    }
+  ]
+}

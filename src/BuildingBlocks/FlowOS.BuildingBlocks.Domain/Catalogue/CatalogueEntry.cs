@@ -11,4 +11,6 @@ public sealed record CatalogueEntry(
     string NameEn,
     string? Group = null,
     IReadOnlyList<string>? Synonyms = null,
-    string? Presentation = null);
+    string? Presentation = null,
+    CatalogueDetailKind Detail = CatalogueDetailKind.None,
+    IReadOnlyList<string>? DetailOptions = null);

@@ -15,7 +15,9 @@ public sealed class JsonCatalogueReaderTests
         """;
 
     private static string Doc(string entries = "") =>
-        "{ \"version\": \"v4\", " + Legacy + (entries.Length == 0 ? "" : ", \"entries\": [" + entries + "]") + " }";
+        "{ \"version\": \"v4\", " + Legacy
+        + ", \"groups\": [ { \"key\": \"power\", \"kind\": \"Amenity\", \"nameUk\": \"Світло\", \"nameEn\": \"Power\" } ]"
+        + (entries.Length == 0 ? "" : ", \"entries\": [" + entries + "]") + " }";
 
     private static string Entry(string key, string kind = "Amenity") =>
         $$"""{ "key": "{{key}}", "kind": "{{kind}}", "nameUk": "Генератор", "nameEn": "Generator", "group": "power", "synonyms": ["генер"] }""";
@@ -68,7 +70,7 @@ public sealed class JsonCatalogueReaderTests
     [Fact]
     public void SameKey_InDifferentKinds_IsAllowed()
     {
-        var reader = JsonCatalogueReader.FromJson(Doc(Entry("music.violin", "Discipline") + "," + Entry("music.violin", "Amenity")));
+        var reader = JsonCatalogueReader.FromJson(Doc(Entry("music.violin", "Discipline").Replace(", \"group\": \"power\"", "") + "," + Entry("music.violin", "Amenity")));
 
         Assert.True(reader.TryGet(CatalogueKind.Discipline, "music.violin", out _));
         Assert.True(reader.TryGet(CatalogueKind.Amenity, "music.violin", out _));
@@ -104,6 +106,87 @@ public sealed class JsonCatalogueReaderTests
 
         var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(json));
         Assert.Contains("unknown element", ex.Message);
+    }
+
+    [Fact]
+    public void Entry_NamingAnUnknownGroup_IsRefused()
+    {
+        var bad = Entry("power.generator").Replace("\"group\": \"power\"", "\"group\": \"nope\"");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(bad)));
+        Assert.Contains("unknown group", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("detail", "99")]
+    [InlineData("kind", "7")]
+    public void NumericEnumValue_IsRefused_NotSilentlyAccepted(string field, string value)
+    {
+        var bad = field == "detail"
+            ? Entry("power.generator").Replace("}", $", \"detail\": \"{value}\" }}")
+            : Entry("power.generator").Replace("\"kind\": \"Amenity\"", $"\"kind\": \"{value}\"");
+
+        Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(bad)));
+    }
+
+    [Fact]
+    public void ChoiceDetail_NeedsOptions_AndOnlyChoiceMayHaveThem()
+    {
+        var noOptions = Entry("power.generator").Replace("}", ", \"detail\": \"Choice\" }");
+        var strayOptions = Entry("power.generator").Replace("}", ", \"detail\": \"Hours\", \"detailOptions\": [\"a\"] }");
+
+        Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(noOptions)));
+        Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(strayOptions)));
+    }
+
+    [Fact]
+    public void ShippedAmenities_AreTheD48Catalogue_FiveGroupsEachEntryInOne()
+    {
+        var reader = ShippedReader();
+
+        var groups = reader.GetGroups(CatalogueKind.Amenity);
+        var entries = reader.GetAll(CatalogueKind.Amenity);
+        Assert.Equal(["safety", "access", "comfort", "props", "welcome"], groups.Select(g => g.Key));
+        Assert.Equal(26, entries.Count);
+        Assert.All(entries, e =>
+        {
+            Assert.Contains(groups, g => g.Key == e.Group);
+            Assert.NotEmpty(e.NameUk);
+            Assert.NotEmpty(e.NameEn);
+        });
+        Assert.All(groups, g => Assert.Contains(entries, e => e.Group == g.Key));
+    }
+
+    [Fact]
+    public void ShippedAmenities_OnlyTheD48A3EntriesCarryADetail()
+    {
+        var withDetail = ShippedReader().GetAll(CatalogueKind.Amenity)
+            .Where(e => e.Detail != CatalogueDetailKind.None)
+            .ToDictionary(e => e.Key, e => e.Detail);
+
+        Assert.Equal(
+            new Dictionary<string, CatalogueDetailKind>
+            {
+                ["power.generator"] = CatalogueDetailKind.Hours,
+                ["safety.shelter"] = CatalogueDetailKind.Shelter,
+                ["access.lift"] = CatalogueDetailKind.Floor,
+                ["comfort.parking"] = CatalogueDetailKind.Choice,
+            },
+            withDetail);
+    }
+
+    private static JsonCatalogueReader ShippedReader()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "AGENTS.md")))
+            dir = Path.GetDirectoryName(dir);
+        Assert.NotNull(dir);
+
+        return JsonCatalogueReader.FromJson(
+        [
+            File.ReadAllText(Path.Combine(dir, "config", "disciplines", "taxonomy.json")),
+            File.ReadAllText(Path.Combine(dir, "config", "catalogues", "amenities.json")),
+        ]);
     }
 
     [Fact]

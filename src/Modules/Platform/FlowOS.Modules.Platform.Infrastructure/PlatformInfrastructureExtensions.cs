@@ -39,12 +39,21 @@ public static class PlatformInfrastructureExtensions
         // ADR-0027 — the system reference catalogue. Contract in BuildingBlocks; this is its only implementation.
         services.AddSingleton<ICatalogueReader>(_ =>
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "config", "disciplines", "taxonomy.json");
-            if (!File.Exists(path))
-                throw new InvalidOperationException(
-                    $"Catalogue document not found at '{path}'. Ensure config/disciplines/ ships to the app output directory.");
+            string[] relative =
+            [
+                Path.Combine("config", "disciplines", "taxonomy.json"),
+                Path.Combine("config", "catalogues", "amenities.json"),
+            ];
+            var documents = relative.Select(r =>
+            {
+                var path = Path.Combine(AppContext.BaseDirectory, r);
+                return File.Exists(path)
+                    ? File.ReadAllText(path)
+                    : throw new InvalidOperationException(
+                        $"Catalogue document not found at '{path}'. Ensure config/ ships to the app output directory.");
+            });
 
-            return JsonCatalogueReader.FromJson(File.ReadAllText(path));
+            return JsonCatalogueReader.FromJson(documents);
         });
 
         services.AddDbContext<PlatformDbContext>(options =>

@@ -6,5 +6,6 @@ namespace FlowOS.BuildingBlocks.Domain.Catalogue;
 public interface ICatalogueReader
 {
     IReadOnlyList<CatalogueEntry> GetAll(CatalogueKind kind);
+    IReadOnlyList<CatalogueGroup> GetGroups(CatalogueKind kind);
     bool TryGet(CatalogueKind kind, string key, out CatalogueEntry entry);
 }
