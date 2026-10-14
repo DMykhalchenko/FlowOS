@@ -61,9 +61,9 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 | Token | Value | Intent |
 |---|---|---|
 | `--key-press` | `rgba(42,38,32,.07)` | Button press feedback — tonal inward shift |
-| `--focus-ring` | `2px solid var(--sumi)` | **The one focus ring (D41-F1, DEC-333).** 2 px in the colour of the text, used as `outline: var(--focus-ring)` on `:focus-visible` only — never on a mouse click or touch. Declared in both theme blocks, so a themed subtree resolves its own `--sumi`. |
+| `--focus-ring` | `2px solid var(--sumi)` | **The one focus ring (D41-F1, DEC-333).** 2 px in the colour of the text, used as `outline: var(--focus-ring)` on `:focus-visible` only — never on a mouse click or touch, and **not on a text field**, whose 2 px `take` line is its focus indicator (D41-F1a). Declared in both theme blocks, so a themed subtree resolves its own `--sumi`. |
 | `--focus-ring-offset` | `2px` | Ring offset outside a control — `outline-offset: var(--focus-ring-offset)` |
-| `--focus-ring-inset` | `-2px` | Ring offset inside rows and fields, where an outer ring would be clipped or collide with a neighbour — `outline-offset: var(--focus-ring-inset)` |
+| `--focus-ring-inset` | `-2px` | Ring offset inside rows, where an outer ring would be clipped or collide with a neighbour — `outline-offset: var(--focus-ring-inset)` |
 
 > No rule writes its own `outline: 2px solid …` any more (#7612): a ring is `--focus-ring` or it is a defect. `outline: none` is allowed only together with a visible replacement for the focus state. The hover, press, disabled and busy tokens of D41-S2..S5 are **not** in this change — D41 gives their values only for the primary key, so they are filed as an open question on #7612 rather than invented here.
 
