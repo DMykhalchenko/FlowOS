@@ -42,8 +42,16 @@
     private DotNetObjectReference<FlowMasterDetail>? _self;
     private bool _attached;
 
+    // D41-F4 (#7613): the panel's own focus — see js/panel-focus.js. The token, not the element, names the open panel
+    // to the browser, because the element is gone from the page by the time the panel closes.
+    private readonly string _focusToken = Guid.NewGuid().ToString("N");
+    private IJSObjectReference? _focus;
+    private bool _panelOpen;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await SyncPanelFocusAsync(firstRender);
+
         var want = Sheet && DetailOpen && Detail is not null && OnDismiss.HasDelegate;
         if (want && !_attached)
         {
@@ -61,6 +69,30 @@
         }
     }
 
+    // The panel's focus follows its CLOSED → OPEN and OPEN → CLOSED transitions, never a change of selection while it
+    // stays open (↑ ↓ over the rows must not move the focus). A page that arrives already open (a deep link) keeps the
+    // focus on its h1 (D41-F5): the first render records the state and moves nothing.
+    private async Task SyncPanelFocusAsync(bool firstRender)
+    {
+        var open = DetailOpen && Detail is not null;
+        if (firstRender)
+        {
+            _panelOpen = open;
+            return;
+        }
+
+        if (open == _panelOpen)
+            return;
+
+        _panelOpen = open;
+        _focus ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        if (open)
+            await _focus.InvokeVoidAsync("open", _focusToken, _detail);
+        else
+            await _focus.InvokeVoidAsync("close", _focusToken);
+    }
+
     // Called by js/sheet-swipe.js once per recognised downward swipe on the detail sheet.
     [JSInvokable]
     public Task SwipeClose() => InvokeAsync(() => OnDismiss.InvokeAsync());
@@ -71,6 +103,13 @@
     public async ValueTask DisposeAsync()
     {
         _self?.Dispose();
+        if (_focus is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+            {
+                if (_panelOpen)
+                    await _focus.InvokeVoidAsync("close", _focusToken);
+                await _focus.DisposeAsync();
+            });
         if (_swipe is null)
             return;
         await JsInteropTeardown.DisposeQuietlyAsync(async () => await _swipe.DisposeAsync());
