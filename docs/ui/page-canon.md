@@ -189,7 +189,7 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 > - **No personal data in the dataLayer;** Consent Mode v2 (built); one plan of events; no GA identifiers passed on, first-touch UTM attribution stays; the policy lists GA (DEC-332).
 
 > **D41 (DEC-333…DEC-335, owner 2026-10-13) — states, focus, cursor, accessibility, motion.**
-> - **States and focus:** six states of an element; one `--focus-ring` of the text colour; the first Tab is «До змісту»; the focus managed for sheets, the panel, pages, confirmations and forms (DEC-333).
+> - **States and focus:** six states of an element; one `--focus-ring` of the text colour; the first Tab is «Перейти до вмісту»; the focus managed for sheets, the panel, pages, confirmations and forms (DEC-333).
 > - **The rest:** live regions, the one-time-code field (with the exception of a code on another person's phone), target size, reduced motion, forced colours, system cursors only — **`not-allowed` out** (DEC-334).
 > - **Motion:** three curves as tokens, ≤ 300 ms, no springs; a sheet follows the finger locally, closes past 30 % (DEC-335).
 

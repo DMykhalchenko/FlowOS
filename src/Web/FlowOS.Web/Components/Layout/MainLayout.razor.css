@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
-/* «До змісту» (D41-K-F5, #7613): the first Tab stop of an app page, off-screen until it holds the focus. Same
+/* «Перейти до вмісту» (D41-K-F5, #7613): the first Tab stop of an app page, off-screen until it holds the focus. Same
    geometry as the public .lp-skip; its own class because that one is public chrome (LandingLayout). */
 .flow-skip {
     position: absolute;
