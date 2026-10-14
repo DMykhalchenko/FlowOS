@@ -49,7 +49,7 @@ const MEASURE = `(() => {
   // renders a PARTIAL blend toward --take at a height still under 1.5px. The eye reads that blend
   // as "lit"; the height criterion did not. Count anything visibly off-neutral.
   const tinted = el => {
-    const m = getComputedStyle(el, '::after').backgroundColor.match(/[\d.]+/g);
+    const m = getComputedStyle(el, '::after').backgroundColor.match(/[\\d.]+/g);
     if (!m) return false;
     const [r_, g_, b_] = m.map(Number);
     return g_ - (r_ + b_) / 2 > 6;   // green lifted above the neutral hairline

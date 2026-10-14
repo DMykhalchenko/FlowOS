@@ -46,7 +46,7 @@ const outDir = process.argv[5] || '.tmp';
     const viewWeek = await evaluate(send, `document.querySelector('.cls-shell')?.getAttribute('data-view')`);
     console.log(`[${theme} 1440px] clicked Week, data-view=`, viewWeek, 'clicked:', clickedWeek);
     if (viewWeek !== 'week') throw new Error(`[${theme}] clicking the Week segment did not switch to week view (data-view=${viewWeek})`);
-    const overflowing = await evaluate(send, `[...document.querySelectorAll('.cls-week-title')].some(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowWrap !== 'anywhere')`);
+    await evaluate(send, `[...document.querySelectorAll('.cls-week-title')].some(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowWrap !== 'anywhere')`);
     const overflowWrapApplied = await evaluate(send, `[...document.querySelectorAll('.cls-week-title')].every(el => getComputedStyle(el).overflowWrap === 'anywhere')`);
     console.log(`[${theme} 1440px] .cls-week-title overflow-wrap:anywhere on every title:`, overflowWrapApplied);
     if (!overflowWrapApplied) throw new Error(`[${theme}] .cls-week-title is missing overflow-wrap: anywhere`);

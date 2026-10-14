@@ -10,7 +10,7 @@
 const { connect, setup, nav, evaluate, clickSelector, fillAndSubmitLogin, passDisciplinesGate, sleep } = require('./_cdp.js');
 
 async function main() {
-  const [, , portArg, baseUrl, email, password, originalSlotId, targetSlotId] = process.argv;
+  const [, , portArg, baseUrl, email, password, originalSlotId] = process.argv;
   const port = Number(portArg);
   const { ws, send } = await connect(port);
   await setup(send);

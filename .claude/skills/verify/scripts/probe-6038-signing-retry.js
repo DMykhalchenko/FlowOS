@@ -6,7 +6,7 @@
 // clicks "Спробувати ще раз" and asserts the row re-read to AwaitingSignature with the attempt count
 // carried forward — and that the database actually moved, not just the DOM.
 const fs = require('fs');
-const { connect, setup, nav, evaluate, clickSelector, fillAndSubmitLogin, setDeviceMetrics, setTheme, sleep } = require('./_cdp');
+const { connect, setup, nav, evaluate, fillAndSubmitLogin, setDeviceMetrics, setTheme, sleep } = require('./_cdp');
 
 async function screenshot(send) {
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });

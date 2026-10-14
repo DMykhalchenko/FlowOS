@@ -21,6 +21,9 @@ module.exports = [
   {
     ignores: [
       'node_modules/**',
+      // Vendored third-party code (leaflet.js was added under wwwroot/lib on 2026-09-30, #6506) is not ours
+      // to fix; 303 of the 345 findings on main were in it (FlowOS#7710).
+      '**/wwwroot/lib/**',
       // Build output, including the Blazor scoped-CSS intermediates and any JS the SDK copies there.
       '**/obj/**',
       '**/bin/**',
@@ -49,7 +52,7 @@ module.exports = [
   // `sourceType: 'script'` is a parse error, not a silent misread (flow-ring.js was missing here and
   // parsed as a syntax error until the workflow that actually runs this local-only gate caught it).
   {
-    files: ['src/Web/FlowOS.Web/wwwroot/js/{feed-focus,feed-prefs,flow-ring,geo-suggest,launcher-sheet,places-autocomplete,share}.js'],
+    files: ['src/Web/FlowOS.Web/wwwroot/js/{address-map-picker,calendar-prefs,event-detail-step-scroll,feed-focus,feed-prefs,flow-calendar,flow-ring,geo-suggest,key-row-fit,launcher-sheet,opt-overflow,places-autocomplete,share,sheet-swipe,social-links}.js'],
     languageOptions: { sourceType: 'module' },
   },
 
@@ -80,7 +83,7 @@ module.exports = [
   // page. Node globals alone report those as undefined, which is a false finding about a real and
   // correct pattern.
   {
-    files: ['.claude/skills/verify/scripts/*.js', 'lighthouserc.js', '*.config.js'],
+    files: ['.claude/skills/verify/scripts/*.js', 'docs/ui/redesign/*.js', 'lighthouserc.js', '*.config.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',

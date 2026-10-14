@@ -5,6 +5,8 @@
          checks; ProCutoverGrandfatherBackfillSourceTests verifies its column list against the mapped EF
          models, and needs to see that list. -->
     <InternalsVisibleTo Include="FlowOS.Tests.Component" />
+    <!-- #7698 — MockupsScenarioTests boots the host with the mockups seed profile and re-runs the internal scenario. -->
+    <InternalsVisibleTo Include="FlowOS.Tests.Integration.Web" />
   </ItemGroup>
 
   <ItemGroup>

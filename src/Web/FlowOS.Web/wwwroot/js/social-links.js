@@ -6,7 +6,7 @@ export async function copyText(text) {
         try {
             await navigator.clipboard.writeText(text);
             return true;
-        } catch (e) {
+        } catch {
             // Permission refused or no secure context: the full URL is already selectable in the field.
             return false;
         }

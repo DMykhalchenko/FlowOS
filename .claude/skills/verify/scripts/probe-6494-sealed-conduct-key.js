@@ -6,7 +6,7 @@
 const { connect, setup, nav, sleep, evaluate, clickSelector, fillAndSubmitLogin,
         isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, clearCookies } = require('./_cdp');
 
-const [port, base, slotId] = process.argv.slice(2);
+const [port, base] = process.argv.slice(2);
 
 async function signIn(send, email, pass) {
   await clearCookies(send);

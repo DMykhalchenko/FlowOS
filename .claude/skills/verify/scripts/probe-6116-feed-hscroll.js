@@ -5,7 +5,7 @@
 // checking only them is a false negative that matches this issue's own first failed local-repro note)
 // across cells at mobile width, where the ring's own horizontal scroll (by design) can be confused with
 // an unintended surface-level horizontal scroll.
-const { connect, setup, nav, evaluate, clickSelector, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp.js');
+const { connect, setup, nav, evaluate, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp.js');
 
 const port = Number(process.argv[2] || 9222);
 const base = process.argv[3] || 'http://host.containers.internal:5000';

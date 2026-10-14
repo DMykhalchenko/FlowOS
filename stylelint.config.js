@@ -30,6 +30,11 @@
 //     closed, because the parse error had been hiding everything below it in that file. Fixing one
 //     finding is what surfaced the next, which is the argument for the gate over a one-off sweep.
 module.exports = {
+  // Vendored third-party sheets are not ours to fix (FlowOS#7710). leaflet.css was added under
+  // wwwroot/lib on 2026-09-30 (#6506) and carried 1.6k bytes of findings against rules written for
+  // hand-authored CSS, which turned `dev.ps1 lint` — and so `ci` and `ci-fast` — red on main. The
+  // header's «none vendored» was true when it was written. Build output stays out as for eslint.
+  ignoreFiles: ['**/wwwroot/lib/**', '**/obj/**', '**/bin/**'],
   extends: 'stylelint-config-standard',
   rules: {
     // Blazor CSS isolation's own pseudo-element for reaching into a child component's markup. It is

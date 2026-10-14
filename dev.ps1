@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -1713,6 +1713,18 @@ switch ($Stage) {
         # FlowOS#5215: the gate must build what SHIPS. Last, because it is the most expensive step.
         Invoke-ReleasePublishCheck
         Write-BuildStamp -Stage "ci"
+    }
+    "ci-fast" {
+        # FlowOS#7710: the set a push to a DRAFT pull request runs (docs/agents/coordination.md → Draft →
+        # ready). It is `ci` without the two expensive steps — tests and the release-publish check —
+        # in the same order and with the same enforcement as `ci`, so a finding here is a finding there.
+        # No build stamp: a stamp tells the pre-push hook that `ci` passed, and this did not run the tests.
+        Invoke-Restore
+        Invoke-Lint
+        Invoke-Security -Enforce
+        Invoke-Build -NoRestore -StrictWarnings
+        Invoke-Format -VerifyOnly -WhitespaceOnly
+        Invoke-SecretScan
     }
     "format" {
         Invoke-Format
