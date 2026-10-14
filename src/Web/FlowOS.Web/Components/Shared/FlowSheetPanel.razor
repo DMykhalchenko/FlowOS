@@ -22,6 +22,7 @@
 
     private ElementReference _sheet;
     private IJSObjectReference? _module;
+    private IJSObjectReference? _focus;
     private DotNetObjectReference<FlowSheetPanel>? _self;
     private bool _closing;
 
@@ -30,9 +31,12 @@
         if (!firstRender)
             return;
 
-        // Focus lands on the dialog itself, so a screen reader announces its name and Escape is heard
-        // from here; the caller returns focus to its trigger when the sheet closes.
-        await _sheet.FocusAsync();
+        // D41-F3 (#7613): js/sheet-focus.js remembers what opened the sheet, moves the focus to the title (the
+        // dialog itself when it carries only an aria-label, so Escape is still heard from inside it), keeps Tab
+        // inside, and hands the focus back on detach. Local to the browser, no circuit round-trip.
+        _focus = await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/sheet-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        await _focus.InvokeVoidAsync("attach", _sheet, LabelledBy);
         _module = await JS.InvokeAsync<IJSObjectReference>(
             "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
         _self = DotNetObjectReference.Create(this);
@@ -58,6 +62,12 @@
     public async ValueTask DisposeAsync()
     {
         _self?.Dispose();
+        if (_focus is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+            {
+                await _focus.InvokeVoidAsync("detach", _sheet);
+                await _focus.DisposeAsync();
+            });
         if (_module is null)
             return;
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
