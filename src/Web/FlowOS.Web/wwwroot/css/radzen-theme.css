@@ -474,6 +474,26 @@
     --focus-ring-offset: 2px;
     --focus-ring-inset: -2px;
 
+    /* State tokens (D41 §1a, values read off the boards W25-01/02). A component picks them up when it is rebuilt
+       on the shared parts (E3); nothing consumes them yet. Names the board uses that the repo spells differently:
+       --ink = --sumi, --ink3 = --sumi-3, --line-bd = --line-1, --fire = --rose-ink. */
+    --take-hover: #4f6a33;
+    --take-press: #455d2c;
+    --tint-hover: rgba(110,140,74,.16);
+    --tint-press: rgba(110,140,74,.26);
+    --fire-hover: rgba(156,70,48,.10);
+    --fire-press: rgba(156,70,48,.18);
+    --state-hover: rgba(42,38,32,.06);
+    --state-press: rgba(42,38,32,.11);
+    --press-scale: .98;
+    --disabled-border: 1px dashed var(--line-1);
+    --disabled-ink: var(--sumi-3);
+    --busy-delay: 300ms;
+    --busy-spinner: 2px solid currentColor;
+    --field-line: 1.5px solid var(--line-1);
+    --field-line-hover: 1.5px solid var(--sumi-3);
+    --field-line-focus: 2px solid var(--take);
+
     /* Hairline borders */
     --line:   rgba(42,38,32,.10);
     --line-1: rgba(42,38,32,.18);
@@ -764,6 +784,26 @@ body:has(.flow-bottom-bar) {
     --focus-ring: 2px solid var(--sumi);
     --focus-ring-offset: 2px;
     --focus-ring-inset: -2px;
+
+    /* State tokens (D41 §1a, values read off the boards W25-01/02). A component picks them up when it is rebuilt
+       on the shared parts (E3); nothing consumes them yet. Names the board uses that the repo spells differently:
+       --ink = --sumi, --ink3 = --sumi-3, --line-bd = --line-1, --fire = --rose-ink. */
+    --take-hover: #afc98d;
+    --take-press: #8eab6b;
+    --tint-hover: rgba(159,187,124,.32);
+    --tint-press: rgba(159,187,124,.36);
+    --fire-hover: rgba(227,154,124,.12);
+    --fire-press: rgba(227,154,124,.20);
+    --state-hover: rgba(236,228,212,.07);
+    --state-press: rgba(236,228,212,.13);
+    --press-scale: .98;
+    --disabled-border: 1px dashed var(--line-1);
+    --disabled-ink: var(--sumi-3);
+    --busy-delay: 300ms;
+    --busy-spinner: 2px solid currentColor;
+    --field-line: 1.5px solid var(--line-1);
+    --field-line-hover: 1.5px solid var(--sumi-3);
+    --field-line-focus: 2px solid var(--take);
 
     --line:   rgba(235,226,207,.08);
     --line-1: rgba(235,226,207,.14);

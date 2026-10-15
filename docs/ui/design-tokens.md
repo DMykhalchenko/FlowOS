@@ -65,7 +65,38 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 | `--focus-ring-offset` | `2px` | Ring offset outside a control — `outline-offset: var(--focus-ring-offset)` |
 | `--focus-ring-inset` | `-2px` | Ring offset inside rows, where an outer ring would be clipped or collide with a neighbour — `outline-offset: var(--focus-ring-inset)` |
 
-> No rule writes its own `outline: 2px solid …` any more (#7612): a ring is `--focus-ring` or it is a defect. `outline: none` is allowed only together with a visible replacement for the focus state. The hover, press, disabled and busy tokens of D41-S2..S5 are **not** in this change — D41 gives their values only for the primary key, so they are filed as an open question on #7612 rather than invented here.
+> No rule writes its own `outline: 2px solid …` any more (#7612): a ring is `--focus-ring` or it is a defect. `outline: none` is allowed only together with a visible replacement for the focus state.
+
+### State tokens — hover, press, disabled, busy, the field line (D41 §1a)
+
+Values read off the boards W25-01/02 and recorded in `decisions-D41-states-focus-a11y.md` §1a (owner, 2026-10-14). Declared in both theme blocks of `radzen-theme.css`. **Nothing consumes them yet:** a component adopts them when it is rebuilt on the shared parts (E3), so a token here is a contract, not yet a style anywhere.
+
+| Token | Light | Dark | Where |
+|---|---|---|---|
+| `--take-hover` | `#4f6a33` | `#afc98d` | main key, hover (S2) |
+| `--take-press` | `#455d2c` | `#8eab6b` | main key, press (S3) |
+
+| Token | Light | Dark | Where |
+|---|---|---|---|
+| `--tint-hover` | `rgba(110,140,74,.16)` | `rgba(159,187,124,.32)` | tinted key, hover; the border on hover is `1.5px solid var(--take)` in both themes |
+| `--tint-press` | `rgba(110,140,74,.26)` | `rgba(159,187,124,.36)` | tinted key, press (text `--take-ink`, at least 4.5:1) |
+| `--fire-hover` | `rgba(156,70,48,.10)` | `rgba(227,154,124,.12)` | destructive key, hover (border and text `--rose-ink`) |
+| `--fire-press` | `rgba(156,70,48,.18)` | `rgba(227,154,124,.20)` | destructive key, press |
+| `--state-hover` | `rgba(42,38,32,.06)` | `rgba(236,228,212,.07)` | outline key, row, chip — underlay on hover |
+| `--state-press` | `rgba(42,38,32,.11)` | `rgba(236,228,212,.13)` | the same on press |
+
+| Token | Value (both themes) | Where |
+|---|---|---|
+| `--press-scale` | `.98` | press of a key — not a row, not a field |
+| `--disabled-border` | `1px dashed var(--line-1)` | disabled key or chip (S4): transparent fill, text `--disabled-ink`, **no `opacity`**, the reason in words beside it |
+| `--disabled-ink` | `var(--sumi-3)` | text of a disabled control; a disabled field keeps the `--line-1` line |
+| `--busy-delay` | `300ms` | the «виконується» indicator shows only if the wait is longer (V6) |
+| `--busy-spinner` | `2px solid currentColor` | the border of the 14 px spinner left of the text; its right side is transparent, the size and the transparent side belong to the busy component (S5); under reduced motion the spinner is dots, not a rotation (V7) |
+| `--field-line` | `1.5px solid var(--line-1)` | a field at rest |
+| `--field-line-hover` | `1.5px solid var(--sumi-3)` | a field on hover |
+| `--field-line-focus` | `2px solid var(--take)` | a field in focus or typing (D41-F1a) |
+
+> The board names the neutral ink, the muted ink, the border line and the destructive colour `--ink`, `--ink3`, `--line-bd` and `--fire`. The repo spells them `--sumi`, `--sumi-3`, `--line-1` and `--rose-ink`, and the rows above use the repo's names with the board's values.
 
 ### 竹 take — bamboo green (primary action)
 
