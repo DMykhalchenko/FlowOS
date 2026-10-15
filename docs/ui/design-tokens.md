@@ -105,6 +105,8 @@ Values read off the boards W25-01/02 and recorded in `decisions-D41-states-focus
 | `--field-line` | `1.5px solid var(--line-1)` | a field at rest |
 | `--field-line-hover` | `1.5px solid var(--sumi-3)` | a field on hover |
 | `--field-line-focus` | `2px solid var(--take)` | a field in focus or typing (D41-F1a) |
+| `--field-error` | `2px solid var(--rose)` | the line of a field in error, at rest and in focus (D45-V2) — the error is always ALSO an icon and words under the field, never the colour alone |
+| `--field-error-bg` | `var(--fire-hover)` | the light underlay of a field in error (D45-V2: «лёгкий фон») — the same terracotta underlay the destructive key takes on hover, so no new colour is invented |
 
 > The board names the neutral ink, the muted ink, the border line and the destructive colour `--ink`, `--ink3`, `--line-bd` and `--fire`. The repo spells them `--sumi`, `--sumi-3`, `--line-1` and `--rose-ink`, and the rows above use the repo's names with the board's values.
 
