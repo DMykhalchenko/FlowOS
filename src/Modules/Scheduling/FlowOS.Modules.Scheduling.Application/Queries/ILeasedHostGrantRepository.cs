@@ -26,7 +26,12 @@ public interface ILeasedHostGrantRepository
 
     Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken);
 
-    void Add(LeasedHostGrant grant);
+    // Adds the grant and saves it, and answers whether THIS call created the row. false means a row under the same
+    // lease already existed — a concurrent delivery of the same outbox message got there first (the outbox is at least
+    // once, so two drains may hold one message, #7756) — and nothing was written. The caller then reads the existing
+    // row and applies its own change to it; it does not fail, because "someone else already did my insert" is the
+    // idempotent outcome, not an error.
+    Task<bool> TryAddAsync(LeasedHostGrant grant, CancellationToken cancellationToken);
 
     // #4652 — there is deliberately no Remove. An ended grant is TOMBSTONED, never deleted: deleting it
     // left nothing for a late, retried activation to collide with, and it came back permanently.

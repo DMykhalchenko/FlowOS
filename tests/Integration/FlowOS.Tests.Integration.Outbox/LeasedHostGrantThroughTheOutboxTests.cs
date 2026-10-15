@@ -158,7 +158,7 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
 
         ILeasedHostGrantRepository grants = new LeasedHostGrantRepository(scheduling);
         if (failActivationOnce)
-            grants = new ThrowsOnceOnSave(grants);
+            grants = new ThrowsOnceOnSave(grants, scheduling);
         if (failFirstRead)
             grants = new ThrowsOnceOnRead(grants);
 
@@ -186,9 +186,14 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
     private sealed class ThrowsOnceOnSave : ILeasedHostGrantRepository
     {
         private readonly ILeasedHostGrantRepository _inner;
+        private readonly SchedulingDbContext _db;
         private bool _thrown;
 
-        public ThrowsOnceOnSave(ILeasedHostGrantRepository inner) => _inner = inner;
+        public ThrowsOnceOnSave(ILeasedHostGrantRepository inner, SchedulingDbContext db)
+        {
+            _inner = inner;
+            _db = db;
+        }
 
         public Task<IReadOnlyList<LeasedHostGrant>> ListForActorAsync(
             TenantId tenantId, PlatformActorId granteeActorId, DateTimeOffset asOfUtc, CancellationToken cancellationToken)
@@ -197,18 +202,22 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
         public Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
             => _inner.FindAsync(hostLeaseId, cancellationToken);
 
-        public void Add(LeasedHostGrant grant) => _inner.Add(grant);
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        // The first add is the failure: the row is TRACKED on the shared context and its save throws, which is what the
+        // ending behind it then finds through the change tracker. (TryAddAsync saves inside itself, so the wrapper
+        // reproduces the failed save by tracking the row and throwing before delegating.)
+        public Task<bool> TryAddAsync(LeasedHostGrant grant, CancellationToken cancellationToken)
         {
             if (!_thrown)
             {
                 _thrown = true;
+                _db.LeasedHostGrants.Add(grant);
                 throw new InvalidOperationException("transient");
             }
 
-            return _inner.SaveChangesAsync(cancellationToken);
+            return _inner.TryAddAsync(grant, cancellationToken);
         }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => _inner.SaveChangesAsync(cancellationToken);
     }
 
     // Throws on the first READ, so the activation never reaches its Add and the shared DbContext tracks
@@ -235,7 +244,8 @@ public sealed class LeasedHostGrantThroughTheOutboxTests : IClassFixture<OutboxF
             return _inner.FindAsync(hostLeaseId, cancellationToken);
         }
 
-        public void Add(LeasedHostGrant grant) => _inner.Add(grant);
+        public Task<bool> TryAddAsync(LeasedHostGrant grant, CancellationToken cancellationToken)
+            => _inner.TryAddAsync(grant, cancellationToken);
 
         public Task SaveChangesAsync(CancellationToken cancellationToken)
             => _inner.SaveChangesAsync(cancellationToken);

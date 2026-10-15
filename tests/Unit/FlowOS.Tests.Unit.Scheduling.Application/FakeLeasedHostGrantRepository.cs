@@ -26,7 +26,18 @@ internal sealed class FakeLeasedHostGrantRepository : ILeasedHostGrantRepository
     public Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
         => Task.FromResult(_grants.FirstOrDefault(g => g.HostLeaseId == hostLeaseId));
 
+    // The tests' own way to arrange a projected grant (not part of the interface).
     public void Add(LeasedHostGrant grant) => _grants.Add(grant);
+
+    // #7756 — false when a row under the same lease exists, like the real repository's unique key.
+    public Task<bool> TryAddAsync(LeasedHostGrant grant, CancellationToken cancellationToken)
+    {
+        if (_grants.Any(g => g.HostLeaseId == grant.HostLeaseId))
+            return Task.FromResult(false);
+
+        _grants.Add(grant);
+        return Task.FromResult(true);
+    }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

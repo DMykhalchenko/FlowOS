@@ -43,27 +43,37 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
         // rather than a second grant for the same lease.
         var existing = await _grants.FindAsync(payload.HostLeaseId.Value, cancellationToken).ConfigureAwait(false);
 
-        if (existing is not null)
+        if (existing is null)
         {
-            // #4652 — a row that has already ENDED must not be brought back. The outbox continues past a
-            // failed message, so this activation may be a retry that is arriving AFTER its own lease's
-            // ending drained. Refreshing here would restore an authorisation nothing can revoke again:
-            // HostLeaseEnded has been stamped handled, and it is the only event that would remove it.
-            if (existing.EndedAtUtc is not null)
+            // #7756 — two drains can hold this one message at once (the outbox is at least once), and both find no
+            // row. The insert is the race: the loser's TryAdd answers false and it falls through to the refresh
+            // below, on the row the winner wrote, instead of failing on the duplicate key.
+            var created = await _grants.TryAddAsync(
+                LeasedHostGrant.Project(
+                    payload.HostLeaseId.Value,
+                    new TenantId(payload.TenantId.Value),
+                    new PlatformActorId(payload.GranteeActorId.Value),
+                    hallId,
+                    payload.RateKopecks,
+                    payload.EffectiveFromUtc,
+                    payload.EffectiveToUtc,
+                    now),
+                cancellationToken).ConfigureAwait(false);
+            if (created)
                 return;
 
-            existing.Refresh(hallId, payload.RateKopecks, payload.EffectiveFromUtc, payload.EffectiveToUtc, now);
+            existing = await _grants.FindAsync(payload.HostLeaseId.Value, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("outbox.leased_host_grant_vanished");
         }
-        else
-            _grants.Add(LeasedHostGrant.Project(
-                payload.HostLeaseId.Value,
-                new TenantId(payload.TenantId.Value),
-                new PlatformActorId(payload.GranteeActorId.Value),
-                hallId,
-                payload.RateKopecks,
-                payload.EffectiveFromUtc,
-                payload.EffectiveToUtc,
-                now));
+
+        // #4652 — a row that has already ENDED must not be brought back. The outbox continues past a
+        // failed message, so this activation may be a retry that is arriving AFTER its own lease's
+        // ending drained. Refreshing here would restore an authorisation nothing can revoke again:
+        // HostLeaseEnded has been stamped handled, and it is the only event that would remove it.
+        if (existing.EndedAtUtc is not null)
+            return;
+
+        existing.Refresh(hallId, payload.RateKopecks, payload.EffectiveFromUtc, payload.EffectiveToUtc, now);
 
         await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -109,17 +119,24 @@ public sealed class LeasedHostGrantOnLeaseEndedHandler : IOutboxEventHandler
         // ending must leave a mark whether or not the activation ever did.
         if (existing is null)
         {
-            _grants.Add(LeasedHostGrant.Tombstone(
-                payload.HostLeaseId.Value,
-                new TenantId(payload.TenantId.Value),
-                new PlatformActorId(payload.GranteeActorId.Value),
-                payload.HallId is { } raw ? new HallId(raw) : (HallId?)null,
-                payload.OccurredAt));
+            // #7756 — as in the activation: a concurrent delivery may have written the row between the read above
+            // and this insert. The loser records its ending on the winner's row.
+            var created = await _grants.TryAddAsync(
+                LeasedHostGrant.Tombstone(
+                    payload.HostLeaseId.Value,
+                    new TenantId(payload.TenantId.Value),
+                    new PlatformActorId(payload.GranteeActorId.Value),
+                    payload.HallId is { } raw ? new HallId(raw) : (HallId?)null,
+                    payload.OccurredAt),
+                cancellationToken).ConfigureAwait(false);
+            if (created)
+                return;
+
+            existing = await _grants.FindAsync(payload.HostLeaseId.Value, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("outbox.leased_host_grant_vanished");
         }
-        else
-        {
-            existing.MarkEnded(payload.OccurredAt);
-        }
+
+        existing.MarkEnded(payload.OccurredAt);
 
         await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

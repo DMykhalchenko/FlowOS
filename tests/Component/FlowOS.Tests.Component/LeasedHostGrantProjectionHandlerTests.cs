@@ -48,12 +48,13 @@ public sealed class LeasedHostGrantProjectionHandlerTests
     {
         var grants = Substitute.For<ILeasedHostGrantRepository>();
         grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns((LeasedHostGrant?)null);
+        grants.TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>()).Returns(true);
         var handler = new LeasedHostGrantOnLeaseActivatedHandler(grants, TimeProvider.System);
 
         await handler.HandleAsync(ActivatedMessage(), CancellationToken.None);
 
         var projected = grants.ReceivedCalls()
-            .Single(c => c.GetMethodInfo().Name == nameof(ILeasedHostGrantRepository.Add))
+            .Single(c => c.GetMethodInfo().Name == nameof(ILeasedHostGrantRepository.TryAddAsync))
             .GetArguments()[0] as LeasedHostGrant;
 
         Assert.NotNull(projected);
@@ -63,7 +64,8 @@ public sealed class LeasedHostGrantProjectionHandlerTests
         Assert.Equal(new HallId(_hallId), projected.HallId);
         Assert.Equal(50_000, projected.RateKopecks);
         Assert.True(projected.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
-        await grants.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        // TryAddAsync saves inside itself: the handler does not save a second time.
+        await grants.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     // The outbox delivers at least once. A redelivered activation must leave ONE row saying the same
@@ -79,7 +81,7 @@ public sealed class LeasedHostGrantProjectionHandlerTests
 
         await handler.HandleAsync(ActivatedMessage(), CancellationToken.None);
 
-        grants.DidNotReceive().Add(Arg.Any<LeasedHostGrant>());
+        await grants.DidNotReceive().TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>());
         Assert.Equal(new HallId(_hallId), existing.HallId);
         Assert.Equal(_to, existing.EffectiveToUtc);
         // #4647 — the rate is what the raiser reads, so a refresh that dropped it would leave every
@@ -111,18 +113,52 @@ public sealed class LeasedHostGrantProjectionHandlerTests
     {
         var grants = Substitute.For<ILeasedHostGrantRepository>();
         grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns((LeasedHostGrant?)null);
+        grants.TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>()).Returns(true);
         var handler = new LeasedHostGrantOnLeaseEndedHandler(grants);
 
         await handler.HandleAsync(EndedMessage(), CancellationToken.None);
 
         // #4652 — nothing to mark, so the ending leaves a TOMBSTONE for the activation still to come.
         var tombstone = grants.ReceivedCalls()
-            .Single(c => c.GetMethodInfo().Name == nameof(ILeasedHostGrantRepository.Add))
+            .Single(c => c.GetMethodInfo().Name == nameof(ILeasedHostGrantRepository.TryAddAsync))
             .GetArguments()[0] as LeasedHostGrant;
 
         Assert.NotNull(tombstone);
         Assert.NotNull(tombstone.EndedAtUtc);
         Assert.False(tombstone.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
+        await grants.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // #7756 — two drains may hold one message; the loser finds no row, loses the insert, and must apply its change to
+    // the row the winner wrote rather than fail on the duplicate.
+    [Fact]
+    public async Task Activation_ThatLostTheInsertRace_RefreshesTheRowTheWinnerWrote()
+    {
+        var winners = LeasedHostGrant.Project(
+            _leaseId.Value, _tenant, _teacher, hallId: null, rateKopecks: 0, _from, _from.AddDays(1), DateTimeOffset.UtcNow);
+        var grants = Substitute.For<ILeasedHostGrantRepository>();
+        grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns((LeasedHostGrant?)null, winners);
+        grants.TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        await new LeasedHostGrantOnLeaseActivatedHandler(grants, TimeProvider.System)
+            .HandleAsync(ActivatedMessage(), CancellationToken.None);
+
+        Assert.Equal(50_000, winners.RateKopecks);
+        await grants.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Ending_ThatLostTheInsertRace_MarksTheRowTheWinnerWrote()
+    {
+        var winners = LeasedHostGrant.Project(
+            _leaseId.Value, _tenant, _teacher, hallId: null, rateKopecks: 0, _from, _from.AddDays(1), DateTimeOffset.UtcNow);
+        var grants = Substitute.For<ILeasedHostGrantRepository>();
+        grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns((LeasedHostGrant?)null, winners);
+        grants.TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        await new LeasedHostGrantOnLeaseEndedHandler(grants).HandleAsync(EndedMessage(), CancellationToken.None);
+
+        Assert.NotNull(winners.EndedAtUtc);
         await grants.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -138,8 +174,12 @@ public sealed class LeasedHostGrantProjectionHandlerTests
         var grants = Substitute.For<ILeasedHostGrantRepository>();
         grants.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => store.GetValueOrDefault(ci.Arg<Guid>()));
-        grants.When(g => g.Add(Arg.Any<LeasedHostGrant>()))
-            .Do(ci => store[ci.Arg<LeasedHostGrant>().HostLeaseId] = ci.Arg<LeasedHostGrant>());
+        grants.TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                store[ci.Arg<LeasedHostGrant>().HostLeaseId] = ci.Arg<LeasedHostGrant>();
+                return true;
+            });
 
         // The activation threw on its first attempt, so it wrote nothing. The ending drains next.
         await new LeasedHostGrantOnLeaseEndedHandler(grants).HandleAsync(EndedMessage(), CancellationToken.None);
@@ -169,7 +209,7 @@ public sealed class LeasedHostGrantProjectionHandlerTests
 
         Assert.NotNull(existing.EndedAtUtc);
         Assert.False(existing.AuthorisesAt(_from.AddDays(1), new HallId(_hallId)));
-        grants.DidNotReceive().Add(Arg.Any<LeasedHostGrant>());
+        await grants.DidNotReceive().TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>());
     }
 
     // A redelivered ENDING must not move the moment the row says the lease ended.

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -40,7 +41,23 @@ public sealed class LeasedHostGrantRepository : ILeasedHostGrantRepository
     public async Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
         => await _db.LeasedHostGrants.FindAsync([hostLeaseId], cancellationToken);
 
-    public void Add(LeasedHostGrant grant) => _db.LeasedHostGrants.Add(grant);
+    public async Task<bool> TryAddAsync(LeasedHostGrant grant, CancellationToken cancellationToken)
+    {
+        _db.LeasedHostGrants.Add(grant);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // The context is shared by both projection handlers for the whole drain, so the entity that lost must
+            // not stay tracked as Added: the next SaveChanges would try to insert it again and fail the handler
+            // behind this one for a reason that is not its own.
+            _db.Entry(grant).State = EntityState.Detached;
+            return false;
+        }
+    }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }
