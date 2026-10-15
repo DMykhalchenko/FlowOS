@@ -199,8 +199,6 @@
        `auto` as soon as the other one is not `visible`, so the horizontal scrollbar this panel shipped
        with was authored nowhere. A name too long for the row wraps (.dms-name below) instead. */
     overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: var(--take-lo) transparent;
 }
 
 .dms-row {

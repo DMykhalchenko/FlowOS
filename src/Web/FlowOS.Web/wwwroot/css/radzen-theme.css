@@ -498,6 +498,12 @@
     --line:   rgba(42,38,32,.10);
     --line-1: rgba(42,38,32,.18);
 
+    /* Scrollbar (D47-S1, DEC-350, #7660) — ink at 26 % at rest, 45 % while the pointer is over the scroller; the track is
+       never drawn (the bar sits on the content). */
+    --scroll-thumb:       rgba(42,38,32,.26);
+    --scroll-thumb-hover: rgba(42,38,32,.45);
+    --scroll-track:       transparent;
+
     /* 竹 take — bamboo green — primary action */
     --take:      #5e7a3f;
     --take-hi:   #6e8c4a;
@@ -823,6 +829,10 @@ body:has(.flow-bottom-bar) {
 
     --line:   rgba(235,226,207,.08);
     --line-1: rgba(235,226,207,.14);
+
+    --scroll-thumb:       rgba(235,226,207,.32);
+    --scroll-thumb-hover: rgba(235,226,207,.45);
+    --scroll-track:       transparent;
 
     /* triage tokens — dark overrides (var()-aliases follow the theme automatically) */
     --rose: #c25a40;
