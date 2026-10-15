@@ -61,9 +61,6 @@
   <data name="SignIn.PageTitle" xml:space="preserve">
     <value>Sign in</value>
   </data>
-  <data name="SignIn.Title" xml:space="preserve">
-    <value>Sign in</value>
-  </data>
   <data name="SignIn.DoorKey" xml:space="preserve">
     <value>Sign in</value>
   </data>
@@ -78,9 +75,6 @@
   </data>
   <data name="SignIn.ContinueWithFacebook" xml:space="preserve">
     <value>Continue with Facebook</value>
-  </data>
-  <data name="SignIn.NoAccount" xml:space="preserve">
-    <value>Don't have an account?</value>
   </data>
   <data name="SignIn.Error.Invalid" xml:space="preserve">
     <value>Invalid email or password.</value>
@@ -99,9 +93,6 @@
   </data>
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Google sign-in is not available on this installation.</value>
-  </data>
-  <data name="SignIn.SendSmsInstead" xml:space="preserve">
-    <value>Send an SMS code instead</value>
   </data>
   <data name="SignIn.ContinueWithTelegram" xml:space="preserve">
     <value>Continue with Telegram</value>
@@ -184,29 +175,8 @@
   <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
     <value>This number already belongs to an account that signs in a different way. Sign in with your email and password below, then confirm this number in Settings → Security to make it your sign-in number.</value>
   </data>
-  <data name="Register.PageTitle" xml:space="preserve">
-    <value>Create account</value>
-  </data>
-  <data name="Register.Title" xml:space="preserve">
-    <value>Create account</value>
-  </data>
-  <data name="Register.ContinueWithEmail" xml:space="preserve">
-    <value>Continue with email</value>
-  </data>
   <data name="Register.FullName" xml:space="preserve">
     <value>Full name</value>
-  </data>
-  <data name="Register.CreateAccount" xml:space="preserve">
-    <value>Create account</value>
-  </data>
-  <data name="Register.ContinueWithGoogle" xml:space="preserve">
-    <value>Continue with Google</value>
-  </data>
-  <data name="Register.ContinueWithFacebook" xml:space="preserve">
-    <value>Continue with Facebook</value>
-  </data>
-  <data name="Register.HaveAccount" xml:space="preserve">
-    <value>Already have an account?</value>
   </data>
   <data name="Register.DefaultStudioName" xml:space="preserve">
     <value>{0}'s Studio</value>
@@ -291,9 +261,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Register.ChangeNumber" xml:space="preserve">
     <value>Change the number or start over</value>
   </data>
-  <data name="NewAccount.PageTitle" xml:space="preserve">
-    <value>Finish setting up</value>
-  </data>
   <data name="NewAccount.Title" xml:space="preserve">
     <value>Almost there</value>
   </data>
@@ -365,36 +332,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Check your inbox for a verification email and click the link inside.</value>
-  </data>
-  <data name="SecureAccount.PageTitle" xml:space="preserve">
-    <value>Secure your account</value>
-  </data>
-  <data name="SecureAccount.Title" xml:space="preserve">
-    <value>Secure your account</value>
-  </data>
-  <data name="SecureAccount.Risk" xml:space="preserve">
-    <value>You signed up with Telegram. If you ever lose access to that Telegram account, your FlowOS account is lost with it — there is no other proof of who you are yet. Add one more way in below, or skip and do it later from Security settings.</value>
-  </data>
-  <data name="SecureAccount.SetPassword" xml:space="preserve">
-    <value>Set a password</value>
-  </data>
-  <data name="SecureAccount.ContinueWithGoogle" xml:space="preserve">
-    <value>Continue with Google</value>
-  </data>
-  <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
-    <value>Continue with Meta</value>
-  </data>
-  <data name="SecureAccount.Skip" xml:space="preserve">
-    <value>Skip for now</value>
-  </data>
-  <data name="SecuritySettings.PageTitle" xml:space="preserve">
-    <value>Security Settings</value>
-  </data>
-  <data name="SecuritySettings.Eyebrow" xml:space="preserve">
-    <value>Account · Security</value>
-  </data>
-  <data name="SecuritySettings.Title" xml:space="preserve">
-    <value>Sign-in methods</value>
   </data>
   <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
     <value>Linked accounts</value>
@@ -1161,18 +1098,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Back to home</value>
   </data>
-  <data name="PractitionerPublic.TrustScore" xml:space="preserve">
-    <value>Trust score</value>
-  </data>
-  <data name="PractitionerPublic.TrustBalance" xml:space="preserve">
-    <value>{0} Trust</value>
-  </data>
-  <data name="PractitionerPublic.UpcomingClasses" xml:space="preserve">
-    <value>Upcoming classes</value>
-  </data>
-  <data name="PractitionerPublic.NoUpcomingClasses" xml:space="preserve">
-    <value>No upcoming classes scheduled.</value>
-  </data>
   <data name="PractitionerPublic.Gallery" xml:space="preserve">
     <value>Portfolio</value>
   </data>
@@ -1236,32 +1161,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.CreateLink" xml:space="preserve">
     <value>Set up profile</value>
   </data>
-  <data name="ProfileSocial.ActionsAria" xml:space="preserve">
-    <value>Profile actions</value>
-  </data>
-  <data name="ProfileSocial.ActionClasses" xml:space="preserve">
-    <value>Classes</value>
-  </data>
-  <data name="ProfileSocial.ActionStudios" xml:space="preserve">
-    <value>Studios</value>
-  </data>
-  <data name="ProfileSocial.ActionVenue" xml:space="preserve">
-    <value>Venue</value>
-  </data>
-  <data name="ProfileSocial.ActionTeachers" xml:space="preserve">
-    <value>Teachers</value>
-  </data>
-  <data name="ProfileSocial.ActionShare" xml:space="preserve">
-    <value>Share</value>
-  </data>
   <data name="ProfileSocial.GalleryLabel" xml:space="preserve">
     <value>Gallery</value>
   </data>
   <data name="ProfileSocial.GalleryAlt" xml:space="preserve">
     <value>{0}'s photo</value>
-  </data>
-  <data name="ProfileSocial.ActionEvents" xml:space="preserve">
-    <value>Events</value>
   </data>
   <data name="ProfileSocial.PracticeYears.One" xml:space="preserve">
     <value>practising {0} year</value>
@@ -1311,29 +1215,14 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ProfileSocial.LocationLabel" xml:space="preserve">
     <value>City</value>
   </data>
-  <data name="ProfileMainEdit.CategoryLabel" xml:space="preserve">
-    <value>Basics</value>
-  </data>
   <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
     <value>Edit gallery</value>
   </data>
   <data name="ProfileGalleryEdit.Done" xml:space="preserve">
     <value>Done</value>
   </data>
-  <data name="ProfileBioEdit.CategoryLabel" xml:space="preserve">
-    <value>About</value>
-  </data>
-  <data name="ProfileBioEdit.Label" xml:space="preserve">
-    <value>About me and my practice</value>
-  </data>
   <data name="ProfileBioEdit.Placeholder" xml:space="preserve">
     <value>Up to {0} characters</value>
-  </data>
-  <data name="ProfileBioEdit.Save" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="ProfileBioEdit.SaveFailed" xml:space="preserve">
-    <value>Couldn't save. Please try again.</value>
   </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Quick actions</value>
@@ -1506,9 +1395,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Feed — FlowOS</value>
   </data>
-  <data name="Feed.Title" xml:space="preserve">
-    <value>Feed</value>
-  </data>
   <data name="Feed.Loading" xml:space="preserve">
     <value>Loading feed…</value>
   </data>
@@ -1517,21 +1403,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Nothing in your feed yet.</value>
-  </data>
-  <data name="Feed.EmptyHint" xml:space="preserve">
-    <value>Follow a teacher on their profile to see upcoming classes here.</value>
-  </data>
-  <data name="Feed.SlotAt" xml:space="preserve">
-    <value>at</value>
-  </data>
-  <data name="Feed.ViewToggle" xml:space="preserve">
-    <value>View mode</value>
-  </data>
-  <data name="Feed.ViewWeek" xml:space="preserve">
-    <value>Week</value>
-  </data>
-  <data name="Feed.ViewMonth" xml:space="preserve">
-    <value>Month</value>
   </data>
   <data name="Feed.NavBack" xml:space="preserve">
     <value>Previous period</value>
@@ -1686,17 +1557,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ContentPage.ActionShareCopied" xml:space="preserve">
     <value>Copied</value>
   </data>
-  <data name="Feed.GroupProUpgrade" xml:space="preserve">
-    <value>Pro</value>
-  </data>
-  <data name="FeedAssist.Ctx.Upgrade" xml:space="preserve">
-    <value>Pro</value>
-  </data>
   <data name="FeedAssist.ProUpgrade.Title" xml:space="preserve">
     <value>Unlock Pro</value>
-  </data>
-  <data name="FeedAssist.ProUpgrade.Detail" xml:space="preserve">
-    <value>Shop, achievements and more — compare plans</value>
   </data>
   <data name="Product.Unavailable" xml:space="preserve">
     <value>Withdrawn</value>
@@ -1938,15 +1800,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Achievement.Unlocked" xml:space="preserve">
     <value>Unlocked</value>
   </data>
-  <data name="Feed.JoinedOn" xml:space="preserve">
-    <value>Joined</value>
-  </data>
-  <data name="Feed.ScrollByOne" xml:space="preserve">
-    <value>One at a time</value>
-  </data>
-  <data name="Feed.ScrollFree" xml:space="preserve">
-    <value>Free scroll</value>
-  </data>
   <data name="Feed.EventTypeClass" xml:space="preserve">
     <value>Class</value>
   </data>
@@ -1958,9 +1811,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.EventTypeIndividual" xml:space="preserve">
     <value>Individual</value>
-  </data>
-  <data name="Feed.Create" xml:space="preserve">
-    <value>Create</value>
   </data>
   <data name="Feed.InviteStudents.Title" xml:space="preserve">
     <value>Share your profile</value>
@@ -2049,18 +1899,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.OpenDetail" xml:space="preserve">
     <value>Open</value>
   </data>
-  <data name="Feed.Location" xml:space="preserve">
-    <value>Location</value>
-  </data>
-  <data name="Feed.SectionNearest" xml:space="preserve">
-    <value>Nearest</value>
-  </data>
-  <data name="Feed.SectionThisWeek" xml:space="preserve">
-    <value>This week</value>
-  </data>
-  <data name="Feed.SectionLater" xml:space="preserve">
-    <value>Later</value>
-  </data>
   <data name="Spaces.Claim" xml:space="preserve">
     <value>Claim</value>
   </data>
@@ -2069,9 +1907,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="NewStudents.Greet" xml:space="preserve">
     <value>Welcome</value>
-  </data>
-  <data name="NewStudents.GreetAria" xml:space="preserve">
-    <value>Welcome {0}</value>
   </data>
   <data name="NewStudents.Greeted" xml:space="preserve">
     <value>Welcomed</value>
@@ -2084,9 +1919,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="NewStudents.Sever" xml:space="preserve">
     <value>Remove</value>
-  </data>
-  <data name="NewStudents.SeverAria" xml:space="preserve">
-    <value>Remove {0} from your students</value>
   </data>
   <data name="NewStudents.SeverFailed" xml:space="preserve">
     <value>Couldn't remove this student. Try again.</value>
@@ -2121,35 +1953,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NewStudents.HistoryCount" xml:space="preserve">
     <value>Classes together · {0}</value>
   </data>
-  <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
-    <value>New role</value>
-  </data>
-  <data name="FeedAssist.Ctx.Profile" xml:space="preserve">
-    <value>Profile</value>
-  </data>
-  <data name="FeedAssist.Student.Headline" xml:space="preserve">
-    <value>Quiet across your disciplines</value>
-  </data>
-  <data name="FeedAssist.Student.Sub" xml:space="preserve">
-    <value>No upcoming events in «{disciplines}».</value>
-  </data>
   <data name="FeedAssist.Student.ChangeDisciplines" xml:space="preserve">
     <value>Change disciplines →</value>
-  </data>
-  <data name="FeedAssist.Student.YourDisciplines" xml:space="preserve">
-    <value>your disciplines</value>
-  </data>
-  <data name="FeedAssist.Student.HostTitle" xml:space="preserve">
-    <value>…or as a Host</value>
-  </data>
-  <data name="FeedAssist.Student.HostDetail" xml:space="preserve">
-    <value>Offer a space and conditions for classes.</value>
-  </data>
-  <data name="FeedAssist.Student.TeachTitle" xml:space="preserve">
-    <value>Try as a Teacher</value>
-  </data>
-  <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
-    <value>Share your practice — disciplines required.</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
     <value>Follow</value>
@@ -2280,17 +2085,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.Practitioner.SinceInvited" xml:space="preserve">
     <value>Invited {0}</value>
   </data>
-  <data name="Feed.Practitioner.ClassesAtThisStudio" xml:space="preserve">
-    <value>Classes at this studio</value>
-  </data>
   <data name="Feed.Practitioner.LinkInstructor.Label" xml:space="preserve">
     <value>Is this someone already on your schedule?</value>
   </data>
   <data name="Feed.Practitioner.LinkInstructor.Placeholder" xml:space="preserve">
     <value>Not on the schedule</value>
-  </data>
-  <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
-    <value>Upcoming classes: {0}</value>
   </data>
   <data name="Practitioner.NoStudio" xml:space="preserve">
     <value>No studio</value>
@@ -2337,26 +2136,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Nothing open right now</value>
   </data>
-  <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
-    <value>You have no classes yet</value>
-  </data>
-  <data name="FeedAssist.Practitioner.Sub" xml:space="preserve">
-    <value>You are the source of events — create the first and it will appear in students' feeds.</value>
-  </data>
-  <data name="FeedAssist.Practitioner.ProfileTitle" xml:space="preserve">
-    <value>Complete your profile</value>
-  </data>
-  <data name="FeedAssist.Practitioner.ProfileDetail" xml:space="preserve">
-    <value>Name, experience, gallery — so you are recognised.</value>
-  </data>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Join a studio</value>
-  </data>
-  <data name="FeedAssist.Host.Headline" xml:space="preserve">
-    <value>The schedule is empty</value>
-  </data>
-  <data name="FeedAssist.Host.Sub" xml:space="preserve">
-    <value>Fill it — classes become available for booking.</value>
   </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Invite a teacher</value>
@@ -2366,15 +2147,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="FeedAssist.CreateVenueless.Title" xml:space="preserve">
     <value>Run a one-off event, no studio</value>
-  </data>
-  <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
-    <value>No new students yet</value>
-  </data>
-  <data name="FeedAssist.NewStudents.Sub" xml:space="preserve">
-    <value>Those who join your practices will appear here.</value>
-  </data>
-  <data name="FeedAssist.End.Headline" xml:space="preserve">
-    <value>That's all for now</value>
   </data>
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>Nothing matches your search.</value>
@@ -2439,54 +2211,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="ServerError.GoToFeed" xml:space="preserve">
     <value>Go to feed</value>
   </data>
-  <data name="Onboarding.PageTitle" xml:space="preserve">
-    <value>What do you want to practice? — FlowOS</value>
-  </data>
-  <data name="Onboarding.Title" xml:space="preserve">
-    <value>What do you want to practice?</value>
-  </data>
-  <data name="Onboarding.Subtitle" xml:space="preserve">
-    <value>Pick the disciplines that interest you. You can change this any time.</value>
-  </data>
   <data name="Onboarding.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
-  <data name="Onboarding.Saving" xml:space="preserve">
-    <value>Saving…</value>
-  </data>
-  <data name="Onboarding.StartExploring" xml:space="preserve">
-    <value>Start exploring</value>
-  </data>
-  <data name="Onboarding.Skip" xml:space="preserve">
-    <value>Not sure yet — skip for now</value>
-  </data>
 
-  <data name="Discover.PageTitle" xml:space="preserve">
-    <value>Discover — FlowOS</value>
-  </data>
-  <data name="Discover.Title" xml:space="preserve">
-    <value>Discover practitioners</value>
-  </data>
-  <data name="Discover.Empty" xml:space="preserve">
-    <value>No practitioners found. Try adjusting your filters.</value>
-  </data>
-  <data name="Discover.FilterByDiscipline" xml:space="preserve">
-    <value>Filter by discipline</value>
-  </data>
   <data name="Calendar.PageTitle" xml:space="preserve">
     <value>Calendar</value>
-  </data>
-  <data name="Calendar.DayClose" xml:space="preserve">
-    <value>Close</value>
   </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Week</value>
   </data>
   <data name="Calendar.ModeMonth" xml:space="preserve">
     <value>Month</value>
-  </data>
-  <data name="Calendar.SourcesLabel" xml:space="preserve">
-    <value>Event sources</value>
   </data>
   <data name="Calendar.SourceTeacher" xml:space="preserve">
     <value>Teacher</value>
@@ -3142,9 +2878,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DateTimeField.NextMonth" xml:space="preserve">
     <value>Next month</value>
   </data>
-  <data name="TrustReflection.ActionsAria" xml:space="preserve">
-    <value>Actions</value>
-  </data>
   <data name="TrustReflection.Save" xml:space="preserve">
     <value>Save</value>
   </data>
@@ -3277,9 +3010,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>This studio's record is already linked to another account.</value>
   </data>
-  <data name="SecuritySettings.PersonalInfo" xml:space="preserve">
-    <value>Personal info</value>
-  </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Display name</value>
   </data>
@@ -3360,9 +3090,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
     <value>Phone number updated.</value>
-  </data>
-  <data name="SecuritySettings.Status.DisplayNameTooLong" xml:space="preserve">
-    <value>That name is too long — 200 characters at most.</value>
   </data>
   <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
     <value>Enter a name.</value>
@@ -3685,9 +3412,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Directory.Title" xml:space="preserve">
     <value>Instructors and learning spaces</value>
   </data>
-  <data name="Directory.SearchDisciplines" xml:space="preserve">
-    <value>Search disciplines</value>
-  </data>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Discipline</value>
   </data>
@@ -3883,9 +3607,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>
-  <data name="PractitionerPublic.SocialHeading" xml:space="preserve">
-    <value>Elsewhere</value>
-  </data>
   <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (opens in a new tab)</value>
   </data>
@@ -3918,9 +3639,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
     <value>This does not look like a {0} handle or a {0} link.</value>
-  </data>
-  <data name="ProfileSocialEdit.Saved" xml:space="preserve">
-    <value>Saved.</value>
   </data>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Pages</value>
@@ -4234,12 +3952,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Payer.Studio" xml:space="preserve">
     <value>Studio</value>
   </data>
-  <data name="Feed.GroupCollaborationRequests" xml:space="preserve">
-    <value>Requests</value>
-  </data>
-  <data name="Feed.GroupLeasedHalls" xml:space="preserve">
-    <value>Space leases</value>
-  </data>
   <data name="Feed.GroupStudioRelations" xml:space="preserve">
     <value>Studios</value>
   </data>
@@ -4417,9 +4129,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Contact</value>
   </data>
-  <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
-    <value>This link is free.</value>
-  </data>
   <data name="TelegramWaiting.Title" xml:space="preserve">
     <value>Confirm in Telegram</value>
   </data>
@@ -4452,9 +4161,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>That Telegram account is not connected to a FlowOS account.</value>
-  </data>
-  <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
-    <value>Sign in with a passkey</value>
   </data>
   <data name="SecuritySettings.Passkeys" xml:space="preserve">
     <value>Passkeys</value>
@@ -4533,9 +4239,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.PeriodFilteredEmpty" xml:space="preserve">
     <value>Nothing in this period.</value>
-  </data>
-  <data name="Feed.ViewMembershipsIssued" xml:space="preserve">
-    <value>Issued</value>
   </data>
   <data name="Feed.ViewClassesOpen" xml:space="preserve">
     <value>Open</value>

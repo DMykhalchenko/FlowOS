@@ -79,12 +79,6 @@
   <data name="Common.Save" xml:space="preserve">
     <value>Save</value>
   </data>
-  <data name="Common.New" xml:space="preserve">
-    <value>New</value>
-  </data>
-  <data name="Common.View" xml:space="preserve">
-    <value>View</value>
-  </data>
   <data name="Common.Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
@@ -108,9 +102,6 @@
   </data>
   <data name="Common.Searching" xml:space="preserve">
     <value>Searching...</value>
-  </data>
-  <data name="Common.Previous" xml:space="preserve">
-    <value>Previous</value>
   </data>
   <data name="Common.Next" xml:space="preserve">
     <value>Next</value>
@@ -154,9 +145,6 @@
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>An unexpected error occurred. Please try again.</value>
   </data>
-  <data name="Common.PageOf" xml:space="preserve">
-    <value>Page {0} of {1}</value>
-  </data>
   <data name="Common.Reconnecting" xml:space="preserve">
     <value>Reconnecting to the server…</value>
   </data>
@@ -181,9 +169,6 @@
   <data name="Nav.Bookings" xml:space="preserve">
     <value>Bookings</value>
   </data>
-  <data name="Nav.Attendance" xml:space="preserve">
-    <value>Attendance</value>
-  </data>
   <data name="Nav.Notifications" xml:space="preserve">
     <value>Notifications</value>
   </data>
@@ -199,9 +184,6 @@
   <data name="Nav.ContentHub" xml:space="preserve">
     <value>Content Hub</value>
   </data>
-  <data name="Nav.Gamification" xml:space="preserve">
-    <value>Gamification</value>
-  </data>
   <data name="Nav.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
@@ -214,23 +196,11 @@
   <data name="Nav.Platform.Legal" xml:space="preserve">
     <value>Legal documents</value>
   </data>
-  <data name="Nav.Platform.PrivacyRequests" xml:space="preserve">
-    <value>Privacy requests</value>
-  </data>
   <data name="Nav.Platform.Subscriptions" xml:space="preserve">
     <value>Subscriptions</value>
   </data>
-  <data name="Nav.Platform.ConversionLeads" xml:space="preserve">
-    <value>Leads</value>
-  </data>
   <data name="Nav.Platform.Users" xml:space="preserve">
     <value>Users</value>
-  </data>
-  <data name="Nav.StudioSettings" xml:space="preserve">
-    <value>Studio settings</value>
-  </data>
-    <data name="Header.Studio" xml:space="preserve">
-    <value>Studio</value>
   </data>
   <data name="Header.SignOut" xml:space="preserve">
     <value>Sign out</value>
@@ -240,15 +210,6 @@
   </data>
   <data name="Header.RoleBadge" xml:space="preserve">
     <value>Role</value>
-  </data>
-  <data name="Header.OpenNav" xml:space="preserve">
-    <value>Open navigation menu</value>
-  </data>
-  <data name="Header.CloseNav" xml:space="preserve">
-    <value>Close navigation menu</value>
-  </data>
-  <data name="Nav.More" xml:space="preserve">
-    <value>More</value>
   </data>
   <data name="Nav.Primary" xml:space="preserve">
     <value>Primary navigation</value>
@@ -271,15 +232,6 @@
   <data name="Nav.LockedHint" xml:space="preserve">
     <value>Finish setup first</value>
   </data>
-  <data name="Header.NoStudio" xml:space="preserve">
-    <value>No studio selected</value>
-  </data>
-  <data name="Header.StudioClaimMissing" xml:space="preserve">
-    <value>Studio claim missing</value>
-  </data>
-  <data name="Header.SignedOut" xml:space="preserve">
-    <value>Signed out</value>
-  </data>
   <data name="Error.BoundaryTitle" xml:space="preserve">
     <value>Something went wrong</value>
   </data>
@@ -289,38 +241,17 @@
   <data name="Error.BoundaryReload" xml:space="preserve">
     <value>Reload page</value>
   </data>
-  <data name="Table.Name" xml:space="preserve">
-    <value>Name</value>
-  </data>
   <data name="Table.Email" xml:space="preserve">
     <value>Email</value>
   </data>
-  <data name="Table.Status" xml:space="preserve">
-    <value>Status</value>
-  </data>
-  <data name="Table.Slot" xml:space="preserve">
-    <value>Slot</value>
-  </data>
-  <data name="Common.Creating" xml:space="preserve">
-    <value>Creating...</value>
-  </data>
-  <data name="Common.Cancelling" xml:space="preserve">
-    <value>Cancelling...</value>
-  </data>
   <data name="Common.Saving" xml:space="preserve">
     <value>Saving...</value>
-  </data>
-  <data name="Common.ReasonCode" xml:space="preserve">
-    <value>Reason code</value>
   </data>
   <data name="Common.Reason" xml:space="preserve">
     <value>Reason</value>
   </data>
   <data name="Common.Confirm" xml:space="preserve">
     <value>Confirm</value>
-  </data>
-  <data name="Common.ConfirmCancel" xml:space="preserve">
-    <value>Confirm cancel</value>
   </data>
   <data name="Common.Remove" xml:space="preserve">
     <value>Remove</value>
@@ -330,15 +261,6 @@
   </data>
   <data name="Common.No" xml:space="preserve">
     <value>No</value>
-  </data>
-  <data name="Common.Load" xml:space="preserve">
-    <value>Load</value>
-  </data>
-  <data name="Table.OrderId" xml:space="preserve">
-    <value>Order ID</value>
-  </data>
-  <data name="Table.ClientId" xml:space="preserve">
-    <value>Client ID</value>
   </data>
   <data name="Common.Edit" xml:space="preserve">
     <value>Edit</value>
@@ -355,9 +277,6 @@
   <data name="Common.Archive" xml:space="preserve">
     <value>Archive</value>
   </data>
-  <data name="Common.Client" xml:space="preserve">
-    <value>Client</value>
-  </data>
   <data name="ClientPicker.EmptyText" xml:space="preserve">
     <value>No clients found.</value>
   </data>
@@ -373,9 +292,6 @@
   <data name="ClientPicker.Phone" xml:space="preserve">
     <value>Phone</value>
   </data>
-  <data name="Table.Updated" xml:space="preserve">
-    <value>Updated</value>
-  </data>
   <data name="Common.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -388,14 +304,8 @@
   <data name="Common.HidePassword" xml:space="preserve">
     <value>Hide password</value>
   </data>
-  <data name="Common.ConfirmPassword" xml:space="preserve">
-    <value>Confirm password</value>
-  </data>
   <data name="Common.SignIn" xml:space="preserve">
     <value>Sign in</value>
-  </data>
-  <data name="Common.Register" xml:space="preserve">
-    <value>Register</value>
   </data>
   <data name="Common.BackToSignIn" xml:space="preserve">
     <value>Back to sign in</value>
@@ -442,21 +352,6 @@
   <data name="Activate.AllSet" xml:space="preserve">
     <value>You have activated all available roles.</value>
   </data>
-  <data name="Space.Spaces" xml:space="preserve">
-    <value>Your spaces</value>
-  </data>
-  <data name="Space.Student" xml:space="preserve">
-    <value>Student</value>
-  </data>
-  <data name="Space.Teacher" xml:space="preserve">
-    <value>Teacher</value>
-  </data>
-  <data name="Space.Studio" xml:space="preserve">
-    <value>Studio</value>
-  </data>
-  <data name="Space.Active" xml:space="preserve">
-    <value>Current space</value>
-  </data>
   <data name="Facet.Student" xml:space="preserve">
     <value>Student</value>
   </data>
@@ -468,9 +363,6 @@
   </data>
   <data name="Facet.Activate.Host" xml:space="preserve">
     <value>Open a studio</value>
-  </data>
-  <data name="Roles.ActiveRole.Title" xml:space="preserve">
-    <value>Active role</value>
   </data>
   <data name="Roles.Collaborations.Title" xml:space="preserve">
     <value>Collaborations</value>
@@ -534,12 +426,6 @@
   </data>
   <data name="MyNotifications.EmptyTitle" xml:space="preserve">
     <value>No notifications yet</value>
-  </data>
-  <data name="MyNotifications.EmptyBody" xml:space="preserve">
-    <value>Anything sent your way will show up here.</value>
-  </data>
-  <data name="MyNotifications.Unread" xml:space="preserve">
-    <value>Unread</value>
   </data>
   <data name="MyNotifications.MarkRead" xml:space="preserve">
     <value>Mark read</value>

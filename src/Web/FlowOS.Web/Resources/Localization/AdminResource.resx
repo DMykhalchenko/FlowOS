@@ -136,89 +136,14 @@
   <data name="Plans.Pay" xml:space="preserve">
     <value>Pay</value>
   </data>
-  <data name="ClientList.Title" xml:space="preserve">
-    <value>Clients</value>
-  </data>
-  <data name="ClientList.NewClient" xml:space="preserve">
-    <value>New client</value>
-  </data>
-  <data name="ClientList.ForbiddenBody" xml:space="preserve">
-    <value>Client management requires a selected studio context.</value>
-  </data>
-  <data name="ClientList.SearchAria" xml:space="preserve">
-    <value>Search clients</value>
-  </data>
-  <data name="ClientList.SearchPlaceholder" xml:space="preserve">
-    <value>Name or email</value>
-  </data>
-  <data name="ClientList.Loading" xml:space="preserve">
-    <value>Loading clients...</value>
-  </data>
-  <data name="ClientList.LoadErrorTitle" xml:space="preserve">
-    <value>Clients could not load</value>
-  </data>
-  <data name="ClientList.LoadErrorBody" xml:space="preserve">
-    <value>Retry the search or contact the studio support team.</value>
-  </data>
-  <data name="ClientList.EmptyTitle" xml:space="preserve">
-    <value>No clients found</value>
-  </data>
-  <data name="ClientList.EmptyBody" xml:space="preserve">
-    <value>Adjust the search or create a new client for this studio.</value>
-  </data>
-  <data name="ClientList.ListAria" xml:space="preserve">
-    <value>Client list</value>
-  </data>
-  <data name="ClientList.SelectClientHint" xml:space="preserve">
-    <value>Select a client to view details</value>
-  </data>
-  <data name="ClientDetail.PageTitle" xml:space="preserve">
-    <value>Client</value>
-  </data>
-  <data name="ClientDetail.Title" xml:space="preserve">
-    <value>Client detail</value>
-  </data>
-  <data name="ClientDetail.BackToClients" xml:space="preserve">
-    <value>Back to clients</value>
-  </data>
-  <data name="ClientDetail.ForbiddenBody" xml:space="preserve">
-    <value>Client management requires a selected studio context.</value>
-  </data>
-  <data name="ClientDetail.Loading" xml:space="preserve">
-    <value>Loading client...</value>
-  </data>
-  <data name="ClientDetail.NotFoundTitle" xml:space="preserve">
-    <value>Not found</value>
-  </data>
   <data name="ClientDetail.NotFoundBody" xml:space="preserve">
     <value>Client not found or does not belong to this studio.</value>
-  </data>
-  <data name="ClientDetail.LoadErrorTitle" xml:space="preserve">
-    <value>Client could not load</value>
   </data>
   <data name="ClientDetail.LoadErrorBody" xml:space="preserve">
     <value>Retry the page or contact the studio support team.</value>
   </data>
-  <data name="ClientDetail.InfoAria" xml:space="preserve">
-    <value>Client info</value>
-  </data>
   <data name="ClientDetail.Phone" xml:space="preserve">
     <value>Phone</value>
-  </data>
-  <data name="ClientDetail.GdprConsent" xml:space="preserve">
-    <value>GDPR consent</value>
-  </data>
-  <data name="ClientDetail.Erased" xml:space="preserve">
-    <value>Erased</value>
-  </data>
-  <data name="ClientDetail.Yes" xml:space="preserve">
-    <value>Yes</value>
-  </data>
-  <data name="ClientDetail.No" xml:space="preserve">
-    <value>No</value>
-  </data>
-  <data name="ClientDetail.CancelEdit" xml:space="preserve">
-    <value>Cancel edit</value>
   </data>
   <data name="ClientDetail.Edit" xml:space="preserve">
     <value>Edit</value>
@@ -244,26 +169,11 @@
   <data name="ClientDetail.EditProfile" xml:space="preserve">
     <value>Edit profile</value>
   </data>
-  <data name="ClientDetail.Inactivating" xml:space="preserve">
-    <value>Inactivating...</value>
-  </data>
   <data name="ClientDetail.Inactivate" xml:space="preserve">
     <value>Inactivate</value>
   </data>
   <data name="ClientDetail.ConfirmInactivationAria" xml:space="preserve">
     <value>Confirm client inactivation</value>
-  </data>
-  <data name="ClientDetail.InactivateConfirmTitle" xml:space="preserve">
-    <value>Inactivate {0} {1}?</value>
-  </data>
-  <data name="ClientDetail.InactivateConfirmBody" xml:space="preserve">
-    <value>This keeps the client profile available for history but removes the client from active CRM workflows.</value>
-  </data>
-  <data name="ClientDetail.InactivateClient" xml:space="preserve">
-    <value>Inactivate client</value>
-  </data>
-  <data name="ClientDetail.KeepActive" xml:space="preserve">
-    <value>Keep active</value>
   </data>
   <data name="ClientDetail.EditAria" xml:space="preserve">
     <value>Edit client profile</value>
@@ -274,17 +184,8 @@
   <data name="ClientDetail.LastName" xml:space="preserve">
     <value>Last name</value>
   </data>
-  <data name="ClientDetail.PhoneOptionalPlaceholder" xml:space="preserve">
-    <value>Phone (optional)</value>
-  </data>
   <data name="ClientDetail.SaveChanges" xml:space="preserve">
     <value>Save changes</value>
-  </data>
-  <data name="ClientDetail.ProfileUpdated" xml:space="preserve">
-    <value>Profile updated.</value>
-  </data>
-  <data name="ClientDetail.ClientInactivated" xml:space="preserve">
-    <value>Client inactivated.</value>
   </data>
   <data name="ClientCard.SectionContact" xml:space="preserve">
     <value>Contact</value>
@@ -318,12 +219,6 @@
   </data>
   <data name="ClientCard.StatLastSeen" xml:space="preserve">
     <value>Last seen</value>
-  </data>
-  <data name="ClientCard.StatMembershipStatus" xml:space="preserve">
-    <value>Membership</value>
-  </data>
-  <data name="ClientCard.MembershipActive" xml:space="preserve">
-    <value>Active</value>
   </data>
   <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
     <value>Visits left</value>
@@ -406,9 +301,6 @@
   <data name="CreateClient.Title" xml:space="preserve">
     <value>New client</value>
   </data>
-  <data name="CreateClient.BackToClients" xml:space="preserve">
-    <value>Back to clients</value>
-  </data>
   <data name="CreateClient.ForbiddenBody" xml:space="preserve">
     <value>Client management requires a selected studio context.</value>
   </data>
@@ -430,9 +322,6 @@
   <data name="CreateClient.CreateClient" xml:space="preserve">
     <value>Create client</value>
   </data>
-  <data name="CreateClient.Created" xml:space="preserve">
-    <value>Client {0} {1} created.</value>
-  </data>
   <data name="CreateClient.Type" xml:space="preserve">
     <value>Type</value>
   </data>
@@ -442,71 +331,11 @@
   <data name="CreateClient.TypeInvite" xml:space="preserve">
     <value>Invite as student</value>
   </data>
-  <data name="CreateClient.InviteSoon" xml:space="preserve">
-    <value>coming soon</value>
-  </data>
   <data name="CreateClient.CreatedInvited" xml:space="preserve">
     <value>Client {0} {1} created — send them this invite link:</value>
   </data>
   <data name="CreateClient.Done" xml:space="preserve">
     <value>Done</value>
-  </data>
-  <data name="BookingList.PageTitle" xml:space="preserve">
-    <value>Bookings</value>
-  </data>
-  <data name="BookingList.Title" xml:space="preserve">
-    <value>Bookings</value>
-  </data>
-  <data name="BookingList.NewBooking" xml:space="preserve">
-    <value>New booking</value>
-  </data>
-  <data name="BookingList.ForbiddenBody" xml:space="preserve">
-    <value>Booking management requires a selected studio context.</value>
-  </data>
-  <data name="BookingList.FilterAria" xml:space="preserve">
-    <value>Look up bookings by client</value>
-  </data>
-  <data name="BookingList.FilterByClient" xml:space="preserve">
-    <value>Filter by client</value>
-  </data>
-  <data name="BookingList.Client" xml:space="preserve">
-    <value>Client</value>
-  </data>
-  <data name="BookingList.EmptyBody" xml:space="preserve">
-    <value>No bookings found for this client.</value>
-  </data>
-  <data name="BookingList.ListAria" xml:space="preserve">
-    <value>Booking list</value>
-  </data>
-  <data name="BookingList.BookingId" xml:space="preserve">
-    <value>Booking ID</value>
-  </data>
-  <data name="BookingList.SlotId" xml:space="preserve">
-    <value>Slot ID</value>
-  </data>
-  <data name="BookingList.Requested" xml:space="preserve">
-    <value>Requested</value>
-  </data>
-  <data name="BookingList.ClassStart" xml:space="preserve">
-    <value>Class start (UTC)</value>
-  </data>
-  <data name="BookingList.ClassStartPlaceholder" xml:space="preserve">
-    <value>e.g. 2025-06-10T09:00:00Z</value>
-  </data>
-  <data name="BookingList.ReasonCodePlaceholder" xml:space="preserve">
-    <value>e.g. client.request</value>
-  </data>
-  <data name="BookingList.Cancelled" xml:space="preserve">
-    <value>Booking cancelled.</value>
-  </data>
-  <data name="BookingList.InspectorAria" xml:space="preserve">
-    <value>Booking detail</value>
-  </data>
-  <data name="BookingList.ColConfirmed" xml:space="preserve">
-    <value>Confirmed</value>
-  </data>
-  <data name="BookingList.ColCancelled" xml:space="preserve">
-    <value>Cancelled</value>
   </data>
   <data name="CreateBooking.PageTitle" xml:space="preserve">
     <value>New Booking</value>
@@ -516,9 +345,6 @@
   </data>
   <data name="CreateBooking.Subtitle" xml:space="preserve">
     <value>Manually</value>
-  </data>
-  <data name="CreateBooking.BackToBookings" xml:space="preserve">
-    <value>Back to bookings</value>
   </data>
   <data name="CreateBooking.ForbiddenBody" xml:space="preserve">
     <value>Booking management requires a selected studio context.</value>
@@ -553,24 +379,6 @@
   <data name="CreateBooking.CreateBooking" xml:space="preserve">
     <value>Create booking</value>
   </data>
-  <data name="CreateBooking.Created" xml:space="preserve">
-    <value>{0} booking created for {1} — {2}.</value>
-  </data>
-  <data name="Waitlist.PageTitle" xml:space="preserve">
-    <value>Waitlist</value>
-  </data>
-  <data name="Waitlist.Title" xml:space="preserve">
-    <value>Waitlist</value>
-  </data>
-  <data name="Waitlist.ForbiddenBody" xml:space="preserve">
-    <value>Waitlist management requires a selected studio context.</value>
-  </data>
-  <data name="Waitlist.LookupAria" xml:space="preserve">
-    <value>Look up waitlist entry</value>
-  </data>
-  <data name="Waitlist.LookupTitle" xml:space="preserve">
-    <value>Look up entry</value>
-  </data>
   <data name="Waitlist.Client" xml:space="preserve">
     <value>Client</value>
   </data>
@@ -580,62 +388,14 @@
   <data name="Waitlist.JoinConfirm" xml:space="preserve">
     <value>Add</value>
   </data>
-  <data name="Waitlist.LookingUp" xml:space="preserve">
-    <value>Looking up...</value>
-  </data>
-  <data name="Waitlist.LookUp" xml:space="preserve">
-    <value>Look up</value>
-  </data>
-  <data name="Waitlist.EntryAria" xml:space="preserve">
-    <value>Waitlist entry</value>
-  </data>
-  <data name="Waitlist.EntryTitle" xml:space="preserve">
-    <value>Waitlist entry</value>
-  </data>
   <data name="Waitlist.Position" xml:space="preserve">
     <value>Position</value>
-  </data>
-  <data name="Waitlist.PositionInQueue" xml:space="preserve">
-    <value>#{0} in queue</value>
-  </data>
-  <data name="Waitlist.Joined" xml:space="preserve">
-    <value>Joined</value>
-  </data>
-  <data name="Waitlist.Promoted" xml:space="preserve">
-    <value>Promoted</value>
-  </data>
-  <data name="Waitlist.Removed" xml:space="preserve">
-    <value>Removed</value>
-  </data>
-  <data name="Waitlist.LeaveWaitlist" xml:space="preserve">
-    <value>Leave waitlist</value>
-  </data>
-  <data name="Waitlist.JoinAria" xml:space="preserve">
-    <value>Join waitlist for a slot</value>
-  </data>
-  <data name="Waitlist.AddToWaitlist" xml:space="preserve">
-    <value>Add to waitlist</value>
-  </data>
-  <data name="Waitlist.JoinWaitlist" xml:space="preserve">
-    <value>Join waitlist</value>
-  </data>
-  <data name="Waitlist.NoEntryFound" xml:space="preserve">
-    <value>No queued waitlist entry found for this client and slot.</value>
-  </data>
-  <data name="Waitlist.JoinedAtPosition" xml:space="preserve">
-    <value>Joined waitlist at position #{0}.</value>
-  </data>
-  <data name="Waitlist.RemovedFromWaitlist" xml:space="preserve">
-    <value>Removed from waitlist.</value>
   </data>
   <data name="CreateSlot.PageTitle" xml:space="preserve">
     <value>New event</value>
   </data>
   <data name="CreateSlot.Title" xml:space="preserve">
     <value>New event</value>
-  </data>
-  <data name="CreateSlot.BackToSchedule" xml:space="preserve">
-    <value>Back to schedule</value>
   </data>
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
     <value>Creating a class needs a studio context — join an existing studio, or host it yourself.</value>
@@ -673,32 +433,17 @@
   <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
     <value>File too large (max. 5 MB).</value>
   </data>
-  <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
-    <value>Morning Vinyasa</value>
-  </data>
   <data name="CreateSlot.Start" xml:space="preserve">
     <value>Start *</value>
   </data>
   <data name="CreateSlot.End" xml:space="preserve">
     <value>End *</value>
   </data>
-  <data name="CreateSlot.StudioTime" xml:space="preserve">
-    <value>Studio time</value>
-  </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
     <value>Capacity</value>
   </data>
-  <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
-    <value>12</value>
-  </data>
-  <data name="CreateSlot.ChangeCapacity" xml:space="preserve">
-    <value>Change</value>
-  </data>
   <data name="CreateSlot.CreateSlot" xml:space="preserve">
     <value>Create slot</value>
-  </data>
-  <data name="CreateSlot.Created" xml:space="preserve">
-    <value>Slot "{0}" created ({1}).</value>
   </data>
   <data name="CreateSlot.InvalidStartDate" xml:space="preserve">
     <value>Start date is invalid.</value>
@@ -784,9 +529,6 @@
   <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
     <value>Add a teacher</value>
   </data>
-  <data name="CreateSlot.AddInstructorAction" xml:space="preserve">
-    <value>+ Add teacher</value>
-  </data>
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Price</value>
   </data>
@@ -801,9 +543,6 @@
   </data>
   <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
     <value>Draft</value>
-  </data>
-  <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
-    <value>UAH</value>
   </data>
   <data name="CreateSlot.Participants" xml:space="preserve">
     <value>Participants</value>
@@ -868,9 +607,6 @@
   <data name="CreateSlot.EndByDate" xml:space="preserve">
     <value>Until date</value>
   </data>
-  <data name="CreateSlot.CountPlaceholder" xml:space="preserve">
-    <value>8</value>
-  </data>
   <data name="CreateSlot.InvalidSeriesCount" xml:space="preserve">
     <value>The number of classes must be a positive whole number.</value>
   </data>
@@ -900,24 +636,6 @@
   </data>
   <data name="EditSlot.NotFound" xml:space="preserve">
     <value>This class could not be found.</value>
-  </data>
-  <data name="ScheduleList.PageTitle" xml:space="preserve">
-    <value>Schedule</value>
-  </data>
-  <data name="ScheduleList.Title" xml:space="preserve">
-    <value>Schedule</value>
-  </data>
-  <data name="ScheduleList.NewSlot" xml:space="preserve">
-    <value>New slot</value>
-  </data>
-  <data name="ScheduleList.ForbiddenBody" xml:space="preserve">
-    <value>Schedule management requires a selected studio context.</value>
-  </data>
-  <data name="ScheduleList.Loading" xml:space="preserve">
-    <value>Loading slots...</value>
-  </data>
-  <data name="ScheduleList.EmptyBody" xml:space="preserve">
-    <value>No schedule slots yet. Create one to get started.</value>
   </data>
   <data name="ContentBlock.Heading" xml:space="preserve">
     <value>Heading</value>
@@ -976,57 +694,6 @@
   <data name="ContentBlockEditor.AddBlock" xml:space="preserve">
     <value>Add block</value>
   </data>
-  <data name="ScheduleList.StatusDraft" xml:space="preserve">
-    <value>Draft</value>
-  </data>
-  <data name="ScheduleList.StatusBookingOpen" xml:space="preserve">
-    <value>Open for booking</value>
-  </data>
-  <data name="ScheduleList.StatusCancelled" xml:space="preserve">
-    <value>Cancelled</value>
-  </data>
-  <data name="ScheduleList.ListAria" xml:space="preserve">
-    <value>Schedule slot list</value>
-  </data>
-  <data name="ScheduleList.Start" xml:space="preserve">
-    <value>Start</value>
-  </data>
-  <data name="ScheduleList.End" xml:space="preserve">
-    <value>End</value>
-  </data>
-  <data name="ScheduleList.Capacity" xml:space="preserve">
-    <value>Capacity</value>
-  </data>
-  <data name="ScheduleList.Availability" xml:space="preserve">
-    <value>Availability</value>
-  </data>
-  <data name="ScheduleList.Check" xml:space="preserve">
-    <value>Check</value>
-  </data>
-  <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
-    <value>e.g. studio.closure</value>
-  </data>
-  <data name="ScheduleList.SlotOpened" xml:space="preserve">
-    <value>Slot opened for booking.</value>
-  </data>
-  <data name="ScheduleList.SlotCancelled" xml:space="preserve">
-    <value>Slot cancelled.</value>
-  </data>
-  <data name="ScheduleList.InspectorAria" xml:space="preserve">
-    <value>Slot detail</value>
-  </data>
-  <data name="ScheduleList.ColTitle" xml:space="preserve">
-    <value>Title</value>
-  </data>
-  <data name="ProductList.Title" xml:space="preserve">
-    <value>Products</value>
-  </data>
-  <data name="ProductList.NewProduct" xml:space="preserve">
-    <value>New product</value>
-  </data>
-  <data name="ProductList.Edit" xml:space="preserve">
-    <value>Edit</value>
-  </data>
   <data name="EditProduct.PageTitle" xml:space="preserve">
     <value>Edit product</value>
   </data>
@@ -1051,50 +718,11 @@
   <data name="EditProduct.NotFound" xml:space="preserve">
     <value>Product not found.</value>
   </data>
-  <data name="ProductList.ForbiddenBody" xml:space="preserve">
-    <value>Shop management requires a selected studio context.</value>
-  </data>
-  <data name="ProductList.ListAria" xml:space="preserve">
-    <value>Product list</value>
-  </data>
-  <data name="ProductList.EmptyText" xml:space="preserve">
-    <value>No products found.</value>
-  </data>
-  <data name="ProductList.LoadProducts" xml:space="preserve">
-    <value>Load products</value>
-  </data>
-  <data name="ProductList.ColCategory" xml:space="preserve">
-    <value>Category</value>
-  </data>
-  <data name="ProductList.ColPrice" xml:space="preserve">
-    <value>Price</value>
-  </data>
-  <data name="ProductList.InStock" xml:space="preserve">
-    <value>{0} in stock</value>
-  </data>
-  <data name="ProductList.Available" xml:space="preserve">
-    <value>Available</value>
-  </data>
-  <data name="ProductList.Unavailable" xml:space="preserve">
-    <value>Unavailable</value>
-  </data>
-  <data name="ProductList.ColStock" xml:space="preserve">
-    <value>Stock</value>
-  </data>
-  <data name="ProductList.ColAvailable" xml:space="preserve">
-    <value>Available</value>
-  </data>
-  <data name="ProductList.InspectorAria" xml:space="preserve">
-    <value>Product detail</value>
-  </data>
   <data name="CreateProduct.PageTitle" xml:space="preserve">
     <value>New Product</value>
   </data>
   <data name="CreateProduct.Title" xml:space="preserve">
     <value>New Product</value>
-  </data>
-  <data name="CreateProduct.BackToProducts" xml:space="preserve">
-    <value>Back to products</value>
   </data>
   <data name="CreateProduct.ForbiddenBody" xml:space="preserve">
     <value>Shop management requires a selected studio context.</value>
@@ -1117,32 +745,17 @@
   <data name="CreateProduct.PhotoUploadError" xml:space="preserve">
     <value>Could not load the photo. Try another file.</value>
   </data>
-  <data name="CreateProduct.NamePlaceholder" xml:space="preserve">
-    <value>Product name</value>
-  </data>
   <data name="CreateProduct.Category" xml:space="preserve">
     <value>Category</value>
-  </data>
-  <data name="CreateProduct.CategoryPlaceholder" xml:space="preserve">
-    <value>Apparel</value>
   </data>
   <data name="CreateProduct.PriceUah" xml:space="preserve">
     <value>Price (UAH)</value>
   </data>
-  <data name="CreateProduct.PricePlaceholder" xml:space="preserve">
-    <value>150.00</value>
-  </data>
   <data name="CreateProduct.Stock" xml:space="preserve">
     <value>Stock</value>
   </data>
-  <data name="CreateProduct.StockPlaceholder" xml:space="preserve">
-    <value>10</value>
-  </data>
   <data name="CreateProduct.CreateProduct" xml:space="preserve">
     <value>Create product</value>
-  </data>
-  <data name="CreateProduct.Created" xml:space="preserve">
-    <value>Product "{0}" created.</value>
   </data>
   <data name="CreateProduct.Status" xml:space="preserve">
     <value>Status</value>
@@ -1167,9 +780,6 @@
   </data>
   <data name="CreateMembershipPlan.Name" xml:space="preserve">
     <value>Name</value>
-  </data>
-  <data name="CreateMembershipPlan.NamePlaceholder" xml:space="preserve">
-    <value>8 visits a month</value>
   </data>
   <data name="CreateMembershipPlan.Type" xml:space="preserve">
     <value>Type</value>
@@ -1225,39 +835,6 @@
   <data name="EditMembershipPlan.NotFound" xml:space="preserve">
     <value>Plan not found.</value>
   </data>
-  <data name="OrderList.Title" xml:space="preserve">
-    <value>Orders</value>
-  </data>
-  <data name="OrderList.PlaceOrder" xml:space="preserve">
-    <value>Place order</value>
-  </data>
-  <data name="OrderList.ForbiddenBody" xml:space="preserve">
-    <value>Shop management requires a selected studio context.</value>
-  </data>
-  <data name="OrderList.ListAria" xml:space="preserve">
-    <value>Order list</value>
-  </data>
-  <data name="OrderList.EmptyText" xml:space="preserve">
-    <value>No orders found.</value>
-  </data>
-  <data name="OrderList.ColTotal" xml:space="preserve">
-    <value>Total</value>
-  </data>
-  <data name="OrderList.ColPlaced" xml:space="preserve">
-    <value>Placed</value>
-  </data>
-  <data name="OrderList.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="OrderList.Cancelling" xml:space="preserve">
-    <value>Cancelling...</value>
-  </data>
-  <data name="OrderList.Cancelled" xml:space="preserve">
-    <value>Order cancelled.</value>
-  </data>
-  <data name="OrderList.InspectorAria" xml:space="preserve">
-    <value>Order detail</value>
-  </data>
   <data name="PlaceOrder.PageTitle" xml:space="preserve">
     <value>Place Order</value>
   </data>
@@ -1266,9 +843,6 @@
   </data>
   <data name="PlaceOrder.Subtitle" xml:space="preserve">
     <value>Manually</value>
-  </data>
-  <data name="PlaceOrder.BackToOrders" xml:space="preserve">
-    <value>Back to orders</value>
   </data>
   <data name="PlaceOrder.ForbiddenBody" xml:space="preserve">
     <value>Shop management requires a selected studio context.</value>
@@ -1291,59 +865,14 @@
   <data name="PlaceOrder.PlaceOrder" xml:space="preserve">
     <value>Place order</value>
   </data>
-  <data name="PlaceOrder.Placed" xml:space="preserve">
-    <value>Order placed. Total: {0}.</value>
-  </data>
-  <data name="PaymentList.Title" xml:space="preserve">
-    <value>Payments</value>
-  </data>
   <data name="PaymentList.NewCheckout" xml:space="preserve">
     <value>Send a payment link</value>
-  </data>
-  <data name="PaymentList.ForbiddenBody" xml:space="preserve">
-    <value>Payment management requires a selected studio context.</value>
-  </data>
-  <data name="PaymentList.FilterAria" xml:space="preserve">
-    <value>Filter payments</value>
-  </data>
-  <data name="PaymentList.FilterByStatus" xml:space="preserve">
-    <value>Filter by status</value>
-  </data>
-  <data name="PaymentList.Status" xml:space="preserve">
-    <value>Status</value>
-  </data>
-  <data name="PaymentList.All" xml:space="preserve">
-    <value>All</value>
-  </data>
-  <data name="PaymentList.ListAria" xml:space="preserve">
-    <value>Payment list</value>
-  </data>
-  <data name="PaymentList.InspectorAria" xml:space="preserve">
-    <value>Payment detail</value>
-  </data>
-  <data name="PaymentList.EmptyText" xml:space="preserve">
-    <value>No payments found.</value>
-  </data>
-  <data name="PaymentList.ColAmount" xml:space="preserve">
-    <value>Amount</value>
-  </data>
-  <data name="PaymentList.ColDescription" xml:space="preserve">
-    <value>Description</value>
-  </data>
-  <data name="PaymentList.ColCreated" xml:space="preserve">
-    <value>Created</value>
-  </data>
-  <data name="PaymentList.ColCompleted" xml:space="preserve">
-    <value>Completed</value>
   </data>
   <data name="Checkout.PageTitle" xml:space="preserve">
     <value>New Payment Checkout</value>
   </data>
   <data name="Checkout.Title" xml:space="preserve">
     <value>New Checkout</value>
-  </data>
-  <data name="Checkout.BackToPayments" xml:space="preserve">
-    <value>Back to payments</value>
   </data>
   <data name="Checkout.ForbiddenBody" xml:space="preserve">
     <value>Payment management requires a selected studio context.</value>
@@ -1381,9 +910,6 @@
   <data name="Checkout.OrderDescription" xml:space="preserve">
     <value>Order {0}</value>
   </data>
-  <data name="Checkout.UrlPlaceholder" xml:space="preserve">
-    <value>https://...</value>
-  </data>
   <data name="Checkout.ResultAria" xml:space="preserve">
     <value>Checkout result</value>
   </data>
@@ -1410,15 +936,6 @@
   </data>
   <data name="Checkout.PresentationCaption" xml:space="preserve">
     <value>Scan with your phone camera to pay</value>
-  </data>
-  <data name="Checkout.Data" xml:space="preserve">
-    <value>Data</value>
-  </data>
-  <data name="Checkout.Signature" xml:space="preserve">
-    <value>Signature</value>
-  </data>
-  <data name="Checkout.Generating" xml:space="preserve">
-    <value>Generating...</value>
   </data>
   <data name="Checkout.GenerateCheckout" xml:space="preserve">
     <value>Generate checkout</value>
@@ -1471,15 +988,6 @@
   <data name="Checkout.ShopOrderEmpty" xml:space="preserve">
     <value>No unsettled orders for this client.</value>
   </data>
-  <data name="MembershipList.Title" xml:space="preserve">
-    <value>Memberships</value>
-  </data>
-  <data name="MembershipList.NewMembership" xml:space="preserve">
-    <value>New membership</value>
-  </data>
-  <data name="MembershipList.Edit" xml:space="preserve">
-    <value>Edit</value>
-  </data>
   <data name="EditMembership.PageTitle" xml:space="preserve">
     <value>Edit membership</value>
   </data>
@@ -1504,68 +1012,11 @@
   <data name="EditMembership.NotFound" xml:space="preserve">
     <value>Membership not found.</value>
   </data>
-  <data name="MembershipList.ForbiddenBody" xml:space="preserve">
-    <value>Membership management requires a selected studio context.</value>
-  </data>
-  <data name="MembershipList.FilterAria" xml:space="preserve">
-    <value>Look up memberships by client</value>
-  </data>
-  <data name="MembershipList.FilterByClient" xml:space="preserve">
-    <value>Filter by client</value>
-  </data>
-  <data name="MembershipList.Client" xml:space="preserve">
-    <value>Client</value>
-  </data>
-  <data name="MembershipList.ListAria" xml:space="preserve">
-    <value>Membership list</value>
-  </data>
-  <data name="MembershipList.EmptyTitle" xml:space="preserve">
-    <value>No memberships yet</value>
-  </data>
-  <data name="MembershipList.EmptyText" xml:space="preserve">
-    <value>No memberships found for this client.</value>
-  </data>
-  <data name="MembershipList.SuspendAria" xml:space="preserve">
-    <value>Suspend membership</value>
-  </data>
-  <data name="MembershipList.ReasonCodePlaceholder" xml:space="preserve">
-    <value>e.g. client.request</value>
-  </data>
-  <data name="MembershipList.Suspending" xml:space="preserve">
-    <value>Suspending...</value>
-  </data>
-  <data name="MembershipList.ConfirmSuspend" xml:space="preserve">
-    <value>Confirm suspend</value>
-  </data>
-  <data name="MembershipList.ColPlan" xml:space="preserve">
-    <value>Plan</value>
-  </data>
-  <data name="MembershipList.ColMembershipId" xml:space="preserve">
-    <value>Membership ID</value>
-  </data>
-  <data name="MembershipList.ColVisits" xml:space="preserve">
-    <value>Visits</value>
-  </data>
-  <data name="MembershipList.ColValidUntil" xml:space="preserve">
-    <value>Valid until</value>
-  </data>
-  <data name="MembershipList.Suspend" xml:space="preserve">
-    <value>Suspend</value>
-  </data>
-  <data name="MembershipList.Suspended" xml:space="preserve">
-    <value>{0} membership suspended.</value>
-  </data>
-  <data name="MembershipList.InspectorAria" xml:space="preserve">
-    <value>Membership detail</value>
-  </data>
   <data name="CreateMembership.PageTitle" xml:space="preserve">
     <value>New Membership</value>
   </data>
   <data name="CreateMembership.Title" xml:space="preserve">
     <value>New membership</value>
-  </data>
-  <data name="CreateMembership.BackToMemberships" xml:space="preserve">
-    <value>Back to memberships</value>
   </data>
   <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
     <value>Membership management requires a selected studio context.</value>
@@ -1576,14 +1027,8 @@
   <data name="CreateMembership.PlanName" xml:space="preserve">
     <value>Plan name</value>
   </data>
-  <data name="CreateMembership.PlanNamePlaceholder" xml:space="preserve">
-    <value>10-class pass</value>
-  </data>
   <data name="CreateMembership.VisitCount" xml:space="preserve">
     <value>Visit count</value>
-  </data>
-  <data name="CreateMembership.VisitCountPlaceholder" xml:space="preserve">
-    <value>10</value>
   </data>
   <data name="CreateMembership.Kind" xml:space="preserve">
     <value>Type</value>
@@ -1602,9 +1047,6 @@
   </data>
   <data name="CreateMembership.CreateMembership" xml:space="preserve">
     <value>Create membership</value>
-  </data>
-  <data name="CreateMembership.Created" xml:space="preserve">
-    <value>Membership created for {0} {1}.</value>
   </data>
   <data name="CreateMembership.NoClientSelected" xml:space="preserve">
     <value>Please select a client first.</value>
@@ -1702,9 +1144,6 @@
   <data name="CreateContent.Title" xml:space="preserve">
     <value>New Page</value>
   </data>
-  <data name="CreateContent.BackToContent" xml:space="preserve">
-    <value>Back to content</value>
-  </data>
   <data name="CreateContent.ForbiddenBody" xml:space="preserve">
     <value>Content management requires a selected studio context.</value>
   </data>
@@ -1714,14 +1153,8 @@
   <data name="CreateContent.FieldTitle" xml:space="preserve">
     <value>Title</value>
   </data>
-  <data name="CreateContent.TitlePlaceholder" xml:space="preserve">
-    <value>Page title</value>
-  </data>
   <data name="CreateContent.Slug" xml:space="preserve">
     <value>Slug</value>
-  </data>
-  <data name="CreateContent.SlugPlaceholder" xml:space="preserve">
-    <value>about-us</value>
   </data>
   <data name="CreateContent.SlugHint" xml:space="preserve">
     <value>Link: {0}</value>
@@ -1738,29 +1171,17 @@
   <data name="CreateContent.Blocks" xml:space="preserve">
     <value>Blocks</value>
   </data>
-  <data name="CreateContent.Body" xml:space="preserve">
-    <value>Body (Markdown)</value>
-  </data>
-  <data name="CreateContent.BodyPlaceholder" xml:space="preserve">
-    <value>Write your content here...</value>
-  </data>
   <data name="CreateContent.Creating" xml:space="preserve">
     <value>Creating...</value>
   </data>
   <data name="CreateContent.CreatePage" xml:space="preserve">
     <value>Create page</value>
   </data>
-  <data name="CreateContent.Created" xml:space="preserve">
-    <value>Page "{0}" created.</value>
-  </data>
   <data name="EditContent.PageTitle" xml:space="preserve">
     <value>Edit Page</value>
   </data>
   <data name="EditContent.FallbackTitle" xml:space="preserve">
     <value>Edit Page</value>
-  </data>
-  <data name="EditContent.BackToContent" xml:space="preserve">
-    <value>Back to content</value>
   </data>
   <data name="EditContent.ForbiddenBody" xml:space="preserve">
     <value>Content management requires a selected studio context.</value>
@@ -1783,20 +1204,8 @@
   <data name="EditContent.FieldTitle" xml:space="preserve">
     <value>Title</value>
   </data>
-  <data name="EditContent.TitlePlaceholder" xml:space="preserve">
-    <value>Page title</value>
-  </data>
   <data name="EditContent.Slug" xml:space="preserve">
     <value>Slug</value>
-  </data>
-  <data name="EditContent.SlugPlaceholder" xml:space="preserve">
-    <value>about-us</value>
-  </data>
-  <data name="EditContent.Body" xml:space="preserve">
-    <value>Body (Markdown)</value>
-  </data>
-  <data name="EditContent.BodyPlaceholder" xml:space="preserve">
-    <value>Write your content here...</value>
   </data>
   <data name="EditContent.SeoSummary" xml:space="preserve">
     <value>SEO metadata (optional)</value>
@@ -1878,9 +1287,6 @@
   </data>
   <data name="PlatformContentEditor.ConfirmSlugChange" xml:space="preserve">
     <value>I understand the public URL will change</value>
-  </data>
-  <data name="PlatformContentEditor.DockAria" xml:space="preserve">
-    <value>Editing actions</value>
   </data>
   <data name="PlatformContentEditor.Close" xml:space="preserve">
     <value>Close</value>
@@ -2176,38 +1582,17 @@
   <data name="Settings.MessengerOutcome.Failed" xml:space="preserve">
     <value>Facebook / Instagram: could not connect the page. Please try again.</value>
   </data>
-  <data name="StudioSettings.PageTitle" xml:space="preserve">
-    <value>Studio Settings</value>
-  </data>
-  <data name="StudioSettings.Eyebrow" xml:space="preserve">
-    <value>Settings · Studio</value>
-  </data>
-  <data name="StudioSettings.Title" xml:space="preserve">
-    <value>Studio Settings</value>
-  </data>
   <data name="StudioSettings.ForbiddenBody" xml:space="preserve">
     <value>Studio settings require a selected studio context.</value>
   </data>
   <data name="StudioSettings.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
-  <data name="StudioSettings.CompletenessAria" xml:space="preserve">
-    <value>NAP completeness</value>
-  </data>
-  <data name="StudioSettings.DetailsAria" xml:space="preserve">
-    <value>NAP details</value>
-  </data>
   <data name="StudioSettings.Phone" xml:space="preserve">
     <value>Phone</value>
   </data>
-  <data name="StudioSettings.PhonePlaceholder" xml:space="preserve">
-    <value>+1 555 000 0000</value>
-  </data>
   <data name="StudioSettings.Timezone" xml:space="preserve">
     <value>Timezone</value>
-  </data>
-  <data name="StudioSettings.GbpAria" xml:space="preserve">
-    <value>Google Business Profile</value>
   </data>
   <data name="StudioSettings.AboutLabel" xml:space="preserve">
     <value>Description</value>
@@ -2230,23 +1615,11 @@
   <data name="StudioSettings.GbpLabel" xml:space="preserve">
     <value>Google Business</value>
   </data>
-  <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
-    <value>https://maps.google.com/?cid=...</value>
-  </data>
   <data name="StudioSettings.CancellationWindowLabel" xml:space="preserve">
     <value>Cancellation window (hours)</value>
   </data>
   <data name="StudioSettings.CancellationWindowInvalidNumber" xml:space="preserve">
     <value>Enter a whole number of hours, zero or more.</value>
-  </data>
-  <data name="StudioSettings.Saving" xml:space="preserve">
-    <value>Saving…</value>
-  </data>
-  <data name="StudioSettings.SaveSettings" xml:space="preserve">
-    <value>Save settings</value>
-  </data>
-  <data name="StudioSettings.SocialAria" xml:space="preserve">
-    <value>Social sign-in providers</value>
   </data>
   <data name="StudioSettings.SocialHeading" xml:space="preserve">
     <value>Social sign-in</value>
@@ -2256,18 +1629,6 @@
   </data>
   <data name="StudioSettings.Disabled" xml:space="preserve">
     <value>Disabled</value>
-  </data>
-  <data name="StudioSettings.Enable" xml:space="preserve">
-    <value>Enable</value>
-  </data>
-  <data name="StudioSettings.Disable" xml:space="preserve">
-    <value>Disable</value>
-  </data>
-  <data name="StudioSettings.InvalidGbpUrl" xml:space="preserve">
-    <value>Invalid Google Business Profile URL. Use a maps.google.com or maps.app.goo.gl link.</value>
-  </data>
-  <data name="StudioSettings.InvalidTimezone" xml:space="preserve">
-    <value>Invalid timezone. Choose a timezone from the list.</value>
   </data>
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>An unexpected error occurred.</value>
@@ -2289,24 +1650,6 @@
   </data>
   <data name="StudioSettings.DefaultMeetingLinkLabel" xml:space="preserve">
     <value>Default room link</value>
-  </data>
-  <data name="StudioSettings.SocialUpdated" xml:space="preserve">
-    <value>Social sign-in updated.</value>
-  </data>
-  <data name="StudioSettings.Close" xml:space="preserve">
-    <value>Close</value>
-  </data>
-  <data name="StudioSettings.GuideHeading" xml:space="preserve">
-    <value>Guide</value>
-  </data>
-  <data name="TelegramSettings.PageTitle" xml:space="preserve">
-    <value>Telegram Bot</value>
-  </data>
-  <data name="TelegramSettings.Eyebrow" xml:space="preserve">
-    <value>Settings · Integrations</value>
-  </data>
-  <data name="TelegramSettings.Title" xml:space="preserve">
-    <value>Telegram Bot</value>
   </data>
   <data name="TelegramSettings.ForbiddenBody" xml:space="preserve">
     <value>Telegram settings require a selected studio context.</value>
@@ -2442,9 +1785,6 @@
   </data>
   <data name="TelegramSettings.RevokeConfirmBody" xml:space="preserve">
     <value>This group will stop receiving studio announcements. To register it again, the studio will need a new code.</value>
-  </data>
-  <data name="TelegramSettings.RevokeConfirmCancel" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="TelegramSettings.RevokeConfirmConfirm" xml:space="preserve">
     <value>Revoke</value>
@@ -2647,107 +1987,8 @@
   <data name="MessengerSettings.NotConfigured" xml:space="preserve">
     <value>Facebook and Instagram cannot be connected here: this FlowOS deployment has no Meta app configured. Ask the platform administrator to set one up.</value>
   </data>
-  <data name="Profile.PageTitle" xml:space="preserve">
-    <value>My profile</value>
-  </data>
-  <data name="Profile.Title" xml:space="preserve">
-    <value>My profile</value>
-  </data>
-  <data name="Profile.Loading" xml:space="preserve">
-    <value>Loading…</value>
-  </data>
-  <data name="Profile.CreateTitle" xml:space="preserve">
-    <value>Create your practitioner profile</value>
-  </data>
-  <data name="Profile.CreateIntro" xml:space="preserve">
-    <value>Set up your profile to start offering sessions on FlowOS.</value>
-  </data>
   <data name="Profile.DisplayName" xml:space="preserve">
     <value>Display name</value>
-  </data>
-  <data name="Profile.DisplayNamePlaceholder" xml:space="preserve">
-    <value>Your public name</value>
-  </data>
-  <data name="Profile.Creating" xml:space="preserve">
-    <value>Creating…</value>
-  </data>
-  <data name="Profile.CreateProfile" xml:space="preserve">
-    <value>Create profile</value>
-  </data>
-  <data name="Profile.ActivateHint" xml:space="preserve">
-    <value>Add at least one discipline, then activate your profile.</value>
-  </data>
-  <data name="Profile.Disciplines" xml:space="preserve">
-    <value>Disciplines</value>
-  </data>
-  <data name="Profile.NoDisciplines" xml:space="preserve">
-    <value>No disciplines added yet.</value>
-  </data>
-  <data name="Profile.RemoveDiscipline" xml:space="preserve">
-    <value>Remove {0}</value>
-  </data>
-  <data name="Profile.DisciplineName" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="Profile.DisciplineNamePlaceholderDraft" xml:space="preserve">
-    <value>e.g. Vinyasa Yoga</value>
-  </data>
-  <data name="Profile.DisciplineNamePlaceholderActive" xml:space="preserve">
-    <value>e.g. Yin Yoga</value>
-  </data>
-  <data name="Profile.DisciplineCategory" xml:space="preserve">
-    <value>Category</value>
-  </data>
-  <data name="Profile.DisciplineCategoryPlaceholder" xml:space="preserve">
-    <value>e.g. Yoga</value>
-  </data>
-  <data name="Profile.AddDiscipline" xml:space="preserve">
-    <value>Add</value>
-  </data>
-  <data name="Profile.Activating" xml:space="preserve">
-    <value>Activating…</value>
-  </data>
-  <data name="Profile.ActivateProfile" xml:space="preserve">
-    <value>Activate profile</value>
-  </data>
-  <data name="Profile.SuspendedTitle" xml:space="preserve">
-    <value>Profile suspended</value>
-  </data>
-  <data name="Profile.SuspendedBody" xml:space="preserve">
-    <value>Your profile has been suspended. Contact support for assistance.</value>
-  </data>
-  <data name="Profile.StatusDraft" xml:space="preserve">
-    <value>Draft</value>
-  </data>
-  <data name="Profile.StatusActive" xml:space="preserve">
-    <value>Active</value>
-  </data>
-  <data name="Profile.StatusSuspended" xml:space="preserve">
-    <value>Suspended</value>
-  </data>
-  <data name="Profile.Activated" xml:space="preserve">
-    <value>Profile activated.</value>
-  </data>
-  <data name="Profile.UploadAvatar" xml:space="preserve">
-    <value>Upload avatar</value>
-  </data>
-  <data name="Profile.AvatarAlt" xml:space="preserve">
-    <value>Avatar of {0}</value>
-  </data>
-  <data name="Profile.UploadingAvatar" xml:space="preserve">
-    <value>Uploading avatar…</value>
-  </data>
-  <data name="Profile.AvatarTooLarge" xml:space="preserve">
-    <value>Image must be smaller than 5 MB.</value>
-  </data>
-  <data name="Profile.AvatarSet" xml:space="preserve">
-    <value>Avatar updated.</value>
-  </data>
-  <data name="Profile.AvatarRemoved" xml:space="preserve">
-    <value>Avatar removed.</value>
-  </data>
-  <data name="Profile.RemovePhoto" xml:space="preserve">
-    <value>Remove photo</value>
   </data>
   <data name="Collaborations.PageTitle" xml:space="preserve">
     <value>Studio collaborations</value>
@@ -2800,9 +2041,6 @@
   <data name="Collaborations.Pause" xml:space="preserve">
     <value>Pause</value>
   </data>
-  <data name="Collaborations.GrantPoruka" xml:space="preserve">
-    <value>Vouch for</value>
-  </data>
   <data name="Collaborations.End" xml:space="preserve">
     <value>End</value>
   </data>
@@ -2842,9 +2080,6 @@
   <data name="Collaborations.Ended" xml:space="preserve">
     <value>Collaboration ended.</value>
   </data>
-  <data name="Collaborations.PorukaGrantedMsg" xml:space="preserve">
-    <value>Vouched for.</value>
-  </data>
   <data name="PractitionerSchedule.PageTitle" xml:space="preserve">
     <value>Studio schedule</value>
   </data>
@@ -2869,77 +2104,8 @@
   <data name="PractitionerSchedule.Empty" xml:space="preserve">
     <value>No booking-open sessions in this range.</value>
   </data>
-  <data name="Spaces.PageTitle" xml:space="preserve">
-    <value>My spaces</value>
-  </data>
-  <data name="Spaces.Title" xml:space="preserve">
-    <value>My spaces</value>
-  </data>
-  <data name="Spaces.EmptyTitle" xml:space="preserve">
-    <value>No active studio collaborations</value>
-  </data>
-  <data name="Spaces.EmptyHint" xml:space="preserve">
-    <value>Studios where you have an active collaboration will appear here as spaces you can schedule from.</value>
-  </data>
-  <data name="Spaces.ViewCollaborations" xml:space="preserve">
-    <value>View collaborations</value>
-  </data>
-  <data name="Spaces.TileMeta" xml:space="preserve">
-    <value>Platform studio · Active</value>
-  </data>
-  <data name="Spaces.CollaborationActive" xml:space="preserve">
-    <value>Collaboration active</value>
-  </data>
-  <data name="Spaces.PorukaGranted" xml:space="preserve">
-    <value>Vouched for by the studio</value>
-  </data>
-  <data name="Spaces.ViewScheduleAria" xml:space="preserve">
-    <value>View my schedule at {0}</value>
-  </data>
-  <data name="Spaces.ViewSchedule" xml:space="preserve">
-    <value>View my schedule</value>
-  </data>
-  <data name="Spaces.TakeSlot" xml:space="preserve">
-    <value>Take a slot</value>
-  </data>
-  <data name="Spaces.StudioLabel" xml:space="preserve">
-    <value>Studio {0}</value>
-  </data>
-  <data name="Spaces.OpenSlotsAria" xml:space="preserve">
-    <value>Open slots at {0}</value>
-  </data>
-  <data name="Spaces.OpenSlotsEmpty" xml:space="preserve">
-    <value>No open slots right now.</value>
-  </data>
   <data name="Spaces.Claim" xml:space="preserve">
     <value>Claim</value>
-  </data>
-  <data name="Spaces.Claiming" xml:space="preserve">
-    <value>Claiming…</value>
-  </data>
-  <data name="Spaces.ClaimSuccess" xml:space="preserve">
-    <value>You're now teaching "{0}".</value>
-  </data>
-  <data name="TrustLedger.PageTitle" xml:space="preserve">
-    <value>Trust ledger</value>
-  </data>
-  <data name="TrustLedger.Title" xml:space="preserve">
-    <value>Trust ledger</value>
-  </data>
-  <data name="TrustLedger.Loading" xml:space="preserve">
-    <value>Loading…</value>
-  </data>
-  <data name="TrustLedger.OnboardTitle" xml:space="preserve">
-    <value>Open your trust ledger</value>
-  </data>
-  <data name="TrustLedger.OnboardBody" xml:space="preserve">
-    <value>The trust ledger records acts of practice and shared accountability. Open it to start building trust on FlowOS.</value>
-  </data>
-  <data name="TrustLedger.Opening" xml:space="preserve">
-    <value>Opening…</value>
-  </data>
-  <data name="TrustLedger.OpenLedger" xml:space="preserve">
-    <value>Open ledger</value>
   </data>
   <data name="TrustLedger.DirectionLabel" xml:space="preserve">
     <value>Trust direction</value>
@@ -2952,27 +2118,6 @@
   </data>
   <data name="TrustLedger.Direction.Neutral" xml:space="preserve">
     <value>No change</value>
-  </data>
-  <data name="TrustLedger.ActsRecorded.One" xml:space="preserve">
-    <value>Act recorded</value>
-  </data>
-  <data name="TrustLedger.ActsRecorded.Few" xml:space="preserve">
-    <value>Acts recorded</value>
-  </data>
-  <data name="TrustLedger.ActsRecorded.Many" xml:space="preserve">
-    <value>Acts recorded</value>
-  </data>
-  <data name="TrustLedger.ActHistory" xml:space="preserve">
-    <value>Act history</value>
-  </data>
-  <data name="TrustLedger.EarnedHint" xml:space="preserve">
-    <value>Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</value>
-  </data>
-  <data name="TrustLedger.BelowFloorHint" xml:space="preserve">
-    <value>Your trust rests at its floor. Recent acts weakened it further than it can show — the acts you keep from here restore that first, before the direction moves again.</value>
-  </data>
-  <data name="TrustLedger.ByRole" xml:space="preserve">
-    <value>Trust by role</value>
   </data>
   <data name="TrustLedger.Acts.One" xml:space="preserve">
     <value>{0} act</value>
@@ -3049,15 +2194,6 @@
   <data name="TrustLedger.ActType.SpaceWeakened" xml:space="preserve">
     <value>Space weakened</value>
   </data>
-  <data name="MediaLibrary.PageTitle" xml:space="preserve">
-    <value>Media Library — FlowOS</value>
-  </data>
-  <data name="MediaLibrary.Title" xml:space="preserve">
-    <value>Your portfolio</value>
-  </data>
-  <data name="MediaLibrary.Subtitle" xml:space="preserve">
-    <value>Add up to 12 photos to showcase your work on your public profile.</value>
-  </data>
   <data name="MediaLibrary.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
@@ -3096,9 +2232,6 @@
   </data>
   <data name="MediaLibrary.InvalidType" xml:space="preserve">
     <value>Only JPEG, PNG, and WebP images are allowed.</value>
-  </data>
-  <data name="MediaLibrary.PhotoAlt" xml:space="preserve">
-    <value>Portfolio photo {0}</value>
   </data>
   <data name="Payments.Title" xml:space="preserve">
     <value>Payments</value>
@@ -3448,9 +2581,6 @@
   <data name="Venues.DeleteAria" xml:space="preserve">
     <value>Delete {0}</value>
   </data>
-  <data name="Venues.NewHall" xml:space="preserve">
-    <value>New venue</value>
-  </data>
   <data name="Venues.EditHall" xml:space="preserve">
     <value>Edit venue</value>
   </data>
@@ -3478,9 +2608,6 @@
   <data name="Venues.EquipmentPlaceholder" xml:space="preserve">
     <value>Mirrors, mats…</value>
   </data>
-  <data name="Venues.Close" xml:space="preserve">
-    <value>Close</value>
-  </data>
   <data name="Venues.Save" xml:space="preserve">
     <value>Save</value>
   </data>
@@ -3493,9 +2620,6 @@
   <data name="Venues.DeleteBody" xml:space="preserve">
     <value>This action cannot be undone. Classes held in this venue will be kept without a venue link.</value>
   </data>
-  <data name="Venues.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="Venues.Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -3504,9 +2628,6 @@
   </data>
   <data name="Venues.PhotoUploadError" xml:space="preserve">
     <value>Failed to upload photo. Try another file.</value>
-  </data>
-  <data name="Venues.AddInstructor" xml:space="preserve">
-    <value>Add instructor</value>
   </data>
   <data name="Instructors.Title" xml:space="preserve">
     <value>Instructors</value>
@@ -3537,9 +2658,6 @@
   </data>
   <data name="Instructors.DeleteConfirmBody" xml:space="preserve">
     <value>This removes the placeholder permanently. It cannot be used to assign classes afterward.</value>
-  </data>
-  <data name="Instructors.DeleteConfirmCancel" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="Instructors.DeleteConfirmConfirm" xml:space="preserve">
     <value>Delete</value>
@@ -3577,20 +2695,11 @@
   <data name="CreateHall.Name" xml:space="preserve">
     <value>Name</value>
   </data>
-  <data name="CreateHall.NamePlaceholder" xml:space="preserve">
-    <value>Main hall</value>
-  </data>
   <data name="CreateHall.Capacity" xml:space="preserve">
     <value>Capacity</value>
   </data>
-  <data name="CreateHall.CapacityPlaceholder" xml:space="preserve">
-    <value>e.g. 20</value>
-  </data>
   <data name="CreateHall.Equipment" xml:space="preserve">
     <value>Equipment</value>
-  </data>
-  <data name="CreateHall.EquipmentPlaceholder" xml:space="preserve">
-    <value>Mirrors, mats…</value>
   </data>
   <data name="CreateHall.AddPhoto" xml:space="preserve">
     <value>Add photo</value>
@@ -3628,9 +2737,6 @@
   <data name="CreateInstructor.Name" xml:space="preserve">
     <value>Name</value>
   </data>
-  <data name="CreateInstructor.NamePlaceholder" xml:space="preserve">
-    <value>e.g. Olena K.</value>
-  </data>
   <data name="CreateInstructor.AddAvatar" xml:space="preserve">
     <value>Add photo</value>
   </data>
@@ -3646,71 +2752,8 @@
   <data name="CreateInstructor.UnlinkedNote" xml:space="preserve">
     <value>Creates an internal placeholder. It won't appear in the student feed or public pages until this person joins FlowOS and accepts a collaboration invite from your studio.</value>
   </data>
-  <data name="InviteCollaboration.PageTitle" xml:space="preserve">
-    <value>Invite to collaborate</value>
-  </data>
-  <data name="InviteCollaboration.Title" xml:space="preserve">
-    <value>Invite to collaborate</value>
-  </data>
-  <data name="InviteCollaboration.Subtitle" xml:space="preserve">
-    <value>Invite a practitioner to your studio</value>
-  </data>
-  <data name="InviteCollaboration.Send" xml:space="preserve">
-    <value>Send invite</value>
-  </data>
-  <data name="InviteCollaboration.FormAria" xml:space="preserve">
-    <value>Collaboration invite form</value>
-  </data>
-  <data name="InviteCollaboration.ForbiddenBody" xml:space="preserve">
-    <value>You need a studio to invite practitioners.</value>
-  </data>
-  <data name="InviteCollaboration.Handle" xml:space="preserve">
-    <value>Practitioner handle</value>
-  </data>
-  <data name="InviteCollaboration.HandleHelp" xml:space="preserve">
-    <value>Their public profile handle (slug).</value>
-  </data>
-  <data name="InviteCollaboration.HandlePlaceholder" xml:space="preserve">
-    <value>olena-yoga</value>
-  </data>
-  <data name="InviteCollaboration.NotFound" xml:space="preserve">
-    <value>No practitioner found for that handle.</value>
-  </data>
-  <data name="Practitioners.PageTitle" xml:space="preserve">
-    <value>Find practitioners</value>
-  </data>
-  <data name="Practitioners.Heading" xml:space="preserve">
-    <value>Find practitioners for your studio</value>
-  </data>
-  <data name="Practitioners.ConfigureText" xml:space="preserve">
-    <value>Configure which disciplines your studio welcomes to find matching practitioners.</value>
-  </data>
-  <data name="Practitioners.ConfigureLink" xml:space="preserve">
-    <value>Studio settings</value>
-  </data>
-  <data name="Practitioners.Info" xml:space="preserve">
-    <value>Showing practitioners whose disciplines match what your studio welcomes.</value>
-  </data>
-  <data name="Practitioners.FiltersAria" xml:space="preserve">
-    <value>Active discipline filters</value>
-  </data>
-  <data name="Practitioners.ListAria" xml:space="preserve">
-    <value>Instructors</value>
-  </data>
-  <data name="Practitioners.Loading" xml:space="preserve">
-    <value>Loading practitioners…</value>
-  </data>
-  <data name="Practitioners.EmptyBody" xml:space="preserve">
-    <value>No practitioners found matching your studio's disciplines.</value>
-  </data>
-  <data name="Practitioners.ForbiddenBody" xml:space="preserve">
-    <value>This studio workspace isn't available for your account.</value>
-  </data>
   <data name="ClientDetail.Invite" xml:space="preserve">
     <value>Invite as student</value>
-  </data>
-  <data name="ClientDetail.InviteCopied" xml:space="preserve">
-    <value>Invitation link copied — send it to the client</value>
   </data>
   <data name="ClientDetail.InviteErrorBody" xml:space="preserve">
     <value>Could not create the invitation.</value>
@@ -4864,38 +3907,11 @@
   <data name="HostLease.ClassCharge.Waived" xml:space="preserve">
     <value>waived</value>
   </data>
-  <data name="HostLeases.PageTitle" xml:space="preserve">
-    <value>Space leases</value>
-  </data>
-  <data name="HostLeases.Title" xml:space="preserve">
-    <value>Space leases</value>
-  </data>
-  <data name="HostLeases.Loading" xml:space="preserve">
-    <value>Loading…</value>
-  </data>
-  <data name="HostLeases.EmptyTitle" xml:space="preserve">
-    <value>No offers</value>
-  </data>
-  <data name="HostLeases.EmptyHint" xml:space="preserve">
-    <value>Spaces that studios offer you for a period will appear here.</value>
-  </data>
   <data name="HostLeases.Accept" xml:space="preserve">
     <value>Accept</value>
   </data>
   <data name="HostLeases.Decline" xml:space="preserve">
     <value>Decline</value>
-  </data>
-  <data name="HostLeases.Saving" xml:space="preserve">
-    <value>Saving…</value>
-  </data>
-  <data name="HostLeases.Accepted" xml:space="preserve">
-    <value>Lease accepted.</value>
-  </data>
-  <data name="HostLeases.Declined" xml:space="preserve">
-    <value>Lease declined.</value>
-  </data>
-  <data name="HostLeases.StudioFallback" xml:space="preserve">
-    <value>Studio</value>
   </data>
   <data name="ProposeHostLease.PageTitle" xml:space="preserve">
     <value>Offer a space for lease</value>
@@ -4930,9 +3946,6 @@
   <data name="ProposeHostLease.WholeVenue" xml:space="preserve">
     <value>Whole studio</value>
   </data>
-  <data name="ProposeHostLease.From" xml:space="preserve">
-    <value>From</value>
-  </data>
   <data name="ProposeHostLease.Period" xml:space="preserve">
     <value>Period</value>
   </data>
@@ -4941,9 +3954,6 @@
   </data>
   <data name="ProposeHostLease.PeriodSummary" xml:space="preserve">
     <value>from {0} to {1}</value>
-  </data>
-  <data name="ProposeHostLease.To" xml:space="preserve">
-    <value>To</value>
   </data>
   <data name="ProposeHostLease.RateUah" xml:space="preserve">
     <value>Price, UAH</value>
@@ -6208,9 +5218,6 @@
   <data name="Roles.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
-  <data name="Roles.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="Roles.Err.roles.reason_required" xml:space="preserve">
     <value>A reason is required.</value>
   </data>
@@ -6367,9 +5374,6 @@
   <data name="PractDir.Restore.Confirm" xml:space="preserve">
     <value>Restore to catalogue</value>
   </data>
-  <data name="PractDir.Hide.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="PractDir.Hide.Done" xml:space="preserve">
     <value>Hidden from the catalogue: {0}</value>
   </data>
@@ -6505,9 +5509,6 @@
   <data name="Users.Ctl.ChannelNone" xml:space="preserve">
     <value>This account has no email or Telegram — no message will be sent.</value>
   </data>
-  <data name="Users.Ctl.Cancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="Users.Ctl.Confirm.Lock" xml:space="preserve">
     <value>Lock</value>
   </data>
@@ -6627,9 +5628,6 @@
   </data>
   <data name="Users.Repair.Done.Merge" xml:space="preserve">
     <value>Accounts merged. Signing in with the email now leads to the phone-keyed account.</value>
-  </data>
-  <data name="Users.Repair.InProgress.Merge" xml:space="preserve">
-    <value>Merge in progress.</value>
   </data>
   <data name="Users.Repair.Err.identity_repair.not_a_pair" xml:space="preserve">
     <value>This pair no longer matches the duplicate report — reloading.</value>
@@ -6997,9 +5995,6 @@
   <data name="Outbox.Sheet.Working" xml:space="preserve">
     <value>Working…</value>
   </data>
-  <data name="Outbox.Sheet.Close" xml:space="preserve">
-    <value>Close</value>
-  </data>
   <data name="LearningPathEditor.ParentLabel" xml:space="preserve">
     <value>Paths</value>
   </data>
@@ -7138,20 +6133,8 @@
   <data name="CreateVenuelessEvent.DisciplinePlaceholder" xml:space="preserve">
     <value>Choose a discipline</value>
   </data>
-  <data name="CreateVenuelessEvent.Title" xml:space="preserve">
-    <value>Title *</value>
-  </data>
-  <data name="CreateVenuelessEvent.Start" xml:space="preserve">
-    <value>Start *</value>
-  </data>
-  <data name="CreateVenuelessEvent.End" xml:space="preserve">
-    <value>End *</value>
-  </data>
   <data name="CreateVenuelessEvent.Location" xml:space="preserve">
     <value>Address *</value>
-  </data>
-  <data name="CreateVenuelessEvent.LocationPlaceholder" xml:space="preserve">
-    <value>e.g. Shevchenko Park, main entrance</value>
   </data>
   <data name="CreateVenuelessEvent.Capacity" xml:space="preserve">
     <value>Capacity</value>
