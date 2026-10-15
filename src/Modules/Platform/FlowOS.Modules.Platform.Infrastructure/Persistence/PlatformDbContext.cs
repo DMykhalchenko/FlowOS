@@ -975,21 +975,28 @@ public sealed class PlatformDbContext : IdentityDbContext<
         public static PlaceAmenity ToDomain(StoredAmenity a)
         {
             // The three names #7743 stored before D16-S4 renamed the values: a row written then still reads as
-            // its rule instead of as «no rule».
+            // its rule instead of as «no rule». `ContinueInShelter` («the class continues IN the shelter», the
+            // studio moves) has no exact successor: `ContinueOnSite` would publish «the class is not interrupted,
+            // we stay put» — a claim the studio never made, during an alarm. It maps to the protective reading,
+            // `PauseAndShelter` (go to the shelter, continue after the all-clear). QA review of #7769.
             var outcome = a.ShelterOutcome switch
             {
-                "ContinueInShelter" => ShelterAlarmOutcome.ContinueOnSite,
+                "ContinueInShelter" => ShelterAlarmOutcome.PauseAndShelter,
                 "PauseUntilAllClear" => ShelterAlarmOutcome.PauseAndShelter,
                 "Cancelled" => ShelterAlarmOutcome.Cancel,
                 _ => Enum.TryParse<ShelterAlarmOutcome>(a.ShelterOutcome, ignoreCase: false, out var parsed)
                     && Enum.IsDefined(parsed) ? parsed : (ShelterAlarmOutcome?)null,
             };
+            // A row written before D16-S4 has no threshold; the rule that pauses the class carries the default
+            // (Build gives it to every new row), so a consumer never has to read null as 45 itself.
+            var transfer = a.ShelterTransferMinutes
+                ?? (outcome == ShelterAlarmOutcome.PauseAndShelter ? PlaceAmenity.DefaultTransferAfterMinutes : null);
             var note = a.ShelterNote ?? a.ShelterOnAlarm;
             if (note is { Length: > PlaceAmenity.MaxNoteLength })
                 note = note[..PlaceAmenity.MaxNoteLength];
             return PlaceAmenity.Rehydrate(
                 a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, outcome, note,
-                a.ShelterTransferMinutes);
+                transfer);
         }
     }
 

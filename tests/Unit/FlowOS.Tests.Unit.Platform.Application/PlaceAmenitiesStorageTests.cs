@@ -83,7 +83,7 @@ public sealed class PlaceAmenitiesStorageTests
 
     [Theory]
     [InlineData("PauseUntilAllClear", ShelterAlarmOutcome.PauseAndShelter)]
-    [InlineData("ContinueInShelter", ShelterAlarmOutcome.ContinueOnSite)]
+    [InlineData("ContinueInShelter", ShelterAlarmOutcome.PauseAndShelter)] // protective reading, not ContinueOnSite
     [InlineData("Cancelled", ShelterAlarmOutcome.Cancel)]
     public void AnOutcomeStoredUnderTheOldName_StillReadsAsItsRule(string stored, ShelterAlarmOutcome expected)
     {
@@ -93,6 +93,9 @@ public sealed class PlaceAmenitiesStorageTests
             $$"""[{"Key":"safety.shelter","ShelterWhere":"підвал","ShelterMinutes":2,"ShelterOutcome":"{{stored}}"}]""")!);
 
         Assert.Equal(expected, back.ShelterOutcome);
+        Assert.Equal(
+            expected == ShelterAlarmOutcome.PauseAndShelter ? PlaceAmenity.DefaultTransferAfterMinutes : null,
+            back.ShelterTransferAfterMinutes);
     }
 
     [Fact]
