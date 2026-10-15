@@ -74,10 +74,10 @@
     <value>up to {0} h</value>
   </data>
   <data name="Conditions.Shelter" xml:space="preserve">
-    <value>{0}, {1} min</value>
+    <value>to the shelter {0} min</value>
   </data>
   <data name="Conditions.ShelterInside" xml:space="preserve">
-    <value>{0}, inside the building</value>
+    <value>shelter inside the building</value>
   </data>
   <data name="Conditions.Floor" xml:space="preserve">
     <value>floor {0}</value>

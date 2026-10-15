@@ -631,6 +631,13 @@ a.sh-teacher:focus-visible {
     color: var(--sumi-2);
 }
 
+/* The place of a shelter is a second line of its pill: the first line reads like the alarm banner. */
+.sh-cond-where {
+    flex-basis: 100%;
+    color: var(--sumi-3);
+    font-size: 0.75rem;
+}
+
 .sh-cond-own {
     color: var(--sumi-3);
     font-size: 0.75rem;

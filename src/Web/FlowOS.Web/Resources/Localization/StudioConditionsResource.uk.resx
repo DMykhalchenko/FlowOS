@@ -74,10 +74,10 @@
     <value>до {0} год</value>
   </data>
   <data name="Conditions.Shelter" xml:space="preserve">
-    <value>{0}, {1} хв</value>
+    <value>до укриття {0} хв</value>
   </data>
   <data name="Conditions.ShelterInside" xml:space="preserve">
-    <value>{0}, в будівлі</value>
+    <value>укриття в будівлі</value>
   </data>
   <data name="Conditions.Floor" xml:space="preserve">
     <value>{0} поверх</value>
