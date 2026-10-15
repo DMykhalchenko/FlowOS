@@ -61,9 +61,6 @@
   <data name="SignIn.PageTitle" xml:space="preserve">
     <value>Вхід</value>
   </data>
-  <data name="SignIn.Title" xml:space="preserve">
-    <value>Вхід</value>
-  </data>
   <data name="SignIn.DoorKey" xml:space="preserve">
     <value>Вхід</value>
   </data>
@@ -78,9 +75,6 @@
   </data>
   <data name="SignIn.ContinueWithFacebook" xml:space="preserve">
     <value>Продовжити з Facebook</value>
-  </data>
-  <data name="SignIn.NoAccount" xml:space="preserve">
-    <value>Немає облікового запису?</value>
   </data>
   <data name="SignIn.Error.Invalid" xml:space="preserve">
     <value>Неправильний email або пароль.</value>
@@ -99,9 +93,6 @@
   </data>
   <data name="SignIn.Error.GoogleUnavailable" xml:space="preserve">
     <value>Вхід через Google недоступний на цій інсталяції.</value>
-  </data>
-  <data name="SignIn.SendSmsInstead" xml:space="preserve">
-    <value>Надіслати код у SMS</value>
   </data>
   <data name="SignIn.ContinueWithTelegram" xml:space="preserve">
     <value>Продовжити з Telegram</value>
@@ -184,29 +175,8 @@
   <data name="SignIn.Error.PhoneHeldByAnotherSignIn" xml:space="preserve">
     <value>Цей номер уже належить акаунту, який входить в інший спосіб. Увійдіть за email і паролем нижче, а тоді підтвердьте цей номер у розділі «Налаштування → Безпека», щоб зробити його вашим номером входу.</value>
   </data>
-  <data name="Register.PageTitle" xml:space="preserve">
-    <value>Створити акаунт</value>
-  </data>
-  <data name="Register.Title" xml:space="preserve">
-    <value>Створити акаунт</value>
-  </data>
-  <data name="Register.ContinueWithEmail" xml:space="preserve">
-    <value>Продовжити з email</value>
-  </data>
   <data name="Register.FullName" xml:space="preserve">
     <value>Повне ім’я</value>
-  </data>
-  <data name="Register.CreateAccount" xml:space="preserve">
-    <value>Створити акаунт</value>
-  </data>
-  <data name="Register.ContinueWithGoogle" xml:space="preserve">
-    <value>Продовжити з Google</value>
-  </data>
-  <data name="Register.ContinueWithFacebook" xml:space="preserve">
-    <value>Продовжити з Facebook</value>
-  </data>
-  <data name="Register.HaveAccount" xml:space="preserve">
-    <value>Уже маєте акаунт?</value>
   </data>
   <data name="Register.DefaultStudioName" xml:space="preserve">
     <value>Простір «{0}»</value>
@@ -260,9 +230,6 @@
   </data>
   <data name="Register.ChangeNumber" xml:space="preserve">
     <value>Змінити номер або почати спочатку</value>
-  </data>
-  <data name="NewAccount.PageTitle" xml:space="preserve">
-    <value>Завершіть налаштування</value>
   </data>
   <data name="NewAccount.Title" xml:space="preserve">
     <value>Майже готово</value>
@@ -365,36 +332,6 @@
   </data>
   <data name="VerifyEmail.Hint" xml:space="preserve">
     <value>Перевірте вхідні: знайдіть лист для підтвердження й перейдіть за посиланням у ньому.</value>
-  </data>
-  <data name="SecureAccount.PageTitle" xml:space="preserve">
-    <value>Захистіть акаунт</value>
-  </data>
-  <data name="SecureAccount.Title" xml:space="preserve">
-    <value>Захистіть акаунт</value>
-  </data>
-  <data name="SecureAccount.Risk" xml:space="preserve">
-    <value>Ви зареєструвалися через Telegram. Якщо колись втратите доступ до цього Telegram-акаунта, разом із ним буде втрачено й ваш акаунт FlowOS — іншого способу підтвердити, що це ви, поки немає. Додайте ще один спосіб входу нижче або пропустіть і зробіть це пізніше в налаштуваннях безпеки.</value>
-  </data>
-  <data name="SecureAccount.SetPassword" xml:space="preserve">
-    <value>Встановити пароль</value>
-  </data>
-  <data name="SecureAccount.ContinueWithGoogle" xml:space="preserve">
-    <value>Продовжити через Google</value>
-  </data>
-  <data name="SecureAccount.ContinueWithFacebook" xml:space="preserve">
-    <value>Продовжити з Facebook</value>
-  </data>
-  <data name="SecureAccount.Skip" xml:space="preserve">
-    <value>Поки пропустити</value>
-  </data>
-  <data name="SecuritySettings.PageTitle" xml:space="preserve">
-    <value>Налаштування безпеки</value>
-  </data>
-  <data name="SecuritySettings.Eyebrow" xml:space="preserve">
-    <value>Акаунт · Безпека</value>
-  </data>
-  <data name="SecuritySettings.Title" xml:space="preserve">
-    <value>Способи входу</value>
   </data>
   <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
     <value>Прив’язані облікові записи</value>
@@ -1161,18 +1098,6 @@
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Назад на головну</value>
   </data>
-  <data name="PractitionerPublic.TrustScore" xml:space="preserve">
-    <value>Рівень довіри</value>
-  </data>
-  <data name="PractitionerPublic.TrustBalance" xml:space="preserve">
-    <value>Довіра: {0}</value>
-  </data>
-  <data name="PractitionerPublic.UpcomingClasses" xml:space="preserve">
-    <value>Найближчі заняття</value>
-  </data>
-  <data name="PractitionerPublic.NoUpcomingClasses" xml:space="preserve">
-    <value>Найближчих занять не заплановано.</value>
-  </data>
   <data name="PractitionerPublic.Gallery" xml:space="preserve">
     <value>Портфоліо</value>
   </data>
@@ -1236,32 +1161,11 @@
   <data name="ProfileSocial.CreateLink" xml:space="preserve">
     <value>Налаштувати профіль</value>
   </data>
-  <data name="ProfileSocial.ActionsAria" xml:space="preserve">
-    <value>Дії профілю</value>
-  </data>
-  <data name="ProfileSocial.ActionClasses" xml:space="preserve">
-    <value>Заняття</value>
-  </data>
-  <data name="ProfileSocial.ActionStudios" xml:space="preserve">
-    <value>Простори</value>
-  </data>
-  <data name="ProfileSocial.ActionVenue" xml:space="preserve">
-    <value>Місце</value>
-  </data>
-  <data name="ProfileSocial.ActionTeachers" xml:space="preserve">
-    <value>Викладачі</value>
-  </data>
-  <data name="ProfileSocial.ActionShare" xml:space="preserve">
-    <value>Поділитись</value>
-  </data>
   <data name="ProfileSocial.GalleryLabel" xml:space="preserve">
     <value>Галерея</value>
   </data>
   <data name="ProfileSocial.GalleryAlt" xml:space="preserve">
     <value>Фото {0}</value>
-  </data>
-  <data name="ProfileSocial.ActionEvents" xml:space="preserve">
-    <value>Події</value>
   </data>
   <data name="ProfileSocial.PracticeYears.One" xml:space="preserve">
     <value>практикує {0} рік</value>
@@ -1311,29 +1215,14 @@
   <data name="ProfileSocial.LocationLabel" xml:space="preserve">
     <value>Місто</value>
   </data>
-  <data name="ProfileMainEdit.CategoryLabel" xml:space="preserve">
-    <value>Основне</value>
-  </data>
   <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
     <value>Редагування галереї</value>
   </data>
   <data name="ProfileGalleryEdit.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
-  <data name="ProfileBioEdit.CategoryLabel" xml:space="preserve">
-    <value>Про себе</value>
-  </data>
-  <data name="ProfileBioEdit.Label" xml:space="preserve">
-    <value>Про себе й свою практику</value>
-  </data>
   <data name="ProfileBioEdit.Placeholder" xml:space="preserve">
     <value>До {0} символів</value>
-  </data>
-  <data name="ProfileBioEdit.Save" xml:space="preserve">
-    <value>Зберегти</value>
-  </data>
-  <data name="ProfileBioEdit.SaveFailed" xml:space="preserve">
-    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Швидкі дії</value>
@@ -1506,9 +1395,6 @@
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Стрічка — FlowOS</value>
   </data>
-  <data name="Feed.Title" xml:space="preserve">
-    <value>Стрічка</value>
-  </data>
   <data name="Feed.Loading" xml:space="preserve">
     <value>Завантаження стрічки…</value>
   </data>
@@ -1517,21 +1403,6 @@
   </data>
   <data name="Feed.Empty" xml:space="preserve">
     <value>Ваша стрічка ще порожня.</value>
-  </data>
-  <data name="Feed.EmptyHint" xml:space="preserve">
-    <value>Підпишіться на викладача в його профілі, щоб бачити тут майбутні заняття.</value>
-  </data>
-  <data name="Feed.SlotAt" xml:space="preserve">
-    <value>у</value>
-  </data>
-  <data name="Feed.ViewToggle" xml:space="preserve">
-    <value>Режим перегляду</value>
-  </data>
-  <data name="Feed.ViewWeek" xml:space="preserve">
-    <value>Тиждень</value>
-  </data>
-  <data name="Feed.ViewMonth" xml:space="preserve">
-    <value>Місяць</value>
   </data>
   <data name="Feed.NavBack" xml:space="preserve">
     <value>Попередній період</value>
@@ -1689,17 +1560,8 @@
   <data name="ContentPage.ActionShareCopied" xml:space="preserve">
     <value>Скопійовано</value>
   </data>
-  <data name="Feed.GroupProUpgrade" xml:space="preserve">
-    <value>Pro</value>
-  </data>
-  <data name="FeedAssist.Ctx.Upgrade" xml:space="preserve">
-    <value>Pro</value>
-  </data>
   <data name="FeedAssist.ProUpgrade.Title" xml:space="preserve">
     <value>Розблокувати Pro</value>
-  </data>
-  <data name="FeedAssist.ProUpgrade.Detail" xml:space="preserve">
-    <value>Магазин, досягнення та інші можливості — порівняйте плани</value>
   </data>
   <data name="Product.Unavailable" xml:space="preserve">
     <value>Знято з продажу</value>
@@ -1941,15 +1803,6 @@
   <data name="Achievement.Unlocked" xml:space="preserve">
     <value>Відкрито</value>
   </data>
-  <data name="Feed.JoinedOn" xml:space="preserve">
-    <value>Приєднався</value>
-  </data>
-  <data name="Feed.ScrollByOne" xml:space="preserve">
-    <value>по одному</value>
-  </data>
-  <data name="Feed.ScrollFree" xml:space="preserve">
-    <value>вільно</value>
-  </data>
   <data name="Feed.EventTypeClass" xml:space="preserve">
     <value>Заняття</value>
   </data>
@@ -1961,9 +1814,6 @@
   </data>
   <data name="Feed.EventTypeIndividual" xml:space="preserve">
     <value>Індивідуальне заняття</value>
-  </data>
-  <data name="Feed.Create" xml:space="preserve">
-    <value>Створити</value>
   </data>
   <data name="Feed.InviteStudents.Title" xml:space="preserve">
     <value>Поділитися профілем</value>
@@ -2052,18 +1902,6 @@
   <data name="Feed.OpenDetail" xml:space="preserve">
     <value>Відкрити</value>
   </data>
-  <data name="Feed.Location" xml:space="preserve">
-    <value>Місце</value>
-  </data>
-  <data name="Feed.SectionNearest" xml:space="preserve">
-    <value>Найближче</value>
-  </data>
-  <data name="Feed.SectionThisWeek" xml:space="preserve">
-    <value>Цього тижня</value>
-  </data>
-  <data name="Feed.SectionLater" xml:space="preserve">
-    <value>Далі</value>
-  </data>
   <data name="Spaces.Claim" xml:space="preserve">
     <value>Провести тут заняття</value>
   </data>
@@ -2072,9 +1910,6 @@
   </data>
   <data name="NewStudents.Greet" xml:space="preserve">
     <value>Привітати</value>
-  </data>
-  <data name="NewStudents.GreetAria" xml:space="preserve">
-    <value>Привітати {0}</value>
   </data>
   <data name="NewStudents.Greeted" xml:space="preserve">
     <value>Привітано</value>
@@ -2087,9 +1922,6 @@
   </data>
   <data name="NewStudents.Sever" xml:space="preserve">
     <value>Прибрати</value>
-  </data>
-  <data name="NewStudents.SeverAria" xml:space="preserve">
-    <value>Прибрати {0} зі своїх учнів</value>
   </data>
   <data name="NewStudents.SeverFailed" xml:space="preserve">
     <value>Не вдалося прибрати учня. Спробуйте ще раз.</value>
@@ -2124,35 +1956,8 @@
   <data name="NewStudents.HistoryCount" xml:space="preserve">
     <value>Заняття разом · {0}</value>
   </data>
-  <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
-    <value>Нова роль</value>
-  </data>
-  <data name="FeedAssist.Ctx.Profile" xml:space="preserve">
-    <value>Профіль</value>
-  </data>
-  <data name="FeedAssist.Student.Headline" xml:space="preserve">
-    <value>Тихо у ваших дисциплінах</value>
-  </data>
-  <data name="FeedAssist.Student.Sub" xml:space="preserve">
-    <value>На «{disciplines}» немає подій найближчим часом.</value>
-  </data>
   <data name="FeedAssist.Student.ChangeDisciplines" xml:space="preserve">
     <value>Змінити дисципліни →</value>
-  </data>
-  <data name="FeedAssist.Student.YourDisciplines" xml:space="preserve">
-    <value>ваших дисциплінах</value>
-  </data>
-  <data name="FeedAssist.Student.HostTitle" xml:space="preserve">
-    <value>Приймати учнів у себе</value>
-  </data>
-  <data name="FeedAssist.Student.HostDetail" xml:space="preserve">
-    <value>Надати простір і умови для занять.</value>
-  </data>
-  <data name="FeedAssist.Student.TeachTitle" xml:space="preserve">
-    <value>Почати викладати</value>
-  </data>
-  <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
-    <value>Діліться практикою: для цього оберіть дисципліни, які викладаєте.</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
     <value>Підписатися</value>
@@ -2283,17 +2088,11 @@
   <data name="Feed.Practitioner.SinceInvited" xml:space="preserve">
     <value>Запрошено {0}</value>
   </data>
-  <data name="Feed.Practitioner.ClassesAtThisStudio" xml:space="preserve">
-    <value>Заняття в цьому просторі</value>
-  </data>
   <data name="Feed.Practitioner.LinkInstructor.Label" xml:space="preserve">
     <value>Це хтось із вашого розкладу?</value>
   </data>
   <data name="Feed.Practitioner.LinkInstructor.Placeholder" xml:space="preserve">
     <value>Немає в розкладі</value>
-  </data>
-  <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
-    <value>Найближчих занять: {0}</value>
   </data>
   <data name="Practitioner.NoStudio" xml:space="preserve">
     <value>Без простору</value>
@@ -2340,26 +2139,8 @@
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Зараз нічого немає</value>
   </data>
-  <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
-    <value>Ваших занять ще немає</value>
-  </data>
-  <data name="FeedAssist.Practitioner.Sub" xml:space="preserve">
-    <value>Ви — джерело подій: створіть перше, і воно з’явиться в стрічках учнів.</value>
-  </data>
-  <data name="FeedAssist.Practitioner.ProfileTitle" xml:space="preserve">
-    <value>Заповнити профіль</value>
-  </data>
-  <data name="FeedAssist.Practitioner.ProfileDetail" xml:space="preserve">
-    <value>Ім’я, досвід, галерея — щоб вас впізнавали.</value>
-  </data>
   <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
     <value>Долучитися до простору</value>
-  </data>
-  <data name="FeedAssist.Host.Headline" xml:space="preserve">
-    <value>Розклад порожній</value>
-  </data>
-  <data name="FeedAssist.Host.Sub" xml:space="preserve">
-    <value>Наповніть його — і на заняття можна буде записатися.</value>
   </data>
   <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
     <value>Запросити викладача</value>
@@ -2369,15 +2150,6 @@
   </data>
   <data name="FeedAssist.CreateVenueless.Title" xml:space="preserve">
     <value>Створити подію</value>
-  </data>
-  <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
-    <value>Нових учнів поки немає</value>
-  </data>
-  <data name="FeedAssist.NewStudents.Sub" xml:space="preserve">
-    <value>Тут з’являться ті, хто долучиться до ваших практик.</value>
-  </data>
-  <data name="FeedAssist.End.Headline" xml:space="preserve">
-    <value>Це поки все</value>
   </data>
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>За вашим запитом нічого не знайдено.</value>
@@ -2442,54 +2214,18 @@
   <data name="ServerError.GoToFeed" xml:space="preserve">
     <value>До стрічки</value>
   </data>
-  <data name="Onboarding.PageTitle" xml:space="preserve">
-    <value>Що хочете практикувати? — FlowOS</value>
-  </data>
-  <data name="Onboarding.Title" xml:space="preserve">
-    <value>Що хочете практикувати?</value>
-  </data>
-  <data name="Onboarding.Subtitle" xml:space="preserve">
-    <value>Оберіть дисципліни, які вас цікавлять. Змінити вибір можна будь-коли.</value>
-  </data>
   <data name="Onboarding.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
-  <data name="Onboarding.Saving" xml:space="preserve">
-    <value>Збереження…</value>
-  </data>
-  <data name="Onboarding.StartExploring" xml:space="preserve">
-    <value>Почати досліджувати</value>
-  </data>
-  <data name="Onboarding.Skip" xml:space="preserve">
-    <value>Ще не знаю — пропустити</value>
-  </data>
 
-  <data name="Discover.PageTitle" xml:space="preserve">
-    <value>Дослідити — FlowOS</value>
-  </data>
-  <data name="Discover.Title" xml:space="preserve">
-    <value>Знайдіть викладачів</value>
-  </data>
-  <data name="Discover.Empty" xml:space="preserve">
-    <value>Викладачів не знайдено. Спробуйте змінити фільтри.</value>
-  </data>
-  <data name="Discover.FilterByDiscipline" xml:space="preserve">
-    <value>Фільтр за дисципліною</value>
-  </data>
   <data name="Calendar.PageTitle" xml:space="preserve">
     <value>Календар</value>
-  </data>
-  <data name="Calendar.DayClose" xml:space="preserve">
-    <value>Закрити</value>
   </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Тиждень</value>
   </data>
   <data name="Calendar.ModeMonth" xml:space="preserve">
     <value>Місяць</value>
-  </data>
-  <data name="Calendar.SourcesLabel" xml:space="preserve">
-    <value>Джерела подій</value>
   </data>
   <data name="Calendar.SourceTeacher" xml:space="preserve">
     <value>Викладач</value>
@@ -3145,9 +2881,6 @@
   <data name="DateTimeField.NextMonth" xml:space="preserve">
     <value>Наступний місяць</value>
   </data>
-  <data name="TrustReflection.ActionsAria" xml:space="preserve">
-    <value>Дії</value>
-  </data>
   <data name="TrustReflection.Save" xml:space="preserve">
     <value>Зберегти</value>
   </data>
@@ -3280,9 +3013,6 @@
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>Запис цього простору вже пов’язаний з іншим акаунтом.</value>
   </data>
-  <data name="SecuritySettings.PersonalInfo" xml:space="preserve">
-    <value>Особисті дані</value>
-  </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Ім’я</value>
   </data>
@@ -3363,9 +3093,6 @@
   </data>
   <data name="SecuritySettings.Status.PhoneNumberChanged" xml:space="preserve">
     <value>Номер телефону оновлено.</value>
-  </data>
-  <data name="SecuritySettings.Status.DisplayNameTooLong" xml:space="preserve">
-    <value>Це ім’я задовге — щонайбільше 200 символів.</value>
   </data>
   <data name="SecuritySettings.Status.DisplayNameRequired" xml:space="preserve">
     <value>Введіть ім’я.</value>
@@ -3688,9 +3415,6 @@
   <data name="Directory.Title" xml:space="preserve">
     <value>Викладачі й навчальні простори</value>
   </data>
-  <data name="Directory.SearchDisciplines" xml:space="preserve">
-    <value>Пошук дисциплін</value>
-  </data>
   <data name="Directory.FilterByDiscipline" xml:space="preserve">
     <value>Дисципліна</value>
   </data>
@@ -3886,9 +3610,6 @@
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
-  <data name="PractitionerPublic.SocialHeading" xml:space="preserve">
-    <value>Соцмережі</value>
-  </data>
   <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
   </data>
@@ -3921,9 +3642,6 @@
   </data>
   <data name="ProfileSocialEdit.Invalid" xml:space="preserve">
     <value>Це не схоже ні на нік, ні на посилання {0}.</value>
-  </data>
-  <data name="ProfileSocialEdit.Saved" xml:space="preserve">
-    <value>Збережено.</value>
   </data>
   <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
@@ -4237,12 +3955,6 @@
   <data name="Pricing.Payer.Studio" xml:space="preserve">
     <value>Простір</value>
   </data>
-  <data name="Feed.GroupCollaborationRequests" xml:space="preserve">
-    <value>Запити</value>
-  </data>
-  <data name="Feed.GroupLeasedHalls" xml:space="preserve">
-    <value>Оренда кімнат</value>
-  </data>
   <data name="Feed.GroupStudioRelations" xml:space="preserve">
     <value>Простори</value>
   </data>
@@ -4420,9 +4132,6 @@
   <data name="Home.FooterGroupContact" xml:space="preserve">
     <value>Контакти</value>
   </data>
-  <data name="ProfileBioEdit.SlugFree" xml:space="preserve">
-    <value>Це посилання вільне.</value>
-  </data>
   <data name="TelegramWaiting.Title" xml:space="preserve">
     <value>Підтвердження в Telegram</value>
   </data>
@@ -4455,9 +4164,6 @@
   </data>
   <data name="SignIn.Error.TelegramNoAccount" xml:space="preserve">
     <value>Цей акаунт Telegram не приєднано до жодного акаунта FlowOS.</value>
-  </data>
-  <data name="SignIn.ContinueWithPasskey" xml:space="preserve">
-    <value>Увійти ключем доступу</value>
   </data>
   <data name="SecuritySettings.Passkeys" xml:space="preserve">
     <value>Ключі доступу</value>
@@ -4536,9 +4242,6 @@
   </data>
   <data name="Feed.PeriodFilteredEmpty" xml:space="preserve">
     <value>За цей період нічого немає.</value>
-  </data>
-  <data name="Feed.ViewMembershipsIssued" xml:space="preserve">
-    <value>Видані</value>
   </data>
   <data name="Feed.ViewClassesOpen" xml:space="preserve">
     <value>Відкриті</value>

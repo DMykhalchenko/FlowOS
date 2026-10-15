@@ -31,8 +31,6 @@ public sealed class DisplayNameBoundSentencesTests
     [Theory]
     [InlineData("SignIn.Error.DisplayNameTooLong", "en")]
     [InlineData("SignIn.Error.DisplayNameTooLong", "uk-UA")]
-    [InlineData("SecuritySettings.Status.DisplayNameTooLong", "en")]
-    [InlineData("SecuritySettings.Status.DisplayNameTooLong", "uk-UA")]
     public void TheRefusalSentence_NamesTheBoundTheAggregateActuallyEnforces(string key, string culture)
     {
         var original = CultureInfo.CurrentUICulture;
