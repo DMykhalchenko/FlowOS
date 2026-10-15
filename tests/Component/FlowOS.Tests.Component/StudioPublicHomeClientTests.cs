@@ -863,6 +863,7 @@ public sealed class StudioPublicHomeClientTests
             var services = new ServiceCollection();
             services.AddScoped(_ => places);
             services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceAmenitiesHandler>();
+            services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>();
             services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
                 _ => FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(AmenityCatalogue));
             services.AddScoped(_ => Tenants);

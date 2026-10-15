@@ -186,6 +186,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetPlaceCharacteristicsHandler>();
         services.AddScoped<SetPlaceAmenitiesHandler>();
         services.AddScoped<GetPlaceAmenitiesHandler>();
+        services.AddScoped<GetPlaceConditionsHandler>();
         services.AddScoped<SearchSpacesByDisciplinesHandler>();
 
         services.AddScoped<IPrivacyRequestRepository, PrivacyRequestRepository>();

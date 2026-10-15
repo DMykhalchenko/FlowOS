@@ -19,10 +19,7 @@ public sealed class LocalizerKeysExistGuardTests
 {
     // Known defects, each with its tracking issue. The list is a debt register, not an allowlist of intent:
     // KnownMissing_StillMissing fails the moment an entry is fixed, so the entry cannot outlive the defect.
-    private static readonly IReadOnlyDictionary<string, string> KnownMissing = new Dictionary<string, string>
-    {
-        ["EditContent.Blocks"] = "#7754 — the label above the block editor was never added to AdminResource",
-    };
+    private static readonly IReadOnlyDictionary<string, string> KnownMissing = new Dictionary<string, string>();
 
     private static readonly Regex Indexer = new(
         @"\b[A-Za-z_][A-Za-z0-9_]*\[\s*""(?<key>[A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9_\-]+)+)""",

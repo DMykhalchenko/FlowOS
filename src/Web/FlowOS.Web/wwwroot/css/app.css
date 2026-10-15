@@ -5,7 +5,8 @@
 }
 
 /* ── Scrollbar — the ONE global rule (component-canon §4 "Scrollbar") ─────────────────────────────
-   Thin and brand-tinted: --take-lo thumb on a transparent track, --take on hover. It sits on the
+   Thin, in ink (D47-S1, #7660): --scroll-thumb on a transparent --scroll-track, --scroll-thumb-hover while the pointer is over
+   the scroller; the system's own bar on a phone and in forced-colors. It sits on the
    universal selector so a scrolling surface is compliant BY EXISTING. Before #3355 the canon was
    honoured by four hand-copied blocks and nowhere else — every other scrolling surface in the app
    showed the raw browser scrollbar — and the hover half was implemented in none of the four, so even
@@ -23,35 +24,59 @@
    applies and 10px under `scrollbar-width: thin`, because `thin` is the engine's own width, not
    ours. So a gutter that measures 10 is this rule WORKING — it is not the `width: 6px` below
    failing, and re-tuning that number cannot change it. */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: var(--take-lo) transparent;
-}
+@media (hover: hover) and (pointer: fine) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
 
-@media (hover: hover) {
     *:hover {
-        scrollbar-color: var(--take) transparent;
+        scrollbar-color: var(--scroll-thumb-hover) var(--scroll-track);
+    }
+
+    *::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    *:hover::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+        background: var(--scroll-track);
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 3px;
+    }
+
+    *:hover::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb-hover);
     }
 }
 
-*::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
+/* High contrast (D41-C1, D41-K-C1, #7616): the system draws the colours, so the PALETTE no longer tells anything — what is
+   left is shape. The scrollbar is the system's (D47-S1). The focus ring is `outline: var(--focus-ring)` on :focus-visible, and an
+   outline keeps its width and style while the system picks its colour, so a button, a link or a row keeps its ring as it is.
+   A text field is the exception D41-F1a made: its focus indicator is a 2 px LINE in the take colour, and a line whose colour is
+   replaced is the same line at rest and in focus — the field would show no focus at all. So under forced-colors a field in
+   focus uses the system outline instead (D41-F1a, canon §17). `!important` is here and only here: the fields remove their
+   outline in their own scoped stylesheets (specificity 0,2,0), and this is the one rule that must beat them all. */
+@media (forced-colors: active) {
+    * {
+        scrollbar-color: auto;
+    }
 
-*::-webkit-scrollbar-track,
-*::-webkit-scrollbar-corner {
-    background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-    background: var(--take-lo);
-    border-radius: 3px;
-}
-
-@media (hover: hover) {
-    *:hover::-webkit-scrollbar-thumb {
-        background: var(--take);
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible,
+    [contenteditable]:focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: 2px !important;
     }
 }
 
