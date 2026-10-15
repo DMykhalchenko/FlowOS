@@ -442,6 +442,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
+        // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).
+        Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 
         // MainLayout injects ActiveFacetState (top-bar role switcher). Concrete, no deps.
@@ -467,6 +469,10 @@ public abstract class FlowOSTestContext : BunitContext
         var panelFocus = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
         panelFocus.SetupVoid("open", _ => true).SetVoidResult();
         panelFocus.SetupVoid("close", _ => true).SetVoidResult();
+        // D41-F6a (#7752) — FlowConfirmStep moves the focus on entry and back on «Назад».
+        var confirmStep = JSInterop.SetupModule($"./js/confirm-step.js?v={FlowOS.Web.AssetVersion.Current}");
+        confirmStep.SetupVoid("enter", _ => true).SetVoidResult();
+        confirmStep.SetupVoid("leave", _ => true).SetVoidResult();
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
 
         // #6172 — MainLayout mounts FlowHeaderSearch, which injects CrossFeedSearch. It resolves the feed

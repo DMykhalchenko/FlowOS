@@ -48,7 +48,7 @@
                 <div class="dk-wrap">
                     <button type="button"
                             class="dk-act @DockKeyClass(k)"
-                            title="@k.Title"
+                            title="@k.Title" data-dock-role="@k.Role"
                             disabled="@(!k.Enabled)" @onclick="@(() => HandleKey(k))">
                         <div class="dk-inner"><FlowIcon Name="@k.IconName" Size="22" /><span>@k.Label</span></div>
                     </button>

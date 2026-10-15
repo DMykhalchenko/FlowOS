@@ -333,6 +333,126 @@ public sealed class SlotDetailTests : FlowOSTestContext
         Assert.Contains("sld-badge--grey", cut.Find(".sld-badge--unavailable").ClassName);
     }
 
+    // ── D41-F6a (#7752) — «Скасувати» is a STEP of this sheet, not a change of the key's label ─────────────────
+    private ShellNotices Notices => Services.GetRequiredService<ShellNotices>();
+
+    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+    private async Task OpenTheStepAsync(IRenderedComponent<SlotDetail> cut)
+    {
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener));
+        var opener = Keys.Single(k => k.Role == DockRoles.ConfirmOpener);
+        await cut.InvokeAsync(opener.OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.Confirm));
+    }
+
+    [Fact]
+    public async Task TheCancelKey_OnlyOpensTheStep_AndIsNotDanger()
+    {
+        var client = UseRecordingClient();
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener));
+        Assert.Equal(DockKeyKind.Default, Keys.Single(k => k.Role == DockRoles.ConfirmOpener).Kind);
+
+        await OpenTheStepAsync(cut);
+
+        Assert.Empty(client.CancelCalls);
+    }
+
+    [Fact]
+    public async Task TheStep_ReplacesTheBody_AndTheDockIsBackAndTheDestructiveKey()
+    {
+        UseRecordingClient();
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+
+        await OpenTheStepAsync(cut);
+
+        Assert.Contains("Cancel this class?", cut.Markup);
+        Assert.DoesNotContain("sld-where", cut.Markup);
+        Assert.Equal([DockRoles.Back, DockRoles.Confirm], Keys.Select(k => k.Role));
+        Assert.Equal("Cancel the class", Keys[1].Label);
+        Assert.Equal(DockKeyKind.Danger, Keys[1].Kind);
+    }
+
+    [Fact]
+    public async Task TheDestructiveKey_IsUnavailableUntilAReasonIsWritten_AndTheHintSaysWhy()
+    {
+        var client = UseRecordingClient();
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+        await OpenTheStepAsync(cut);
+
+        Assert.False(Keys[1].Enabled);
+        Assert.Contains("Write the reason", cut.Find(".fcs-hint").TextContent);
+
+        await cut.InvokeAsync(() => cut.Find("input.sld-input").Input("Teacher is ill"));
+
+        cut.WaitForAssertion(() => Assert.True(Keys[1].Enabled));
+        Assert.Empty(cut.FindAll(".fcs-hint"));
+        Assert.Empty(client.CancelCalls);
+    }
+
+    [Fact]
+    public async Task Confirming_CancelsWithTheReason_ClosesTheSheet_AndAnnouncesIt()
+    {
+        var client = UseRecordingClient();
+        var changed = 0;
+        var slot = Slot("BookingOpen", includeInPublicFeed: true);
+        var cut = Render<SlotDetail>(ps => ps
+            .Add(p => p.Slot, slot)
+            .Add(p => p.TenantId, Guid.NewGuid())
+            .Add(p => p.StatusLabel, "Open")
+            .Add(p => p.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { changed++; })));
+        await OpenTheStepAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input.sld-input").Input("Teacher is ill"));
+        cut.WaitForAssertion(() => Assert.True(Keys[1].Enabled));
+
+        await cut.InvokeAsync(Keys[1].OnClick.InvokeAsync);
+
+        var call = Assert.Single(client.CancelCalls);
+        Assert.Equal((slot.Id, "Teacher is ill"), call);
+        Assert.Equal(1, changed);
+        Assert.Equal("Class cancelled", Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task Back_ReturnsTheBody_AndTheSheetsOwnDock_WithoutCancellingAnything()
+    {
+        var client = UseRecordingClient();
+        var cut = RenderSlot(Slot("BookingOpen", includeInPublicFeed: true));
+        await OpenTheStepAsync(cut);
+
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Back).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Contains("sld-where", cut.Markup));
+        Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener);
+        Assert.DoesNotContain(Keys, k => k.Role == DockRoles.Confirm);
+        Assert.Empty(client.CancelCalls);
+        Assert.Null(Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task ARefusal_StaysOnTheStep_SaysSo_AndAnnouncesNothing()
+    {
+        var client = UseRecordingClient();
+        client.CancelRefusal = "schedule.slot_already_started";
+        var changed = 0;
+        var cut = Render<SlotDetail>(ps => ps
+            .Add(p => p.Slot, Slot("BookingOpen", includeInPublicFeed: true))
+            .Add(p => p.TenantId, Guid.NewGuid())
+            .Add(p => p.StatusLabel, "Open")
+            .Add(p => p.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { changed++; })));
+        await OpenTheStepAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input.sld-input").Input("Teacher is ill"));
+        cut.WaitForAssertion(() => Assert.True(Keys[1].Enabled));
+
+        await cut.InvokeAsync(Keys[1].OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Equal("alert", cut.Find(".flow-inline-message").GetAttribute("role")));
+        Assert.Contains("Cancel this class?", cut.Markup);
+        Assert.Equal(0, changed);
+        Assert.Null(Notices.Announcement);
+    }
+
     private sealed class FakeScheduleAdminClient(bool unavailable, SlotHostDetailDto? hostDetail = null) : IScheduleAdminClient
     {
         public Task<bool> HasPractitionerUnavailableConflictAsync(TenantId tenantId, Guid slotId, CancellationToken ct)
@@ -365,7 +485,17 @@ public sealed class SlotDetailTests : FlowOSTestContext
         public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken ct, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
+        // D41-F6a (#7752) — what the confirmation step actually sent, and a way to make it refuse.
+        public List<(Guid SlotId, string Reason)> CancelCalls { get; } = [];
+        public string? CancelRefusal { get; set; }
+
+        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken ct)
+        {
+            if (CancelRefusal is not null)
+                throw new InvalidOperationException(CancelRefusal);
+            CancelCalls.Add((slotId, reasonCode));
+            return Task.FromResult(new ScheduleSlotDto(slotId, "Vinyasa Flow", Start, Start.AddHours(1), 10, "Cancelled"));
+        }
         public Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
