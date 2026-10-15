@@ -84,6 +84,28 @@ public sealed class OptionPickerPopoverTests : FlowOSTestContext
         Assert.All(cut.FindAll(".op-pop-opt"), o => Assert.Equal("option", o.GetAttribute("role")));
     }
 
+    // A fixed box inside a sheet takes the sheet as its containing block; the top layer does not (measured live). The browser
+    // does no light-dismiss of its own for «manual» — the outside press and Escape are the component's.
+    [Fact]
+    public void ThePanelIsAManualPopover_SoItIsShownInTheTopLayer()
+    {
+        var cut = RenderPicker();
+
+        Open(cut);
+
+        Assert.Equal("manual", cut.Find(".op-pop").GetAttribute("popover"));
+    }
+
+    [Fact]
+    public void BeforeItIsPressed_TheTriggerPromisesAListbox_OnADesktop_AndADialog_OnAPhone()
+    {
+        var desktop = RenderPicker(desktop: true);
+        desktop.WaitForAssertion(() => Assert.Equal("listbox", desktop.Find(".op-sheet-trigger").GetAttribute("aria-haspopup")));
+
+        var phone = RenderPicker(desktop: false);
+        Assert.Equal("dialog", phone.Find(".op-sheet-trigger").GetAttribute("aria-haspopup"));
+    }
+
     [Fact]
     public void TheCursorStartsOnTheSelectedRow_AndIsNotTheSelection()
     {

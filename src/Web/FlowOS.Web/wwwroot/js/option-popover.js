@@ -30,12 +30,19 @@ export function guardKeys(el, keys) {
 const placements = new Map();
 const outsides = new Map();
 
-// A fixed panel, not an absolute one: a picker sits inside sheets and scrolling panels, and an absolute child of one
-// would be clipped by it or widen its scroll area. Under the trigger; above it when the room below is too short and
-// the room above is longer. Re-run on resize and on any scroll, so it never drifts from its field.
+// The panel is shown in the TOP LAYER (the Popover API, `popover="manual"` on the element), not merely `position: fixed`.
+// A fixed box takes the page as its containing block only when no ancestor has a transform, filter or contain — and a
+// picker sits inside sheets that END their entrance animation on `transform: translateY(0)` and clip with `overflow`:
+// measured in an open sheet, a fixed child at (100, 100) drew at (541, 350.5) and was clipped by it, while the same child
+// in the top layer drew at (100, 100). `manual` means the browser does no light-dismiss of its own: the outside press
+// and Escape are ours. Where the API is absent the panel is still a fixed box, as before.
+//
+// Under the trigger; above it when the room below is too short and the room above is longer. Re-run on resize and on any
+// scroll, so it never drifts from its field.
 export function place(token, panel, trigger) {
     if (!panel || !trigger) return;
     unplace(token);
+    try { panel.showPopover?.(); } catch { /* already open, or not allowed: the panel is a fixed box then */ }
     const apply = () => {
         if (!panel.isConnected) { unplace(token); return; }
         const r = trigger.getBoundingClientRect();
