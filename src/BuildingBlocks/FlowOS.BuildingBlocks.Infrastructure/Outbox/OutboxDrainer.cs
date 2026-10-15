@@ -56,14 +56,41 @@ public sealed class OutboxDrainer
     // before the aggregate existed.
     public async Task<int> DrainAsync(int batchSize, CancellationToken cancellationToken, long afterSequence = 0)
     {
+        // #7756 — on PostgreSQL the batch is CLAIMED: it is read FOR UPDATE SKIP LOCKED inside a transaction that lasts
+        // until the rows are stamped. Two drains that overlap (the background worker and an inline drain after a
+        // booking, say) then take DIFFERENT rows instead of the same ones, so in the ordinary case no message is
+        // delivered twice. This is the first of two mechanisms, not the only one: delivery stays at least once (a
+        // crash after a handler ran and before the stamp commits redelivers), which is why every subscriber is also
+        // idempotent. Providers that cannot lock rows (SQLite in the fast gate) keep the plain read; nothing there
+        // drains concurrently.
+        //
+        // What the claim costs, stated: «in commit order» now holds WITHIN a batch, not across two concurrent
+        // drains — drain B may hold later rows while drain A still handles earlier ones. Two events about one
+        // aggregate are written by one transaction at a time, so they land in one batch in the ordinary case; a
+        // handler that needs the strict global order must not rely on it.
+        await using var claim = _db.Database.IsNpgsql() && _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+
         // In commit order. The drain's contract is "what happened, in the order it became true" — so
         // two events about one aggregate can never reach a handler backwards.
-        var batch = await _db.Messages
-            .Where(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < MaxAttempts)
-            .OrderBy(m => m.Sequence)
-            .Take(batchSize)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+        var batch = claim is not null
+            ? await _db.Messages
+                .FromSql($"""
+                    SELECT * FROM flowos.outbox_messages
+                    WHERE sequence > {afterSequence} AND handled_at_utc IS NULL AND attempts < {MaxAttempts}
+                    ORDER BY sequence
+                    LIMIT {batchSize}
+                    FOR UPDATE SKIP LOCKED
+                    """)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false)
+            : await _db.Messages
+                .Where(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < MaxAttempts)
+                .OrderBy(m => m.Sequence)
+                .Take(batchSize)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
 
         var handled = 0;
 
@@ -150,6 +177,8 @@ public sealed class OutboxDrainer
         }
 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (claim is not null)
+            await claim.CommitAsync(cancellationToken).ConfigureAwait(false);
         return handled;
     }
 

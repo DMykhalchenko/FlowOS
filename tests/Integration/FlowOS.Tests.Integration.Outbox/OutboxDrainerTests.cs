@@ -77,6 +77,73 @@ public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
         }
     }
 
+    // #7756 — two drains that overlap must take DIFFERENT rows. Without the claim both read the same first batch
+    // and every message in it is handled twice; the handler is slow on purpose so the two reads overlap for
+    // certain rather than by luck.
+    [Fact]
+    public async Task TwoOverlappingDrains_DeliverEveryMessageExactlyOnce()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        await using (var db = Crm())
+        {
+            for (var i = 0; i < 6; i++)
+                db.Clients.Add(Client.Create(tenant, "Ніна", $"Д{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true));
+            await db.SaveChangesAsync();
+        }
+
+        var seen = new System.Collections.Concurrent.ConcurrentBag<long>();
+        var slow = new RecordingHandler(ClientCreated, tenant, async m =>
+        {
+            seen.Add(m.Sequence);
+            await Task.Delay(300);
+        });
+
+        await using var logA = Log();
+        await using var logB = Log();
+        await Task.WhenAll(
+            Drainer(logA, slow).DrainAsync(3, CancellationToken.None),
+            Drainer(logB, slow).DrainAsync(3, CancellationToken.None));
+
+        // What each overlapping drain claimed is disjoint; the rest is picked up by the next drain, as in production.
+        await using var logC = Log();
+        await Drainer(logC, slow).DrainAsync(500, CancellationToken.None);
+
+        Assert.Equal(6, seen.Count);
+        Assert.Equal(6, seen.Distinct().Count());
+        await using var after = Log();
+        Assert.All(await after.Messages.Where(m => m.TenantId == tenant).ToListAsync(), m => Assert.NotNull(m.HandledAtUtc));
+    }
+
+    // The positive control for the test above: a drain that finds its rows locked skips them rather than waiting for
+    // them, and skipping is not stamping — they are still unhandled for whoever holds them.
+    [Fact]
+    public async Task ADrainThatFindsEveryRowClaimed_HandlesNothing_AndStampsNothing()
+    {
+        var tenant = await SeedClientAsync();
+        var release = new TaskCompletionSource();
+        var entered = new TaskCompletionSource();
+        var holder = new RecordingHandler(ClientCreated, tenant, async _ =>
+        {
+            entered.TrySetResult();
+            await release.Task;
+        });
+
+        await using var logA = Log();
+        var holding = Drainer(logA, holder).DrainAsync(500, CancellationToken.None);
+        await entered.Task;
+
+        await using var logB = Log();
+        var other = new RecordingHandler(ClientCreated, tenant);
+        var handledByB = await Drainer(logB, other).DrainAsync(500, CancellationToken.None);
+
+        Assert.Equal(0, handledByB);
+        Assert.Empty(other.Seen);
+
+        release.SetResult();
+        await holding;
+        Assert.Single(holder.Seen);
+    }
+
     [Fact]
     public async Task ASubscribedEvent_ReachesItsHandler_AndIsStampedHandled()
     {

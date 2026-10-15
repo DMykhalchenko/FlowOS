@@ -68,6 +68,19 @@ practice. Two consequences follow from the message-level row:
   all — even though it never itself failed. Its own successful work already happened (idempotently) on
   an earlier attempt, so nothing is lost, but it will not be told about this message again.
 
+## Two drains at once: the batch is claimed, and the subscribers are idempotent anyway (#7756)
+
+`OutboxDrainer.DrainAsync` is called by the background worker **and inline** (a booking registration, a self-service checkout, the demo seed), so two drains can overlap. Until #7756 both read the same first batch with a plain `ToListAsync`, and every message in it was delivered twice — which surfaced as a `23505` in `LeasedHostGrantOnLeaseActivatedHandler` (a Find, then an Add) and in the trial-policy audit, on the one CI node whose timing made the overlap likely.
+
+Two mechanisms, deliberately both, because neither covers the other's case:
+
+1. **The claim.** On PostgreSQL the batch is read `FOR UPDATE SKIP LOCKED` inside a transaction that lasts until the rows are stamped, so overlapping drains take **different** rows. Providers that cannot lock rows (SQLite in the fast gate) keep the plain read. This prevents the duplicate delivery in the ordinary case.
+2. **Idempotent subscribers.** Delivery stays **at least once** — a crash after a handler ran and before the stamp commits redelivers — so a subscriber that loses an insert to a concurrent delivery of the same message must end where the winner ended. The two that failed now do: `ILeasedHostGrantRepository.TryAddAsync` answers `false` on the duplicate key (the loser then applies its change to the winner's row), and `TrialPolicyChangeAuditWriter` treats the unique index on the source message as «already recorded». **The other subscribers were not re-audited here**; the census above (#6019) is where a non-idempotent one is found.
+
+**What the claim costs.** «In commit order» now holds **within a batch**, not across two concurrent drains: drain B may hold later rows while drain A is still handling earlier ones. Two events of one aggregate come from one transaction and land in one batch in the ordinary case; a handler that needs the strict global order must not assume it.
+
+Tests: `OutboxDrainerTests` (two overlapping drains deliver each message once; a drain that finds every row claimed handles and stamps nothing) and `RedeliveryIdempotencyTests` (the lost race against PostgreSQL's own unique violation), each red when its mechanism is removed.
+
 ## A message that reaches MaxAttempts is reported, once (#6006)
 
 `OutboxDrainer.MaxAttempts` used to end in silence: the row stayed unhandled with `Attempts`/`LastError`
