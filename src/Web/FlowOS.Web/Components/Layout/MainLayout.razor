@@ -28,7 +28,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
-    @* D41-K-F5 / #7613 — the first Tab on an app page is «До змісту». The href carries the current path, not a bare
+    @* D41-K-F5 / #7613 — the first Tab on an app page is «Перейти до вмісту». The href carries the current path, not a bare
        fragment: App.razor's <base href="/"> would otherwise send a fragment-only link to the homepage (#5468).
        Its own class: .lp-skip is public chrome owned by LandingLayout (PublicChromeOwnershipGuardTests). *@
     <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>

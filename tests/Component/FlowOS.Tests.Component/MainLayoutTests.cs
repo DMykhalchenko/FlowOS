@@ -63,7 +63,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form.flow-logout-form"));
     }
 
-    // D41-K-F5 / #7613 — the first Tab on an app page is «До змісту», and it lands on the <main> landmark.
+    // D41-K-F5 / #7613 — the first Tab on an app page is «Перейти до вмісту», and it lands on the <main> landmark.
     [Fact]
     public void SkipLink_IsTheFirstFocusableElement_OfTheShell()
     {
