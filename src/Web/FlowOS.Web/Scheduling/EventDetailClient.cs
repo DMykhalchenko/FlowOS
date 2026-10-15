@@ -437,12 +437,26 @@ public sealed class EventDetailClient : IEventDetailClient
         if (handler is null)
             return ([], 0);
 
-        var conditions = await handler.HandleAsync(
-            new FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsQuery(
-                tenantId, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
-            cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var conditions = await handler.HandleAsync(
+                new FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsQuery(
+                    tenantId, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
+                cancellationToken).ConfigureAwait(false);
 
-        return (conditions.Badges.Take(ConditionBadgeLimit).Select(b => b.Name).ToList(), conditions.Total);
+            return (conditions.Badges.Take(ConditionBadgeLimit).Select(b => b.Name).ToList(), conditions.Total);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The strip is decoration on the screen a person books from: a failing read (database, timeout) is a
+            // missing strip and a warning, never a class sheet that does not open. Same pattern as the other
+            // optional enrichments of this client.
+            // Optional logger: resolving it must not be a second way to fail the screen this branch protects.
+            sp.GetService<ILogger<EventDetailClient>>()?.LogWarning(
+                ex, "Reading the place conditions of tenant {TenantId} for the class sheet failed; the strip is omitted.",
+                tenantId.Value);
+            return ([], 0);
+        }
     }
 
     public async Task<FlowOS.Web.Booking.OnlineJoinResult> GetOnlineJoinAsync(

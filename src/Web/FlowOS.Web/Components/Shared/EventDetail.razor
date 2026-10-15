@@ -226,7 +226,8 @@
                 }
                 @if (_model.ConditionsTotal > conditionBadges.Count)
                 {
-                    <li class="ev-cond ev-cond--more">@string.Format(PlaceWords["Sheet.More"].Value, _model.ConditionsTotal - conditionBadges.Count)</li>
+                    <li class="ev-cond ev-cond--more"
+                        aria-label="@string.Format(PlaceWords["Sheet.MoreAria"].Value, _model.ConditionsTotal - conditionBadges.Count)">@string.Format(PlaceWords["Sheet.More"].Value, _model.ConditionsTotal - conditionBadges.Count)</li>
                 }
             </ul>
         }

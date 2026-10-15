@@ -109,4 +109,7 @@
   <data name="Sheet.More" xml:space="preserve">
     <value>+{0}</value>
   </data>
+  <data name="Sheet.MoreAria" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
 </root>

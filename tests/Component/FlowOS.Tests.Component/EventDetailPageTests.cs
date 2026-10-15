@@ -2809,6 +2809,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Assert.Equal(["Генератор", "Укриття", "Душ", "Без сходинок"], pills.Take(4).Select(p => p.TextContent.Trim()));
             Assert.Equal("+3", pills[4].TextContent.Trim());
             Assert.Contains("ev-cond--more", pills[4].ClassName);
+            // «+3» alone reads as «plus three» to a screen reader: it carries its own words.
+            Assert.Contains("3", pills[4].GetAttribute("aria-label"));
+            Assert.True(
+                pills[4].GetAttribute("aria-label")!.Contains("ще") || pills[4].GetAttribute("aria-label")!.Contains("more"));
             Assert.Empty(cut.FindAll(".ev-conds button, .ev-conds a"));
         });
     }
