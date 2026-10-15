@@ -99,20 +99,51 @@ public sealed class PlaceAmenitiesTests
     [Fact]
     public void Shelter_NeedsWhereAndMinutesTogether()
     {
-        var full = PlaceAmenity.Shelter("safety.shelter", "підвал за двором", 4, "пауза, ідемо в укриття");
+        var full = PlaceAmenity.Shelter(
+            "safety.shelter", "підвал за двором", 4, ShelterAlarmOutcome.PauseUntilAllClear, "ідемо в укриття");
         Assert.Equal(4, full.ShelterMinutes);
+        Assert.Equal(ShelterAlarmOutcome.PauseUntilAllClear, full.ShelterOutcome);
 
         Assert.Equal("place.amenity_shelter_incomplete",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("safety.shelter", null, null, null, "підвал", null, null)).Message);
+                PlaceAmenity.Build("safety.shelter", null, null, null, "підвал", null, null, null)).Message);
         Assert.Equal("place.amenity_shelter_incomplete",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("safety.shelter", null, null, null, null, 4, null)).Message);
+                PlaceAmenity.Build("safety.shelter", null, null, null, null, 4, null, null)).Message);
+        Assert.Equal("place.amenity_shelter_incomplete",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Build("safety.shelter", null, null, null, null, null, ShelterAlarmOutcome.Cancelled, null)).Message);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(30, true)]
+    [InlineData(-1, false)]
+    [InlineData(31, false)]
+    public void ShelterMinutes_AreZeroToThirty_ZeroMeansInsideTheBuilding(int minutes, bool valid)
+    {
+        if (valid)
+            Assert.Equal(minutes, PlaceAmenity.Shelter("safety.shelter", "підвал", minutes).ShelterMinutes);
+        else
+            Assert.Equal("place.amenity_shelter_minutes_invalid",
+                Assert.Throws<InvalidOperationException>(() => PlaceAmenity.Shelter("safety.shelter", "підвал", minutes)).Message);
+    }
+
+    [Fact]
+    public void ShelterNote_IsCappedAtThreeHundred_AndAnUndefinedOutcomeIsRefused()
+    {
+        Assert.Equal(300, PlaceAmenity.Shelter("safety.shelter", "підвал", 3, null, new string('я', 300)).ShelterNote!.Length);
+        Assert.Equal("place.amenity_text_invalid",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Shelter("safety.shelter", "підвал", 3, null, new string('я', 301))).Message);
+        Assert.Equal("place.amenity_shelter_outcome_invalid",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Shelter("safety.shelter", "підвал", 3, (ShelterAlarmOutcome)99)).Message);
     }
 
     [Fact]
     public void TwoDetailsOnOneAmenity_AreRefused() =>
         Assert.Equal("place.amenity_detail_ambiguous",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("access.lift", 3, 2, null, null, null, null)).Message);
+                PlaceAmenity.Build("access.lift", 3, 2, null, null, null, null, null)).Message);
 }

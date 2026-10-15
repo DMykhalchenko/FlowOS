@@ -776,6 +776,26 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     ]);
 
     [Fact]
+    public void ShelterInsideTheBuilding_ZeroMinutes_ReadsAsInTheBuilding_NotAsZeroMinutes()
+    {
+        var conditions = new StudioPublicConditions(
+        [
+            new StudioPublicConditionGroup("safety", "Світло й безпека",
+                [new StudioPublicConditionItem("safety.shelter", "Укриття", IsOwn: false, ShelterWhere: "підвал", ShelterMinutes: 0)], []),
+        ]);
+
+        var cut = RenderPage(conditions: conditions);
+
+        cut.WaitForAssertion(() =>
+        {
+            var detail = cut.Find(".sh-cond-pill .sh-cond-detail").TextContent;
+            Assert.Contains("підвал", detail);
+            Assert.True(detail.Contains("в будівлі") || detail.Contains("inside the building"), detail);
+            Assert.DoesNotMatch(@"\b0\b", detail);
+        });
+    }
+
+    [Fact]
     public void Conditions_DeclaredByTheOwner_AreDrawnAsPillsInTheirGroups_WithDetailInThePill()
     {
         var cut = RenderPage(conditions: SomeConditions());

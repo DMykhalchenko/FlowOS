@@ -323,11 +323,11 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasColumnType("jsonb")
              .HasConversion(
                  v => System.Text.Json.JsonSerializer.Serialize(
-                     v.Select(a => new StoredAmenity(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm)).ToList(),
+                     v.Select(StoredAmenity.FromDomain).ToList(),
                      (System.Text.Json.JsonSerializerOptions?)null),
                  v => (IReadOnlyList<PlaceAmenity>)(System.Text.Json.JsonSerializer
                      .Deserialize<List<StoredAmenity>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<StoredAmenity>())
-                     .Select(a => PlaceAmenity.Rehydrate(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm))
+                     .Select(StoredAmenity.ToDomain)
                      .ToList());
             amenitiesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<PlaceAmenity>>(
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
@@ -961,8 +961,27 @@ public sealed class PlatformDbContext : IdentityDbContext<
         public string Url { get; set; } = null!;
     }
 
+    // ShelterOnAlarm is the pre-DEC-359 free-text field: read-only legacy, never written. A row that has
+    // it and no ShelterNote reads it as the note, cut to the note limit — reading never throws.
     private sealed record StoredAmenity(
-        string Key, int? Hours, int? Floor, string? Choice, string? ShelterWhere, int? ShelterMinutes, string? ShelterOnAlarm);
+        string Key, int? Hours, int? Floor, string? Choice, string? ShelterWhere, int? ShelterMinutes,
+        string? ShelterOnAlarm, string? ShelterOutcome = null, string? ShelterNote = null)
+    {
+        public static StoredAmenity FromDomain(PlaceAmenity a) =>
+            new(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, null,
+                a.ShelterOutcome?.ToString(), a.ShelterNote);
+
+        public static PlaceAmenity ToDomain(StoredAmenity a)
+        {
+            var outcome = Enum.TryParse<ShelterAlarmOutcome>(a.ShelterOutcome, ignoreCase: false, out var parsed)
+                && Enum.IsDefined(parsed) ? parsed : (ShelterAlarmOutcome?)null;
+            var note = a.ShelterNote ?? a.ShelterOnAlarm;
+            if (note is { Length: > PlaceAmenity.MaxNoteLength })
+                note = note[..PlaceAmenity.MaxNoteLength];
+            return PlaceAmenity.Rehydrate(
+                a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, outcome, note);
+        }
+    }
 
     private sealed record StoredOwnAmenity(string Text, string? Group);
 }

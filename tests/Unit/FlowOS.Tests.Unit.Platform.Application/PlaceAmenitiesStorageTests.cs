@@ -28,7 +28,8 @@ public sealed class PlaceAmenitiesStorageTests
             PlaceAmenity.WithHours("power.generator", 6),
             PlaceAmenity.WithFloor("access.lift", 3),
             PlaceAmenity.WithChoice("comfort.parking", "paid"),
-            PlaceAmenity.Shelter("safety.shelter", "підвал за двором", 4, "пауза"),
+            PlaceAmenity.Shelter(
+                "safety.shelter", "підвал за двором", 0, ShelterAlarmOutcome.ContinueInShelter, "продовжуємо внизу"),
         ];
 
         var json = (string)converter.ConvertToProvider(source)!;
@@ -65,5 +66,29 @@ public sealed class PlaceAmenitiesStorageTests
             """[{"Key":"power.generator","Hours":99,"Floor":null,"Choice":null,"ShelterWhere":null,"ShelterMinutes":null,"ShelterOnAlarm":null}]""")!;
 
         Assert.Equal(99, Assert.Single(back).Hours);
+    }
+
+    [Fact]
+    public void ALegacyFreeTextAlarmLine_ReadsAsTheNote_CutToTheLimit_NeverThrowing()
+    {
+        var converter = Property(nameof(PlaceCharacteristics.Amenities)).GetValueConverter()!;
+        var legacy = new string('x', 450);
+
+        var back = Assert.Single((IReadOnlyList<PlaceAmenity>)converter.ConvertFromProvider(
+            $$"""[{"Key":"safety.shelter","Hours":null,"Floor":null,"Choice":null,"ShelterWhere":"підвал","ShelterMinutes":2,"ShelterOnAlarm":"{{legacy}}"}]""")!);
+
+        Assert.Null(back.ShelterOutcome);
+        Assert.Equal(PlaceAmenity.MaxNoteLength, back.ShelterNote!.Length);
+    }
+
+    [Fact]
+    public void AnUnknownStoredOutcome_ReadsAsNone_NeverThrowing()
+    {
+        var converter = Property(nameof(PlaceCharacteristics.Amenities)).GetValueConverter()!;
+
+        var back = Assert.Single((IReadOnlyList<PlaceAmenity>)converter.ConvertFromProvider(
+            """[{"Key":"safety.shelter","ShelterWhere":"підвал","ShelterMinutes":2,"ShelterOutcome":"FromTheFuture"}]""")!);
+
+        Assert.Null(back.ShelterOutcome);
     }
 }

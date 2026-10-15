@@ -9318,6 +9318,7 @@ broken one (#4788).
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-A1…A2.
 - Supplemented: **Supplemented by DEC-352 (D48):** the conditions are pills of a small taxonomy with a detail; the badges of the sheet read from them.
 - Supplemented: **Supplemented by DEC-266 (D22-A1, D24-A1):** the alarm is shown as a quiet banner in «Актуальне», never as a notification.
+- Supplemented: **Supplemented by DEC-359 (owner 2026-10-15):** the distance to the shelter is **minutes on foot** (0–30; 0 — inside the building), not meters; «укриття 150 м» in A1 and A2 reads «укриття 3 хв».
 - Owner: Danylo
 - Related: #7286, #7325, #7316, DEC-201, DEC-224, DEC-229
 - Decision:
@@ -9952,6 +9953,7 @@ broken one (#4788).
 - Title: Alarm — FlowOS does not announce it; a quiet banner shows the state of the class and the studio's policy (D22 A1; D24 A1)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D22-live-and-push.md` D22-A1 and `decisions-D24-inbox-conversations.md` D24-A1.
 - Supplemented: **Supplemented by DEC-273 (D26-C3, K1):** the rule of hiding a banner is general (the countdown and the alarm); the episode of an alarm is «slot + the moment it began»; the mark is stored on the actor.
+- Supplemented: **Supplemented by DEC-359 (owner 2026-10-15):** the «Маршрут до укриття» line of the banner shows the shelter as minutes on foot; the studio's plan for an alarm is an outcome enum plus a note.
 - Owner: Danylo
 - Related: #7286, #7402, #7418, #7347, #7348, DEC-227, DEC-229, DEC-263
 - Decision:
@@ -11306,3 +11308,17 @@ broken one (#4788).
   8. **The delivery (D44-R3):** the section is **its own PR behind a default-off release flag** (`IReleaseFlagGate`, `ReleaseFlags`) as soon as the taxonomy v4 exists; the rewrite of the landing in P4 only switches it on. The section is not built before v4. `Home.ScopeDisciplines` (23 lines, 3 not in the taxonomy) is read from the catalogue at the rewrite; the three extra names go into v4 (#7667) or are removed.
 - Impacted Docs: `docs/ui/pages/index/spec.md`.
 - Next Action: Task «Web: the section «Напрями» and the navigation item behind a default-off flag» (P3, blocked by #7667, #7663, #7668); Task «Web: «Для кого» on the landing» (P3, blocked by #7671, #7672); Task «Catalogue: the parameter `dir=` in `/practitioners`» (P3, blocked by #7667, #7663); Task «Web: the landing `/` whole by D35 and D51» (P4, #7655, #7657).
+
+## DEC-359
+- Title: The shelter in the amenities — minutes on foot (0–30, 0 = inside the building), the alarm plan as an outcome plus a note, the place's characteristics with a deferred hall-level override (D48-A3 follow-up)
+- Status: **RATIFIED BY THE OWNER 2026-10-15** — the owner's answers to the questions after #7722 (#7664), items 4–7.
+- Refines: DEC-227 — **Supplemented:** the distance in A1 and A2 is minutes on foot, not meters. DEC-266 — **Supplemented:** the banner's route line is in minutes (see item 1: the meters were in DEC-227 and the canon, not in DEC-266).
+- Owner: Danylo
+- Related: #7664, #7722, #7739, #7740, DEC-227, DEC-229, DEC-266, DEC-352, D48-A3
+- Decision:
+  1. **Minutes, not meters.** The distance to the shelter is the walking time, **0–30 minutes; 0 means the shelter is inside the building** (shown as «в будівлі»). The «150 м» of DEC-227 A1/A2 and of `component-canon.md` (the alarm banner) reads «укриття 3 хв». DEC-266 itself carries no distance — it is supplemented only in its route line.
+  2. **The alarm plan is an outcome plus a note.** What the space does with a class when an alarm sounds is `ShelterAlarmOutcome` — **continue in the shelter · pause until all-clear · cancelled** — plus a free note **up to 300 characters** (was one free-text line up to 120). The outcome is stored by name; a legacy stored line reads as the note, cut to 300, and a read never throws.
+  3. **Where the characteristics live.** The amenities describe the **place** (the tenant's `PlaceCharacteristics`), not a hall. A **nullable override on a hall** (a hall that differs from the place: its own floor, its own shelter distance) is **recorded and deliberately not built** — it comes with the first hall that needs it, as a nullable column that falls back to the place.
+  4. **Bounds kept as ratified in #7722:** hours 1–24, floor −3…50, a detail text up to 120, an own amenity name up to 30 (D48-A4).
+- Impacted Docs: `docs/ui/component-canon.md` (the alarm line), `docs/domain/place-characteristics-schema.md`, `docs/ui/pages/s/[Slug]/spec.md` (region 9, the shelter pill).
+- Next Action: Task #7739 (the model — this change); Task #7740 (the read model for the sheet badges, Tesseract builds the badges); a hall-level override Task when a hall needs it (P4, not filed).

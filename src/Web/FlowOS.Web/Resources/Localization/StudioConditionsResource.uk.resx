@@ -76,6 +76,9 @@
   <data name="Conditions.Shelter" xml:space="preserve">
     <value>{0}, {1} хв</value>
   </data>
+  <data name="Conditions.ShelterInside" xml:space="preserve">
+    <value>{0}, в будівлі</value>
+  </data>
   <data name="Conditions.Floor" xml:space="preserve">
     <value>{0} поверх</value>
   </data>

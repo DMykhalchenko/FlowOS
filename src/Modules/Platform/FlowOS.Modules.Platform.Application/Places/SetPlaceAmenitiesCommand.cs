@@ -59,7 +59,8 @@ public sealed class SetPlaceAmenitiesHandler
             throw new InvalidOperationException("place.amenity_unknown");
 
         var supplied = (hours: dto.Hours is not null, floor: dto.Floor is not null, choice: dto.Choice is not null,
-            shelter: dto.ShelterWhere is not null || dto.ShelterMinutes is not null || dto.ShelterOnAlarm is not null);
+            shelter: dto.ShelterWhere is not null || dto.ShelterMinutes is not null
+                || dto.ShelterOutcome is not null || dto.ShelterNote is not null);
 
         // An entry takes exactly the detail its catalogue kind names, and none otherwise.
         var matches = entry.Detail switch
@@ -82,7 +83,18 @@ public sealed class SetPlaceAmenitiesHandler
                 ?? throw new InvalidOperationException("place.amenity_choice_unknown");
         }
 
+        // The outcome travels by name; a number or an unknown name is refused, not coerced.
+        ShelterAlarmOutcome? outcome = null;
+        if (dto.ShelterOutcome is not null)
+        {
+            if (!Enum.TryParse<ShelterAlarmOutcome>(dto.ShelterOutcome.Trim(), ignoreCase: true, out var parsed)
+                || !Enum.IsDefined(parsed)
+                || int.TryParse(dto.ShelterOutcome.Trim(), out _))
+                throw new InvalidOperationException("place.amenity_shelter_outcome_invalid");
+            outcome = parsed;
+        }
+
         return PlaceAmenity.Build(
-            entry.Key, dto.Hours, dto.Floor, choice, dto.ShelterWhere, dto.ShelterMinutes, dto.ShelterOnAlarm);
+            entry.Key, dto.Hours, dto.Floor, choice, dto.ShelterWhere, dto.ShelterMinutes, outcome, dto.ShelterNote);
     }
 }

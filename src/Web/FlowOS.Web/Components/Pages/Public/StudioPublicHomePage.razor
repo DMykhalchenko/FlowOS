@@ -413,6 +413,8 @@ else
 @code {
     private string? ConditionDetail(StudioPublicConditionItem item)
     {
+        if (item.ShelterMinutes is 0)
+            return string.Format(Conditions["Conditions.ShelterInside"].Value, item.ShelterWhere);
         if (item.ShelterMinutes is { } minutes)
             return string.Format(Conditions["Conditions.Shelter"].Value, item.ShelterWhere, minutes);
         if (item.Hours is { } hours)

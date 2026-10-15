@@ -50,6 +50,7 @@ public static class DomainErrorCodes
         public const string AmenityFloorInvalid = "place.amenity_floor_invalid";
         public const string AmenityShelterMinutesInvalid = "place.amenity_shelter_minutes_invalid";
         public const string AmenityShelterIncomplete = "place.amenity_shelter_incomplete";
+        public const string AmenityShelterOutcomeInvalid = "place.amenity_shelter_outcome_invalid";
         public const string AmenityTextInvalid = "place.amenity_text_invalid";
         public const string AmenityChoiceUnknown = "place.amenity_choice_unknown";
         public const string OwnAmenityTextRequired = "place.own_amenity_text_required";
