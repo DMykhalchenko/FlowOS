@@ -191,3 +191,51 @@ Consequences that come with B, accepted rather than hidden:
 ## Inline add action (#7170)
 
 In inline mode the add action («Додати …», `OnAddNew`) is its own row under a `--line-1` hairline spanning the chips, left-aligned in the accent ink with a plus. At the chips' right edge as a small link it merged with the names; as a dashed chip in the option row (#6727) it read as one more value. Canon: `component-canon.md` §4a-event. Sheet mode is unchanged. The event forms pass `OnAddNew` for Викладач and Простір, which open a sheet instead of navigating.
+
+## The desktop popover (#7658, D47-L1…L3, DEC-350)
+
+> Mockup: `mockup.html` → Part 3. This section is the spec for the whole of #7658; it lands in three PRs — **A** the popover and its keyboard, **B** multiple choice, **C** the disabled reason and the search threshold — and each says below which it is.
+
+**What changes, and what does not.** The popover replaces **only the Sheet mode** (more than `InlineLimit` options; 12 by default) **from 640 px**; a phone keeps the sheet. The Inline languages — the segment for 2–3 radios and chips for 4–12 — were ratified on their own (#6727) and are not touched; neither is Static. A picker with 4–12 options therefore stays chips on a desktop. The 32 call sites keep their API: nothing here changes a parameter they pass.
+
+**Phone or desktop** is decided **once, when the picker opens**, with `matchMedia('(min-width: 640px)')` — the same 640 px line the sheet's own swipe/backdrop rules use (§4d). Where `matchMedia` is unavailable (no JS, a test host) the sheet path runs, unchanged. The choice is not re-evaluated while it is open.
+
+### Anatomy (A)
+
+- **Trigger** — unchanged: the line + chevron button, now `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` = the list. `width: 100%`, so its footprint never depends on the value.
+- **Panel** — under the field, the field's own width, the surface of `FlowAccountMenu`'s panel (`--paper-1`, `--line-1`, 14px radius, the soft shadow). It opens **under** the trigger; when it does not fit below the viewport it opens **above** (measured at open and on resize, never by guess). No scrim and no focus trap: it is a popover, not a dialog.
+- **Search** — the first row, always present in this mode (more than 12 options is already past the 8-item threshold of D47-L2). It is the `combobox`.
+- **List** — `role="listbox"`, rows `min-height: 44px` (the touch rule holds on a laptop with a touchscreen), **at most 8 rows tall, then it scrolls** (`overscroll-behavior: contain`). The selected row carries the **✓** and the heavier weight; the **keyboard cursor** is a **ring**, a different thing — the selection is never conveyed by the cursor, and the cursor is never conveyed by colour alone.
+- **Add row** — `OnAddNew`, the last row under a hairline, as in the sheet.
+- **Nothing found** — a real empty line, «Нічого не знайдено», not a blank list.
+
+### Keyboard and ARIA (A)
+
+Focus **stays in the search field** while the popover is open; the list is never tabbed into. The search field is the `combobox` (`role="combobox"`, `aria-expanded="true"`, `aria-controls`, `aria-autocomplete="list"`, `aria-activedescendant` = the id of the row under the cursor). Each row is `role="option"` with `aria-selected`.
+
+| Key | On the trigger (closed) | In the open popover |
+|---|---|---|
+| ↓ · Enter · Space · Alt+↓ | opens, cursor on the selected row (else the first) | ↓ moves the cursor to the next visible row; Enter picks the row under the cursor, closes, returns the focus to the trigger |
+| ↑ | — | the cursor to the previous visible row |
+| Home · End | — | the first / last visible row |
+| a printable character | opens and seeds the search with it | it is the search: the list narrows, the cursor goes to the **first match** |
+| Esc | — | closes **without** picking and returns the focus to the trigger |
+| Tab | moves on | closes and moves on (no trap) |
+| a click outside | — | closes |
+
+«Type-ahead» (D47-L3, «набор букв — переход к пункту») **is** the search here: a separate letter-jump would fight the field the focus is already in. The search is the one the sheet always had — the options whose label **contains** the text, case-insensitively, not a prefix match — and the cursor goes to the first of them. The cursor never lands on a muted row (C) and wraps neither at the top nor at the bottom — it stops, the way a native list does.
+
+### Multiple choice (B)
+
+Opt-in, so no call site changes: `Multiple="true"` with `Values` / `ValuesChanged` (`IReadOnlyList<TValue>`); `Value` / `ValueChanged` stay the single-choice pair. The field shows the picked options as **chips with ×** (each a 44px target, each removable from the keyboard with Backspace on an empty search or its own × key), and **«Очистити»** appears beside them as soon as anything is picked. The list **does not close** on a pick; the row toggles its ✓. The same shape in the sheet on a phone. Enter toggles the row under the cursor; Esc closes.
+
+### The disabled reason and the search threshold (C)
+
+`PickerOption<TValue>` gains `DisabledReason` (`string?`, default `null`; a non-null value means the option is unavailable). An unavailable row is **muted, not hidden**, carries its reason as a second line, is `aria-disabled="true"` with the reason in `aria-describedby`, cannot be picked and is skipped by the cursor. **Search shows from 8 options** (D47-L2): below that the popover and the sheet omit it. Today the sheet always shows search, so for 9–12 options — which are chips anyway — nothing changes; the threshold matters only once the Sheet mode can be forced (`Mode="Sheet"`) on a short list.
+
+### What this does not do
+
+- It does not touch `FlowDateTimeField` / `FlowTimeField` (#7659) or revive `FlowSelect`.
+- It does not change when the Sheet mode is chosen (`InlineLimit`).
+- It does not persist a per-studio mode (TS-001 §4.4, unchanged scope cut).
+

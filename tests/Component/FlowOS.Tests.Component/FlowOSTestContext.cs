@@ -147,6 +147,11 @@ public abstract class FlowOSTestContext : BunitContext
         optOverflow.SetupVoid("observe", _ => true).SetVoidResult();
         optOverflow.SetupVoid("unobserve", _ => true).SetVoidResult();
 
+        // #7658 — OptionPicker's Sheet mode imports js/option-popover.js to ask phone-or-desktop and to guard keys.
+        // Loose, so isDesktop answers false and every existing test keeps the sheet path; a class that asserts on the
+        // popover sets up its own handle (last registration wins), as the flow-ring note above says.
+        JSInterop.SetupModule($"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+
         // #6835 — FlowKeyRowToggle starts the key-row overflow measurement from its first render
         // (component-canon §3b). Registered here for the same reason as opt-overflow.js: the public
         // profile and studio pages that carry a social row render across this suite.
