@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FlowNotices (D41-L1, #7752): the toast sits above the dock — never under it, never over a sheet's own dock keys. */
+.fn-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--dock-h) + 12px);
+    transform: translateX(-50%);
+    z-index: 31;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: min(92vw, 420px);
+    padding: 10px 10px 10px 16px;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--sumi);
+    font-size: .9rem;
+}
+
+.fn-text { min-width: 0; overflow-wrap: anywhere; }
+
+.fn-action {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fn-toast { animation: fn-in 120ms ease-out; }
+}
+
+@keyframes fn-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

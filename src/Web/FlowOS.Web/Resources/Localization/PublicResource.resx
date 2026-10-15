@@ -1755,6 +1755,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.Cancel" xml:space="preserve">
     <value>Cancel class</value>
   </data>
+  <data name="Slot.CancelConfirm" xml:space="preserve">
+    <value>Cancel the class</value>
+  </data>
+  <data name="Slot.CancelConsequences" xml:space="preserve">
+    <value>Every active booking on this class will be cancelled and the people booked will be notified. For paid bookings it is recorded that the money is owed back.</value>
+  </data>
+  <data name="Slot.CancelDone" xml:space="preserve">
+    <value>Class cancelled</value>
+  </data>
+  <data name="Slot.CancelQuestion" xml:space="preserve">
+    <value>Cancel this class?</value>
+  </data>
+  <data name="Slot.CancelReasonHint" xml:space="preserve">
+    <value>Write the reason — the class cannot be cancelled without one, and it is kept with the cancellation.</value>
+  </data>
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Capacity</value>
   </data>

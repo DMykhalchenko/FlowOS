@@ -1,4 +1,4 @@
-# D41-F6a ratchet (#7738): code uses of DockKeyKind.Danger outside the confirmation component, per file (20 uses in 13 files;
+# D41-F6a ratchet (#7738): code uses of DockKeyKind.Danger outside the confirmation component, per file (18 uses in 12 files;
 # FlowDock draws the key and is exempt by name in the test, not counted here).
 # The list can only shrink: a place that migrates to the confirmation step removes its line. Never add or raise one.
 src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor	2
@@ -11,6 +11,5 @@ src/Web/FlowOS.Web/Components/Shared/MembershipDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/OrderDetail.razor	1
 src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/SessionInterestDetail.razor	2
-src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor	2
 src/Web/FlowOS.Web/Components/Shared/StudentDetail.razor	1
 src/Web/FlowOS.Web/Components/Shared/WaitlistDetail.razor	1

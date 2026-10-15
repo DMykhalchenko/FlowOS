@@ -1,0 +1,53 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowNotices — the shell's one polite live region and its one toast (D41-L1, D41-F6a/F6b, #7752; component-canon §18).
+   Mounted once in MainLayout. The region is a role="status" that is always in the page, because a live region is read
+   when its content CHANGES: one inserted together with its text is often not read at all. The toast sits above the
+   dock, one at a time, and its clock stops while it is hovered or holds the focus. *@
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject ShellNotices Notices
+@inject ILogger<FlowNotices> Logger
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="fn-region sr-only" role="status" aria-live="polite" aria-atomic="true">
+    @* @key: the same sentence announced twice is a new node, so it is read twice. *@
+    <span @key="Notices.AnnouncementVersion">@Notices.Announcement</span>
+</div>
+
+@* The toast's region is ALSO always there, for the same reason: a role="status" inserted together with its text is often not
+   read, so the region exists empty and the toast is put INTO it. *@
+<div class="fn-toasts" role="status" aria-live="polite">
+    @if (Notices.Toast is { } toast)
+    {
+        <div class="fn-toast" @key="toast"
+             @onmouseenter="Notices.PauseToast" @onmouseleave="Notices.ResumeToast"
+             @onfocusin="Notices.PauseToast" @onfocusout="Notices.ResumeToast">
+            <span class="fn-text">@toast.Text</span>
+            <button type="button" class="fn-action" @onclick="() => UndoAsync(toast)">@toast.ActionLabel</button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Notices.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task UndoAsync(ShellToast toast)
+    {
+        Notices.DismissToast(toast);
+        try
+        {
+            await toast.Undo();
+        }
+        catch (Exception ex)
+        {
+            // The state is NOT claimed restored: the toast is gone and the failure is said, not swallowed.
+            Logger.LogError(ex, "The undo of a toast failed");
+            Notices.Announce(Shared["Common.UnexpectedError"].Value);
+        }
+    }
+
+    public void Dispose() => Notices.Changed -= OnChanged;
+}
