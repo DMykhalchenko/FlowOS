@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* FlowConfirmStep (D41-F6a, #7752). The dock carries the keys; the body carries the words. */
+.fcs {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 20px 8px;
+}
+
+.fcs-question {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.fcs-facts,
+.fcs-consequences {
+    color: var(--sumi-2);
+    line-height: 1.5;
+}
+
+.fcs-consequences { padding-top: 12px; border-top: 1px solid var(--line-1); }
+
+.fcs-required { display: flex; flex-direction: column; gap: 8px; }
+
+.fcs-hint {
+    margin: 0;
+    font-size: .875rem;
+    color: var(--sumi-2);
+}

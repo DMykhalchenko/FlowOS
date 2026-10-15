@@ -15,10 +15,9 @@ namespace FlowOS.Tests.Architecture.Web;
 /// ratchets next to it: a file may not exceed its count, a file absent from the list may have none, and when a count FALLS
 /// the baseline must be lowered in the same change, so the list can only shrink. A place that migrates removes its line.
 ///
-/// The confirmation component, when it lands, is exempt by NAME — add its file to <see cref="ConfirmationComponentFiles"/>
-/// in the same PR. It is empty today on purpose: the component does not exist, and a name here before it does would be a
-/// guess about what E3 will call it. The dock that DRAWS the key (<see cref="RendererFiles"/>) is exempt for a different
-/// reason: it renders the kind and arms nothing. Counts: 21 uses in 14 files; 20 in 13 files are places.
+/// The confirmation component (<c>FlowConfirmStep</c>, #7752) is exempt by NAME — <see cref="ConfirmationComponentFiles"/>.
+/// The dock that DRAWS the key (<see cref="RendererFiles"/>) is exempt for a different reason: it renders the kind and
+/// arms nothing. Counts: 21 uses in 14 files, before the component; 20 in 13 files are places.
 /// </summary>
 public sealed class DockDangerKeyRatchetGuardTests
 {
@@ -28,8 +27,9 @@ public sealed class DockDangerKeyRatchetGuardTests
 
     private static readonly string WebRoot = Path.Combine(Root, "src", "Web", "FlowOS.Web");
 
-    /// <summary>Repo-relative paths of the confirmation component. Empty until E3 builds it.</summary>
-    private static readonly HashSet<string> ConfirmationComponentFiles = new(StringComparer.Ordinal);
+    /// <summary>Repo-relative paths of the confirmation component (D41-F6a, #7752).</summary>
+    private static readonly HashSet<string> ConfirmationComponentFiles =
+        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor" };
 
     /// <summary>
     /// The dock itself. <c>FlowDock</c> maps the kind to the class <c>dk-act--danger</c> when it DRAWS a key; it does not
@@ -93,19 +93,19 @@ public sealed class DockDangerKeyRatchetGuardTests
     }
 
     /// <summary>
-    /// An exemption nobody uses is a hole that looks like a reason. If the dock stops naming the kind, the exemption above
-    /// is stale and must go; if a renderer file disappears, the same.
+    /// An exemption nobody uses is a hole that looks like a reason. If the dock or the confirmation component stops naming
+    /// the kind, its exemption is stale and must go; if the file disappears, the same.
     /// </summary>
     [Fact]
-    public void EveryRendererExemption_StillNamesTheKind()
+    public void EveryExemption_StillNamesTheKind()
     {
-        foreach (var renderer in RendererFiles)
+        foreach (var exempt in RendererFiles.Concat(ConfirmationComponentFiles))
         {
-            var path = Path.Combine(Root, renderer.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(path), $"{renderer} is exempt as a renderer but is not a file — remove it from RendererFiles.");
+            var path = Path.Combine(Root, exempt.Replace('/', Path.DirectorySeparatorChar));
+            Assert.True(File.Exists(path), $"{exempt} is exempt but is not a file — remove it from RendererFiles / ConfirmationComponentFiles.");
             Assert.True(
                 CountUses(File.ReadAllText(path)) > 0,
-                $"{renderer} is exempt as a renderer but no longer names {Token} — remove it from RendererFiles.");
+                $"{exempt} is exempt but no longer names {Token} — remove it from RendererFiles / ConfirmationComponentFiles.");
         }
     }
 

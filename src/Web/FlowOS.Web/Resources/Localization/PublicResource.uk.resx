@@ -1758,6 +1758,21 @@
   <data name="Slot.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Slot.CancelConfirm" xml:space="preserve">
+    <value>Скасувати заняття</value>
+  </data>
+  <data name="Slot.CancelConsequences" xml:space="preserve">
+    <value>Усі активні записи на це заняття буде скасовано, а записані отримають повідомлення. За сплачені записи буде зафіксовано, що кошти треба повернути.</value>
+  </data>
+  <data name="Slot.CancelDone" xml:space="preserve">
+    <value>Заняття скасовано</value>
+  </data>
+  <data name="Slot.CancelQuestion" xml:space="preserve">
+    <value>Скасувати заняття?</value>
+  </data>
+  <data name="Slot.CancelReasonHint" xml:space="preserve">
+    <value>Вкажіть причину — без неї заняття не скасувати, її буде збережено разом зі скасуванням.</value>
+  </data>
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
   </data>

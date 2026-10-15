@@ -11,12 +11,19 @@ namespace FlowOS.Tests.Unit.Web.ClientScripts;
 public sealed class PanelFocusTests
 {
     private const string Stub = """
-        var document = { activeElement: null, body: { name: 'body' } };
-        function El(name) { this.name = name; this.attrs = {}; this.isConnected = true; this.heading = null; }
+        var document = { activeElement: null, body: { name: 'body' }, h1: null };
+        document.querySelector = function () { return document.h1; };
+        function El(name) {
+            this.name = name; this.attrs = {}; this.isConnected = true; this.heading = null;
+            this.nextElementSibling = null; this.previousElementSibling = null; this.parentElement = null;
+            this.master = null; this.focusable = true;
+        }
         El.prototype.focus = function () { document.activeElement = this; };
         El.prototype.hasAttribute = function (a) { return a in this.attrs; };
         El.prototype.setAttribute = function (a, v) { this.attrs[a] = v; };
         El.prototype.querySelector = function () { return this.heading; };
+        El.prototype.closest = function () { return this.master; };
+        El.prototype.matches = function () { return this.focusable; };
 
         var row = new El('row');
         var other = new El('other');
@@ -103,6 +110,64 @@ public sealed class PanelFocusTests
 
         js.Execute("close('a');");
         Assert.Equal("row", Active(js));
+    }
+
+    // D41-F6a (3): the action took the row out of the list, so the focus goes to the next row, else the previous one, else
+    // the heading of the list, else the page h1 — and each step is skipped when its target is gone too.
+    private const string RowsAround = """
+        var before = new El('before'), after = new El('after');
+        row.previousElementSibling = before; row.nextElementSibling = after;
+        """;
+
+    [Fact]
+    public void Close_WhenTheRowIsGone_FocusesTheNextRow()
+    {
+        var js = Load();
+        js.Execute(RowsAround + "open('a', panel); row.isConnected = false; close('a');");
+
+        Assert.Equal("after", Active(js));
+    }
+
+    [Fact]
+    public void Close_WhenTheRowAndTheNextRowAreGone_FocusesThePreviousRow()
+    {
+        var js = Load();
+        js.Execute(RowsAround + "open('a', panel); row.isConnected = false; after.isConnected = false; close('a');");
+
+        Assert.Equal("before", Active(js));
+    }
+
+    [Fact]
+    public void Close_WhenNoRowIsLeft_FocusesTheHeadingOfTheList()
+    {
+        var js = Load();
+        js.Execute("""
+            var master = new El('master'), listTitle = new El('listTitle');
+            master.heading = listTitle; row.master = master;
+            open('a', panel); row.isConnected = false; close('a');
+            """);
+
+        Assert.Equal("listTitle", Active(js));
+        Assert.Equal("-1", js.Evaluate("listTitle.attrs.tabindex").AsString());
+    }
+
+    [Fact]
+    public void Close_WhenThereIsNoListHeading_FocusesThePageH1()
+    {
+        var js = Load();
+        js.Execute("var h1 = new El('h1'); document.h1 = h1; open('a', panel); row.isConnected = false; close('a');");
+
+        Assert.Equal("h1", Active(js));
+    }
+
+    [Fact]
+    public void Close_ASiblingThatIsNotFocusable_IsSkippedForTheNextOne()
+    {
+        var js = Load();
+        js.Execute(RowsAround + "after.focusable = false; open('a', panel); row.isConnected = false; close('a');");
+
+        // `after` holds nothing the keyboard can reach and has no focusable child (the stub's querySelector gives null).
+        Assert.Equal("before", Active(js));
     }
 
     private static string Active(Engine js) => js.Evaluate("document.activeElement.name").AsString();

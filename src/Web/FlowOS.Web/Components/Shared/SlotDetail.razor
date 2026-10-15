@@ -31,134 +31,157 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
-<div class="sld-shell">
-    @* #6743 — EventDetail's layout (owner review 2026-10-01): a teacher row, then the place block — an 88px
-       thumbnail beside the class title and LABELLED rows (value at the right edge, the time flush right) — then a
-       hairline, the price line and ONE right-aligned badge row (DetailSheet/spec.md → sheet grammar). This sheet
-       stays the host's lens: its own dock and data (SlotDetail/spec.md → EventDetail layout). No image → nothing
-       is drawn, as on EventDetail (#6611). *@
-    @{
-        var teacher = _hostDetail?.InstructorDisplayName;
-        var hasTeacher = !string.IsNullOrWhiteSpace(teacher);
-        var start = StudioTime.ToDisplay(Slot.StartUtc);
-        var priceKopecks = _hostDetail?.PriceKopecks;
-        var showBadges = TimeStateShown || _isUnavailable || !string.IsNullOrEmpty(StatusLabel);
-    }
-    @if (hasTeacher)
-    {
-        <header class="sld-hero">
-            <div class="sld-person">
-                <span class="sld-face"><FlowAvatar FirstLetter="@NameInitials.Of(teacher)" Size="44" /></span>
-                <div class="sld-person-tx">
-                    <h1 class="sld-hero-title">@teacher</h1>
-                    <span class="sld-person-cap">@Localizer["Detail.RoleTeacher"]</span>
-                </div>
-            </div>
-        </header>
-    }
-
-    <div class="sld-where">
-        @if (!string.IsNullOrEmpty(_hostDetail?.HeroImageUrl))
-        {
-            <div class="sld-where-img"><img src="@_hostDetail!.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
-        }
-        <div class="sld-where-tx">
-            @if (hasTeacher)
-            {
-                <div class="sld-where-title">@Slot.Title</div>
-            }
-            else
-            {
-                <h1 class="sld-where-title">@Slot.Title</h1>
-            }
-            <div class="sld-where-row">
-                <span class="sld-where-label">@Localizer["Detail.FactStart"]</span>
-                <div class="sld-where-when">
-                    <span class="sld-where-date">@start.ToString("d MMM")</span>
-                    <span class="sld-where-time">@start.ToString("HH:mm")</span>
-                </div>
-            </div>
-            <div class="sld-where-row">
-                <span class="sld-where-label">@Localizer["Detail.FactDuration"]</span>
-                <div class="sld-where-value">@DurationText</div>
-            </div>
-            @if (!string.IsNullOrEmpty(_hostDetail?.HallName))
-            {
-                <div class="sld-where-row">
-                    <span class="sld-where-label">@Localizer["Slot.FactHall"]</span>
-                    <div class="sld-where-value">@_hostDetail!.HallName</div>
-                </div>
-            }
-            @if (IsIndividual)
-            {
-                @* #6767 — one seat: «Учасник» and the participant's name («Вільно» when nobody holds it, «—» when the
-                   read failed — an unknown is not a free seat), never the capacity. *@
-                <div class="sld-where-row">
-                    <span class="sld-where-label">@Localizer["Detail.FactParticipant"]</span>
-                    <div class="sld-where-value">@IndividualParticipantText</div>
-                </div>
-            }
-            else
-            {
-                <div class="sld-where-row">
-                    <span class="sld-where-label">@Localizer["Slot.Capacity"]</span>
-                    <div class="sld-where-value">@Slot.Capacity</div>
-                </div>
-            }
-        </div>
+@if (_confirming)
+{
+    @* D41-F6a (#7752) — the confirmation is a STEP of this sheet: the body is replaced, the dock becomes «Назад» and the
+       destructive key, and the reason is the required step. The key that opened it is marked so «Назад» and Esc can
+       return the focus to it. *@
+    <div class="sld-shell">
+        <FlowConfirmStep Question="@Localizer["Slot.CancelQuestion"]"
+                         ConfirmLabel="@Localizer["Slot.CancelConfirm"]"
+                         ConfirmIcon="cancel"
+                         DoneAnnouncement="@Localizer["Slot.CancelDone"]"
+                         RequiredDone="@(!string.IsNullOrWhiteSpace(_reasonCode))"
+                         RequiredHint="@Localizer["Slot.CancelReasonHint"]"
+                         Notice="@_notice"
+                         OnConfirm="CancelAsync"
+                         OnBack="LeaveConfirmation">
+            <Facts>
+                <strong>@Slot.Title</strong>
+                <div>@StudioTime.ToDisplay(Slot.StartUtc).ToString("d MMM, HH:mm")@(string.IsNullOrEmpty(_hostDetail?.HallName) ? "" : " · " + _hostDetail!.HallName)</div>
+            </Facts>
+            <Consequences>@Localizer["Slot.CancelConsequences"]</Consequences>
+            <RequiredStep>
+                <input class="sld-input" type="text" maxlength="120"
+                       aria-label="@Shared["Common.Reason"]"
+                       placeholder="@Shared["Common.Reason"]"
+                       value="@_reasonCode"
+                       @oninput="@(e => _reasonCode = e.Value?.ToString() ?? string.Empty)" />
+            </RequiredStep>
+        </FlowConfirmStep>
     </div>
-
-    @if (priceKopecks is not null || showBadges)
-    {
-        <hr class="sld-sdiv" />
-        <div class="sld-group">
-            @* #5233/#2245 — the price: null = no line, 0 = «Безкоштовно», else PublicPriceDisplay (#5803). *@
-            @if (priceKopecks is { } kopecks)
-            {
-                <div class="sld-price">
-                    <span class="sld-price-label">@Localizer["Detail.PriceLabel"]</span>
-                    <span class="sld-price-value">@(kopecks == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(kopecks))</span>
+}
+else
+{
+    <div class="sld-shell">
+        @* #6743 — EventDetail's layout (owner review 2026-10-01): a teacher row, then the place block — an 88px
+           thumbnail beside the class title and LABELLED rows (value at the right edge, the time flush right) — then a
+           hairline, the price line and ONE right-aligned badge row (DetailSheet/spec.md → sheet grammar). This sheet
+           stays the host's lens: its own dock and data (SlotDetail/spec.md → EventDetail layout). No image → nothing
+           is drawn, as on EventDetail (#6611). *@
+        @{
+            var teacher = _hostDetail?.InstructorDisplayName;
+            var hasTeacher = !string.IsNullOrWhiteSpace(teacher);
+            var start = StudioTime.ToDisplay(Slot.StartUtc);
+            var priceKopecks = _hostDetail?.PriceKopecks;
+            var showBadges = TimeStateShown || _isUnavailable || !string.IsNullOrEmpty(StatusLabel);
+        }
+        @if (hasTeacher)
+        {
+            <header class="sld-hero">
+                <div class="sld-person">
+                    <span class="sld-face"><FlowAvatar FirstLetter="@NameInitials.Of(teacher)" Size="44" /></span>
+                    <div class="sld-person-tx">
+                        <h1 class="sld-hero-title">@teacher</h1>
+                        <span class="sld-person-cap">@Localizer["Detail.RoleTeacher"]</span>
+                    </div>
                 </div>
-            }
-            @* #4471 — «викладач недоступний» (Feature #4401): the assigned instructor has a conflicting personal-calendar
-               busy block. Outlined like every badge here — a state of the RECORD, not an action. The render path only
-               ever sees StudioCalendarConflictDto's bare Unavailable flag; no Title/reason/personal-event content ever
-               reaches this component (DoD, #4435). *@
-            @if (showBadges)
+            </header>
+        }
+
+        <div class="sld-where">
+            @if (!string.IsNullOrEmpty(_hostDetail?.HeroImageUrl))
             {
-                <div class="sld-badges">
-                    @if (TimeStateShown)
-                    {
-                        <span class="sld-badge sld-badge--@TimeStateTone" role="status">@(Ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
-                    }
-                    @if (!string.IsNullOrEmpty(StatusLabel))
-                    {
-                        <span class="sld-badge sld-badge--@RecordStateTone">@StatusLabel</span>
-                    }
-                    @if (_isUnavailable)
-                    {
-                        <span class="sld-badge sld-badge--unavailable sld-badge--@(Terminal ? "grey" : "wait")">@Localizer["Slot.Unavailable"]</span>
-                    }
-                </div>
+                <div class="sld-where-img"><img src="@_hostDetail!.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
             }
+            <div class="sld-where-tx">
+                @if (hasTeacher)
+                {
+                    <div class="sld-where-title">@Slot.Title</div>
+                }
+                else
+                {
+                    <h1 class="sld-where-title">@Slot.Title</h1>
+                }
+                <div class="sld-where-row">
+                    <span class="sld-where-label">@Localizer["Detail.FactStart"]</span>
+                    <div class="sld-where-when">
+                        <span class="sld-where-date">@start.ToString("d MMM")</span>
+                        <span class="sld-where-time">@start.ToString("HH:mm")</span>
+                    </div>
+                </div>
+                <div class="sld-where-row">
+                    <span class="sld-where-label">@Localizer["Detail.FactDuration"]</span>
+                    <div class="sld-where-value">@DurationText</div>
+                </div>
+                @if (!string.IsNullOrEmpty(_hostDetail?.HallName))
+                {
+                    <div class="sld-where-row">
+                        <span class="sld-where-label">@Localizer["Slot.FactHall"]</span>
+                        <div class="sld-where-value">@_hostDetail!.HallName</div>
+                    </div>
+                }
+                @if (IsIndividual)
+                {
+                    @* #6767 — one seat: «Учасник» and the participant's name («Вільно» when nobody holds it, «—» when the
+                       read failed — an unknown is not a free seat), never the capacity. *@
+                    <div class="sld-where-row">
+                        <span class="sld-where-label">@Localizer["Detail.FactParticipant"]</span>
+                        <div class="sld-where-value">@IndividualParticipantText</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="sld-where-row">
+                        <span class="sld-where-label">@Localizer["Slot.Capacity"]</span>
+                        <div class="sld-where-value">@Slot.Capacity</div>
+                    </div>
+                }
+            </div>
         </div>
-    }
 
-    @if (_askingReason)
-    {
-        <div class="sld-rows">
-            <input class="sld-input" type="text" maxlength="120"
-                   placeholder="@Shared["Common.Reason"]"
-                   value="@_reasonCode"
-                   @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
-        </div>
-    }
+        @if (priceKopecks is not null || showBadges)
+        {
+            <hr class="sld-sdiv" />
+            <div class="sld-group">
+                @* #5233/#2245 — the price: null = no line, 0 = «Безкоштовно», else PublicPriceDisplay (#5803). *@
+                @if (priceKopecks is { } kopecks)
+                {
+                    <div class="sld-price">
+                        <span class="sld-price-label">@Localizer["Detail.PriceLabel"]</span>
+                        <span class="sld-price-value">@(kopecks == 0 ? Localizer["Detail.Free"].Value : PublicPriceDisplay.Format(kopecks))</span>
+                    </div>
+                }
+                @* #4471 — «викладач недоступний» (Feature #4401): the assigned instructor has a conflicting personal-calendar
+                   busy block. Outlined like every badge here — a state of the RECORD, not an action. The render path only
+                   ever sees StudioCalendarConflictDto's bare Unavailable flag; no Title/reason/personal-event content ever
+                   reaches this component (DoD, #4435). *@
+                @if (showBadges)
+                {
+                    <div class="sld-badges">
+                        @if (TimeStateShown)
+                        {
+                            <span class="sld-badge sld-badge--@TimeStateTone" role="status">@(Ended ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
+                        }
+                        @if (!string.IsNullOrEmpty(StatusLabel))
+                        {
+                            <span class="sld-badge sld-badge--@RecordStateTone">@StatusLabel</span>
+                        }
+                        @if (_isUnavailable)
+                        {
+                            <span class="sld-badge sld-badge--unavailable sld-badge--@(Terminal ? "grey" : "wait")">@Localizer["Slot.Unavailable"]</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
 
-    @if (_notice is not null)
-    {
-        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
-    }
-</div>
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        }
+    </div>
+}
 
 @code {
     private int _dockToken;
@@ -173,7 +196,7 @@
     private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private bool _busy;
-    private bool _askingReason;
+    private bool _confirming;
     private string _reasonCode = string.Empty;
     private string? _notice;
     private Guid _loadedId;
@@ -243,7 +266,7 @@
         _loadedId = Slot.Id;
         _notice = null;
         _busy = false;
-        _askingReason = false;
+        _confirming = false;
         _reasonCode = string.Empty;
         _isUnavailable = false;
         _hostDetail = null;
@@ -305,6 +328,10 @@
 
     private void RefreshDock()
     {
+        // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_confirming)
+            return;
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (IsDraft)
@@ -323,10 +350,9 @@
 
         if (!IsCancelled && NotYetStarted)
         {
-            keys.Add(_askingReason
-                ? new DockKey(Shared["Common.Confirm"].Value, "check", EventCallback.Factory.Create(this, CancelAsync), DockKeyKind.Danger,
-                              Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Slot.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, AskReason), DockKeyKind.Danger, Enabled: !_busy));
+            // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
+            keys.Add(new DockKey(Localizer["Slot.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenConfirmation),
+                                 Enabled: !_busy, Role: DockRoles.ConfirmOpener));
         }
 
         _dockToken = Dock.Enter(new DockContext(
@@ -337,13 +363,21 @@
     private Task CloseAsync() => OnClose.InvokeAsync();
 
     // Invoked from the DOCK — outside this component's event context — so Blazor does not re-render the
-    // sheet for us. Without StateHasChanged the reason field never appears and the confirm key stays
-    // disabled behind its own gate: the action becomes unreachable (#2529 taught this the hard way).
-    private Task AskReason()
+    // sheet for us. Without StateHasChanged the step never appears (#2529 taught this the hard way).
+    private Task OpenConfirmation()
     {
-        _askingReason = true;
-        RefreshDock();
+        _confirming = true;
+        _notice = null;
         StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // «Назад» and Esc of the step: the body returns and so does this sheet's own dock.
+    private Task LeaveConfirmation()
+    {
+        _confirming = false;
+        _notice = null;
+        RefreshDock();
         return Task.CompletedTask;
     }
 
@@ -422,13 +456,14 @@
         StateHasChanged();
     }
 
-    private async Task CancelAsync()
+    // true = the class is cancelled (FlowConfirmStep announces it and the sheet closes); false = the error is on the
+    // step and the step stays.
+    private async Task<bool> CancelAsync()
     {
-        if (_busy || IsCancelled || string.IsNullOrWhiteSpace(_reasonCode)) return;
+        if (_busy || IsCancelled || string.IsNullOrWhiteSpace(_reasonCode)) return false;
 
         _busy = true;
         _notice = null;
-        RefreshDock();
         StateHasChanged();
 
         try
@@ -436,7 +471,7 @@
             await ScheduleClient.CancelSlotAsync(new TenantId(TenantId), Slot.Id, _reasonCode.Trim(), CancellationToken.None);
             _busy = false;
             await OnChanged.InvokeAsync();
-            return;
+            return true;
         }
         catch (InvalidOperationException ex)
         {
@@ -449,8 +484,8 @@
         }
 
         _busy = false;
-        RefreshDock();
         StateHasChanged();
+        return false;
     }
 
     public void Dispose() => Dock.Exit(_dockToken);

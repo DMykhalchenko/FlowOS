@@ -1,0 +1,182 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowConfirmStep — the confirmation as a STEP of the same sheet or panel (D41-F6a, D41-F6b; component-canon §18;
+   docs/ui/components/FlowConfirmStep/spec.md). The page renders this INSTEAD of its normal body while the step is up:
+   a sheet over a sheet is not opened (D41-V3). The component owns the dock for as long as it lives — «Назад» and the
+   destructive key — and gives it back through the token, so a page that re-enters its own dock when the step closes is
+   not clobbered (ShellDockState.Exit).
+   The destructive key is NEVER where the focus lands (js/confirm-step.js): Enter on entry presses «Назад» or types in the
+   required step, and the destructive key takes an explicit Tab and then Enter or Space. This is the one place that
+   names DockKeyKind.Danger for a confirmation; DockDangerKeyRatchetGuardTests lists it as the exempt component. *@
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject ShellDockState Dock
+@inject ShellNotices Notices
+@inject IJSRuntime JS
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IAsyncDisposable
+
+<div class="fcs" @ref="_root" data-confirm-step>
+    <h2 class="fcs-question">@Question</h2>
+
+    @if (Facts is not null)
+    {
+        <div class="fcs-facts">@Facts</div>
+    }
+
+    @if (Consequences is not null)
+    {
+        <div class="fcs-consequences">@Consequences</div>
+    }
+
+    @if (RequiredStep is not null)
+    {
+        <div class="fcs-required" data-confirm-required>
+            @RequiredStep
+            @if (!RequiredDone && !string.IsNullOrWhiteSpace(RequiredHint))
+            {
+                <p class="fcs-hint">@RequiredHint</p>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Notice))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Question { get; set; } = string.Empty;
+
+    // What, when, where.
+    [Parameter] public RenderFragment? Facts { get; set; }
+
+    // The consequences in words: who is notified, what happens to the money.
+    [Parameter] public RenderFragment? Consequences { get; set; }
+
+    // The required step, if there is one (a reason). The focus enters on its first control.
+    [Parameter] public RenderFragment? RequiredStep { get; set; }
+    [Parameter] public bool RequiredDone { get; set; }
+
+    // Why the destructive key is unavailable, in words — shown beside the step while it is not done (S4).
+    [Parameter] public string? RequiredHint { get; set; }
+
+    // The destructive key: a verb and its object («Скасувати заняття»).
+    [Parameter, EditorRequired] public string ConfirmLabel { get; set; } = string.Empty;
+    [Parameter] public string ConfirmIcon { get; set; } = "check";
+
+    // The sentence announced politely after the action is done («Заняття скасовано»).
+    [Parameter] public string? DoneAnnouncement { get; set; }
+
+    // true = done; false = the page showed an error and the step stays.
+    [Parameter, EditorRequired] public Func<Task<bool>> OnConfirm { get; set; } = default!;
+
+    // «Назад» and Esc. The page leaves the step: it is not asked twice.
+    [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
+
+    [Parameter] public string? Notice { get; set; }
+
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<FlowConfirmStep>? _self;
+    private int _dockToken;
+    private string? _dockSignature;
+    private bool _busy;
+    private bool _backed;
+    private bool _disposed;
+
+    private bool CanConfirm => !_busy && (RequiredStep is null || RequiredDone);
+
+    protected override void OnParametersSet() => RefreshDock();
+
+    private void RefreshDock()
+    {
+        var signature = $"{ConfirmLabel}|{ConfirmIcon}|{CanConfirm}|{_busy}";
+        if (signature == _dockSignature)
+            return;
+        _dockSignature = signature;
+
+        var keys = new List<DockKey>
+        {
+            new(Localizer["Detail.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, BackAsync),
+                Enabled: !_busy, Role: DockRoles.Back),
+            new(ConfirmLabel, ConfirmIcon, EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Danger,
+                Enabled: CanConfirm, Role: DockRoles.Confirm),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _module = await JS.InvokeAsync<IJSObjectReference>(
+            "import", $"./js/confirm-step.js?v={FlowOS.Web.AssetVersion.Current}");
+        _self = DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("enter", _root, _self, RequiredStep is not null);
+    }
+
+    // Called by js/confirm-step.js: Esc is heard wherever the focus is, because the dock is outside the sheet.
+    [JSInvokable]
+    public Task EscapePressed() => InvokeAsync(BackAsync);
+
+    private async Task BackAsync()
+    {
+        if (_busy || _backed)
+            return;
+        _backed = true;
+        await OnBack.InvokeAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanConfirm)
+            return;
+
+        _busy = true;
+        RefreshDock();
+        StateHasChanged();
+
+        var done = false;
+        try
+        {
+            done = await OnConfirm();
+        }
+        finally
+        {
+            _busy = false;
+            if (!_disposed)
+            {
+                RefreshDock();
+                StateHasChanged();
+            }
+        }
+
+        if (done && !string.IsNullOrWhiteSpace(DoneAnnouncement))
+            Notices.Announce(DoneAnnouncement);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+
+        Dock.Exit(_dockToken);
+        _self?.Dispose();
+        if (_module is null)
+            return;
+        // A step left by «Назад»/Esc hands the focus back to the key that opened it; a step that ended in success lets
+        // the sheet's own close (panel-focus.js) place the focus on the row.
+        var returning = _backed;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            await _module.InvokeVoidAsync("leave", _root, returning);
+            await _module.DisposeAsync();
+        });
+    }
+}
