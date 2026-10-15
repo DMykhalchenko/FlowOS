@@ -974,8 +974,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
 
         public static PlaceAmenity ToDomain(StoredAmenity a)
         {
-            var outcome = Enum.TryParse<ShelterAlarmOutcome>(a.ShelterOutcome, ignoreCase: false, out var parsed)
-                && Enum.IsDefined(parsed) ? parsed : (ShelterAlarmOutcome?)null;
+            // The three names #7743 stored before D16-S4 renamed the values: a row written then still reads as
+            // its rule instead of as «no rule».
+            var outcome = a.ShelterOutcome switch
+            {
+                "ContinueInShelter" => ShelterAlarmOutcome.ContinueOnSite,
+                "PauseUntilAllClear" => ShelterAlarmOutcome.PauseAndShelter,
+                "Cancelled" => ShelterAlarmOutcome.Cancel,
+                _ => Enum.TryParse<ShelterAlarmOutcome>(a.ShelterOutcome, ignoreCase: false, out var parsed)
+                    && Enum.IsDefined(parsed) ? parsed : (ShelterAlarmOutcome?)null,
+            };
             var note = a.ShelterNote ?? a.ShelterOnAlarm;
             if (note is { Length: > PlaceAmenity.MaxNoteLength })
                 note = note[..PlaceAmenity.MaxNoteLength];

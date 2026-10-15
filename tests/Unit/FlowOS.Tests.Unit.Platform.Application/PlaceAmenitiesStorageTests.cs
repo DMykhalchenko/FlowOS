@@ -81,6 +81,30 @@ public sealed class PlaceAmenitiesStorageTests
         Assert.Equal(PlaceAmenity.MaxNoteLength, back.ShelterNote!.Length);
     }
 
+    [Theory]
+    [InlineData("PauseUntilAllClear", ShelterAlarmOutcome.PauseAndShelter)]
+    [InlineData("ContinueInShelter", ShelterAlarmOutcome.ContinueOnSite)]
+    [InlineData("Cancelled", ShelterAlarmOutcome.Cancel)]
+    public void AnOutcomeStoredUnderTheOldName_StillReadsAsItsRule(string stored, ShelterAlarmOutcome expected)
+    {
+        var converter = Property(nameof(PlaceCharacteristics.Amenities)).GetValueConverter()!;
+
+        var back = Assert.Single((IReadOnlyList<PlaceAmenity>)converter.ConvertFromProvider(
+            $$"""[{"Key":"safety.shelter","ShelterWhere":"підвал","ShelterMinutes":2,"ShelterOutcome":"{{stored}}"}]""")!);
+
+        Assert.Equal(expected, back.ShelterOutcome);
+    }
+
+    [Fact]
+    public void TheEnumsNamesAndNumbers_ArePinned_BecauseTheyArePersisted()
+    {
+        // The outcome is stored by NAME in a jsonb column: renaming a value orphans every stored row that
+        // holds the old one. Renaming is a decision with a read-compatibility line in StoredAmenity.ToDomain.
+        Assert.Equal(
+            ["PauseAndShelter=1", "ContinueOnSite=2", "Cancel=3"],
+            Enum.GetValues<ShelterAlarmOutcome>().Select(v => $"{v}={(int)v}"));
+    }
+
     [Fact]
     public void AnUnknownStoredOutcome_ReadsAsNone_NeverThrowing()
     {
