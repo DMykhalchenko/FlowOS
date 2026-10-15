@@ -525,9 +525,21 @@ error states and the meta read **«Навчальні простори»** / *le
 The spaces feed («Навчальні простори») filters by what a place has. **Only this feed**: a practitioner has no
 amenities, so the Викладачі feed carries no such control (a test pins the absence).
 
-- **Control:** the catalogue's SYSTEM amenities (`ICatalogueReader`, kind `Amenity`) as toggle pills in their five
-  groups, in the bar under the city picker. A pill is a button with `aria-pressed`, **44px high as the hit area**
-  (component-canon §1); the pressed one takes the tonal ground and a darker edge. Own amenities (D48-A4) are **not** here and are never searched.
+- **Control (density, owner 2026-10-15, #7746):** the **top-8** as toggle pills in the bar under the city picker,
+  then a text key **«Усі зручності»** that opens a **sheet** with every system amenity in its five groups and a
+  search line. The top-8 is **catalogue data** — `pinned: 1…8` on the entries of `config/catalogues/amenities.json`
+  (Генератор · Укриття · Інтернет без світла · Без сходинок · Доступний туалет · Душ · Роздягальня · Килимки),
+  never a list in code; the rest are in the sheet in group order. **A chosen condition that is not in the top-8
+  stays in the bar** (after the eight): a selection never disappears because the sheet is closed.
+  - **Pill:** a button with `aria-pressed`, **44px high as the hit area** (component-canon §1); the pressed one
+    takes the tonal ground and a darker edge. Own amenities (D48-A4) are **not** here and are never searched.
+  - **«Усі зручності»:** a take-coloured, normal-weight text key (§3), ≥44px, `aria-haspopup="dialog"`.
+  - **Sheet:** `FlowSheet` (§4d) — closes by swipe-down, scrim and Escape; **no ×, no body «Закрити»**. Title
+    «Усі зручності», a search line (`type="search"`, a line not a box), then the groups as the same pills.
+    **Toggling inside it applies at once** (the URL changes, the list behind it reloads) and the sheet stays open.
+  - **Search** matches the name (uk and en) and the catalogue's synonyms, case-insensitively, whichever the
+    viewer's culture; groups with no match are hidden; none at all → «Нічого не знайдено» (`role="status"`).
+    The query is not kept in the URL and is cleared when the sheet closes.
 - **Semantics:** selected conditions combine through **«і»** — a place must have every one of them. The filter is
   applied **before** the visitor's window is cut (`IPublicStudioDirectoryClient.GetListableStudiosAsync`'s
   `amenityKeys` makes the read unpaged): applied after, a matching place past the first window would read as
@@ -539,8 +551,7 @@ amenities, so the Викладачі feed carries no such control (a test pins t
 - **Empty:** the filtered-empty message and «Очистити фільтр» of the spaces feed apply to this filter too.
 - **The bar exists** for the spaces feed whenever the catalogue has amenities, even with no listable locality
   (before this, no locality meant no bar to toggle).
-- **Not here:** the desktop board W31-05's taxonomy panel and search-by-synonym inside the filter are a later
-  step; this is the pills.
+- **Not here:** the desktop board W31-05's taxonomy panel is a later step.
 
 ## Location filter (#3888)
 

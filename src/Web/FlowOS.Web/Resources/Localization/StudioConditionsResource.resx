@@ -94,4 +94,13 @@
   <data name="Filter.Count" xml:space="preserve">
     <value>Amenities: {0}</value>
   </data>
+  <data name="Filter.All" xml:space="preserve">
+    <value>All amenities</value>
+  </data>
+  <data name="Filter.Search" xml:space="preserve">
+    <value>Find an amenity</value>
+  </data>
+  <data name="Filter.NoMatch" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
 </root>

@@ -466,3 +466,59 @@
     background: var(--paper-2);
     border-color: var(--sumi);
 }
+
+/* #7746 — «Усі зручності»: a text key under the top-8 (component-canon §3: a take-coloured, normal-weight
+   key, no fill, no glow), and the sheet's search line (lines, not boxes). Both keep the 44px hit area (§1). */
+.pd-cond-all {
+    display: block;
+    text-align: start;
+    min-height: 44px;
+    margin-top: 0.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.pd-cond-all:focus-visible,
+.pd-cond-search:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: 2px;
+}
+
+.pd-cond-sheet {
+    padding: var(--space-4, 1rem);
+}
+
+.pd-cond-sheet-title {
+    margin: 0 0 var(--space-3, 0.75rem);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+.pd-cond-search {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: var(--space-3, 0.75rem);
+    padding: 0 0.25rem;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+}
+
+.pd-cond-nomatch {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--sumi-2);
+}
+
+.pd-cond-sheet .pd-cond-group + .pd-cond-group {
+    margin-top: var(--space-3, 0.75rem);
+}
