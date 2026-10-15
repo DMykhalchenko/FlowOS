@@ -39,6 +39,7 @@
 @inject FlowOS.Web.Attendance.IConductorPhoneAddClient PhoneAdd
 @inject FlowOS.Web.Attendance.IWalkInPaymentClient WalkInPayment
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<FlowOS.Web.Localization.StudioConditionsResource> PlaceWords
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject ActiveFacetRoles FacetRoles
@@ -213,6 +214,22 @@
                 }
             </div>
         </div>
+
+        @* #7776 / D16-A1 — what the PLACE has, as a short outlined strip right under the place block: the first four
+           (the catalogue's pinned order) and «+N». Read-only, never a control; no strip when nothing is declared. *@
+        @if (_model.ConditionBadges is { Count: > 0 } conditionBadges)
+        {
+            <ul class="ev-conds" aria-label="@PlaceWords["Sheet.Label"]">
+                @foreach (var name in conditionBadges)
+                {
+                    <li class="ev-cond">@name</li>
+                }
+                @if (_model.ConditionsTotal > conditionBadges.Count)
+                {
+                    <li class="ev-cond ev-cond--more">@string.Format(PlaceWords["Sheet.More"].Value, _model.ConditionsTotal - conditionBadges.Count)</li>
+                }
+            </ul>
+        }
 
         @* Revision 3 — the class DESCRIPTION ends the event-information block (header → divider → event →
            divider → booking section). *@

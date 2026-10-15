@@ -103,4 +103,10 @@
   <data name="Filter.NoMatch" xml:space="preserve">
     <value>Нічого не знайдено</value>
   </data>
+  <data name="Sheet.Label" xml:space="preserve">
+    <value>Умови місця</value>
+  </data>
+  <data name="Sheet.More" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
 </root>

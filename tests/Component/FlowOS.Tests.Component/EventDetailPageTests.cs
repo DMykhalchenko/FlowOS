@@ -2788,6 +2788,62 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
 
+    // ── #7776 / D16-A1 — the place's conditions strip ──
+
+    private static EventDetailViewModel ModelWithConditions(Guid id, IReadOnlyList<string>? names, int total) =>
+        new(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
+            ConditionBadges: names, ConditionsTotal: total);
+
+    [Fact]
+    public void ConditionsStrip_NamesTheFirstFour_AndSaysHowManyMore()
+    {
+        var id = Guid.NewGuid();
+        UseClient(ModelWithConditions(id, ["Генератор", "Укриття", "Душ", "Без сходинок"], total: 7));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        cut.WaitForAssertion(() =>
+        {
+            var pills = cut.FindAll(".ev-conds .ev-cond");
+            Assert.Equal(5, pills.Count);
+            Assert.Equal(["Генератор", "Укриття", "Душ", "Без сходинок"], pills.Take(4).Select(p => p.TextContent.Trim()));
+            Assert.Equal("+3", pills[4].TextContent.Trim());
+            Assert.Contains("ev-cond--more", pills[4].ClassName);
+            Assert.Empty(cut.FindAll(".ev-conds button, .ev-conds a"));
+        });
+    }
+
+    [Fact]
+    public void ConditionsStrip_AllShown_HasNoMorePill()
+    {
+        var id = Guid.NewGuid();
+        UseClient(ModelWithConditions(id, ["Генератор", "Душ"], total: 2));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".ev-conds .ev-cond").Count);
+            Assert.Empty(cut.FindAll(".ev-cond--more"));
+        });
+    }
+
+    [Fact]
+    public void ConditionsStrip_NothingDeclared_DrawsNoStrip_ButTheSheetIsThere()
+    {
+        var id = Guid.NewGuid();
+        UseClient(ModelWithConditions(id, null, total: 0));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the place block rendered, so «no strip» is the rule's doing and not an empty page.
+            Assert.NotEmpty(cut.FindAll(".ev-where"));
+            Assert.Empty(cut.FindAll(".ev-conds"));
+        });
+    }
+
     // ── #6978 / DEC-163 — an online class: «Місце» · «Онлайн», «Приєднатись», and the line before the window ──
 
     private const string OnlineRoom = "https://zoom.us/j/123456789?room=main";
