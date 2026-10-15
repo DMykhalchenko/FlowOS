@@ -364,13 +364,6 @@ a.ev-hero-studio:focus-visible,
 
 /* The fill lives in the place block (revision 4). */
 
-.ev-fc {
-    font-size: 11px;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-}
-
 .ev-signup-divider {
     border: 0;
     border-top: 1px solid var(--line-1);
@@ -517,19 +510,6 @@ a.ev-hero-studio:focus-visible,
 
 /* #6705 — the pay step's one line: larger and centred. */
 .ev-pay-line { font-size: 16px; line-height: 1.4; color: var(--sumi-2); text-align: center; margin: var(--space-2) 0; }
-
-.ev-opt {
-    width: 100%; appearance: none; background: none; border: 0; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 15px 4px; font: inherit; position: relative;
-}
-
-.ev-opt::after {
-    content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 1px; background: var(--line);
-}
-
-.ev-opt:last-of-type::after { display: none; }
-.ev-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
 
 /* The chosen option reads as chosen — the dock's confirm key is what acts on it (same law as
    PaymentDetail's method rows). */
