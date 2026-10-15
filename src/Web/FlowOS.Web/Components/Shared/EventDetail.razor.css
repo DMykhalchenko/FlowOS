@@ -363,12 +363,6 @@ a.ev-hero-studio:focus-visible,
 }
 
 /* The fill lives in the place block (revision 4). */
-.ev-fv {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi);
-    font-variant-numeric: tabular-nums;
-}
 
 .ev-fc {
     font-size: 11px;
@@ -448,8 +442,6 @@ a.ev-hero-studio:focus-visible,
 }
 .ev-reason:focus { border-bottom-color: var(--take); }
 .ev-reason::placeholder { color: var(--sumi-3); }
-
-.ev-cancel-confirm:disabled { opacity: .5; cursor: default; }
 
 /* register bottom-sheet — pay-timing options */
 /* #2494 — the booking and cancel SHEETS are gone. Their inputs are STEPS in the detail's own body, and
@@ -538,21 +530,9 @@ a.ev-hero-studio:focus-visible,
 
 .ev-opt:last-of-type::after { display: none; }
 .ev-opt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); border-radius: 4px; }
-.ev-opt-tx { font-family: var(--serif); font-size: 15px; color: var(--sumi); }
 
 /* The chosen option reads as chosen — the dock's confirm key is what acts on it (same law as
    PaymentDetail's method rows). */
-.ev-opt-rd {
-    width: 18px; height: 18px; border-radius: 50%;
-    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
-}
-
-.ev-opt--on .ev-opt-rd { border-color: var(--take); }
-.ev-opt--on .ev-opt-rd::after {
-    content: ''; position: absolute; inset: 3px;
-    border-radius: 50%; background: var(--take);
-    box-shadow: 0 0 5px var(--take-glow);
-}
 
 /* #2847 — reschedule candidate rows. Same "the chosen row reads chosen, the dock confirms" law as the
    pay-timing options above; a two-line row (class · when) so the picker names a real slot, not a GUID. */

@@ -223,8 +223,6 @@
     text-align: right;
 }
 
-.cc-row-val--ok { color: var(--take-ink); font-weight: 600; }
-
 /* #4789 — a verified/connected contact channel: the value itself becomes the action, no separate icon. */
 .cc-row-link {
     color: var(--take-ink);

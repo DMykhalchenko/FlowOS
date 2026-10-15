@@ -204,7 +204,6 @@
 
 /* #5505 — the required reason field sits between the body copy and the actions; the body's own
    margin-bottom already spaces it above, this spaces it below. */
-.ins-confirm ::deep .fs-field { margin-bottom: 18px; }
 
 .ins-confirm-acts {
     display: flex;
