@@ -1180,6 +1180,9 @@
   <data name="EditContent.PageTitle" xml:space="preserve">
     <value>Редагувати сторінку</value>
   </data>
+  <data name="EditContent.Blocks" xml:space="preserve">
+    <value>Блоки вмісту</value>
+  </data>
   <data name="EditContent.FallbackTitle" xml:space="preserve">
     <value>Редагувати сторінку</value>
   </data>
