@@ -244,11 +244,6 @@
     cursor: pointer;
 }
 
-.cc-empty {
-    font: var(--text-sm)/1.4 var(--sans);
-    color: var(--sumi-3);
-}
-
 /* Private note */
 .cc-note-display {
     display: flex;

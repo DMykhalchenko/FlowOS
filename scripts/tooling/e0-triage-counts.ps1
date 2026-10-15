@@ -43,9 +43,19 @@ function Get-WebFile {
 
 function Get-RelativePath([string]$p) { $p.Substring($Root.Length + 1).Replace('\', '/') }
 
-$codeExt = '\.(razor|cs|js|html|cshtml)$'
+# The corpus a key or a class is searched in is ALL of src/** (modules too: domain error codes and enum
+# names reach resx and CSS from there), not only the Web project (#7641, owner 2026-10-15). The CSS
+# definitions stay Web-only: they are what is being judged.
+$codeExt = '\.(razor|cs|js|html|cshtml|json)$'
 $files = @(Get-WebFile)
-$code = @($files | Where-Object { $_.Name -match $codeExt })
+$code = @(Get-ChildItem -Path (Join-Path $Root 'src') -Recurse -File |
+    Where-Object { $_.Name -match $codeExt -and $_.FullName -notmatch '[\\/](obj|bin|node_modules)[\\/]' -and $_.FullName -notmatch '[\\/]wwwroot[\\/]lib[\\/]' })
+
+# Classes a framework puts on the page by itself: a search of the code can never find them, so they are
+# not dead and are excluded from the counts, with the reason (they go with their framework, not earlier).
+#   Blazor : validation-message, valid, invalid, modified, components-reconnect-*, blazor-*
+#   Radzen : rz-*  (leave together with Radzen — D47, own pickers)
+$frameworkClass = [regex]'^(rz-.*|validation-message|valid|invalid|modified|components-reconnect-.*|blazor-.*)$'
 $allText = [System.Text.StringBuilder]::new()
 foreach ($f in $code) { [void]$allText.AppendLine([System.IO.File]::ReadAllText($f.FullName)) }
 $all = $allText.ToString()
@@ -209,6 +219,12 @@ if ($Section -in 'all', 'css') {
     $globalDead = @($globalNames | Where-Object { -not $tokenSet.Contains($_) -and $_ -notmatch '^\d+$' } | Sort-Object)
     $gSure = @($globalDead | Where-Object { (Get-Confidence $_) -eq 'exact' }).Count
     Add-Line ("CSS     global distinct: {0,5}   in no code file: {1,4}   exact: {2,4}   probable: {3,4}" -f $globalNames.Count, $globalDead.Count, $gSure, ($globalDead.Count - $gSure))
+
+    $framework = @($globalDead | Where-Object { $frameworkClass.IsMatch($_) })
+    $globalDead = @($globalDead | Where-Object { -not $frameworkClass.IsMatch($_) })
+    $gSure = @($globalDead | Where-Object { (Get-Confidence $_) -eq 'exact' }).Count
+    Add-Line ("CSS     global after excluding framework classes ({0}: Blazor, Radzen): in no code file: {1}   exact: {2}   probable: {3}" -f $framework.Count, $globalDead.Count, $gSure, ($globalDead.Count - $gSure))
+    $framework | Set-Content (Join-Path $OutDir 'css-global-framework-excluded.txt')
 
     $dead | Set-Content (Join-Path $OutDir 'css-scoped-dead.tsv')
     $borrowed | Set-Content (Join-Path $OutDir 'css-scoped-borrowed.tsv')

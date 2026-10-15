@@ -374,15 +374,6 @@ a.pub-fd-row:focus-visible {
     flex-basis: 100%;
 }
 
-/* #5732 — same warm "filling up" tone as StudioClassesPage's .cls-spots--urgent / BookingPage's
-   .bk-spots-urgent (classes/spec.md Capacity states table): full opacity, not the muted 0.75 above,
-   because this state is meant to read as urgent rather than incidental. */
-.pub-fd-seats--urgent {
-    opacity: 1;
-    color: var(--ouchre-ink, #b8923c);
-    font-weight: 600;
-}
-
 /* #5030 — the price, same weight/place as StudioClassesPage's .cls-price: it is what decides whether the
    visitor reads on, and a free class says so quietly rather than showing nothing (page canon § Price). */
 
