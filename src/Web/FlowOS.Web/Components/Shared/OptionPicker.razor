@@ -503,8 +503,9 @@
         _popoverWired = false;
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
-            await _popModule.InvokeVoidAsync("unwatchOutside", _anchorRef);
-            await _popModule.InvokeVoidAsync("unplace", _popRef);
+            // By token: the elements may already be off the page (a component torn down with its popover open).
+            await _popModule.InvokeVoidAsync("unwatchOutside", _listId);
+            await _popModule.InvokeVoidAsync("unplace", _listId);
         });
     }
 
@@ -572,8 +573,8 @@
                 _self ??= DotNetObjectReference.Create(this);
                 await _popModule.InvokeVoidAsync(
                     "guardKeys", _searchRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
-                await _popModule.InvokeVoidAsync("place", _popRef, _triggerRef);
-                await _popModule.InvokeVoidAsync("watchOutside", _anchorRef, _self);
+                await _popModule.InvokeVoidAsync("place", _listId, _popRef, _triggerRef);
+                await _popModule.InvokeVoidAsync("watchOutside", _listId, _anchorRef, _self);
                 _popoverWired = true;
                 await _searchRef.FocusAsync();
             }

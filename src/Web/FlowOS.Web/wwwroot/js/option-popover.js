@@ -5,8 +5,6 @@
 // the component handles, (3) places the panel and flips it above when it does not fit, (4) tells the component
 // about a press outside, and (5) keeps the cursor row in view.
 const guards = new WeakMap();
-const placements = new WeakMap();
-const outsides = new WeakMap();
 
 // The same 640px line the sheet's own swipe/backdrop rules use (component-canon §4d).
 export function isDesktop() {
@@ -25,12 +23,21 @@ export function guardKeys(el, keys) {
     guards.set(el, handler);
 }
 
+// The panel and its anchor are gone from the page by the time the component is torn down, and a Blazor ElementReference to
+// a removed element is no use to the browser — so the caller names its open popover with a TOKEN it keeps (panel-focus.js's
+// rule), never with an element. A listener that is still on `document` or `window` after its element left the page cleans
+// itself up on its next call, so a missed teardown costs one event, not a leak that keeps calling a disposed .NET object.
+const placements = new Map();
+const outsides = new Map();
+
 // A fixed panel, not an absolute one: a picker sits inside sheets and scrolling panels, and an absolute child of one
 // would be clipped by it or widen its scroll area. Under the trigger; above it when the room below is too short and
 // the room above is longer. Re-run on resize and on any scroll, so it never drifts from its field.
-export function place(panel, trigger) {
+export function place(token, panel, trigger) {
     if (!panel || !trigger) return;
+    unplace(token);
     const apply = () => {
+        if (!panel.isConnected) { unplace(token); return; }
         const r = trigger.getBoundingClientRect();
         const gap = 4, margin = 8;
         const height = panel.offsetHeight;
@@ -48,37 +55,39 @@ export function place(panel, trigger) {
         }
         panel.dataset.placement = flip ? 'above' : 'below';
     };
-    unplace(panel);
     apply();
     window.addEventListener('resize', apply);
     window.addEventListener('scroll', apply, true);
-    placements.set(panel, apply);
+    placements.set(token, apply);
 }
 
-export function unplace(panel) {
-    const apply = placements.get(panel);
+export function unplace(token) {
+    const apply = placements.get(token);
     if (!apply) return;
     window.removeEventListener('resize', apply);
     window.removeEventListener('scroll', apply, true);
-    placements.delete(panel);
+    placements.delete(token);
 }
 
 // A press anywhere outside `root` closes the popover. pointerdown, not click: the press that opened it has ended.
-export function watchOutside(root, dotnet) {
+export function watchOutside(token, root, dotnet) {
     if (!root) return;
-    unwatchOutside(root);
+    unwatchOutside(token);
     const handler = e => {
-        if (!root.contains(e.target)) dotnet.invokeMethodAsync('CloseFromOutside');
+        if (!root.isConnected) { unwatchOutside(token); return; }
+        if (root.contains(e.target)) return;
+        // A component disposed under us rejects the call: that is the end of this watch.
+        dotnet.invokeMethodAsync('CloseFromOutside')?.catch?.(() => unwatchOutside(token));
     };
     document.addEventListener('pointerdown', handler, true);
-    outsides.set(root, handler);
+    outsides.set(token, handler);
 }
 
-export function unwatchOutside(root) {
-    const handler = outsides.get(root);
+export function unwatchOutside(token) {
+    const handler = outsides.get(token);
     if (!handler) return;
     document.removeEventListener('pointerdown', handler, true);
-    outsides.delete(root);
+    outsides.delete(token);
 }
 
 // The cursor moves with the keyboard, not the pointer: it is scrolled into the list's window and nothing else
