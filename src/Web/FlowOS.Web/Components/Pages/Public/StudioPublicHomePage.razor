@@ -411,23 +411,8 @@ else
 }
 
 @code {
-    private string? ConditionDetail(StudioPublicConditionItem item)
-    {
-        if (item.ShelterMinutes is 0)
-            return string.Format(Conditions["Conditions.ShelterInside"].Value, item.ShelterWhere);
-        if (item.ShelterMinutes is { } minutes)
-            return string.Format(Conditions["Conditions.Shelter"].Value, item.ShelterWhere, minutes);
-        if (item.Hours is { } hours)
-            return string.Format(Conditions["Conditions.HoursUpTo"].Value, hours);
-        if (item.Floor is { } floor)
-            return string.Format(Conditions["Conditions.Floor"].Value, floor);
-        if (item.Choice is { } choice)
-        {
-            var known = Conditions["Conditions.Choice." + choice];
-            return known.ResourceNotFound ? choice : known.Value;
-        }
-        return null;
-    }
+    private string? ConditionDetail(StudioPublicConditionItem item) =>
+        FlowOS.Web.Scheduling.StudioConditionDetailText.For(item, Conditions);
 
     [Parameter] public string Slug { get; set; } = string.Empty;
 
