@@ -121,6 +121,7 @@
 
     private readonly CreateMembershipPlanModel _model = new();
     private EditContext _editContext = default!;
+    private ServerFieldErrors _serverErrors = default!;
 
     private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
     private string[] CoversIndividualLabels => [Localizer["CreateMembershipPlan.CoversIndividualNo"], Localizer["CreateMembershipPlan.CoversIndividualYes"]];
@@ -138,7 +139,28 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    protected override void OnInitialized() => _editContext = new EditContext(_model);
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        _serverErrors = new ServerFieldErrors(_editContext);
+    }
+
+    // D45-V8 (#7650): a refusal that belongs to a field is drawn under it. Only the fields that are drawn NOW are mapped — the
+    // visits field does not exist for an unlimited plan, and a message put on an input nobody sees would be a message nobody reads.
+    private void Reject(string code, string? text = null)
+    {
+        _serverErrors.Map(DomainErrorFields.Names.Name, _model, nameof(CreateMembershipPlanModel.Name))
+            .Map(DomainErrorFields.Names.Validity, _model, nameof(CreateMembershipPlanModel.ValidityDaysText))
+            .Map(DomainErrorFields.Names.Price, _model, nameof(CreateMembershipPlanModel.PriceText));
+        if (_isUnlimited)
+            _serverErrors.Unmap(DomainErrorFields.Names.Visits);
+        else
+            _serverErrors.Map(DomainErrorFields.Names.Visits, _model, nameof(CreateMembershipPlanModel.VisitsText));
+
+        var message = text ?? DomainErrorLocalizer.Localize(code);
+        _isSuccess = false;
+        _message = _serverErrors.TryPlace(code, message) ? null : message;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -184,23 +206,20 @@
 
         if (!_isUnlimited && (!int.TryParse(_model.VisitsText, out var visits) || visits <= 0))
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Membership.PlanVisitsInvalid);
+            Reject(DomainErrorCodes.Membership.PlanVisitsInvalid);
             return;
         }
         var visitCount = _isUnlimited ? 0 : int.Parse(_model.VisitsText!, CultureInfo.InvariantCulture);
 
         if (!int.TryParse(_model.ValidityDaysText, out var validityDays) || validityDays is < 1 or > 3650)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Membership.PlanDurationInvalid);
+            Reject(DomainErrorCodes.Membership.PlanDurationInvalid);
             return;
         }
 
         if (!decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah <= 0)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(DomainErrorCodes.Membership.PlanPriceInvalid);
+            Reject(DomainErrorCodes.Membership.PlanPriceInvalid);
             return;
         }
 
@@ -235,8 +254,7 @@
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            Reject(ex.Message);
         }
         catch (Exception ex)
         {
