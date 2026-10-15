@@ -1957,7 +1957,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Remove the student</value>
   </data>
   <data name="NewStudents.SeverConsequences" xml:space="preserve">
-    <value>The link with this student is deleted: they leave your list and the channel to write to them goes with it. Their bookings and the history of your classes together stay. The student is not notified. A new link opens only by a new invitation or when you add them from a class, and «known since» starts from that day.</value>
+    <value>The link with this student is deleted: they leave your list and your contact access to them goes with it. Their bookings and the history of your classes together stay. The student is not notified. A new link opens only by a new invitation or when you add them from a class, and «known since» starts from that day.</value>
   </data>
   <data name="NewStudents.SeverDone" xml:space="preserve">
     <value>Student removed</value>
