@@ -44,7 +44,8 @@
         "світло",
         "електрика",
         "power"
-      ]
+      ],
+      "pinned": 1
     },
     {
       "key": "power.internet_offline",
@@ -57,7 +58,8 @@
         "wifi",
         "starlink",
         "internet"
-      ]
+      ],
+      "pinned": 3
     },
     {
       "key": "safety.shelter",
@@ -69,7 +71,8 @@
       "synonyms": [
         "сховище",
         "бомбосховище"
-      ]
+      ],
+      "pinned": 2
     },
     {
       "key": "safety.first_aid",
@@ -91,7 +94,8 @@
         "без сходів",
         "пандус",
         "ramp"
-      ]
+      ],
+      "pinned": 4
     },
     {
       "key": "access.lift",
@@ -126,7 +130,8 @@
       "nameEn": "Accessible toilet",
       "synonyms": [
         "туалет"
-      ]
+      ],
+      "pinned": 5
     },
     {
       "key": "access.quiet_space",
@@ -157,7 +162,8 @@
       "kind": "Amenity",
       "group": "comfort",
       "nameUk": "Душ",
-      "nameEn": "Shower"
+      "nameEn": "Shower",
+      "pinned": 6
     },
     {
       "key": "comfort.changing_room",
@@ -167,7 +173,8 @@
       "nameEn": "Changing room",
       "synonyms": [
         "переодягнутися"
-      ]
+      ],
+      "pinned": 7
     },
     {
       "key": "comfort.lockers",
@@ -229,7 +236,8 @@
       "nameEn": "Mats",
       "synonyms": [
         "мат"
-      ]
+      ],
+      "pinned": 8
     },
     {
       "key": "props.blocks",

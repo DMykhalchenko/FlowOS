@@ -93,6 +93,53 @@ public sealed class JsonCatalogueReaderTests
     }
 
     [Fact]
+    public void Pinned_IsReadAsThePlaceInTheShortList()
+    {
+        var reader = JsonCatalogueReader.FromJson(
+            Doc(Entry("power.generator").Replace("\"synonyms\"", "\"pinned\": 3, \"synonyms\"")));
+
+        Assert.True(reader.TryGet(CatalogueKind.Amenity, "power.generator", out var entry));
+        Assert.Equal(3, entry.Pinned);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    public void Pinned_OutsideOneToEight_IsRefused(int pinned)
+    {
+        var entry = Entry("power.generator").Replace("\"synonyms\"", $"\"pinned\": {pinned}, \"synonyms\"");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(entry)));
+
+        Assert.Contains("pinned must be 1–8", ex.Message);
+    }
+
+    [Fact]
+    public void Pinned_TwoEntriesOfOneKindWithTheSamePlace_IsRefused()
+    {
+        string Pin(string key) => Entry(key).Replace("\"synonyms\"", "\"pinned\": 2, \"synonyms\"");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            JsonCatalogueReader.FromJson(Doc(Pin("power.generator") + "," + Pin("power.shelter"))));
+
+        Assert.Contains("already taken", ex.Message);
+    }
+
+    [Fact]
+    public void ShippedAmenities_PinTheEightTheOwnerNamed_InOrder()
+    {
+        var reader = ShippedReader();
+
+        var pinned = reader.GetAll(CatalogueKind.Amenity)
+            .Where(e => e.Pinned is not null).OrderBy(e => e.Pinned).Select(e => e.Key).ToList();
+
+        Assert.Equal(
+            ["power.generator", "safety.shelter", "power.internet_offline", "access.step_free",
+             "access.accessible_toilet", "comfort.shower", "comfort.changing_room", "props.mats"],
+            pinned);
+    }
+
+    [Fact]
     public void SameKey_InDifferentKinds_IsAllowed()
     {
         var reader = JsonCatalogueReader.FromJson(Doc(Entry("music.violin", "Discipline").Replace(", \"group\": \"power\"", "") + "," + Entry("music.violin", "Amenity")));

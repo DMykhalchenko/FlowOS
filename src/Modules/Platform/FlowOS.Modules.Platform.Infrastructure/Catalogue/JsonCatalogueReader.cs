@@ -18,6 +18,8 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
 
     // Same rules as JsonDisciplineTaxonomyReader, which this reader must be a drop-in for: a lookup ignores
     // case, case-only duplicates are refused, and a discipline's element is one of the five.
+    private const int MaxPinned = 8;
+
     private static readonly IReadOnlySet<string> ValidElements =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Wood", "Fire", "Earth", "Metal", "Water" };
 
@@ -52,6 +54,7 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
         var groups = new List<CatalogueGroup>();
         var seen = new HashSet<(CatalogueKind, string)>(new KeyComparer());
         var seenGroups = new HashSet<(CatalogueKind, string)>(new KeyComparer());
+        var seenPinned = new HashSet<(CatalogueKind, int)>();
         var disciplineCount = 0;
 
         foreach (var json in jsons)
@@ -111,9 +114,20 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
                             $"Catalogue entry '{key}': synonym '{synonym}' repeats the entry's own name; search already matches the name.");
                 }
 
+                if (raw.Pinned is { } pinned)
+                {
+                    if (pinned is < 1 or > MaxPinned)
+                        throw new InvalidOperationException(
+                            $"Catalogue entry '{key}': pinned must be 1–{MaxPinned}, got {pinned}.");
+                    if (!seenPinned.Add((kind, pinned)))
+                        throw new InvalidOperationException(
+                            $"Catalogue entry '{key}': pinned {pinned} is already taken in kind {kind}.");
+                }
+
                 Add(all, seen, new CatalogueEntry(
                     key, kind, nameUk, nameEn,
-                    raw.Group?.Trim(), raw.Synonyms ?? [], raw.Presentation?.Trim(), detail, raw.DetailOptions));
+                    raw.Group?.Trim(), raw.Synonyms ?? [], raw.Presentation?.Trim(), detail, raw.DetailOptions,
+                    raw.Pinned));
             }
         }
 
@@ -152,5 +166,5 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
     private sealed record Document(string? Version, IReadOnlyList<RawDiscipline>? Disciplines, IReadOnlyList<RawGroup>? Groups, IReadOnlyList<RawEntry>? Entries);
     private sealed record RawDiscipline(string? Name, string? Element, string? NameUk);
     private sealed record RawGroup(string? Key, string? Kind, string? NameUk, string? NameEn);
-    private sealed record RawEntry(string? Key, string? Kind, string? NameUk, string? NameEn, string? Group, IReadOnlyList<string>? Synonyms, string? Presentation, string? Detail, IReadOnlyList<string>? DetailOptions);
+    private sealed record RawEntry(string? Key, string? Kind, string? NameUk, string? NameEn, string? Group, IReadOnlyList<string>? Synonyms, string? Presentation, string? Detail, IReadOnlyList<string>? DetailOptions, int? Pinned = null);
 }
