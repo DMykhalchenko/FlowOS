@@ -53,6 +53,93 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Services.AddSingleton<IDiscoverClient>(_discover);
         Services.AddSingleton<IPublicStudioDirectoryClient>(_studios);
         Services.AddSingleton<IPersonAvatarClient>(_avatars);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
+            FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(AmenityCatalogue));
+    }
+
+    private const string AmenityCatalogue = """
+        { "version": "v1",
+          "disciplines": [ { "name": "Vinyasa", "element": "Wood" } ],
+          "groups": [
+            { "key": "safety", "kind": "Amenity", "nameUk": "Світло й безпека", "nameEn": "Light and safety" },
+            { "key": "comfort", "kind": "Amenity", "nameUk": "Зручності", "nameEn": "Comfort" } ],
+          "entries": [
+            { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator" },
+            { "key": "comfort.shower", "kind": "Amenity", "group": "comfort", "nameUk": "Душ", "nameEn": "Shower" } ] }
+        """;
+
+    // ── #7666 / D48-A7 — the amenity filter of the spaces feed ──
+
+    [Fact]
+    public void SpacesFeed_OffersTheCataloguesAmenitiesAsTogglePills_InTheirGroups()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".pd-cond-group").Count);
+            var pills = cut.FindAll(".pd-cond-pill");
+            Assert.Equal(2, pills.Count);
+            Assert.All(pills, p => Assert.Equal("false", p.GetAttribute("aria-pressed")));
+        });
+    }
+
+    [Fact]
+    public void SpacesFeed_AConditionsParameter_IsPassedToTheClient_AndMarksThePillPressed()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios&conditions=power.generator,comfort.shower");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["power.generator", "comfort.shower"], _studios.LastAmenityKeys);
+            Assert.All(cut.FindAll(".pd-cond-pill"), p => Assert.Equal("true", p.GetAttribute("aria-pressed")));
+        });
+    }
+
+    [Fact]
+    public void SpacesFeed_AnUnknownConditionKey_IsDropped_NotPassedOn()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios&conditions=power.generator,power.nuclear");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the known key did arrive, so the unknown one's absence is the filter's doing.
+            Assert.Equal(["power.generator"], _studios.LastAmenityKeys);
+        });
+    }
+
+    [Fact]
+    public void SpacesFeed_NoMatchOnAConditionFilter_SaysSoAndOffersToClear()
+    {
+        _studios.Items = [];
+        Navigation.NavigateTo("/practitioners?feed=studios&conditions=power.generator");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pd-note"));
+            Assert.Contains(cut.FindAll(".pd-key"), k => k.Closest(".pd-forprac") is null);
+        });
+    }
+
+    [Fact]
+    public void TeachersFeed_HasNoAmenityFilter()
+    {
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            // Control: the page rendered its own filter, so «no amenity filter» is about this feed.
+            Assert.NotEmpty(cut.FindAll(".pd-filterbar"));
+            Assert.Empty(cut.FindAll(".pd-cond"));
+        });
     }
 
     [Fact]
@@ -1111,15 +1198,19 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void StudiosFeed_WithNoLocalities_HasNoBarToToggle()
+    public void StudiosFeed_WithNoLocalities_KeepsTheBarOnlyForTheAmenityFilter()
     {
+        // Until #7666 the spaces bar was the city picker alone, so no listable locality meant no bar to toggle.
+        // It now also carries the amenity filter: the bar stays, and the city picker is still absent.
         _studios.Localities = [];
 
         Navigation.NavigateTo("/practitioners?feed=studios");
         var cut = Render<PractitionerDirectoryPage>();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-row")));
 
-        Assert.Empty(cut.FindAll(".pd-filters-toggle"));
+        Assert.NotEmpty(cut.FindAll(".pd-filters-toggle"));
+        Assert.NotEmpty(cut.FindAll(".pd-cond"));
+        Assert.Empty(cut.FindAll(".pd-city"));
     }
 
     // The epilogue speaks to the supply side of the feed on screen: the Studios feed invites a host,
@@ -1279,12 +1370,15 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public Exception? Throws { get; set; }
         public int LastTake { get; private set; }
         public string? LastAddressLocality { get; private set; }
+        public IReadOnlyList<string>? LastAmenityKeys { get; private set; }
         public List<string?> AddressLocalityCallHistory { get; } = [];
 
         public Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
-            int take, CancellationToken cancellationToken, string? addressLocality = null)
+            int take, CancellationToken cancellationToken, string? addressLocality = null,
+            IReadOnlyList<string>? amenityKeys = null)
         {
             LastTake = take;
+            LastAmenityKeys = amenityKeys;
             LastAddressLocality = addressLocality;
             AddressLocalityCallHistory.Add(addressLocality);
 
