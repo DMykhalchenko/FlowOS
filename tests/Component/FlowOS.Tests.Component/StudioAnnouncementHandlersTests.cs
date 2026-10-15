@@ -481,7 +481,7 @@ public sealed class StudioAnnouncementHandlersTests
             tenantId, ClientId.New(), new SlotId(slot.Id.Value),
             bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true,
             nextPosition: 1, slotStartUtc: slot.TimeRange.StartUtc, nowUtc: Now);
-        promoted.TryPromote(membershipValid: true, promotedForBookingId: cancelledBooking);
+        promoted.TryPromote(membershipValid: true, promotedForBookingId: cancelledBooking, DateTimeOffset.UtcNow.AddDays(1));
 
         var handler = FreedSeatHandler(
             tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender,

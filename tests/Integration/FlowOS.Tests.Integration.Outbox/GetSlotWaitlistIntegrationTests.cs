@@ -42,7 +42,7 @@ public sealed class GetSlotWaitlistIntegrationTests : IClassFixture<OutboxFixtur
         var queuedFirst = Queued(slot, position: 1);
 
         var promoted = Queued(slot, position: 3);
-        promoted.TryPromote(membershipValid: true, promotedForBookingId: BookingId.New());
+        promoted.TryPromote(membershipValid: true, promotedForBookingId: BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
 
         var removed = Queued(slot, position: 4);
         removed.Remove("staff.removed");

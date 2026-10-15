@@ -41,9 +41,32 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // fire again. Person #2 waited for a seat that was physically empty and would never hear about it.
     public DateTimeOffset? PromotionExpiresAtUtc { get; private set; }
 
-    // Two hours. Long enough to see a message and act on it; short enough that a class tomorrow morning is
-    // not held hostage by someone who read the message and shrugged.
+    // The window is FLOATING (#7676, D50-S2 / DEC-356 item 2, owner 2026-10-13): the seat is held up to two
+    // hours — long enough to see a message and act on it, short enough that a class tomorrow morning is not
+    // held hostage by someone who read it and shrugged — but never past thirty minutes before the start; and in
+    // the last two hours before the class it is thirty minutes flat (a class in 90 minutes cannot wait two
+    // hours for a reply). Read `WindowFor` for the whole rule.
     public static readonly TimeSpan PromotionWindow = TimeSpan.FromHours(2);
+
+    public static readonly TimeSpan LastHoursThreshold = TimeSpan.FromHours(2);
+    public static readonly TimeSpan LastHoursWindow = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan StartBuffer = TimeSpan.FromMinutes(30);
+
+    /// <summary>How long an offer made at <paramref name="now"/> for a class starting at
+    /// <paramref name="slotStartUtc"/> is held. Up to two hours, not past 30 minutes before the start; when the
+    /// class is two hours away or less, 30 minutes — and never past the start itself.</summary>
+    public static TimeSpan WindowFor(DateTimeOffset now, DateTimeOffset slotStartUtc)
+    {
+        var untilStart = slotStartUtc - now;
+        if (untilStart <= TimeSpan.Zero)
+            return TimeSpan.Zero;
+
+        if (untilStart <= LastHoursThreshold)
+            return untilStart < LastHoursWindow ? untilStart : LastHoursWindow;
+
+        var beforeStartBuffer = untilStart - StartBuffer;
+        return beforeStartBuffer < PromotionWindow ? beforeStartBuffer : PromotionWindow;
+    }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -146,7 +169,10 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // Returns false when the entry must be skipped (membership expired/frozen at promotion time).
     //
     // `promotedForBookingId` is the cancellation this promotion answers — see PromotedForBookingId.
-    public bool TryPromote(bool membershipValid, BookingId promotedForBookingId)
+    // `slotStartUtc` fixes the floating window (WindowFor). `nowUtc` is for a test that must name the minute;
+    // the application passes none.
+    public bool TryPromote(
+        bool membershipValid, BookingId promotedForBookingId, DateTimeOffset slotStartUtc, DateTimeOffset? nowUtc = null)
     {
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
@@ -154,10 +180,16 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (!membershipValid)
             return false;
 
-        var now = DateTimeOffset.UtcNow;
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
+
+        // A class that has begun has no seat to offer; the application does not ask, and the domain refuses
+        // rather than mint an offer that is already expired.
+        if (slotStartUtc <= now)
+            throw new InvalidOperationException("booking.class_already_started");
+
         Status = WaitlistStatus.Promoted;
         PromotedAtUtc = now;
-        PromotionExpiresAtUtc = now + PromotionWindow;
+        PromotionExpiresAtUtc = now + WindowFor(now, slotStartUtc);
         PromotedForBookingId = promotedForBookingId;
         _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, now, PromotionExpiresAtUtc!.Value));
         return true;

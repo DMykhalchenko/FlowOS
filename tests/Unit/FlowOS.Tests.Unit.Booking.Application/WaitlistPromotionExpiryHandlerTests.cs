@@ -22,7 +22,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task Expiring_ReturnsTheFreedSeat_AndReleasesItsKey()
     {
         var lapsed = Entry(position: 1);
-        lapsed.TryPromote(membershipValid: true, FreedSeat);
+        lapsed.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
 
         var repo = new FakeWaitlist([lapsed]);
         var handler = new ExpireWaitlistPromotionsHandler(repo);
@@ -42,7 +42,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task ALiveOffer_IsNotExpired()
     {
         var live = Entry(position: 1);
-        live.TryPromote(membershipValid: true, FreedSeat);
+        live.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
 
         var handler = new ExpireWaitlistPromotionsHandler(new FakeWaitlist([live]));
 
@@ -60,7 +60,7 @@ public sealed class WaitlistPromotionExpiryHandlerTests
     public async Task TheFreedSeat_GoesToTheNextPerson_NotBackToTheOneWhoLetItLapse()
     {
         var lapsed = Entry(position: 1);
-        lapsed.TryPromote(membershipValid: true, FreedSeat);
+        lapsed.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
         lapsed.ExpirePromotion(lapsed.PromotionExpiresAtUtc!.Value);   // back in the queue, position 1
 
         var next = Entry(position: 2);
@@ -69,13 +69,48 @@ public sealed class WaitlistPromotionExpiryHandlerTests
         var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
 
         var result = await promote.HandleAsync(
-            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, FreedSeat, ExcludeEntryId: lapsed.Id),
+            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, DateTimeOffset.UtcNow.AddDays(1), FreedSeat, ExcludeEntryId: lapsed.Id),
             CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(next.ClientId.Value, result!.ClientId);
         Assert.Equal(WaitlistStatus.Promoted, next.Status);
         Assert.Equal(WaitlistStatus.Queued, lapsed.Status);   // still waiting — for the NEXT seat, not this one
+    }
+
+    // #7676 — a class that has begun has no seat to offer: nobody is promoted and nobody is marked.
+    [Fact]
+    public async Task AClassThatHasBegun_PromotesNobody()
+    {
+        var waiting = Entry(position: 1);
+        var repo = new FakeWaitlist([waiting]);
+        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
+
+        var result = await promote.HandleAsync(
+            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, DateTimeOffset.UtcNow.AddMinutes(-5), FreedSeat),
+            CancellationToken.None);
+
+        Assert.Null(result);
+        Assert.Equal(WaitlistStatus.Queued, waiting.Status);
+        Assert.False(repo.Saved);
+    }
+
+    // #7676 — the offer for a class in 40 minutes is held 30 minutes, not two hours, and the expiry then hands
+    // the seat on (the existing expiry handler is unchanged: it reads PromotionExpiresAtUtc).
+    [Fact]
+    public async Task ForAClassInFortyMinutes_TheOfferIsHeldThirtyMinutes()
+    {
+        var waiting = Entry(position: 1);
+        var repo = new FakeWaitlist([waiting]);
+        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
+        var before = DateTimeOffset.UtcNow;
+
+        await promote.HandleAsync(
+            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, before.AddMinutes(40), FreedSeat),
+            CancellationToken.None);
+
+        var held = waiting.PromotionExpiresAtUtc!.Value - waiting.PromotedAtUtc!.Value;
+        Assert.Equal(TimeSpan.FromMinutes(30), held);
     }
 
     private static WaitlistEntry Entry(int position) => WaitlistEntry.Join(

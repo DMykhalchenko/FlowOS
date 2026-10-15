@@ -74,7 +74,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
         var first = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var second = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 2, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
-        first.TryPromote(membershipValid: true, CancelledBooking);
+        first.TryPromote(membershipValid: true, CancelledBooking, DateTimeOffset.UtcNow.AddDays(1));
 
         var handler = Build(capacity: 10, confirmed: 9, queue: [first, second], out var waitlist);
 
