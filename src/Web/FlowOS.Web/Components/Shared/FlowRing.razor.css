@@ -266,8 +266,8 @@
     to   { transform: translateX(0); }
 }
 
-.fr-track.fr-active--rn { animation: fr-rn .24s cubic-bezier(.4, 0, .2, 1) both; }
-.fr-track.fr-active--rp { animation: fr-rp .24s cubic-bezier(.4, 0, .2, 1) both; }
+.fr-track.fr-active--rn { animation: fr-rn .24s var(--ease-std) both; }
+.fr-track.fr-active--rp { animation: fr-rp .24s var(--ease-std) both; }
 
 /* #4206 — a dark-theme `box-shadow: 0 6px 18px` on .fr was DELETED here, not repaired. It was written
    `:global(.t-dark) .fr` and had never once applied (`:global()` is a CSS-Modules construct Blazor
