@@ -808,3 +808,26 @@ a.ev-hero-studio:focus-visible,
 /* #6362 PR 4b — the checkout link beside the QR plate, for a phone that cannot scan. Wraps: it is a long URL. */
 .ev-qr-link { display: block; margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
 .ev-qr-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* #7776 / D16-A1 — the place's conditions: a quiet outlined strip under the place block, 11px like the other
+   outlined pills of this sheet; read-only, so no hover or pointer. */
+.ev-conds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.ev-cond {
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--sumi-2);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.ev-cond--more { color: var(--sumi-3); }

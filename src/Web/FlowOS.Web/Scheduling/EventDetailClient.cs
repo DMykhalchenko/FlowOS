@@ -93,7 +93,12 @@ public sealed record EventDetailViewModel(
     string EventType = "Class",
     // #6978 / DEC-163 — "InPerson" | "Online" (EventDetailDto.Format). Online: no hall, «Місце» reads «Онлайн», and
     // «Приєднатись» appears for a confirmed participant inside the join window. Never carries the link.
-    string Format = "InPerson")
+    string Format = "InPerson",
+    // #7776 / D16-A1 — the place's declared conditions as a short strip: the first few names (pinned first,
+    // GetPlaceConditionsHandler.Badges) and how many exist. Null / 0 = nothing declared, or a venue-less slot —
+    // the sheet draws no strip.
+    IReadOnlyList<string>? ConditionBadges = null,
+    int ConditionsTotal = 0)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -375,6 +380,7 @@ public sealed class EventDetailClient : IEventDetailClient
             .CountConfirmedForSlotAsync(tenantId, new SlotId(slotId), cancellationToken)
             .ConfigureAwait(false);
         var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var conditions = await ConditionBadgesAsync(sp, tenantId, cancellationToken).ConfigureAwait(false);
 
         // #4801 — the studio link. Same gate `/s/{Slug}` itself would apply: an Active tenant with a slug.
         // A Suspended/Deactivated tenant (or the defensive missing-tenant case above) yields no link rather
@@ -415,7 +421,42 @@ public sealed class EventDetailClient : IEventDetailClient
             StudioLogoRef: tenant?.LogoRef,
             TeacherAvatarRef: await TeacherAvatarAsync(sp, detail.InstructorActorId, cancellationToken).ConfigureAwait(false),
             EventType: detail.EventType,
-            Format: detail.Format);
+            Format: detail.Format,
+            ConditionBadges: conditions.Names,
+            ConditionsTotal: conditions.Total);
+    }
+
+    // The strip is an enrichment: a place that declared nothing, or a host without the handler, is no strip —
+    // never a reason the class sheet fails to open.
+    private const int ConditionBadgeLimit = 4;
+
+    private static async Task<(IReadOnlyList<string> Names, int Total)> ConditionBadgesAsync(
+        IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var handler = sp.GetService<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>();
+        if (handler is null)
+            return ([], 0);
+
+        try
+        {
+            var conditions = await handler.HandleAsync(
+                new FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsQuery(
+                    tenantId, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
+                cancellationToken).ConfigureAwait(false);
+
+            return (conditions.Badges.Take(ConditionBadgeLimit).Select(b => b.Name).ToList(), conditions.Total);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The strip is decoration on the screen a person books from: a failing read (database, timeout) is a
+            // missing strip and a warning, never a class sheet that does not open. Same pattern as the other
+            // optional enrichments of this client.
+            // Optional logger: resolving it must not be a second way to fail the screen this branch protects.
+            sp.GetService<ILogger<EventDetailClient>>()?.LogWarning(
+                ex, "Reading the place conditions of tenant {TenantId} for the class sheet failed; the strip is omitted.",
+                tenantId.Value);
+            return ([], 0);
+        }
     }
 
     public async Task<FlowOS.Web.Booking.OnlineJoinResult> GetOnlineJoinAsync(

@@ -560,6 +560,78 @@ public sealed class EventDetailClientTests
         Assert.Equal(opensAt, detail.BookingOpensAtUtc);
     }
 
+    // ── #7776 — the place's conditions strip, read through GetPlaceConditionsHandler ──
+
+    private const string ConditionsCatalogue = """
+        { "version": "v1",
+          "disciplines": [ { "name": "Vinyasa", "element": "Wood" } ],
+          "groups": [ { "key": "safety", "kind": "Amenity", "nameUk": "Безпека", "nameEn": "Safety" } ],
+          "entries": [
+            { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator" },
+            { "key": "safety.first_aid", "kind": "Amenity", "group": "safety", "nameUk": "Аптечка", "nameEn": "First-aid kit" } ] }
+        """;
+
+    private static Action<ServiceCollection> WithPlaceConditions(
+        FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository places) =>
+        services =>
+        {
+            services.AddScoped(_ => places);
+            services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
+                _ => FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(ConditionsCatalogue));
+            services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>();
+        };
+
+    [Fact]
+    public async Task GetAsync_PlaceWithDeclaredConditions_CarriesTheirNames()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var place = FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics.Create(tenantId);
+        place.SetAmenities(
+            [FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.Plain("power.generator"),
+             FlowOS.Modules.Platform.Domain.Places.PlaceAmenity.Plain("safety.first_aid")],
+            [], "owner", DateTimeOffset.UtcNow);
+        var places = Substitute.For<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>();
+        places.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics?>(place));
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId)), new FakeClientRepository(),
+            new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant), extraServices: WithPlaceConditions(places));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Equal(2, detail!.ConditionsTotal);
+        Assert.Equal(2, detail.ConditionBadges!.Count);
+    }
+
+    [Fact]
+    public async Task GetAsync_APlaceReadThatFails_IsNoStrip_NotAClassSheetThatWillNotOpen()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var places = Substitute.For<FlowOS.Modules.Platform.Application.Places.IPlaceCharacteristicsRepository>();
+        places.FindAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns<Task<FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics?>>(
+                _ => throw new InvalidOperationException("the place read failed"));
+        var tenant = Tenant.Create(tenantId, "Syntez", "syntez");
+
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId)), new FakeClientRepository(),
+            new FakeBookingRepository(), new FakeNotificationRepository(),
+            tenantRepository: new FakeTenantRepository(tenant), extraServices: WithPlaceConditions(places));
+
+        var detail = await client.GetAsync(slotId.Value, CancellationToken.None);
+
+        // The model arrived — the booking surface opens — and carries no strip.
+        Assert.NotNull(detail);
+        Assert.Equal(0, detail!.ConditionsTotal);
+        Assert.Empty(detail.ConditionBadges ?? []);
+    }
+
     [Fact]
     public async Task GetAsync_TenantBookingOpen_CarriesGateOpen()
     {

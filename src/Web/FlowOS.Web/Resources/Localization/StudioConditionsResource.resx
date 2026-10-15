@@ -103,4 +103,13 @@
   <data name="Filter.NoMatch" xml:space="preserve">
     <value>Nothing found</value>
   </data>
+  <data name="Sheet.Label" xml:space="preserve">
+    <value>Conditions of the place</value>
+  </data>
+  <data name="Sheet.More" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
+  <data name="Sheet.MoreAria" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
 </root>
