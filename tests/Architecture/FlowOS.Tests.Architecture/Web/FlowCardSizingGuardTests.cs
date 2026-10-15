@@ -11,13 +11,6 @@ public sealed class FlowCardSizingGuardTests
         Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web/Components/Shared/FlowCard.razor.css"));
 
     [Fact]
-    public void Avatar_Size_DerivesFromAccent()
-    {
-        Assert.Contains("width: var(--accent)", Css);
-        Assert.Contains("height: var(--accent)", Css);
-    }
-
-    [Fact]
     public void RowHeight_DerivesFromAccent_NotAbsolutes()
     {
         Assert.Contains("min-height: calc(var(--accent)", Css);
@@ -34,12 +27,6 @@ public sealed class FlowCardSizingGuardTests
         // The 640px breakpoint must adjust --accent (one knob), not set a raw min-height.
         var media = Css[Css.IndexOf("min-width: 640px", StringComparison.Ordinal)..];
         Assert.Contains("--accent:", media[..Math.Min(260, media.Length)]);
-    }
-
-    [Fact]
-    public void FocusRow_BoostsAvatarAura()
-    {
-        Assert.Contains(".fc-focus .fc-av", Css);
     }
 
     private static string FindRepoRoot()

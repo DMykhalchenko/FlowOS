@@ -27,7 +27,7 @@ src/Web/FlowOS.Web/Components/Pages/Public/PlatformContentPublicPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	15
 src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css	14
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	53
-src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	12
+src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	11
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	13
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	18
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor.css	4
@@ -81,4 +81,4 @@ src/Web/FlowOS.Web/Components/Shared/Settings/StoredPaymentMethodsBody.razor.css
 src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/Settings/TeacherContactConsent.razor.css	5
 src/Web/FlowOS.Web/Components/Shared/Settings/TenantNotificationDefaultsBody.razor.css	3
-src/Web/FlowOS.Web/wwwroot/css/app.css	65
+src/Web/FlowOS.Web/wwwroot/css/app.css	59

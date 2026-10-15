@@ -37,6 +37,21 @@ internal sealed class PlaceCharacteristicsRepository : IPlaceCharacteristicsRepo
             .ToList();
     }
 
+    // The jsonb column cannot be matched by substring (the keys sit inside objects), and the set of places is small,
+    // so this reads them and filters in memory — the same posture SearchByDisciplinesAsync takes.
+    public async Task<IReadOnlyList<TenantId>> SearchTenantsByAmenitiesAsync(
+        IReadOnlyList<string> amenityKeys, CancellationToken cancellationToken)
+    {
+        if (amenityKeys.Count == 0)
+            return [];
+
+        var all = await _db.PlaceCharacteristics.ToListAsync(cancellationToken).ConfigureAwait(false);
+        return all
+            .Where(p => amenityKeys.All(key => p.Amenities.Any(a => string.Equals(a.Key, key, StringComparison.OrdinalIgnoreCase))))
+            .Select(p => p.TenantId)
+            .ToList();
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

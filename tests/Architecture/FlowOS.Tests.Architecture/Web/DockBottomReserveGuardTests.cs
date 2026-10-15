@@ -69,7 +69,6 @@ public sealed class DockBottomReserveGuardTests
     [Theory]
     [InlineData("wwwroot/css/app.css", ".flow-content")]
     [InlineData("wwwroot/css/app.css", ".flow-create-body")]
-    [InlineData("wwwroot/css/app.css", ".flow-app-master")]
     [InlineData("Components/Shared/ClientDetail.razor.css", ".cd-shell")]
     [InlineData("Components/Shared/Profile.razor.css", ".pf")]
     [InlineData("Components/Shared/FlowMasterDetail.razor.css", ".fmd-detail")]

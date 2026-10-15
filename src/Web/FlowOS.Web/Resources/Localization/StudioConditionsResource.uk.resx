@@ -88,4 +88,10 @@
   <data name="Conditions.Choice.paid" xml:space="preserve">
     <value>платна</value>
   </data>
+  <data name="Filter.Label" xml:space="preserve">
+    <value>Умови</value>
+  </data>
+  <data name="Filter.Count" xml:space="preserve">
+    <value>Умови: {0}</value>
+  </data>
 </root>

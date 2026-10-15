@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Places;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -84,5 +85,44 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
 
         Assert.Empty(place.Amenities);
         Assert.Empty(place.OwnAmenities);
+    }
+
+    // D48-A7 against real rows: «і» means every key, own amenities are never searched, and a place that declared
+    // nothing never matches.
+    [Fact]
+    public async Task SearchTenantsByAmenities_RequiresEveryKey_AndNeverMatchesAnOwnAmenity()
+    {
+        var both = new TenantId(Guid.NewGuid());
+        var onlyGenerator = new TenantId(Guid.NewGuid());
+        var ownOnly = new TenantId(Guid.NewGuid());
+        var nothing = new TenantId(Guid.NewGuid());
+        await using (var write = Db())
+        {
+            var now = DateTimeOffset.UtcNow;
+            var a = PlaceCharacteristics.Create(both);
+            a.SetAmenities([PlaceAmenity.WithHours("power.generator", 6), PlaceAmenity.Plain("comfort.shower")], [], "o", now);
+            var b = PlaceCharacteristics.Create(onlyGenerator);
+            b.SetAmenities([PlaceAmenity.WithHours("power.generator", 3)], [], "o", now);
+            var c = PlaceCharacteristics.Create(ownOnly);
+            c.SetAmenities([], [OwnAmenity.Create("power.generator", null)], "o", now);
+            var d = PlaceCharacteristics.Create(nothing);
+            write.PlaceCharacteristics.AddRange(a, b, c, d);
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var repository = new PlaceCharacteristicsRepository(read);
+
+        var generator = await repository.SearchTenantsByAmenitiesAsync(["power.generator"], CancellationToken.None);
+        var generatorAndShower = await repository.SearchTenantsByAmenitiesAsync(["POWER.generator", "comfort.shower"], CancellationToken.None);
+        var noKeys = await repository.SearchTenantsByAmenitiesAsync([], CancellationToken.None);
+
+        Assert.Contains(both, generator);
+        Assert.Contains(onlyGenerator, generator);
+        Assert.DoesNotContain(ownOnly, generator);
+        Assert.DoesNotContain(nothing, generator);
+        Assert.Contains(both, generatorAndShower);
+        Assert.DoesNotContain(onlyGenerator, generatorAndShower);
+        Assert.Empty(noKeys);
     }
 }

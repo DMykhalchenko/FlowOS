@@ -3,7 +3,7 @@
 .qa-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 6px; }
 .qa-photo { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; }
 .qa-preview { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
-.qa-preview--wide { width: 100%; max-width: 280px; height: auto; aspect-ratio: 16 / 9; }
+
 .qa-message { margin: 4px 0; font-size: 13px; color: var(--ouchre-ink); }
 .qa-sheet ::deep .qa-dock {
     display: flex; align-items: center; gap: var(--space-3);

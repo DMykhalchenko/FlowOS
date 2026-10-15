@@ -152,21 +152,6 @@
     overflow: visible;
 }
 
-/* Full discipline ring (a complete circle, not the ouroboros) with a soft element-coloured glow
-   behind it — the same aura language as the profile avatar. Letter stays sumi; ring + glow = element. */
-.fc-av {
-    width: var(--accent);
-    height: var(--accent);
-    flex-shrink: 0;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font: 500 18px/1 var(--serif);
-    color: var(--sumi);
-    background: transparent;
-    border: 1.5px solid var(--sumi-4);
-}
-
 /* Booking state is a text label on the RIGHT column (Smith 2026-07-09), not a badge on the avatar. */
 .fc-booked-label {
     font: 600 var(--text-xs)/1 var(--sans);
@@ -524,12 +509,7 @@
 .fc-focus .fc-title { font-size: calc(var(--text-base) * 1.06); color: var(--take-ink); text-shadow: 0 0 8px var(--take-glow); }
 /* The centred «зараз» avatar aura swells distinctly — wider blur, no inset spread, brighter — so the
    focus row's element glow is unmistakably boosted over a receded row (component-canon §6). */
-/* #3056 — was `var(--el, var(--sumi-4))`. `--el` was declared ONLY by the `.fc-av--{element}` rules,
-   and those never reached an element: FlowCard assigns `_avElement` and never renders it, so the avatar
-   div is a bare `class="fc-avatar"`. The fallback was therefore what every viewer has always seen, and
-   naming it directly changes nothing on screen while removing a token with no definer. The element
-   colour for the avatar is an intention that was never wired — see the note in #3056. */
-.fc-focus .fc-av { box-shadow: 0 0 26px 0 color-mix(in srgb, var(--sumi-4) 72%, transparent); }
+
 .fc-focus::after {
     width: 100%;
     height: 2px;
