@@ -17,6 +17,13 @@
 @{
     var messages = HasEditContext ? EditContext.GetValidationMessages(FieldIdentifier).ToList() : [];
     var invalid = messages.Count > 0;
+
+    // D45-V2 (#7649): the error and the hint are tied to the input, so a screen reader reads «Name, edit, invalid:
+    // Name is required» and not a field followed by a stray paragraph. The error comes first; a caller's own
+    // aria-describedby (AdditionalAttributes, splatted after ours) still wins.
+    var hasHint = !string.IsNullOrWhiteSpace(Hint);
+    var describedBy = string.Join(' ', new[] { invalid ? _errorId : null, hasHint ? _hintId : null }.Where(id => id is not null));
+    var showValid = ShowValid && !invalid && _committed && !string.IsNullOrEmpty(CurrentValueAsString);
 }
 
 <div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "") @(Trailing is not null ? "lf-has-trailing" : "")">
@@ -31,14 +38,22 @@
            placeholder=" "
            maxlength="@MaxLength"
            class="lf-input @CssClass"
+           aria-invalid="@(invalid ? "true" : null)"
+           aria-describedby="@(describedBy.Length > 0 ? describedBy : null)"
            @onchange="OnChange"
            @oninput="OnInput"
            @attributes="AdditionalAttributes" />
-    <label for="@_id" class="lf-label">@Label@LabelAddon</label>
+    <label for="@_id" class="lf-label">@Label@if (Optional){<span class="lf-optional"> · @Shared["Field.Optional"]</span>}@LabelAddon</label>
     <div class="lf-bar" aria-hidden="true"></div>
     @if (Trailing is not null)
     {
         <div class="lf-trailing">@Trailing</div>
+    }
+    @if (showValid)
+    {
+        @* D45-V1: a ✓ only for the fields whose correctness is not obvious — a phone, a code, a price — and only after
+           the value was committed and no error stands. The words are for the screen reader; the mark is not colour. *@
+        <span class="lf-ok"><FlowIcon Name="check" Size="16" /><span class="sr-only">@Shared["Field.Valid"]</span></span>
     }
     @if (Type == "password")
     {
@@ -60,12 +75,13 @@
 
 @if (invalid)
 {
-    <p class="lf-msg" role="alert">@messages[0]</p>
+    @* D45-V2: under the field, an icon AND words, never the colour alone (D41-R1). *@
+    <p id="@_errorId" class="lf-msg" role="alert"><span class="lf-msg-icon" aria-hidden="true"><FlowIcon Name="error" Size="14" /></span><span class="lf-msg-text">@messages[0]</span></p>
 }
 
 @if (!string.IsNullOrWhiteSpace(Hint))
 {
-    <p class="lf-hint flow-muted">@Hint</p>
+    <p id="@_hintId" class="lf-hint flow-muted">@Hint</p>
 }
 
 @if (CounterThreshold is { } threshold)
@@ -93,6 +109,14 @@
     // drives the floating-label :not(:placeholder-shown) trick and must stay a single space, so any real
     // hint text has to live outside the input.
     [Parameter] public string? Hint { get; set; }
+
+    // D45-V4 (#7649): optional fields are MARKED («· необовʼязково»), required ones are not — no asterisks. The mark
+    // rides in the label, so a screen reader reads it as part of the field's name.
+    [Parameter] public bool Optional { get; set; }
+
+    // D45-V1 (#7649): a ✓ after a committed, error-free value — only for a phone, a code and a price, the fields
+    // whose correctness is not visible to the person typing. Off everywhere else: a ✓ on every field is noise.
+    [Parameter] public bool ShowValid { get; set; }
 
     /// <summary>A status badge on the label line, right after the label text (#7147). Rendered inside the
     /// label so it floats with it — only for a field that carries a value, since an empty field's label
@@ -131,6 +155,11 @@
     // Value / ValueChanged / ValueExpression / AdditionalAttributes are inherited from InputBase<string?>.
 
     private readonly string _id = $"lf-{Guid.NewGuid():N}";
+    private string _errorId => _id + "-err";
+    private string _hintId => _id + "-hint";
+
+    // True once a value was committed (change/blur) — the ✓ and nothing else reads it.
+    private bool _committed;
     private ElementReference _input;
 
     /// <summary>Focuses the input. The HTML <c>autofocus</c> attribute is honoured only at document load,
@@ -182,6 +211,7 @@
         // Drive the InputBase pipeline (updates Value, fires ValueChanged, notifies the EditContext so
         // field validation re-runs) AND the legacy callback for pre-EditContext call sites.
         CurrentValueAsString = e.Value?.ToString();
+        _committed = true;
         await OnValueChange.InvokeAsync(e);
     }
 

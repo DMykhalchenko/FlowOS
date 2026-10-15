@@ -46,7 +46,7 @@ public sealed class FlowLineFieldTests : FlowOSTestContext
         cut.Find("form").Submit();                  // Required(Name) fails
 
         Assert.Single(cut.FindAll(".lf-invalid"));
-        Assert.Equal("Name is required", cut.Find(".lf-msg").TextContent);
+        Assert.Equal("Name is required", cut.Find(".lf-msg-text").TextContent);   // the icon sits beside the words, #7649
     }
 
     [Fact]
@@ -126,6 +126,136 @@ public sealed class FlowLineFieldTests : FlowOSTestContext
             .Add(x => x.Value, string.Empty));
 
         Assert.Empty(cut.FindAll(".lf-counter"));
+    }
+
+    // ── D45 (#7649): the error, the hint, the optional mark and the ✓ ──────────────────────────────────────────────
+
+    [Fact]
+    public void InvalidField_TiesItsErrorToTheInput_AndSaysItWithAnIconAndWords()
+    {
+        var model = new Model();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, _ => FieldFragment(model)));
+
+        cut.Find("form").Submit();
+
+        var input = cut.Find("input.lf-input");
+        var message = cut.Find(".lf-msg");
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal(message.Id, input.GetAttribute("aria-describedby"));
+        Assert.False(string.IsNullOrEmpty(message.Id));
+        Assert.Equal("Name is required", cut.Find(".lf-msg-text").TextContent);
+        Assert.Single(message.QuerySelectorAll(".lf-msg-icon svg"));
+    }
+
+    [Fact]
+    public void ValidField_HasNeitherInvalidNorDescribedby_WithoutAHint()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Name")
+            .Add(x => x.Value, "Ok"));
+
+        var input = cut.Find("input.lf-input");
+        Assert.Null(input.GetAttribute("aria-invalid"));
+        Assert.Null(input.GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void Hint_IsTiedToTheInput()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Name")
+            .Add(x => x.Value, string.Empty)
+            .Add(x => x.Hint, "What this is for"));
+
+        Assert.Equal(cut.Find(".lf-hint").Id, cut.Find("input.lf-input").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void InvalidFieldWithAHint_DescribesItselfByTheErrorFirst_ThenTheHint()
+    {
+        var model = new Model();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, _ => (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<DataAnnotationsValidator>(0);
+                builder.CloseComponent();
+                builder.OpenComponent<FlowLineField>(1);
+                builder.AddComponentParameter(2, nameof(FlowLineField.Label), "Name");
+                builder.AddComponentParameter(3, "Value", (object?)model.Name);
+                builder.AddComponentParameter(4, "ValueChanged", EventCallback.Factory.Create<string?>(this, v => model.Name = v));
+                builder.AddComponentParameter(5, "ValueExpression", (Expression<Func<string?>>)(() => model.Name));
+                builder.AddComponentParameter(6, nameof(FlowLineField.Hint), "What this is for");
+                builder.CloseComponent();
+            })));
+
+        cut.Find("form").Submit();
+
+        Assert.Equal($"{cut.Find(".lf-msg").Id} {cut.Find(".lf-hint").Id}", cut.Find("input.lf-input").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void Optional_MarksTheLabel_AndRequiredDoesNot()
+    {
+        var optional = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Nickname").Add(x => x.Value, string.Empty).Add(x => x.Optional, true));
+        var required = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Name").Add(x => x.Value, string.Empty).Add(x => x.Required, true));
+
+        Assert.Contains("optional", optional.Find(".lf-label").TextContent);
+        Assert.DoesNotContain("optional", required.Find(".lf-label").TextContent);
+        Assert.DoesNotContain("*", required.Find(".lf-label").TextContent);
+    }
+
+    [Fact]
+    public void ShowValid_DrawsATick_OnlyAfterACommittedValue()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Phone").Add(x => x.Value, string.Empty).Add(x => x.ShowValid, true));
+        Assert.Empty(cut.FindAll(".lf-ok"));
+
+        cut.Find("input.lf-input").Change("+380501234567");
+
+        var ok = cut.Find(".lf-ok");
+        Assert.Contains("Looks right", ok.TextContent);
+    }
+
+    [Fact]
+    public void ShowValid_IsOffByDefault()
+    {
+        var cut = Render<FlowLineField>(p => p
+            .Add(x => x.Label, "Name").Add(x => x.Value, string.Empty));
+
+        cut.Find("input.lf-input").Change("hello");
+
+        Assert.Empty(cut.FindAll(".lf-ok"));
+    }
+
+    [Fact]
+    public void ShowValid_NeverDrawsATick_OnAFieldInError()
+    {
+        var model = new Model();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, _ => (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<DataAnnotationsValidator>(0);
+                builder.CloseComponent();
+                builder.OpenComponent<FlowLineField>(1);
+                builder.AddComponentParameter(2, nameof(FlowLineField.Label), "Name");
+                builder.AddComponentParameter(3, "Value", (object?)model.Name);
+                builder.AddComponentParameter(4, "ValueChanged", EventCallback.Factory.Create<string?>(this, v => model.Name = v));
+                builder.AddComponentParameter(5, "ValueExpression", (Expression<Func<string?>>)(() => model.Name));
+                builder.AddComponentParameter(6, nameof(FlowLineField.ShowValid), true);
+                builder.CloseComponent();
+            })));
+
+        cut.Find("form").Submit();
+
+        Assert.Single(cut.FindAll(".lf-invalid"));
+        Assert.Empty(cut.FindAll(".lf-ok"));
     }
 
     private RenderFragment FieldFragment(Model model) => builder =>

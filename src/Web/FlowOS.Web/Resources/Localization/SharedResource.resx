@@ -301,6 +301,12 @@
   <data name="Common.ShowPassword" xml:space="preserve">
     <value>Show password</value>
   </data>
+  <data name="Field.Valid" xml:space="preserve">
+    <value>Looks right</value>
+  </data>
+  <data name="Field.Optional" xml:space="preserve">
+    <value>optional</value>
+  </data>
   <data name="Common.HidePassword" xml:space="preserve">
     <value>Hide password</value>
   </data>
