@@ -38,7 +38,7 @@
     border-top: 1px solid var(--line-1);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: 8px 16px calc(24px + var(--dock-h));
-    animation: ls-sheet-in .28s var(--ease-out) both;
+    animation: ls-sheet-in .28s var(--ease-out) backwards;
 }
 
 /* The visible half of the swipe-to-close affordance. */
@@ -91,7 +91,7 @@
         border: 1px solid var(--line-1);
         border-radius: var(--r-xl);
         padding: 8px 24px 28px;
-        animation: ls-window-in .2s var(--ease-out) both;
+        animation: ls-window-in .2s var(--ease-out) backwards;
     }
 
     .ls-grab {
