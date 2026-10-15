@@ -1,11 +1,1 @@
 # path<TAB>count — a file may not exceed its count; when a count falls, lower it here in the same change.
-src/Web/FlowOS.Web/Components/Pages/Home.razor.css	3
-src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowRing.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/FlowSheetPanel.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/FlowTextarea.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor.css	2
-src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor.css	1
-src/Web/FlowOS.Web/wwwroot/css/app.css	1

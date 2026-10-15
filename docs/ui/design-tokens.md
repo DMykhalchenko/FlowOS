@@ -98,6 +98,26 @@ Values read off the boards W25-01/02 and recorded in `decisions-D41-states-focus
 
 > The board names the neutral ink, the muted ink, the border line and the destructive colour `--ink`, `--ink3`, `--line-bd` and `--fire`. The repo spells them `--sumi`, `--sumi-3`, `--line-1` and `--rose-ink`, and the rows above use the repo's names with the board's values.
 
+### Motion — curves and durations (D41-V1…V7, DEC-335)
+
+Declared once in `:root` (motion does not change with the theme). **No spring and no overshoot**: a curve whose control points leave 0…1 is a defect; `DesignRuleRatchetGuardTests` holds `cubic-bezier(` outside an `--ease-*` declaration at zero.
+
+| Token | Value | Intent |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(.2, .8, .2, 1)` | **Appearing** — a sheet, a panel, a row coming in (V1) |
+| `--ease-in` | `cubic-bezier(.4, 0, 1, 1)` | **Leaving** — a sheet or a panel closing (V1) |
+| `--ease-std` | `cubic-bezier(.2, 0, 0, 1)` | **A change of state** — a segmented thumb, a field line, a switch (V1) |
+| `--dur-press` | `80ms` | Press of a key (V2) |
+| `--dur-hover` | `120ms` | Hover, release of a key (V2); and the single «appearance» that replaces a move under `prefers-reduced-motion` (V7) |
+| `--dur-appear` | `160ms` | A step replacing the content of a sheet, the panel closing, a page's content appearing (V3, V4) |
+| `--dur-settle` | `180ms` | A swiped row settling, another open row closing (V5) |
+| `--dur-fade` | `200ms` | The scrim, the day strip, a row shifting, a toast (V3, V5, V6) |
+| `--dur-panel` | `220ms` | The desktop panel opening; a sheet closing (V3, V4) |
+| `--dur-sheet` | `280ms` | A sheet opening (V3) — nothing is longer (V1: transitions ≤ 300 ms) |
+| `--dur-tint` | `1200ms` | A new row's `tint` background fading out (V6) |
+
+> The tokens exist and the curves with overshoot are gone; the plain `ease` keywords and the durations written as numbers are **not** moved onto them yet (D41-K-V1, the rest of #7618).
+
 ### 竹 take — bamboo green (primary action)
 
 | Token | Value | Intent |

@@ -741,9 +741,25 @@
    there is RE-declared on the themed subtree and the value JS writes on <html> never reaches it. Measured:
    the shell read 0px while documentElement read 346px, and the padding silently kept its old value. Any
    token written at runtime on <html> belongs in a :root-only rule for exactly this reason. */
+/* Motion (D41-V1…V7, DEC-335, #7618) — the three curves and the durations of the canon. Declared here with the
+   other :root-only tokens because motion does not change with the theme, so a themed subtree (.account-shell) has
+   nothing to re-declare. No spring and no overshoot: a curve that leaves 0…1 is a defect, not a style. */
 :root {
     --consent-h: 0px;
     --consent-floor: max(env(safe-area-inset-bottom), 12px);
+
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --ease-in:  cubic-bezier(.4, 0, 1, 1);
+    --ease-std: cubic-bezier(.2, 0, 0, 1);
+
+    --dur-press:  80ms;
+    --dur-hover:  120ms;
+    --dur-appear: 160ms;
+    --dur-settle: 180ms;
+    --dur-fade:   200ms;
+    --dur-panel:  220ms;
+    --dur-sheet:  280ms;
+    --dur-tint:   1200ms;
 }
 
 body:has(.flow-bottom-bar) {
