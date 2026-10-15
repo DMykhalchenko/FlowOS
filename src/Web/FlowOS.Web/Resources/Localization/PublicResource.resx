@@ -1551,6 +1551,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Enrollment.Withdraw" xml:space="preserve">
     <value>Withdraw</value>
   </data>
+  <data name="Enrollment.WithdrawQuestion" xml:space="preserve">
+    <value>Withdraw from this plan?</value>
+  </data>
+  <data name="Enrollment.WithdrawConfirm" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="Enrollment.WithdrawConsequences" xml:space="preserve">
+    <value>Your enrolment in this plan ends for good and cannot be reopened. The steps you have already marked stay on that record, but a later enrolment is a new one and starts from the beginning. Nobody is notified.</value>
+  </data>
+  <data name="Enrollment.WithdrawDone" xml:space="preserve">
+    <value>Enrolment withdrawn</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Share</value>
   </data>

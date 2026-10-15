@@ -45,8 +45,9 @@ A teacher-plan enrollment (`PlanOwner.Kind == Practitioner`) has no tenant at al
 
 | State | The dock offers |
 |---|---|
-| **Active** | «Назад» + **«Відкликати»** (danger — `Withdraw` takes no argument beyond the clock, one tap is the whole act, the `HostLeaseDetail`/«Відкликати» shape) |
-| a withdraw is in flight | «Відкликати» shows "…" and disables; «Назад» stays as-is |
+| **Active** | «Назад» + **«Відкликати»** — an ordinary key (`Role = confirm-opener`) that only **opens the confirmation step** below; it no longer withdraws (#7749) |
+| the confirmation step is up | «Назад» (back to the body, not a close) + **«Відкликати»** (danger, the destructive key of [`FlowConfirmStep`](../FlowConfirmStep/spec.md)) |
+| a withdraw is in flight | the step's destructive key stays enabled (a disabled key drops the focus, #7752); a second press is ignored by the component |
 | **Completed** or **Withdrawn** (terminal) | «Назад» only |
 
 Marking a step complete is **never** a dock key — it is a per-row body action (see *Step list* above), because there are as many of them as there are steps, and a dock holds one act at a time.
@@ -72,4 +73,14 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 - Tone: «Активний» and «Завершено» **ok**, «Відкликано» **term**. (Before: completed read as neutral grey and withdrawn as ouchre; withdrawn is over, so it takes full ink.)
 - The ctx eyebrow is now the kind alone («План навчання»).
 - The step list is self-saving inputs, not facts, and is unchanged.
+
+## The withdraw is a step (#7749, D41-F6a / D41-F6b)
+
+«Відкликати» used to call `WithdrawAsync` on the first press, guarded only by an in-flight flag. `Enrollment.Withdraw` is **terminal** — `Withdrawn` has no way back (`Enrollment` carries no reactivate, see *What this sheet deliberately does not offer*), so D41-F6b requires a **step**, not a toast, and it must not run on the first press.
+
+The dock key replaces the body (under the same hero) with [`FlowConfirmStep`](../FlowConfirmStep/spec.md): the question «Відкликати запис на план?», the plan's title as the fact, the consequences in words, the dock «Назад» · **«Відкликати»**. No reason is asked for (`Withdraw(now)` takes none — see above), so the focus enters on «Назад», never on the destructive key.
+
+**The consequences say only what the code does** (`WithdrawEnrollmentHandler` writes one thing, the status): the enrolment in this plan ends for good and cannot be reopened; the steps already marked stay on that record, but a later enrolment is a **new** one and starts from the beginning (`Enrol` builds fresh progress for every step); **nobody is notified** (`EnrollmentWithdrawn` has no consumer in `src`).
+
+After success the cell settles the row and clears the selection (`OnResolved`, as before) and «Запис відкликано» is announced politely; after a refusal (`enrollment.not_active` — settled in another tab) the step stays, the error is a `role="alert"` on it and the focus stays on the destructive key. `DockKeyKind.Danger` leaves `EnrollmentDetail.razor`: it is removed from `Baselines/dock-danger-keys.txt` in the same change (one use, one file fewer than `main` had when this was written: 17 in 11 → 16 in 10).
 

@@ -14,7 +14,8 @@
    own «Відкликати» (Withdraw) Danger key: offered only while Active — `Enrollment.Withdraw(now)` refuses
    anything else (`enrollment.not_active`), the family's "ask the domain, do not invent the key" law — and
    closes the sheet on success (docs/ui/components/EnrollmentDetail/spec.md's Dock table, the `HostLeaseDetail`
-   shape: the cell settles the row in place and clears the selection).
+   shape: the cell settles the row in place and clears the selection). Withdrawing is TERMINAL, so it runs behind a
+   confirmation STEP of this sheet (FlowConfirmStep, #7749), never on the first press.
 
    Own `.end-*` scoped classes — component-canon §6b asks each family member for its own scoped shell. *@
 @using FlowOS.Web.LearningPaths
@@ -39,6 +40,25 @@
         <div class="end-hero-sub">@RequiredFractionLabel</div>
     </header>
 
+    @if (_confirming)
+    {
+        @* D41-F6a / D41-F6b (#7749) — Enrollment.Withdraw is terminal (no reactivate), so it is a STEP of this sheet, not a
+           key that runs on the first press: under the same hero the body is replaced, and the dock becomes «Назад» and the
+           destructive key. No reason is asked for (Withdraw takes only the clock), so the focus enters on «Назад». The
+           consequences are what WithdrawEnrollmentHandler does and nothing else: it writes the status, and nothing consumes
+           EnrollmentWithdrawn, so nobody is notified. The key that opened the step is marked so «Назад» and Esc return the focus. *@
+        <FlowConfirmStep Question="@Localizer["Enrollment.WithdrawQuestion"]"
+                         ConfirmLabel="@Localizer["Enrollment.WithdrawConfirm"]"
+                         ConfirmIcon="cancel"
+                         DoneAnnouncement="@Localizer["Enrollment.WithdrawDone"]"
+                         Notice="@_withdrawError"
+                         OnConfirm="WithdrawAsync"
+                         OnBack="LeaveConfirmation">
+            <Consequences>@Localizer["Enrollment.WithdrawConsequences"]</Consequences>
+        </FlowConfirmStep>
+    }
+    else
+    {
     @* #6726 — the sheet grammar: the enrollment's state is the badge row (it was a pill inside the hero's eyebrow, with
        its own metrics). The sheet has no fact rows, so the row sits directly under the hero. *@
     <div class="end-badges">
@@ -95,6 +115,7 @@
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_withdrawError</p>
     }
+    }
 </div>
 
 @code {
@@ -106,6 +127,7 @@
     private Guid? _completingStepId;
     private (Guid StepId, string Message)? _stepError;
     private bool _withdrawing;
+    private bool _confirming;
     private string? _withdrawError;
 
     // No fetch on open for the hero — everything it needs is already on the row (§6b's own rule); the
@@ -169,6 +191,7 @@
         _loadedId = Enrollment.Summary.EnrollmentId;
         _stepError = null;
         _withdrawError = null;
+        _confirming = false;
         RefreshDock();
         await LoadAsync();
     }
@@ -236,14 +259,19 @@
     // its own glyph (component-canon §6b).
     private void RefreshDock()
     {
+        // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_confirming)
+            return;
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (CurrentStatus == "Active")
         {
+            // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
             keys.Add(new DockKey(
-                _withdrawing ? "…" : Localizer["Enrollment.Withdraw"].Value,
-                "cancel", EventCallback.Factory.Create(this, WithdrawAsync),
-                DockKeyKind.Danger, Enabled: !_withdrawing));
+                Localizer["Enrollment.Withdraw"].Value,
+                "cancel", EventCallback.Factory.Create(this, OpenConfirmation),
+                Enabled: !_withdrawing, Role: DockRoles.ConfirmOpener));
         }
 
         _dockToken = Dock.Enter(new DockContext(
@@ -253,14 +281,35 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
-    private async Task WithdrawAsync()
+    // Invoked from the DOCK — outside this component's event context — so Blazor does not re-render the sheet for us.
+    // Without StateHasChanged the step never appears (#2529 taught this the hard way).
+    private Task OpenConfirmation()
+    {
+        _confirming = true;
+        _withdrawError = null;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // «Назад» and Esc of the step: the body returns and so does this sheet's own dock.
+    private Task LeaveConfirmation()
+    {
+        _confirming = false;
+        _withdrawError = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // true = the enrolment is withdrawn (FlowConfirmStep announces it; the cell settles the row and clears the selection);
+    // false = the error is on the step and the step stays, with the focus where it was.
+    private async Task<bool> WithdrawAsync()
     {
         if (_withdrawing || CurrentStatus != "Active")
-            return;
+            return false;
 
         _withdrawing = true;
         _withdrawError = null;
-        RefreshDock();
         StateHasChanged();
 
         try
@@ -268,7 +317,7 @@
             var progress = await Enrollments.WithdrawAsync(Enrollment.Summary.PlanOwner, Enrollment.Summary.EnrollmentId, CancellationToken.None);
             _withdrawing = false;
             await OnResolved.InvokeAsync(progress);
-            return;
+            return true;
         }
         catch (InvalidOperationException ex)
         {
@@ -284,8 +333,8 @@
         }
 
         _withdrawing = false;
-        RefreshDock();
         StateHasChanged();
+        return false;
     }
 
     // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
