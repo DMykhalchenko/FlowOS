@@ -29,6 +29,8 @@ internal static class DemoPeople
 
     private const int DrainBatchSize = 100;
     private const int MaxDrainRounds = 50;
+    private const int MaxClaimWaits = 25;
+    private static readonly TimeSpan ClaimWait = TimeSpan.FromMilliseconds(200);
 
     internal readonly record struct Practitioner(PlatformActorId ActorId, PractitionerProfileId ProfileId);
 
@@ -262,18 +264,38 @@ internal static class DemoPeople
         var drainer = services.GetRequiredService<OutboxDrainer>();
         var log = services.GetRequiredService<OutboxDbContext>();
 
-        async Task<int> PendingAsync() => await log.Messages
-            .CountAsync(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < OutboxDrainer.MaxAttempts, cancellationToken)
-            .ConfigureAwait(false);
+        async Task<(int Count, int Attempts)> PendingAsync()
+        {
+            var rows = await log.Messages
+                .Where(m => m.Sequence > afterSequence && m.HandledAtUtc == null && m.Attempts < OutboxDrainer.MaxAttempts)
+                .Select(m => m.Attempts)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return (rows.Count, rows.Sum());
+        }
 
         var pending = await PendingAsync().ConfigureAwait(false);
-        for (var round = 0; round < MaxDrainRounds && pending > 0; round++)
+        var waits = 0;
+        for (var round = 0; round < MaxDrainRounds && pending.Count > 0; round++)
         {
             await drainer.DrainAsync(DrainBatchSize, cancellationToken, afterSequence).ConfigureAwait(false);
             log.ChangeTracker.Clear();
             var remaining = await PendingAsync().ConfigureAwait(false);
-            if (remaining >= pending)
-                return;
+            if (remaining.Count >= pending.Count)
+            {
+                // #7756 — a round with no progress is one of two things. If a handler FAILED, its row's Attempts went
+                // up and this loop must stop, as it always did (the five attempts are not this seed's to spend). If no
+                // Attempts moved, nobody tried: the rows are CLAIMED by another drain (the worker holds them
+                // FOR UPDATE SKIP LOCKED), so «done» would be a lie — the seed would go on before the projection it
+                // waits for exists. Wait a moment and ask again, a bounded number of times.
+                if (remaining.Attempts != pending.Attempts || ++waits > MaxClaimWaits)
+                    return;
+
+                await Task.Delay(ClaimWait, cancellationToken).ConfigureAwait(false);
+                pending = await PendingAsync().ConfigureAwait(false);
+                continue;
+            }
+
             pending = remaining;
         }
     }

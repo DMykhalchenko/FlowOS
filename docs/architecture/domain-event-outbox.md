@@ -79,6 +79,8 @@ Two mechanisms, deliberately both, because neither covers the other's case:
 
 **What the claim costs.** «In commit order» now holds **within a batch**, not across two concurrent drains: drain B may hold later rows while drain A is still handling earlier ones. Two events of one aggregate come from one transaction and land in one batch in the ordinary case; a handler that needs the strict global order must not assume it.
 
+**What it costs the inline drains — and who must wait.** A drain no longer guarantees «my rows are handled when I return»: if the background worker holds a row (it is claimed), `DrainAsync` skips it and returns without it. Three production callers drain inline precisely because the browser's redirect can arrive before the worker's next tick (#6354) — `PublicBookingGuestRegisterEndpoints`, `SelfServiceBookingCheckout`, `EventDetailClient.RegisterAsync` — and the window in which the worker holds their row is small but real. **That is an open decision for the owner** (a bounded wait inside `DrainAsync` for rows claimed by another drain, or accepting the window), recorded on #7756; it is not made by this change. The one caller that must not guess is the seed: `DemoPeople.DrainOutboxAsync` told «no progress» from «nobody tried» by whether the rows' `Attempts` moved, and waits (bounded, 25 × 200 ms) for rows another drain holds instead of declaring itself done before the projection it needs exists.
+
 Tests: `OutboxDrainerTests` (two overlapping drains deliver each message once; a drain that finds every row claimed handles and stamps nothing) and `RedeliveryIdempotencyTests` (the lost race against PostgreSQL's own unique violation), each red when its mechanism is removed.
 
 ## A message that reaches MaxAttempts is reported, once (#6006)
