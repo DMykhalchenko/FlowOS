@@ -37,7 +37,9 @@ all (D48 §2a-2).
      - `Key` — the stable identifier. For disciplines it **is** the stored name (`Vinyasa`); new entries
        get a slug (`music.violin`). Never localised, never renamed.
      - `Group` / `Family` — D48's five amenity groups; D49's direction → family. Optional.
-     - `Synonyms` — uk and en, for search (D49-D10).
+     - `Synonyms` — uk and en, for search (D49-D10). Search matches **the name (uk and en) and the
+       synonyms**, so a synonym is an *additional* spelling only: the loader refuses one that repeats the
+       entry's own name (#7744).
      - `Presentation` — an element colour for a discipline (D49-D9) or an icon key (the Solar registry
        names, `docs/product/icon-adapter-solar-registry.md`) for an amenity. One field, two cases.
      - `Detail` — `None`, `Hours`, `Minutes`, `Floor`, `Choice(options)`, or `Shelter` (where, minutes,

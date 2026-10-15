@@ -98,8 +98,21 @@ public sealed partial class JsonCatalogueReader : ICatalogueReader
                         $"Catalogue entry '{key}': a Choice detail needs options, and only a Choice detail may have them.");
                 if (raw.Group is not null && !seenGroups.Contains((kind, raw.Group.Trim())))
                     throw new InvalidOperationException($"Catalogue entry '{key}' names unknown group '{raw.Group}'.");
+                var nameUk = Required(raw.NameUk, $"nameUk of '{key}'");
+                var nameEn = Required(raw.NameEn, $"nameEn of '{key}'");
+                // Search matches the name (uk and en) and the synonyms (ADR-0027), so a synonym that only
+                // repeats the name adds nothing and hides which spellings an entry really has.
+                foreach (var synonym in raw.Synonyms ?? [])
+                {
+                    var spelling = synonym?.Trim();
+                    if (string.Equals(spelling, nameUk, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(spelling, nameEn, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException(
+                            $"Catalogue entry '{key}': synonym '{synonym}' repeats the entry's own name; search already matches the name.");
+                }
+
                 Add(all, seen, new CatalogueEntry(
-                    key, kind, Required(raw.NameUk, $"nameUk of '{key}'"), Required(raw.NameEn, $"nameEn of '{key}'"),
+                    key, kind, nameUk, nameEn,
                     raw.Group?.Trim(), raw.Synonyms ?? [], raw.Presentation?.Trim(), detail, raw.DetailOptions));
             }
         }
