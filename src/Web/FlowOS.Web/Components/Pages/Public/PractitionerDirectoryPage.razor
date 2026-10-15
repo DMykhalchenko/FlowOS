@@ -110,28 +110,56 @@
 
         @if (IsStudiosFeed && _amenityOptions.Count > 0)
         {
-            @* #7666 / D48-A7 — the amenity filter of the spaces feed: the catalogue's SYSTEM entries as toggle
-               pills in their five groups, combined through «і». An owner's own amenities are not here by
-               decision (D48-A4). The pills are buttons with `aria-pressed`, so the state is announced, and the
-               choice is the `conditions` query value, like every other filter on this page. *@
+            @* #7666 / D48-A7, density per the owner 2026-10-15 (#7746): the TOP-8 of the amenity filter as toggle
+               pills — the catalogue's own `pinned` list, not code — plus any chosen one outside it, then
+               «Усі зручності», which opens a sheet with every system amenity in its five groups and a search
+               over name and synonyms. Combined through «і». An owner's own amenities are not here by decision
+               (D48-A4). The pills are buttons with `aria-pressed`, so the state is announced, and the choice is
+               the `conditions` query value, like every other filter on this page. *@
             <fieldset class="pd-cond">
                 <legend class="pd-field-label">@Conditions["Filter.Label"]</legend>
-                @foreach (var group in _amenityOptions)
-                {
-                    <div class="pd-cond-group">
-                        <span class="pd-cond-group-name">@group.GroupName</span>
-                        <div class="pd-cond-pills">
-                            @foreach (var entry in group.Entries)
-                            {
-                                var on = IsAmenitySelected(entry.Key);
-                                <button type="button" class="pd-cond-pill @(on ? "pd-cond-pill--on" : null)"
-                                        aria-pressed="@(on ? "true" : "false")"
-                                        @onclick="() => ToggleAmenity(entry.Key)">@AmenityName(entry)</button>
-                            }
-                        </div>
-                    </div>
-                }
+                <div class="pd-cond-pills">
+                    @foreach (var entry in _topAmenities)
+                    {
+                        var on = IsAmenitySelected(entry.Key);
+                        <button type="button" class="pd-cond-pill @(on ? "pd-cond-pill--on" : null)"
+                                aria-pressed="@(on ? "true" : "false")"
+                                @onclick="() => ToggleAmenity(entry.Key)">@AmenityName(entry)</button>
+                    }
+                </div>
+                <button type="button" class="pd-cond-all" aria-haspopup="dialog"
+                        @onclick="() => _allOpen = true">@Conditions["Filter.All"]</button>
             </fieldset>
+
+            @if (_allOpen)
+            {
+                <FlowSheet OnClose="CloseAllAmenities" LabelledBy="pd-cond-sheet-title" CssClass="pd-cond-sheet">
+                    <h2 id="pd-cond-sheet-title" class="pd-cond-sheet-title">@Conditions["Filter.All"]</h2>
+                    <input type="search" class="pd-cond-search" value="@_amenityQuery"
+                           @oninput="e => _amenityQuery = e.Value?.ToString() ?? string.Empty"
+                           placeholder="@Conditions["Filter.Search"]" aria-label="@Conditions["Filter.Search"]" />
+                    @{ var shown = FilteredAmenityOptions(); }
+                    @if (shown.Count == 0)
+                    {
+                        <p class="pd-cond-nomatch" role="status">@Conditions["Filter.NoMatch"]</p>
+                    }
+                    @foreach (var group in shown)
+                    {
+                        <div class="pd-cond-group">
+                            <span class="pd-cond-group-name">@group.GroupName</span>
+                            <div class="pd-cond-pills">
+                                @foreach (var entry in group.Entries)
+                                {
+                                    var on = IsAmenitySelected(entry.Key);
+                                    <button type="button" class="pd-cond-pill @(on ? "pd-cond-pill--on" : null)"
+                                            aria-pressed="@(on ? "true" : "false")"
+                                            @onclick="() => ToggleAmenity(entry.Key)">@AmenityName(entry)</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </FlowSheet>
+            }
         }
 
         @if (!IsStudiosFeed)
@@ -439,6 +467,8 @@
     private string? _localityValue;
 
     private string[] _amenityKeys = [];
+    private bool _allOpen;
+    private string _amenityQuery = string.Empty;
 
     private IReadOnlyList<(string Group, string GroupName, IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueEntry> Entries)> _amenityOptions = [];
 
@@ -718,6 +748,41 @@
             .Select(g => (g.Key, UkCulture ? g.NameUk : g.NameEn,
                 (IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueEntry>)entries
                     .Where(e => string.Equals(e.Group, g.Key, StringComparison.OrdinalIgnoreCase)).ToList()))
+            .Where(g => g.Item3.Count > 0)
+            .ToList();
+    }
+
+    // The short list: the catalogue's pinned entries in their order, then any chosen entry that is not pinned
+    // (a selected condition never disappears from the bar because it is not in the top-8).
+    private IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueEntry> _topAmenities =>
+        _amenityOptions.SelectMany(g => g.Entries)
+            .Where(e => e.Pinned is not null)
+            .OrderBy(e => e.Pinned)
+            .Concat(_amenityOptions.SelectMany(g => g.Entries)
+                .Where(e => e.Pinned is null && IsAmenitySelected(e.Key)))
+            .ToList();
+
+    private void CloseAllAmenities()
+    {
+        _allOpen = false;
+        _amenityQuery = string.Empty;
+    }
+
+    // Search matches the name (both languages) and the synonyms (ADR-0027).
+    private IReadOnlyList<(string Group, string GroupName, IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueEntry> Entries)> FilteredAmenityOptions()
+    {
+        var q = _amenityQuery.Trim();
+        if (q.Length == 0)
+            return _amenityOptions;
+
+        bool Hit(FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueEntry e) =>
+            e.NameUk.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || e.NameEn.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || (e.Synonyms ?? []).Any(s => s.Contains(q, StringComparison.OrdinalIgnoreCase));
+
+        return _amenityOptions
+            .Select(g => (g.Group, g.GroupName,
+                (IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.CatalogueEntry>)g.Entries.Where(Hit).ToList()))
             .Where(g => g.Item3.Count > 0)
             .ToList();
     }

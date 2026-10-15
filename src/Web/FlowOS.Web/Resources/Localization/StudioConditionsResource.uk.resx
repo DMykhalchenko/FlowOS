@@ -94,4 +94,13 @@
   <data name="Filter.Count" xml:space="preserve">
     <value>Умови: {0}</value>
   </data>
+  <data name="Filter.All" xml:space="preserve">
+    <value>Усі зручності</value>
+  </data>
+  <data name="Filter.Search" xml:space="preserve">
+    <value>Знайти зручність</value>
+  </data>
+  <data name="Filter.NoMatch" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
 </root>

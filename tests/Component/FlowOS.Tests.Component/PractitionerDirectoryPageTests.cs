@@ -64,14 +64,21 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             { "key": "safety", "kind": "Amenity", "nameUk": "Світло й безпека", "nameEn": "Light and safety" },
             { "key": "comfort", "kind": "Amenity", "nameUk": "Зручності", "nameEn": "Comfort" } ],
           "entries": [
-            { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator" },
-            { "key": "comfort.shower", "kind": "Amenity", "group": "comfort", "nameUk": "Душ", "nameEn": "Shower" } ] }
+            { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator", "pinned": 1 },
+            { "key": "comfort.shower", "kind": "Amenity", "group": "comfort", "nameUk": "Душ", "nameEn": "Shower", "pinned": 2 },
+            { "key": "comfort.lockers", "kind": "Amenity", "group": "comfort", "nameUk": "Шафки", "nameEn": "Lockers", "synonyms": ["сейф", "для речей"] },
+            { "key": "comfort.towels", "kind": "Amenity", "group": "comfort", "nameUk": "Рушники", "nameEn": "Towels" } ] }
         """;
 
     // ── #7666 / D48-A7 — the amenity filter of the spaces feed ──
 
+    // The page names an amenity by the viewer's culture; the test host's culture is not what the assertions
+    // are about, so a name is spelled by the same rule the page uses.
+    private static string N(string uk, string en) =>
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
+
     [Fact]
-    public void SpacesFeed_OffersTheCataloguesAmenitiesAsTogglePills_InTheirGroups()
+    public void SpacesFeed_ShowsOnlyThePinnedTop_AndAKeyToTheRest()
     {
         Navigation.NavigateTo("/practitioners?feed=studios");
 
@@ -79,10 +86,77 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(2, cut.FindAll(".pd-cond-group").Count);
             var pills = cut.FindAll(".pd-cond-pill");
-            Assert.Equal(2, pills.Count);
+            Assert.Equal([N("Генератор", "Generator"), N("Душ", "Shower")], pills.Select(p => p.TextContent.Trim()));
             Assert.All(pills, p => Assert.Equal("false", p.GetAttribute("aria-pressed")));
+            Assert.Single(cut.FindAll(".pd-cond-all"));
+            // Control: the groups are not drawn in the bar — they live in the sheet, which is closed.
+            Assert.Empty(cut.FindAll(".pd-cond-group"));
+        });
+    }
+
+    [Fact]
+    public void SpacesFeed_AChosenConditionOutsideTheTop_StaysInTheBar()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios&conditions=comfort.lockers");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var pills = cut.FindAll(".pd-cond-pill");
+            Assert.Equal([N("Генератор", "Generator"), N("Душ", "Shower"), N("Шафки", "Lockers")], pills.Select(p => p.TextContent.Trim()));
+            Assert.Equal("true", pills[2].GetAttribute("aria-pressed"));
+            Assert.Equal("false", pills[0].GetAttribute("aria-pressed"));
+        });
+    }
+
+    [Fact]
+    public void AllAmenities_OpensASheetWithEveryEntryInItsGroup_AndSearchMatchesNameAndSynonyms()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-cond-all")));
+
+        cut.Find(".pd-cond-all").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".pd-cond-group").Count);
+            Assert.Equal(4, cut.FindAll(".pd-cond-sheet .pd-cond-pill").Count);
+        });
+
+        cut.Find(".pd-cond-search").Input("сейф");
+        cut.WaitForAssertion(() =>
+            Assert.Equal([N("Шафки", "Lockers")], cut.FindAll(".pd-cond-sheet .pd-cond-pill").Select(p => p.TextContent.Trim())));
+
+        cut.Find(".pd-cond-search").Input("lockers");
+        cut.WaitForAssertion(() =>
+            Assert.Equal([N("Шафки", "Lockers")], cut.FindAll(".pd-cond-sheet .pd-cond-pill").Select(p => p.TextContent.Trim())));
+
+        cut.Find(".pd-cond-search").Input("nothing like it");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".pd-cond-sheet .pd-cond-pill"));
+            Assert.Single(cut.FindAll(".pd-cond-nomatch"));
+        });
+    }
+
+    [Fact]
+    public void AllAmenities_TogglingInTheSheet_ChoosesTheKey_AndTheSheetStaysOpen()
+    {
+        Navigation.NavigateTo("/practitioners?feed=studios");
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-cond-all")));
+        cut.Find(".pd-cond-all").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-cond-sheet")));
+
+        cut.FindAll(".pd-cond-sheet .pd-cond-pill").First(p => p.TextContent.Trim() == N("Рушники", "Towels")).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("conditions=comfort.towels", Navigation.Uri);
+            Assert.NotEmpty(cut.FindAll(".pd-cond-sheet"));
         });
     }
 
