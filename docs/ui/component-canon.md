@@ -989,3 +989,13 @@ Owner ruling 2026-09-14, #5619.
 - **Motion tokens:** `--ease-out` `cubic-bezier(.2,.8,.2,1)`, `--ease-in` `cubic-bezier(.4,0,1,1)`, `--ease-std` `cubic-bezier(.2,0,0,1)`; transitions at most 300 ms; no springs; `prefers-reduced-motion` turns a move into an appearance of 120 ms.
 - **A sheet follows the finger** as a local transform, calls the server once on release, closes past 30 % of the height; the pull-up opens it to the full screen.
 - **Cursors:** system only; `not-allowed` is not used.
+
+## 18. The confirmation step and the «Скасувати» toast — D41-F6a / F6b / L1
+
+> **Owner 2026-10-15, spec-first (#7752).** Full contract: [`components/FlowConfirmStep/spec.md`](components/FlowConfirmStep/spec.md).
+
+- **A step if** the action is irreversible, touches money, or touches other people. **Otherwise at once + a toast «Скасувати»** that restores the state fully; if it cannot, a step.
+- **The step replaces the content of the same sheet or panel** (no sheet over a sheet). The dock is **«Назад» (outlined) · the destructive key (verb + object)**; the destructive key is unavailable until the required step is done, and says why in words.
+- **Focus:** on entry — the first element of the required step, else «Назад», **never the destructive key**; «Назад»/Esc return to the key that opened the step; after success the focus goes to the opener row → next → previous → the list heading, and a polite announcement «<що> скасовано» is made.
+- **The toast:** `role="status"`, at most 10 s, one at a time, paused while hovered or focused.
+- **Guard:** `DockKeyKind.Danger` outside `FlowConfirmStep` only at the places of `Baselines/dock-danger-keys.txt`; the list may only shrink.
