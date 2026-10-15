@@ -2,7 +2,8 @@
 @* OrderDetail — the «Замовлення» detail sheet (#2520), mirroring SpaceDetail/WaitlistDetail: the action
    lives on the always-present contextual dock (ShellDockState), never on the row.
    «Скасувати» is the first genuinely DESTRUCTIVE next-move in a folded cell, so two things hold:
-     · it is a DANGER key (DockKeyKind.Danger) — it must not read like an ordinary confirm;
+     · it never runs on the first press (#7747): the key only OPENS a confirmation step of this sheet (FlowConfirmStep,
+       D41-F6a), and the destructive key lives there;
      · it is offered ONLY while the order can still be cancelled. The retired page already hid the button
        for a cancelled order; a key that does nothing is the same lie as a chevron that opens nothing
        (#2506).
@@ -22,41 +23,67 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
-<div class="ord-shell">
-    <header class="ord-hero">
-        <div class="ord-hero-ctx">@ClientName</div>
-        <h1 class="ord-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
-    </header>
-
-    @* #6726 — the sheet grammar (DetailSheet/spec.md): the order's state is ONE outlined badge, not hero text; the placed-at
-       time is a labelled fact. The line items are what was bought, not facts about the order, so they keep the item-name ·
-       amount row without an icon or a caption label. *@
-    <div class="ord-rows">
-        <div class="ord-row">
-            <span class="ord-row-tx ord-row-tx--label">@AdminLocalizer["Order.Fact.Placed"]</span>
-            <span class="ord-row-rt">@StudioTime.ToDisplay(Order.PlacedAt).ToString("d MMMM, HH:mm")</span>
-        </div>
+@if (_confirming)
+{
+    @* D41-F6a / D41-F6b (#7747) — cancelling an order is irreversible and touches money, so it is a STEP of this sheet,
+       not a key that runs on the first press: the body is replaced, the dock becomes «Назад» and the destructive key.
+       No reason is asked for (the handler takes none), so the focus enters on «Назад», never on the destructive key.
+       The consequences below are what CancelOrderHandler and the refund-owed handler do, and nothing else:
+       no notification to the client exists. The key that opened the step is marked so «Назад» and Esc return the focus. *@
+    <div class="ord-shell">
+        <FlowConfirmStep Question="@Localizer["Order.CancelQuestion"]"
+                         ConfirmLabel="@Localizer["Order.CancelConfirm"]"
+                         ConfirmIcon="cancel"
+                         DoneAnnouncement="@Localizer["Order.CancelDone"]"
+                         Notice="@_notice"
+                         OnConfirm="CancelAsync"
+                         OnBack="LeaveConfirmation">
+            <Facts>
+                <strong>@ClientName</strong>
+                <div>@AdminMoneyDisplay.Format(Order.TotalKopecks)</div>
+            </Facts>
+            <Consequences>@Localizer["Order.CancelConsequences"]</Consequences>
+        </FlowConfirmStep>
     </div>
+}
+else
+{
+    <div class="ord-shell">
+        <header class="ord-hero">
+            <div class="ord-hero-ctx">@ClientName</div>
+            <h1 class="ord-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
+        </header>
 
-    <div class="ord-badges">
-        <span class="ord-badge ord-badge--@StatusTone" role="status">@StatusLabel</span>
-    </div>
-
-    <div class="ord-rows">
-        @foreach (var item in Order.LineItems)
-        {
+        @* #6726 — the sheet grammar (DetailSheet/spec.md): the order's state is ONE outlined badge, not hero text; the placed-at
+           time is a labelled fact. The line items are what was bought, not facts about the order, so they keep the item-name ·
+           amount row without an icon or a caption label. *@
+        <div class="ord-rows">
             <div class="ord-row">
-                <span class="ord-row-tx">@item.ProductName ×@item.Quantity</span>
-                <span class="ord-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
+                <span class="ord-row-tx ord-row-tx--label">@AdminLocalizer["Order.Fact.Placed"]</span>
+                <span class="ord-row-rt">@StudioTime.ToDisplay(Order.PlacedAt).ToString("d MMMM, HH:mm")</span>
             </div>
+        </div>
+
+        <div class="ord-badges">
+            <span class="ord-badge ord-badge--@StatusTone" role="status">@StatusLabel</span>
+        </div>
+
+        <div class="ord-rows">
+            @foreach (var item in Order.LineItems)
+            {
+                <div class="ord-row">
+                    <span class="ord-row-tx">@item.ProductName ×@item.Quantity</span>
+                    <span class="ord-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
+                </div>
+            }
+        </div>
+
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
         }
     </div>
-
-    @if (_notice is not null)
-    {
-        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
-    }
-</div>
+}
 
 @code {
     private int _dockToken;
@@ -70,6 +97,7 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private bool _busy;
+    private bool _confirming;
     private string? _notice;
     private Guid _loadedOrderId;
 
@@ -88,15 +116,22 @@
         _loadedOrderId = Order.OrderId;
         _notice = null;
         _busy = false;
+        _confirming = false;
         RefreshDock();
     }
 
     private void RefreshDock()
     {
+        // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_confirming)
+            return;
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (CanCancel)
-            keys.Add(new DockKey(Localizer["Order.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, CancelAsync), DockKeyKind.Danger, Enabled: !_busy));
+            // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
+            keys.Add(new DockKey(Localizer["Order.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenConfirmation),
+                                 Enabled: !_busy, Role: DockRoles.ConfirmOpener));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
@@ -105,14 +140,34 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
-    private async Task CancelAsync()
+    // Invoked from the DOCK — outside this component's event context — so Blazor does not re-render the sheet for us.
+    // Without StateHasChanged the step never appears (#2529 taught this the hard way).
+    private Task OpenConfirmation()
+    {
+        _confirming = true;
+        _notice = null;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // «Назад» and Esc of the step: the body returns and so does this sheet's own dock.
+    private Task LeaveConfirmation()
+    {
+        _confirming = false;
+        _notice = null;
+        RefreshDock();
+        return Task.CompletedTask;
+    }
+
+    // true = the order is cancelled (FlowConfirmStep announces it and the sheet closes); false = the error is on the
+    // step and the step stays, with the focus where it was.
+    private async Task<bool> CancelAsync()
     {
         if (_busy || !CanCancel)
-            return;
+            return false;
 
         _busy = true;
         _notice = null;
-        RefreshDock();
         StateHasChanged();
 
         try
@@ -120,7 +175,7 @@
             await ShopClient.CancelOrderAsync(new TenantId(TenantId), Order.OrderId, CancellationToken.None);
             _busy = false;
             await OnCancelled.InvokeAsync();
-            return;
+            return true;
         }
         catch (InvalidOperationException ex)
         {
@@ -133,8 +188,8 @@
         }
 
         _busy = false;
-        RefreshDock();
         StateHasChanged();
+        return false;
     }
 
     public void Dispose() => Dock.Exit(_dockToken);
