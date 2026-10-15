@@ -1686,6 +1686,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Order.Cancel" xml:space="preserve">
     <value>Cancel order</value>
   </data>
+  <data name="Order.CancelQuestion" xml:space="preserve">
+    <value>Cancel this order?</value>
+  </data>
+  <data name="Order.CancelConfirm" xml:space="preserve">
+    <value>Cancel the order</value>
+  </data>
+  <data name="Order.CancelConsequences" xml:space="preserve">
+    <value>The order cannot be restored: it is cancelled for good and the stock of every item goes back. A payment that already moved money is marked as owed back to the client; an order nothing was paid on simply stops being owed. The client is not notified automatically.</value>
+  </data>
+  <data name="Order.CancelDone" xml:space="preserve">
+    <value>Order cancelled</value>
+  </data>
   <data name="Order.Items" xml:space="preserve">
     <value>Items</value>
   </data>

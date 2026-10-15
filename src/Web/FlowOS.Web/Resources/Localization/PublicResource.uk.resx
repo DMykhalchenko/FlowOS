@@ -1689,6 +1689,18 @@
   <data name="Order.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Order.CancelQuestion" xml:space="preserve">
+    <value>Скасувати це замовлення?</value>
+  </data>
+  <data name="Order.CancelConfirm" xml:space="preserve">
+    <value>Скасувати замовлення</value>
+  </data>
+  <data name="Order.CancelConsequences" xml:space="preserve">
+    <value>Замовлення не можна повернути: його буде скасовано остаточно, а залишок кожної позиції повернеться на склад. Платіж, за яким уже надійшли гроші, буде позначено як такий, що підлягає поверненню клієнту; якщо за замовлення нічого не сплачено, воно просто перестане бути боргом. Клієнт автоматично повідомлення не отримає.</value>
+  </data>
+  <data name="Order.CancelDone" xml:space="preserve">
+    <value>Замовлення скасовано</value>
+  </data>
   <data name="Order.Items" xml:space="preserve">
     <value>Позиції</value>
   </data>
