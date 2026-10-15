@@ -493,6 +493,8 @@
     --field-line: 1.5px solid var(--line-1);
     --field-line-hover: 1.5px solid var(--sumi-3);
     --field-line-focus: 2px solid var(--take);
+    --field-error: 2px solid var(--rose);
+    --field-error-bg: var(--fire-hover);
 
     /* Hairline borders */
     --line:   rgba(42,38,32,.10);
@@ -826,6 +828,8 @@ body:has(.flow-bottom-bar) {
     --field-line: 1.5px solid var(--line-1);
     --field-line-hover: 1.5px solid var(--sumi-3);
     --field-line-focus: 2px solid var(--take);
+    --field-error: 2px solid var(--rose);
+    --field-error-bg: var(--fire-hover);
 
     --line:   rgba(235,226,207,.08);
     --line-1: rgba(235,226,207,.14);

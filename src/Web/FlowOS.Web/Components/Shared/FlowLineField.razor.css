@@ -104,7 +104,10 @@
    border-bottom-color here. */
 /* stylelint-disable-next-line no-descending-specificity */
 .lf-invalid .lf-input {
-    border-bottom-color: var(--rose);
+    /* D45-V2 (#7649): the line is 2 px terracotta and the field carries a light underlay — the error is also an icon and
+       words below, so this is never the only signal. */
+    border-bottom: var(--field-error);
+    background: var(--field-error-bg);
 }
 
 /* FlowOS#4238: `.lf-invalid .lf-label` is flagged against the higher-specificity `.lf-input:focus ~
@@ -127,9 +130,30 @@
 }
 
 .lf-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
     margin: 5px 0 0;
     font-size: var(--text-xs, 11px);
     color: var(--rose-ink);
+}
+
+.lf-msg-icon {
+    flex: none;
+    display: inline-flex;
+    padding-top: 1px;
+}
+
+/* D45-V4 — the «· необовʼязково» mark: the label's own tone, quieter than the name. */
+.lf-optional { font-weight: 400; }
+
+/* D45-V1 — the ✓ of a phone / a code / a price, at the trailing edge on the input's baseline. */
+.lf-ok {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    display: inline-flex;
+    color: var(--take-ink);
 }
 
 /* #4844 — caption text, same rhythm as .lf-msg above; .flow-muted (app.css) supplies the ink.
