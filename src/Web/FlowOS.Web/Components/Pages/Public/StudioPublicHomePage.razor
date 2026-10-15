@@ -389,6 +389,10 @@ else
                                     {
                                         <span class="sh-cond-detail">· @detail</span>
                                     }
+                                    @if (FlowOS.Web.Scheduling.StudioConditionDetailText.Where(item) is { } where)
+                                    {
+                                        <span class="sh-cond-where">@where</span>
+                                    }
                                     @if (item.IsOwn && group.Key != "own")
                                     {
                                         <span class="sh-cond-own">@Conditions["Conditions.Own"]</span>

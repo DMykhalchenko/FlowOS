@@ -789,9 +789,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var detail = cut.Find(".sh-cond-pill .sh-cond-detail").TextContent;
-            Assert.Contains("підвал", detail);
-            Assert.True(detail.Contains("в будівлі") || detail.Contains("inside the building"), detail);
+            Assert.True(detail.Contains("укриття в будівлі") || detail.Contains("shelter inside the building"), detail);
             Assert.DoesNotMatch(@"\b0\b", detail);
+            Assert.Equal("підвал", cut.Find(".sh-cond-pill .sh-cond-where").TextContent.Trim());
         });
     }
 
@@ -807,7 +807,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             var generator = cut.FindAll(".sh-cond-pill").First(p => p.TextContent.Contains("Генератор"));
             Assert.Contains("6", generator.QuerySelector(".sh-cond-detail")!.TextContent);
             var shelter = cut.FindAll(".sh-cond-pill").First(p => p.TextContent.Contains("Укриття"));
-            Assert.Contains("підвал", shelter.QuerySelector(".sh-cond-detail")!.TextContent);
+            var shelterDetail = shelter.QuerySelector(".sh-cond-detail")!.TextContent;
+            Assert.True(shelterDetail.Contains("до укриття 2 хв") || shelterDetail.Contains("to the shelter 2 min"), shelterDetail);
+            Assert.Equal("підвал", shelter.QuerySelector(".sh-cond-where")!.TextContent.Trim());
         });
     }
 

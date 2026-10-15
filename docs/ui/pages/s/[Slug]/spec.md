@@ -756,8 +756,9 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
    - **Name of a pill:** the catalogue's `NameUk` / `NameEn` by the viewer's culture — not a resx value, because
      the name is catalogue data. The words around it («Умови», «своє», «немає:», the detail phrases) are
      resx, in `PublicResource`.
-   - **Detail is in the pill:** a generator `до 6 год`; a shelter `поруч, 2 хв` (the `where` and minutes the owner
-     gave; **0 minutes reads «підвал, в будівлі»**, DEC-359; the alarm outcome and its note are **not** shown
+   - **Detail is in the pill:** a generator `до 6 год`; a shelter **`до укриття 2 хв`** — the alarm banner's formula, one source
+     (`StudioConditionDetailText`) — and **`укриття в будівлі`** at 0 minutes (DEC-359, owner 2026-10-15); the
+     owner's place («підвал») is a **second line** of the pill; the alarm outcome and its note are **not** shown
      here — they belong to the alarm banner, DEC-266); a lift
      `2 поверх`; parking `платна` / `безкоштовна`.
    - **Accessibility says what is missing (D48-A6):** in «Доступність» a line `немає: ліфт, доступний
