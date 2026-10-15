@@ -1953,6 +1953,18 @@
   <data name="NewStudents.SeverFailed" xml:space="preserve">
     <value>Не вдалося прибрати учня. Спробуйте ще раз.</value>
   </data>
+  <data name="NewStudents.SeverQuestion" xml:space="preserve">
+    <value>Прибрати цього учня?</value>
+  </data>
+  <data name="NewStudents.SeverConfirm" xml:space="preserve">
+    <value>Прибрати учня</value>
+  </data>
+  <data name="NewStudents.SeverConsequences" xml:space="preserve">
+    <value>Зв’язок з учнем буде видалено: він зникне з вашого списку, а канал для повідомлень йому закриється разом із ним. Бронювання учня та історія ваших занять разом залишаються. Учень про це не отримає повідомлення. Новий зв’язок відкриється лише новим запрошенням або коли ви додасте учня із заняття, а дата «знайомі з» почнеться з цього дня.</value>
+  </data>
+  <data name="NewStudents.SeverDone" xml:space="preserve">
+    <value>Учня прибрано</value>
+  </data>
   <data name="NewStudents.KnownSince" xml:space="preserve">
     <value>Знайомі з</value>
   </data>
