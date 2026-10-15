@@ -206,11 +206,84 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
 
+    // ── D45-V8 (#7650): a refusal that belongs to a field is drawn UNDER it ────────────────────────────────
+
+    private void FillValid(IRenderedComponent<IComponent> cut)
+    {
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+    }
+
+    [Fact]
+    public void AServerRefusalOfAFieldKey_LandsUnderThatField_NotInAGeneralMessage()
+    {
+        _client.CreateThrows = "membership.plan_name_invalid";
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            var name = cut.Find("input[name=plan-name]");
+            Assert.Equal("true", name.GetAttribute("aria-invalid"));
+            Assert.NotNull(name.GetAttribute("aria-describedby"));
+            Assert.Single(cut.FindAll(".lf-msg"));
+            Assert.Empty(cut.FindAll(".flow-inline-message-error"));
+        });
+    }
+
+    [Fact]
+    public void AServerRefusalOfAGeneralKey_StaysAGeneralMessage()
+    {
+        _client.CreateThrows = "membership.plan_not_found";
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".flow-inline-message-error")));
+        Assert.Empty(cut.FindAll(".lf-msg"));
+    }
+
+    [Fact]
+    public void AFieldMessageFromTheServer_GoesWhenThePersonEditsThatField()
+    {
+        _client.CreateThrows = "membership.plan_name_invalid";
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+        cut.Find("form").Submit();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lf-msg")));
+
+        cut.Find("input[name=plan-name]").Change("A new name");
+
+        Assert.Empty(cut.FindAll(".lf-msg"));
+    }
+
+    [Fact]
+    public void ARefusalOfVisits_OnAnUnlimitedPlan_IsGeneral_BecauseThereIsNoVisitsFieldToPutItUnder()
+    {
+        _client.CreateThrows = "membership.plan_visits_invalid";
+        var cut = RenderCreatePage(Guid.NewGuid());
+        cut.Find("input[name=plan-name]").Change("Unlimited month");
+        cut.FindAll("button").First(b => b.TextContent.Contains("Unlimited", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.Find("input[name=plan-validity-days]").Change("30");
+        cut.Find("input[name=plan-price]").Change("2000");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".flow-inline-message-error")));
+        Assert.Empty(cut.FindAll(".lf-msg"));
+    }
+
     private sealed class FakeMembershipAdminClient : IMembershipAdminClient
     {
         public IReadOnlyList<MembershipPlanDto> Plans { get; set; } = [];
 
         public bool CreateCalled { get; private set; }
+        public string? CreateThrows { get; set; }
         public string CreatedName { get; private set; } = string.Empty;
         public int CreatedVisitCount { get; private set; }
         public bool CreatedIsUnlimited { get; private set; }
@@ -234,6 +307,8 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, bool coversIndividualSessions = false)
         {
             CreateCalled = true;
+            if (CreateThrows is not null)
+                throw new InvalidOperationException(CreateThrows);
             CreatedCoversIndividual = coversIndividualSessions;
             CreatedName = name;
             CreatedVisitCount = visitCount;
