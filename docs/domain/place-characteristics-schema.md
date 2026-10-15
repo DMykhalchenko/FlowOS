@@ -85,6 +85,24 @@ The core properties above are settled. The following require authoring before im
 
 ---
 
+## Amenities of a place (ADR-0027, D48, DEC-359)
+
+The conditions of a space are a list of **system amenities** (keys of `config/catalogues/amenities.json`,
+read through `ICatalogueReader`) plus up to 10 **own** ones, stored as `jsonb` on `PlaceCharacteristics`
+(`amenities`, `own_amenities`). The characteristics belong to the **place** — the tenant — not to a hall.
+
+| Detail kind | Fields | Bounds |
+|---|---|---|
+| Hours | `Hours` | 1–24 |
+| Floor | `Floor` | −3…50 |
+| Choice | `Choice` | one of the catalogue's options |
+| Shelter | `ShelterWhere`, `ShelterMinutes`, `ShelterOutcome`, `ShelterNote` | text ≤ 120; minutes 0–30 (0 = inside the building); outcome one of `ContinueInShelter`, `PauseUntilAllClear`, `Cancelled`; note ≤ 300 |
+
+A hall-level override (a nullable set of the same fields on a hall that differs from the place) is
+ratified in DEC-359 and **not built**: the place is the default and the only level today.
+
+---
+
 ## Implementation notes
 
 - The schema is shared data — likely lives in a `Place` value object or a dedicated `Place`

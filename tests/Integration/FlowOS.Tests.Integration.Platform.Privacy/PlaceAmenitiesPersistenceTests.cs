@@ -43,7 +43,7 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
         {
             var place = PlaceCharacteristics.Create(tenant);
             place.SetAmenities(
-                [PlaceAmenity.WithHours("power.generator", 6), PlaceAmenity.Shelter("safety.shelter", "підвал", 4, "пауза")],
+                [PlaceAmenity.WithHours("power.generator", 6), PlaceAmenity.Shelter("safety.shelter", "підвал", 4, ShelterAlarmOutcome.PauseUntilAllClear, "пауза")],
                 [OwnAmenity.Create("Чайна кімната", "comfort")],
                 "owner", DateTimeOffset.UtcNow);
             write.PlaceCharacteristics.Add(place);

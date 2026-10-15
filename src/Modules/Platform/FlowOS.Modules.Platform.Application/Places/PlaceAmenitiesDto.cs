@@ -11,10 +11,12 @@ public sealed record PlaceAmenityDto(
     string? Choice,
     string? ShelterWhere,
     int? ShelterMinutes,
-    string? ShelterOnAlarm)
+    string? ShelterOutcome,
+    string? ShelterNote)
 {
     public static PlaceAmenityDto From(PlaceAmenity a) =>
-        new(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, a.ShelterOnAlarm);
+        new(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes,
+            a.ShelterOutcome?.ToString(), a.ShelterNote);
 }
 
 public sealed record OwnAmenityDto(string Text, string? Group)

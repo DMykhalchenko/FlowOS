@@ -4,11 +4,14 @@ namespace FlowOS.Modules.Platform.Domain.Places;
 // One system amenity of a place: the catalogue key plus the detail the entry takes (ADR-0027, D48-A3).
 // Which detail applies is decided by the catalogue entry, and the Application handler validates the
 // match; the numeric bounds below are sanity limits, not product rules, and the domain enforces them so
-// a stored amenity can never carry an absurd value.
+// a stored amenity can never carry an absurd value. The shelter's minutes are walking minutes: 0 means
+// the shelter is inside the building (owner 2026-10-15, DEC-359).
 public sealed record PlaceAmenity
 {
     public const int MaxKeyLength = 64;
     public const int MaxTextLength = 120;
+    public const int MaxNoteLength = 300;
+    public const int MaxShelterMinutes = 30;
 
     public string Key { get; }
     public int? Hours { get; }
@@ -16,10 +19,11 @@ public sealed record PlaceAmenity
     public string? Choice { get; }
     public string? ShelterWhere { get; }
     public int? ShelterMinutes { get; }
-    public string? ShelterOnAlarm { get; }
+    public ShelterAlarmOutcome? ShelterOutcome { get; }
+    public string? ShelterNote { get; }
 
     private PlaceAmenity(string key, int? hours, int? floor, string? choice,
-        string? shelterWhere, int? shelterMinutes, string? shelterOnAlarm)
+        string? shelterWhere, int? shelterMinutes, ShelterAlarmOutcome? shelterOutcome, string? shelterNote)
     {
         Key = key;
         Hours = hours;
@@ -27,29 +31,31 @@ public sealed record PlaceAmenity
         Choice = choice;
         ShelterWhere = shelterWhere;
         ShelterMinutes = shelterMinutes;
-        ShelterOnAlarm = shelterOnAlarm;
+        ShelterOutcome = shelterOutcome;
+        ShelterNote = shelterNote;
     }
 
-    public static PlaceAmenity Plain(string key) => Build(key, null, null, null, null, null, null);
+    public static PlaceAmenity Plain(string key) => Build(key, null, null, null, null, null, null, null);
 
-    public static PlaceAmenity WithHours(string key, int hours) => Build(key, hours, null, null, null, null, null);
+    public static PlaceAmenity WithHours(string key, int hours) => Build(key, hours, null, null, null, null, null, null);
 
-    public static PlaceAmenity WithFloor(string key, int floor) => Build(key, null, floor, null, null, null, null);
+    public static PlaceAmenity WithFloor(string key, int floor) => Build(key, null, floor, null, null, null, null, null);
 
-    public static PlaceAmenity WithChoice(string key, string choice) => Build(key, null, null, choice, null, null, null);
+    public static PlaceAmenity WithChoice(string key, string choice) => Build(key, null, null, choice, null, null, null, null);
 
-    public static PlaceAmenity Shelter(string key, string where, int minutes, string? onAlarm) =>
-        Build(key, null, null, null, where, minutes, onAlarm);
+    public static PlaceAmenity Shelter(
+        string key, string where, int minutes, ShelterAlarmOutcome? outcome = null, string? note = null) =>
+        Build(key, null, null, null, where, minutes, outcome, note);
 
     // Storage only. Reading a row must never throw: the bounds above are sanity limits that a later change
     // may move, and a read that re-validated would turn every existing row — and with it the studio's
     // welcomed disciplines, which share the row — unreadable. Writes go through Build.
     public static PlaceAmenity Rehydrate(string key, int? hours, int? floor, string? choice,
-        string? shelterWhere, int? shelterMinutes, string? shelterOnAlarm) =>
-        new(key, hours, floor, choice, shelterWhere, shelterMinutes, shelterOnAlarm);
+        string? shelterWhere, int? shelterMinutes, ShelterAlarmOutcome? shelterOutcome, string? shelterNote) =>
+        new(key, hours, floor, choice, shelterWhere, shelterMinutes, shelterOutcome, shelterNote);
 
     public static PlaceAmenity Build(string key, int? hours, int? floor, string? choice,
-        string? shelterWhere, int? shelterMinutes, string? shelterOnAlarm)
+        string? shelterWhere, int? shelterMinutes, ShelterAlarmOutcome? shelterOutcome, string? shelterNote)
     {
         if (string.IsNullOrWhiteSpace(key) || key.Trim().Length > MaxKeyLength)
             throw new InvalidOperationException("place.amenity_key_invalid");
@@ -57,7 +63,7 @@ public sealed record PlaceAmenity
             throw new InvalidOperationException("place.amenity_hours_invalid");
         if (floor is < -3 or > 50)
             throw new InvalidOperationException("place.amenity_floor_invalid");
-        if (shelterMinutes is < 1 or > 120)
+        if (shelterMinutes is < 0 or > MaxShelterMinutes)
             throw new InvalidOperationException("place.amenity_shelter_minutes_invalid");
 
         var detailCount = new[] { hours is not null, floor is not null, choice is not null, shelterWhere is not null }
@@ -66,19 +72,23 @@ public sealed record PlaceAmenity
             throw new InvalidOperationException("place.amenity_detail_ambiguous");
         if ((shelterWhere is null) != (shelterMinutes is null))
             throw new InvalidOperationException("place.amenity_shelter_incomplete");
-        if (shelterOnAlarm is not null && shelterWhere is null)
+        if ((shelterOutcome is not null || shelterNote is not null) && shelterWhere is null)
             throw new InvalidOperationException("place.amenity_shelter_incomplete");
 
+        if (shelterOutcome is { } outcome && !Enum.IsDefined(outcome))
+            throw new InvalidOperationException("place.amenity_shelter_outcome_invalid");
+
         return new PlaceAmenity(
-            key.Trim(), hours, floor, Text(choice), Text(shelterWhere), shelterMinutes, Text(shelterOnAlarm));
+            key.Trim(), hours, floor, Text(choice, MaxTextLength), Text(shelterWhere, MaxTextLength),
+            shelterMinutes, shelterOutcome, Text(shelterNote, MaxNoteLength));
     }
 
-    private static string? Text(string? value)
+    private static string? Text(string? value, int maxLength)
     {
         if (value is null)
             return null;
         var trimmed = value.Trim();
-        if (trimmed.Length == 0 || trimmed.Length > MaxTextLength)
+        if (trimmed.Length == 0 || trimmed.Length > maxLength)
             throw new InvalidOperationException("place.amenity_text_invalid");
         return trimmed;
     }

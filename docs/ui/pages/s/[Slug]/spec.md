@@ -757,7 +757,8 @@ read "the last two" from #3629 until #3730; the mockup has stacked three there s
      the name is catalogue data. The words around it («Умови», «своє», «немає:», the detail phrases) are
      resx, in `PublicResource`.
    - **Detail is in the pill:** a generator `до 6 год`; a shelter `поруч, 2 хв` (the `where` and minutes the owner
-     gave; «що робимо при тривозі» is **not** shown here — it belongs to the alarm banner, DEC-266); a lift
+     gave; **0 minutes reads «підвал, в будівлі»**, DEC-359; the alarm outcome and its note are **not** shown
+     here — they belong to the alarm banner, DEC-266); a lift
      `2 поверх`; parking `платна` / `безкоштовна`.
    - **Accessibility says what is missing (D48-A6):** in «Доступність» a line `немає: ліфт, доступний
      туалет` lists the system entries of that group the owner did **not** select. A person in a wheelchair
