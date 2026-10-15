@@ -89,23 +89,80 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.False(dock.ContextActive);
     }
 
-    // #4953 — «Прибрати» never shares "check"/"back-arrow" with the keys beside it (component-canon
-    // §6b's destructive-key law); it is offered in BOTH welcome states, unlike Greet.
+    // ── D41-F6a / D41-F6b (#7748) — removing a student is a STEP of this sheet, not a key that runs on the first press ──
+    // #4953 — «Прибрати» never shares "check"/"back-arrow" with the keys beside it; it is offered in BOTH welcome
+    // states, unlike Greet. It is an ordinary key now (it only OPENS the step); the destructive key lives in the step.
+    private ShellNotices Notices => Services.GetRequiredService<ShellNotices>();
+
+    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+    private async Task OpenTheSeverStepAsync(IRenderedComponent<StudentDetail> cut)
+    {
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener));
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.ConfirmOpener).OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.Confirm));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Sever_IsAlwaysOffered_AsADangerKey(bool isWelcomed)
+    public void Sever_IsAlwaysOffered_AsAnOrdinaryOpenerKey_NeverAsDanger(bool isWelcomed)
     {
         Render<StudentDetail>(p => p
             .Add(c => c.Student, MakeStudent())
             .Add(c => c.IsWelcomed, isWelcomed));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "remove" && k.Kind == DockKeyKind.Danger);
+        var opener = Assert.Single(Keys, k => k.Role == DockRoles.ConfirmOpener);
+        Assert.Equal("remove", opener.IconName);
+        Assert.Equal(DockKeyKind.Default, opener.Kind);
+        Assert.DoesNotContain(Keys, k => k.Kind == DockKeyKind.Danger);
     }
 
     [Fact]
-    public async Task SeverKey_CallsClient_ThenInvokesOnSever_ThenOnClose()
+    public async Task SeverKey_OnlyOpensTheStep_AndCallsNothing()
+    {
+        var calls = 0;
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(onSever: (_, _) => calls++));
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+
+        await OpenTheSeverStepAsync(cut);
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task TheStep_ReplacesTheBody_KeepsTheHero_AndTheDockIsBackAndTheDestructiveKey_WithNoReasonAsked()
+    {
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+
+        await OpenTheSeverStepAsync(cut);
+
+        Assert.Contains("Remove this student?", cut.Markup);
+        Assert.NotEmpty(cut.FindAll(".sd-hero"));
+        Assert.Empty(cut.FindAll(".sd-rows"));
+        Assert.Empty(cut.FindAll(".sd-history"));
+        Assert.Equal([DockRoles.Back, DockRoles.Confirm], Keys.Select(k => k.Role));
+        Assert.Equal("Remove the student", Keys[1].Label);
+        Assert.Equal(DockKeyKind.Danger, Keys[1].Kind);
+        Assert.True(Keys[1].Enabled);
+        Assert.Empty(cut.FindAll("[data-confirm-required]"));
+    }
+
+    [Fact]
+    public async Task TheStep_SaysWhatTheSeverDoes_AndThatTheStudentIsNotNotified()
+    {
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+
+        await OpenTheSeverStepAsync(cut);
+
+        var text = cut.Find(".fcs-consequences").TextContent;
+        Assert.Contains("deleted", text);
+        Assert.Contains("not notified", text);
+        Assert.Contains("bookings", text);
+    }
+
+    [Fact]
+    public async Task Confirming_CallsClient_ThenInvokesOnSever_ThenOnClose_AndAnnouncesIt()
     {
         var teacherId = new PlatformActorId(Guid.NewGuid());
         var student = MakeStudent();
@@ -121,19 +178,36 @@ public sealed class StudentDetailTests : FlowOSTestContext
             .Add(c => c.TeacherId, teacherId)
             .Add(c => c.OnSever, () => severed = true)
             .Add(c => c.OnClose, () => closed = true));
+        await OpenTheSeverStepAsync(cut);
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var severKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "remove");
-        await cut.InvokeAsync(() => severKey.OnClick.InvokeAsync());
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
 
         Assert.Equal(teacherId, calledTeacher);
         Assert.Equal(student.StudentId, calledStudent!.Value.Value);
         Assert.True(severed);
         Assert.True(closed);
+        Assert.Equal("Student removed", Notices.Announcement);
     }
 
     [Fact]
-    public async Task SeverKey_OnFailure_ShowsNotice_AndDoesNotCloseOrInvokeOnSever()
+    public async Task Back_ReturnsTheBody_AndTheSheetsOwnDock_WithoutSevering()
+    {
+        var calls = 0;
+        Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(onSever: (_, _) => calls++));
+        var cut = Render<StudentDetail>(p => p.Add(c => c.Student, MakeStudent()));
+        await OpenTheSeverStepAsync(cut);
+
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Back).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sd-rows")));
+        Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener);
+        Assert.DoesNotContain(Keys, k => k.Role == DockRoles.Confirm);
+        Assert.Equal(0, calls);
+        Assert.Null(Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task AFailure_StaysOnTheStep_SaysSoOnce_KeepsTheKeyEnabled_AndAnnouncesNothing()
     {
         Services.AddScoped<ITeacherStudentEdgeClient>(_ => new FakeTeacherStudentEdgeClient(
             severThrows: true));
@@ -144,14 +218,19 @@ public sealed class StudentDetailTests : FlowOSTestContext
             .Add(c => c.Student, MakeStudent())
             .Add(c => c.OnSever, () => severed = true)
             .Add(c => c.OnClose, () => closed = true));
+        await OpenTheSeverStepAsync(cut);
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        var severKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "remove");
-        await cut.InvokeAsync(() => severKey.OnClick.InvokeAsync());
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
 
+        cut.WaitForAssertion(() => Assert.Equal("alert", cut.Find(".flow-inline-message").GetAttribute("role")));
+        Assert.Contains("Remove this student?", cut.Markup);
         Assert.False(severed);
         Assert.False(closed);
-        Assert.Contains("sd-notice", cut.Markup);
+        Assert.Null(Notices.Announcement);
+        // The page's own notice must not be drawn a second time under the step; and the destructive key must not be
+        // disabled while the action ran — a disabled button drops the focus to the document (#7752).
+        Assert.DoesNotContain("sd-notice", cut.Markup);
+        Assert.True(Keys.Single(k => k.Role == DockRoles.Confirm).Enabled);
     }
 
     [Theory]

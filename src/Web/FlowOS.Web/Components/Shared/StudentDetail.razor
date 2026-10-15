@@ -4,7 +4,8 @@
    (ShellDockState). Unlike EventDetail, the item is fully known from the already-loaded feed list
    (NewStudentFeedItem carries everything this view needs) — no separate fetch, no loading state for the
    hero itself; Sever (#4953) is the one action here with real server work, so it gets the busy/notice
-   pair EventDetail's own destructive key (Скасувати) uses. *@
+   pair EventDetail's own destructive key (Скасувати) uses — and, since it deletes the link and touches another person,
+   it runs behind a confirmation STEP of this sheet (FlowConfirmStep, #7748), never on the first press. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Application.Pagination
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -30,7 +31,25 @@
         <h1 class="sd-hero-title">@Student.DisplayName</h1>
         <div class="sd-hero-sub">@RelativeDateFormatter.RelativeDay(Student.EstablishedAt, StudioTime)</div>
     </div>
-    @if (_step == Step.EnrolPlan)
+    @if (_step == Step.ConfirmSever)
+    {
+        @* D41-F6a / D41-F6b (#7748) — removing a student deletes the link and touches another person, so it is a STEP of
+           this sheet, not a key that runs on the first press: under the same hero the body is replaced, and the dock
+           becomes «Назад» and the destructive key. No reason is asked for (the command takes none), so the focus
+           enters on «Назад». The consequences are what SeverTeacherEdgeHandler does and nothing else: it deletes the
+           edge, leaves bookings alone, and nothing consumes TeacherEdgeSevered, so nobody is notified. The key that
+           opened the step is marked so «Назад» and Esc return the focus to it. *@
+        <FlowConfirmStep Question="@Localizer["NewStudents.SeverQuestion"]"
+                         ConfirmLabel="@Localizer["NewStudents.SeverConfirm"]"
+                         ConfirmIcon="remove"
+                         DoneAnnouncement="@Localizer["NewStudents.SeverDone"]"
+                         Notice="@_notice"
+                         OnConfirm="SeverAsync"
+                         OnBack="LeaveSeverConfirmation">
+            <Consequences>@Localizer["NewStudents.SeverConsequences"]</Consequences>
+        </FlowConfirmStep>
+    }
+    else if (_step == Step.EnrolPlan)
     {
         @* #6592 — «Записати на план»: a body STEP, never a nested sheet (§6b), and NOT EnrolSheet (tenant-bound —
            a teacher-plan enrolment has no tenant). The teacher's PUBLISHED plans, one selectable; the dock
@@ -130,7 +149,7 @@
             }
         </div>
     }
-    @if (_notice is not null)
+    @if (_notice is not null && _step != Step.ConfirmSever)
     {
         <p class="sd-notice" role="status">@_notice</p>
     }
@@ -162,7 +181,7 @@
     [Inject] private IEnrollmentClient Enrollments { get; set; } = default!;
 
     // #6592 — the sheet's two views: the base view, and the «Записати на план» step.
-    private enum Step { None, EnrolPlan }
+    private enum Step { None, EnrolPlan, ConfirmSever }
     private Step _step = Step.None;
     private bool _plansLoaded;
     private bool _plansFailed;
@@ -237,6 +256,10 @@
     // «Скасувати» precedent).
     private void RefreshDock()
     {
+        // While the confirmation step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_step == Step.ConfirmSever)
+            return;
+
         // #6592 — while the enrol step is open the dock is «Назад» (back to the base view, NOT a close) + «Записати».
         if (_step == Step.EnrolPlan)
         {
@@ -260,7 +283,9 @@
         // what the domain would refuse.
         if (Student.ChannelOpen)
             keys.Add(new DockKey(Localizer["NewStudents.EnrolPlan"].Value, "content", EventCallback.Factory.Create(this, OpenEnrolStepAsync), Enabled: !_busy));
-        keys.Add(new DockKey(Localizer["NewStudents.Sever"].Value, "remove", EventCallback.Factory.Create(this, SeverAsync), DockKeyKind.Danger, Enabled: !_busy));
+        // D41-F6a: this key only OPENS the step, so it is an ordinary key; the destructive one lives in FlowConfirmStep.
+        keys.Add(new DockKey(Localizer["NewStudents.Sever"].Value, "remove", EventCallback.Factory.Create(this, OpenSeverConfirmation),
+                             Enabled: !_busy, Role: DockRoles.ConfirmOpener));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
@@ -353,12 +378,33 @@
         await OnClose.InvokeAsync();
     }
 
-    private async Task SeverAsync()
+    // Invoked from the DOCK — outside this component's event context — so Blazor does not re-render the sheet for us.
+    // Without StateHasChanged the step never appears (#2529 taught this the hard way).
+    private Task OpenSeverConfirmation()
     {
-        if (_busy) return;
-        _busy = true;
+        _step = Step.ConfirmSever;
+        _notice = null;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // «Назад» and Esc of the step: the body returns and so does this sheet's own dock.
+    private Task LeaveSeverConfirmation()
+    {
+        _step = Step.None;
         _notice = null;
         RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // true = the link is removed (FlowConfirmStep announces it and the sheet closes); false = the error is on the step
+    // and the step stays, with the focus where it was.
+    private async Task<bool> SeverAsync()
+    {
+        if (_busy) return false;
+        _busy = true;
+        _notice = null;
         StateHasChanged();
 
         try
@@ -373,13 +419,14 @@
             // throw; the feed reload the caller triggers on close will drop the row either way.
             _busy = false;
             _notice = Localizer["NewStudents.SeverFailed"].Value;
-            RefreshDock();
             StateHasChanged();
-            return;
+            return false;
         }
 
+        _busy = false;
         await OnSever.InvokeAsync();
         await OnClose.InvokeAsync();
+        return true;
     }
 
     public void Dispose() => Dock.Exit(_dockToken);
