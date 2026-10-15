@@ -67,6 +67,31 @@ public sealed class JsonCatalogueReaderTests
         Assert.Contains("duplicated", ex.Message);
     }
 
+    [Theory]
+    [InlineData("Генератор")]
+    [InlineData("  генератор ")]
+    [InlineData("generator")]
+    [InlineData("GENERATOR")]
+    public void ASynonym_ThatRepeatsTheEntrysOwnName_IsRefused(string synonym)
+    {
+        var entry = Entry("power.generator").Replace("\"генер\"", $"\"генер\", \"{synonym}\"");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => JsonCatalogueReader.FromJson(Doc(entry)));
+
+        Assert.Contains("repeats the entry's own name", ex.Message);
+    }
+
+    [Fact]
+    public void ASynonym_ThatIsAnotherSpellingOrAPartOfTheName_IsAllowed()
+    {
+        var entry = Entry("power.generator").Replace("\"генер\"", "\"генер\", \"електрогенератор\", \"power generator\"");
+
+        var reader = JsonCatalogueReader.FromJson(Doc(entry));
+
+        Assert.True(reader.TryGet(CatalogueKind.Amenity, "power.generator", out var found));
+        Assert.Equal(3, found.Synonyms!.Count);
+    }
+
     [Fact]
     public void SameKey_InDifferentKinds_IsAllowed()
     {

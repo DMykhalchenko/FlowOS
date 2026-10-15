@@ -41,10 +41,8 @@
       "nameEn": "Generator",
       "detail": "Hours",
       "synonyms": [
-        "генератор",
         "світло",
         "електрика",
-        "generator",
         "power"
       ]
     },
@@ -69,10 +67,8 @@
       "nameEn": "Shelter",
       "detail": "Shelter",
       "synonyms": [
-        "укриття",
         "сховище",
-        "бомбосховище",
-        "shelter"
+        "бомбосховище"
       ]
     },
     {
@@ -82,7 +78,6 @@
       "nameUk": "Аптечка",
       "nameEn": "First-aid kit",
       "synonyms": [
-        "аптечка",
         "first aid"
       ]
     },
@@ -95,7 +90,6 @@
       "synonyms": [
         "без сходів",
         "пандус",
-        "step-free",
         "ramp"
       ]
     },
@@ -107,9 +101,7 @@
       "nameEn": "Lift",
       "detail": "Floor",
       "synonyms": [
-        "ліфт",
         "поверх",
-        "lift",
         "elevator"
       ]
     },
@@ -133,8 +125,7 @@
       "nameUk": "Доступний туалет",
       "nameEn": "Accessible toilet",
       "synonyms": [
-        "туалет",
-        "accessible toilet"
+        "туалет"
       ]
     },
     {
@@ -166,11 +157,7 @@
       "kind": "Amenity",
       "group": "comfort",
       "nameUk": "Душ",
-      "nameEn": "Shower",
-      "synonyms": [
-        "душ",
-        "shower"
-      ]
+      "nameEn": "Shower"
     },
     {
       "key": "comfort.changing_room",
@@ -179,9 +166,7 @@
       "nameUk": "Роздягальня",
       "nameEn": "Changing room",
       "synonyms": [
-        "роздягальня",
-        "переодягнутися",
-        "changing room"
+        "переодягнутися"
       ]
     },
     {
@@ -191,7 +176,6 @@
       "nameUk": "Шафки",
       "nameEn": "Lockers",
       "synonyms": [
-        "шафки",
         "locker"
       ]
     },
@@ -202,8 +186,7 @@
       "nameUk": "Питна вода",
       "nameEn": "Drinking water",
       "synonyms": [
-        "вода",
-        "drinking water"
+        "вода"
       ]
     },
     {
@@ -213,7 +196,6 @@
       "nameUk": "Рушники",
       "nameEn": "Towels",
       "synonyms": [
-        "рушники",
         "towel"
       ]
     },
@@ -222,11 +204,7 @@
       "kind": "Amenity",
       "group": "comfort",
       "nameUk": "Фен",
-      "nameEn": "Hair dryer",
-      "synonyms": [
-        "фен",
-        "hair dryer"
-      ]
+      "nameEn": "Hair dryer"
     },
     {
       "key": "comfort.parking",
@@ -240,9 +218,7 @@
         "paid"
       ],
       "synonyms": [
-        "парковка",
-        "паркінг",
-        "parking"
+        "паркінг"
       ]
     },
     {
@@ -252,9 +228,7 @@
       "nameUk": "Килимки",
       "nameEn": "Mats",
       "synonyms": [
-        "килимки",
-        "мат",
-        "mats"
+        "мат"
       ]
     },
     {
@@ -262,11 +236,7 @@
       "kind": "Amenity",
       "group": "props",
       "nameUk": "Блоки",
-      "nameEn": "Blocks",
-      "synonyms": [
-        "блоки",
-        "blocks"
-      ]
+      "nameEn": "Blocks"
     },
     {
       "key": "props.bolsters",
@@ -275,7 +245,6 @@
       "nameUk": "Болстери",
       "nameEn": "Bolsters",
       "synonyms": [
-        "болстери",
         "bolster"
       ]
     },
@@ -284,11 +253,7 @@
       "kind": "Amenity",
       "group": "props",
       "nameUk": "Ремені",
-      "nameEn": "Straps",
-      "synonyms": [
-        "ремені",
-        "straps"
-      ]
+      "nameEn": "Straps"
     },
     {
       "key": "props.blankets",
@@ -297,7 +262,6 @@
       "nameUk": "Пледи",
       "nameEn": "Blankets",
       "synonyms": [
-        "пледи",
         "blanket"
       ]
     },
@@ -308,7 +272,6 @@
       "nameUk": "Реформери",
       "nameEn": "Reformers",
       "synonyms": [
-        "реформери",
         "пілатес",
         "reformer"
       ]
@@ -343,8 +306,7 @@
       "nameUk": "Лише для жінок",
       "nameEn": "Women only",
       "synonyms": [
-        "жінки",
-        "women only"
+        "жінки"
       ]
     }
   ]
