@@ -65,7 +65,22 @@ $dynClass = New-Object 'System.Collections.Generic.HashSet[string]'
 foreach ($m in [regex]::Matches($all, '(?<![A-Za-z0-9_-])([a-z][a-z0-9-]*-)(?:@|\{)')) { [void]$dynClass.Add($m.Groups[1].Value) }
 $dynKey = New-Object 'System.Collections.Generic.HashSet[string]'
 foreach ($m in [regex]::Matches($all, '\$"([A-Za-z0-9_.\-]+\.)\{')) { [void]$dynKey.Add($m.Groups[1].Value) }
-foreach ($m in [regex]::Matches($all, '"([A-Za-z0-9_]+\.)"\s*\+')) { [void]$dynKey.Add($m.Groups[1].Value) }
+# the prefix may hold dots ("Conditions.Choice." + x); with a one-segment class it was missed and such keys read "exact"
+foreach ($m in [regex]::Matches($all, '"([A-Za-z0-9_.]+\.)"\s*\+')) { [void]$dynKey.Add($m.Groups[1].Value) }
+
+# A key can also be composed from a literal PREFIX that is itself a quoted string, with the suffix added
+# somewhere else (`Localizer[ConfirmKey(x) + ".Title"]`, `$"{sharedKey}.Templated"`): the whole key never
+# appears, but a proper dotted prefix of it does. Such a key is `probable`, not `exact`.
+$literal = New-Object 'System.Collections.Generic.HashSet[string]'
+foreach ($m in [regex]::Matches($all, '"([A-Za-z0-9_][A-Za-z0-9_.\-]*)"')) { [void]$literal.Add($m.Groups[1].Value) }
+function Test-LiteralPrefix([string]$key) {
+    $i = $key.LastIndexOf('.')
+    while ($i -gt 0) {
+        if ($literal.Contains($key.Substring(0, $i))) { return $true }
+        $i = $key.LastIndexOf('.', $i - 1)
+    }
+    return $false
+}
 
 $summary = New-Object System.Collections.Generic.List[string]
 function Add-Line([string]$s) { $summary.Add($s); Write-Output $s }
@@ -95,7 +110,7 @@ if ($Section -in 'all', 'resx') {
         $unused = @()
         foreach ($k in $keys) {
             if ($all.Contains('"' + $k + '"') -or $all.Contains('@' + $k)) { continue }
-            $dyn = $frameworkResolved -or ($dynKey | Where-Object { $k.StartsWith($_, [StringComparison]::Ordinal) } | Select-Object -First 1)
+            $dyn = $frameworkResolved -or (Test-LiteralPrefix $k) -or ($dynKey | Where-Object { $k.StartsWith($_, [StringComparison]::Ordinal) } | Select-Object -First 1)
             $unused += [pscustomobject]@{ Key = $k; Confidence = $(if ($dyn) { 'probable' } else { 'exact' }) }
         }
         $sure = @($unused | Where-Object Confidence -eq 'exact').Count
