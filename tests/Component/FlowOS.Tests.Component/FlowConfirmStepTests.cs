@@ -151,6 +151,28 @@ public sealed class FlowConfirmStepTests : FlowOSTestContext
         Assert.True(Confirm.Enabled);
     }
 
+    // QA on #7758: a disabled button drops the focus to the document, and after a refusal nobody puts it back. So the key
+    // is not disabled while the action runs — the second press is refused by the component, not by the attribute.
+    [Fact]
+    public async Task WhileTheActionRuns_TheDestructiveKeyStaysEnabled_AndASecondPressIsRefused()
+    {
+        var gate = new TaskCompletionSource<bool>();
+        var cut = Render<FlowConfirmStep>(ps => ps
+            .Add(p => p.Question, "Cancel the class?")
+            .Add(p => p.ConfirmLabel, "Cancel the class")
+            .Add(p => p.OnConfirm, () => { _confirmed++; return gate.Task; })
+            .Add(p => p.OnBack, EventCallback.Factory.Create(this, () => { })));
+
+        var first = cut.InvokeAsync(() => Confirm.OnClick.InvokeAsync());
+        Assert.True(Confirm.Enabled);
+        await cut.InvokeAsync(() => Confirm.OnClick.InvokeAsync());
+
+        gate.SetResult(false);
+        await first;
+        Assert.Equal(1, _confirmed);
+        Assert.True(Confirm.Enabled);
+    }
+
     [Fact]
     public async Task Back_AsksThePageToLeaveTheStep()
     {

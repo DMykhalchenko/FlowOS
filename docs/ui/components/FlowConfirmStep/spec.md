@@ -28,6 +28,7 @@ The body, in this order: the **question** («Скасувати заняття?�
 |---|---|
 | entering the step | the **first element of the required step**; no required step → **«Назад»**. **Never the destructive key**: Enter does not press it, only an explicit Tab then Enter or Space |
 | «Назад» or Esc | back to the previous content of the sheet; the focus goes to **the key that opened the step** (the page marks it `Role = confirm-opener`) |
+| after a refusal (`OnConfirm` returned `false`) | **stays on the destructive key**: it is not disabled while the action runs (a disabled button drops the focus to the document); a second press is refused by the component. The page's error is a `role="alert"` line on the step |
 | after success | the sheet or panel closes; the focus goes to the row that opened it **if it stayed in the list** (for example with the status «скасовано»), else the **next** row, else the **previous**, else the **heading of the list** (a single screen: the page `h1`) — a general rule of `panel-focus.js`, not a page one |
 
 Esc is heard **while the step is up, wherever the focus is** (the dock is outside the sheet), and it does not close the sheet — it goes back one step.
@@ -38,7 +39,7 @@ A **polite** announcement «<що> скасовано» (the page passes the sen
 
 ## The toast «Скасувати» (D41-L1)
 
-`role="status"`, **at most 10 s** with an action. One at a time: a new one replaces the old. It sits above the dock. The timer **stops while the toast is hovered or holds the focus** — a keyboard user cannot reach a ten-second control in time otherwise. The action runs the page's `undo`; if it throws, the toast says so (`Common.UnexpectedError`) and the state is not claimed restored.
+`role="status"` — the region is in the page empty and the toast is put INTO it (a region inserted together with its text is often not read) — **at most 10 s** with an action. One at a time: a new one replaces the old. It sits above the dock. The timer **stops while the toast is hovered or holds the focus** — a keyboard user cannot reach a ten-second control in time otherwise. The action runs the page's `undo`; if it throws, the toast says so (`Common.UnexpectedError`) and the state is not claimed restored.
 
 ## Contract
 
@@ -59,3 +60,5 @@ The component enters the dock itself and gives it back through the token (`Shell
 ## Enforcement
 
 `DockDangerKeyRatchetGuardTests` — `DockKeyKind.Danger` outside `FlowConfirmStep.razor` only at the places of the baseline, which may only shrink. Component tests: the focus on entry with and without a required step; Enter on entry confirms nothing; the destructive key unavailable until the step is done and the hint in the markup; «Назад» and Esc; the announcement only after `true`.
+
+**Open for the owner:** the toast sits last in the document, so a keyboard user reaches «Скасувати» only after the rest of the page; the clock stops on focus but nothing brings the focus there. Options: a shortcut, or the toast placed right after the opener's region. Not decided here — no page raises a toast yet.

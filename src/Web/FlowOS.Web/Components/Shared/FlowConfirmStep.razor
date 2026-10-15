@@ -85,13 +85,15 @@
     private bool _backed;
     private bool _disposed;
 
-    private bool CanConfirm => !_busy && (RequiredStep is null || RequiredDone);
+    private bool Ready => RequiredStep is null || RequiredDone;
+
+    private bool CanConfirm => !_busy && Ready;
 
     protected override void OnParametersSet() => RefreshDock();
 
     private void RefreshDock()
     {
-        var signature = $"{ConfirmLabel}|{ConfirmIcon}|{CanConfirm}|{_busy}";
+        var signature = $"{ConfirmLabel}|{ConfirmIcon}|{Ready}";
         if (signature == _dockSignature)
             return;
         _dockSignature = signature;
@@ -99,9 +101,9 @@
         var keys = new List<DockKey>
         {
             new(Localizer["Detail.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, BackAsync),
-                Enabled: !_busy, Role: DockRoles.Back),
+                Role: DockRoles.Back),
             new(ConfirmLabel, ConfirmIcon, EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Danger,
-                Enabled: CanConfirm, Role: DockRoles.Confirm),
+                Enabled: Ready, Role: DockRoles.Confirm),
         };
 
         _dockToken = Dock.Enter(new DockContext(
@@ -137,8 +139,9 @@
         if (!CanConfirm)
             return;
 
+        // The key is NOT disabled while the action runs: a disabled button drops the focus to the document, and after a
+        // refusal (done = false) nobody would put it back. `_busy` is what refuses a second press.
         _busy = true;
-        RefreshDock();
         StateHasChanged();
 
         var done = false;
@@ -150,10 +153,7 @@
         {
             _busy = false;
             if (!_disposed)
-            {
-                RefreshDock();
                 StateHasChanged();
-            }
         }
 
         if (done && !string.IsNullOrWhiteSpace(DoneAnnouncement))

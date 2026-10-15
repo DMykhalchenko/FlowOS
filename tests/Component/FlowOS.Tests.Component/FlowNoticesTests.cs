@@ -32,11 +32,12 @@ public sealed class FlowNoticesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NoToast_DrawsNoToast()
+    public void NoToast_DrawsNoToast_ButTheToastRegionIsThere()
     {
         var cut = Render<FlowNotices>();
 
         Assert.Empty(cut.FindAll(".fn-toast"));
+        Assert.Equal("status", cut.Find(".fn-toasts").GetAttribute("role"));
     }
 
     [Fact]
@@ -47,7 +48,8 @@ public sealed class FlowNoticesTests : FlowOSTestContext
         cut.InvokeAsync(() => Notices.ShowToast("Class removed", "Undo", () => Task.CompletedTask));
 
         var toast = cut.Find(".fn-toast");
-        Assert.Equal("status", toast.GetAttribute("role"));
+        // The status region was there BEFORE the toast, empty — a region inserted with its text is often not read.
+        Assert.Equal("status", cut.Find(".fn-toasts").GetAttribute("role"));
         Assert.Contains("Class removed", toast.TextContent);
         Assert.Equal("Undo", cut.Find(".fn-action").TextContent.Trim());
     }
