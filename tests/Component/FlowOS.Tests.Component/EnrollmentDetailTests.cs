@@ -129,22 +129,45 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.end-box--pending"));
     }
 
-    [Fact]
-    public void ActiveEnrollment_OffersWithdrawAsADangerKey()
+    // ── D41-F6a / D41-F6b (#7749) — the withdraw is terminal, so it is a STEP of this sheet, not a key that runs on the first press ──
+    private ShellNotices Notices => Services.GetRequiredService<ShellNotices>();
+
+    private IReadOnlyList<DockKey> Keys => Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+    private static EnrollmentProgressView ActiveProgress() => new(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
+        DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
+
+    private async Task<(IRenderedComponent<EnrollmentDetail> Cut, FakeEnrollmentClient Client)> OpenTheStepAsync(
+        Action<FakeEnrollmentClient>? configure = null, Action<ComponentParameterCollectionBuilder<EnrollmentDetail>>? parameters = null)
     {
-        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
-            DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
-        RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(progress));
+        var client = new FakeEnrollmentClient(ActiveProgress());
+        configure?.Invoke(client);
+        RegisterClients(new FakeLearningPathClient(Steps()), client);
+        var cut = Render<EnrollmentDetail>(p =>
+        {
+            p.Add(c => c.Enrollment, Item());
+            parameters?.Invoke(p);
+        });
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener));
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.ConfirmOpener).OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.Confirm));
+        return (cut, client);
+    }
 
-        var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item()));
+    [Fact]
+    public void ActiveEnrollment_OffersWithdrawAsAnOrdinaryOpenerKey_NeverAsDanger()
+    {
+        RegisterClients(new FakeLearningPathClient(Steps()), new FakeEnrollmentClient(ActiveProgress()));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
-        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
+        var cut = Render<EnrollmentDetail>(p => p.Add(c => c.Enrollment, Item()));
+
+        cut.WaitForAssertion(() => Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener));
+        var key = Assert.Single(Keys, k => k.Role == DockRoles.ConfirmOpener);
         Assert.Equal("Withdraw", key.Label);
+        Assert.Equal(DockKeyKind.Default, key.Kind);
         Assert.True(key.Enabled);
         Assert.NotEqual("back-arrow", key.IconName); // never shares a glyph with the exit key beside it
+        Assert.DoesNotContain(Keys, k => k.Kind == DockKeyKind.Danger);
     }
 
     [Fact]
@@ -164,49 +187,89 @@ public sealed class EnrollmentDetailTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task WithdrawKey_OnSuccess_CallsWithdraw_AndRaisesOnResolved()
+    public async Task TheOpenerKey_OnlyOpensTheStep_AndWithdrawsNothing()
     {
-        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
-            DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
-        var enrollmentClient = new FakeEnrollmentClient(progress);
-        RegisterClients(new FakeLearningPathClient(Steps()), enrollmentClient);
+        var (_, client) = await OpenTheStepAsync();
 
-        EnrollmentProgressView? resolved = null;
-        var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item())
-            .Add(c => c.OnResolved, r => resolved = r));
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
-
-        enrollmentClient.NextWithdrawResult = progress with { Status = "Withdrawn" };
-        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
-        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
-
-        Assert.True(enrollmentClient.WithdrawCalled);
-        Assert.Equal(EnrollmentId, enrollmentClient.LastWithdrawnEnrollmentId);
-        // The state the store reports, never one the sheet inferred from "the call did not throw".
-        Assert.Equal("Withdrawn", resolved?.Status);
+        Assert.False(client.WithdrawCalled);
     }
 
     [Fact]
-    public async Task WithdrawKey_OnRefusal_RendersTheSheetsOwnError()
+    public async Task TheStep_ReplacesTheBody_KeepsTheHero_AndTheDockIsBackAndTheDestructiveKey_WithNoReasonAsked()
     {
-        var progress = new EnrollmentProgressView(EnrollmentId, LearningPathId, Guid.NewGuid(), "Active",
-            DateTimeOffset.UtcNow, null, [new StepProgressDto(RequiredStepId, true, false, null)]);
-        var enrollmentClient = new FakeEnrollmentClient(progress) { NextWithdrawThrows = "enrollment.not_active" };
-        RegisterClients(new FakeLearningPathClient(Steps()), enrollmentClient);
+        var (cut, _) = await OpenTheStepAsync();
 
-        var cut = Render<EnrollmentDetail>(p => p
-            .Add(c => c.Enrollment, Item()));
+        Assert.Contains("Withdraw from this plan?", cut.Markup);
+        Assert.Contains("Yoga for beginners", cut.Find(".end-hero-title").TextContent);
+        Assert.Empty(cut.FindAll(".end-rows"));
+        Assert.Empty(cut.FindAll(".end-badge"));
+        Assert.Equal([DockRoles.Back, DockRoles.Confirm], Keys.Select(k => k.Role));
+        Assert.Equal("Withdraw", Keys[1].Label);
+        Assert.Equal(DockKeyKind.Danger, Keys[1].Kind);
+        Assert.True(Keys[1].Enabled);
+        Assert.Empty(cut.FindAll("[data-confirm-required]"));
+    }
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger));
+    [Fact]
+    public async Task TheStep_SaysWhatTheWithdrawDoes_AndThatNobodyIsNotified()
+    {
+        var (cut, _) = await OpenTheStepAsync();
 
-        var key = Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Danger);
-        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        var text = cut.Find(".fcs-consequences").TextContent;
+        Assert.Contains("cannot be reopened", text);
+        Assert.Contains("new one", text);
+        Assert.Contains("Nobody is notified", text);
+    }
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".flow-inline-message-error")));
+    [Fact]
+    public async Task Confirming_CallsWithdraw_RaisesOnResolved_WithTheReadBackState_AndAnnouncesIt()
+    {
+        EnrollmentProgressView? resolved = null;
+        var (cut, client) = await OpenTheStepAsync(
+            c => c.NextWithdrawResult = ActiveProgress() with { Status = "Withdrawn" },
+            p => p.Add(c => c.OnResolved, r => resolved = r));
+
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+
+        Assert.True(client.WithdrawCalled);
+        Assert.Equal(EnrollmentId, client.LastWithdrawnEnrollmentId);
+        // The state the store reports, never one the sheet inferred from "the call did not throw".
+        Assert.Equal("Withdrawn", resolved?.Status);
+        Assert.Equal("Enrolment withdrawn", Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task Back_ReturnsTheBody_AndTheSheetsOwnDock_WithoutWithdrawing()
+    {
+        var (cut, client) = await OpenTheStepAsync();
+
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Back).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".end-rows")));
+        Assert.Contains(Keys, k => k.Role == DockRoles.ConfirmOpener);
+        Assert.DoesNotContain(Keys, k => k.Role == DockRoles.Confirm);
+        Assert.False(client.WithdrawCalled);
+        Assert.Null(Notices.Announcement);
+    }
+
+    [Fact]
+    public async Task ARefusal_StaysOnTheStep_SaysSoOnce_KeepsTheKeyEnabled_AndAnnouncesNothing()
+    {
+        var resolved = false;
+        var (cut, _) = await OpenTheStepAsync(
+            c => c.NextWithdrawThrows = "enrollment.not_active",
+            p => p.Add(c => c.OnResolved, _ => resolved = true));
+
+        await cut.InvokeAsync(Keys.Single(k => k.Role == DockRoles.Confirm).OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Equal("alert", cut.Find(".flow-inline-message").GetAttribute("role")));
+        Assert.Contains("Withdraw from this plan?", cut.Markup);
+        // The sheet's own error slot is not drawn a second time under the step.
+        Assert.Single(cut.FindAll(".flow-inline-message-error"));
+        Assert.False(resolved);
+        Assert.Null(Notices.Announcement);
+        // A disabled key drops the focus to the document while the action runs (#7752).
+        Assert.True(Keys.Single(k => k.Role == DockRoles.Confirm).Enabled);
     }
 
     private void RegisterClients(FakeLearningPathClient paths, FakeEnrollmentClient enrollments)

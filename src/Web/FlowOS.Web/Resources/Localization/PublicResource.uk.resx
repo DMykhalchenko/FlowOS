@@ -1554,6 +1554,18 @@
   <data name="Enrollment.Withdraw" xml:space="preserve">
     <value>Відкликати</value>
   </data>
+  <data name="Enrollment.WithdrawQuestion" xml:space="preserve">
+    <value>Відкликати запис на план?</value>
+  </data>
+  <data name="Enrollment.WithdrawConfirm" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="Enrollment.WithdrawConsequences" xml:space="preserve">
+    <value>Ваш запис на цей план завершиться остаточно, і його не можна буде відновити. Кроки, які ви вже позначили, залишаться в цьому записі, але наступний запис буде новим і почнеться з початку. Про це нікого не буде сповіщено.</value>
+  </data>
+  <data name="Enrollment.WithdrawDone" xml:space="preserve">
+    <value>Запис відкликано</value>
+  </data>
   <data name="ContentPage.ActionShare" xml:space="preserve">
     <value>Поділитись</value>
   </data>
