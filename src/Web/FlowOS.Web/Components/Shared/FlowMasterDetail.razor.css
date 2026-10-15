@@ -92,7 +92,7 @@
         border-radius: var(--r-xl) var(--r-xl) 0 0;
         /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
         padding: 8px 16px calc(16px + var(--dock-fade-h));
-        animation: fmd-sheet-in .28s var(--ease-out) both;
+        animation: fmd-sheet-in .28s var(--ease-out) backwards;
     }
 }
 
