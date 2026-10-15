@@ -496,10 +496,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>FlowOS — a trust-built environment</value>
   </data>
   <data name="Home.MetaDescription" xml:space="preserve">
-    <value>FlowOS is for those who seek knowledge, those who pass it on, and those who build a space for it. Bookings, payments, and a living reputation — your knowledge, your relationships, and your Trust stay yours.</value>
+    <value>Schedule, booking, payment, hall rental and contact with students — in one place. Yoga or violin, languages or first aid — for teachers, spaces and anyone looking for their class. FlowOS takes no percentage of your income.</value>
   </data>
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
-    <value>FlowOS — a trust-built environment. Your knowledge. Your people. Your Trust.</value>
+    <value>Schedule, booking, payment, hall rental and contact with students — for any skill. No FlowOS percentage of your income.</value>
   </data>
   <data name="PublicHeader.SkipToContent" xml:space="preserve">
     <value>Skip to content</value>
@@ -535,7 +535,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>I'm looking for a teacher</value>
   </data>
   <data name="Home.RoleEntryHost" xml:space="preserve">
-    <value>I have a hall or a studio</value>
+    <value>I have a hall or a space</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
     <value>Start in a day</value>
@@ -616,7 +616,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Circulation</value>
   </data>
   <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Change studios, cities or even your craft, and your Trust moves with you, because it's recorded to you, not to the studio.</value>
+    <value>Change spaces, cities or even your craft, and your Trust moves with you, because it's recorded to you, not to the space.</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Before you start</value>
@@ -634,7 +634,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Is this only for yoga and movement?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>No. Music, languages, crafts, martial arts, therapy, tutoring — any knowledge passed on in person. We started with movement, but we aren't limited to it.</value>
+    <value>No. Movement, music, languages, crafts, first aid, therapy, tutoring — any knowledge passed on in person. We began with movement, but it was never the limit.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Does FlowOS take a cut?</value>
@@ -670,7 +670,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Curiosity</value>
   </data>
   <data name="Home.B3Role1Point1" xml:space="preserve">
-    <value>Teachers and studios in your city, in one timetable</value>
+    <value>Teachers and spaces in your city, in one timetable</value>
   </data>
   <data name="Home.B3Role1Point2" xml:space="preserve">
     <value>Online booking in two taps: price and detail are visible before you sign in</value>
@@ -688,7 +688,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Knowledge</value>
   </data>
   <data name="Home.B3Role2Point1" xml:space="preserve">
-    <value>A timetable with recurring classes — in a hall, a studio or at an address on the map</value>
+    <value>A timetable with recurring classes — in a hall, a space, online or at an address on the map</value>
   </data>
   <data name="Home.B3Role2Point2" xml:space="preserve">
     <value>You invite students with a link or a QR code, and your student base goes with you</value>
@@ -4163,7 +4163,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>FlowOS doesn't ask what you teach: if your knowledge passes through a live encounter, it belongs here. One feed: your sessions, your people, your schedule.</value>
   </data>
   <data name="Home.ScopeDisciplines" xml:space="preserve">
-    <value>Piano|Voice|Contemporary dance|Acting|Pilates|Swimming|Climbing|Boxing|Aikido|Archery|Cooking|Bread baking|Woodworking|Blacksmithing|Weaving|Calligraphy|Painting|Photography|Chess|Mathematics|Breathwork|Horse riding|Gardening</value>
+    <value>Piano|Voice|Contemporary dance|Acting|Mobility|Meditation|Climbing|Guitar|Aikido|Sound healing|Cooking|Bread baking|Woodworking|Blacksmithing|Weaving|Calligraphy|Painting|Photography|Chess|Mathematics|Breathwork|Art therapy|Gardening</value>
   </data>
   <data name="Home.ScopeOpenEnd" xml:space="preserve">
     <value>…and whatever we haven’t seen yet</value>
