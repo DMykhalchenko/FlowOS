@@ -95,6 +95,10 @@ public sealed class BookingDbContext : DbContext
             // #3249 — recorded trial marker. Non-nullable, default false: every existing row was a normal
             // booking, so the migration backfills false (a truthful claim about history — none were trials).
             b.Property(x => x.IsTrial).HasColumnName("is_trial");
+            // #7675 — the student's note for the class leader. Nullable, no backfill: every existing booking
+            // genuinely had none. Personal data — carried by BookingStudentNoteSet into the export, cleared by
+            // the erasure handlers, and read by no query the space or another student reaches.
+            b.Property(x => x.StudentNote).HasColumnName("student_note").HasMaxLength(BookingAggregate.MaxStudentNoteLength);
             b.Ignore(x => x.DomainEvents);
             // Computed, backward-compatible views (see the property comments above) — not real state,
             // same reasoning as DomainEvents above. TenantIdOrNull and Subject are what EF persists.

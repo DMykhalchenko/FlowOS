@@ -11245,6 +11245,7 @@ broken one (#4788).
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D50-event-facets.md` D50-E1…E9, §2 and §4a.
 - Owner: Danylo
 - Related: #7286, #7633, #7654, DEC-153, DEC-343, DEC-353, DEC-354, DEC-356, 
+- Implemented: item 11 (the student's note) by #7675 — `Booking.StudentNote`, `SetBookingStudentNote`, the leader-only read, the export through `BookingStudentNoteSet`, the erasure handlers. The booking field (W28-02) and the leader's roster line are separate Web tasks.
 - Decision:
   1. **D50-E1 (W33-01). The leading teacher:** the numbers «записано 9/12 · оплатили 7 · у черзі 2»; the roster — name, «вперше», the payment (оплачено / абонемент N з M / на місці / не оплачено), **the student's note (the leader only)**; the queue in order; the dock «Написати всім · Змінити · Скасувати»; 4 rows and «Ще N».
   2. **D50-E2 (W33-02). The owner / the admin of the space:** the same numbers, the sum of payments, the block «Веде» with «Замінити», the roster **with no notes**.

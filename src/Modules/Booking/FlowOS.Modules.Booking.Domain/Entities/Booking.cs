@@ -93,6 +93,15 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // one and it passes the eligibility guard below.
     public bool IsTrial { get; private set; }
 
+    public const int MaxStudentNoteLength = 500;
+
+    // #7675 / DEC-355 item 11 — what the student writes at the booking, for the LEADER of the class and nobody
+    // else. A new thing: NOT the CRM `Client.PrivateNote` (the studio's own note about a client), which is not
+    // shown in a class roster and is not this. Personal data: it is described into the export by
+    // BookingStudentNoteSet, erased with the client (ClientDataErased) or the account, and it is carried by NO
+    // read model that the space or another student reaches — the only reader is GetSlotStudentNotesHandler.
+    public string? StudentNote { get; private set; }
+
     // #3643 — which BILLING mode this trial claim was made under. Meaningful only when IsTrial is true;
     // false for both "not a trial" and "a Free-mode trial" — the two are already told apart by IsTrial
     // itself, so this field only needs to add the one further distinction billing cares about. Deliberately
@@ -332,6 +341,35 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         SubjectId = survivorActorId.Value;
         AddEvent(new BookingSubjectReassignedOnMerge(Id, survivorActorId, retiredActorId, DateTimeOffset.UtcNow));
     }
+
+    // The student's note (#7675). Empty or whitespace clears it. Allowed while the booking stands; a cancelled
+    // booking takes none (the person has left, and a note nobody will read must not be a place to put data).
+    public void SetStudentNote(string? note, DateTimeOffset nowUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            throw new InvalidOperationException("booking.student_note_not_allowed");
+        }
+
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (trimmed is { Length: > MaxStudentNoteLength })
+        {
+            throw new InvalidOperationException("booking.student_note_too_long");
+        }
+
+        if (string.Equals(trimmed, StudentNote, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        StudentNote = trimmed;
+        AddEvent(new BookingStudentNoteSet(TenantIdOrNull, Id, Subject, SlotId, nowUtc, trimmed is not null, trimmed));
+    }
+
+    // Erasure (#7675): the person's account or client was erased, and the note goes with it. No event — the
+    // personal-data projection is cleared by the erasure instruction itself (IErasesPersonalData), and
+    // describing «the note is now gone» would be recording data about the thing being destroyed.
+    public void ErasePersonalNote() => StudentNote = null;
 
     public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)
     {
