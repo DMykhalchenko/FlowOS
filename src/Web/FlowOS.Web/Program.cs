@@ -347,6 +347,8 @@ builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorO
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
 builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
+// #7675 — the student's note for the leader of the class: written by the student, read by the leader only.
+builder.Services.AddScoped<FlowOS.Web.Booking.IBookingStudentNoteClient, FlowOS.Web.Booking.BookingStudentNoteClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
@@ -860,6 +862,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePriva
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationRecommendationErasureHandler>();
+// #7675 — the student's booking note goes with the client (ClientDataErased) and with the account (AccountDeletion).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteClientErasureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationActivatedSupersedeRecommendationsHandler>();
 // #4666 — the same event, filtered the same way, for the data-export archive: an erasure collects it right

@@ -124,6 +124,8 @@ public static class DomainErrorCodes
         public const string InvalidTransition = "booking.invalid_transition";
         public const string CancellationWindowExpired = "booking.cancellation_window_expired";
         public const string NotFound = "booking.not_found";
+        public const string StudentNoteTooLong = "booking.student_note_too_long";
+        public const string StudentNoteNotAllowed = "booking.student_note_not_allowed";
 
         // #6311 — a venue-less booking is cancelled by the owner of its slot, and only by them.
         public const string NotVenueless = "booking.not_venueless";
