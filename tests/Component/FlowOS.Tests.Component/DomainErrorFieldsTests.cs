@@ -42,6 +42,7 @@ public sealed class DomainErrorFieldsTests
     [InlineData("booking.class_is_full")]
     [InlineData("schedule.import.price_unparseable")]
     [InlineData("tenant.slug_not_found")]
+    [InlineData("tenant.gallery_item_not_found")]
     public void AGeneralKey_NamesNoField(string code)
     {
         Assert.True(DomainErrorFields.IsClassified(code));

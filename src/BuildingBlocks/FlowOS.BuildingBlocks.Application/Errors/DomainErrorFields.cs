@@ -75,7 +75,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Tenant.GalleryFull] = Names.Gallery,
         [DomainErrorCodes.Tenant.ReasonRequired] = Names.Reason,
         [DomainErrorCodes.Tenant.GalleryItemExists] = Names.Gallery,
-        [DomainErrorCodes.Tenant.GalleryItemNotFound] = Names.Gallery,
+        [DomainErrorCodes.Tenant.GalleryItemNotFound] = Names.General,
         [DomainErrorCodes.Tenant.InvalidCancellationWindow] = Names.CancellationWindow,
 
         // Place

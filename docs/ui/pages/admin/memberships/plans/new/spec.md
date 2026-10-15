@@ -41,7 +41,7 @@ Proper client-side validation throughout: `[Required]` data annotations drive in
 | edit, not found | Not-found inline message; form stays empty |
 | validation failure | Per-field inline errors via `DataAnnotationsValidator`/`ValidationMessage` |
 | mutation success | Navigation back to `/settings?active=membership-plans` — no toast/inline confirmation on this page itself |
-| mutation failure | Inline `flow-inline-message-error` (domain error localized via `DomainErrorLocalizer`, or generic) |
+| mutation failure | A domain refusal whose key belongs to a field this form draws (`DomainErrorFields`: `name`, `visits`, `validity`, `price`) is drawn **under that field** — `ServerFieldErrors` puts it on the field, `FlowLineField` draws it with its icon and `aria-describedby` (D45-V8, #7650); editing the field clears it. Any other key, and a field key whose input is not on screen (the visits field of an unlimited plan), is the inline `flow-inline-message-error` (localized via `DomainErrorLocalizer`, or generic) |
 
 ## Discrepancies / backlog
 
