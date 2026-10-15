@@ -202,5 +202,5 @@
 
 .cc-switch-locked {
     opacity: .6;
-    cursor: not-allowed;
+    cursor: default;
 }
