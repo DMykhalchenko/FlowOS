@@ -127,12 +127,77 @@
                only a SHEET's opener, never chips, since a >InlineLimit list is what a sheet+search
                exists for. width:100% always (op-field), so this control's footprint never depends on
                which value is selected. *@
-            <button type="button" class="op-sheet-trigger" disabled="@Disabled" aria-haspopup="dialog" aria-expanded="@(_sheetOpen ? "true" : "false")" @onclick="OpenSheet">
-                <span class="op-sheet-value @(HasValue ? "" : "op-sheet-value--empty")">
-                    @(SelectedOption?.Label ?? Placeholder)
-                </span>
-                <FlowIcon Name="chevron-down" Size="16" />
-            </button>
+            @* #7658 / D47-L1: from 640px the same trigger opens a POPOVER under the field instead of the sheet. The
+               choice is made once, when it opens (OpenAsync); until then the trigger says «dialog», the phone's truth. *@
+            <div class="op-anchor" @ref="_anchorRef">
+                <button type="button" class="op-sheet-trigger" @ref="_triggerRef" disabled="@Disabled"
+                        aria-haspopup="@(_popoverOpen ? "listbox" : "dialog")"
+                        aria-expanded="@(_sheetOpen || _popoverOpen ? "true" : "false")"
+                        aria-controls="@(_popoverOpen ? _listId : null)"
+                        @onclick="OpenAsync" @onkeydown="OnTriggerKeyDown">
+                    <span class="op-sheet-value @(HasValue ? "" : "op-sheet-value--empty")">
+                        @(SelectedOption?.Label ?? Placeholder)
+                    </span>
+                    <FlowIcon Name="chevron-down" Size="16" />
+                </button>
+
+                @if (_popoverOpen)
+                {
+                    @* Focus stays in the search field; the list is never tabbed into. The field is the combobox and the
+                       row under the keyboard cursor is its aria-activedescendant. The cursor is a ring, the selection a
+                       check — two different things. stopPropagation: Escape here closes THIS popover, and the sheet or
+                       panel the picker sits in (FlowSheetPanel listens for Escape in .NET) must not hear it as its own. *@
+                    <div class="op-pop" @ref="_popRef" data-placement="below">
+                        <input class="op-pop-search" @ref="_searchRef" type="search" role="combobox"
+                               aria-expanded="true" aria-controls="@_listId" aria-autocomplete="list"
+                               aria-activedescendant="@ActiveRowId"
+                               aria-label="@(Label ?? Shared["Common.Search"].Value)"
+                               placeholder="@Shared["Common.Search"]"
+                               value="@_query"
+                               @oninput="OnPopQueryChanged"
+                               @onkeydown="OnPopKeyDown"
+                               @onkeydown:stopPropagation="true" />
+                        <ul class="op-pop-list" id="@_listId" role="listbox" aria-labelledby="@_labelId">
+                            @{ var rows = FilteredOptions.ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
+                            {
+                                var idx = i;
+                                var opt = rows[i];
+                                var isSel = ValueEquals(opt.Value);
+                                <li id="@RowId(idx)" class="op-pop-opt @(isSel ? "op-pop-opt--sel" : "") @(_cursor == idx ? "op-pop-opt--cur" : "")"
+                                    role="option" aria-selected="@(isSel ? "true" : "false")"
+                                    @onclick="() => PickAndClosePopover(opt.Value)">
+                                    @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
+                                    {
+                                        <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(opt.Color))
+                                    {
+                                        <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
+                                    }
+                                    <span>@opt.Label</span>
+                                    @if (isSel)
+                                    {
+                                        <FlowIcon Name="check" Size="16" />
+                                    }
+                                </li>
+                            }
+                            @if (rows.Count == 0)
+                            {
+                                <li class="op-pop-empty" role="presentation">@Shared["Common.NothingFound"]</li>
+                            }
+                            @if (OnAddNew.HasDelegate)
+                            {
+                                var addIdx = rows.Count;
+                                <li id="@RowId(addIdx)" class="op-pop-opt op-pop-opt--add @(_cursor == addIdx ? "op-pop-opt--cur" : "")"
+                                    role="option" aria-selected="false" @onclick="AddNewFromPopover">
+                                    <FlowIcon Name="plus" Size="16" /> <span>@EffectiveAddNewLabel</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
 
             @* component-canon §4d (#6831): no × — it closes by swipe, Esc, scrim. *@
             @if (_sheetOpen)
@@ -283,10 +348,165 @@
 
     private bool _sheetOpen;
 
-    private Task OpenSheet()
+    // ── #7658 — the desktop popover ──────────────────────────────────────────────────────────────────────────
+    private bool _popoverOpen;
+    private int _cursor = -1;              // index into the visible rows; the add row is the one after the last
+    private bool _popoverFresh;            // placement, guards and focus are wired on the first render after opening
+    private bool _revealCursor;
+    private bool _triggerGuarded;
+    private bool _popoverWired;            // there is something to take down: placement and the outside-press watch
+    private readonly string _listId = $"op-ls-{Guid.NewGuid():N}";
+    private ElementReference _anchorRef;
+    private ElementReference _triggerRef;
+    private ElementReference _popRef;
+    private ElementReference _searchRef;
+    private IJSObjectReference? _popModule;
+    private DotNetObjectReference<OptionPicker<TValue>>? _self;
+
+    private string RowId(int index) => $"{_listId}-{index}";
+    private string? ActiveRowId => _cursor >= 0 ? RowId(_cursor) : null;
+    private int RowCount => FilteredOptions.Count() + (OnAddNew.HasDelegate ? 1 : 0);
+
+    // Phone or desktop is answered once, here, by the browser (640px, the sheet's own line). Where it cannot be
+    // asked — no JS, a test host that did not set it up — the answer is «phone» and the sheet runs, unchanged.
+    private async Task<bool> IsDesktopAsync()
     {
-        if (!Disabled) _sheetOpen = true;
-        return Task.CompletedTask;
+        try
+        {
+            _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+            return await _popModule.InvokeAsync<bool>("isDesktop");
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+
+    private async Task OpenAsync() => await OpenAsync(seed: null);
+
+    private async Task OpenAsync(string? seed)
+    {
+        if (Disabled) return;
+
+        if (!await IsDesktopAsync())
+        {
+            _sheetOpen = true;
+            return;
+        }
+
+        _query = seed ?? string.Empty;
+        _popoverOpen = true;
+        _popoverFresh = true;
+        _cursor = StartCursor();
+        _revealCursor = true;
+    }
+
+    // On the selected row when it is visible, else on the first row (or nowhere when nothing matches).
+    private int StartCursor()
+    {
+        var rows = FilteredOptions.ToList();
+        var selected = rows.FindIndex(o => ValueEquals(o.Value));
+        return selected >= 0 ? selected : (rows.Count > 0 ? 0 : (OnAddNew.HasDelegate ? 0 : -1));
+    }
+
+    // ↓ and Alt+↓ open (Enter and Space already click); a printable character opens and seeds the search with it.
+    private async Task OnTriggerKeyDown(KeyboardEventArgs e)
+    {
+        if (Disabled || _popoverOpen || _sheetOpen) return;
+
+        if (e.Key == "ArrowDown")
+            await OpenAsync(seed: null);
+        else if (e.Key.Length == 1 && e.Key != " " && !e.CtrlKey && !e.MetaKey && !e.AltKey)
+            await OpenAsync(seed: e.Key);
+    }
+
+    private async Task OnPopKeyDown(KeyboardEventArgs e)
+    {
+        var last = RowCount - 1;
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                if (last >= 0) { _cursor = Math.Min(_cursor + 1, last); _revealCursor = true; }
+                break;
+            case "ArrowUp":
+                if (last >= 0) { _cursor = Math.Max(_cursor - 1, 0); _revealCursor = true; }
+                break;
+            case "Home":
+                if (last >= 0) { _cursor = 0; _revealCursor = true; }
+                break;
+            case "End":
+                if (last >= 0) { _cursor = last; _revealCursor = true; }
+                break;
+            case "Enter":
+                await CommitCursorAsync();
+                break;
+            case "Escape":
+                await ClosePopoverAsync(restoreFocus: true);
+                break;
+            case "Tab":
+                await ClosePopoverAsync(restoreFocus: false);
+                break;
+        }
+    }
+
+    private async Task CommitCursorAsync()
+    {
+        var rows = FilteredOptions.ToList();
+        if (_cursor >= 0 && _cursor < rows.Count)
+            await PickAndClosePopover(rows[_cursor].Value);
+        else if (_cursor == rows.Count && OnAddNew.HasDelegate)
+            await AddNewFromPopover();
+    }
+
+    // Typing IS the type-ahead: the list narrows and the cursor goes to the first match.
+    private void OnPopQueryChanged(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? string.Empty;
+        _cursor = RowCount > 0 ? 0 : -1;
+        _revealCursor = true;
+    }
+
+    private async Task PickAndClosePopover(TValue value)
+    {
+        await Pick(value);
+        await ClosePopoverAsync(restoreFocus: true);
+    }
+
+    private async Task AddNewFromPopover()
+    {
+        await ClosePopoverAsync(restoreFocus: false);
+        await OnAddNew.InvokeAsync();
+    }
+
+    private async Task ClosePopoverAsync(bool restoreFocus)
+    {
+        if (!_popoverOpen) return;
+        _popoverOpen = false;
+        _cursor = -1;
+        _query = string.Empty;
+        await TearDownPopoverAsync();
+        if (restoreFocus)
+            await _triggerRef.FocusAsync();
+    }
+
+    [JSInvokable]
+    public Task CloseFromOutside() => InvokeAsync(async () =>
+    {
+        await ClosePopoverAsync(restoreFocus: false);
+        StateHasChanged();
+    });
+
+    private async Task TearDownPopoverAsync()
+    {
+        if (_popModule is null || !_popoverWired) return;
+        _popoverWired = false;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            // By token: the elements may already be off the page (a component torn down with its popover open).
+            await _popModule.InvokeVoidAsync("unwatchOutside", _listId);
+            await _popModule.InvokeVoidAsync("unplace", _listId);
+        });
     }
 
     // Every close path — swipe, Esc, scrim, a pick — lands here (§4d).
@@ -317,6 +537,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (EffectiveMode == PickerMode.Sheet)
+        {
+            await AfterRenderPopoverAsync();
+            return;
+        }
+
         if (EffectiveMode != PickerMode.Inline) return;
 
         _module ??= await JS.InvokeAsync<IJSObjectReference>(
@@ -324,8 +550,55 @@
         await _module.InvokeVoidAsync("observe", _inlineRef);
     }
 
+    // The trigger's own ArrowDown must not scroll the page (the browser decides before .NET hears the key); the search
+    // field's navigation keys must not move the caret, submit a form or clear the field. Wired once the node exists.
+    private async Task AfterRenderPopoverAsync()
+    {
+        try
+        {
+            _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+
+            if (!_triggerGuarded)
+            {
+                await _popModule.InvokeVoidAsync("guardKeys", _triggerRef, new[] { "ArrowDown" });
+                _triggerGuarded = true;
+            }
+
+            if (!_popoverOpen) return;
+
+            if (_popoverFresh)
+            {
+                _popoverFresh = false;
+                _self ??= DotNetObjectReference.Create(this);
+                await _popModule.InvokeVoidAsync(
+                    "guardKeys", _searchRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
+                await _popModule.InvokeVoidAsync("place", _listId, _popRef, _triggerRef);
+                await _popModule.InvokeVoidAsync("watchOutside", _listId, _anchorRef, _self);
+                _popoverWired = true;
+                await _searchRef.FocusAsync();
+            }
+
+            if (_revealCursor && _cursor >= 0)
+            {
+                _revealCursor = false;
+                await _popModule.InvokeVoidAsync("reveal", RowId(_cursor));
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // No JS (a test host that did not set the module up, a dropped circuit): the popover still works as a
+            // list under the field, it just is not placed, guarded or focused for us.
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
+        await TearDownPopoverAsync();
+        _self?.Dispose();
+        if (_popModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _popModule.DisposeAsync());
+
         if (_module is null) return;
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
