@@ -206,7 +206,7 @@ internal sealed class MockupsScenario : ISeedScenario
                 [
                     new("power.generator", 6, null, null, null, null, null, null),
                     new("power.internet_offline", null, null, null, null, null, null, null),
-                    new("safety.shelter", null, null, null, "У дворі, біля арки", 2, "PauseUntilAllClear", "Спускаємося разом, заняття на паузі"),
+                    new("safety.shelter", null, null, null, "У дворі, біля арки", 2, "PauseAndShelter", "Спускаємося разом, заняття на паузі"),
                     new("safety.first_aid", null, null, null, null, null, null, null),
                     new("access.lift", null, 2, null, null, null, null, null),
                     new("access.wide_doors", null, null, null, null, null, null, null),

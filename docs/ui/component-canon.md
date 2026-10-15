@@ -453,7 +453,7 @@ A form without a control simply skips it; the order of the rest does not change.
 > - **Empty state** (`FlowEmptyState`): a dashed circle with a mark, one phrase, **at most one action** («Розклад порожній → Створити перше заняття»; «Усе прочитано» has none).
 > - **Hours strip of a hall** (07–22, no labels, details on a tap): free — `--tint`, rented — `--take`, own schedule — `ink3`; the hour price and the evening price on the right.
 > - **Quota row** («Залів для оренди · 1 з 1 · Pro — без ліміту»): a plain row in the premises wizard and in «Правила оренди»; a Pro user has no row. The numbers come from configuration (DEC-221).
-> - **Alarm.** A terracotta banner above the feed («Тривога · 12:20 — Пауза · укриття 3 хв» + «Маршрут»; the shelter is minutes on foot, «в будівлі» for 0 — DEC-359); a class in the state «тривога» carries the line «Тривога · продовжимо після відбою»; the state is the slot's, not an action (as «Пауза», DEC-203 item 12).
+> - **Alarm.** A terracotta banner above the feed («Тривога · 12:20 — Пауза · до укриття 3 хв» + «Маршрут»; the shelter is minutes on foot: «до укриття N хв», and «укриття в будівлі» for 0 — DEC-359); a class in the state «тривога» carries the line «Тривога · продовжимо після відбою»; the state is the slot's, not an action (as «Пауза», DEC-203 item 12).
 > - **Hall rent is text, not a payment:** «600 ₴ залу напряму»; the dock key of the rental sheet is «Забронювати».
 
 

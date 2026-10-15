@@ -42,7 +42,7 @@ public sealed class SetPlaceAmenitiesHandlerTests
         var result = await Set(handler,
         [
             new("power.generator", 6, null, null, null, null, null, null),
-            new("safety.shelter", null, null, null, "підвал", 4, "PauseUntilAllClear", "ідемо в укриття, повертаємось після відбою"),
+            new("safety.shelter", null, null, null, "підвал", 4, "PauseAndShelter", "ідемо в укриття, повертаємось після відбою"),
             new("comfort.parking", null, null, "free", null, null, null, null),
             Plain("comfort.shower"),
         ]);
@@ -50,7 +50,7 @@ public sealed class SetPlaceAmenitiesHandlerTests
         Assert.Equal(4, result.Amenities.Count);
         Assert.Equal(6, result.Amenities[0].Hours);
         Assert.Equal(4, result.Amenities[1].ShelterMinutes);
-        Assert.Equal("PauseUntilAllClear", result.Amenities[1].ShelterOutcome);
+        Assert.Equal("PauseAndShelter", result.Amenities[1].ShelterOutcome);
         Assert.Equal("ідемо в укриття, повертаємось після відбою", result.Amenities[1].ShelterNote);
     }
 
@@ -86,7 +86,7 @@ public sealed class SetPlaceAmenitiesHandlerTests
         var (handler, _) = Create();
 
         var ok = await Set(handler,
-            [new("safety.shelter", null, null, null, "підвал", 3, "ContinueInShelter", new string('я', 300))]);
+            [new("safety.shelter", null, null, null, "підвал", 3, "ContinueOnSite", new string('я', 300))]);
         Assert.Equal(300, ok.Amenities.Single().ShelterNote!.Length);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>

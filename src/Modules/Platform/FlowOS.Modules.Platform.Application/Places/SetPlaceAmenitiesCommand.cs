@@ -60,7 +60,8 @@ public sealed class SetPlaceAmenitiesHandler
 
         var supplied = (hours: dto.Hours is not null, floor: dto.Floor is not null, choice: dto.Choice is not null,
             shelter: dto.ShelterWhere is not null || dto.ShelterMinutes is not null
-                || dto.ShelterOutcome is not null || dto.ShelterNote is not null);
+                || dto.ShelterOutcome is not null || dto.ShelterNote is not null
+                || dto.ShelterTransferAfterMinutes is not null);
 
         // An entry takes exactly the detail its catalogue kind names, and none otherwise.
         var matches = entry.Detail switch
@@ -95,6 +96,7 @@ public sealed class SetPlaceAmenitiesHandler
         }
 
         return PlaceAmenity.Build(
-            entry.Key, dto.Hours, dto.Floor, choice, dto.ShelterWhere, dto.ShelterMinutes, outcome, dto.ShelterNote);
+            entry.Key, dto.Hours, dto.Floor, choice, dto.ShelterWhere, dto.ShelterMinutes, outcome, dto.ShelterNote,
+            dto.ShelterTransferAfterMinutes);
     }
 }

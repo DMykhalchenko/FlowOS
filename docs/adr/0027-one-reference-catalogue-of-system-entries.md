@@ -40,6 +40,8 @@ all (D48 §2a-2).
      - `Synonyms` — uk and en, for search (D49-D10). Search matches **the name (uk and en) and the
        synonyms**, so a synonym is an *additional* spelling only: the loader refuses one that repeats the
        entry's own name (#7744).
+     - `Pinned` — optional 1–8, unique per kind: the entry's place in the short list a picker shows before
+       «all» (the owner's top-8 of the amenity filter, #7746). The list is catalogue data, not code.
      - `Presentation` — an element colour for a discipline (D49-D9) or an icon key (the Solar registry
        names, `docs/product/icon-adapter-solar-registry.md`) for an amenity. One field, two cases.
      - `Detail` — `None`, `Hours`, `Minutes`, `Floor`, `Choice(options)`, or `Shelter` (where, minutes,

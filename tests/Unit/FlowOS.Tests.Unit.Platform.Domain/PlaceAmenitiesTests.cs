@@ -100,19 +100,20 @@ public sealed class PlaceAmenitiesTests
     public void Shelter_NeedsWhereAndMinutesTogether()
     {
         var full = PlaceAmenity.Shelter(
-            "safety.shelter", "підвал за двором", 4, ShelterAlarmOutcome.PauseUntilAllClear, "ідемо в укриття");
+            "safety.shelter", "підвал за двором", 4, ShelterAlarmOutcome.PauseAndShelter, "ідемо в укриття");
         Assert.Equal(4, full.ShelterMinutes);
-        Assert.Equal(ShelterAlarmOutcome.PauseUntilAllClear, full.ShelterOutcome);
+        Assert.Equal(ShelterAlarmOutcome.PauseAndShelter, full.ShelterOutcome);
+        Assert.Equal(45, full.ShelterTransferAfterMinutes);
 
         Assert.Equal("place.amenity_shelter_incomplete",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("safety.shelter", null, null, null, "підвал", null, null, null)).Message);
+                PlaceAmenity.Build("safety.shelter", null, null, null, "підвал", null, null, null, null)).Message);
         Assert.Equal("place.amenity_shelter_incomplete",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("safety.shelter", null, null, null, null, 4, null, null)).Message);
+                PlaceAmenity.Build("safety.shelter", null, null, null, null, 4, null, null, null)).Message);
         Assert.Equal("place.amenity_shelter_incomplete",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("safety.shelter", null, null, null, null, null, ShelterAlarmOutcome.Cancelled, null)).Message);
+                PlaceAmenity.Build("safety.shelter", null, null, null, null, null, ShelterAlarmOutcome.Cancel, null, null)).Message);
     }
 
     [Theory]
@@ -127,6 +128,30 @@ public sealed class PlaceAmenitiesTests
         else
             Assert.Equal("place.amenity_shelter_minutes_invalid",
                 Assert.Throws<InvalidOperationException>(() => PlaceAmenity.Shelter("safety.shelter", "підвал", minutes)).Message);
+    }
+
+    [Fact]
+    public void ADeclaredShelter_DefaultsToPauseAndShelter_With45MinutesToTransfer()
+    {
+        var shelter = PlaceAmenity.Shelter("safety.shelter", "підвал", 2);
+
+        Assert.Equal(ShelterAlarmOutcome.PauseAndShelter, shelter.ShelterOutcome);
+        Assert.Equal(45, shelter.ShelterTransferAfterMinutes);
+    }
+
+    [Fact]
+    public void TheTransferThreshold_BelongsToPauseAndShelterOnly_AndIsBounded()
+    {
+        Assert.Equal(90, PlaceAmenity.Shelter("safety.shelter", "підвал", 2, ShelterAlarmOutcome.PauseAndShelter, null, 90)
+            .ShelterTransferAfterMinutes);
+        Assert.Null(PlaceAmenity.Shelter("safety.shelter", "підвал", 2, ShelterAlarmOutcome.ContinueOnSite)
+            .ShelterTransferAfterMinutes);
+        Assert.Equal("place.amenity_shelter_transfer_invalid",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Shelter("safety.shelter", "підвал", 2, ShelterAlarmOutcome.Cancel, null, 45)).Message);
+        Assert.Equal("place.amenity_shelter_transfer_invalid",
+            Assert.Throws<InvalidOperationException>(() =>
+                PlaceAmenity.Shelter("safety.shelter", "підвал", 2, null, null, 241)).Message);
     }
 
     [Fact]
@@ -145,5 +170,5 @@ public sealed class PlaceAmenitiesTests
     public void TwoDetailsOnOneAmenity_AreRefused() =>
         Assert.Equal("place.amenity_detail_ambiguous",
             Assert.Throws<InvalidOperationException>(() =>
-                PlaceAmenity.Build("access.lift", 3, 2, null, null, null, null, null)).Message);
+                PlaceAmenity.Build("access.lift", 3, 2, null, null, null, null, null, null)).Message);
 }

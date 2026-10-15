@@ -29,7 +29,7 @@ public sealed class PlaceAmenitiesStorageTests
             PlaceAmenity.WithFloor("access.lift", 3),
             PlaceAmenity.WithChoice("comfort.parking", "paid"),
             PlaceAmenity.Shelter(
-                "safety.shelter", "підвал за двором", 0, ShelterAlarmOutcome.ContinueInShelter, "продовжуємо внизу"),
+                "safety.shelter", "підвал за двором", 0, ShelterAlarmOutcome.ContinueOnSite, "продовжуємо внизу"),
         ];
 
         var json = (string)converter.ConvertToProvider(source)!;

@@ -965,11 +965,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
     // it and no ShelterNote reads it as the note, cut to the note limit — reading never throws.
     private sealed record StoredAmenity(
         string Key, int? Hours, int? Floor, string? Choice, string? ShelterWhere, int? ShelterMinutes,
-        string? ShelterOnAlarm, string? ShelterOutcome = null, string? ShelterNote = null)
+        string? ShelterOnAlarm, string? ShelterOutcome = null, string? ShelterNote = null,
+        int? ShelterTransferMinutes = null)
     {
         public static StoredAmenity FromDomain(PlaceAmenity a) =>
             new(a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, null,
-                a.ShelterOutcome?.ToString(), a.ShelterNote);
+                a.ShelterOutcome?.ToString(), a.ShelterNote, a.ShelterTransferAfterMinutes);
 
         public static PlaceAmenity ToDomain(StoredAmenity a)
         {
@@ -979,7 +980,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
             if (note is { Length: > PlaceAmenity.MaxNoteLength })
                 note = note[..PlaceAmenity.MaxNoteLength];
             return PlaceAmenity.Rehydrate(
-                a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, outcome, note);
+                a.Key, a.Hours, a.Floor, a.Choice, a.ShelterWhere, a.ShelterMinutes, outcome, note,
+                a.ShelterTransferMinutes);
         }
     }
 
