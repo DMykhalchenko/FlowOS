@@ -5,7 +5,8 @@
 }
 
 /* ── Scrollbar — the ONE global rule (component-canon §4 "Scrollbar") ─────────────────────────────
-   Thin and brand-tinted: --take-lo thumb on a transparent track, --take on hover. It sits on the
+   Thin, in ink (D47-S1, #7660): --scroll-thumb on a transparent --scroll-track, --scroll-thumb-hover while the pointer is over
+   the scroller; the system's own bar on a phone and in forced-colors. It sits on the
    universal selector so a scrolling surface is compliant BY EXISTING. Before #3355 the canon was
    honoured by four hand-copied blocks and nowhere else — every other scrolling surface in the app
    showed the raw browser scrollbar — and the hover half was implemented in none of the four, so even
@@ -23,35 +24,45 @@
    applies and 10px under `scrollbar-width: thin`, because `thin` is the engine's own width, not
    ours. So a gutter that measures 10 is this rule WORKING — it is not the `width: 6px` below
    failing, and re-tuning that number cannot change it. */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: var(--take-lo) transparent;
-}
+@media (hover: hover) and (pointer: fine) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
 
-@media (hover: hover) {
     *:hover {
-        scrollbar-color: var(--take) transparent;
+        scrollbar-color: var(--scroll-thumb-hover) var(--scroll-track);
+    }
+
+    *::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    *:hover::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+        background: var(--scroll-track);
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 3px;
+    }
+
+    *:hover::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb-hover);
     }
 }
 
-*::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-*::-webkit-scrollbar-track,
-*::-webkit-scrollbar-corner {
-    background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-    background: var(--take-lo);
-    border-radius: 3px;
-}
-
-@media (hover: hover) {
-    *:hover::-webkit-scrollbar-thumb {
-        background: var(--take);
+/* High contrast: the system draws the bar (D47-S1). */
+@media (forced-colors: active) {
+    * {
+        scrollbar-color: auto;
     }
 }
 

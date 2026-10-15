@@ -56,6 +56,16 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 | `--line-1` | `rgba(42,38,32,.18)` | Control border, slightly stronger |
 | `--line-soft` | `rgba(42,38,32,.12)` | Soft separator mid-range |
 
+### Scrollbar (D47-S1, DEC-350)
+
+| Token | Light | Dark | Intent |
+|---|---|---|---|
+| `--scroll-thumb` | `rgba(42,38,32,.26)` | `rgba(235,226,207,.32)` | The thumb at rest — ink, not the brand green |
+| `--scroll-thumb-hover` | `rgba(42,38,32,.45)` | `rgba(235,226,207,.45)` | The thumb while the pointer is over the scroller |
+| `--scroll-track` | `transparent` | `transparent` | The track is never drawn: the bar sits on the content |
+
+> One declaration, in `app.css` (the universal rule, `hover: hover` and `pointer: fine` only — on a phone the bar is the system's, and under `forced-colors` the system colours apply). A `.razor.css` does not re-declare `scrollbar-color`, and a `scrollbar-width` other than `none` (an opt-out) is a defect: `ScrollbarDeclarationGuardTests`. The 6 → 10 px widening is the WebKit branch's; where the standard `scrollbar-width: thin` applies (Chromium ≥ 121, Firefox) the engine draws its own width.
+
 ### Interaction
 
 | Token | Value | Intent |

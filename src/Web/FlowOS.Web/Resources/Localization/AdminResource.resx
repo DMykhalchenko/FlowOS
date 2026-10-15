@@ -1180,6 +1180,9 @@
   <data name="EditContent.PageTitle" xml:space="preserve">
     <value>Edit Page</value>
   </data>
+  <data name="EditContent.Blocks" xml:space="preserve">
+    <value>Content blocks</value>
+  </data>
   <data name="EditContent.FallbackTitle" xml:space="preserve">
     <value>Edit Page</value>
   </data>
