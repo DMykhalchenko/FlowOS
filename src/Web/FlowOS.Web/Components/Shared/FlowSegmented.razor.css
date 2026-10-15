@@ -169,7 +169,7 @@
 /* Locked option — a deferred choice: muted, not selectable, carries a small "soon" badge. */
 .seg-item.seg-locked {
     opacity: .55;
-    cursor: not-allowed;
+    cursor: default;
     color: var(--sumi-3);
 }
 

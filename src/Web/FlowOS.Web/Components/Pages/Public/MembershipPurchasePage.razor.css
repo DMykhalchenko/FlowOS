@@ -121,7 +121,7 @@
     .mp-buy:disabled {
         color: var(--sumi-3, #897e6c);
         text-shadow: none;
-        cursor: not-allowed;
+        cursor: default;
     }
 
     .mp-buy:disabled::after {

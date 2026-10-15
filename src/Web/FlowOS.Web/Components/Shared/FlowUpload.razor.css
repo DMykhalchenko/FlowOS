@@ -49,7 +49,7 @@
    is where "you cannot press it" has to be true. */
 .fu-trigger--disabled {
     opacity: .6;
-    cursor: not-allowed;
+    cursor: default;
     pointer-events: none;
     text-shadow: none;
 }
@@ -253,5 +253,5 @@
 
 .fu-crop-acts .fu-trigger:disabled {
     opacity: .6;
-    cursor: not-allowed;
+    cursor: default;
 }

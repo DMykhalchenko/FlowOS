@@ -201,7 +201,7 @@
         transition: background .12s ease;
     }
 
-    .cl-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .cl-btn:disabled { opacity: .4; cursor: default; }
     @media (hover: hover) {
         .cl-btn:hover:not(:disabled) { background: var(--key-press, rgba(42,38,32,.05)); }
     }

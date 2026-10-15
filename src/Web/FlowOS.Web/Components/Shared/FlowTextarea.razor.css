@@ -102,7 +102,7 @@
 
 .lfa-input:disabled {
     opacity: .6;
-    cursor: not-allowed;
+    cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -100,7 +100,7 @@
 
 .amp-confirm:disabled {
     opacity: .6;
-    cursor: not-allowed;
+    cursor: default;
 }
 
 .amp-confirm:focus-visible {

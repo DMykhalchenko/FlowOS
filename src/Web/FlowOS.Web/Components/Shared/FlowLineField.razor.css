@@ -31,7 +31,7 @@
 
 .lf-input:disabled {
     opacity: .6;
-    cursor: not-allowed;
+    cursor: default;
 }
 
 /* Suppress Chrome/Safari autofill blue box */
@@ -256,5 +256,5 @@
 }
 
 .lf-input[type="date"]:disabled::-webkit-calendar-picker-indicator {
-    cursor: not-allowed;
+    cursor: default;
 }
