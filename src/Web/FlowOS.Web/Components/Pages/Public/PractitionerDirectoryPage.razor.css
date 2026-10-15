@@ -445,6 +445,8 @@
 }
 
 .pd-cond-pill {
+    /* component-canon §1: the hit area is ≥ 44px; the label stays 0.875rem, the row gap stays. */
+    min-height: 44px;
     padding: 0.375rem 0.75rem;
     border: 1px solid var(--line);
     border-radius: 999px;

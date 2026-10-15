@@ -526,8 +526,8 @@ The spaces feed («Навчальні простори») filters by what a plac
 amenities, so the Викладачі feed carries no such control (a test pins the absence).
 
 - **Control:** the catalogue's SYSTEM amenities (`ICatalogueReader`, kind `Amenity`) as toggle pills in their five
-  groups, in the bar under the city picker. A pill is a button with `aria-pressed`; the pressed one takes the tonal
-  ground and a darker edge. Own amenities (D48-A4) are **not** here and are never searched.
+  groups, in the bar under the city picker. A pill is a button with `aria-pressed`, **44px high as the hit area**
+  (component-canon §1); the pressed one takes the tonal ground and a darker edge. Own amenities (D48-A4) are **not** here and are never searched.
 - **Semantics:** selected conditions combine through **«і»** — a place must have every one of them. The filter is
   applied **before** the visitor's window is cut (`IPublicStudioDirectoryClient.GetListableStudiosAsync`'s
   `amenityKeys` makes the read unpaged): applied after, a matching place past the first window would read as
