@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Domain.Places;
 
-// What the space does with a class when an air alarm sounds (D48-A3, DEC-359). Persisted by NAME
-// (the stored shape is a string), so reordering is safe; a new value is still added at the end.
+// The rule of the space for an air alarm — the three values of D16-S4 «Під час тривоги» (DEC-359).
+// Persisted by NAME (the stored shape is a string), so reordering is safe; a new value goes at the end.
 public enum ShelterAlarmOutcome
 {
-    ContinueInShelter = 1,
-    PauseUntilAllClear = 2,
-    Cancelled = 3,
+    // «Пауза й укриття» — the default: go to the shelter, continue after the all-clear.
+    PauseAndShelter = 1,
+
+    // «Продовжуємо на місці» — the premises are themselves safe, the class is not interrupted.
+    ContinueOnSite = 2,
+
+    // «Скасовуємо».
+    Cancel = 3,
 }
