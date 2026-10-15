@@ -17,7 +17,8 @@ namespace FlowOS.Tests.Architecture.Web;
 ///
 /// The confirmation component, when it lands, is exempt by NAME — add its file to <see cref="ConfirmationComponentFiles"/>
 /// in the same PR. It is empty today on purpose: the component does not exist, and a name here before it does would be a
-/// guess about what E3 will call it.
+/// guess about what E3 will call it. The dock that DRAWS the key (<see cref="RendererFiles"/>) is exempt for a different
+/// reason: it renders the kind and arms nothing. Counts: 21 uses in 14 files; 20 in 13 files are places.
 /// </summary>
 public sealed class DockDangerKeyRatchetGuardTests
 {
@@ -29,6 +30,14 @@ public sealed class DockDangerKeyRatchetGuardTests
 
     /// <summary>Repo-relative paths of the confirmation component. Empty until E3 builds it.</summary>
     private static readonly HashSet<string> ConfirmationComponentFiles = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The dock itself. <c>FlowDock</c> maps the kind to the class <c>dk-act--danger</c> when it DRAWS a key; it does not
+    /// arm a confirmation and is not a place to migrate, so it is not counted (the reply of 2026-10-15 (b)). It is named
+    /// here, not left in the baseline, so the exemption has a reason where a reader will look for one.
+    /// </summary>
+    private static readonly HashSet<string> RendererFiles =
+        new(StringComparer.Ordinal) { "src/Web/FlowOS.Web/Components/Shared/FlowDock.razor" };
 
     private static readonly Regex BlockComments =
         new(@"/\*.*?\*/|@\*.*?\*@", RegexOptions.Compiled | RegexOptions.Singleline);
@@ -83,6 +92,23 @@ public sealed class DockDangerKeyRatchetGuardTests
         Assert.Equal(baseline.Sum(kv => kv.Value), actual.Sum(kv => kv.Value));
     }
 
+    /// <summary>
+    /// An exemption nobody uses is a hole that looks like a reason. If the dock stops naming the kind, the exemption above
+    /// is stale and must go; if a renderer file disappears, the same.
+    /// </summary>
+    [Fact]
+    public void EveryRendererExemption_StillNamesTheKind()
+    {
+        foreach (var renderer in RendererFiles)
+        {
+            var path = Path.Combine(Root, renderer.Replace('/', Path.DirectorySeparatorChar));
+            Assert.True(File.Exists(path), $"{renderer} is exempt as a renderer but is not a file — remove it from RendererFiles.");
+            Assert.True(
+                CountUses(File.ReadAllText(path)) > 0,
+                $"{renderer} is exempt as a renderer but no longer names {Token} — remove it from RendererFiles.");
+        }
+    }
+
     [Fact]
     public void AProseMentionOfTheKind_IsNotAUse()
     {
@@ -122,7 +148,7 @@ public sealed class DockDangerKeyRatchetGuardTests
         foreach (var file in SourceFiles())
         {
             var relative = ToRelative(file);
-            if (ConfirmationComponentFiles.Contains(relative))
+            if (ConfirmationComponentFiles.Contains(relative) || RendererFiles.Contains(relative))
                 continue;
 
             var n = CountUses(File.ReadAllText(file));
