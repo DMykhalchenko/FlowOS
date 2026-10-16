@@ -38,6 +38,14 @@ Three facts decide where it lives:
    (`TeacherStudentEdge.IsChannelOpen`) or tenant (a CRM client, DEC-153) — or a refusal. `Conversations`
    **does not consume** `TeacherEdgeEstablished` or `RelationshipChannelRevoked`, so the guard is not
    edited; INV-REL-007 names `Conversations` as a sanctioned reader of `IsChannelOpen`.
+   **Amendment, 2026-10-16 (D24-A0-1, D24-A0-8):** the one contract became **two** — a platform basis
+   (`IPlatformWriteBasis`, implemented in `Relationships` from `TeacherStudentEdge.IsChannelOpen`) and a tenant
+   basis (`ITenantWriteBasis`, implemented in `CRM`: the person is a linked CRM client of that studio). Both are
+   declared in `BuildingBlocks`; `Conversations` calls them and chooses the basis by the kinds of the two parties
+   (a person with a person → platform; a space with a person → tenant; D24-A0-2). `Relationships` references
+   `BuildingBlocks` only and «is this person a client of that studio» is CRM's knowledge, which is why it is not
+   one contract implemented in `Relationships`. Nothing else in this item changes: `Conversations` still does not
+   consume the edge events, and the guard is still not edited.
 4. **On behalf of a space** only the owner and the administrators of the space write (DEC-257); the
    author of a message is always stored and always shown.
 5. **A person without an account has no conversation** (a CRM client with no `LinkedActorId`, an
