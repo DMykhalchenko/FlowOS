@@ -237,6 +237,49 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAnsweredOffer_ClosesOnlyThatClientsItem_AsDone_WhetherTheAnswerWasYesOrNo()
+    {
+        var yes = new BookingClientId(Guid.NewGuid());
+        var no = new BookingClientId(Guid.NewGuid());
+        var waiting = new BookingClientId(Guid.NewGuid());
+        var slot = BookingSlotId.New();
+        var promoted = new WaitlistPromotedActionItemHandler(Create(), _time);
+        foreach (var client in new[] { yes, no, waiting })
+            await SendAsync(promoted, Promoted(client, slot, Now.AddHours(2)));
+
+        await SendAsync(
+            new WaitlistPromotionAcceptedActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionAccepted(Studio, WaitlistEntryId.New(), yes, slot, Now));
+        await SendAsync(
+            new WaitlistPromotionDeclinedActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionDeclined(Studio, WaitlistEntryId.New(), no, slot, BookingBookingId.New(), Now));
+
+        var all = await AllAsync();
+        Assert.Equal(ActionItemStatus.Done, all.Single(i => i.RecipientRef == RecipientRef.ForClient(yes.Value).ToString()).Status);
+        Assert.Equal(ActionItemStatus.Done, all.Single(i => i.RecipientRef == RecipientRef.ForClient(no.Value).ToString()).Status);
+        Assert.True(all.Single(i => i.RecipientRef == RecipientRef.ForClient(waiting.Value).ToString()).IsOpen);
+    }
+
+    [Fact]
+    public async Task TheAcceptanceAndTheBookingBothArriving_CloseTheItemOnce_WhicheverComesFirst()
+    {
+        var client = new BookingClientId(Guid.NewGuid());
+        var slot = BookingSlotId.New();
+        await SendAsync(new WaitlistPromotedActionItemHandler(Create(), _time), Promoted(client, slot, Now.AddHours(2)));
+
+        await SendAsync(
+            new BookingConfirmedActionItemHandler(Resolve(), _time),
+            new BookingConfirmed(Studio, BookingBookingId.New(), BookingSubject.OfClient(client), slot, null, false, Now));
+        await SendAsync(
+            new WaitlistPromotionAcceptedActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionAccepted(Studio, WaitlistEntryId.New(), client, slot, Now.AddSeconds(1)));
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemStatus.Done, item.Status);
+        Assert.Equal(Now, item.ClosedAtUtc);
+    }
+
+    [Fact]
     public async Task ABookingConfirmedForAPlatformActor_HasNoClientItemToClose()
     {
         var client = new BookingClientId(Guid.NewGuid());
