@@ -78,7 +78,7 @@
 
 | ID | Решение |
 |----|---------|
-| D22-Q1 | Беседы — **новый модуль `Conversations`** (платформенный, `IPlatformOwned`, участники — `PlatformActorId`). Имя «Messenger» занято интеграцией Meta. Право писать — только через allowlist гарда `TeacherEdgeDeliveryReadGuardTests` (INV-REL-007). |
+| D22-Q1 | Беседы — **новый модуль `Conversations`** (платформенный, **без маркера тенантности** (DEC-262, ADR-0025); участник — дискриминатор человек | простір). Имя «Messenger» занято интеграцией Meta. Право писать — только через allowlist гарда `TeacherEdgeDeliveryReadGuardTests` (INV-REL-007). |
 | D22-Q2 | Тихие часы с выбором «что пропускать» — новая настройка по типам; экран — в волне «Сповіщення й повідомлення». |
 | D22-Q3 | Начальный набор сигналов `ILiveSignals`: `ActionItemChanged`, `InboxChanged`, `SlotChanged`, `ConversationMessage`. Окончательно — в волне. |
 | D22-Q4 | #7242 (удержание circuit) — предусловие живого обновления, приоритет поднять до P2. |
