@@ -387,7 +387,7 @@ public sealed class StudioAnnouncementHandlersTests
             NullLogger<ScheduleUpdatedStudioAnnouncementHandler>.Instance);
 
         await handler.HandleAsync(
-            AnOutboxRowFor(new ScheduleUpdated(tenantId, past.Id, Now, past.Title, past.TimeRange.StartUtc, past.TimeRange.EndUtc, "Studio A", SlotOwner.Studio(tenantId))),
+            AnOutboxRowFor(new ScheduleUpdated(tenantId, past.Id, Now, past.Title, past.ScheduledRange.StartUtc, past.ScheduledRange.EndUtc, "Studio A", SlotOwner.Studio(tenantId))),
             CancellationToken.None);
 
         await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
@@ -480,7 +480,7 @@ public sealed class StudioAnnouncementHandlersTests
         var promoted = WaitlistEntry.Join(
             tenantId, ClientId.New(), new SlotId(slot.Id.Value),
             bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true,
-            nextPosition: 1, slotStartUtc: slot.TimeRange.StartUtc, nowUtc: Now);
+            nextPosition: 1, slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: Now);
         promoted.TryPromote(membershipValid: true, promotedForBookingId: cancelledBooking, DateTimeOffset.UtcNow.AddDays(1));
 
         var handler = FreedSeatHandler(

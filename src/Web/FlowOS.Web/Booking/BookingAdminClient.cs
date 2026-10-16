@@ -330,7 +330,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
 
         await sp.GetRequiredService<CancelVenuelessBookingHandler>().HandleAsync(
             new CancelVenuelessBookingCommand(
-                actorId, new BookingId(bookingId), new SlotId(slotId), owner, slot.TimeRange.StartUtc, window, reasonCode),
+                actorId, new BookingId(bookingId), new SlotId(slotId), owner, slot.ScheduledRange.StartUtc, window, reasonCode),
             cancellationToken).ConfigureAwait(false);
     }
 

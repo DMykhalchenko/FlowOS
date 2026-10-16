@@ -116,7 +116,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // of bug — WaitlistPromotedNotificationHandler.cs predates it and still gets this wrong; new code
         // must not repeat that).
         if (slot is not null)
-            sharedParameters["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
+            sharedParameters["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
         var where = await ResolveWhereAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
         if (where is not null)
             sharedParameters["Where"] = where;

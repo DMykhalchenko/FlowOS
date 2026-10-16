@@ -132,7 +132,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         if (!string.IsNullOrWhiteSpace(slot?.Title))
             parameters["ClassName"] = slot.Title;
         if (slot is not null)
-            parameters["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
+            parameters["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
         var where = await ResolveWhereAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
         if (where is not null)
             parameters["Where"] = where;

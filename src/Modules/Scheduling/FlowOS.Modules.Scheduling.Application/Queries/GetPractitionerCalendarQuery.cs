@@ -27,7 +27,7 @@ public sealed class GetPractitionerCalendarHandler
             .ConfigureAwait(false);
 
         return slots
-            .GroupBy(s => s.TimeRange.StartUtc.Date)
+            .GroupBy(s => s.ScheduledRange.StartUtc.Date)
             .OrderBy(g => g.Key)
             .Select(g => new PractitionerCalendarDayDto(
                 DateOnly.FromDateTime(g.Key),
@@ -55,9 +55,9 @@ public sealed record PractitionerCalendarSlotDto(
     public static PractitionerCalendarSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
         slot.Title,
-        slot.TimeRange.StartUtc,
-        slot.TimeRange.EndUtc,
-        slot.Capacity,
+        slot.ScheduledRange.StartUtc,
+        slot.ScheduledRange.EndUtc,
+        slot.Capacity ?? 0,
         slot.Status.ToString(),
         slot.TenantId?.Value);
 }

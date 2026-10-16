@@ -1,0 +1,152 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Outbox;
+
+// #7306 — the wizard's «Чернетка» against a REAL database, because three things cannot be seen anywhere else: that the
+// migration really makes start/end/capacity nullable (the nullable complex property round-trips as two NULL columns),
+// that the repository's window predicates still translate with the nullable range and leave a timeless draft out, and
+// that the outbox hears nothing of a draft until it is opened — then ScheduleCreated once, with the real facts.
+[Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
+public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
+{
+    private readonly OutboxFixture _db;
+    private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
+    private readonly TenantId _tenant = new(Guid.NewGuid());
+
+    public SlotDraftPersistenceTests(OutboxFixture db) => _db = db;
+
+    private SchedulingDbContext Scheduling() => new(new DbContextOptionsBuilder<SchedulingDbContext>()
+        .UseNpgsql(_db.ConnectionString).AddInterceptors(_interceptor).Options);
+
+    private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
+        .UseNpgsql(_db.ConnectionString).Options);
+
+    private async Task<ScheduleSlotId> CreateTimelessDraftAsync(string title = "Чернетка")
+    {
+        await using var scheduling = Scheduling();
+        var hall = Hall.Create(_tenant, "Велика зала", 20);
+        scheduling.Halls.Add(hall);
+        await scheduling.SaveChangesAsync();
+
+        return await new CreateScheduleSlotDraftHandler(new ScheduleSlotRepository(scheduling), new HallRepository(scheduling))
+            .HandleAsync(new CreateScheduleSlotDraftCommand(_tenant, title), CancellationToken.None);
+    }
+
+    private async Task<List<OutboxMessage>> ScheduleCreatedRowsAsync()
+    {
+        await using var log = Log();
+        return await log.Messages.AsNoTracking()
+            .Where(m => m.TenantId == _tenant && m.EventType.EndsWith("ScheduleCreated"))
+            .ToListAsync();
+    }
+
+    [Fact]
+    public async Task ATimelessDraft_RoundTripsAsNullTimeAndCapacity_AndTheOutboxHearsNothing()
+    {
+        var id = await CreateTimelessDraftAsync();
+
+        await using var read = Scheduling();
+        var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+
+        Assert.Equal(ScheduleSlotStatus.Draft, stored.Status);
+        Assert.Null(stored.TimeRange);
+        Assert.Null(stored.Capacity);
+        Assert.True(stored.CreationPending);
+        Assert.Empty(await ScheduleCreatedRowsAsync());
+    }
+
+    // The control is the open slot: a window query that returned nothing at all would also "exclude" the draft.
+    [Fact]
+    public async Task AWindowQuery_ReturnsTheOpenClass_AndLeavesTheTimelessDraftOut()
+    {
+        var draftId = await CreateTimelessDraftAsync();
+        ScheduleSlotId openId;
+        await using (var seed = Scheduling())
+        {
+            var open = ScheduleSlot.Create(
+                _tenant, "Відкрите", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)),
+                10, "Hatha", HallId.New());
+            open.OpenBooking();
+            seed.ScheduleSlots.Add(open);
+            await seed.SaveChangesAsync();
+            openId = open.Id;
+        }
+
+        await using var read = Scheduling();
+        var found = await new ScheduleSlotRepository(read).GetInWindowAsync(
+            _tenant, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7), CancellationToken.None);
+
+        Assert.Equal(openId, Assert.Single(found).Id);
+        Assert.DoesNotContain(found, s => s.Id == draftId);
+    }
+
+    [Fact]
+    public async Task CompletingAndOpeningTheDraft_AnnouncesItOnce_WithTheRealFacts()
+    {
+        var id = await CreateTimelessDraftAsync();
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+
+        await using (var scheduling = Scheduling())
+        {
+            var hall = await scheduling.Halls.SingleAsync(h => h.TenantId == _tenant);
+            var slot = await scheduling.ScheduleSlots.SingleAsync(s => s.Id == id);
+            slot.UpdateDraftDetails("Ранкова практика", "Hatha", hall.Id, 12, 20_000);
+            slot.UpdateTimeRange(new TimeRange(start, start.AddHours(1)), DateTimeOffset.UtcNow);
+            await scheduling.SaveChangesAsync();
+        }
+
+        Assert.Empty(await ScheduleCreatedRowsAsync());
+
+        await using (var scheduling = Scheduling())
+        {
+            await new OpenSlotForBookingHandler(new ScheduleSlotRepository(scheduling), new HallRepository(scheduling))
+                .HandleAsync(new OpenSlotForBookingCommand(_tenant, id), CancellationToken.None);
+        }
+
+        var rows = await ScheduleCreatedRowsAsync();
+        var row = Assert.Single(rows);
+        using var payload = System.Text.Json.JsonDocument.Parse(row.Payload);
+        Assert.Equal(12, payload.RootElement.GetProperty("Capacity").GetInt32());
+        Assert.Equal("Ранкова практика", payload.RootElement.GetProperty("Title").GetString());
+        Assert.Equal(start.ToUnixTimeSeconds(), payload.RootElement.GetProperty("StartUtc").GetDateTimeOffset().ToUnixTimeSeconds());
+
+        await using var read = Scheduling();
+        var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, stored.Status);
+        Assert.False(stored.CreationPending);
+        Assert.NotNull(stored.TimeRange);
+    }
+
+    // Capacity 30 in a 20-seat hall: the hall's capacity is only known to the open handler, which loads the hall.
+    [Fact]
+    public async Task OpeningADraftOverTheHallCapacity_IsRefused_AndStaysADraft()
+    {
+        var id = await CreateTimelessDraftAsync();
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+
+        await using (var scheduling = Scheduling())
+        {
+            var hall = await scheduling.Halls.SingleAsync(h => h.TenantId == _tenant);
+            var slot = await scheduling.ScheduleSlots.SingleAsync(s => s.Id == id);
+            slot.UpdateDraftDetails("P", "Hatha", hall.Id, 30, null);
+            slot.UpdateTimeRange(new TimeRange(start, start.AddHours(1)), DateTimeOffset.UtcNow);
+            await scheduling.SaveChangesAsync();
+        }
+
+        await using var open = Scheduling();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenSlotForBookingHandler(new ScheduleSlotRepository(open), new HallRepository(open))
+                .HandleAsync(new OpenSlotForBookingCommand(_tenant, id), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+        Assert.Empty(await ScheduleCreatedRowsAsync());
+    }
+}

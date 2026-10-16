@@ -19,15 +19,16 @@ public sealed class GetClassAvailabilityQueryHandler
         CancellationToken cancellationToken)
     {
         var slot = await _repository.FindAsync(query.SlotId, query.TenantId, cancellationToken).ConfigureAwait(false);
-        if (slot is null)
+        // #7306 — a draft with no time yet is not a class anyone can book: same answer as for no slot at all.
+        if (slot is null || slot.TimeRange is null)
             return null;
 
         var bookedCount = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
         return new ClassAvailabilityDto(
             slot.Id.Value,
-            slot.TimeRange.StartUtc,
-            slot.TimeRange.EndUtc,
-            slot.Capacity,
+            slot.ScheduledRange.StartUtc,
+            slot.ScheduledRange.EndUtc,
+            slot.Capacity ?? 0,
             bookedCount,
             slot.Capacity > bookedCount);
     }

@@ -50,9 +50,9 @@ public sealed class GetPublishedSessionsForFeedHandler
                 slots.Count, MaxFeedSize);
 
             slots = [.. slots
-                .OrderByDescending(s => s.TimeRange.StartUtc)
+                .OrderByDescending(s => s.ScheduledRange.StartUtc)
                 .Take(MaxFeedSize)
-                .OrderBy(s => s.TimeRange.StartUtc)];
+                .OrderBy(s => s.ScheduledRange.StartUtc)];
         }
 
         return [.. slots.Select(ScheduleSlotDto.From)];

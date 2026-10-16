@@ -26,7 +26,9 @@ public sealed class GetSlotForEditHandler
         if (query.TenantId is { } tenantId)
         {
             var tenantScopedSlot = await _slots.FindAsync(query.SlotId, tenantId, cancellationToken).ConfigureAwait(false);
-            return tenantScopedSlot is null ? null : SlotEditDto.From(tenantScopedSlot);
+            // #7306 — a draft with no time yet has no edit model on this (pre-wizard) form, which needs one; the
+            // wizard (#7317) reads drafts through its own nullable projection.
+            return tenantScopedSlot is null || tenantScopedSlot.TimeRange is null ? null : SlotEditDto.From(tenantScopedSlot);
         }
 
         // #6523 — a venue-less slot has no tenant to scope the lookup on (cross-tenant by-id, the same
@@ -35,7 +37,7 @@ public sealed class GetSlotForEditHandler
         // to someone else collapses to the same null a missing slot returns, matching that precedent:
         // there is nothing for either case that the caller should be told apart.
         var slot = await _slots.FindByIdAsync(query.SlotId, cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId is not null)
+        if (slot is null || slot.TenantId is not null || slot.TimeRange is null)
             return null;
         if (query.RequestingActorId is not { } actorId || slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id != actorId.Value)
             return null;

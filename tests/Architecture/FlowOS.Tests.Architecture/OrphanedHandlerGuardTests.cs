@@ -256,6 +256,7 @@ public sealed class OrphanedHandlerGuardTests
         ["ExpireDueActionItemsHandler"] = "#7349 — the expiry worker (with its heartbeat) is the next slice of A4",
         ["GetOpenActionsQueryHandler"] = "#7459 — the «Потребує дії» screen (A6) is the first caller; also behind the count handler",
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
+        ["CreateScheduleSlotDraftHandler"] = "#7317 — the event wizard's «Чернетка» key is the first caller; the aggregate and the transition that enforces the invariants are built here (#7306)",
         ["SendMessageHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
         ["MarkConversationReadHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
         ["ListConversationsHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",

@@ -341,7 +341,7 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("by_invitation");
 
-                    b.Property<int>("Capacity")
+                    b.Property<int?>("Capacity")
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
 
@@ -349,6 +349,12 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("cover_image_url");
+
+                    b.Property<bool>("CreationPending")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("creation_pending");
 
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
@@ -451,8 +457,6 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "TimeRange", "FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.TimeRange#TimeRange", b1 =>
                         {
-                            b1.IsRequired();
-
                             b1.Property<DateTimeOffset>("EndUtc")
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("end_utc");

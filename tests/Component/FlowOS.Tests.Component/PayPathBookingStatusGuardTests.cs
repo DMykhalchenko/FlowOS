@@ -138,7 +138,7 @@ public sealed class PayPathBookingStatusGuardTests
         var booking = Booking.Create(
             Tenant, new BookingClientId(ClientGuid), new BookingSlotId(slotId),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: slot.TimeRange.StartUtc, nowUtc: DateTimeOffset.UtcNow);
+            slotStartUtc: slot.ScheduledRange.StartUtc, nowUtc: DateTimeOffset.UtcNow);
 
         // Booking.Create starts at Requested, NOT Confirmed — and finding that out is what this guard's
         // own control caught first: before this line, every case in the file passed because nothing was
@@ -147,7 +147,7 @@ public sealed class PayPathBookingStatusGuardTests
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
         if (cancelled)
-            booking.Cancel(DateTimeOffset.UtcNow, slot.TimeRange.StartUtc, TimeSpan.FromHours(24), "client_request");
+            booking.Cancel(DateTimeOffset.UtcNow, slot.ScheduledRange.StartUtc, TimeSpan.FromHours(24), "client_request");
 
         var bookings = new List<Booking> { booking };
 

@@ -25,9 +25,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
             _store.Where(s =>
                 s.TenantId == tenantId &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc <= to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc <= to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
 
@@ -48,9 +48,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             _store.Where(s =>
                 s.TenantId == tenantId &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(
@@ -59,9 +59,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             _store.Where(s =>
                 s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetPublishedForFeedByTenantIdsAsync(
@@ -71,9 +71,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 s.TenantId.HasValue && tenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.IncludeInPublicFeed &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc <= to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc <= to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlySet<TenantId>> ListTenantIdsWithBookingOpenSlotAsync(
@@ -83,8 +83,8 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 s.TenantId.HasValue && candidateTenantIds.Contains(s.TenantId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 !s.ByInvitation &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
             .Select(s => s.TenantId!.Value)
             .ToHashSet());
 
@@ -95,9 +95,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 s.InstructorId.HasValue &&
                 instructorIds.Contains(s.InstructorId.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(
@@ -107,9 +107,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
                 s.InstructorId.HasValue &&
                 instructorIds.Contains(s.InstructorId.Value) &&
                 s.Status != ScheduleSlotStatus.Cancelled &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(
@@ -118,9 +118,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             _store.Where(s =>
                 (s.Owner == SlotOwner.Practitioner(actorId)
                     || (s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value))) &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc <= to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc <= to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(
@@ -128,9 +128,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
         => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
             _store.Where(s =>
                 s.Status == ScheduleSlotStatus.BookingOpen &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(
@@ -139,9 +139,9 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             _store.Where(s =>
                 s.TenantId == tenantId &&
                 s.Status != ScheduleSlotStatus.Cancelled &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                s.ScheduledRange.StartUtc >= from &&
+                s.ScheduledRange.StartUtc < to)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .ToList());
 
     // #3352 — mirrors ScheduleSlotRepository.GetOverlappingAsync exactly (interval overlap + hall/instructor
@@ -158,8 +158,8 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             _store.Where(s =>
                 s.TenantId == tenantId &&
                 s.Status != ScheduleSlotStatus.Cancelled &&
-                s.TimeRange.StartUtc < endUtc &&
-                s.TimeRange.EndUtc > startUtc &&
+                s.ScheduledRange.StartUtc < endUtc &&
+                s.ScheduledRange.EndUtc > startUtc &&
                 ((hallId.HasValue && s.HallId == hallId)
                     || (instructorId.HasValue && s.InstructorId == instructorId)
                     || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&

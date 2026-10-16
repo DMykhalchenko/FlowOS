@@ -120,8 +120,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 // #3006 — the bot is an entry point like any other, and the teacher it books for is the
                 // same person the web path refuses. #2671 made this reachable: anyone may connect the bot,
                 // so a teacher tapping «book» on their own class arrives exactly here.
-                new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false,
-                    BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slot.TimeRange.StartUtc,
+                new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity ?? 0, TenantSuspended: false,
+                    BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slot.ScheduledRange.StartUtc,
                     // #4343 — this path already refuses via IsBookableAt above (status half included); the
                     // aggregate guard is a second lock on a door this caller had bolted, same as #3067.
                     SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
@@ -156,7 +156,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
         var slot = await _slotRepository.FindAsync(new ScheduleSlotId(booking.SlotId.Value), tenantId, cancellationToken);
-        var classStartUtc = slot?.TimeRange.StartUtc ?? DateTimeOffset.UtcNow;
+        var classStartUtc = slot?.ScheduledRange.StartUtc ?? DateTimeOffset.UtcNow;
 
         // #5621 — the studio's own policy, not a literal repeated per caller.
         var cancellationWindowHours = await _tenantStatus.GetCancellationWindowHoursAsync(tenantId, cancellationToken);
@@ -207,13 +207,13 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         foreach (var b in upcoming)
         {
             var slot = await _slotRepository.FindAsync(new ScheduleSlotId(b.SlotId), tenantId, cancellationToken);
-            if (slot is not null && slot.TimeRange.StartUtc < now)
+            if (slot is not null && slot.ScheduledRange.StartUtc < now)
                 continue;
 
             enriched.Add(new TelegramBookingDto(
                 b.Id,
                 slot?.Title ?? b.SlotId.ToString(),
-                slot?.TimeRange.StartUtc ?? DateTimeOffset.MinValue,
+                slot?.ScheduledRange.StartUtc ?? DateTimeOffset.MinValue,
                 b.Status));
         }
 

@@ -117,7 +117,7 @@ public sealed class StudioAnnouncementFanOut
         // ScheduleUpdated unconditionally, so re-saving last week's class to fix a typo would otherwise
         // broadcast «Заняття змінено» about a class that is over. Cancel() already refuses a started
         // class, so this only ever fires on the two edit/open paths.
-        if (slot.TimeRange.StartUtc <= DateTimeOffset.UtcNow)
+        if (slot.ScheduledRange.StartUtc <= DateTimeOffset.UtcNow)
         {
             _logger.LogDebug(
                 "Slot {SlotId} has already started; announcement {TemplateKey} suppressed", slotId.Value, templateKey);
@@ -141,7 +141,7 @@ public sealed class StudioAnnouncementFanOut
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["ClassName"] = slot.Title,
-            ["When"] = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString(WhenFormat, System.Globalization.CultureInfo.InvariantCulture),
+            ["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString(WhenFormat, System.Globalization.CultureInfo.InvariantCulture),
         };
         // #6978 — an online class is announced as online; the resolver turns this into the localized word.
         if (slot.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)
