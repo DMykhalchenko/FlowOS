@@ -395,6 +395,17 @@ public static class DomainErrorCodes
 
     // The same module's student-facet codes live in `Student` above (`student.*`); this class carries
     // the `follow.*` prefix only.
+    // D24 §5b — the error keys of Conversations; the prefix is the module's name (D24-A0-7).
+    public static class Conversations
+    {
+        public const string MessageEmpty = "conversations.message_empty";
+        public const string MessageTooLong = "conversations.message_too_long";
+        public const string NoBasis = "conversations.no_basis";
+        public const string ParticipantDeleted = "conversations.participant_deleted";
+        public const string InvalidParties = "conversations.invalid_parties";
+        public const string NotAParticipant = "conversations.not_a_participant";
+    }
+
     public static class Relationships
     {
         // #4907 — the followed actor's own block. Thrown by FollowActorHandler when the would-be
