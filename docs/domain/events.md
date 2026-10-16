@@ -342,8 +342,11 @@ the latter.
 - Idempotency Considerations: cancellation processed once per slot version
 - Carries no class facts (no `Title`, no `StartUtc`), unlike its `ScheduleCreated`/`ScheduleUpdated`
   siblings (#4409/#4438); a consumer that needs them composes the slot read in the Web layer (#1904/#2517).
-- Rent cancellation (#4647, DEC-096): `RentChargeOnClassCancelledHandler` (Web) cancels the occurrence's
-  `RentCharge`, if it had one — a cancelled occurrence never happened, so nothing was ever owed for it.
+- Rent cancellation (#4647, DEC-096; window added by #7338, DEC-228 item 4): `RentChargeOnClassCancelledHandler`
+  (Web) cancels the occurrence's `RentCharge`, if it had one and the cancellation is EARLY — no later than the hall's
+  `RentalTerms.FreeCancelHours` (24 when the studio set none) before the slot's start, the edge itself counting as
+  early. The start is read from the slot, not carried here. A later cancellation leaves the charge Due: the room was
+  held for the class. If the slot cannot be read the charge is cancelled as before, with a warning in the log.
   **Cancel, never Waive**: a waiver forgives a real debt and keeps what was given up visible. A charge
   that is already terminal (redelivery, or one the landlord has settled or waived) is left alone rather
   than transitioned again, which the aggregate would refuse and so would wedge the drain on that row.

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -152,7 +153,72 @@ public sealed class RentChargeThroughTheOutboxTests : IClassFixture<OutboxFixtur
         Assert.Equal(RentChargeStatus.Cancelled, (await SingleChargeAsync())?.Status);
     }
 
-    private static DateTimeOffset ClassStartUtc => DateTimeOffset.UtcNow.AddHours(6);
+    // DEC-228 item 4 — the other side of the window, against the real slot read: a class that starts in six
+    // hours and is cancelled now is inside the default 24 h, so the obligation stays.
+    [Fact]
+    public async Task CancellingInsideTheFreeCancelWindow_LeavesTheChargeDue()
+    {
+        await GrantAsync(rateKopecks: 50_000);
+        var slotId = await CreateClassAsync(SlotOwner.Practitioner(_teacher), DateTimeOffset.UtcNow.AddHours(6));
+        await DrainAsync();
+
+        await CancelClassAsync(slotId);
+        await DrainAsync();
+
+        Assert.Equal(RentChargeStatus.Due, (await SingleChargeAsync())?.Status);
+    }
+
+    // The window is the HALL's: a hall that asks for 72 h makes a cancellation two days out late, which the
+    // studio-wide default would have let go. Also proves the terms row round-trips through Postgres.
+    [Fact]
+    public async Task TheHallsOwnTermsDecideTheWindow()
+    {
+        await GrantAsync(rateKopecks: 50_000);
+        await SaveTermsAsync(hallId: _hall.Value, freeCancelHours: 72);
+        var slotId = await CreateClassAsync(SlotOwner.Practitioner(_teacher), DateTimeOffset.UtcNow.AddDays(2));
+        await DrainAsync();
+
+        await CancelClassAsync(slotId);
+        await DrainAsync();
+
+        Assert.Equal(RentChargeStatus.Due, (await SingleChargeAsync())?.Status);
+    }
+
+    [Fact]
+    public async Task ATeacherOnTheFreeForList_IsWaivedInTheLandlordsBooks()
+    {
+        await GrantAsync(rateKopecks: 50_000);
+        await SaveTermsAsync(hallId: null, freeCancelHours: 24, freeFor: [_teacher.Value]);
+        await CreateClassAsync(SlotOwner.Practitioner(_teacher));
+
+        await DrainAsync();
+
+        var charge = await SingleChargeAsync();
+        Assert.Equal(RentChargeStatus.Waived, charge?.Status);
+        Assert.Equal(50_000, charge?.AmountKopecks);
+    }
+
+    private async Task CancelClassAsync(ScheduleSlotId slotId)
+    {
+        await using var scheduling = Scheduling();
+        var slot = await scheduling.ScheduleSlots.SingleAsync(s => s.Id == slotId);
+        slot.Cancel("instructor_ill", DateTimeOffset.UtcNow);
+        await scheduling.SaveChangesAsync();
+    }
+
+    private async Task SaveTermsAsync(Guid? hallId, int freeCancelHours, IEnumerable<Guid>? freeFor = null)
+    {
+        await using var leasing = Leasing();
+        await new SetRentalTermsHandler(new RentalTermsRepository(leasing), TimeProvider.System).HandleAsync(
+            new SetRentalTermsCommand(
+                _landlord, hallId, 35_000, 45_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual,
+                freeCancelHours, (freeFor ?? []).ToList(), IsRentable: true),
+            CancellationToken.None);
+    }
+
+    // Three days out: a cancellation made now is earlier than the default 24 h window, so it is free. The late
+    // case builds its own class starting inside the window.
+    private static DateTimeOffset ClassStartUtc => DateTimeOffset.UtcNow.AddDays(3);
 
     // The grant as the projection holds it — written directly, because what is under test here is the
     // rent raiser, not LeasedHostGrantOnLeaseActivatedHandler (which has its own suite).
@@ -171,13 +237,14 @@ public sealed class RentChargeThroughTheOutboxTests : IClassFixture<OutboxFixtur
         await scheduling.SaveChangesAsync();
     }
 
-    private async Task<ScheduleSlotId> CreateClassAsync(SlotOwner owner)
+    private async Task<ScheduleSlotId> CreateClassAsync(SlotOwner owner, DateTimeOffset? startUtc = null)
     {
+        var start = startUtc ?? ClassStartUtc;
         await using var scheduling = Scheduling();
         var slot = ScheduleSlot.Create(
             _landlord,
             "Ранкова практика",
-            new TimeRange(ClassStartUtc, ClassStartUtc.AddHours(1)),
+            new TimeRange(start, start.AddHours(1)),
             capacity: 12,
             discipline: "Hatha Yoga",
             hallId: _hall,
@@ -199,13 +266,21 @@ public sealed class RentChargeThroughTheOutboxTests : IClassFixture<OutboxFixtur
 
         var charges = new RentChargeRepository(leasing);
 
+        var terms = new RentalTermsRepository(leasing);
+
         var raise = new RentChargeOnScheduleCreatedHandler(
             new LeasedHostGrantRepository(scheduling),
+            terms,
             new RecordRentChargeHandler(charges, TimeProvider.System),
+            new WaiveRentChargeHandler(charges, TimeProvider.System),
             NullLogger<RentChargeOnScheduleCreatedHandler>.Instance);
 
         var cancel = new RentChargeOnClassCancelledHandler(
-            charges, new CancelRentChargeHandler(charges, TimeProvider.System));
+            charges,
+            terms,
+            new ScheduleSlotRepository(scheduling),
+            new CancelRentChargeHandler(charges, TimeProvider.System),
+            NullLogger<RentChargeOnClassCancelledHandler>.Instance);
 
         var drainer = new OutboxDrainer(
             log, [raise, cancel], TimeProvider.System, NullLogger<OutboxDrainer>.Instance);

@@ -70,6 +70,12 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
                     b.HasKey("Sequence");
 
                     b.HasIndex("Id")
@@ -336,6 +342,68 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("uq_rent_charges_tenant_occurrence_ref");
 
                     b.ToTable("rent_charges", "leasing");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.Rentals.RentalTerms", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Confirmation")
+                        .HasColumnType("integer")
+                        .HasColumnName("confirmation");
+
+                    b.Property<TimeOnly>("EveningFrom")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("evening_from");
+
+                    b.Property<long>("EveningPriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("evening_price_kopecks");
+
+                    b.Property<int>("FreeCancelHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("free_cancel_hours");
+
+                    b.Property<Guid?>("HallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hall_id");
+
+                    b.Property<long>("HourPriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hour_price_kopecks");
+
+                    b.Property<bool>("IsRentable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_rentable");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.PrimitiveCollection<List<Guid>>("_freeFor")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("free_for_actor_ids");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_rental_terms_tenant_default")
+                        .HasFilter("hall_id IS NULL");
+
+                    b.HasIndex("TenantId", "HallId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_rental_terms_tenant_hall")
+                        .HasFilter("hall_id IS NOT NULL");
+
+                    b.ToTable("rental_terms", "leasing");
                 });
 #pragma warning restore 612, 618
         }
