@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Conversations.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Conversations.Infrastructure.Persistence;
+
+public sealed class ConversationsDbContext : DbContext
+{
+    /// <summary>One conversation per unordered pair, held by the database: two first sends can both pass the application's read.</summary>
+    public const string PairIndexName = "ux_conversations_pair";
+
+    public ConversationsDbContext(DbContextOptions<ConversationsDbContext> options) : base(options) { }
+
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<Message> Messages => Set<Message>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
+
+        builder.Entity<Conversation>(b =>
+        {
+            b.ToTable("conversations", "conversations");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id)
+             .HasConversion(id => id.Value, raw => new ConversationId(raw))
+             .HasColumnName("id");
+
+            // A party is one column, «Kind:Id» (PartyColumn): the pair is stored in the canonical order
+            // (ConversationParty.CompareTo), so «A with B» and «B with A» are one row, and the unique index below is a real,
+            // snapshot-visible one.
+            b.Property(c => c.PartyA).HasConversion(PartyColumn.Converter).HasColumnName("party_a").HasMaxLength(PartyColumn.MaxLength);
+            b.Property(c => c.PartyB).HasConversion(PartyColumn.Converter).HasColumnName("party_b").HasMaxLength(PartyColumn.MaxLength);
+
+            b.Property(c => c.StartedAt).HasColumnName("started_at");
+            b.Property(c => c.LastMessageAt).HasColumnName("last_message_at");
+            b.Property(c => c.ReadUpToA).HasColumnName("read_up_to_a");
+            b.Property(c => c.ReadUpToB).HasColumnName("read_up_to_b");
+            b.Property(c => c.ErasedA).HasColumnName("erased_a");
+            b.Property(c => c.ErasedB).HasColumnName("erased_b");
+
+            // Mapping hygiene (#3187): a List<object> is not a column. The outbox interceptor reads the events off the tracked
+            // instance at SaveChanges, so ignoring the column still publishes them.
+            b.Ignore(c => c.DomainEvents);
+
+            b.HasIndex(c => new { c.PartyA, c.PartyB }).IsUnique().HasDatabaseName(PairIndexName);
+            // «The conversations this party is in» is asked from either side of the pair; the unique index serves side A.
+            b.HasIndex(c => c.PartyB).HasDatabaseName("ix_conversations_party_b");
+        });
+
+        builder.Entity<Message>(b =>
+        {
+            b.ToTable("messages", "conversations");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id)
+             .HasConversion(id => id.Value, raw => new MessageId(raw))
+             .HasColumnName("id");
+            b.Property(m => m.ConversationId)
+             .HasConversion(id => id.Value, raw => new ConversationId(raw))
+             .HasColumnName("conversation_id");
+            b.Property(m => m.Author)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("author_id");
+            b.Property(m => m.OnBehalfOf).HasConversion(PartyColumn.Converter).HasColumnName("on_behalf").HasMaxLength(PartyColumn.MaxLength);
+            // Unbounded `text`: the limit lives in the domain (MessageText, D24-Q8), where it counts what a person sees as one sign.
+            b.Property(m => m.Text).HasColumnName("text");
+            b.Property(m => m.SentAt).HasColumnName("sent_at");
+            b.Ignore(m => m.DomainEvents);
+
+            // A message belongs to a conversation of this module: referential integrity, and no cascade — nothing deletes a thread.
+            b.HasOne<Conversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Restrict);
+            // A page is «newest first, strictly older than a cursor (SentAt, Id)».
+            b.HasIndex(m => new { m.ConversationId, m.SentAt, m.Id })
+             .IsDescending(false, true, true)
+             .HasDatabaseName("ix_messages_conversation_page");
+            b.HasIndex(m => m.Author).HasDatabaseName("ix_messages_author_id");
+        });
+    }
+}

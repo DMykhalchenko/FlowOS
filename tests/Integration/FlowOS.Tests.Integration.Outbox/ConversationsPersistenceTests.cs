@@ -1,0 +1,294 @@
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Conversations.Application;
+using FlowOS.Modules.Conversations.Application.Commands;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Domain.Events;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using FlowOS.Modules.Conversations.Infrastructure.Persistence;
+using FlowOS.Modules.Conversations.Infrastructure.PlatformAdmin;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Outbox;
+
+// #7449 (A2, slice 3) — Conversations against the real tables, the real unique index on the pair and the real outbox interceptor.
+// Nothing here is a fake store: the point of this slice is what only PostgreSQL can say — the race on the pair, what a lost race
+// leaves in the outbox, and that a read by participant really returns nothing for a stranger.
+[Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
+public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
+{
+    private readonly OutboxFixture _db;
+    private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
+
+    private readonly PlatformActorId _teacher = PlatformActorId.New();
+    private readonly PlatformActorId _student = PlatformActorId.New();
+    private readonly TenantId _studioA = TenantId.New();
+    private readonly TenantId _studioB = TenantId.New();
+    private readonly PlatformActorId _adminA = PlatformActorId.New();
+    private readonly PlatformActorId _adminB = PlatformActorId.New();
+
+    public ConversationsPersistenceTests(OutboxFixture db) => _db = db;
+
+    private ConversationParty Teacher => ConversationParty.Person(_teacher);
+    private ConversationParty Student => ConversationParty.Person(_student);
+    private ConversationParty StudioA => ConversationParty.Space(_studioA);
+    private ConversationParty StudioB => ConversationParty.Space(_studioB);
+
+    private ConversationsDbContext NewContext() => new(new DbContextOptionsBuilder<ConversationsDbContext>()
+        .UseNpgsql(_db.ConnectionString).AddInterceptors(_interceptor).Options);
+
+    private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>().UseNpgsql(_db.ConnectionString).Options);
+
+    private sealed class OpenPlatform : IPlatformWriteBasis
+    {
+        public Task<ChannelState> GetAsync(PlatformActorId a, PlatformActorId b, CancellationToken cancellationToken) =>
+            Task.FromResult(ChannelState.Open);
+    }
+
+    private sealed class LinkedTenant : ITenantWriteBasis
+    {
+        public Task<bool> IsLinkedClientAsync(TenantId space, PlatformActorId person, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+    }
+
+    private sealed class Authority(params (PlatformActorId Actor, TenantId Space)[] allowed) : ISpaceAuthority
+    {
+        public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken) =>
+            Task.FromResult(allowed.Any(a => a.Actor == actor && a.Space == space));
+    }
+
+    // A repository whose FIRST find of a pair answers «nobody has it yet» although someone does — the stale read of the race:
+    // both senders saw nothing, both start, one insert wins on the unique index.
+    private sealed class StaleFirstFind(IConversationRepository inner) : IConversationRepository
+    {
+        private bool _served;
+
+        public Task<Conversation?> FindByPairAsync(ConversationParty one, ConversationParty other, CancellationToken cancellationToken)
+        {
+            if (_served)
+                return inner.FindByPairAsync(one, other, cancellationToken);
+            _served = true;
+            return Task.FromResult<Conversation?>(null);
+        }
+
+        public Task<Conversation?> FindForParticipantAsync(ConversationId id, ConversationParty participant, CancellationToken cancellationToken) =>
+            inner.FindForParticipantAsync(id, participant, cancellationToken);
+
+        public Task<IReadOnlyList<Conversation>> ListForParticipantAsync(ConversationParty participant, int skip, int take, CancellationToken cancellationToken) =>
+            inner.ListForParticipantAsync(participant, skip, take, cancellationToken);
+
+        public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken) =>
+            inner.GetMessagesAsync(id, before, take, cancellationToken);
+
+        public Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
+            ConversationParty reader, IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+            inner.CountUnreadAsync(reader, conversations, cancellationToken);
+
+        public Task AddAsync(Conversation conversation, CancellationToken cancellationToken) => inner.AddAsync(conversation, cancellationToken);
+
+        public Task AddMessageAsync(Message message, CancellationToken cancellationToken) => inner.AddMessageAsync(message, cancellationToken);
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => inner.SaveChangesAsync(cancellationToken);
+    }
+
+    private SendMessageHandler Sender(ConversationsDbContext db, Func<IConversationRepository, IConversationRepository>? wrap = null)
+    {
+        IConversationRepository repo = new EfConversationRepository(db);
+        if (wrap is not null)
+            repo = wrap(repo);
+        return new SendMessageHandler(
+            repo,
+            new PartyAccess(new Authority((_adminA, _studioA), (_adminB, _studioB))),
+            new WriteBasisPolicy(new OpenPlatform(), new LinkedTenant()),
+            TimeProvider.System);
+    }
+
+    // Counted by the PEOPLE of the pair, not by a conversation id: a phantom event left by a lost race names the conversation that
+    // was DISCARDED, with an id nobody else holds, so a count by the winner's id could never see it.
+    private async Task<(int Started, int Sent)> OutboxCountsAsync()
+    {
+        await using var log = Log();
+        var rows = await log.Messages
+            .Where(m => m.EventType == typeof(ConversationStarted).FullName || m.EventType == typeof(MessageSent).FullName)
+            .ToListAsync();
+        var people = new[] { _teacher.Value.ToString(), _student.Value.ToString() };
+        var mine = rows.Where(r => people.Any(p => r.Payload.Contains(p, StringComparison.OrdinalIgnoreCase))).ToList();
+        return (mine.Count(r => r.EventType == typeof(ConversationStarted).FullName), mine.Count(r => r.EventType == typeof(MessageSent).FullName));
+    }
+
+    [Fact]
+    public async Task AFirstSend_RoundTrips_AndPublishesOneStartedAndOneSent()
+    {
+        await using var db = NewContext();
+
+        var sent = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "  Hello  "), default);
+
+        await using var read = NewContext();
+        var conversation = await read.Conversations.SingleAsync(c => c.Id == sent.ConversationId);
+        var message = await read.Messages.SingleAsync(m => m.Id == sent.MessageId);
+        Assert.Equal("Hello", message.Text);
+        Assert.Equal(_teacher, message.Author);
+        Assert.Equal(Teacher, message.OnBehalfOf);
+        Assert.True(conversation.Includes(Teacher) && conversation.Includes(Student));
+        Assert.Equal((1, 1), await OutboxCountsAsync());
+    }
+
+    // Zenbook's review of #7838: «discarding the pending adds» must mean the OUTBOX ROWS too. The loser's save fails on the unique
+    // index AFTER the interceptor has already drained its events into the tracker as Added outbox rows; if they stay, the retry's
+    // successful save writes a phantom ConversationStarted and MessageSent for things that never existed.
+    [Fact]
+    public async Task ALostFirstSendRace_LeavesExactlyOneStarted_AndOneSentPerStoredMessage()
+    {
+        await using var winnerDb = NewContext();
+        var first = await Sender(winnerDb).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "From the winner"), default);
+
+        // The loser read «nothing yet» (the stale read), starts its own conversation and loses on the pair index.
+        await using var loserDb = NewContext();
+        var second = await Sender(loserDb, repo => new StaleFirstFind(repo))
+            .HandleAsync(new SendMessageCommand(_student, Student, Teacher, "From the loser"), default);
+
+        Assert.Equal(first.ConversationId, second.ConversationId);
+
+        await using var read = NewContext();
+        Assert.Equal(1, await read.Conversations.CountAsync(c => c.Id == first.ConversationId));
+        Assert.Equal(2, await read.Messages.CountAsync(m => m.ConversationId == first.ConversationId));
+        // exactly one ConversationStarted (the winner's) and one MessageSent per STORED message — no phantom from the lost save
+        Assert.Equal((1, 2), await OutboxCountsAsync());
+    }
+
+    [Fact]
+    public async Task ThePairIsOneConversation_WhicheverSideAsks()
+    {
+        await using var db = NewContext();
+        var sent = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+        Assert.Equal(sent.ConversationId, (await repo.FindByPairAsync(Teacher, Student, default))!.Id);
+        Assert.Equal(sent.ConversationId, (await repo.FindByPairAsync(Student, Teacher, default))!.Id);
+    }
+
+    // The database holds the rule even when the application's read does not: a second conversation for the same pair is refused.
+    [Fact]
+    public async Task TheUniqueIndexRefusesASecondConversationForThePair()
+    {
+        await using var db = NewContext();
+        db.Conversations.Add(Conversation.Start(Teacher, Student, DateTimeOffset.UtcNow));
+        await db.SaveChangesAsync();
+
+        await using var again = NewContext();
+        again.Conversations.Add(Conversation.Start(Student, Teacher, DateTimeOffset.UtcNow));
+
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => again.SaveChangesAsync());
+        Assert.Contains(ConversationsDbContext.PairIndexName, ex.InnerException?.Message ?? "", StringComparison.Ordinal);
+    }
+
+    // INV-PRIV-003 against the real tables: a space reads only its own conversations; a stranger's read finds nothing.
+    [Fact]
+    public async Task ASpaceReadsOnlyItsOwnConversations_AndAStrangerFindsNothing()
+    {
+        await using var db = NewContext();
+        var sentA = await Sender(db).HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "From A"), default);
+        var sentB = await Sender(db).HandleAsync(new SendMessageCommand(_adminB, StudioB, Student, "From B"), default);
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+
+        var forA = await repo.ListForParticipantAsync(StudioA, 0, 50, default);
+        Assert.Equal(sentA.ConversationId, Assert.Single(forA).Id);
+        Assert.Null(await repo.FindForParticipantAsync(sentA.ConversationId, StudioB, default));
+        Assert.Null(await repo.FindForParticipantAsync(sentA.ConversationId, Teacher, default));
+        Assert.Null(await repo.FindForParticipantAsync(ConversationId.New(), StudioA, default));
+        Assert.NotNull(await repo.FindForParticipantAsync(sentB.ConversationId, StudioB, default));
+    }
+
+    [Fact]
+    public async Task Unread_IsOneQuery_AndRespectsTheReadersSideOfThePair()
+    {
+        var other = PlatformActorId.New();
+        await using var db = NewContext();
+        var c1 = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+        await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Two"), default);
+        var c2 = await Sender(db).HandleAsync(new SendMessageCommand(other, ConversationParty.Person(other), Student, "Three"), default);
+        await Sender(db).HandleAsync(new SendMessageCommand(_student, Student, Teacher, "Reply"), default);
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+
+        var forStudent = await repo.CountUnreadAsync(Student, [c1.ConversationId, c2.ConversationId], default);
+        Assert.Equal(2, forStudent[c1.ConversationId]);   // the teacher's two; the student's own reply is not unread for the student
+        Assert.Equal(1, forStudent[c2.ConversationId]);
+
+        var forTeacher = await repo.CountUnreadAsync(Teacher, [c1.ConversationId], default);
+        Assert.Equal(1, forTeacher[c1.ConversationId]);    // only the reply
+
+        Assert.Empty(await repo.CountUnreadAsync(Student, [], default));
+    }
+
+    [Fact]
+    public async Task AReadMark_CutsTheUnreadCount_ForThatPartyOnly()
+    {
+        await using var db = NewContext();
+        var sent = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+
+        await using (var mark = NewContext())
+        {
+            var conversation = await new EfConversationRepository(mark).FindForParticipantAsync(sent.ConversationId, Student, default);
+            conversation!.MarkRead(Student, DateTimeOffset.UtcNow.AddMinutes(1), DateTimeOffset.UtcNow);
+            await mark.SaveChangesAsync();
+        }
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+        Assert.Empty(await repo.CountUnreadAsync(Student, [sent.ConversationId], default));
+    }
+
+    // Two messages at the SAME instant straddle the page boundary: a cursor of the instant alone would drop one.
+    [Fact]
+    public async Task APageBoundaryInsideOneInstant_LosesNoMessage()
+    {
+        await using var db = NewContext();
+        var conversation = Conversation.Start(Teacher, Student, DateTimeOffset.UtcNow);
+        db.Conversations.Add(conversation);
+        var instant = DateTimeOffset.UtcNow;
+        for (var i = 0; i < 5; i++)
+            db.Messages.Add(conversation.Send(_teacher, Teacher, $"m{i}", WriteBasis.Platform, instant));
+        await db.SaveChangesAsync();
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+        var seen = new List<Guid>();
+        MessageCursor? cursor = null;
+        for (var page = 0; page < 5; page++)
+        {
+            var rows = await repo.GetMessagesAsync(conversation.Id, cursor, 2, default);
+            if (rows.Count == 0)
+                break;
+            seen.AddRange(rows.Select(r => r.Id.Value));
+            cursor = new MessageCursor(rows[^1].SentAt, rows[^1].Id);
+        }
+
+        Assert.Equal(5, seen.Count);
+        Assert.Equal(5, seen.Distinct().Count());
+    }
+
+    // The probe a person's account deletion asks: a person with a message, or a place in a conversation, is not empty.
+    [Fact]
+    public async Task TheProbe_ReadsAPersonWithMessagesAsNonZero_AndAStrangerAsZero()
+    {
+        await using var db = NewContext();
+        await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Hi"), default);
+
+        await using var read = NewContext();
+        var probe = new ConversationsEmptinessProbe(read);
+
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(_teacher, default));
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(_student, default));
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
+}

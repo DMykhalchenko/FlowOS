@@ -10,7 +10,7 @@ public sealed record GetMessagesQuery(
     PlatformActorId Reader,
     ConversationParty As,
     ConversationId ConversationId,
-    DateTimeOffset? Before = null,
+    MessageCursor? Before = null,
     int Take = 50);
 
 /// <summary>A message as the conversation shows it: the author is always present, and on behalf of whom it was written.</summary>
@@ -19,7 +19,11 @@ public sealed record MessageView(
     PlatformActorId Author,
     ConversationParty OnBehalfOf,
     string Text,
-    DateTimeOffset SentAt);
+    DateTimeOffset SentAt)
+{
+    /// <summary>The cursor of the next (older) page when this is the last message of a page.</summary>
+    public MessageCursor Cursor => new(SentAt, Id);
+}
 
 public sealed class GetMessagesHandler
 {

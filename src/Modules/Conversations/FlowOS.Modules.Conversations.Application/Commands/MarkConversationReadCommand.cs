@@ -36,7 +36,10 @@ public sealed class MarkConversationReadHandler
             .ConfigureAwait(false)
             ?? throw new InvalidOperationException(DomainErrorCodes.Conversations.NotAParticipant);
 
-        conversation.MarkRead(command.As, command.ReadUpTo, _time.GetUtcNow());
+        // The mark only moves forward, so a future instant (clock skew, a bug) would silence every later message for this party
+        // for good — and for a space, for every administrator. It can never be later than now.
+        var now = _time.GetUtcNow();
+        conversation.MarkRead(command.As, command.ReadUpTo > now ? now : command.ReadUpTo, now);
         await _conversations.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
