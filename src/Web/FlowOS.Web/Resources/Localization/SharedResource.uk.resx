@@ -1977,4 +1977,25 @@ Email: {Email}
   <data name="Notifications.PlatformMessenger.ConfirmDisconnect" xml:space="preserve">
     <value>Так, відключити</value>
   </data>
+  <data name="Nav.Inbox" xml:space="preserve">
+    <value>Вхідні</value>
+  </data>
+  <data name="Nav.InboxUnread" xml:space="preserve">
+    <value>Вхідні, {0} нових</value>
+  </data>
+  <data name="Account.PublicProfile" xml:space="preserve">
+    <value>Мій публічний профіль</value>
+  </data>
+  <data name="Account.Appearance" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Account.Security" xml:space="preserve">
+    <value>Безпека</value>
+  </data>
+  <data name="Account.WhatsNew" xml:space="preserve">
+    <value>Що нового</value>
+  </data>
+  <data name="Account.Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
 </root>

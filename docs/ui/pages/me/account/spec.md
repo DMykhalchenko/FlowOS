@@ -1,0 +1,43 @@
+# Account (`/me/account`) — page spec
+
+> **D46 (DEC-349, owner 2026-10-13):** the header avatar leads here. The items of the old avatar menu live on this screen; «Мій публічний профіль →» is the first row. On this screen the avatar is ringed with `take` and carries `aria-current="page"`; nothing in the dock is highlighted.
+
+| field | value |
+|---|---|
+| **Route** | `/me/account` (new; D46-N7 keeps every other route and screen as it is) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/AccountPage.razor` |
+| **Layout** | `MainLayout` — a personal page in the family of [`/me/notifications`](../notifications/spec.md) and [`/me/whats-new`](../whats-new/spec.md), not a Feed cell and not a Settings ring |
+| **Auth** | auth (base `[Authorize]`, no policy) — every role |
+| **Archetype** | Settings-like list of line rows; every row is a link or an instant control, nothing is submitted as a batch |
+| **Mockup** | the board [`../../../redesign/canvas/NavProfile.html`](../../../redesign/canvas/NavProfile.html) (W29-03) — it is the mockup; no second one is drawn |
+| **Эталон** | N/A |
+| **Status** | built (#7655) |
+| **Trace IDs** | D46-N2, D46-N3, D46-N6, DEC-349 |
+
+## Purpose
+
+One place for what belongs to the person and not to a studio or a role: how the app looks, how it reaches them, how they sign in, which plan the studio is on, and how to leave. Until D46 this was a popover on the avatar (`FlowAccountMenu`) holding four rows; the popover is gone, the avatar is a link.
+
+## Rows, top to bottom (board W29-03)
+
+1. **Identity** — the avatar (photo or initial) and the name.
+2. **«Мій публічний профіль →»** — `FacetRoutes.Profile(activeFacet)`. The same destination is also a tile in «Меню».
+3. **Вигляд** — theme and language (`AppearanceSettingsBody`: the live controls sit in the row, instant-apply), and the calendar-text switch it already carries.
+4. **Акаунт** — «Налаштування» (`/settings`, the unified tree), «Безпека» (`/account/settings/security`), «Що нового» (`/me/whats-new`).
+5. **«Розблокувати Pro»** — only for a Host on a non-Pro tenant (`ProUpgradeHref`, resolved by `MainLayout`, null hides the row). Behaviour unchanged from #6490.
+6. **«Платформа»** — only for a platform administrator (`/platform`, #5972). Behaviour unchanged.
+7. **«Вийти»** — a real `<form method="post" action="/account/logout">` (#791), the last row, separated by a hairline.
+
+## Header contract (D46-N2, N3, N6)
+
+- The avatar is a **link** to this route, not a menu: `FlowAccountMenu` renders `<a class="fam-trigger" href="/me/account">`, 30 px circle in a 44 px hit area, no popover, no JS. `aria-current="page"` and the `take` ring while the route is `/me/account`.
+- The «Вхідні» key shows the **bell** (`FlowIcon bell`, D33-I), not the envelope; its accessible name is «Вхідні, N нових» when there are unread items and «Вхідні» when there are none. The visible badge is `aria-hidden` so the count is not read twice.
+- Tab order on the phone: wordmark → role badge → search → «Вхідні» → avatar → content → dock.
+
+## Required states (page-canon §8)
+
+No data is loaded by the page itself: the name and photo come from the shell, the gated rows from parameters `MainLayout` already resolves. There is no loading, empty or error state to draw; a row that does not apply is absent, not disabled.
+
+## Not here
+
+The role/facet switch stays in `FlowRoleBadge`. The dock is not changed. The desktop rail (D46-N4/N5) is a separate component behind a default-off flag.

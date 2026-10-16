@@ -2004,4 +2004,25 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.PlatformMessenger.ConfirmDisconnect" xml:space="preserve">
     <value>Yes, disconnect</value>
   </data>
+  <data name="Nav.Inbox" xml:space="preserve">
+    <value>Inbox</value>
+  </data>
+  <data name="Nav.InboxUnread" xml:space="preserve">
+    <value>Inbox, {0} new</value>
+  </data>
+  <data name="Account.PublicProfile" xml:space="preserve">
+    <value>My public profile</value>
+  </data>
+  <data name="Account.Appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Account.Security" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="Account.WhatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="Account.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
 </root>

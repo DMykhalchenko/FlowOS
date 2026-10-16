@@ -1,100 +1,56 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowAccountMenu — the header's account trigger (#2609; page-canon §1).
-   #7053 (epic #6941) narrowed it to the ACCOUNT: the facet switch and activation rows (#2611/#2890) went
-   to FlowRoleBadge, the role-icon trigger/identity header (#2691) with them, and «Профіль»/«Зворотній
-   зв'язок» to the launcher sheet. What is left: Налаштування, «Розблокувати Pro» (#6490, gated), the
-   platform-admin door (#5612/#5972, PlatformAdmin only), a hairline, Вийти. No JS interop, same idiom as
-   `CreateMenu`'s own toggle (component-canon §6b): a bool flips on trigger click. Closing: the trigger
-   again, an item, Escape, or an invisible full-viewport catch-click behind the panel. *@
+   D46-N2 / DEC-349 (#7655): it is no longer a menu. The avatar is a LINK to the «Акаунт» screen (/me/account),
+   where the rows the popover held (Налаштування, «Розблокувати Pro», the platform door, Вийти) now live. A link
+   can say where the person is: on that route the avatar is ringed with `take` and carries aria-current="page".
+   No popover, no catch-click layer, no JS. The avatar is a disc with the initial on it (D12-Q40), drawn here. *@
+@implements IDisposable
 @using FlowOS.Web.Components
+@inject NavigationManager Nav
 
-<div class="fam">
-    <button type="button" class="fam-trigger" aria-haspopup="menu"
-            aria-expanded="@(_open ? "true" : "false")" aria-label="@AriaLabel" @onclick="Toggle">
-        <span class="fam-trigger-crest"><FlowAvatar FirstLetter="@AvatarInitial" ImageSrc="@AvatarSrc" Size="40" /></span>
-    </button>
-
-    @if (_open)
-    {
-        <div class="fam-catch" @onclick="Close" aria-hidden="true"></div>
-        <div class="fam-panel" role="menu" aria-label="@AriaLabel" @onkeydown="OnKeyDown">
-            @* ONE «Налаштування» entry (#2908), routed by the ACTIVE facet — a host-active user lands on
-               their studio ring (personal + studio categories, owner-grouped under «Ваш акаунт» / «Студія:
-               {name}»), a student/teacher on their personal ring. This retires the second «Налаштування
-               студії» entry #2842 added: that split settings by AUDIENCE (me vs my studio), the same
-               anti-pattern the .me-tabs fold (#2903) removed one level up — one visual surface (the
-               SettingsShell ring, already shared by all three routes) sliced into parallel entries. The
-               owner boundary now lives INSIDE the ring as sections, not as two menu items. The routes
-               survive as deep-link targets (not #1890 route unification). *@
-            <a class="fam-item" role="menuitem" href="@FacetRoutes.Settings" @onclick="Close">
-                <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
-                <span>@SettingsLabel</span>
-            </a>
-            @* #6490 — «Розблокувати Pro», directly after Settings: the workspace grid's own «Pro» tile
-               (FeedGroupPolicy.ProUpgradeId) was retired in the same task (owner: it read as clutter in a
-               grid that's meant to pack evenly) and replaced by this plain nav row. MainLayout resolves
-               ProUpgradeHref to null for a Pro tenant, a non-Host facet, or a tenant-less account, so
-               nothing renders for anyone this doesn't apply to. *@
-            @if (ProUpgradeHref is not null)
+<span class="fam">
+    <a class="fam-trigger" href="@FacetRoutes.Account" aria-label="@AriaLabel"
+       aria-current="@(_onAccount ? "page" : null)">
+        @* D12-Q40 / D46-N2: a 30px `--paper-2` disc with the initial ON it (or the photo). Not FlowAvatar: below its
+           36px icon threshold it degrades to a bare discipline swatch, which for a person with no disciplines is
+           nothing at all — the avatar vanished from the bar. The link's aria-label names it; the glyph is decoration. *@
+        <span class="fam-trigger-crest">
+            @if (string.IsNullOrEmpty(AvatarSrc))
             {
-                <a class="fam-item" role="menuitem" href="@ProUpgradeHref" @onclick="Close">
-                    <span class="s-crest"><FlowIcon Name="crown" Size="18" /></span>
-                    <span>@ProUpgradeLabel</span>
-                </a>
+                <span class="fam-initial" aria-hidden="true">@AvatarInitial</span>
             }
-            @* #5612 — the /platform/* routes, reachable only by URL until now (#4899 established that
-               role-gated tools are reached via a projection — a Settings row, a Feed-cell AssistRow, a
-               chained button — never an extra FlowDock key; FlowDock is guarded to exactly three keys).
-               PlatformAdmin is authorization, not a facet (DEC-075), so there is no dock key or feed
-               ring to project into either — this account menu, already the home for authorization-driven
-               rows, carries them instead. Empty for every account MainLayout did not resolve as
-               PlatformAdmin, so nothing renders (and nothing hairlines) for anyone else. *@
-            @if (PlatformLinks.Count > 0)
+            else
             {
-                <span class="fam-sep" aria-hidden="true"></span>
-                @foreach (var link in PlatformLinks)
-                {
-                    var platformLink = link;
-                    <a class="fam-item" role="menuitem" href="@platformLink.Href" @onclick="Close">
-                        <span class="s-crest"><FlowIcon Name="@platformLink.Icon" Size="18" /></span>
-                        <span>@platformLink.Label</span>
-                    </a>
-                }
+                <img class="fam-photo" src="@AvatarSrc" alt="" />
             }
-            <span class="fam-sep" aria-hidden="true"></span>
-            <form method="post" action="/account/logout" class="fam-signout-form">
-                <button type="submit" class="fam-item fam-item--form" role="menuitem">
-                    <span class="s-crest"><FlowIcon Name="exit_to_app" Size="18" /></span>
-                    <span>@SignOutLabel</span>
-                </button>
-            </form>
-        </div>
-    }
-</div>
+        </span>
+    </a>
+</span>
 
 @code {
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
     // #7053 — the trigger is the person's own FlowAvatar: the photo when there is one, else the initial.
     [Parameter] public string AvatarInitial { get; set; } = "?";
     [Parameter] public string? AvatarSrc { get; set; }
-    // #5612 — the /platform/* routes, resolved by MainLayout (AuthorizationPolicies.PlatformAdmin) and
-    // empty for every non-platform-admin account, same "caller resolves, component just renders" shape.
-    [Parameter] public IReadOnlyList<PlatformLink> PlatformLinks { get; set; } = [];
-    // #6490 — null hides the row (a Pro tenant, a non-Host facet, or no tenant at all); MainLayout
-    // resolves it, same "caller resolves, component just renders" shape as the parameter above.
-    [Parameter] public string? ProUpgradeHref { get; set; }
-    [Parameter, EditorRequired] public string ProUpgradeLabel { get; set; } = string.Empty;
 
-    private bool _open;
+    private bool _onAccount;
 
-    private void Toggle() => _open = !_open;
-    private void Close() => _open = false;
-
-    private void OnKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    protected override void OnInitialized()
     {
-        if (e.Key == "Escape")
-            Close();
+        _onAccount = IsAccountRoute();
+        Nav.LocationChanged += OnLocationChanged;
     }
+
+    private bool IsAccountRoute() =>
+        string.Equals(new Uri(Nav.Uri).AbsolutePath.TrimEnd('/'), FacetRoutes.Account, StringComparison.OrdinalIgnoreCase);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        var on = IsAccountRoute();
+        if (on == _onAccount) return;
+        _onAccount = on;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 }
