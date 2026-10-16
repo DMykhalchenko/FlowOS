@@ -187,6 +187,16 @@
     transition: transform .22s ease, color .18s ease;
 }
 
+/* A phone target is at least 44px (DEC-334 / #7616). The peek is 30px tall and drawn at .86, so 26px; its hit area reaches
+   11px past it on each side (11 × .86 keeps the scale in the sum), drawing nothing. The ring clips at its own padding box. */
+@media (pointer: coarse), (max-width: 600px) {
+    .fr-peek::after {
+        content: "";
+        position: absolute;
+        inset: -11px 0;
+    }
+}
+
 .fr-prev:focus-visible,
 .fr-next:focus-visible { transform: scale(.92); outline: none; }
 

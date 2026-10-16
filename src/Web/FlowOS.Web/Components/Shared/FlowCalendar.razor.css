@@ -79,6 +79,7 @@
 }
 
 .fcal-nav-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -96,6 +97,15 @@
     .fcal-nav-btn:hover { color: var(--take-ink); }
 }   /* take colour only, no fill (accent C / §3) */
 .fcal-nav-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+/* A phone target is at least 44px (DEC-334 / #7616): the arrow is 32px, its hit area reaches 6px past it, drawing nothing. */
+@media (pointer: coarse), (max-width: 600px) {
+    .fcal-nav-btn::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+    }
+}
 
 /* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
    shared FlowSegmented default treatment carries a moving take underline; the calendar suppresses it
