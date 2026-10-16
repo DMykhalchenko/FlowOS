@@ -903,6 +903,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     [InlineData("booking.phone_not_confirmed")]
     // #7012 — the fifth sibling: the tenant launch gate, reachable at submit since this issue.
     [InlineData("tenant.booking_not_open")]
+    // #2452 — the sixth: a duplicate payment order id (prod, 2026-10-16: payment.order_id_exists).
+    [InlineData("payment.order_id_exists")]
     public void VisitorReachableRefusal_IsExplained_NotUnexplained(string key)
     {
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;

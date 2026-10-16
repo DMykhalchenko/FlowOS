@@ -984,6 +984,9 @@
   <data name="Booking.Error.SlotNotOpen" xml:space="preserve">
     <value>Запис на це заняття зараз закритий.</value>
   </data>
+  <data name="Booking.Error.PaymentAlreadyStarted" xml:space="preserve">
+    <value>Оплату цього бронювання вже розпочато. Оновіть сторінку за мить, щоб побачити її стан.</value>
+  </data>
   <data name="Booking.Error.BookingNotOpen" xml:space="preserve">
     <value>Запис на заняття ще не відкрито.</value>
   </data>
