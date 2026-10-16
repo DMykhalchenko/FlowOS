@@ -1,0 +1,183 @@
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Conversations.Application;
+using FlowOS.Modules.Conversations.Application.Commands;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Conversations.Application;
+
+// A2 slice 2 — reading is BY PARTICIPANT (ADR-0025 consequences, INV-PRIV-003): a space reads only its own conversations, a person
+// only theirs, and «not found» and «not yours» read the same.
+public sealed class ReadSideTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 10, 16, 14, 0, 0, TimeSpan.Zero);
+
+    private readonly FakeConversationRepository _store = new();
+    private readonly FakePlatformWriteBasis _platform = new() { State = ChannelState.Open };
+    private readonly FakeTenantWriteBasis _tenant = new() { Linked = true };
+    private readonly FakeSpaceAuthority _authority = new();
+    private readonly TestTimeProvider _time = new(Now);
+
+    private readonly PlatformActorId _teacher = PlatformActorId.New();
+    private readonly PlatformActorId _student = PlatformActorId.New();
+    private readonly TenantId _studioA = TenantId.New();
+    private readonly TenantId _studioB = TenantId.New();
+    private readonly PlatformActorId _adminA = PlatformActorId.New();
+    private readonly PlatformActorId _adminB = PlatformActorId.New();
+
+    private ConversationParty Teacher => ConversationParty.Person(_teacher);
+    private ConversationParty Student => ConversationParty.Person(_student);
+    private ConversationParty StudioA => ConversationParty.Space(_studioA);
+    private ConversationParty StudioB => ConversationParty.Space(_studioB);
+
+    private PartyAccess Access() => new(_authority);
+
+    private SendMessageHandler Sender() => new(_store, Access(), new WriteBasisPolicy(_platform, _tenant), _time);
+
+    public ReadSideTests()
+    {
+        _authority.Allow(_adminA, _studioA);
+        _authority.Allow(_adminB, _studioB);
+    }
+
+    private static async Task<string> KeyOfAsync(Func<Task> act) =>
+        (await Assert.ThrowsAsync<InvalidOperationException>(act)).Message;
+
+    // Tenant isolation: studio B reads nothing of studio A, and studio A reads only what is its own.
+    [Fact]
+    public async Task ASpaceReadsOnlyItsOwnConversations()
+    {
+        await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "From A"), default);
+        await Sender().HandleAsync(new SendMessageCommand(_adminB, StudioB, Student, "From B"), default);
+
+        var forA = await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_adminA, StudioA), default);
+        var forB = await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_adminB, StudioB), default);
+
+        Assert.Equal(Student, Assert.Single(forA).Counterpart);
+        Assert.Equal(Student, Assert.Single(forB).Counterpart);
+        Assert.NotEqual(forA[0].Id, forB[0].Id);
+    }
+
+    [Fact]
+    public async Task ASpaceCannotReadAnotherSpacesConversation_AndLearnsNothingOfItsExistence()
+    {
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "Private to A"), default);
+
+        // Studio B asks for A's conversation as itself, and as A (which its administrator may not).
+        Assert.Equal("conversations.not_a_participant",
+            await KeyOfAsync(() => new GetMessagesHandler(_store, Access())
+                .HandleAsync(new GetMessagesQuery(_adminB, StudioB, sent.ConversationId), default)));
+        Assert.Equal("conversations.author_not_authorised_for_space",
+            await KeyOfAsync(() => new GetMessagesHandler(_store, Access())
+                .HandleAsync(new GetMessagesQuery(_adminB, StudioA, sent.ConversationId), default)));
+    }
+
+    [Fact]
+    public async Task APersonCannotReadAConversationTheyAreNotIn_AndAnUnknownIdReadsTheSame()
+    {
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Hi"), default);
+        var stranger = PlatformActorId.New();
+
+        var forStranger = await KeyOfAsync(() => new GetMessagesHandler(_store, Access())
+            .HandleAsync(new GetMessagesQuery(stranger, ConversationParty.Person(stranger), sent.ConversationId), default));
+        var forUnknown = await KeyOfAsync(() => new GetMessagesHandler(_store, Access())
+            .HandleAsync(new GetMessagesQuery(stranger, ConversationParty.Person(stranger), ConversationId.New()), default));
+
+        Assert.Equal("conversations.not_a_participant", forStranger);
+        Assert.Equal(forStranger, forUnknown);
+    }
+
+    [Fact]
+    public async Task APersonCannotListAsAnotherPerson()
+    {
+        Assert.Equal("conversations.not_a_participant",
+            await KeyOfAsync(() => new ListConversationsHandler(_store, Access())
+                .HandleAsync(new ListConversationsQuery(PlatformActorId.New(), Student), default)));
+    }
+
+    // D24-I4 — the messages of a space's conversation show who wrote them.
+    [Fact]
+    public async Task TheMessages_ShowTheirAuthor_AndOnBehalfOfWhom()
+    {
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "Welcome"), default);
+
+        var page = await new GetMessagesHandler(_store, Access())
+            .HandleAsync(new GetMessagesQuery(_student, Student, sent.ConversationId), default);
+
+        var view = Assert.Single(page);
+        Assert.Equal(_adminA, view.Author);
+        Assert.Equal(StudioA, view.OnBehalfOf);
+        Assert.Equal("Welcome", view.Text);
+    }
+
+    [Fact]
+    public async Task Unread_IsComputedFromTheReadMark_AndOwnMessagesNeverCount()
+    {
+        _time.Now = Now;
+        var first = await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+        _time.Now = Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Two"), default);
+        _time.Now = Now.AddMinutes(2);
+        await Sender().HandleAsync(new SendMessageCommand(_student, Student, Teacher, "Reply"), default);
+
+        var lister = new ListConversationsHandler(_store, Access());
+        var forStudent = Assert.Single(await lister.HandleAsync(new ListConversationsQuery(_student, Student), default));
+        var forTeacher = Assert.Single(await lister.HandleAsync(new ListConversationsQuery(_teacher, Teacher), default));
+
+        Assert.Equal(2, forStudent.UnreadCount);   // the teacher's two; the student's own reply is not unread for the student
+        Assert.Equal(1, forTeacher.UnreadCount);
+
+        await new MarkConversationReadHandler(_store, Access(), _time)
+            .HandleAsync(new MarkConversationReadCommand(_student, Student, first.ConversationId, Now.AddMinutes(1)), default);
+
+        forStudent = Assert.Single(await lister.HandleAsync(new ListConversationsQuery(_student, Student), default));
+        Assert.Equal(0, forStudent.UnreadCount);
+        Assert.Equal(1, Assert.Single(await lister.HandleAsync(new ListConversationsQuery(_teacher, Teacher), default)).UnreadCount);
+    }
+
+    // Q2 — a space has ONE read mark: what one administrator reads is read for the others.
+    [Fact]
+    public async Task ASpacesReadMark_IsSharedByItsAdministrators()
+    {
+        var secondAdmin = PlatformActorId.New();
+        _authority.Allow(secondAdmin, _studioA);
+        _time.Now = Now;
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_student, Student, StudioA, "Question"), default);
+
+        await new MarkConversationReadHandler(_store, Access(), _time)
+            .HandleAsync(new MarkConversationReadCommand(_adminA, StudioA, sent.ConversationId, Now), default);
+
+        var seenBySecond = Assert.Single(await new ListConversationsHandler(_store, Access())
+            .HandleAsync(new ListConversationsQuery(secondAdmin, StudioA), default));
+        Assert.Equal(0, seenBySecond.UnreadCount);
+    }
+
+    [Fact]
+    public async Task MarkRead_ByAStranger_IsRefused_AndAnUnknownConversationReadsTheSame()
+    {
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Hi"), default);
+        var stranger = PlatformActorId.New();
+
+        Assert.Equal("conversations.not_a_participant",
+            await KeyOfAsync(() => new MarkConversationReadHandler(_store, Access(), _time)
+                .HandleAsync(new MarkConversationReadCommand(stranger, ConversationParty.Person(stranger), sent.ConversationId, Now), default)));
+        Assert.Equal("conversations.not_a_participant",
+            await KeyOfAsync(() => new MarkConversationReadHandler(_store, Access(), _time)
+                .HandleAsync(new MarkConversationReadCommand(_student, Student, ConversationId.New(), Now), default)));
+    }
+
+    [Fact]
+    public async Task ListAndPage_ClampTheirTake()
+    {
+        _time.Now = Now;
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+
+        Assert.Single(await new ListConversationsHandler(_store, Access())
+            .HandleAsync(new ListConversationsQuery(_student, Student, Skip: -5, Take: 100000), default));
+        Assert.Single(await new GetMessagesHandler(_store, Access())
+            .HandleAsync(new GetMessagesQuery(_student, Student, sent.ConversationId, Take: 0), default));
+    }
+}

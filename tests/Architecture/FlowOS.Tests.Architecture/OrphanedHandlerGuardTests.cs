@@ -248,6 +248,15 @@ public sealed class OrphanedHandlerGuardTests
 
         // #6213's ResolveOrCreateUnlinkedClientHandler — removed from this list by #6215, which built the
         // checkbox-OFF caller (BookingPage.razor's VerifyAndBookGuestAsync).
+
+        // #7449 (A2, chain A) lands in slices: the domain (#7837), then the application layer — these four handlers — and
+        // then persistence and the Web wiring. The Web client of Conversations (ADR-0014: a per-operation scope) that
+        // resolves them is the NEXT slice of the same Task; they are registered in the same commit that wires them, and
+        // come off this list there. A deferral with a name, not a verdict.
+        ["SendMessageHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
+        ["MarkConversationReadHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
+        ["ListConversationsHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
+        ["GetMessagesHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
     };
 
     [Fact]

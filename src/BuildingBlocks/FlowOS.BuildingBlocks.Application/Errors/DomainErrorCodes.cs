@@ -404,6 +404,7 @@ public static class DomainErrorCodes
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
         public const string NotAParticipant = "conversations.not_a_participant";
+        public const string AuthorNotAuthorisedForSpace = "conversations.author_not_authorised_for_space";
     }
 
     public static class Relationships
