@@ -255,7 +255,6 @@ public sealed class OrphanedHandlerGuardTests
         // come off this list in the commit that wires that client. A deferral with a name, not a verdict.
         ["CreateActionItemHandler"] = "#7349 — the Web outbox handlers that create items (ActOccurrenceOpened, PaymentRefundOwed, WaitlistPromoted) are the next slice of A4",
         ["ResolveActionItemsHandler"] = "#7349 — the Web outbox handlers that close items (OccurrenceSealed/Abandoned, ParticipantMarkedPresent, PaymentRefunded...) are the next slice of A4",
-        ["ExpireDueActionItemsHandler"] = "#7349 — the expiry worker (with its heartbeat) is the next slice of A4",
         ["GetOpenActionsQueryHandler"] = "#7459 — the «Потребує дії» screen (A6) is the first caller; also behind the count handler",
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
         ["SendMessageHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
