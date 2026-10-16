@@ -86,8 +86,9 @@ public sealed class FeedPageTrustTests : FlowOSTestContext
         var card = cut.Find(".fc-card");
 
         Assert.Equal("article", card.GetAttribute("role"));
-        Assert.Contains("Strengthened", cut.Markup);
-        Assert.DoesNotContain("137", cut.Markup);
+        // The text a person reads, not the markup: attribute ids are random GUIDs and contain «137» by chance.
+        Assert.Contains("Strengthened", card.TextContent);
+        Assert.DoesNotContain("137", card.TextContent);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed()
