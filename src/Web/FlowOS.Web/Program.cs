@@ -637,6 +637,19 @@ builder.Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(
     builder.Configuration.GetSection(FlowOS.Web.Platform.PublicSocialLinksOptions.SectionName));
 
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
+// D24 / #7349 — «Потребує дії»: the events that create and close an ActionItem.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ActOccurrenceOpenedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.OccurrenceSealedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.OccurrenceAbandonedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ParticipantMarkedPresentActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundOwedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedManuallyActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundConfirmedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionExpiredActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedActionItemHandler>();
+
 // #7452 (A3, ADR-0026) — live signals: a data-free «something changed» from an outbox handler to the screens of the
 // person it concerns. One broker for the process, one facade per circuit (so a screen can only listen for its own
 // person), and the circuit handler that re-reads everything after a reconnect and unsubscribes on close.

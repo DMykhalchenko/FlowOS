@@ -69,9 +69,10 @@ public sealed class ActionItemRepository : IActionItemRepository
     }
 
     public async Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
-        ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken)
+        ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, string? recipientRef, CancellationToken cancellationToken)
         => await _db.ActionItems
-            .Where(a => a.Type == type && a.SubjectKind == subjectKind && a.SubjectId == subjectId && a.Status == ActionItemStatus.Open)
+            .Where(a => a.Type == type && a.SubjectKind == subjectKind && a.SubjectId == subjectId && a.Status == ActionItemStatus.Open
+                        && (recipientRef == null || a.RecipientRef == recipientRef))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

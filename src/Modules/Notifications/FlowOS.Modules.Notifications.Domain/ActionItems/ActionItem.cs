@@ -88,6 +88,18 @@ public sealed class ActionItem : INullableTenantOwned
         return true;
     }
 
+    // The event that says the time ran out arrived (a freed seat nobody took). Same terminal state as Expire, without
+    // waiting for the sweep to notice the deadline; a closed item is untouched.
+    public bool CloseAsExpired(DateTimeOffset now)
+    {
+        if (!IsOpen)
+            return false;
+
+        Status = ActionItemStatus.Expired;
+        ClosedAtUtc = now;
+        return true;
+    }
+
     // The deadline passed. Does nothing for an item with no deadline or one that is not yet due, and does not
     // touch a closed item: «done» must not turn into «expired» because the sweep ran late.
     public bool Expire(DateTimeOffset now)
