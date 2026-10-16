@@ -29,6 +29,8 @@ public static class ValidationMessages
     public static string NameRequired => Rm.GetString(nameof(NameRequired), CultureInfo.CurrentUICulture)!;
     public static string CategoryRequired => Rm.GetString(nameof(CategoryRequired), CultureInfo.CurrentUICulture)!;
     public static string PriceRequired => Rm.GetString(nameof(PriceRequired), CultureInfo.CurrentUICulture)!;
+    public static string ValidityDaysRequired => Rm.GetString(nameof(ValidityDaysRequired), CultureInfo.CurrentUICulture)!;
+    public static string NameMaxLength => Rm.GetString(nameof(NameMaxLength), CultureInfo.CurrentUICulture)!;
     public static string StockRequired => Rm.GetString(nameof(StockRequired), CultureInfo.CurrentUICulture)!;
     public static string LocationRequired => Rm.GetString(nameof(LocationRequired), CultureInfo.CurrentUICulture)!;
 }

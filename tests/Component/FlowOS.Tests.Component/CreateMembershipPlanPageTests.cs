@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -46,6 +47,40 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         // Create defaults to «У продажу» (IsActive: true) — the form must not issue a needless
         // second SetPlanActiveAsync round-trip when the default already holds.
         Assert.False(_client.SetActiveCalled);
+    }
+
+    // #7772 — «Строк, днів» carried the NameRequired attribute message, so an empty form told the host to
+    // «Вкажіть назву» under a field that is not the name.
+    [Fact]
+    public void Create_EmptyForm_EachFieldSaysItsOwnReason_NotTheNameOne()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("form").Submit();
+
+        var messages = cut.FindAll(".lf-msg-text").Select(m => m.TextContent.Trim()).ToList();
+        Assert.Contains(ValidationMessages.ValidityDaysRequired, messages);
+        Assert.Contains(ValidationMessages.NameRequired, messages);
+        Assert.Equal(1, messages.Count(m => m == ValidationMessages.NameRequired));
+        Assert.NotEqual(ValidationMessages.NameRequired, ValidationMessages.ValidityDaysRequired);
+    }
+
+    // #7780 — [MaxLength(128)] with no message resource printed the framework's English text with a property name.
+    [Fact]
+    public void Create_NameOver128Characters_SaysItInTheLocalizedWords()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change(new string('x', 140));
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("form").Submit();
+
+        var messages = cut.FindAll(".lf-msg-text").Select(m => m.TextContent.Trim()).ToList();
+        Assert.Contains(ValidationMessages.NameMaxLength, messages);
+        Assert.DoesNotContain(messages, m => m.Contains("must be a string", StringComparison.Ordinal));
+        Assert.False(_client.CreateCalled);
     }
 
     [Fact]
