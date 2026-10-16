@@ -97,6 +97,12 @@
   <data name="PriceRequired" xml:space="preserve">
     <value>Вкажіть ціну.</value>
   </data>
+  <data name="ValidityDaysRequired" xml:space="preserve">
+    <value>Вкажіть, скільки днів діє абонемент.</value>
+  </data>
+  <data name="NameMaxLength" xml:space="preserve">
+    <value>Назва має містити не більше ніж 128 символів.</value>
+  </data>
   <data name="StockRequired" xml:space="preserve">
     <value>Вкажіть залишок.</value>
   </data>
