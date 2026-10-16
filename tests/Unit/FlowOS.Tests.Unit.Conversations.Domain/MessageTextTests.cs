@@ -18,6 +18,25 @@ public sealed class MessageTextTests
         Assert.Equal("conversations.message_empty", KeyOf(() => MessageText.Create(raw)));
     }
 
+    // A text of only invisible characters shows nothing, so it is empty (a zero-width space, a joiner, a BOM, a word joiner).
+    [Theory]
+    [InlineData("\u200B")]
+    [InlineData("\u200D")]
+    [InlineData("\uFEFF")]
+    [InlineData("\u2060")]
+    [InlineData(" \u200B \u200D\uFEFF \n")]
+    public void OnlyInvisibleCharacters_IsRefusedAsEmpty(string raw)
+    {
+        Assert.Equal("conversations.message_empty", KeyOf(() => MessageText.Create(raw)));
+    }
+
+    // A joiner inside a visible sequence is part of the text, not emptiness.
+    [Fact]
+    public void AJoinerNextToVisibleCharacters_IsKept()
+    {
+        Assert.Equal("a\u200Db", MessageText.Create("a\u200Db").Value);
+    }
+
     [Fact]
     public void TheText_IsTrimmed()
     {

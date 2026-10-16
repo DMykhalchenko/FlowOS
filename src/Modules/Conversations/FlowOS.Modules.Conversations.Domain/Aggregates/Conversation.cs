@@ -42,10 +42,19 @@ public sealed class Conversation : IHasDomainEvents
 
     public DateTimeOffset? ReadUpToB { get; private set; }
 
-    /// <summary>The party that deleted their account, if any: the conversation is then read-only for good (D24-Q7).</summary>
-    public ConversationParty? ErasedParty { get; private set; }
+    /// <summary>
+    /// Party A deleted their account (D24-Q7). One flag per party, not one «erased party»: when both delete, the aggregate
+    /// remembers both — a single slot would keep the first and silently forget the second.
+    /// </summary>
+    public bool ErasedA { get; private set; }
 
-    public bool IsReadOnly => ErasedParty is not null;
+    public bool ErasedB { get; private set; }
+
+    /// <summary>Once either party is erased the conversation is read-only for good.</summary>
+    public bool IsReadOnly => ErasedA || ErasedB;
+
+    public bool IsErased(ConversationParty party) =>
+        party == PartyA ? ErasedA : party == PartyB && ErasedB;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -127,7 +136,10 @@ public sealed class Conversation : IHasDomainEvents
         if (!Includes(party))
             throw new InvalidOperationException("conversations.not_a_participant");
 
-        ErasedParty ??= party;
+        if (party == PartyA)
+            ErasedA = true;
+        else
+            ErasedB = true;
     }
 
     /// <summary>The read mark of a party, or null for a stranger. Unread is computed from it, never stored: a message after the mark that the party did not write.</summary>

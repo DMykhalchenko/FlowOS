@@ -11327,7 +11327,7 @@ broken one (#4788).
 
 ## DEC-360
 - Title: Conversations — `Conversation` and `Message` are two marker-less aggregate roots; the participant is a `Person | Space` discriminator (D24-Q15 item 1)
-- Status: **PROPOSED — awaiting the owner's ratification.** Shipped with the domain of A2 (#7449) because `PlatformScopeRatificationGuardTests` requires a decision that exists for every marker-less aggregate root; the content follows DEC-262 item 9 and the owner's answer D24-Q15, which asked for exactly this record.
+- Status: **RATIFIED BY THE OWNER 2026-10-16** — `decisions-D24-inbox-conversations.md` D24-Q15 item 1 (the owner's answer after the A0 note), which asked for exactly this record. Written down by A2 (#7449) because `PlatformScopeRatificationGuardTests` requires a decision that exists in the log for every marker-less aggregate root.
 - Owner: Danylo
 - Related: #7449, #7402, #7633, DEC-262, DEC-115, DEC-257, ADR-0025, D24-OWN, D24-Q15, D24-Q7, D24-Q8
 - Decision:
@@ -11337,4 +11337,4 @@ broken one (#4788).
   4. **A space reads a conversation by participant** — `Space(tenantId)` — never by a global query (ADR-0025 consequences); INV-PRIV-003 is a read-contract test, built with the read side.
 - Refines: DEC-262 item 9.
 - Impacted Docs: `AGENTS.md` (the register), `docs/domain/aggregates.md`, `docs/architecture/module-boundaries.md`, `docs/architecture/solution-structure.md`.
-- Next Action: ratification by the owner; A2's application and infrastructure slices; the `ActionItem` record (D24-Q15 item 2) is a separate DEC, owned by A4 (#7349).
+- Next Action: A2's application and infrastructure slices; the `ActionItem` record (D24-Q15 item 2) is a separate DEC, owned by A4 (#7349).

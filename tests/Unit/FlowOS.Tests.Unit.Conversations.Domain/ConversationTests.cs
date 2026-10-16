@@ -153,6 +153,32 @@ public sealed class ConversationTests
             KeyOf(() => conversation.Send(_teacher, Teacher, "Hi", WriteBasis.Platform, Now)));
     }
 
+    // Both parties may delete their accounts; the aggregate must remember BOTH, not only the first.
+    [Fact]
+    public void MarkParticipantErased_RemembersBothParties_WhenBothAreErased()
+    {
+        var conversation = Conversation.Start(Teacher, Student, Now);
+
+        conversation.MarkParticipantErased(Teacher);
+        conversation.MarkParticipantErased(Student);
+
+        Assert.True(conversation.IsErased(Teacher));
+        Assert.True(conversation.IsErased(Student));
+        Assert.True(conversation.IsReadOnly);
+    }
+
+    [Fact]
+    public void MarkParticipantErased_IsIdempotent_AndMarksOnlyThatParty()
+    {
+        var conversation = Conversation.Start(Teacher, Student, Now);
+
+        conversation.MarkParticipantErased(Student);
+        conversation.MarkParticipantErased(Student);
+
+        Assert.True(conversation.IsErased(Student));
+        Assert.False(conversation.IsErased(Teacher));
+    }
+
     [Fact]
     public void MarkParticipantErased_ByAStranger_IsRefused()
     {

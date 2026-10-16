@@ -22,7 +22,7 @@ public readonly record struct MessageText
     {
         var text = raw?.Trim() ?? string.Empty;
 
-        if (text.Length == 0)
+        if (IsInvisible(text))
             throw new InvalidOperationException("conversations.message_empty");
 
         if (text.Length > MaxUtf16Units || new StringInfo(text).LengthInTextElements > MaxTextElements)
@@ -30,6 +30,14 @@ public readonly record struct MessageText
 
         return new MessageText(text);
     }
+
+    // «Empty» is what a person sees as nothing: a text of only whitespace, control or format characters (a zero-width space, a
+    // joiner, a byte-order mark, a word joiner) shows nothing, so it is refused like an empty one. A joiner INSIDE an emoji
+    // sequence is fine — there are visible characters around it. Other blank-looking letters (a Braille blank, a Hangul filler)
+    // are not caught: there is no category that names them without also catching real text.
+    private static bool IsInvisible(string text) =>
+        text.All(c => char.IsWhiteSpace(c)
+                      || CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.Control);
 
     public override string ToString() => Value;
 }
