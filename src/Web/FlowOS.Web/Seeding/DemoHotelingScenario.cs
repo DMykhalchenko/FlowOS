@@ -185,7 +185,7 @@ internal sealed class DemoHotelingScenario : ISeedScenario
             return;
 
         var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        var latest = upcoming.Count == 0 ? (DateTimeOffset?)null : upcoming.Max(slot => slot.TimeRange.StartUtc);
+        var latest = upcoming.Count == 0 ? (DateTimeOffset?)null : upcoming.Max(slot => slot.ScheduledRange.StartUtc);
         await CreateUpcomingClassesAsync(
                 services, tenantId, actor, NextClassStarts(today, latest, ClassesPerRenter - upcoming.Count), cancellationToken)
             .ConfigureAwait(false);

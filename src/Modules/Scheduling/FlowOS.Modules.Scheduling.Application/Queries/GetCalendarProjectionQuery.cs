@@ -24,7 +24,7 @@ public sealed class GetCalendarProjectionHandler
 
         return slots
             .Where(s => query.IncludeByInvitation || !s.ByInvitation)
-            .GroupBy(s => s.TimeRange.StartUtc.Date)
+            .GroupBy(s => s.ScheduledRange.StartUtc.Date)
             .OrderBy(g => g.Key)
             .Select(g => new CalendarDayDto(
                 DateOnly.FromDateTime(g.Key),

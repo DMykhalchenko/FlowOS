@@ -43,9 +43,9 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.ScheduleSlots
             .Where(s => s.TenantId == tenantId
-                && s.TimeRange.StartUtc >= from
-                && s.TimeRange.StartUtc <= to)
-            .OrderBy(s => s.TimeRange.StartUtc)
+                && s.TimeRange!.Value.StartUtc >= from
+                && s.TimeRange!.Value.StartUtc <= to)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -58,9 +58,9 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .Where(s =>
                         s.TenantId == tenantId &&
                         s.Status == ScheduleSlotStatus.BookingOpen &&
-                        s.TimeRange.StartUtc >= from &&
-                        s.TimeRange.StartUtc < to)
-                    .OrderBy(s => s.TimeRange.StartUtc)
+                        s.TimeRange!.Value.StartUtc >= from &&
+                        s.TimeRange!.Value.StartUtc < to)
+                    .OrderBy(s => s.TimeRange!.Value.StartUtc)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -81,13 +81,13 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         var candidates = await _db.ScheduleSlots
                     .Where(s =>
                         s.Status == ScheduleSlotStatus.BookingOpen &&
-                        s.TimeRange.StartUtc >= from &&
-                        s.TimeRange.StartUtc < to)
+                        s.TimeRange!.Value.StartUtc >= from &&
+                        s.TimeRange!.Value.StartUtc < to)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
         return candidates
             .Where(s => s.TenantId is { } tid && tenantIdSet.Contains(tid))
-            .OrderBy(s => s.TimeRange.StartUtc)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
             .ToList();
     }
 
@@ -99,13 +99,13 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .Where(s =>
                         s.Status == ScheduleSlotStatus.BookingOpen &&
                         s.IncludeInPublicFeed &&
-                        s.TimeRange.StartUtc >= from &&
-                        s.TimeRange.StartUtc <= to)
+                        s.TimeRange!.Value.StartUtc >= from &&
+                        s.TimeRange!.Value.StartUtc <= to)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
         return candidates
             .Where(s => s.TenantId is { } tid && tenantIdSet.Contains(tid))
-            .OrderBy(s => s.TimeRange.StartUtc)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
             .ToList();
     }
 
@@ -121,8 +121,8 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                 s.TenantId != null &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 !s.ByInvitation &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
+                s.TimeRange!.Value.StartUtc >= from &&
+                s.TimeRange!.Value.StartUtc < to)
             .Select(s => s.TenantId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken)
@@ -141,13 +141,13 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             .Where(s =>
                 s.InstructorId != null &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
+                s.TimeRange!.Value.StartUtc >= from &&
+                s.TimeRange!.Value.StartUtc < to)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return candidates
             .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
-            .OrderBy(s => s.TimeRange.StartUtc)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
             .ToList();
     }
 
@@ -166,20 +166,20 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             .Where(s =>
                 s.InstructorId != null &&
                 s.Status != ScheduleSlotStatus.Cancelled &&
-                s.TimeRange.StartUtc >= from &&
-                s.TimeRange.StartUtc < to)
+                s.TimeRange!.Value.StartUtc >= from &&
+                s.TimeRange!.Value.StartUtc < to)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return candidates
             .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
-            .OrderBy(s => s.TimeRange.StartUtc)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
             .ToList();
     }
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(
         PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var inWindow = _db.ScheduleSlots.Where(s => s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc <= to);
+        var inWindow = _db.ScheduleSlots.Where(s => s.TimeRange!.Value.StartUtc >= from && s.TimeRange!.Value.StartUtc <= to);
 
         var slots = await inWindow
             .Where(s => s.Owner.Kind == SlotOwnerKind.Practitioner && s.Owner.Id == actorId.Value)
@@ -202,7 +202,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
 
         return slots
             .DistinctBy(s => s.Id)
-            .OrderBy(s => s.TimeRange.StartUtc)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc)
             .ToList();
     }
 
@@ -211,9 +211,9 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         => await _db.ScheduleSlots
                     .Where(s =>
                         s.Status == ScheduleSlotStatus.BookingOpen &&
-                        s.TimeRange.StartUtc >= from &&
-                        s.TimeRange.StartUtc < to)
-                    .OrderBy(s => s.TimeRange.StartUtc)
+                        s.TimeRange!.Value.StartUtc >= from &&
+                        s.TimeRange!.Value.StartUtc < to)
+                    .OrderBy(s => s.TimeRange!.Value.StartUtc)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -223,9 +223,9 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .Where(s =>
                         s.TenantId == tenantId &&
                         s.Status != ScheduleSlotStatus.Cancelled &&
-                        s.TimeRange.StartUtc >= from &&
-                        s.TimeRange.StartUtc < to)
-                    .OrderBy(s => s.TimeRange.StartUtc)
+                        s.TimeRange!.Value.StartUtc >= from &&
+                        s.TimeRange!.Value.StartUtc < to)
+                    .OrderBy(s => s.TimeRange!.Value.StartUtc)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -250,8 +250,8 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .Where(s =>
                         s.TenantId == tenantId &&
                         s.Status != ScheduleSlotStatus.Cancelled &&
-                        s.TimeRange.StartUtc < endUtc &&
-                        s.TimeRange.EndUtc > startUtc &&
+                        s.TimeRange!.Value.StartUtc < endUtc &&
+                        s.TimeRange!.Value.EndUtc > startUtc &&
                         ((hallId.HasValue && s.HallId == hallId)
                             || (instructorId.HasValue && s.InstructorId == instructorId)
                             || (!hallId.HasValue && !instructorId.HasValue && s.HallId == null && s.InstructorId == null)) &&

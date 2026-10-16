@@ -21,10 +21,12 @@ public sealed class GetSlotsByIdsQueryHandler
         var ids = query.SlotIds.Distinct().Select(id => new ScheduleSlotId(id)).ToList();
         var slots = await _repository.GetByIdsAsync(query.TenantId, ids, cancellationToken).ConfigureAwait(false);
 
+        // #7306 — a draft with no time yet is not a feed row; the ones that have a time are listed like any other.
         return slots
+            .Where(s => s.TimeRange is not null)
             .Select(s => new FeedSlotDto(
-                s.Id.Value, s.Title, s.TimeRange.StartUtc, s.TimeRange.EndUtc, s.TenantId?.Value,
-                InstructorDisplayName: string.Empty, s.Capacity, s.HallId?.Value,
+                s.Id.Value, s.Title, s.ScheduledRange.StartUtc, s.ScheduledRange.EndUtc, s.TenantId?.Value,
+                InstructorDisplayName: string.Empty, s.Capacity ?? 0, s.HallId?.Value,
                 Discipline: s.Discipline, EventType: s.EventType.ToString(), Format: s.Format.ToString()))
             .ToList();
     }

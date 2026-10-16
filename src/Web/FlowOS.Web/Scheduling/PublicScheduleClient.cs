@@ -284,14 +284,14 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         // #3794 — the one reason worth naming: a still-open slot whose start time has passed. Anything
         // else unbookable about it (cancelled, full is checked below, not yet released) stays folded into
         // the same NotFound message #3745 already settled on.
-        if (slot.Status == ScheduleSlotStatus.BookingOpen && slot.TimeRange.StartUtc <= DateTimeOffset.UtcNow)
+        if (slot.Status == ScheduleSlotStatus.BookingOpen && slot.ScheduledRange.StartUtc <= DateTimeOffset.UtcNow)
             return new PublicSlotLookup(null, AlreadyStarted: true);
 
         if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var available = Math.Max(0, slot.Capacity - confirmed);
+        var available = Math.Max(0, slot.Capacity ?? 0 - confirmed);
 
         // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
         // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).
@@ -332,7 +332,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             }
         }
 
-        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
             slot.EventType.ToString(), slot.Format.ToString());
         return new PublicSlotLookup(detail, AlreadyStarted: false);

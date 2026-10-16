@@ -57,9 +57,9 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
             new CreateVenuelessBookingCommand(
                 actorId,
                 new SlotId(slotId),
-                slot.Capacity,
+                slot.Capacity ?? 0,
                 bookerIsSlotInstructor,
-                slot.TimeRange.StartUtc,
+                slot.ScheduledRange.StartUtc,
                 SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen),
             cancellationToken).ConfigureAwait(false);
 

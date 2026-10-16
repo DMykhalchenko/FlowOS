@@ -63,8 +63,8 @@ public sealed class GetPublicClassCalendarHandler
                 ? PublicClassStatus.Cancelled
                 : PublicClassStatus.Open;
             result.Add(new PublicClassSlot(
-                slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
-                slot.Capacity, booked, status, slot.PriceKopecks,
+                slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
+                slot.Capacity ?? 0, booked, status, slot.PriceKopecks,
                 GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
                 GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                 slot.Description,

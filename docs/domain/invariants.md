@@ -438,6 +438,15 @@ This is a source of truth for:
 - Severity: High (privacy)
 - Error Code: `schedule.slot_already_ended`, `schedule.class_cancelled`
 
+### INV-SCH-014 — a draft may be incomplete; opening booking is where it is completed
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7306 / DEC-204 item 7 — `ScheduleSlot.CreateDraft(tenant?, title, owner?)` mints a `Draft` slot with only an owner and a title; the time range, capacity, discipline, price, hall and instructor are optional on it (`TimeRange` and `Capacity` are NULL until given). What a draft already enforces: the title (`schedule.slot_title_required`, `…_too_long`), the ownership rules of Create (`schedule.slot_owner_required`, `schedule.venueless_slot_requires_practitioner_owner`, `schedule.slot_owner_tenant_mismatch`), `schedule.hall_requires_tenant`, and each optional field that IS given by the rule Create applies to it. `OpenBooking` (the Draft → BookingOpen transition) enforces every invariant Create enforces, with the SAME keys: a valid time range (`schedule.slot_invalid_time_range`), a start not in the past for a slot born as a draft (`schedule.slot_start_in_past`), a positive capacity within the hall's (`schedule.capacity_invalid`, `schedule.slot_capacity_exceeds_hall`), a discipline (`schedule.discipline_required`), a non-negative price, and one seat for an Individual. A draft with a missing field cannot be opened; it stays a draft.
+- Events: a draft raises nothing. `ScheduleCreated` (and `SlotInstructorAssigned`) is raised ONCE, at `OpenBooking`, with the real start/end/capacity (`CreationPending` marks a slot that has not announced itself yet); a draft cancelled before it was opened raises no `ClassCancelled`. A slot created through `Create` announces itself at once, as before.
+- Severity: High
+- Error Code: as above; `schedule.slot_not_a_draft` (`UpdateDraftDetails` on a slot that is open), `schedule.slot_has_no_time` (a reader of classes met a timeless draft — `ScheduledRange`)
+- Notes: readers of classes (feeds, calendars, availability, the public listings) read the range through `ScheduledRange`; every list is cut by a time window, which a timeless draft is in none of. A reader that can be handed a draft by id (event detail, class availability, slots-by-ids, the edit read, the claim) answers "not found" / "not open" for a draft without a time.
+
 ---
 
 ## Booking

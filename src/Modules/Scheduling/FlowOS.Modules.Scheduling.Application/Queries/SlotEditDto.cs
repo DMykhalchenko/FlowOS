@@ -33,9 +33,9 @@ public sealed record SlotEditDto(
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
         slot.Title,
-        slot.TimeRange.StartUtc,
-        slot.TimeRange.EndUtc,
-        slot.Capacity,
+        slot.ScheduledRange.StartUtc,
+        slot.ScheduledRange.EndUtc,
+        slot.Capacity ?? 0,
         slot.HallId?.Value,
         slot.Discipline,
         slot.PriceKopecks,

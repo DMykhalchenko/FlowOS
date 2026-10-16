@@ -27,8 +27,24 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // for every one a studio creates, the two agree — the studio owns what happens in its own halls.
     public SlotOwner Owner { get; private set; }
     public string Title { get; private set; } = string.Empty;
-    public TimeRange TimeRange { get; private set; }
-    public int Capacity { get; private set; }
+    // #7306 — null only on a DRAFT that has not been given a time yet (the event wizard's «Чернетка», DEC-204): every
+    // other state carries one, because OpenBooking refuses a slot without it. Read it through IsComplete / the
+    // null-check, never with `!`, in any code that can meet a draft.
+    public TimeRange? TimeRange { get; private set; }
+    // #7306 — null on a draft until it is filled in, like TimeRange; required to open booking.
+    public int? Capacity { get; private set; }
+
+    // #7306 — for the readers of CLASSES (feeds, calendars, availability, the public listings): by the time a slot is
+    // listed it has a time, because every list is cut by a window on it and a timeless draft is in none. This is the
+    // typed refusal for the one that slips through: it fails with a key instead of printing a year-0001 date.
+    // A reader that CAN be handed a draft by id checks TimeRange itself and says "not found" or shows it as a draft.
+    public TimeRange ScheduledRange =>
+        TimeRange ?? throw new InvalidOperationException("schedule.slot_has_no_time");
+    // #7306 — true for a slot born through CreateDraft until it is first opened: its ScheduleCreated (and
+    // SlotInstructorAssigned) has NOT been raised yet, because a draft is nobody's class — no calendar, no
+    // rent charge, no announcement — and the facts those events carry do not exist until the invariants hold.
+    // A slot created through Create announces itself at once (as before) and never has this set.
+    public bool CreationPending { get; private set; }
     public ScheduleSlotStatus Status { get; private set; }
     // DEC-031: tenant-local FK to the studio instructor roster; null = no instructor assigned.
     public StudioInstructorId? InstructorId { get; private set; }
@@ -105,8 +121,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         TenantId? tenantId,
         SlotOwner owner,
         string title,
-        TimeRange timeRange,
-        int capacity,
+        TimeRange? timeRange,
+        int? capacity,
         StudioInstructorId? instructorId,
         Guid? recurrenceGroupId,
         HallId? hallId,
@@ -314,6 +330,82 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // tenant-owned, because that is a caller who meant to name an owner and lost it.
         // DEC-109 — a tenant-less slot has no "the studio" default: ownedBy becomes REQUIRED, and must
         // name a practitioner (a Studio-kind owner is meaningless with no tenant to name).
+        var resolvedOwner = ResolveOwner(tenantId, ownedBy);
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link);
+        slot.AddDomainEvent(new ScheduleCreated(
+            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format));
+
+        if (instructorId.HasValue)
+            slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
+
+        return slot;
+    }
+
+    // #7306 / DEC-204 item 7 — the event wizard's «Чернетка» key exists on every step, including the first, where
+    // only the organiser and the title are known. Create refuses that (it validates the whole class and rejects a
+    // start in the past), so a draft is born here with the MINIMUM — owner and title — and everything else
+    // optional. The full invariants of Create are enforced when booking is opened (OpenBooking), not here; what a
+    // draft does enforce is the part that is true of it already: the title, the ownership rules (a tenant-less
+    // draft needs a practitioner owner, an owner must agree with the tenant), a hall only with a tenant, and
+    // every optional field that IS given must be valid on its own. No separate store of wizard drafts exists —
+    // this is the Draft status that was always there, no longer forced to be complete.
+    //
+    // It raises no event: ScheduleCreated carries a start and a capacity that do not exist yet, and its
+    // consumers (the calendar, the rent charge, the announcement) would act on a class nobody has published.
+    // CreationPending marks the slot so OpenBooking raises it, with the real facts, when the draft opens.
+    public static ScheduleSlot CreateDraft(
+        TenantId? tenantId,
+        string title,
+        SlotOwner? ownedBy = null,
+        TimeRange? timeRange = null,
+        int? capacity = null,
+        string? discipline = null,
+        HallId? hallId = null,
+        StudioInstructorId? instructorId = null,
+        long? priceKopecks = null,
+        string? description = null)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (title.Length > 120)
+            throw new InvalidOperationException("schedule.slot_title_too_long");
+
+        if (timeRange is { } given && !given.IsValid())
+            throw new InvalidOperationException("schedule.slot_invalid_time_range");
+
+        if (capacity is <= 0)
+            throw new InvalidOperationException("schedule.capacity_invalid");
+
+        if (priceKopecks < 0)
+            throw new InvalidOperationException("schedule.price_negative");
+
+        if (hallId.HasValue && !tenantId.HasValue)
+            throw new InvalidOperationException("schedule.hall_requires_tenant");
+
+        var resolvedOwner = ResolveOwner(tenantId, ownedBy);
+
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (normalizedDescription is { Length: > 2000 })
+            throw new InvalidOperationException("schedule.slot_description_too_long");
+
+        var slot = new ScheduleSlot(
+            ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId,
+            recurrenceGroupId: null, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
+            priceKopecks, normalizedDescription, coverImageUrl: null, ScheduleEventType.Class, geoLocation: null,
+            location: null, byInvitation: false, ClassFormat.InPerson, meetingLink: null)
+        {
+            CreationPending = true,
+        };
+
+        return slot;
+    }
+
+    // DEC-094 rule 1 / DEC-109 — the ownership rules, shared by every door that mints a slot (Create, the
+    // historical fixture, CreateDraft) so a draft cannot be born with an owner Create would have refused.
+    private static SlotOwner ResolveOwner(TenantId? tenantId, SlotOwner? ownedBy)
+    {
         SlotOwner resolvedOwner;
         if (tenantId.HasValue)
         {
@@ -336,14 +428,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link);
-        slot.AddDomainEvent(new ScheduleCreated(
-            tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format));
-
-        if (instructorId.HasValue)
-            slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
-
-        return slot;
+        return resolvedOwner;
     }
 
     // DEC-031: substitution — changes the instructor on an existing slot.
@@ -369,7 +454,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // This predicate is still useful and still correct: it lets a caller decide what to OFFER, cheaply,
     // before reaching the domain. It is simply not what makes the rule hold.
     public bool IsBookableAt(DateTimeOffset now) =>
-        Status == ScheduleSlotStatus.BookingOpen && TimeRange.StartUtc > now;
+        Status == ScheduleSlotStatus.BookingOpen && TimeRange is { } range && range.StartUtc > now;
 
     // #1904: self-service claim by a practitioner — narrower than AssignInstructor (admin substitution):
     // only from BookingOpen, only when unassigned. Distinct event keeps "studio moved someone in" vs
@@ -420,7 +505,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // unmodified time included — so guarding on "is this slot past" alone would fail a title fix with
         // `schedule.slot_already_started`, and that would arrive as a separate bug report about being unable
         // to correct a typo. An equal range is a no-op and must stay silent.
-        if (timeRange != TimeRange && nowUtc >= TimeRange.StartUtc)
+        if (TimeRange is { } current && timeRange != current && nowUtc >= current.StartUtc)
         {
             throw new InvalidOperationException("schedule.slot_already_started");
         }
@@ -429,10 +514,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         TimeRange = timeRange;
         Touch(nowUtc);
 
-        if (moved)
+        if (moved && !CreationPending)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, nowUtc, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner, Format));
+                TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format));
         }
     }
 
@@ -515,11 +600,60 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         Description = normalizedDescription;
         Touch();
 
-        if (changed)
+        if (changed && !CreationPending && TimeRange is { } range)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, DateTimeOffset.UtcNow, Title, TimeRange.StartUtc, TimeRange.EndUtc, ResolveLocation(location), Owner, Format));
+                TenantId, Id, DateTimeOffset.UtcNow, Title, range.StartUtc, range.EndUtc, ResolveLocation(location), Owner, Format));
         }
+    }
+
+    // #7306 — the edit of a DRAFT: the same fields as UpdateDetails, but only what is given is checked, because a
+    // draft is allowed to be incomplete (it is completed, and every invariant enforced, by OpenBooking). Anything
+    // that IS given is validated by the rule Create applies to it, so a draft can never hold a value Create would
+    // have refused on its own. A slot that is no longer a draft goes through UpdateDetails, which keeps the whole
+    // class valid at every save.
+    public void UpdateDraftDetails(
+        string title,
+        string? discipline,
+        HallId? hallId,
+        int? capacity,
+        long? priceKopecks,
+        string? description = null)
+    {
+        if (Status != ScheduleSlotStatus.Draft)
+            throw new InvalidOperationException("schedule.slot_not_a_draft");
+
+        if (string.IsNullOrWhiteSpace(title))
+            throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (title.Length > 120)
+            throw new InvalidOperationException("schedule.slot_title_too_long");
+
+        if (hallId.HasValue && !TenantId.HasValue)
+            throw new InvalidOperationException("schedule.hall_requires_tenant");
+
+        if (Format == ClassFormat.Online && hallId.HasValue)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (capacity is <= 0)
+            throw new InvalidOperationException("schedule.capacity_invalid");
+
+        EnsureIndividualHasOneSeat(EventType, capacity);
+
+        if (priceKopecks < 0)
+            throw new InvalidOperationException("schedule.price_negative");
+
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (normalizedDescription is { Length: > 2000 })
+            throw new InvalidOperationException("schedule.slot_description_too_long");
+
+        Title = title.Trim();
+        Discipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        HallId = hallId;
+        Capacity = capacity;
+        PriceKopecks = priceKopecks;
+        Description = normalizedDescription;
+        Touch();
     }
 
     // Mirrors CreateCore's own fallback (#4409) so ScheduleUpdated always carries a display-ready
@@ -568,7 +702,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (Format != ClassFormat.Online)
             throw new InvalidOperationException("schedule.meeting_link_requires_online");
 
-        if (nowUtc >= TimeRange.EndUtc)
+        if (TimeRange is { } range && nowUtc >= range.EndUtc)
             throw new InvalidOperationException("schedule.slot_already_ended");
 
         var link = FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
@@ -590,8 +724,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (Format == ClassFormat.Online
             && MeetingLink is { } current
             && Status != ScheduleSlotStatus.Cancelled
-            && nowUtc >= TimeRange.StartUtc - MeetingLinkUnlockLead
-            && nowUtc < TimeRange.EndUtc + MeetingLinkGrace)
+            && TimeRange is { } window
+            && nowUtc >= window.StartUtc - MeetingLinkUnlockLead
+            && nowUtc < window.EndUtc + MeetingLinkGrace)
         {
             link = current;
             return true;
@@ -620,9 +755,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     }
 
     // INV-SCH-006
-    private static void EnsureIndividualHasOneSeat(ScheduleEventType eventType, int capacity)
+    private static void EnsureIndividualHasOneSeat(ScheduleEventType eventType, int? capacity)
     {
-        if (eventType == ScheduleEventType.Individual && capacity != 1)
+        if (eventType == ScheduleEventType.Individual && capacity.HasValue && capacity != 1)
             throw new InvalidOperationException("schedule.individual_capacity_must_be_one");
     }
 
@@ -659,13 +794,70 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // CreateSlotSeriesHandler + RaiseSeriesOpened below). Status still flips and Sequence still advances
     // identically either way; only the event is withheld, because the caller already knows it will speak
     // for this occurrence.
-    public void OpenBooking(bool silent = false)
+    //
+    // #7306 — this is also where a draft becomes a class, so it is where every invariant Create enforces is
+    // enforced for a slot that was allowed to be incomplete: a time range that is valid and (for a slot born as
+    // a draft) not already in the past, a positive capacity within the hall's, a discipline, a non-negative price.
+    // The SAME message keys as Create, so a client that reads them needs nothing new. `hallCapacity` is the
+    // caller's (it has the hall loaded, like Create's caller); null skips the hall check, as it does there. A slot
+    // that was created whole already satisfies all of it, so for those this changes nothing — except that an
+    // incomplete one can no longer be opened.
+    //
+    // A slot born as a draft raises ScheduleCreated (and SlotInstructorAssigned) HERE, once, with its real
+    // start/end/capacity, instead of at CreateDraft — see CreationPending. `location` is the display string
+    // Create takes for the same event.
+    public void OpenBooking(bool silent = false, int? hallCapacity = null, string? location = null, DateTimeOffset? nowUtc = null)
     {
         EnsureNotCancelled();
+        EnsureCompleteToOpen(hallCapacity, nowUtc ?? DateTimeOffset.UtcNow);
+
+        var wasPending = CreationPending;
+        CreationPending = false;
         Status = ScheduleSlotStatus.BookingOpen;
         Touch();
+
+        if (wasPending)
+        {
+            var range = TimeRange!.Value;
+            AddDomainEvent(new ScheduleCreated(
+                TenantId, Id, DateTimeOffset.UtcNow, Capacity!.Value, Title, range.StartUtc, range.EndUtc,
+                ResolveLocation(location ?? Location), HallId?.Value, Owner, Format));
+
+            if (InstructorId.HasValue)
+                AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, InstructorId.Value, DateTimeOffset.UtcNow));
+        }
+
         if (!silent)
-            AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity));
+            AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity!.Value));
+    }
+
+    private void EnsureCompleteToOpen(int? hallCapacity, DateTimeOffset nowUtc)
+    {
+        if (string.IsNullOrWhiteSpace(Title))
+            throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (string.IsNullOrWhiteSpace(Discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
+
+        if (TimeRange is not { } range || !range.IsValid())
+            throw new InvalidOperationException("schedule.slot_invalid_time_range");
+
+        // A live create never mints a past-started class (#3351). A slot that was created whole passed that
+        // check when it was made, and one seeded as a historical fixture is OPENED after its time on purpose, so
+        // only a slot born as a draft — whose time may have been entered long before it is opened — is held to it.
+        if (CreationPending && range.StartUtc <= nowUtc)
+            throw new InvalidOperationException("schedule.slot_start_in_past");
+
+        if (Capacity is not { } capacity || capacity <= 0)
+            throw new InvalidOperationException("schedule.capacity_invalid");
+
+        if (hallCapacity.HasValue && capacity > hallCapacity.Value)
+            throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
+
+        EnsureIndividualHasOneSeat(EventType, capacity);
+
+        if (PriceKopecks < 0)
+            throw new InvalidOperationException("schedule.price_negative");
     }
 
     // #4599 — the batch-level companion to OpenBooking(silent: true): raised on the series' first
@@ -681,7 +873,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (occurrenceCount < 2)
             throw new InvalidOperationException("schedule.series_occurrence_count_invalid");
 
-        AddDomainEvent(new SlotSeriesOpened(TenantId, groupId, Id, Title, TimeRange.StartUtc, occurrenceCount, DateTimeOffset.UtcNow));
+        AddDomainEvent(new SlotSeriesOpened(TenantId, groupId, Id, Title, TimeRange!.Value.StartUtc, occurrenceCount, DateTimeOffset.UtcNow));
     }
 
     // A cancellation is exactly the kind of mutation other aggregates depend on — it refunds bookings,
@@ -693,7 +885,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
-        if (nowUtc >= TimeRange.StartUtc)
+        if (TimeRange is { } range && nowUtc >= range.StartUtc)
         {
             throw new InvalidOperationException("schedule.slot_already_started");
         }
@@ -702,7 +894,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         var wasBookingOpen = Status == ScheduleSlotStatus.BookingOpen;
         Status = ScheduleSlotStatus.Cancelled;
         Touch(nowUtc);
-        AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode, wasBookingOpen));
+
+        // A draft that was never opened was never announced (CreationPending), so there is nothing to retract:
+        // raising ClassCancelled would tell the calendar, the rent canceller and the studio about a class none of
+        // them ever heard of.
+        if (!CreationPending)
+            AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode, wasBookingOpen));
     }
 
     private void EnsureNotCancelled()

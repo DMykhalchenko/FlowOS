@@ -104,7 +104,7 @@ public sealed class ClassLifecycleSweeper
 
             await _open.HandleAsync(
                 new OpenOccurrenceOnScheduleCommand(
-                    slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.TimeRange.EndUtc, slot.Discipline,
+                    slotTenantId, slotId, TrustSubjectRef.From(host.Value), slot.ScheduledRange.EndUtc, slot.Discipline,
                     Conductor: conductor is { } c ? TrustSubjectRef.From(c) : null),
                 cancellationToken).ConfigureAwait(false);
             opened++;

@@ -46,7 +46,7 @@ public sealed class ClassLifecycleSweeperTests
         Assert.Equal(1, opened);
         var occ = Assert.Single(h.Store);
         Assert.Equal(slot.TenantId, occ.TenantId);
-        Assert.Equal(slot.TimeRange.EndUtc, occ.ExpectedEndAt);
+        Assert.Equal(slot.ScheduledRange.EndUtc, occ.ExpectedEndAt);
         // The keystone anti-abuse rule end-to-end: the clock-opened class anchors a PENDING host.
         Assert.Equal(PartFulfilment.Pending, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
     }
@@ -88,7 +88,7 @@ public sealed class ClassLifecycleSweeperTests
         var slot = SlotStartedAt(Now.AddMinutes(-10));
         var h = new Harness(enabled: true, candidates: [slot], host: AnActor());
         // A prior manual open (Host Present) already exists for this slot.
-        h.Store.Add(ActOccurrence.Open(slot.TenantId!.Value, new AttSlotId(slot.Id.Value), TrustSubjectRef.From(AnActor()), slot.TimeRange.EndUtc));
+        h.Store.Add(ActOccurrence.Open(slot.TenantId!.Value, new AttSlotId(slot.Id.Value), TrustSubjectRef.From(AnActor()), slot.ScheduledRange.EndUtc));
 
         var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 

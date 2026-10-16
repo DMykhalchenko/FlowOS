@@ -47,8 +47,8 @@ public sealed class HostLeaseClientClassesTests
         slotRepository.GetInWindowAsync(Arg.Any<TenantId>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(call => (IReadOnlyList<ScheduleSlot>)[.. slots.Where(s =>
                 s.TenantId == call.ArgAt<TenantId>(0)
-                && s.TimeRange.StartUtc >= call.ArgAt<DateTimeOffset>(1)
-                && s.TimeRange.StartUtc <= call.ArgAt<DateTimeOffset>(2))]);
+                && s.ScheduledRange.StartUtc >= call.ArgAt<DateTimeOffset>(1)
+                && s.ScheduledRange.StartUtc <= call.ArgAt<DateTimeOffset>(2))]);
 
         var chargeRepository = Substitute.For<IRentChargeRepository>();
         chargeRepository.ListForLeaseAsync(Arg.Any<TenantId>(), Arg.Any<HostLeaseId>(), Arg.Any<CancellationToken>())

@@ -51,11 +51,11 @@ public sealed class GetStudentFeedHandler
                 return new StudentFeedSlotDto(
                     s.Id.Value,
                     s.Title,
-                    s.TimeRange.StartUtc,
-                    s.TimeRange.EndUtc,
+                    s.ScheduledRange.StartUtc,
+                    s.ScheduledRange.EndUtc,
                     s.TenantId?.Value,
                     instructor?.DisplayName ?? string.Empty,
-                    s.Capacity,
+                    s.Capacity ?? 0,
                     instructor?.LinkedActorId?.Value,
                     s.Discipline);
             })

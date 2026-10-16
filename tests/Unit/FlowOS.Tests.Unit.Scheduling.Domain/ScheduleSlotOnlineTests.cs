@@ -199,12 +199,12 @@ public sealed class ScheduleSlotOnlineTests
     public void SetMeetingLink_IsAllowedAfterTheStart_ButNotAfterTheEnd()
     {
         var slot = Online();
-        var midClass = slot.TimeRange.StartUtc.AddMinutes(10);
+        var midClass = slot.ScheduledRange.StartUtc.AddMinutes(10);
 
         slot.SetMeetingLink("https://meet.google.com/repaired-room", midClass);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.SetMeetingLink("https://meet.google.com/too-late-room", slot.TimeRange.EndUtc));
+            slot.SetMeetingLink("https://meet.google.com/too-late-room", slot.ScheduledRange.EndUtc));
         Assert.Equal("schedule.slot_already_ended", ex.Message);
     }
 
@@ -234,8 +234,8 @@ public sealed class ScheduleSlotOnlineTests
     public void TryRevealMeetingLink_OpensOnlyInsideTheJoinWindow()
     {
         var slot = Online();
-        var start = slot.TimeRange.StartUtc;
-        var end = slot.TimeRange.EndUtc;
+        var start = slot.ScheduledRange.StartUtc;
+        var end = slot.ScheduledRange.EndUtc;
 
         Assert.False(slot.TryRevealMeetingLink(start - ScheduleSlot.MeetingLinkUnlockLead - TimeSpan.FromSeconds(1), out _));
         Assert.True(slot.TryRevealMeetingLink(start - ScheduleSlot.MeetingLinkUnlockLead, out var early));
@@ -252,8 +252,8 @@ public sealed class ScheduleSlotOnlineTests
         cancelled.Cancel("host_ill", DateTimeOffset.UtcNow);
         var inPerson = ScheduleSlot.Create(TenantId.New(), "Yoga", Range(), 12, "Hatha", HallId.New());
 
-        Assert.False(cancelled.TryRevealMeetingLink(cancelled.TimeRange.StartUtc, out _));
-        Assert.False(inPerson.TryRevealMeetingLink(inPerson.TimeRange.StartUtc, out _));
+        Assert.False(cancelled.TryRevealMeetingLink(cancelled.ScheduledRange.StartUtc, out _));
+        Assert.False(inPerson.TryRevealMeetingLink(inPerson.ScheduledRange.StartUtc, out _));
     }
 
     [Fact]

@@ -53,13 +53,13 @@ public sealed class GetHostCalendarHandler
             .Select(g => new HostCalendarLaneDto(
                 g.Key,
                 g.Key.HasValue ? hallMap.GetValueOrDefault(g.Key.Value) : null,
-                g.OrderBy(s => s.TimeRange.StartUtc)
+                g.OrderBy(s => s.ScheduledRange.StartUtc)
                  .Select(s => new HostCalendarSlotDto(
                      s.Id.Value,
                      s.Title,
-                     s.TimeRange.StartUtc,
-                     s.TimeRange.EndUtc,
-                     s.Capacity,
+                     s.ScheduledRange.StartUtc,
+                     s.ScheduledRange.EndUtc,
+                     s.Capacity ?? 0,
                      s.Status.ToString(),
                      s.HallId?.Value,
                      s.InstructorId.HasValue && instructorMap.TryGetValue(s.InstructorId.Value, out var inst)

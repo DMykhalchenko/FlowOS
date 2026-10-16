@@ -61,13 +61,13 @@ internal static class VenuelessBookingEndpoints
                     new CreateVenuelessBookingCommand(
                         actorId,
                         new SlotId(slotId),
-                        slot.Capacity,
+                        slot.Capacity ?? 0,
                         bookerIsSlotInstructor,
-                        slot.TimeRange.StartUtc,
+                        slot.ScheduledRange.StartUtc,
                         SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen),
                     ct).ConfigureAwait(false);
 
-                return Results.Ok(new VenuelessBookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));
+                return Results.Ok(new VenuelessBookingConfirmedResponse(booking.Id, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc));
             }
             catch (InvalidOperationException ex)
             {
