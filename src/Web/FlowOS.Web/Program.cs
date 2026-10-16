@@ -456,8 +456,6 @@ builder.Services.AddSingleton<
     Microsoft.Extensions.Options.IValidateOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>,
     FlowOS.Web.Pricing.PricingCatalogueOptionsValidator>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
-// D24-Q1/Q21 — «owner or administrator of a space» is «a Host account of that tenant» until «Доступи» exist (#7435).
-builder.Services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority, FlowOS.Web.Conversations.HostSpaceAuthority>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostLister, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 // The interval is resolved from options, not from a literal here: ClassLifecycleOptions.PollInterval is

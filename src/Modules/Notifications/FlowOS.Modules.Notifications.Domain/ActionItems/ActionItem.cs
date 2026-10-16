@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+
+namespace FlowOS.Modules.Notifications.Domain.ActionItems;
+
+// D24-Q15 (2), DEC-361 — «Потребує дії»: a thing a person has to do. It is INullableTenantOwned, not
+// ITenantOwned, because a solo teacher's «mark attendance» (chain C, #7393) has no studio to belong to.
+//
+// Unique per (tenant, recipient, type, subject), where the tenant may be NULL — so the index is
+// NULLS NOT DISTINCT, or an at-least-once redelivery of a studio-less event would insert a second item.
+//
+// A closed item never reopens: Done and Expired are terminal, and closing one that is already closed is a
+// no-op (a resolution event is redelivered like any other).
+public sealed class ActionItem : INullableTenantOwned
+{
+    public ActionItemId Id { get; private set; }
+    public TenantId? TenantId { get; private set; }
+    public string RecipientRef { get; private set; } = string.Empty;
+    public ActionItemType Type { get; private set; }
+    public ActionItemSubjectKind SubjectKind { get; private set; }
+    public Guid SubjectId { get; private set; }
+    public DateTimeOffset? DeadlineUtc { get; private set; }
+
+    // When the item first shows. A mark made before the class ends closes it before it ever appears (D14-H11).
+    public DateTimeOffset VisibleFromUtc { get; private set; }
+
+    // The start of the class the item is about, when there is one; the second key of the order.
+    public DateTimeOffset? ClassStartsAtUtc { get; private set; }
+
+    public ActionItemStatus Status { get; private set; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+    public DateTimeOffset? ClosedAtUtc { get; private set; }
+
+    // Required by EF Core.
+    private ActionItem() { }
+
+    private ActionItem(
+        TenantId? tenantId, string recipientRef, ActionItemType type, ActionItemSubjectKind subjectKind,
+        Guid subjectId, DateTimeOffset? deadlineUtc, DateTimeOffset visibleFromUtc, DateTimeOffset? classStartsAtUtc,
+        DateTimeOffset now)
+    {
+        Id = ActionItemId.New();
+        TenantId = tenantId;
+        RecipientRef = recipientRef;
+        Type = type;
+        SubjectKind = subjectKind;
+        SubjectId = subjectId;
+        DeadlineUtc = deadlineUtc;
+        VisibleFromUtc = visibleFromUtc;
+        ClassStartsAtUtc = classStartsAtUtc;
+        Status = ActionItemStatus.Open;
+        CreatedAtUtc = now;
+    }
+
+    public static ActionItem Create(
+        TenantId? tenantId, ActionItemRecipient recipient, ActionItemType type, ActionItemSubjectKind subjectKind,
+        Guid subjectId, DateTimeOffset visibleFromUtc, DateTimeOffset now,
+        DateTimeOffset? deadlineUtc = null, DateTimeOffset? classStartsAtUtc = null)
+    {
+        if (recipient.Value is null || recipient.Id == Guid.Empty)
+            throw new InvalidOperationException("action_item.recipient_required");
+
+        if (recipient.IsSpace && tenantId?.Value != recipient.Id)
+            throw new InvalidOperationException("action_item.space_recipient_tenant_mismatch");
+
+        if (subjectId == Guid.Empty)
+            throw new InvalidOperationException("action_item.subject_required");
+
+        if (deadlineUtc < visibleFromUtc)
+            throw new InvalidOperationException("action_item.deadline_before_visible");
+
+        return new ActionItem(
+            tenantId, recipient.Value, type, subjectKind, subjectId, deadlineUtc, visibleFromUtc, classStartsAtUtc, now);
+    }
+
+    public bool IsOpen => Status == ActionItemStatus.Open;
+
+    public bool IsVisibleAt(DateTimeOffset now) => IsOpen && VisibleFromUtc <= now;
+
+    // The resolution event arrived. False when the item was already closed, so a redelivery changes nothing.
+    public bool Resolve(DateTimeOffset now)
+    {
+        if (!IsOpen)
+            return false;
+
+        Status = ActionItemStatus.Done;
+        ClosedAtUtc = now;
+        return true;
+    }
+
+    // The deadline passed. Does nothing for an item with no deadline or one that is not yet due, and does not
+    // touch a closed item: «done» must not turn into «expired» because the sweep ran late.
+    public bool Expire(DateTimeOffset now)
+    {
+        if (!IsOpen || DeadlineUtc is not { } deadline || deadline > now)
+            return false;
+
+        Status = ActionItemStatus.Expired;
+        ClosedAtUtc = now;
+        return true;
+    }
+}
