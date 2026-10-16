@@ -56,25 +56,28 @@
             {
                 <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_issueMessage</p>
             }
-            <label class="sb-fld">
-                <span class="sb-fld-label">@Localizer["SubscriptionLedger.SubjectKindLabel"]</span>
-                <select class="sb-fld-in" @bind="_issueSubjectKind" disabled="@_isMutating">
-                    <option value="@SubscriptionSubjectKind.Studio">@Localizer["SubscriptionLedger.SubjectKindStudio"]</option>
-                    <option value="@SubscriptionSubjectKind.Practitioner">@Localizer["SubscriptionLedger.SubjectKindPractitioner"]</option>
-                </select>
-            </label>
+            <div class="sb-fld">
+                <OptionPicker TValue="SubscriptionSubjectKind"
+                              Name="issue-subject-kind"
+                              Label="@Localizer["SubscriptionLedger.SubjectKindLabel"]"
+                              Options="@SubjectKindOptions"
+                              Required="true"
+                              Disabled="@_isMutating"
+                              @bind-Value="_issueSubjectKind" />
+            </div>
             <label class="sb-fld">
                 <span class="sb-fld-label">@Localizer["SubscriptionLedger.SubjectIdLabel"]</span>
                 <input class="sb-fld-in" @bind="_issueSubjectId" @bind:event="oninput" disabled="@_isMutating" />
             </label>
-            <label class="sb-fld">
-                <span class="sb-fld-label">@Localizer["SubscriptionLedger.PeriodLabel"]</span>
-                <select class="sb-fld-in" @bind="_issuePeriod" disabled="@_isMutating">
-                    <option value="@BillingPeriod.Month">@Localizer["SubscriptionLedger.PeriodMonth"]</option>
-                    <option value="@BillingPeriod.SixMonth">@Localizer["SubscriptionLedger.PeriodSixMonth"]</option>
-                    <option value="@BillingPeriod.Year">@Localizer["SubscriptionLedger.PeriodYear"]</option>
-                </select>
-            </label>
+            <div class="sb-fld">
+                <OptionPicker TValue="BillingPeriod"
+                              Name="issue-period"
+                              Label="@Localizer["SubscriptionLedger.PeriodLabel"]"
+                              Options="@PeriodOptions"
+                              Required="true"
+                              Disabled="@_isMutating"
+                              @bind-Value="_issuePeriod" />
+            </div>
             <label class="sb-fld">
                 <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReferenceLabel"]</span>
                 <input class="sb-fld-in" @bind="_issueReference" @bind:event="oninput" disabled="@_isMutating" maxlength="100" />
@@ -181,6 +184,19 @@
     private SubscriptionSubjectKind _issueSubjectKind = SubscriptionSubjectKind.Studio;
     private string _issueSubjectId = string.Empty;
     private BillingPeriod _issuePeriod = BillingPeriod.Month;
+
+    private IReadOnlyList<PickerOption<SubscriptionSubjectKind>> SubjectKindOptions =>
+    [
+        new(SubscriptionSubjectKind.Studio, Localizer["SubscriptionLedger.SubjectKindStudio"]),
+        new(SubscriptionSubjectKind.Practitioner, Localizer["SubscriptionLedger.SubjectKindPractitioner"]),
+    ];
+
+    private IReadOnlyList<PickerOption<BillingPeriod>> PeriodOptions =>
+    [
+        new(BillingPeriod.Month, Localizer["SubscriptionLedger.PeriodMonth"]),
+        new(BillingPeriod.SixMonth, Localizer["SubscriptionLedger.PeriodSixMonth"]),
+        new(BillingPeriod.Year, Localizer["SubscriptionLedger.PeriodYear"]),
+    ];
     private string _issueReference = string.Empty;
     // Sourced once at load from the signed-in operator's own identity, never a field on any confirm — the
     // authorization boundary for ConfirmedBy lives at the caller (#5163's own comment), same source

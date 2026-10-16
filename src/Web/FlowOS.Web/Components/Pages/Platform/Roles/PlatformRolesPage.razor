@@ -128,13 +128,14 @@
                             else
                             {
                                 <div class="rl-ac-act">
-                                    <select class="rl-sel" aria-label="@Localizer["Roles.GroupGrant"]" value="@RoleFor(account.AccountId)"
-                                            @onchange="e => _picked[account.AccountId] = e.Value?.ToString() ?? string.Empty">
-                                        @foreach (var role in GrantableRoles())
-                                        {
-                                            <option value="@role">@RoleText(role)</option>
-                                        }
-                                    </select>
+                                    <OptionPicker TValue="string"
+                                                  Name="@($"rl-grant-{account.AccountId}")"
+                                                  Label="@Localizer["Roles.GroupGrant"]"
+                                                  Options="@GrantOptions"
+                                                  Required="true"
+                                                  Disabled="@_busy"
+                                                  Value="@RoleFor(account.AccountId)"
+                                                  ValueChanged="@(v => _picked[account.AccountId] = v ?? string.Empty)" />
                                     <button type="button" class="rl-key" disabled="@_busy" @onclick="() => OpenGrant(account)">@Localizer["Roles.GrantKey"]</button>
                                 </div>
                             }
@@ -314,6 +315,9 @@
         if (_sheet is null)
             await LoadAsync();
     }
+
+    private IReadOnlyList<PickerOption<string>> GrantOptions =>
+        [.. GrantableRoles().Select(r => new PickerOption<string>(r, RoleText(r)))];
 
     private IEnumerable<string> GrantableRoles()
         => PlatformRoleHierarchy.Ranked.Where(r => PlatformRoleHierarchy.MayManage(_view!.ActorRole, r));

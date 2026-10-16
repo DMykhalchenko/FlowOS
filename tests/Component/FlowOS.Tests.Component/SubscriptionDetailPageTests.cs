@@ -354,13 +354,14 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         // subscription" key, which shares the same class and renders first in the DOM.
         cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Issue invoice", StringComparison.Ordinal)).Click();
         cut.WaitForAssertion(() => Assert.Contains("sd-form", cut.Markup));
-        // Period left at its default (Month) — only the reference is a plain <input> here; the select's
-        // own change wiring is the same @bind the ledger's identical field already exercises.
+        Assert.Empty(cut.FindAll(".sd-form select"));
+        // The period is a three-way picker now (segments); pick the last one, the year.
+        cut.FindAll(".sd-form .opt-chip").Last().Click();
         cut.Find("input.sd-fld-in").Input("INV-2026-09");
         cut.Find(".sd-key-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_client.Issued));
-        Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, BillingPeriod.Month, "INV-2026-09"), _client.Issued[0]);
+        Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, BillingPeriod.Year, "INV-2026-09"), _client.Issued[0]);
         Assert.Equal(2, _client.DetailCalls); // the initial open, plus the reload after the action lands
     }
 

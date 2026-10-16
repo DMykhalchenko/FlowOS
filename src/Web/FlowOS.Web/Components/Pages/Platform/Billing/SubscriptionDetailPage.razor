@@ -97,14 +97,15 @@
                 {
                     <p class="flow-inline-message flow-inline-message-error" role="alert">@_issueMessage</p>
                 }
-                <label class="sd-fld">
-                    <span class="sd-fld-label">@Localizer["SubscriptionDetail.PeriodLabel"]</span>
-                    <select class="sd-fld-in" @bind="_issuePeriod" disabled="@_isMutating">
-                        <option value="@BillingPeriod.Month">@Localizer["SubscriptionDetail.PeriodMonth"]</option>
-                        <option value="@BillingPeriod.SixMonth">@Localizer["SubscriptionDetail.PeriodSixMonth"]</option>
-                        <option value="@BillingPeriod.Year">@Localizer["SubscriptionDetail.PeriodYear"]</option>
-                    </select>
-                </label>
+                <div class="sd-fld">
+                    <OptionPicker TValue="BillingPeriod"
+                                  Name="issue-period"
+                                  Label="@Localizer["SubscriptionDetail.PeriodLabel"]"
+                                  Options="@PeriodOptions"
+                                  Required="true"
+                                  Disabled="@_isMutating"
+                                  @bind-Value="_issuePeriod" />
+                </div>
                 <label class="sd-fld">
                     <span class="sd-fld-label">@Localizer["SubscriptionDetail.ReferenceLabel"]</span>
                     <input class="sd-fld-in" @bind="_issueReference" @bind:event="oninput" disabled="@_isMutating" maxlength="100" />
@@ -302,6 +303,13 @@
     private bool _issuingOpen;
     private string? _issueMessage;
     private BillingPeriod _issuePeriod = BillingPeriod.Month;
+
+    private IReadOnlyList<PickerOption<BillingPeriod>> PeriodOptions =>
+    [
+        new(BillingPeriod.Month, Localizer["SubscriptionDetail.PeriodMonth"]),
+        new(BillingPeriod.SixMonth, Localizer["SubscriptionDetail.PeriodSixMonth"]),
+        new(BillingPeriod.Year, Localizer["SubscriptionDetail.PeriodYear"]),
+    ];
     private string _issueReference = string.Empty;
     private bool _isMutating;
 

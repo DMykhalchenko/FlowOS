@@ -632,12 +632,18 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         cut.Find("button.sb-head-act").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("sb-form", cut.Markup));
+        Assert.Empty(cut.FindAll(".sb-form select"));
+        // Subject kind → Practitioner (second segment of the first picker); period → year (last of the second).
+        cut.FindAll(".sb-form .op-field")[0].QuerySelectorAll(".opt-chip")[1].Click();
+        cut.FindAll(".sb-form .op-field")[1].QuerySelectorAll(".opt-chip")[2].Click();
         cut.Find("input.sb-fld-in").Input(subjectId.ToString());
         cut.FindAll("input.sb-fld-in")[1].Input("INV-2026-05");
         cut.Find("button.sb-key-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_client.Issued));
         var issued = _client.Issued[0];
+        Assert.Equal(SubscriptionSubjectKind.Practitioner, issued.Kind);
+        Assert.Equal(BillingPeriod.Year, issued.Period);
         Assert.Equal(subjectId, issued.SubjectId);
         Assert.Equal("INV-2026-05", issued.Reference);
     }

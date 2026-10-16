@@ -53,8 +53,8 @@ signal. No **Plate**, no card-fills, no filter pills, no Inspector, no table, no
 - **Header** — «Журнал аудиту» + a muted line that states the page's state first («Записи 1–50 · далі є ще» /
   «Записи 51–73 · це всі за цими умовами»).
 - **Filter block** — three §4a line-fields under the header, applied by **one** key «Показати»:
-  **Дія** (a select; «Усі дії» first, then every action the trail can hold, by area) · **Обʼєкт** (a select
-  of subject kinds; «Усі») · **Період** (two date fields, «З» and «По», inclusive, in **studio time**).
+  **Дія** (an `OptionPicker`, D47-L1 — a popover with search on a desktop, a sheet on a phone; «Усі дії» first, then every action the trail can hold, by area) · **Обʼєкт** (an `OptionPicker`
+  of subject kinds; «Усі») · **Період** (two `FlowDateTimeField` in `DateOnlyMode` — the calendar popup, no native `type="date"`, D47-P1 — «З» and «По», inclusive, in **studio time**).
   **Not applied per change.** Every load is an audited read, so a filter that re-queried on each keystroke or
   selection would write a row per fiddle.
 - **Applied line** — present only when a filter is active: «Фільтр: Дія — Призупинено студію · Студія — Yoga
