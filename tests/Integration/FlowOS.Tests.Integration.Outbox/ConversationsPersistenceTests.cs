@@ -60,6 +60,9 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
     {
         public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken) =>
             Task.FromResult(allowed.Any(a => a.Actor == actor && a.Space == space));
+
+        public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlatformActorId>>([.. allowed.Where(a => a.Space == space).Select(a => a.Actor)]);
     }
 
     // A repository whose FIRST find of a pair answers «nobody has it yet» although someone does — the stale read of the race:
