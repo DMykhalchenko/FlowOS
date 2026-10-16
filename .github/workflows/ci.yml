@@ -1,21 +1,30 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# FlowOS#4918 — CI on GitHub-hosted runners. Filed as a SECOND executor beside the build-node fleet;
-# as of 2026-09-02 (owner ruling, FlowOS#4951) it is the ONLY one that runs — the fleet is paused,
-# not decommissioned, and reversing that restores the two-executor arrangement this file was written
-# for. «пусть пока билдит GH, если будут машины помощнее - вернём назад».
+# FlowOS#7803 — CI on Ubicloud GitHub Actions runners (standard-4). Ubicloud provides drop-in,
+# GitHub-hosted-compatible runners, so the migration is the `runs-on` label below plus re-enabling
+# this workflow. The image is pinned to ubuntu-2404 ON PURPOSE: the shfmt apt-source cleanup step
+# below reads deb822 files under /etc/apt/sources.list.d/ (ubuntu.sources), which is the 24.04
+# layout. A 22.04 image keeps its archive in /etc/apt/sources.list and that step would not find what
+# it edits, so the OS pin and that step's assumption have to move together.
+#
+# History: this workflow was first added (FlowOS#4918) as a SECOND executor beside the self-hosted
+# build-node fleet, briefly made the sole + required executor (FlowOS#4951, 2026-09-02), then
+# disabled again when the fleet was un-paused and the daemon's `flowos/ci` context was restored as
+# main's required check (2026-09-14). #7803 re-enables it, now on Ubicloud rather than ubuntu-latest.
+#
+# GATING IS STAGED — READ THE LIVE STATE, DON'T TRUST THIS COMMENT. When this change lands, main's
+# required status check is still the daemon-posted `flowos/ci` (the self-hosted fleet). Re-enabling
+# this workflow makes `ci` RUN on Ubicloud but it does NOT yet gate merges. Flipping main's required
+# context from `flowos/ci` to `ci`, and pausing the fleet, are owner capacity/cost calls deferred to
+# explicit go-ahead (#7803). Verify the actual gate with
+# `gh api repos/DMykhalchenko/FlowOS/branches/main --jq '.protection'`, not this header — which is
+# exactly the kind of line that outlived its facts twice before.
 #
 # This file deliberately contains no build steps, no test filter and no lint list. It runs
 # `./dev.ps1 ci`, which is already the single entry point the pre-push gate and the daemon pipeline
 # mirror. That is a design requirement, not brevity: the test filter has lived in three places before
 # and was consolidated to one (see CiTestSurface.cs's own header) — a workflow that re-declared the
 # steps here would make this the fourth copy, and the copies drift silently.
-#
-# NO LONGER ADVISORY. This was written when `main`'s branch protection required the daemon-posted
-# `flowos/ci` context and this workflow's check gated nothing. Measured under an admin credential on
-# 2026-09-02 (FlowOS#4951): protection now requires `ci` — this check — with `strict: false` and
-# `enforce_admins: false`. The promotion this paragraph called "a separate, deliberate decision"
-# already happened; the paragraph outlived it, which is the same drift #4951 exists to clear.
 #
 # NOT DEPLOYMENT. AGENTS.md: "Deployment is command-driven, never GitHub Actions." This is CI only.
 name: ci
@@ -40,7 +49,10 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # FlowOS#7803 — Ubicloud standard-4 (4 vCPU) matches the GitHub-hosted ubuntu-latest baseline
+    # this replaces. ubuntu-2404 is pinned deliberately; see the file header for why it is coupled to
+    # the apt-source cleanup step.
+    runs-on: ubicloud-standard-4-ubuntu-2404
     # A ceiling on money, not on patience. A node run of the same stage measured 43m07s wall; this
     # stops a hung step from spending the monthly quota unattended rather than predicting a duration.
     timeout-minutes: 60
