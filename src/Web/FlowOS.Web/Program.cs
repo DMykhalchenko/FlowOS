@@ -629,6 +629,16 @@ builder.Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(
     builder.Configuration.GetSection(FlowOS.Web.Platform.PublicSocialLinksOptions.SectionName));
 
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
+// #7452 (A3, ADR-0026) — live signals: a data-free «something changed» from an outbox handler to the screens of the
+// person it concerns. One broker for the process, one facade per circuit (so a screen can only listen for its own
+// person), and the circuit handler that re-reads everything after a reconnect and unsubscribes on close.
+builder.Services.AddSingleton<FlowOS.Web.LiveSignals.LiveSignalBroker>();
+builder.Services.AddSingleton<FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals>(sp => sp.GetRequiredService<FlowOS.Web.LiveSignals.LiveSignalBroker>());
+builder.Services.AddScoped<FlowOS.Web.LiveSignals.CircuitLiveSignals>();
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+    FlowOS.Web.LiveSignals.LiveSignalsCircuitHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.InboxChangedOnNotificationRequestedHandler>();
 // #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
 // happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
 builder.Services.AddScoped<IOutboxEventHandler, BookingHostNotifiedNotificationHandler>();
