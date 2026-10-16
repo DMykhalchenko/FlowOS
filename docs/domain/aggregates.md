@@ -363,6 +363,19 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - NotificationSent
   - NotificationFailed
 
+### Aggregate: ActionItem
+- Purpose: «Потребує дії» — a thing a person has to do (mark attendance, take a refund owed, take a freed seat); the source of the inbox's open actions.
+- Scope: `INullableTenantOwned` (DEC-361) — a person with no studio has no tenant. Read by the recipient's refs, never by the reader's tenant claim.
+- Invariants:
+  - unique per (tenant, recipient, type, subject kind, subject id), also when the tenant is null (`NULLS NOT DISTINCT`)
+  - the recipient is a person (`actor:`), the identity a studio holds for them (`client:`) or **the space** (`space:<tenantId>`, D24-Q9a): a studio-level item is one item for the space, shown on read to whoever the people-of-a-space contract names; a space item's tenant is the space (`action_item.space_recipient_tenant_mismatch`)
+  - a recipient and a subject are required (`action_item.recipient_required`, `action_item.subject_required`)
+  - the deadline is not before the moment the item becomes visible (`action_item.deadline_before_visible`)
+  - a closed item never reopens: `Done` and `Expired` are terminal, closing twice changes nothing
+- Behaviors:
+  - create; resolve (the resolution event arrived); expire (the deadline passed); is visible at a moment (`VisibleFrom` reached and still open)
+- Events: none yet — the live signal for a change (`ActionItemChanged`) is published by the Web layer (ADR-0026).
+
 ---
 
 ## Conversations
