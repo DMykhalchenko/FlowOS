@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.LiveSignals;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.LiveSignals;
 
@@ -23,6 +24,9 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
 
     [Inject]
     private CircuitLiveSignals Live { get; set; } = default!;
+
+    [Inject]
+    private ILogger<LiveComponentBase> Logger { get; set; } = default!;
 
     // Subscribes this person's own screen to `kind`. Call it from OnInitializedAsync, after (or instead of) the
     // first load — a signal that lands between the two only causes one harmless extra reload.
@@ -51,16 +55,41 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
         _subscriptions.Add(subscription);
     }
 
-    private Task RunAsync(Func<Task> reload) => _disposed
-        ? Task.CompletedTask
-        : InvokeAsync(async () =>
-        {
-            if (_disposed)
-                return;
+    // The reload is the SCREEN's work and does not belong to whoever published the signal. The publisher is an outbox
+    // handler that waits for its subscribers, and the drain runs handlers one after another: a reload awaited here would
+    // put a query of every open screen — and a slow or hung one — in front of the next notification. So this schedules the
+    // reload on the circuit and returns at once; a failure is logged, because nobody awaits it to see it.
+    private Task RunAsync(Func<Task> reload)
+    {
+        if (_disposed)
+            return Task.CompletedTask;
 
-            await reload().ConfigureAwait(true);
-            StateHasChanged();
-        });
+        _ = ReloadOnTheCircuitAsync(reload);
+        return Task.CompletedTask;
+    }
+
+    private async Task ReloadOnTheCircuitAsync(Func<Task> reload)
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed)
+                    return;
+
+                await reload().ConfigureAwait(true);
+                StateHasChanged();
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!_disposed)
+        {
+            Logger.LogWarning(ex, "A live screen failed to re-read after a signal; it keeps what it had until the next read");
+        }
+        catch (Exception)
+        {
+            // Disposed meanwhile: the circuit or the component is gone, and so is anyone who would read the log line.
+        }
+    }
 
     public virtual void Dispose()
     {

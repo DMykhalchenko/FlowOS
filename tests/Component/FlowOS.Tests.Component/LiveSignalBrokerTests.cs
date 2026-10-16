@@ -111,6 +111,39 @@ public sealed class LiveSignalBrokerTests
         Assert.Equal(1, calls);
     }
 
+    // OutboxDrainer runs handlers one after another with no timeout: a screen that hangs must not hold the whole outbox.
+    // The publisher waits a bounded time and goes on; the others have already heard, and the hung one is not cancelled.
+    [Fact]
+    public async Task ASubscriberThatNeverFinishes_DoesNotHoldThePublisherBeyondTheWait()
+    {
+        var broker = new LiveSignalBroker(NullLogger<LiveSignalBroker>.Instance, TimeSpan.FromMilliseconds(150));
+        var neverEnds = new TaskCompletionSource();
+        var heard = 0;
+        using var hung = broker.Subscribe(Olena, _ => neverEnds.Task);
+        using var fine = broker.Subscribe(Olena, _ => { heard++; return Task.CompletedTask; });
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        await broker.PublishAsync(Olena, Inbox(), CancellationToken.None);
+        watch.Stop();
+
+        Assert.Equal(1, heard);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), $"the publisher waited {watch.Elapsed} for a hung subscriber");
+        neverEnds.SetResult(); // let the background work finish
+    }
+
+    [Fact]
+    public async Task APublisherThatIsCancelled_IsNotToldItsSubscribersAreSlow()
+    {
+        var broker = new LiveSignalBroker(NullLogger<LiveSignalBroker>.Instance, TimeSpan.FromSeconds(30));
+        var neverEnds = new TaskCompletionSource();
+        using var hung = broker.Subscribe(Olena, _ => neverEnds.Task);
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            async () => await broker.PublishAsync(Olena, Inbox(), cts.Token));
+        neverEnds.SetResult();
+    }
+
     [Fact]
     public async Task PublishingToNobody_IsQuiet()
     {

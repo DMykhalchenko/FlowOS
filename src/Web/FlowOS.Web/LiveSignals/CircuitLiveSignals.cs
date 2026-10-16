@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.LiveSignals;
 
@@ -19,7 +20,7 @@ namespace FlowOS.Web.LiveSignals;
 // A signal arrives on the broker's thread, not the circuit's. This class does not marshal — the component has to
 // (LiveComponentBase does, with InvokeAsync) — because only the component owns its dispatcher.
 public sealed class CircuitLiveSignals(
-    ILiveSignals signals, AuthenticationStateProvider authentication) : IDisposable
+    ILiveSignals signals, AuthenticationStateProvider authentication, ILogger<CircuitLiveSignals> logger) : IDisposable
 {
     private readonly object _gate = new();
     private readonly List<Handle> _handles = [];
@@ -43,8 +44,19 @@ public sealed class CircuitLiveSignals(
         lock (_gate)
             handles = [.. _handles];
 
+        // One screen's failed re-read must not stop the others, and must not escape into the circuit's own event —
+        // a circuit whose reconnect handler throws is a circuit in a worse state than one with a stale screen.
         foreach (var handle in handles)
-            await handle.RunAsync().ConfigureAwait(false);
+        {
+            try
+            {
+                await handle.RunAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "A live screen failed to re-read after a reconnect; the others were not affected");
+            }
+        }
     }
 
     public void Dispose()
@@ -109,7 +121,17 @@ public sealed class CircuitLiveSignals(
         private IDisposable? _inner;
         private int _disposed;
 
-        public void Attach(IDisposable inner) => _inner = inner;
+        // Disposed while the subscription was still being made — in the window between this handle entering the list
+        // and the broker returning its subscription: the inner one would outlive the handle, a live subscription in the
+        // broker that nothing can dispose. So the order is fixed: store it, THEN look at the flag, and dispose if it is
+        // already set. Dispose does the mirror image (set the flag, THEN dispose what is stored); whichever runs second
+        // sees the other's work, and the inner Dispose is idempotent when both do.
+        public void Attach(IDisposable inner)
+        {
+            Volatile.Write(ref _inner, inner);
+            if (Volatile.Read(ref _disposed) == 1)
+                inner.Dispose();
+        }
 
         public Task RunAsync() => Volatile.Read(ref _disposed) == 1 ? Task.CompletedTask : onSignal();
 
@@ -118,7 +140,7 @@ public sealed class CircuitLiveSignals(
             if (Interlocked.Exchange(ref _disposed, 1) == 1)
                 return;
 
-            _inner?.Dispose();
+            Volatile.Read(ref _inner)?.Dispose();
             owner.Forget(this);
         }
     }

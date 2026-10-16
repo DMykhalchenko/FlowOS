@@ -25,7 +25,7 @@ public sealed class CircuitLiveSignalsTests
         if (actor is { } a) claims.Add(new Claim("platform_actor_id", a.ToString()));
         if (tenant is { } t) claims.Add(new Claim("tenant_id", t.ToString()));
         var user = new ClaimsPrincipal(new ClaimsIdentity(claims, actor is null && tenant is null ? null : "test"));
-        return (broker, new CircuitLiveSignals(broker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(user)))));
+        return (broker, new CircuitLiveSignals(broker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(user))), NullLogger<CircuitLiveSignals>.Instance));
     }
 
     private static LiveSignalScope Actor(Guid id) => LiveSignalScope.ForActor(new PlatformActorId(id));
@@ -107,6 +107,73 @@ public sealed class CircuitLiveSignalsTests
         await live.NotifyReconnectedAsync();
 
         Assert.Equal((1, 1), (inbox, slot));
+    }
+
+    // A failed re-read on one screen must not stop the others and must not escape into the circuit's own reconnect event.
+    [Fact]
+    public async Task AfterAReconnect_AScreenThatFails_DoesNotStopTheOthers_AndDoesNotThrow()
+    {
+        var (_, live) = Circuit(OlenaActor);
+        var healthy = 0;
+        using var broken = await live.SubscribeAsync(LiveSignalKind.InboxChanged, () => throw new InvalidOperationException("the query failed"));
+        using var faulted = await live.SubscribeAsync(LiveSignalKind.SlotChanged, () => Task.FromException(new InvalidOperationException("async failure")));
+        using var fine = await live.SubscribeAsync(LiveSignalKind.ActionItemChanged, () => { healthy++; return Task.CompletedTask; });
+
+        await live.NotifyReconnectedAsync();
+
+        Assert.Equal(1, healthy);
+    }
+
+    // The window between «this subscription is in the list» and «the broker returned its handle»: if the circuit closes
+    // there, the broker's subscription would outlive everything that could dispose it. A broker that is held in
+    // Subscribe lets the test close the circuit exactly in that window.
+    [Fact]
+    public async Task IfTheCircuitClosesWhileASubscriptionIsBeingMade_NoSubscriptionIsLeftInTheBroker()
+    {
+        var claims = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", OlenaActor.ToString())], "test"));
+        var broker = new HeldBroker();
+        var live = new CircuitLiveSignals(
+            broker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(claims))), NullLogger<CircuitLiveSignals>.Instance);
+
+        // On its own thread: the held Subscribe blocks the thread it runs on, and the auth state is already complete, so
+        // without Task.Run the test's own thread would be the one held.
+        var subscribing = Task.Run(() => live.SubscribeAsync(LiveSignalKind.InboxChanged, () => Task.CompletedTask));
+        await broker.InSubscribe.Task.WaitAsync(TimeSpan.FromSeconds(10));   // the facade is now inside the broker's Subscribe
+        live.Dispose();                  // the circuit closes in the window
+        broker.Release.SetResult();
+        await subscribing;
+
+        Assert.Equal(1, broker.Created);
+        Assert.Equal(1, broker.Disposed);
+    }
+
+    private sealed class HeldBroker : ILiveSignals
+    {
+        public TaskCompletionSource InSubscribe { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Created { get; private set; }
+        public int Disposed { get; private set; }
+
+        public ValueTask PublishAsync(LiveSignalScope scope, LiveSignal signal, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
+        public IDisposable Subscribe(LiveSignalScope scope, Func<LiveSignal, Task> onSignal)
+        {
+            Created++;
+            InSubscribe.TrySetResult();
+            Release.Task.GetAwaiter().GetResult();   // held until the test lets go
+            return new Handle(this);
+        }
+
+        private sealed class Handle(HeldBroker owner) : IDisposable
+        {
+            private int _done;
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _done, 1) == 0)
+                    owner.Disposed++;
+            }
+        }
     }
 
     [Fact]

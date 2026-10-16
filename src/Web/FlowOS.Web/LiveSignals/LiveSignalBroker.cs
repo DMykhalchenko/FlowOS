@@ -13,8 +13,17 @@ namespace FlowOS.Web.LiveSignals;
 //
 // Nothing here is persisted and nothing is replayed: a signal published while nobody listens is gone, and that is
 // the contract (D22-L4) — a component re-reads everything after a reconnect instead of waiting for what it missed.
-internal sealed class LiveSignalBroker(ILogger<LiveSignalBroker> logger) : ILiveSignals
+internal sealed class LiveSignalBroker(ILogger<LiveSignalBroker> logger, TimeSpan? publishWait = null) : ILiveSignals
 {
+    // How long a publisher waits for the subscribers before it goes on. The publisher is an outbox handler, and
+    // OutboxDrainer runs handlers one after another with no timeout of its own: a screen whose reload is slow or hung
+    // would otherwise hold the WHOLE outbox — every notification, every projection — for as long as it hangs. The
+    // subscribers are not cancelled when the wait ends; they finish in the background, and a signal is best-effort
+    // anyway. Two seconds is long enough for a healthy handler and short enough to be noise in a drain.
+    internal static readonly TimeSpan DefaultPublishWait = TimeSpan.FromSeconds(2);
+
+    private readonly TimeSpan _publishWait = publishWait ?? DefaultPublishWait;
+
     private readonly object _gate = new();
     private readonly Dictionary<LiveSignalScope, List<Subscription>> _subscriptions = [];
 
@@ -55,7 +64,19 @@ internal sealed class LiveSignalBroker(ILogger<LiveSignalBroker> logger) : ILive
         if (targets.Length == 0)
             return;
 
-        await Task.WhenAll(targets.Select(target => InvokeAsync(target, signal))).ConfigureAwait(false);
+        var all = Task.WhenAll(targets.Select(target => InvokeAsync(target, signal)));
+
+        using var stopWaiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var finished = await Task.WhenAny(all, Task.Delay(_publishWait, stopWaiting.Token)).ConfigureAwait(false);
+        await stopWaiting.CancelAsync().ConfigureAwait(false);
+
+        if (finished == all)
+            return;
+
+        cancellationToken.ThrowIfCancellationRequested();
+        logger.LogWarning(
+            "Live-signal subscribers of {Kind} were still running after {Wait}; the publisher goes on and they finish in the background",
+            signal.Kind, _publishWait);
     }
 
     // One broken screen never stops the others, and never reaches the publisher: the publisher is an outbox

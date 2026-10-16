@@ -24,8 +24,9 @@ public sealed class LiveComponentBaseTests : BunitContext
     public LiveComponentBaseTests()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", OlenaActor.ToString())], "test"));
-        _live = new CircuitLiveSignals(_broker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(user))));
+        _live = new CircuitLiveSignals(_broker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(user))), NullLogger<CircuitLiveSignals>.Instance);
         Services.AddSingleton(_live);
+        Services.AddLogging();
     }
 
     private ValueTask Publish(LiveSignalKind kind) => _broker.PublishAsync(
@@ -88,8 +89,28 @@ public sealed class LiveComponentBaseTests : BunitContext
         Assert.Equal(1, cut.Instance.Reads);
     }
 
+    // The reload is the screen's work, not the publisher's: it is a query, and the publisher is an outbox handler that
+    // the drain runs before the next one. A reload awaited by the publisher would put every open screen's query — and a
+    // slow or hung one — in front of every notification.
+    [Fact]
+    public async Task ASlowReload_DoesNotHoldThePublisher_AndThenRendersWhenItFinishes()
+    {
+        var gate = new TaskCompletionSource();
+        var cut = Render<Counter>(p => p.Add(c => c.ReloadGate, gate.Task));
+
+        await Publish(LiveSignalKind.InboxChanged).AsTask().WaitAsync(TimeSpan.FromSeconds(2)); // returned although the reload waits
+        Assert.Equal("reads=1", cut.Find("p").TextContent);
+
+        gate.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Equal("reads=2", cut.Find("p").TextContent));
+    }
+
     private sealed class Counter : LiveComponentBase
     {
+        [Parameter]
+        public Task? ReloadGate { get; set; }
+
         [Parameter]
         public bool FailOnReload { get; set; }
 
@@ -101,13 +122,15 @@ public sealed class LiveComponentBaseTests : BunitContext
             await ReloadOnAsync(LiveSignalKind.InboxChanged, LoadAsync);
         }
 
-        private Task LoadAsync()
+        private async Task LoadAsync()
         {
             if (Reads >= 1 && FailOnReload)
                 throw new InvalidOperationException("the query failed");
 
+            if (Reads >= 1 && ReloadGate is { } gate)
+                await gate;
+
             Reads++;
-            return Task.CompletedTask;
         }
 
         protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -65,7 +66,7 @@ public sealed class LiveSignalLatencyTests(ScenarioWorld world, ITestOutputHelpe
         for (var i = 0; i < samples; i++)
         {
             // A random phase of the drain cycle, so the sample covers the cycle and not one point of it.
-            await Task.Delay(Random.Shared.Next(0, (int)drain.TotalMilliseconds));
+            await Task.Delay(RandomNumberGenerator.GetInt32((int)drain.TotalMilliseconds));
 
             pending = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
             // Started BEFORE the insert, not after: the drain can pick the row up within milliseconds of the commit, and a
