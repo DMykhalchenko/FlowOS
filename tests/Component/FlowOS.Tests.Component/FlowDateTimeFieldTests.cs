@@ -11,7 +11,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #2058 — the desktop datetime field must NOT fall back to the browser's unstyled native popover:
-// the styled trigger opens a washi calendar popup, and picking a day composes the datetime-local value.
+// the styled trigger opens a washi calendar popup, and picking a day composes the "yyyy-MM-ddTHH:mm" value.
 public sealed class FlowDateTimeFieldTests : FlowOSTestContext
 {
     private string? _value = "2026-07-10T14:30";
@@ -52,8 +52,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
             .Add(c => c.ValueExpression, () => _value));
 
-        // Both surfaces render — native for touch, the styled trigger for desktop (CSS chooses).
-        Assert.Single(cut.FindAll(".dtf-native"));
+        // One surface on every width (D47-P1): the styled trigger; no native input.
         Assert.Single(cut.FindAll(".dtf-trigger"));
         Assert.Empty(cut.FindAll(".dtf-pop"));   // popup closed until the trigger is clicked
 
@@ -125,31 +124,6 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".dtf.dtf-prefilled"));
     }
 
-    // #2066 — the whole native field must open the picker, not just the calendar glyph: the picker
-    // indicator is stretched to cover the entire input (inset: 0) and made transparent.
-    [Fact]
-    public void NativeField_PickerIndicator_CoversTheWholeField()
-    {
-        var css = ReadCss();
-        var rule = System.Text.RegularExpressions.Regex.Match(
-            css, @"\.dtf-native::-webkit-calendar-picker-indicator\s*\{(?<body>[^}]*)\}");
-
-        Assert.True(rule.Success, "picker-indicator rule not found in FlowDateTimeField.razor.css");
-        var body = rule.Groups["body"].Value;
-        Assert.Contains("inset: 0", body);   // covers the whole field
-        Assert.Contains("cursor: pointer", body);
-    }
-
-    private static string ReadCss()
-    {
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
-            dir = Directory.GetParent(dir)?.FullName;
-        Assert.NotNull(dir);
-        return File.ReadAllText(Path.Combine(dir!,
-            "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDateTimeField.razor.css"));
-    }
-
     // #3943 — TimeOnlyMode: the caller already fixed the date (a calendar day-click), so only the time
     // is still the person's to set. It renders FlowTimeField (guaranteed 24h select-pair) on every form
     // factor — no native input[type=time] (whose 12h/24h form follows the browser's UI locale) and no
@@ -163,7 +137,6 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
             .Add(c => c.ValueExpression, () => _value));
 
-        Assert.Empty(cut.FindAll(".dtf-native"));
         Assert.Empty(cut.FindAll(".dtf-trigger"));
         Assert.Empty(cut.FindAll(".dtf-pop"));
         Assert.Empty(cut.FindAll(".dtf-grid"));
@@ -192,8 +165,8 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.NotEqual(halves[0].GetAttribute("aria-label"), halves[1].GetAttribute("aria-label"));
     }
 
-    // #3943 — the shared .dtf-invalid rule targets .dtf-native/.dtf-trigger, neither of which
-    // TimeOnlyMode renders, so the rose error underline must reach FlowTimeField via its Class param.
+    // #3943 — the shared .dtf-invalid rule targets .dtf-trigger, which
+    // TimeOnlyMode does not render, so the rose error underline must reach FlowTimeField via its Class param.
     private sealed class TimeOnlyModel
     {
         [Required(ErrorMessage = "Time is required")]
@@ -231,7 +204,21 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
     // a 12h AM/PM spinner into our own washi popup on the class start/end fields (breaks the design
     // system + inconsistent with the 24h fields it sits under).
     [Fact]
-    public void DesktopPopup_TimeControl_Is24hSelectPair_NotANativeTimeInput()
+    public void Field_RendersNoNativeDateOrTimeInput_Closed_Or_Open()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Empty(cut.FindAll("input[type=datetime-local], input[type=date], input[type=time]"));
+        cut.Find(".dtf-trigger").Click();
+
+        Assert.Empty(cut.FindAll("input[type=datetime-local], input[type=date], input[type=time], select"));
+    }
+
+    [Fact]
+    public void Popup_TimeControl_IsTheFlowTimeField_NotASelectPair()
     {
         var cut = Render<FlowDateTimeField>(p => p
             .Add(c => c.Value, _value)
@@ -240,20 +227,12 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
 
         cut.Find(".dtf-trigger").Click();
 
-        var selects = cut.FindAll(".dtf-time-sel");
-        Assert.Equal(2, selects.Count);
-        // no native time input anywhere in the popup — that is the whole point.
-        Assert.DoesNotContain("type=\"time\"", cut.Find(".dtf-pop").OuterHtml);
-        // the hour select offers a full 24h range (00..23), so 24h is structural, not locale-dependent.
-        var hourOptions = selects[0].QuerySelectorAll("option");
-        Assert.Equal(24, hourOptions.Length);
-        Assert.Equal("00", hourOptions[0].TextContent.Trim());
-        Assert.Equal("23", hourOptions[23].TextContent.Trim());
-        Assert.Equal(60, selects[1].QuerySelectorAll("option").Length);
+        Assert.Single(cut.FindAll(".dtf-pop .ftf-trigger"));
+        Assert.Empty(cut.FindAll(".dtf-time-sel"));
     }
 
     [Fact]
-    public void DesktopPopup_ChangingTheHourSelect_RecomposesValue_KeepingDateAndMinutes()
+    public void Popup_PickingFromTheFlowTimeFieldGrids_RecomposesValue_KeepingTheDate()
     {
         string? captured = null;
         var cut = Render<FlowDateTimeField>(p => p
@@ -262,63 +241,11 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueExpression, () => _value));
 
         cut.Find(".dtf-trigger").Click();
-        cut.FindAll(".dtf-time-sel")[0].Change("09");
+        cut.Find(".dtf-pop .ftf-trigger").Click();
+        cut.FindAll(".ftf-cell").First(c => c.TextContent == "09").Click();
+        cut.FindAll(".ftf-cell").First(c => c.TextContent == "15").Click();
 
-        Assert.Equal("2026-07-10T09:30", captured);
-    }
-
-    [Fact]
-    public void DesktopPopup_ChangingTheMinuteSelect_RecomposesValue_KeepingDateAndHours()
-    {
-        string? captured = null;
-        var cut = Render<FlowDateTimeField>(p => p
-            .Add(c => c.Value, _value)   // 2026-07-10T14:30
-            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
-            .Add(c => c.ValueExpression, () => _value));
-
-        cut.Find(".dtf-trigger").Click();
-        cut.FindAll(".dtf-time-sel")[1].Change("05");
-
-        Assert.Equal("2026-07-10T14:05", captured);
-    }
-
-    // #5606 — MinuteStep trims the native minute listbox (the owner found the full 60-row list too tall
-    // to open comfortably); a native <select>'s open listbox cannot be height-capped by CSS, so this is
-    // the implementable fix.
-    [Fact]
-    public void MinuteStep_TrimsTheMinuteSelectToTheSteppedValues()
-    {
-        var cut = Render<FlowDateTimeField>(p => p
-            .Add(c => c.Value, _value)   // 2026-07-10T14:30 — :30 is on-grid for a 5-step
-            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
-            .Add(c => c.MinuteStep, 5)
-            .Add(c => c.ValueExpression, () => _value));
-
-        cut.Find(".dtf-trigger").Click();
-
-        var minuteOptions = cut.FindAll(".dtf-time-sel")[1].QuerySelectorAll("option");
-        Assert.Equal(12, minuteOptions.Length);
-        Assert.All(minuteOptions, o => Assert.Equal(0, int.Parse(o.GetAttribute("value")!) % 5));
-    }
-
-    // A minute the stored value already holds, but the step cannot represent (e.g. :37 under step 5),
-    // must still display and round-trip — the step trims the OPTION list, it never rounds a value
-    // already held.
-    [Fact]
-    public void MinuteStep_PreservesAnOffGridStoredMinute()
-    {
-        var cut = Render<FlowDateTimeField>(p => p
-            .Add(c => c.Value, "2026-07-10T14:37")
-            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
-            .Add(c => c.MinuteStep, 5)
-            .Add(c => c.ValueExpression, () => _value));
-
-        cut.Find(".dtf-trigger").Click();
-
-        var minuteOptions = cut.FindAll(".dtf-time-sel")[1].QuerySelectorAll("option");
-        Assert.Equal(13, minuteOptions.Length);   // the usual 12 stepped rows + the off-grid :37
-        var selected = Assert.Single(minuteOptions, o => o.HasAttribute("selected"));
-        Assert.Equal("37", selected.GetAttribute("value"));
+        Assert.Equal("2026-07-10T09:15", captured);
     }
 
     [Fact]
