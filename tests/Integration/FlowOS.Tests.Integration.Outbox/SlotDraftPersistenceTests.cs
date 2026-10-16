@@ -149,4 +149,29 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
         Assert.Empty(await ScheduleCreatedRowsAsync());
     }
+
+    // Create throws hall_not_found for a hall that is not the tenant's; a draft must not skip the check silently and
+    // open over a capacity nobody compared (QA, review of #7306).
+    [Fact]
+    public async Task OpeningADraftWhoseHallIsNotTheTenants_IsRefused_AndStaysADraft()
+    {
+        var id = await CreateTimelessDraftAsync();
+        var start = DateTimeOffset.UtcNow.AddDays(2);
+
+        await using (var scheduling = Scheduling())
+        {
+            var slot = await scheduling.ScheduleSlots.SingleAsync(s => s.Id == id);
+            slot.UpdateDraftDetails("P", "Hatha", HallId.New(), 10, null);
+            slot.UpdateTimeRange(new TimeRange(start, start.AddHours(1)), DateTimeOffset.UtcNow);
+            await scheduling.SaveChangesAsync();
+        }
+
+        await using var open = Scheduling();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenSlotForBookingHandler(new ScheduleSlotRepository(open), new HallRepository(open))
+                .HandleAsync(new OpenSlotForBookingCommand(_tenant, id), CancellationToken.None));
+
+        Assert.Equal("schedule.hall_not_found", ex.Message);
+        Assert.Empty(await ScheduleCreatedRowsAsync());
+    }
 }

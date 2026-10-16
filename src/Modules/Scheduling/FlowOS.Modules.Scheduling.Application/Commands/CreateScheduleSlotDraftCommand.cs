@@ -34,10 +34,12 @@ public sealed class CreateScheduleSlotDraftHandler
         _halls = halls;
     }
 
-    // The full invariants — the discipline taxonomy, the Pro gate for an online class, the hall and instructor
-    // double-booking, the past start — are NOT checked here: a draft may be incomplete, and each of those runs
-    // when booking is opened (ScheduleSlot.OpenBooking). What is checked is what a draft can already be wrong
-    // about: a named hall must be the tenant's own, and a half-given time range is refused rather than guessed.
+    // What is checked here is only what a draft can already be wrong about: a named hall must be the tenant's own, and a
+    // half-given time range is refused rather than guessed. The invariants of the AGGREGATE run at OpenBooking (valid
+    // range, start not past, capacity within the hall, discipline present, price) — but the checks that live in
+    // CreateScheduleSlotHandler, not in the aggregate, do NOT: the discipline taxonomy, the Pro gate for an online or
+    // practitioner-owned class, and the double-booking of a hall or instructor. Nothing runs them when a draft is
+    // opened today, so a draft must not be wired to a screen until they do (#7860).
     public async Task<ScheduleSlotId> HandleAsync(CreateScheduleSlotDraftCommand command, CancellationToken cancellationToken)
     {
         if (command.StartUtc.HasValue != command.EndUtc.HasValue)
