@@ -75,6 +75,23 @@ internal abstract class FlowOSWebFactory(string connectionString) : WebApplicati
         return config;
     }
 
+    // Every DbContext the host registered, at the one container — for a test whose requests may reach any module and which
+    // does not own the list of modules (#7821). A context nobody resolves never connects.
+    protected void RepointEveryRegisteredContext(IServiceCollection services)
+    {
+        var contexts = services
+            .Select(d => d.ServiceType)
+            .Where(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(DbContextOptions<>))
+            .Select(t => t.GetGenericArguments()[0])
+            .Where(t => typeof(DbContext).IsAssignableFrom(t))
+            .Distinct()
+            .ToList();
+
+        var repoint = typeof(FlowOSWebFactory).GetMethod(nameof(Repoint), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        foreach (var context in contexts)
+            repoint.MakeGenericMethod(context).Invoke(this, [services]);
+    }
+
     protected void Repoint<TContext>(IServiceCollection services) where TContext : DbContext
     {
         services.RemoveAll<DbContextOptions<TContext>>();
