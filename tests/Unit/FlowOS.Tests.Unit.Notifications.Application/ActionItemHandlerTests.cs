@@ -1,0 +1,327 @@
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Notifications.Application;
+
+// D24-Q9a, Q14 — the lifecycle through the handlers: idempotent create, close by subject, expire, and the read that checks a
+// space once per request and never trusts the reader's own list of spaces.
+public sealed class ActionItemHandlerTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+    private static readonly Guid Occurrence = Guid.NewGuid();
+
+    private readonly FakeActionItems _items = new();
+    private readonly FakeSpaces _spaces = new();
+
+    private CreateActionItemCommand Mark(
+        TenantId? tenant, ActionItemRecipient recipient, Guid? subject = null, DateTimeOffset? visibleFrom = null,
+        DateTimeOffset? deadline = null, DateTimeOffset? classStart = null) =>
+        new(tenant, recipient, ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, subject ?? Occurrence,
+            visibleFrom ?? Now, deadline, classStart, Now);
+
+    private static ActionItemRecipient Actor(PlatformActorId actor) => RecipientRef.ForActor(actor.Value);
+
+    private Task<bool> CreateAsync(CreateActionItemCommand command) =>
+        new CreateActionItemHandler(_items).HandleAsync(command, default);
+
+    private ActionItemReader ReaderOf(PlatformActorId actor, params TenantId[] spaces) =>
+        new(actor, [Actor(actor).Value], spaces);
+
+    private Task<IReadOnlyList<ActionItemDto>> OpenAsync(ActionItemReader reader, DateTimeOffset? now = null) =>
+        new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces)).HandleAsync(new GetOpenActionsQuery(reader, now ?? Now), default);
+
+    [Fact]
+    public async Task Create_StoresTheItem_AndARedeliveryStoresNothing()
+    {
+        var tenant = TenantId.New();
+
+        Assert.True(await CreateAsync(Mark(tenant, Actor(Teacher))));
+        Assert.False(await CreateAsync(Mark(tenant, Actor(Teacher))));
+
+        Assert.Single(_items.All);
+    }
+
+    [Fact]
+    public async Task ARedeliveredCreatingEvent_AfterTheResolution_DoesNotReopenTheItem()
+    {
+        var tenant = TenantId.New();
+        await CreateAsync(Mark(tenant, Actor(Teacher)));
+        await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
+
+        Assert.False(await CreateAsync(Mark(tenant, Actor(Teacher))));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(_items.All).Status);
+        Assert.Empty(await OpenAsync(ReaderOf(Teacher), Now.AddDays(1)));
+    }
+
+    [Fact]
+    public async Task Resolve_ClosesTheItemOfEveryRecipientOfTheSubject_AndNoOtherSubject()
+    {
+        var other = PlatformActorId.New();
+        await CreateAsync(Mark(null, Actor(Teacher)));
+        await CreateAsync(Mark(null, Actor(other)));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid()));
+
+        var closed = await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
+
+        Assert.Equal(2, closed);
+        Assert.Equal(1, _items.All.Count(i => i.IsOpen));
+    }
+
+    [Fact]
+    public async Task Resolve_Twice_ClosesNothingTheSecondTime()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher)));
+        var command = new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now);
+        var handler = new ResolveActionItemsHandler(_items);
+
+        await handler.HandleAsync(command, default);
+
+        Assert.Equal(0, await handler.HandleAsync(command, default));
+    }
+
+    [Fact]
+    public async Task Expire_ClosesOnlyTheItemsWhoseDeadlineHasPassed()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddHours(1)));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddHours(3)));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid()));
+
+        var expired = await new ExpireDueActionItemsHandler(_items).HandleAsync(new ExpireDueActionItemsCommand(Now.AddHours(2), 100), default);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(2, _items.All.Count(i => i.IsOpen));
+    }
+
+    [Fact]
+    public async Task Expire_WorksABatchAtATime()
+    {
+        for (var i = 0; i < 5; i++)
+            await CreateAsync(Mark(null, Actor(Teacher), subject: Guid.NewGuid(), deadline: Now.AddMinutes(i + 1)));
+
+        var first = await new ExpireDueActionItemsHandler(_items).HandleAsync(new ExpireDueActionItemsCommand(Now.AddHours(1), 2), default);
+
+        Assert.Equal(2, first);
+        Assert.Equal(3, _items.All.Count(i => i.IsOpen));
+    }
+
+    [Fact]
+    public async Task OpenActions_AreOrderedByDeadline_ThenClassTime_ThoseWithNoneLast()
+    {
+        var late = Guid.NewGuid();
+        var soon = Guid.NewGuid();
+        var sameDeadlineEarlyClass = Guid.NewGuid();
+        var sameDeadlineLateClass = Guid.NewGuid();
+        var none = Guid.NewGuid();
+        await CreateAsync(Mark(null, Actor(Teacher), subject: none));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: late, deadline: Now.AddDays(3)));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: sameDeadlineLateClass, deadline: Now.AddDays(1), classStart: Now.AddHours(9)));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: soon, deadline: Now.AddHours(2)));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: sameDeadlineEarlyClass, deadline: Now.AddDays(1), classStart: Now.AddHours(8)));
+
+        var open = await OpenAsync(ReaderOf(Teacher));
+
+        Assert.Equal([soon, sameDeadlineEarlyClass, sameDeadlineLateClass, late, none], open.Select(o => o.SubjectId));
+    }
+
+    [Fact]
+    public async Task AnItemIsNotShownBeforeItsVisibleFrom_AndIsShownFromThen()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher), visibleFrom: Now.AddHours(1)));
+
+        Assert.Empty(await OpenAsync(ReaderOf(Teacher)));
+        Assert.Single(await OpenAsync(ReaderOf(Teacher), Now.AddHours(1)));
+    }
+
+    [Fact]
+    public async Task AMarkMadeBeforeTheClassEnds_ClosesTheItemBeforeItEverAppears()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher), visibleFrom: Now.AddHours(1)));
+        await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
+
+        Assert.Empty(await OpenAsync(ReaderOf(Teacher), Now.AddHours(2)));
+    }
+
+    [Fact]
+    public async Task ASpaceItem_IsSeenByAPersonOfTheSpace_AndByNobodyElse()
+    {
+        var space = TenantId.New();
+        var admin = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        _spaces.Allow(admin, space);
+        await CreateAsync(Mark(space, ActionItemRecipient.ForSpace(space)));
+
+        Assert.Single(await OpenAsync(ReaderOf(admin, space)));
+        Assert.Empty(await OpenAsync(ReaderOf(stranger, space)));
+    }
+
+    [Fact]
+    public async Task APersonAddedLater_SeesTheItemsAlreadyOpen_AndOneRemovedStopsSeeingThem()
+    {
+        var space = TenantId.New();
+        var later = PlatformActorId.New();
+        await CreateAsync(Mark(space, ActionItemRecipient.ForSpace(space)));
+
+        Assert.Empty(await OpenAsync(ReaderOf(later, space)));
+        _spaces.Allow(later, space);
+        Assert.Single(await OpenAsync(ReaderOf(later, space)));
+        _spaces.Revoke(later, space);
+        Assert.Empty(await OpenAsync(ReaderOf(later, space)));
+    }
+
+    [Fact]
+    public async Task ASpaceTheReaderNamesButIsNotIn_IsNeverTrusted()
+    {
+        var space = TenantId.New();
+        var stranger = PlatformActorId.New();
+        await CreateAsync(Mark(space, ActionItemRecipient.ForSpace(space)));
+
+        var open = await OpenAsync(ReaderOf(stranger, space, TenantId.New()));
+
+        Assert.Empty(open);
+    }
+
+    [Fact]
+    public async Task EachSpace_IsCheckedOncePerRequest_HoweverManyTimesItIsNamed()
+    {
+        var space = TenantId.New();
+        var admin = PlatformActorId.New();
+        _spaces.Allow(admin, space);
+
+        await OpenAsync(ReaderOf(admin, space, space, space));
+
+        Assert.Equal(1, _spaces.Checks);
+    }
+
+    [Fact]
+    public async Task TheBadgeCount_IsTheLengthOfTheList_ForTheSameReader()
+    {
+        var space = TenantId.New();
+        var admin = PlatformActorId.New();
+        _spaces.Allow(admin, space);
+        await CreateAsync(Mark(space, ActionItemRecipient.ForSpace(space), subject: Guid.NewGuid()));
+        await CreateAsync(Mark(null, Actor(admin), subject: Guid.NewGuid()));
+        await CreateAsync(Mark(null, Actor(admin), subject: Guid.NewGuid(), visibleFrom: Now.AddDays(1)));
+        var reader = ReaderOf(admin, space);
+
+        var list = await OpenAsync(reader);
+        var count = await new GetOpenActionCountQueryHandler(
+            new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces))).HandleAsync(new GetOpenActionCountQuery(reader, Now), default);
+
+        Assert.Equal(list.Count, count);
+        Assert.Equal(2, count);
+    }
+
+    [Fact]
+    public async Task ClosedActions_AreReturnedAsInformationalRows_NewestFirst()
+    {
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        await CreateAsync(Mark(null, Actor(Teacher), subject: a));
+        await CreateAsync(Mark(null, Actor(Teacher), subject: b));
+        var resolve = new ResolveActionItemsHandler(_items);
+        await resolve.HandleAsync(new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, a, Now), default);
+        await resolve.HandleAsync(new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, b, Now.AddMinutes(5)), default);
+
+        var closed = await new GetClosedActionsQueryHandler(_items, new ActionItemAudience(_spaces))
+            .HandleAsync(new GetClosedActionsQuery(ReaderOf(Teacher), 10), default);
+
+        Assert.Equal([b, a], closed.Select(c => c.SubjectId));
+        Assert.All(closed, c => Assert.Equal(ActionItemStatus.Done, c.Status));
+    }
+
+    [Fact]
+    public async Task APersonalItem_IsNotSeenByAnotherPerson()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher)));
+
+        Assert.Empty(await OpenAsync(ReaderOf(PlatformActorId.New())));
+    }
+
+    private sealed class FakeSpaces : ISpaceAuthority
+    {
+        private readonly HashSet<(Guid, Guid)> _allowed = [];
+
+        public int Checks { get; private set; }
+
+        public void Allow(PlatformActorId actor, TenantId space) => _allowed.Add((actor.Value, space.Value));
+
+        public void Revoke(PlatformActorId actor, TenantId space) => _allowed.Remove((actor.Value, space.Value));
+
+        public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken)
+        {
+            Checks++;
+            return Task.FromResult(_allowed.Contains((actor.Value, space.Value)));
+        }
+
+        public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlatformActorId>>([.. _allowed.Where(a => a.Item2 == space.Value).Select(a => new PlatformActorId(a.Item1))]);
+    }
+
+    private sealed class FakeActionItems : IActionItemRepository
+    {
+        private readonly List<ActionItem> _all = [];
+
+        public IReadOnlyList<ActionItem> All => _all;
+
+        public Task<bool> TryAddAsync(ActionItem item, CancellationToken cancellationToken)
+        {
+            if (_all.Any(a => a.TenantId == item.TenantId && a.RecipientRef == item.RecipientRef && a.Type == item.Type
+                              && a.SubjectKind == item.SubjectKind && a.SubjectId == item.SubjectId))
+                return Task.FromResult(false);
+
+            _all.Add(item);
+            return Task.FromResult(true);
+        }
+
+        public Task<ActionItem?> FindAsync(
+            TenantId? tenantId, string recipientRef, ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(_all.FirstOrDefault(a => a.TenantId == tenantId && a.RecipientRef == recipientRef && a.Type == type
+                                                     && a.SubjectKind == subjectKind && a.SubjectId == subjectId));
+
+        public Task<IReadOnlyList<ActionItem>> GetOpenVisibleAsync(
+            IReadOnlyCollection<string> recipientRefs, DateTimeOffset now, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all
+                .Where(a => recipientRefs.Contains(a.RecipientRef) && a.IsVisibleAt(now))
+                .OrderBy(a => a.DeadlineUtc is null)
+                .ThenBy(a => a.DeadlineUtc)
+                .ThenBy(a => a.ClassStartsAtUtc is null)
+                .ThenBy(a => a.ClassStartsAtUtc)
+                .ThenBy(a => a.CreatedAtUtc)
+                .ToList());
+
+        public Task<IReadOnlyList<ActionItem>> GetClosedAsync(
+            IReadOnlyCollection<string> recipientRefs, int take, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all
+                .Where(a => recipientRefs.Contains(a.RecipientRef) && !a.IsOpen)
+                .OrderByDescending(a => a.ClosedAtUtc)
+                .Take(take)
+                .ToList());
+
+        public Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
+            ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all
+                .Where(a => a.IsOpen && a.Type == type && a.SubjectKind == subjectKind && a.SubjectId == subjectId)
+                .ToList());
+
+        public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all
+                .Where(a => a.IsOpen && a.DeadlineUtc is { } d && d <= now)
+                .OrderBy(a => a.DeadlineUtc)
+                .Take(take)
+                .ToList());
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

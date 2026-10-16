@@ -28,6 +28,13 @@ public static class NotificationsInfrastructureExtensions
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IActionItemRepository, ActionItemRepository>();
+        services.AddScoped<ActionItemAudience>();
+        services.AddScoped<CreateActionItemHandler>();
+        services.AddScoped<ResolveActionItemsHandler>();
+        services.AddScoped<ExpireDueActionItemsHandler>();
+        services.AddScoped<GetOpenActionsQueryHandler>();
+        services.AddScoped<GetOpenActionCountQueryHandler>();
+        services.AddScoped<GetClosedActionsQueryHandler>();
         services.AddScoped<INotificationReadStateRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();
