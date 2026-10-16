@@ -92,7 +92,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
         occurrence._parts.Add(ParticipantPart.Create(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor, hostSubject));
-        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow));
+        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow, conductor));
         return occurrence;
     }
 
@@ -113,7 +113,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
         occurrence._parts.Add(ParticipantPart.CreatePending(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor));
-        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow));
+        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow, conductor));
         return occurrence;
     }
 
@@ -745,7 +745,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         // IsUnknown convention the backfilled legacy rows use, so Describe correctly reports nobody
         // rather than filing this under an invented or wrong client.
         foreach (var studentPart in _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present))
-            _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), default, SealedAt.Value, AttendanceStatus.Present));
+            _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), default, SealedAt.Value, AttendanceStatus.Present, Id));
 
         if (assembled)
             EmitEdgeEligibilities();

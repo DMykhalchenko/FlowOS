@@ -10,7 +10,11 @@ public sealed record AttendanceMarked(
     BookingId BookingId,
     ClientId ClientId,
     DateTimeOffset OccurredAtUtc,
-    AttendanceStatus Status) : ICarriesPersonalData
+    AttendanceStatus Status,
+    // D24-A0-4 — the class this mark belongs to, so a mark made from the slot sheet can close the matching ActionItem.
+    // Set where the mark comes from an occurrence; null for a per-booking AttendanceRecord, which does not know one.
+    // New, optional, with a default: an outbox row written before the field existed has none.
+    ActOccurrenceId? OccurrenceId = null) : ICarriesPersonalData
 {
     // #4639 — named on the precedent of BookingCreated (#4618): the record is about the client, not
     // the booking. A ClientId of default(Guid) means a row backfilled from before this column existed
