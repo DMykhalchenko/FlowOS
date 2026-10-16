@@ -37,6 +37,52 @@ public sealed class ActionItemRepository : IActionItemRepository
                  && a.SubjectKind == subjectKind && a.SubjectId == subjectId,
             cancellationToken);
 
+    public async Task<IReadOnlyList<ActionItem>> GetOpenVisibleAsync(
+        IReadOnlyCollection<string> recipientRefs, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var refs = recipientRefs.ToArray();
+        return await _db.ActionItems
+            .AsNoTracking()
+            .Where(a => refs.Contains(a.RecipientRef) && a.Status == ActionItemStatus.Open && a.VisibleFromUtc <= now)
+            .OrderBy(a => a.DeadlineUtc == null)
+            .ThenBy(a => a.DeadlineUtc)
+            .ThenBy(a => a.ClassStartsAtUtc == null)
+            .ThenBy(a => a.ClassStartsAtUtc)
+            .ThenBy(a => a.CreatedAtUtc)
+            .ThenBy(a => a.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ActionItem>> GetClosedAsync(
+        IReadOnlyCollection<string> recipientRefs, int take, CancellationToken cancellationToken)
+    {
+        var refs = recipientRefs.ToArray();
+        return await _db.ActionItems
+            .AsNoTracking()
+            .Where(a => refs.Contains(a.RecipientRef) && a.Status != ActionItemStatus.Open)
+            .OrderByDescending(a => a.ClosedAtUtc)
+            .ThenByDescending(a => a.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
+        ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken)
+        => await _db.ActionItems
+            .Where(a => a.Type == type && a.SubjectKind == subjectKind && a.SubjectId == subjectId && a.Status == ActionItemStatus.Open)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
+        => await _db.ActionItems
+            .Where(a => a.Status == ActionItemStatus.Open && a.DeadlineUtc != null && a.DeadlineUtc <= now)
+            .OrderBy(a => a.DeadlineUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

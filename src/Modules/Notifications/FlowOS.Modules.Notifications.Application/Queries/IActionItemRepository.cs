@@ -15,5 +15,23 @@ public interface IActionItemRepository
         TenantId? tenantId, string recipientRef, ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId,
         CancellationToken cancellationToken);
 
+    // The open items of these recipients that are visible at `now`, in the order the list shows them: by deadline
+    // (an item with none last), then by the start of the class (none last), then by creation. No special case for
+    // any type — the rule is general, a payment reminder obeys it too.
+    Task<IReadOnlyList<ActionItem>> GetOpenVisibleAsync(
+        IReadOnlyCollection<string> recipientRefs, DateTimeOffset now, CancellationToken cancellationToken);
+
+    // The closed items, newest closing first — the informational rows of the inbox.
+    Task<IReadOnlyList<ActionItem>> GetClosedAsync(
+        IReadOnlyCollection<string> recipientRefs, int take, CancellationToken cancellationToken);
+
+    // Every OPEN item of this type about this subject, whoever it is addressed to: one resolution event closes
+    // the item of each recipient. Tracked, so the caller closes them and saves.
+    Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
+        ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken);
+
+    // Open items whose deadline has passed, oldest deadline first. Tracked.
+    Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
