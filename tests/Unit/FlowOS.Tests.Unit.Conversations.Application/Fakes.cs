@@ -48,6 +48,10 @@ internal sealed class FakeSpaceAuthority : ISpaceAuthority
 
     public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken) =>
         Task.FromResult(_admins.Contains((actor.Value, space.Value)));
+
+    public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PlatformActorId>>(
+            [.. _admins.Where(a => a.Space == space.Value).Select(a => new PlatformActorId(a.Actor))]);
 }
 
 // In-memory store with the same promises as the real one: reading is by participant, and a first send that loses the race on the
