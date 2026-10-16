@@ -4,7 +4,13 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -41,7 +47,8 @@ public sealed class ClassRosterClientTests
     }
 
     private static Fixture Setup(
-        IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false)
+        IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
+        bool annaPaidInCash = false, bool olhaOnMembership = false)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -54,18 +61,18 @@ public sealed class ClassRosterClientTests
         var anna = Client.Create(Studio, "Анна", "Коваль", gdprConsentGiven: true);
         var olha = Client.Create(Studio, "Ольга", "Мельник", gdprConsentGiven: true);
 
-        BookingAggregate Book(Client c)
+        BookingAggregate Book(Client c, Guid? membershipId = null, AttributionInfo? attribution = null)
         {
             var b = BookingAggregate.Create(
                 Studio, new BookingClientId(c.Id.Value), slotId, tenantSuspended: false, bookerIsSlotInstructor: false,
-                slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: Now);
+                slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: Now, attribution: attribution, membershipId: membershipId);
             b.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
             return b;
         }
 
-        var annaBooking = Book(anna);
+        var annaBooking = Book(anna, attribution: AttributionInfo.Capture("instagram", null, null, null, null, null));
         annaBooking.SetStudentNote("коліно", Now);
-        var olhaBooking = Book(olha);
+        var olhaBooking = Book(olha, membershipId: olhaOnMembership ? Guid.NewGuid() : null);
         if (olhaCancelled)
             olhaBooking.Cancel(Now, start, TimeSpan.FromHours(2), "client_request");
 
@@ -93,7 +100,25 @@ public sealed class ClassRosterClientTests
         var hosts = Substitute.For<ITenantHostResolver>();
         hosts.IsHostOfTenantAsync(Studio, host, Arg.Any<CancellationToken>()).Returns(true);
 
+        var orders = Substitute.For<IOrderRepository>();
+        var payments = Substitute.For<IPaymentRepository>();
+        if (annaPaidInCash)
+        {
+            var ref1 = BookingPaymentOrderId.For(annaBooking.Id.Value);
+            var order = Order.Create(
+                Studio, ConnectionOwner.Studio(Studio), PaymentClientId.ForCrmClient(anna.Id.Value), ref1, 45000, "Hatha", Now);
+            var cash = Payment.Create(
+                Studio, order.Id, order.ClientId, "desk-" + Guid.NewGuid(), 45000, "Desk payment", SettlementKind.Cash);
+            cash.MarkCompleted("{}", Now);
+            orders.FindBySubjectRefAsync(Studio, ref1, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Order?>(order));
+            payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<Payment>>([cash]));
+        }
+
         var services = new ServiceCollection();
+        services.AddSingleton(orders);
+        services.AddSingleton(payments);
+        services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();
         services.AddSingleton(bookings);
         services.AddSingleton(waitlist);
         services.AddSingleton(slots);
@@ -209,5 +234,34 @@ public sealed class ClassRosterClientTests
         var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
 
         Assert.True(view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).FirstTime);
+    }
+
+    [Fact]
+    public async Task ThePaymentMarkIsTheBookingCardsOwn_CashIsPaid_AMembershipSeatIsNotMoney()
+    {
+        var f = Setup(annaPaidInCash: true, olhaOnMembership: true);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.Equal(BookingPaymentMark.Paid, view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).Payment);
+        Assert.Equal(BookingPaymentMark.Membership, view.Rows.Single(r => r.ClientId == f.Olha.Id.Value).Payment);
+        Assert.Equal(1, view.Paid);
+        Assert.Equal(1, view.OnMembership);
+        Assert.Equal(45000, view.PaidKopecks);
+    }
+
+    [Fact]
+    public async Task TheSourceAndTheSum_AreTheSpacesFields_TheLeaderDoesNotGetThem()
+    {
+        var f = Setup(annaPaidInCash: true);
+
+        var forSpace = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+        var forLeader = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.Equal("instagram", forSpace!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).Source);
+        Assert.NotNull(forSpace.PaidKopecks);
+        Assert.All(forLeader!.Rows, r => Assert.Null(r.Source));
+        Assert.Null(forLeader.PaidKopecks);
+        Assert.Equal(1, forLeader.Paid);
     }
 }
