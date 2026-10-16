@@ -81,13 +81,11 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
                 StateHasChanged();
             }).ConfigureAwait(false);
         }
-        catch (Exception ex) when (!_disposed)
+        catch (Exception ex)
         {
-            Logger.LogWarning(ex, "A live screen failed to re-read after a signal; it keeps what it had until the next read");
-        }
-        catch (Exception)
-        {
-            // Disposed meanwhile: the circuit or the component is gone, and so is anyone who would read the log line.
+            // Disposed meanwhile: the component or its circuit is gone, and so is anyone who would read the line.
+            if (!_disposed)
+                Logger.LogWarning(ex, "A live screen failed to re-read after a signal; it keeps what it had until the next read");
         }
     }
 
