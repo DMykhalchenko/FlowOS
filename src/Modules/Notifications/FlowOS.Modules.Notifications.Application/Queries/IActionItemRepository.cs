@@ -26,9 +26,10 @@ public interface IActionItemRepository
         IReadOnlyCollection<string> recipientRefs, int take, CancellationToken cancellationToken);
 
     // Every OPEN item of this type about this subject, whoever it is addressed to: one resolution event closes
-    // the item of each recipient. Tracked, so the caller closes them and saves.
+    // the item of each recipient. With a recipient, only that one's — for a subject several people can hold at once (a
+    // freed seat offered to more than one client). Tracked, so the caller closes them and saves.
     Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
-        ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken);
+        ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, string? recipientRef, CancellationToken cancellationToken);
 
     // Open items whose deadline has passed, oldest deadline first. Tracked.
     Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
