@@ -30,7 +30,7 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.DateOnlyMode, true)
             .Add(c => c.Placeholder, "Pick a date"));
 
-        Assert.Contains("2026", cut.Find(".dtf-value").TextContent);
+        Assert.Contains("10", cut.Find(".dtf-value").TextContent);
 
         cut.Render(p => p
             .Add(c => c.Value, string.Empty)
@@ -330,5 +330,83 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         var todayCells = cut.FindAll(".dtf-day--today");
         Assert.Single(todayCells);
         Assert.Equal("15", todayCells[0].TextContent.Trim());
+    }
+
+    // D47-P5 — the field reads «пт, 16 жовтня»: weekday, day, month; the year only when it is not this year.
+    [Fact]
+    public void Trigger_ShowsWeekdayDayAndMonth_AndTheYearOnlyWhenItIsNotThisYear()
+    {
+        var thisYear = DateTime.Now.Year;
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, $"{thisYear}-07-10T14:30")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true));
+
+        var shown = cut.Find(".dtf-value").TextContent;
+        Assert.Contains("10", shown);
+        Assert.DoesNotContain(thisYear.ToString(), shown);
+
+        cut.Render(p => p
+            .Add(c => c.Value, $"{thisYear + 2}-07-10T14:30")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true));
+
+        Assert.Contains((thisYear + 2).ToString(), cut.Find(".dtf-value").TextContent);
+    }
+
+    // D47-P2 — Сьогодні · Завтра · the nearest Saturday, one press each.
+    [Fact]
+    public void Popup_OffersTodayTomorrowAndTheNearestSaturday_AsOnePressDayPicks()
+    {
+        string? captured = null;
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, "2026-07-10T14:30")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true));
+        cut.Find(".dtf-trigger").Click();
+
+        var chips = cut.FindAll(".dtf-chip");
+        Assert.Equal(3, chips.Count);
+
+        var today = DateOnly.FromDateTime(Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().Today);
+        chips[1].Click();   // Завтра
+        Assert.StartsWith(today.AddDays(1).ToString("yyyy-MM-dd"), captured);
+
+        cut.Find(".dtf-trigger").Click();
+        cut.FindAll(".dtf-chip")[2].Click();   // the nearest Saturday
+        Assert.Equal(DayOfWeek.Saturday, DateOnly.ParseExact(captured![..10], "yyyy-MM-dd").DayOfWeek);
+        Assert.True(DateOnly.ParseExact(captured![..10], "yyyy-MM-dd") > today);
+    }
+
+    [Fact]
+    public void Popup_Chips_ObeyMin_LikeTheDayCellsDo()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, "2026-07-10T14:30")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true)
+            .Add(c => c.Min, DateTime.Now.AddYears(5).ToString("yyyy-MM-ddTHH:mm")));
+        cut.Find(".dtf-trigger").Click();
+
+        Assert.All(cut.FindAll(".dtf-chip"), c => Assert.True(c.HasAttribute("disabled")));
+    }
+
+    // D47-P2 — a past day is struck through, not hidden, and still a real cell.
+    [Fact]
+    public void Popup_PastDays_AreMarkedForStrikeThrough_NotRemoved()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, "2020-07-10T14:30")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true));
+        cut.Find(".dtf-trigger").Click();
+
+        Assert.Equal(42, cut.FindAll(".dtf-day").Count);
+        Assert.All(cut.FindAll(".dtf-day"), d => Assert.Contains("dtf-day--past", d.ClassName));
     }
 }

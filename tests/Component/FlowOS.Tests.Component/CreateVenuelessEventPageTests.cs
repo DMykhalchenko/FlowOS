@@ -554,7 +554,6 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         var shown = cut.Find(".dtf-value").TextContent;
         Assert.Contains(day.Day.ToString(), shown);
-        Assert.Contains(day.Year.ToString(), shown);
         // The time of day is kept: End is still Start + the default hour.
         Assert.Contains("until", cut.Find(".etf-duration-hint").TextContent);
     }
