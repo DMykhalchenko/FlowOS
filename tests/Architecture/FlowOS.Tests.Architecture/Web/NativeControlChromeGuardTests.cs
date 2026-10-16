@@ -50,12 +50,9 @@ public sealed class NativeControlChromeGuardTests
     /// </summary>
     private static readonly Dictionary<string, string> DeliberatelyNative = new(StringComparer.Ordinal)
     {
-        ["FlowDateTimeField.razor → input[type=\"datetime-local\"].flow-input.dtf-native"] =
-            "Touch canon: the native picker is the design on phones (frontend-ux Step 3 — «native date/time "
-            + "pickers on touch»), and app.css `.flow-input[type=\"datetime-local\"]` deliberately reserves "
-            + "padding-right for the browser's own picker button. Hidden entirely at ≥768px, where the washi "
-            + "`.dtf-trigger` + popup take over. #3943 removed the type=\"time\" sibling entry: TimeOnlyMode "
-            + "no longer renders a native input at all, on either form factor — see FlowTimeField.",
+        // `input[type="datetime-local"].dtf-native` was allowlisted here as «the native picker is the
+        // design on phones» and is RETIRED by #7659 (D47-P1): FlowDateTimeField renders no native date or
+        // time input on any form factor, so the entry is gone because the control is.
         // `input[type="date"].dtf-native` was allowlisted here by #5844 and is now RETIRED by its own
         // follow-up (TS-001): the native date input's displayed value follows the browser's UI locale
         // (measured live: "09/17/2026" on a Ukrainian page, en-US container), the same defect #3301

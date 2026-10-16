@@ -37,12 +37,11 @@
     color: var(--rose-ink);
 }
 
-.dtf-invalid .dtf-native,
 .dtf-invalid .dtf-trigger {
     border-bottom-color: var(--rose);
 }
 
-/* #3943 — TimeOnlyMode renders FlowTimeField instead of .dtf-native/.dtf-trigger, so the invalid state
+/* #3943 — TimeOnlyMode renders FlowTimeField instead of .dtf-trigger, so the invalid state
    above never reached it; FlowTimeField carries no invalid state of its own (it is used standalone on
    settings rows with no validation), so FlowDateTimeField applies the rose underline itself via the
    Class parameter it passes down. */
@@ -56,54 +55,15 @@
     color: var(--rose-ink);
 }
 
-/* Touch default: the native datetime-local input is canon; the desktop trigger/popup are hidden. */
-/* FlowOS#4238: flagged against the higher-specificity `.dtf-invalid .dtf-trigger` above (L31) — no
-   cascade risk, that rule only sets border-bottom-color, disjoint from display here. */
-/* stylelint-disable-next-line no-descending-specificity */
+/* One trigger on every width (D47-P1): no native input to hide behind on touch. */
 .dtf-trigger {
-    display: none;
-}
-
-/* #5844 follow-up (TS-001) — DateOnlyMode's trigger shows on EVERY width, not just ≥768px: it has no
-   native fallback to hide behind on touch any more (a native `type="date"` input's browser-locale
-   display bug is exactly what this mode exists to avoid). */
-.dtf-trigger--always {
-    display: flex !important;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     text-align: left;
     cursor: pointer;
     color: var(--sumi);
-}
-
-/* Whole-field tap opens the picker (#2066). Native datetime-local only opens its picker from the small
-   calendar-indicator glyph by default; stretch that indicator to cover the entire input (transparent)
-   so a tap anywhere on the field — not just the glyph — opens the native picker. WebKit/Blink (mobile
-   Safari/Chrome, the touch target here). */
-.dtf-native::-webkit-calendar-picker-indicator {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    opacity: 0;
-    cursor: pointer;
-}
-
-@media (min-width: 768px) {
-    .dtf-native { display: none; }
-
-    .dtf-trigger {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        text-align: left;
-        cursor: pointer;
-        color: var(--sumi);
-    }
 }
 
 /* The trigger inherits .flow-input (bottom line, on tone); it only adds the value + icon layout. */
@@ -240,64 +200,6 @@
     margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid var(--line);
-}
-
-.dtf-time {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.dtf-time-lb {
-    font: 600 11px/1 var(--sans);
-    color: var(--sumi-3);
-}
-
-/* #3301 — the 24h HH:MM select-pair. §2 "line + chevron, no box": the box is stripped to a bottom
-   line and the native select arrow IS the chevron. Deterministic 24h, unlike the native <input
-   type="time"> it replaced (which the browser locale rendered as 12h «03:00 PM» inside our popup). */
-.dtf-time-fields {
-    display: flex;
-    align-items: baseline;
-    gap: 2px;
-}
-
-/* #3374 — strip the OS chrome (the #898 defect, one control further along): Safari otherwise draws
-   its own system box over the hairline. `appearance: none` takes the native ARROW with the box —
-   they are one control, not two — so the washi chevron from .flow-select is drawn in its place,
-   scaled down for a 13px HH:MM pair. The spec claimed the native arrow could survive the strip; it
-   cannot, and that assumption is how this instance was made. */
-.dtf-time-sel {
-    appearance: none;
-    -webkit-appearance: none;
-    min-height: 32px;
-    background-color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23897e6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 1px center;
-    background-size: 10px;
-    border: none;
-    border-bottom: 1px solid var(--line);
-    color: var(--sumi);
-    font: 500 13px/1 var(--num, var(--sans));
-    /* The chevron needs its own gutter, so this must stay a longhand AFTER any `padding` shorthand —
-       written as the shorthand it replaces, because a later `padding: 0 2px` silently reset it to 2px
-       and the glyph landed on the digits (caught by reading the computed value live, not the PNG). */
-    padding: 0 14px 0 2px;
-    cursor: pointer;
-}
-
-/* The chevron is a data-URI, so its stroke cannot read a token — it needs a per-theme twin, exactly
-   as .flow-select carries one in app.css. */
-[data-theme="dark"] .dtf-time-sel {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%237b7261' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-}
-
-.dtf-time-sel:focus { border-bottom-color: var(--take); outline: none; }
-
-.dtf-time-colon {
-    color: var(--sumi-3);
-    font: 500 13px/1 var(--num, var(--sans));
 }
 
 .dtf-done {
