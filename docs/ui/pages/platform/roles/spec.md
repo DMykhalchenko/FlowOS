@@ -71,10 +71,10 @@ pills, no table, no action dock.
 
 1. The operator enters a phone, email or account key and presses **«Знайти»** (or Enter).
 2. Each account row states what an operator needs to be sure it is the right person — key shape, email,
-   masked phone, whether the number is confirmed (the same facts as `/platform/users`) — plus a role select
+   masked phone, whether the number is confirmed (the same facts as `/platform/users`) — plus a role picker (`OptionPicker`, D47-L1 — segments for two roles, no native `<select>`, #7662)
    limited to what the **caller may grant** (Admin: Підтримка, Оператор; Owner: all four) and a **«Надати»**
    key.
-3. An account that **already holds a platform role** shows that role instead of the select: «Уже має роль:
+3. An account that **already holds a platform role** shows that role instead of the picker: «Уже має роль:
    Оператор». To change it, revoke first.
 4. «Надати» opens the confirmation sheet.
 

@@ -50,36 +50,36 @@
            or keystroke would write a row per fiddle. *@
         <form class="au-filters" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
             <div class="au-fld">
-                <label for="au-action">@Localizer["Audit.FilterAction"]</label>
-                <select id="au-action" class="au-in" @bind="_action" disabled="@_busy">
-                    <option value="">@Localizer["Audit.FilterActionAll"]</option>
-                    @foreach (var key in AuditActionCatalog.Keys)
-                    {
-                        <option value="@key">@ActionText(key)</option>
-                    }
-                    @if (!string.IsNullOrEmpty(_action) && !AuditActionCatalog.Keys.Contains(_action))
-                    {
-                        <option value="@_action">@_action</option>
-                    }
-                </select>
+                <OptionPicker TValue="string"
+                              Name="au-action"
+                              Label="@Localizer["Audit.FilterAction"]"
+                              Placeholder="@Localizer["Audit.FilterActionAll"]"
+                              Options="@ActionOptions"
+                              @bind-Value="_action"
+                              Disabled="@_busy" />
             </div>
             <div class="au-fld">
-                <label for="au-kind">@Localizer["Audit.FilterKind"]</label>
-                <select id="au-kind" class="au-in" @bind="_kind" disabled="@_busy">
-                    <option value="">@Localizer["Audit.FilterKindAll"]</option>
-                    @foreach (var kind in Enum.GetValues<OperatorAuditSubjectKind>())
-                    {
-                        <option value="@kind">@KindText(kind)</option>
-                    }
-                </select>
+                <OptionPicker TValue="string"
+                              Name="au-kind"
+                              Label="@Localizer["Audit.FilterKind"]"
+                              Placeholder="@Localizer["Audit.FilterKindAll"]"
+                              Options="@KindOptions"
+                              @bind-Value="_kind"
+                              Disabled="@_busy" />
             </div>
             <div class="au-fld">
-                <label for="au-from">@Localizer["Audit.FilterFrom"]</label>
-                <input id="au-from" class="au-in" type="date" value="@_from" @onchange="e => _from = e.Value?.ToString() ?? string.Empty" disabled="@_busy" />
+                <FlowDateTimeField Name="au-from"
+                                   DateOnlyMode="true"
+                                   Label="@Localizer["Audit.FilterFrom"]"
+                                   Disabled="@_busy"
+                                   @bind-Value="FromValue" />
             </div>
             <div class="au-fld">
-                <label for="au-to">@Localizer["Audit.FilterTo"]</label>
-                <input id="au-to" class="au-in" type="date" value="@_to" @onchange="e => _to = e.Value?.ToString() ?? string.Empty" disabled="@_busy" />
+                <FlowDateTimeField Name="au-to"
+                                   DateOnlyMode="true"
+                                   Label="@Localizer["Audit.FilterTo"]"
+                                   Disabled="@_busy"
+                                   @bind-Value="ToValue" />
             </div>
             <div class="au-go">
                 <button type="submit" class="au-key" disabled="@_busy">@Localizer["Audit.Apply"]</button>
@@ -191,6 +191,36 @@
     private string _kind = string.Empty;
     private string _from = string.Empty;
     private string _to = string.Empty;
+
+    // The filters keep their "yyyy-MM-dd" strings (they feed the query string and the range check);
+    // FlowDateTimeField speaks "yyyy-MM-ddTHH:mm", and in DateOnlyMode only the date half is read back.
+    private string? FromValue
+    {
+        get => string.IsNullOrEmpty(_from) ? null : _from + "T00:00";
+        set => _from = DatePart(value);
+    }
+
+    private string? ToValue
+    {
+        get => string.IsNullOrEmpty(_to) ? null : _to + "T00:00";
+        set => _to = DatePart(value);
+    }
+
+    private static string DatePart(string? value) => value?.Split('T')[0] ?? string.Empty;
+
+    private IReadOnlyList<PickerOption<string>> ActionOptions
+    {
+        get
+        {
+            var options = AuditActionCatalog.Keys.Select(k => new PickerOption<string>(k, ActionText(k))).ToList();
+            if (!string.IsNullOrEmpty(_action) && !AuditActionCatalog.Keys.Contains(_action))
+                options.Add(new PickerOption<string>(_action, _action));
+            return options;
+        }
+    }
+
+    private IReadOnlyList<PickerOption<string>> KindOptions =>
+        [.. Enum.GetValues<OperatorAuditSubjectKind>().Select(k => new PickerOption<string>(k.ToString(), KindText(k)))];
 
     protected override async Task OnInitializedAsync()
     {

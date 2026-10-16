@@ -60,27 +60,24 @@
                            authenticated page: it searches every feed cell, so it belongs to no one page. *@
                         <FlowHeaderSearch />
                         <span class="flow-header-badge-wrap">
+                            @* D46-N3 (#7655): the «Вхідні» key is the bell, and its NAME carries the count for a reader
+                               («Вхідні, 3 нових»). The visible badge is aria-hidden so the number is not read twice. *@
                             <a href="/me/notifications"
                                class="flow-hact"
-                               aria-label="@Localizer["Nav.Notifications"]">
-                                <span class="s-crest"><FlowIcon Name="inbox" Size="24" /></span>
-                                <span class="flow-hact-lb">@Localizer["Nav.Notifications"]</span>
+                               aria-label="@InboxName">
+                                <span class="s-crest"><FlowIcon Name="bell" Size="24" /></span>
+                                <span class="flow-hact-lb">@Localizer["Nav.Inbox"]</span>
                             </a>
                             @if (_unreadCount > 0)
                             {
-                                <span class="flow-notification-badge" aria-label="@_unreadCount">
+                                <span class="flow-notification-badge" aria-hidden="true">
                                     @(_unreadCount > 99 ? "99+" : _unreadCount.ToString())
                                 </span>
                             }
                         </span>
                         <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]"
-                                         SettingsLabel="@Localizer["Nav.Settings"]"
-                                         SignOutLabel="@Localizer["Header.SignOut"]"
                                          AvatarInitial="@_avatarInitial"
-                                         AvatarSrc="@_avatarSrc"
-                                         PlatformLinks="_platformLinks"
-                                         ProUpgradeHref="@_proUpgradeHref"
-                                         ProUpgradeLabel="@PublicLocalizer["FeedAssist.ProUpgrade.Title"]" />
+                                         AvatarSrc="@_avatarSrc" />
                     </Authorized>
                 </AuthorizeView>
             </div>
@@ -96,7 +93,9 @@
                        flashes — and if the navigation is ever missed, it simply stays. *@
                     @if (_keyGateRoute is null || IsOnKeyGateRoute(Nav.Uri))
                     {
-                        @Body
+                        <CascadingValue Value="_accountSurface">
+                            @Body
+                        </CascadingValue>
                     }
                 </ChildContent>
                 <ErrorContent>
@@ -121,6 +120,13 @@
     // A standalone PWA has no browser reload control, so the boundary fallback must carry its own.
     private const string MainLandmarkId = "flow-main";
 
+    private void RebuildAccountSurface() =>
+        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks);
+
+    private string InboxName => _unreadCount > 0
+        ? string.Format(Localizer["Nav.InboxUnread"].Value, _unreadCount)
+        : Localizer["Nav.Inbox"].Value;
+
     private string SkipHref => $"{new Uri(Nav.Uri).PathAndQuery}#{MainLandmarkId}";
 
     private void ReloadPage() => Nav.NavigateTo(Nav.Uri, forceLoad: true);
@@ -132,6 +138,8 @@
     // #7053 — the account trigger's own avatar: the initial of the signed-in name, the photo once resolved.
     private string _avatarInitial = "?";
     private string? _avatarSrc;
+    private string _displayName = string.Empty;
+    private AccountSurface? _accountSurface;
     private int _unreadCount;
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
@@ -187,6 +195,8 @@
                 : "?";
             var face = await PersonAvatar.GetAsync(new PlatformActorId(actorId), CancellationToken.None);
             _avatarSrc = face is null ? null : $"/media/{face}";
+            _displayName = who?.Trim() ?? string.Empty;
+            RebuildAccountSurface();
             await RefreshUnreadCountAsync();
             _ = StartPollingAsync();
             // #2876 — seed this facet's first-run "next step" nudges into the centre, once ever. Fire and
@@ -528,6 +538,7 @@
             && !(await BillingClient.GetForTenantAsync(new TenantId(tenantGuid), CancellationToken.None)).GrantsPro
             ? RoleBasedFeedAssistProvider.Routes.PlanComparison
             : null;
+        RebuildAccountSurface();
 
         if (ActiveFacet.Active is { } live)
         {

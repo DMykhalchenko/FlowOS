@@ -38,11 +38,7 @@
 
 .rl-ac-facts { display: block; font-size: 13px; line-height: 1.55; color: var(--sumi-2); margin: 5px 0 7px; }
 .rl-ac-act { display: flex; gap: 8px; align-items: center; }
-.rl-sel {
-    flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line-1); border-radius: var(--r-sm);
-    background: var(--paper-2); color: var(--sumi); font: 400 15px var(--sans); padding: 0 10px;
-    appearance: none; -webkit-appearance: none;
-}
+.rl-ac-act ::deep .op-field { flex: 1; min-width: 0; }
 
 .rl-key {
     flex: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
@@ -53,7 +49,7 @@
 @media (hover: hover) {
     .rl-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
-.rl-key:focus-visible, .rl-sel:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.rl-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .rl-key:disabled { opacity: .6; cursor: default; }
 
 .rl-msg { margin: 12px 20px 0; }

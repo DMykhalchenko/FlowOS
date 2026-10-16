@@ -2,21 +2,14 @@
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
 @using System.Globalization
 
-@* FlowDateTimeField — a datetime-local field that keeps the CANON on touch and fixes the desktop.
-   Value is the native "yyyy-MM-ddTHH:mm" string, so it drops in for @bind-Value / Value+ValueChanged
-   exactly like FlowInput (InputBase<string?>). Mobile (≤767px) shows the native picker (good on touch,
-   layout-ergonomics canon). Desktop (≥768px) shows a §2 line trigger that opens a washi calendar
-   popup (§5 cells) + a time control — the browser's unstyled native popover is never used there.
-   TimeOnlyMode edits only the time half of Value (FlowTimeField, #3943); DateOnlyMode (#5844) is its
-   mirror, editing only the date half — two instances bound to the SAME Value split it into independent
-   Дата/Початок controls (CreateSlotPage), which is exactly the calendar-prefill split #3943 already
-   proved out, now the page's default shape rather than a `?date=`-only exception.
-
-   DateOnlyMode follows FlowTimeField's OWN precedent, not the combined mode's mobile/desktop split
-   (#5844 follow-up, TS-001): it renders the custom trigger + calendar popup on EVERY form factor,
-   never a native `type="date"` input. #3301 already proved why for time — a native date/time input's
-   DISPLAYED value follows the browser's UI locale, uncontrollable from markup, and a native date
-   input showed "09/17/2026" (US order) on a Ukrainian page for exactly that reason. *@
+@* FlowDateTimeField — a date + time field with ONE mechanism on every form factor (D47-P1, #7659).
+   Value is the "yyyy-MM-ddTHH:mm" string, so it drops in for @bind-Value / Value+ValueChanged exactly like
+   FlowInput (InputBase<string?>). A §2 line trigger opens a washi calendar popup (§5 cells) whose footer
+   holds FlowTimeField; no native date / time input is rendered anywhere — a native input paints its value
+   by the browser's UI locale, uncontrollable from markup (#3301: «03:00 PM»; #5844: «09/17/2026» on a
+   Ukrainian page). TimeOnlyMode edits only the time half (FlowTimeField alone, #3943); DateOnlyMode (#5844)
+   is its mirror — two instances bound to the SAME Value split it into independent Дата/Початок controls
+   (CreateSlotPage). *@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -31,8 +24,7 @@
        the whole answer, on every form factor. Unlike the calendar+time popup below, FlowTimeField needs
        no mobile/desktop branch (its own spec: "the same two selects serve touch and desktop"), so this
        mode never renders a native input[type=time] — the control whose 12h/24h form follows the
-       browser's UI locale and showed "10:00 PM" on phones (was: mobile-only .dtf-native, desktop-only
-       .dtf-trigger + .dtf-pop--time-only select-pair). *@
+       browser's UI locale and showed "10:00 PM" on phones. *@
     @if (TimeOnlyMode)
     {
         <FlowTimeField Label="@Label"
@@ -51,30 +43,8 @@
         {
             <span class="dtf-label">@Label</span>
         }
-        @* #5844 follow-up (TS-001) — DateOnlyMode NEVER renders a native input, mobile or desktop. It
-           used to render `type="date"` on touch (mirroring TimeOnlyMode's own mobile/desktop split),
-           and a native date input's DISPLAYED value follows the browser's UI locale exactly the way
-           #3301 already found for native `type="time"` — measured live: a Ukrainian-language page
-           showed "09/17/2026" (US month/day order) because the headless container's locale is en-US,
-           and nothing in this app can override how a native date input paints its own unfocused
-           value. Дата now always uses the SAME custom trigger + calendar popup this file already
-           draws for desktop — one control, one guaranteed uk-UA format ("17 вер. 2026" via
-           CultureInfo.CurrentCulture), on every form factor — exactly the reasoning #3301 already
-           established for time, applied to date. The full datetime-local mode (this @else's OTHER
-           caller — Початок/Кінець before #5844's Дата/Початок split) keeps its native mobile input; only DateOnlyMode loses it. *@
-        @if (!DateOnlyMode)
-        {
-            <input type="datetime-local"
-                   class="flow-input dtf-native"
-                   name="@Name"
-                   min="@EffectiveMin"
-                   disabled="@Disabled"
-                   value="@CurrentValueAsString"
-                   @onchange="OnNativeChanged" />
-        }
-
         <button type="button"
-                class="flow-input dtf-trigger @(DateOnlyMode ? "dtf-trigger--always" : "") @(_open ? "dtf-trigger--open" : "")"
+                class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
                 disabled="@Disabled"
                 aria-haspopup="dialog"
                 aria-expanded="@_open"
@@ -88,8 +58,7 @@
            day/nav @onclick landed (the blur precedes the click), so Close() removed the popup and the
            first click selected nothing — the user had to click 2-3 times. The backdrop sits just UNDER
            the popup (z-index), so every inside interaction — days, month nav, the time input, Done — is
-           untouched, while any click outside closes. Rendered only while open (desktop only; mobile uses
-           the native input and never opens this popup). *@
+           untouched, while any click outside closes. Rendered only while open. *@
         @if (_open)
         {
             <div class="dtf-backdrop" @onclick="Close" aria-hidden="true"></div>
@@ -132,30 +101,13 @@
                 @if (!DateOnlyMode)
                 {
                     <div class="dtf-foot">
-                        <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
-                            <span class="dtf-time-lb">@EffectiveTimeLabel</span>
-                            @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
-                               native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
-                               the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
-                               own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
-                            <div class="dtf-time-fields">
-                                <select class="dtf-time-sel" @onchange="OnHourChanged"
-                                        aria-label="@EffectiveHoursLabel">
-                                    @foreach (var hh in HourOptions)
-                                    {
-                                        <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
-                                    }
-                                </select>
-                                <span class="dtf-time-colon" aria-hidden="true">:</span>
-                                <select class="dtf-time-sel" @onchange="OnMinuteChanged"
-                                        aria-label="@EffectiveMinutesLabel">
-                                    @foreach (var mm in MinuteOptions)
-                                    {
-                                        <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
-                                    }
-                                </select>
-                            </div>
-                        </div>
+                        <FlowTimeField Label="@EffectiveTimeLabel"
+                                       Name="@Name"
+                                       HourLabel="@EffectiveHoursLabel"
+                                       MinuteLabel="@EffectiveMinutesLabel"
+                                       MinuteStep="@MinuteStep"
+                                       Value="@_time"
+                                       ValueChanged="OnPopupTimeChanged" />
                         <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
                     </div>
                 }
@@ -203,10 +155,9 @@
     [Parameter] public string? PrevMonthLabel { get; set; }
     [Parameter] public string? NextMonthLabel { get; set; }
 
-    /// <summary>#5606 — minute granularity for the desktop popup's HH:MM select-pair (both here and the
-    /// TimeOnlyMode FlowTimeField below). 1 gives the full 00–59 native listbox (60 rows); the owner
-    /// found that too tall to open comfortably, so this page steps it to 5 (12 rows). A stored off-grid
-    /// minute still displays and round-trips — see MinuteOptions below, same rule as FlowTimeField's.</summary>
+    /// <summary>#5606 — minute granularity of the FlowTimeField this field renders (popup footer and
+    /// TimeOnlyMode). A stored off-grid minute still displays and round-trips — same rule as
+    /// FlowTimeField's own.</summary>
     [Parameter] public int MinuteStep { get; set; } = 1;
 
     private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
@@ -237,7 +188,7 @@
 
     protected override void OnParametersSet() => SyncFromValue();
 
-    // InputBase plumbing — the value is the native datetime-local string, so parsing is identity.
+    // InputBase plumbing — the value is the "yyyy-MM-ddTHH:mm" string, so parsing is identity.
     protected override bool TryParseValueFromString(string? value, out string? result, out string validationErrorMessage)
     {
         result = string.IsNullOrEmpty(value) ? null : value;
@@ -253,11 +204,6 @@
         : DateOnlyMode
             ? d.ToString("d MMM yyyy", Culture)
             : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
-
-    // #5844 follow-up — no native date-only input exists any more (DateOnlyMode never renders one),
-    // so Min needs no date-only truncation either; kept as its own property only because the desktop
-    // calendar popup below still reads it under this name.
-    private string? EffectiveMin => Min;
 
     // #3327 — "LLLL" is an ICU/Unicode standalone-month token, NOT a .NET custom format specifier, so
     // .NET copies it literally ("LLLL 2026"). "MMMM" with no adjacent day specifier yields the nominative
@@ -324,12 +270,9 @@
     private void PrevMonth() => _view = _view.AddMonths(-1);
     private void NextMonth() => _view = _view.AddMonths(1);
 
-    // #3351/#5844 follow-up — the calendar grid's OWN Min enforcement. Before this, Min only ever
-    // reached the native mobile input's own `min` attribute; the desktop popup (and, since DateOnlyMode
-    // stopped rendering a native input at all, EVERY form factor in that mode) drew every day as
-    // pickable regardless of Min. Day-granularity, matching the native input's own semantics.
+    // #3351 — the calendar grid's own Min enforcement, day-granular.
     private DateOnly? MinDate =>
-        DateOnly.TryParse(EffectiveMin?.Split('T')[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var min)
+        DateOnly.TryParse(Min?.Split('T')[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var min)
             ? min
             : null;
 
@@ -345,14 +288,6 @@
         if (DateOnlyMode) Close();
     }
 
-    // Only the full datetime-local branch reaches this any more — DateOnlyMode renders no native
-    // input at all (#5844 follow-up), so there is no date-only value to recombine here.
-    private void OnNativeChanged(ChangeEventArgs e)
-    {
-        CurrentValueAsString = e.Value?.ToString() ?? string.Empty;
-        SyncFromValue();
-    }
-
     // #3943 — FlowTimeField has no date to read, so the existing _date (already populated from the
     // caller's prefilled Value via SyncFromValue) is what Commit() writes back.
     private void OnTimeOnlyValueChanged(string? value)
@@ -362,42 +297,9 @@
         RememberPendingTime();
     }
 
-    // #3301 — the desktop popup's 24h HH:MM select-pair. _time ("HH:mm") stays the single source of
-    // truth; each select rewrites its half and re-commits. TimeHour/TimeMinute read the CURRENT _time
-    // before it is reassigned, so the untouched half is preserved.
-    private static readonly string[] HourOptions =
-        [.. Enumerable.Range(0, 24).Select(h => h.ToString("D2", CultureInfo.InvariantCulture))];
-
-    // #5606 — stepped by MinuteStep (default 1, the full 60-row list). Adding the CURRENTLY stored
-    // minute back in when the step cannot represent it (e.g. :37 under a step of 5) beats rounding: a
-    // value someone already saved must survive being merely displayed, never get silently edited by it —
-    // same rule FlowTimeField's own MinuteOptions already follows.
-    private IEnumerable<string> MinuteOptions
+    private void OnPopupTimeChanged(string? value)
     {
-        get
-        {
-            var step = MinuteStep < 1 ? 1 : MinuteStep;
-            var options = new SortedSet<int>(Enumerable.Range(0, 60).Where(m => m % step == 0));
-            if (int.TryParse(TimeMinute, out var stored)) options.Add(stored);
-            return options.Select(m => m.ToString("D2", CultureInfo.InvariantCulture));
-        }
-    }
-
-    private string TimeHour => _time.Split(':') is [{ Length: > 0 } h, ..] ? h.PadLeft(2, '0') : "09";
-    private string TimeMinute => _time.Split(':') is [_, { Length: > 0 } m, ..] ? m.PadLeft(2, '0') : "00";
-
-    private void OnHourChanged(ChangeEventArgs e)
-    {
-        var h = e.Value?.ToString();
-        _time = $"{(string.IsNullOrWhiteSpace(h) ? "09" : h)}:{TimeMinute}";
-        if (_date is not null) Commit();
-        RememberPendingTime();
-    }
-
-    private void OnMinuteChanged(ChangeEventArgs e)
-    {
-        var m = e.Value?.ToString();
-        _time = $"{TimeHour}:{(string.IsNullOrWhiteSpace(m) ? "00" : m)}";
+        _time = string.IsNullOrWhiteSpace(value) ? "09:00" : value;
         if (_date is not null) Commit();
         RememberPendingTime();
     }
@@ -405,7 +307,7 @@
     private void Commit()
     {
         if (_date is not { } d) return;
-        // The native datetime-local wire format is invariant "yyyy-MM-ddTHH:mm".
+        // The wire format is invariant "yyyy-MM-ddTHH:mm".
         CurrentValue = d.ToDateTime(ParseTime(_time)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 

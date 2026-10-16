@@ -188,12 +188,12 @@ The header key opens an inline form **below the header**, not attached to any ro
 appears in the ledger but the form is the same either way (`IssueSubscriptionInvoiceCommand` branches on
 whether the subject already has a subscription; the page does not need to know which case it is in).
 
-- **Суб'єкт** — a kind selector (Студія / Практик) plus a **subject id** field. This is the same trade-off
+- **Суб'єкт** — a kind picker (`OptionPicker`, two segments: Студія / Практик) plus a **subject id** field. This is the same trade-off
   the *No subject search* backlog item below already accepts for the whole ledger: with no studio/practitioner
   directory surfaced anywhere in the admin product yet, the operator supplies the id from the same
   out-of-band channel (support ticket, sales conversation) that told them a bank transfer is coming. Not
   solved here — naming it, not silently working around it, per this canon's own *No subject search* stance.
-- **Період** — a period selector (Місяць / Півроку / Рік), same vocabulary as pricing.
+- **Період** — a period picker (`OptionPicker`, three segments: Місяць / Півроку / Рік; D47-L1, #7662 — no native `<select>`), same vocabulary as pricing.
 - **Референс** — free text, the operator's own accounting-document number; required by the domain
   (`platform.subscription.invoice_reference_required`).
 - **No terms-editions field.** The command requires the accepted-terms editions to match exactly what is
