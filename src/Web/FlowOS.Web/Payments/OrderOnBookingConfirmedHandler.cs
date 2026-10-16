@@ -32,6 +32,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     private readonly IScheduleSlotRepository _slots;
     private readonly IPaymentPayerResolver _payerResolver;
     private readonly ITenantTrialPolicyRepository _trialPolicies;
+    private readonly ITenantPaymentPolicyRepository _paymentPolicies;
     private readonly IClientRepository _clients;
     private readonly ILogger<OrderOnBookingConfirmedHandler> _logger;
 
@@ -41,6 +42,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         IScheduleSlotRepository slots,
         IPaymentPayerResolver payerResolver,
         ITenantTrialPolicyRepository trialPolicies,
+        ITenantPaymentPolicyRepository paymentPolicies,
         IClientRepository clients,
         ILogger<OrderOnBookingConfirmedHandler> logger)
     {
@@ -49,6 +51,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         _slots = slots;
         _payerResolver = payerResolver;
         _trialPolicies = trialPolicies;
+        _paymentPolicies = paymentPolicies;
         _clients = clients;
         _logger = logger;
     }
@@ -143,6 +146,17 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         var client = await _clients.FindAsync(new ClientId(clientId), tenantId, cancellationToken).ConfigureAwait(false);
         var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
 
+        // #7323 — the «Оплатіть до» deadline (OrderPayBy has the rule). Read here for the reason the price is: this
+        // is the moment the obligation arises, and the class start and the policy are both known. A slot that
+        // cannot be read leaves no deadline rather than an invented one.
+        DateTimeOffset? payByUtc = null;
+        if (amountDueKopecks > 0 && slotForOwner is not null)
+        {
+            var timing = (await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))
+                ?.TimingPolicy ?? PaymentTimingPolicy.Off;
+            payByUtc = OrderPayBy.For(timing, amountDueKopecks, slotForOwner.TimeRange.StartUtc, DateTimeOffset.UtcNow);
+        }
+
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         await _provisioner.EnsureAsync(
@@ -153,7 +167,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             amountDueKopecks,
             description,
             cancellationToken,
-            clientDisplayName).ConfigureAwait(false);
+            clientDisplayName,
+            payByUtc).ConfigureAwait(false);
 
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
