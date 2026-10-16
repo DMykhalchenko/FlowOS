@@ -249,14 +249,14 @@ public sealed class OrphanedHandlerGuardTests
         // #6213's ResolveOrCreateUnlinkedClientHandler — removed from this list by #6215, which built the
         // checkbox-OFF caller (BookingPage.razor's VerifyAndBookGuestAsync).
 
-        // #7449 (A2, chain A) lands in slices: the domain (#7837), then the application layer — these four handlers — and
-        // then persistence and the Web wiring. The Web client of Conversations (ADR-0014: a per-operation scope) that
-        // resolves them is the NEXT slice of the same Task; they are registered in the same commit that wires them, and
-        // come off this list there. A deferral with a name, not a verdict.
-        ["SendMessageHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
-        ["MarkConversationReadHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
-        ["ListConversationsHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
-        ["GetMessagesHandler"] = "#7449 — the Web client of Conversations is the next slice of the Task (persistence + wiring), not yet built",
+        // #7449 (A2, chain A): the module is built end to end — domain (#7837), application (#7838), persistence and the DI/startup
+        // wiring (this slice) — and the four handlers are registered and resolvable. What does not exist yet is a CALLER: the
+        // first one is the «Вхідні» screen (A6, #7459), whose Web client (ADR-0014: a per-operation scope) composes them. They
+        // come off this list in the commit that wires that client. A deferral with a name, not a verdict.
+        ["SendMessageHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
+        ["MarkConversationReadHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
+        ["ListConversationsHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
+        ["GetMessagesHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
     };
 
     [Fact]

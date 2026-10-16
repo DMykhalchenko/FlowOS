@@ -66,6 +66,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.CRM.Domain.Aggregates.ClientInvitation"] = "CRM.ClientInvitation",
         ["FlowOS.Modules.ContentHub.Domain.Aggregates.PlatformContentPage"] = "ContentHub.PlatformContentPage",
         ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "Leasing.HostLease",
+        ["FlowOS.Modules.Conversations.Domain.Aggregates.Message"] = "Conversations.Message",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",
         ["FlowOS.Modules.Messenger.Domain.Entities.PlatformMessengerBinding"] = "Messenger.PlatformMessengerBinding",
@@ -110,12 +111,6 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
-        // Workaround: Conversations has no table yet — A2 lands in slices (#7449): the domain first, then persistence.
-        // The probe over `Message.Author` is written WITH the persistence slice, and this exclusion is removed there.
-        // It is a deferral, not a verdict: a message names a person, so a person with messages must read as HasData.
-        ["FlowOS.Modules.Conversations.Domain.Aggregates.Message"] =
-            "DEFERRED, remove when the Conversations persistence slice of #7449 lands — no table exists yet, so there is nothing to probe",
-
         // Attendance — TrustSubjectRef-carrying rows ARE probed by AttendanceOccurrenceEmptinessProbe
         // (occurrence_parts.subject, occurrence_issued_signals.signaller/subject,
         // occurrence_composed_ledger_edges.from_subject/to_subject); invisible to THIS scan because the

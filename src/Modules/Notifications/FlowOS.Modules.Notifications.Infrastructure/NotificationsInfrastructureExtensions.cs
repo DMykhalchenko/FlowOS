@@ -27,6 +27,7 @@ public static class NotificationsInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications")));
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IActionItemRepository, ActionItemRepository>();
         services.AddScoped<INotificationReadStateRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();

@@ -48,6 +48,10 @@ internal sealed class FakeSpaceAuthority : ISpaceAuthority
 
     public Task<bool> IsOwnerOrAdminAsync(PlatformActorId actor, TenantId space, CancellationToken cancellationToken) =>
         Task.FromResult(_admins.Contains((actor.Value, space.Value)));
+
+    public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PlatformActorId>>(
+            [.. _admins.Where(a => a.Space == space.Value).Select(a => new PlatformActorId(a.Actor))]);
 }
 
 // In-memory store with the same promises as the real one: reading is by participant, and a first send that loses the race on the
@@ -82,17 +86,34 @@ internal sealed class FakeConversationRepository : IConversationRepository
             .Take(take)
             .ToList());
 
-    public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, DateTimeOffset? before, int take, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Message>>(_messages
-            .Where(m => m.ConversationId == id && (before is null || m.SentAt < before))
+            .Where(m => m.ConversationId == id
+                        && (before is null
+                            || m.SentAt < before.Value.SentAt
+                            || (m.SentAt == before.Value.SentAt && m.Id.Value.CompareTo(before.Value.Id.Value) < 0)))
             .OrderByDescending(m => m.SentAt)
+            .ThenByDescending(m => m.Id.Value)
             .Take(take)
             .ToList());
 
-    public Task<int> CountUnreadAsync(ConversationId id, ConversationParty reader, DateTimeOffset? readUpTo, CancellationToken cancellationToken) =>
-        Task.FromResult(_messages.Count(m => m.ConversationId == id
-                                             && m.OnBehalfOf != reader
-                                             && (readUpTo is null || m.SentAt > readUpTo)));
+    public Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
+        ConversationParty reader,
+        IReadOnlyCollection<ConversationId> conversations,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<ConversationId, int>();
+        foreach (var id in conversations)
+        {
+            var conversation = _conversations.First(c => c.Id == id);
+            var mark = conversation.ReadUpTo(reader);
+            var count = _messages.Count(m => m.ConversationId == id && m.OnBehalfOf != reader && (mark is null || m.SentAt > mark));
+            if (count > 0)
+                result[id] = count;
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<ConversationId, int>>(result);
+    }
 
     public Task AddAsync(Conversation conversation, CancellationToken cancellationToken)
     {

@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace FlowOS.Modules.Conversations.Infrastructure.Persistence;
+
+/// <summary>
+/// The store of conversations and messages. **Every read takes the party the caller acts as** — there is no «find by id alone»
+/// (INV-PRIV-003) — and a conversation that party is not in simply is not found.
+/// </summary>
+public sealed class EfConversationRepository : IConversationRepository
+{
+    private const string UniqueViolation = "23505";
+
+    private readonly ConversationsDbContext _db;
+    private readonly List<object> _pending = [];
+
+    public EfConversationRepository(ConversationsDbContext db) => _db = db;
+
+    public Task<Conversation?> FindByPairAsync(ConversationParty one, ConversationParty other, CancellationToken cancellationToken)
+    {
+        // The pair is stored in the canonical order, whichever side the caller names first.
+        var (a, b) = one.CompareTo(other) <= 0 ? (one, other) : (other, one);
+        return _db.Conversations.FirstOrDefaultAsync(
+            c => c.PartyA == a && c.PartyB == b,
+            cancellationToken);
+    }
+
+    public Task<Conversation?> FindForParticipantAsync(ConversationId id, ConversationParty participant, CancellationToken cancellationToken) =>
+        _db.Conversations.FirstOrDefaultAsync(
+            c => c.Id == id && (c.PartyA == participant || c.PartyB == participant),
+            cancellationToken);
+
+    public async Task<IReadOnlyList<Conversation>> ListForParticipantAsync(
+        ConversationParty participant, int skip, int take, CancellationToken cancellationToken) =>
+        await _db.Conversations
+            .Where(c => c.PartyA == participant || c.PartyB == participant)
+            .OrderByDescending(c => c.LastMessageAt ?? c.StartedAt)
+            .ThenByDescending(c => c.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Message>> GetMessagesAsync(
+        ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken)
+    {
+        IQueryable<Message> query;
+        if (before is { } cursor)
+        {
+            // Strictly older in the total order (SentAt, Id): a boundary inside one instant loses no message. The comparison of
+            // two uuids is written in SQL because EF cannot translate it through the id's value conversion; the ordering and the
+            // page size are composed on top of it as ordinary LINQ.
+            var conversation = id.Value;
+            var sentAt = cursor.SentAt;
+            var cursorId = cursor.Id.Value;
+            query = _db.Messages.FromSql(
+                $"""
+                 SELECT * FROM conversations.messages
+                 WHERE conversation_id = {conversation}
+                   AND (sent_at < {sentAt} OR (sent_at = {sentAt} AND id < {cursorId}))
+                 """);
+        }
+        else
+        {
+            query = _db.Messages.Where(m => m.ConversationId == id);
+        }
+
+        return await query
+            .OrderByDescending(m => m.SentAt)
+            .ThenByDescending(m => m.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
+        ConversationParty reader,
+        IReadOnlyCollection<ConversationId> conversations,
+        CancellationToken cancellationToken)
+    {
+        if (conversations.Count == 0)
+            return new Dictionary<ConversationId, int>();
+
+        // One query for the whole list: a message is unread for the reader when it is after the reader's mark and the reader did
+        // not write it. The mark is the reader's side of the pair — A's or B's, whichever the reader is.
+        var ids = conversations.ToList();
+        var rows = await (
+                from m in _db.Messages
+                join c in _db.Conversations on m.ConversationId equals c.Id
+                where ids.Contains(c.Id)
+                let readerIsA = c.PartyA == reader
+                let mark = readerIsA ? c.ReadUpToA : c.ReadUpToB
+                where m.OnBehalfOf != reader && (mark == null || m.SentAt > mark)
+                group m by c.Id into g
+                select new { ConversationId = g.Key, Unread = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.ConversationId, r => r.Unread);
+    }
+
+    public Task AddAsync(Conversation conversation, CancellationToken cancellationToken)
+    {
+        _db.Conversations.Add(conversation);
+        _pending.Add(conversation);
+        return Task.CompletedTask;
+    }
+
+    public Task AddMessageAsync(Message message, CancellationToken cancellationToken)
+    {
+        _db.Messages.Add(message);
+        _pending.Add(message);
+        return Task.CompletedTask;
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        // The outbox interceptor drains the aggregates' events into OutboxMessage rows DURING SaveChanges and clears them off
+        // the aggregates. When the save then loses the race on the pair, those rows stay in the tracker as Added — and the retry's
+        // successful save would write a phantom ConversationStarted and MessageSent for things that never existed. So the added
+        // entries are snapshotted here, while the tracker holds only the caller's own work, and exactly the DELTA is detached on
+        // failure. Detaching every added entry instead would be wrong in a way nothing reports: the context is scoped, and in
+        // Blazor Server one scope is the whole circuit, so it would throw away another component's pending events.
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
+            ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            _pending.Clear();
+        }
+        catch (DbUpdateException ex) when (IsPairViolation(ex))
+        {
+            foreach (var entry in _db.ChangeTracker.Entries()
+                         .Where(e => e.State == EntityState.Added && !before.Contains(e.Entity))
+                         .ToList())
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            // And what the caller itself added: the conversation and the message of the lost first send are discarded too.
+            foreach (var entity in _pending)
+                _db.Entry(entity).State = EntityState.Detached;
+            _pending.Clear();
+
+            throw new ConversationPairAlreadyExistsException();
+        }
+    }
+
+    private static bool IsPairViolation(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: UniqueViolation } pg
+        && pg.ConstraintName == ConversationsDbContext.PairIndexName;
+}

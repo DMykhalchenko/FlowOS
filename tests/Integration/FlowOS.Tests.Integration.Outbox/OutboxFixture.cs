@@ -3,6 +3,7 @@ using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
@@ -119,6 +120,15 @@ public sealed class OutboxFixture : IAsyncLifetime
             new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(ConnectionString).Options))
         {
             await leasing.Database.MigrateAsync();
+        }
+
+        // #7449 — Conversations: the first-send race, the participant-scoped reads and the Message probe are tested
+        // against the real tables and the real unique index on the pair. Shares public.__EFMigrationsHistory like
+        // Leasing above; its schema is its own.
+        await using (var conversations = new ConversationsDbContext(
+            new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await conversations.Database.MigrateAsync();
         }
 
         // #6064 — the Messenger and ContentHub probe integration tests need their own tables here too.

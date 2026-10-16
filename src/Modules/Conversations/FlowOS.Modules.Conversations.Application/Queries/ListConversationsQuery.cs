@@ -36,14 +36,20 @@ public sealed class ListConversationsHandler
             .ListForParticipantAsync(query.As, Math.Max(query.Skip, 0), take, cancellationToken)
             .ConfigureAwait(false);
 
+        var unread = await _conversations
+            .CountUnreadAsync(query.As, rows.Select(c => c.Id).ToList(), cancellationToken)
+            .ConfigureAwait(false);
+
         var summaries = new List<ConversationSummary>(rows.Count);
         foreach (var conversation in rows)
         {
-            var unread = await _conversations
-                .CountUnreadAsync(conversation.Id, query.As, conversation.ReadUpTo(query.As), cancellationToken)
-                .ConfigureAwait(false);
             var counterpart = conversation.PartyA == query.As ? conversation.PartyB : conversation.PartyA;
-            summaries.Add(new ConversationSummary(conversation.Id, counterpart, conversation.LastMessageAt, unread, conversation.IsReadOnly));
+            summaries.Add(new ConversationSummary(
+                conversation.Id,
+                counterpart,
+                conversation.LastMessageAt,
+                unread.GetValueOrDefault(conversation.Id),
+                conversation.IsReadOnly));
         }
 
         return summaries;

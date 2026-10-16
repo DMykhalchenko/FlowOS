@@ -180,4 +180,57 @@ public sealed class ReadSideTests
         Assert.Single(await new GetMessagesHandler(_store, Access())
             .HandleAsync(new GetMessagesQuery(_student, Student, sent.ConversationId, Take: 0), default));
     }
+
+    // A reader may not mark a conversation read in the future: the mark only moves forward, so a future instant would
+    // silence every later message for that party for good — and for a space, for every administrator.
+    [Fact]
+    public async Task AFutureReadMark_IsClampedToNow_AndDoesNotSilenceLaterMessages()
+    {
+        _time.Now = Now;
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+
+        await new MarkConversationReadHandler(_store, Access(), _time)
+            .HandleAsync(new MarkConversationReadCommand(_student, Student, sent.ConversationId, Now.AddYears(5)), default);
+
+        Assert.Equal(Now, _store.StoredConversations[0].ReadUpTo(Student));
+
+        _time.Now = Now.AddMinutes(5);
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Two"), default);
+
+        var summary = Assert.Single(await new ListConversationsHandler(_store, Access())
+            .HandleAsync(new ListConversationsQuery(_student, Student), default));
+        Assert.Equal(1, summary.UnreadCount);
+    }
+
+    // Two messages sent at the SAME instant that straddle a page boundary: a cursor of the instant alone would drop one.
+    [Fact]
+    public async Task APage_BoundaryInTheMiddleOfOneInstant_LosesNoMessage()
+    {
+        _time.Now = Now;
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "A"), default);
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "B"), default);
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "C"), default);
+
+        var reader = new GetMessagesHandler(_store, Access());
+        var first = await reader.HandleAsync(new GetMessagesQuery(_student, Student, sent.ConversationId, Take: 2), default);
+        var second = await reader.HandleAsync(new GetMessagesQuery(_student, Student, sent.ConversationId, first[^1].Cursor, Take: 2), default);
+
+        var all = first.Concat(second).Select(m => m.Text).OrderBy(t => t).ToList();
+        Assert.Equal(["A", "B", "C"], all);
+        Assert.Equal(3, first.Concat(second).Select(m => m.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task TheUnreadCounts_ComeBackForEveryConversationInOneCall()
+    {
+        var other = PlatformActorId.New();
+        _time.Now = Now;
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+        await Sender().HandleAsync(new SendMessageCommand(other, ConversationParty.Person(other), Student, "Two"), default);
+
+        var rows = await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_student, Student), default);
+
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Equal(1, r.UnreadCount));
+    }
 }
