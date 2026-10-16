@@ -151,7 +151,6 @@
 
         _isLoading = true;
         _message = null;
-        _generalError = false;
         try
         {
             string? photoUrl = null;
@@ -163,6 +162,7 @@
             }
 
             await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
+            _generalError = false;
             Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? "/practitioner/venues" : ReturnUrl);
         }
         catch (InvalidOperationException ex)
