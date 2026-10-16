@@ -1,9 +1,6 @@
 using System.Net;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using FlowOS.Tests.TestKit;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -30,7 +27,8 @@ public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, Xunit.Abstracti
     [Fact]
     public async Task NoPublicRoute_RendersARawResourceKey_InEitherCulture()
     {
-        var routes = PublicRoutes();
+        var routes = PublicRouteSource.Routes();
+        var catalog = ResourceKeyCatalog.LoadFromRepository();
         Assert.True(routes.Count > 10, $"expected the public routes, the router gave {routes.Count} — the enumeration reached nothing");
 
         using var factory = new PublicRoutesWebFactory(world.ConnectionString);
@@ -41,7 +39,7 @@ public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, Xunit.Abstracti
         foreach (var culture in Cultures)
         {
             using var client = factory.CreateClient(new() { AllowAutoRedirect = false });
-            client.DefaultRequestHeaders.Add("Cookie", $".AspNetCore.Culture=c%3D{culture}%7Cuic%3D{culture}");
+            client.DefaultRequestHeaders.Add("Cookie", PublicRouteSource.CultureCookie(culture));
 
             foreach (var route in routes)
             {
@@ -52,7 +50,7 @@ public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, Xunit.Abstracti
                 // they are named; any OTHER redirect is a public route that is not, or is broken — a decision, not a skip.
                 if (status is >= 300 and < 400)
                 {
-                    if (!KnownRedirects.Contains(route))
+                    if (!PublicRouteSource.KnownRedirects.Contains(route))
                         unexpected.Add($"[{culture}] {route} → {status} (redirects an anonymous visitor)");
                     continue;
                 }
@@ -67,8 +65,8 @@ public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, Xunit.Abstracti
 
                 rendered++;
                 var html = await response.Content.ReadAsStringAsync();
-                foreach (var key in RawResourceKeyScanner.Find(html))
-                    found.Add($"[{culture}] {route} ({status}): {key}");
+                foreach (var finding in RawResourceKeyScanner.Scan(html, catalog))
+                    found.Add($"[{culture}] {route} ({status}): {finding}");
             }
         }
 
@@ -77,49 +75,12 @@ public sealed class PublicRoutesRawKeyTests(ScenarioWorld world, Xunit.Abstracti
 
         // The control of the sweep itself: a run that read nothing would satisfy «no key found» for the wrong reason.
         Assert.True(unexpected.Count == 0, "These public routes did not render a page:\n" + string.Join('\n', unexpected));
-        Assert.Equal(routes.Count * Cultures.Length - KnownRedirects.Count * Cultures.Length, rendered);
+        Assert.Equal(routes.Count * Cultures.Length - PublicRouteSource.KnownRedirects.Count * Cultures.Length, rendered);
 
         Assert.True(found.Count == 0,
             "A raw resource key reached a public page (the localizer had no entry and fell back to the key). Add the key to the\n"
             + "resx pair, or — if the word is real text — to RawResourceKeyScanner.Allowed with the reason:\n" + string.Join('\n', found));
     }
-
-    // Public routes that answer an anonymous visitor with a redirect, by design of the page (checked 2026-10-16): the register
-    // door sends on to the sign-in sheet, and the Telegram waiting page without a pending sign-in has nothing to wait for.
-    private static readonly HashSet<string> KnownRedirects = new(StringComparer.Ordinal)
-    {
-        "/account/register",
-        "/account/telegram-signin/waiting",
-    };
-
-    // Every routable component of FlowOS.Web marked [AllowAnonymous], as a concrete path.
-    private static IReadOnlyList<string> PublicRoutes()
-    {
-        var paths = new SortedSet<string>(StringComparer.Ordinal);
-
-        foreach (var type in typeof(Program).Assembly.GetTypes())
-        {
-            // Every page carries [Authorize] (the shared _Imports), and a public one ALSO says [AllowAnonymous]: that second
-            // attribute is what makes a route public, so it is the one read here.
-            if (type.IsAbstract || !type.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true).Any())
-                continue;
-
-            foreach (var route in type.GetCustomAttributes<RouteAttribute>(inherit: false))
-                paths.Add(Concrete(route.Template));
-        }
-
-        return paths.ToList();
-    }
-
-    // /s/{slug} → /s/test-slug, {id:guid} → a guid, {n:int} → 1, a catch-all {*rest} → x.
-    private static string Concrete(string template) =>
-        Regex.Replace(template, @"\{\*?(?<name>\w+)(?::(?<constraint>\w+))?\??\}", m => m.Groups["constraint"].Value switch
-        {
-            "guid" => Guid.Empty.ToString(),
-            "int" or "long" => "1",
-            "bool" => "true",
-            _ => "x-test",
-        });
 }
 
 internal sealed class PublicRoutesWebFactory(string connectionString) : FlowOSWebFactory(connectionString)
