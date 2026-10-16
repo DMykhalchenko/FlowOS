@@ -592,7 +592,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.RefundOwed;
         RefundReason = reason;
         RefundOwedAt = now;
-        _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, reason, now));
+        _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, reason, now, ClientId.AsPlatformActorId));
     }
 
     // DEC-069-A (#3419) — the provider confirmed THIS refund-attempt row's money moved. Called on the
