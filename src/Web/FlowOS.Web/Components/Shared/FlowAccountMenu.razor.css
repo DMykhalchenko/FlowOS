@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* FlowAccountMenu (#2609) — avatar trigger + compact popover, the header's one account surface. */
+/* FlowAccountMenu (#2609; a link since D46 / #7655) — the header's avatar, the way into «Акаунт». */
 
 .fam {
-    position: relative;
     display: inline-flex;
 }
 
@@ -10,23 +9,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: none;
-    border: none;
-    /* #6187 — fixed 44×44, not a padding-derived footprint: matches the bell (`.flow-hact`,
-       MainLayout.razor.css) and the search toggle (`.flow-hact`, FlowHeaderSearch.razor.css) exactly,
-       so the three top-bar action controls share one box and `.flow-header-actions`' `gap: 0` reads as
-       even spacing. This is a widening from the 40×40 #4839 tuned to preserve the old FlowAvatar
-       footprint — that footprint had no reason to match a search icon #6172 hadn't added yet. */
+    /* #6187 — fixed 44×44, matching the bell (`.flow-hact`, MainLayout.razor.css) and the search toggle
+       (`.flow-hact`, FlowHeaderSearch.razor.css), so the three top-bar controls share one footprint. D46-N2:
+       the avatar circle is 30px inside that 44px hit area. */
     width: 44px;
     height: 44px;
     padding: 0;
     border-radius: 9px;
-    cursor: pointer;
+    text-decoration: none;
     transition: background .15s;
-}
-
-.fam-trigger[aria-expanded="true"] {
-    background: var(--key-press);
 }
 
 @media (hover: hover) {
@@ -35,72 +26,38 @@
     }
 }
 
-/* #7053 — the person's own FlowAvatar, not a role icon: the role is named by FlowRoleBadge at the other end
-   of the bar, so this trigger no longer repeats it (reverses #2691/#6340 here). The box is the avatar's. */
+.fam-trigger:active {
+    background: var(--key-press);
+}
+
 .fam-trigger-crest {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 30px;
+    height: 30px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    box-sizing: border-box;
 }
 
-.fam-catch {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: transparent;
-    border: none;
-    cursor: default;
-}
-
-.fam-panel {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 61;
-    min-width: 200px;
-    display: flex;
-    flex-direction: column;
-    padding: 6px;
-    border-radius: 14px;
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
-}
-
-.fam-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    font-size: 13.5px;
+.fam-initial {
+    font-family: var(--serif);
+    font-size: 15px;
     font-weight: 500;
-    color: var(--sumi-2);
-    background: none;
-    border: none;
-    text-decoration: none;
-    text-align: left;
-    cursor: pointer;
+    line-height: 1;
+    color: var(--sumi);
+}
+
+.fam-photo {
     width: 100%;
-    font-family: inherit;
+    height: 100%;
+    object-fit: cover;
 }
 
-@media (hover: hover) {
-    .fam-item:hover {
-        color: var(--sumi);
-        background: var(--key-press);
-    }
-}
-
-.fam-signout-form {
-    margin: 0;
-    display: contents;
-}
-
-.fam-sep {
-    display: block;
-    height: 1px;
-    margin: 4px 6px;
-    background: var(--line-1);
+/* D46-N2 — on «Акаунт» the avatar is ringed with take; the dock highlights nothing. */
+.fam-trigger[aria-current="page"] .fam-trigger-crest {
+    border-color: var(--take);
+    box-shadow: 0 0 0 1px var(--take);
 }

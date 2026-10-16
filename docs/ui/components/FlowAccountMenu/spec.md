@@ -1,5 +1,7 @@
 # FlowAccountMenu — spec
 
+> **#7655 — built.** `FlowAccountMenu` is now a LINK: `<a class="fam-trigger" href="/me/account">`, a 30px avatar circle in a 44px hit area, no popover, no JS. Parameters are `AriaLabel`, `AvatarInitial`, `AvatarSrc` only; `SettingsLabel`, `SignOutLabel`, `PlatformLinks`, `ProUpgradeHref` and `ProUpgradeLabel` are gone — those rows are on the screen the link leads to ([`pages/me/account/spec.md`](../../pages/me/account/spec.md)). On `/me/account` the link carries `aria-current="page"` and the circle is ringed with `--take`. The sections below that describe the popover (rows, closing, `fam-panel`, `fam-catch`) are history. The «Вхідні» key beside it is the bell, named «Вхідні, N нових» (D46-N3).
+
 > **D46 (DEC-349, owner 2026-10-13):** the avatar in the header leads to the **«Акаунт»** screen (theme, language, notifications, security, the plan and «Розблокувати Pro», the platform doors for an operator, «Вийти»); the items of this menu move there; «Мій публічний профіль →» is its first row. On that screen the avatar is ringed with `take` and has `aria-current="page"`.
 
 > **Superseded by DEC-203 (D13-N3, N7, owner 2026-10-12):** there is no avatar trigger in the header; the account items (Налаштування · Розблокувати Pro · Вийти) are part of the «Профіль» screen, with theme and language (N6).
@@ -10,7 +12,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowAccountMenu.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 · TRC-SHELL-001 |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — built (#2609, extended #2611); **narrowed to the account only by #7053** |
+| **Status** | built (#2609, extended #2611); narrowed to the account only by #7053; **a link to «Акаунт» since #7655** |
 
 The header's single account trigger — supersedes the flat logout/language/gear/theme row #2132 put in the top-bar, and (#2611) the display-only facet label `RoleFacetMenu` used to render alongside it (now **retired**, see [`RoleFacetMenu`](../RoleFacetMenu/spec.md)).
 

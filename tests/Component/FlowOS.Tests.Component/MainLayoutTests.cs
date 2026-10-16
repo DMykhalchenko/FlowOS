@@ -49,15 +49,15 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Empty(cut.Find(".flow-header-actions").QuerySelectorAll(".frb"));
     }
 
-    // page-canon §1 (#2609): the top-bar right cluster is bell + one account-menu trigger now —
-    // language/theme/sign-out/settings are no longer standalone header icons.
+    // page-canon §1 (#2609): the top-bar right cluster is bell + one account trigger now — language/theme/sign-out/
+    // settings are no longer standalone header icons. Since D46-N2 (#7655) that trigger is a link to «Акаунт».
     [Fact]
     public void Header_Renders_Bell_And_AccountMenu_Only()
     {
         var cut = RenderShell();
 
         Assert.NotNull(cut.Find("a.flow-hact")); // the bell
-        Assert.NotNull(cut.Find("button.fam-trigger")); // FlowAccountMenu's avatar trigger
+        Assert.Equal("/me/account", cut.Find("a.fam-trigger").GetAttribute("href")); // FlowAccountMenu's avatar link
         Assert.Empty(cut.FindAll("form.flow-lang-switch"));
         Assert.Empty(cut.FindAll("button.flow-theme-switch"));
         Assert.Empty(cut.FindAll("form.flow-logout-form"));

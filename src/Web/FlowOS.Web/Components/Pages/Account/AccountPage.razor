@@ -1,0 +1,87 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/account"
+@attribute [Authorize]
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
+@inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
+
+@* «Акаунт» (spec: docs/ui/pages/me/account/spec.md; board W29-03, D46-N2 / DEC-349, #7655). The place the header
+   avatar leads to. It holds what the avatar's popover used to hold — Налаштування, «Розблокувати Pro», the platform
+   door, Вийти — plus theme and language. Nothing here loads data: the name, the photo and the two gated rows are
+   what MainLayout already resolved and cascades as AccountSurface. A row that does not apply is absent. *@
+
+<PageTitle>@Localizer["Header.Account"] — FlowOS</PageTitle>
+
+<section class="acc-shell" aria-labelledby="acc-title">
+    <header class="acc-head">
+        <FlowAvatar FirstLetter="@(Surface?.AvatarInitial ?? "?")" ImageSrc="@Surface?.AvatarSrc" Size="56" />
+        <div class="acc-who">
+            <h1 id="acc-title" class="acc-title">@Localizer["Header.Account"]</h1>
+            @if (!string.IsNullOrWhiteSpace(Surface?.DisplayName))
+            {
+                <p class="acc-name">@Surface!.DisplayName</p>
+            }
+        </div>
+    </header>
+
+    <nav class="acc-group" aria-label="@Localizer["Account.PublicProfile"]">
+        <a class="acc-row" href="@ProfileHref">
+            <span class="s-crest"><FlowIcon Name="profile" Size="18" /></span>
+            <span class="acc-k">@Localizer["Account.PublicProfile"] →</span>
+        </a>
+    </nav>
+
+    <h2 class="acc-section">@Localizer["Account.Appearance"]</h2>
+    <div class="acc-group">
+        <FlowOS.Web.Components.Shared.Settings.AppearanceSettingsBody />
+    </div>
+
+    <h2 class="acc-section">@Localizer["Header.Account"]</h2>
+    <nav class="acc-group" aria-label="@Localizer["Header.Account"]">
+        <a class="acc-row" href="@NotificationsHref">
+            <span class="s-crest"><FlowIcon Name="bell" Size="18" /></span>
+            <span class="acc-k">@Localizer["Account.Notifications"]</span>
+        </a>
+        <a class="acc-row" href="/account/settings/security">
+            <span class="s-crest"><FlowIcon Name="lock" Size="18" /></span>
+            <span class="acc-k">@Localizer["Account.Security"]</span>
+        </a>
+        <a class="acc-row" href="@FacetRoutes.Settings">
+            <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
+            <span class="acc-k">@Localizer["Nav.Settings"]</span>
+        </a>
+        <a class="acc-row" href="/me/whats-new">
+            <span class="s-crest"><FlowIcon Name="guide" Size="18" /></span>
+            <span class="acc-k">@Localizer["Account.WhatsNew"]</span>
+        </a>
+        @if (Surface?.ProUpgradeHref is { } proHref)
+        {
+            <a class="acc-row" href="@proHref">
+                <span class="s-crest"><FlowIcon Name="crown" Size="18" /></span>
+                <span class="acc-k">@PublicLocalizer["FeedAssist.ProUpgrade.Title"]</span>
+            </a>
+        }
+        @foreach (var link in Surface?.PlatformLinks ?? [])
+        {
+            <a class="acc-row" href="@link.Href">
+                <span class="s-crest"><FlowIcon Name="@link.Icon" Size="18" /></span>
+                <span class="acc-k">@link.Label</span>
+            </a>
+        }
+    </nav>
+
+    <form method="post" action="/account/logout" class="acc-signout">
+        <button type="submit" class="acc-row acc-row--form">
+            <span class="s-crest"><FlowIcon Name="exit_to_app" Size="18" /></span>
+            <span class="acc-k">@Localizer["Header.SignOut"]</span>
+        </button>
+    </form>
+</section>
+
+@code {
+    [CascadingParameter] private FlowOS.Web.Components.AccountSurface? Surface { get; set; }
+
+    private string ProfileHref => FacetRoutes.Profile(ActiveFacet.Active ?? AppFacet.Student);
+
+    private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
+}

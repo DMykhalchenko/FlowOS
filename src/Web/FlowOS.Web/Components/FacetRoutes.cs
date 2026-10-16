@@ -27,4 +27,8 @@ public static class FacetRoutes
     // are redirects into it, and which sections it shows is decided by the ACTIVE facet inside the page, not by
     // the route. The account menu's single «Налаштування» entry and the account-key gate both point here.
     public const string Settings = "/settings";
+
+    // The «Акаунт» screen the header avatar leads to (D46-N2, DEC-349, #7655): theme, language, notifications,
+    // security, the plan, the platform doors, sign-out. A link, not a menu, so the avatar can carry aria-current.
+    public const string Account = "/me/account";
 }

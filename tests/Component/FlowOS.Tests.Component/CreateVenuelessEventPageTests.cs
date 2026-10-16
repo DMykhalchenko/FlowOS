@@ -380,9 +380,9 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        Assert.Empty(cut.FindAll("[name=event-end]"));
+        var triggersBefore = cut.FindAll("button.dtf-trigger").Count;
         cut.FindAll("button").First(b => b.TextContent.Contains("change manually", StringComparison.OrdinalIgnoreCase)).Click();
-        Assert.NotEmpty(cut.FindAll("[name=event-end]"));
+        Assert.Equal(triggersBefore + 1, cut.FindAll("button.dtf-trigger").Count);
     }
 
     // #6650 — the map picker is a trailing icon ON the address line, not a row beneath it.
@@ -865,7 +865,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     // shown. Which day is irrelevant to what these tests assert — that one was chosen at all.
     private static void PickAnyDate(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        cut.Find("button.dtf-trigger--always").Click();
+        cut.Find("button.dtf-trigger").Click();
         cut.FindAll("button.dtf-day:not([disabled]):not(.dtf-day--other)").Last().Click();
     }
 
