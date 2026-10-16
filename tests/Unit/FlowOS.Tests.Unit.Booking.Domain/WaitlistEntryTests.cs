@@ -203,7 +203,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
-        var promoted = entry.TryPromote(membershipValid: true, BookingId.New());
+        var promoted = entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
 
         Assert.True(promoted);
         Assert.Equal(WaitlistStatus.Promoted, entry.Status);
@@ -221,7 +221,7 @@ public sealed class WaitlistEntryTests
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var freedSeat = BookingId.New();
 
-        entry.TryPromote(membershipValid: true, freedSeat);
+        entry.TryPromote(membershipValid: true, freedSeat, DateTimeOffset.UtcNow.AddDays(1));
 
         Assert.Equal(freedSeat, entry.PromotedForBookingId);
     }
@@ -232,7 +232,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
-        entry.TryPromote(membershipValid: false, BookingId.New());
+        entry.TryPromote(membershipValid: false, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
 
         // The seat was NOT answered — it must remain free for the next entry in the queue, and the key
         // must stay unclaimed so the unique index does not refuse that promotion.
@@ -245,7 +245,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
-        var promoted = entry.TryPromote(membershipValid: false, BookingId.New());
+        var promoted = entry.TryPromote(membershipValid: false, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
 
         Assert.False(promoted);
         Assert.Equal(WaitlistStatus.Queued, entry.Status);
@@ -257,9 +257,9 @@ public sealed class WaitlistEntryTests
     {
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        entry.TryPromote(membershipValid: true, BookingId.New());
+        entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => entry.TryPromote(membershipValid: true, BookingId.New()));
+        var ex = Assert.Throws<InvalidOperationException>(() => entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1)));
 
         Assert.Equal("booking.invalid_waitlist_transition", ex.Message);
     }
@@ -282,7 +282,7 @@ public sealed class WaitlistEntryTests
     {
         var (tenantId, clientId, slotId) = Ids();
         var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        entry.TryPromote(membershipValid: true, BookingId.New());
+        entry.TryPromote(membershipValid: true, BookingId.New(), DateTimeOffset.UtcNow.AddDays(1));
 
         var ex = Assert.Throws<InvalidOperationException>(() => entry.Remove("too_late"));
 

@@ -82,7 +82,7 @@ internal sealed class WaitlistPromotionExpiryWorker : PeriodicWorker
             await promote
                 .HandleAsync(
                     new PromoteFromWaitlistCommand(
-                        seat.TenantId, seat.SlotId, slot.Capacity, seat.CancelledBookingId,
+                        seat.TenantId, seat.SlotId, slot.Capacity, slot.StartUtc, seat.CancelledBookingId,
                         ExcludeEntryId: seat.LapsedEntryId),
                     ct)
                 .ConfigureAwait(false);
