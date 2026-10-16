@@ -1998,4 +1998,10 @@ Email: {Email}
   <data name="Account.Notifications" xml:space="preserve">
     <value>Сповіщення</value>
   </data>
+  <data name="Common.RetryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Common.GeneralSubmitError" xml:space="preserve">
+    <value>Не вдалося надіслати — спробуйте ще раз.</value>
+  </data>
 </root>

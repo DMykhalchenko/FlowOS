@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/venues/new"
 @using System.ComponentModel.DataAnnotations
+@using System.Diagnostics
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Admin
@@ -73,6 +74,11 @@
                 </div>
             </EditForm>
         </section>
+
+        @if (_generalError)
+        {
+            <FlowGeneralError TraceId="@_traceId" Busy="_isLoading" OnRetry="SubmitAsync" />
+        }
     }
 </FlowCreatePanel>
 
@@ -84,6 +90,8 @@
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
+    private bool _generalError;
+    private string? _traceId;
     private Guid? _tenantId;
 
     // #2763 — a Teacher routed here to satisfy the create-class page's mandatory space-onboarding gate
@@ -131,7 +139,7 @@
 
     private async Task SubmitAsync()
     {
-        if (_tenantId is null) return;
+        if (_tenantId is null || _isLoading) return;
         if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0)
         {
             _isSuccess = false;
@@ -143,6 +151,7 @@
 
         _isLoading = true;
         _message = null;
+        _generalError = false;
         try
         {
             string? photoUrl = null;
@@ -164,8 +173,8 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Creating hall failed for tenant {TenantId}", _tenantId);
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _generalError = true;
+            _traceId = Activity.Current?.TraceId.ToString();
         }
         finally
         {
