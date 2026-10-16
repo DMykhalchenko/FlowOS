@@ -13,7 +13,7 @@ Trace ID: D44-D1 · D44-D2 · D44-D3 · D44-D4 · DEC-344 · Эпик #7633 · �
 
 ## Дрейф против DEC-344
 
-DEC-344 (ветка D43): 1047 файлов; blueprints цитируется 290 / contracts 210. Живое `main`: **976 `.md`+`.html`** в `docs/ui`; цитирований (grep `-l` по дереву) blueprints **48 файлов** (из них 2 в `src/`), contracts **35 файлов** (0 в `src/`). Числа DEC считались иначе (вхождения/ветка D43); ниже — живые. Правило то же.
+DEC-344 (ветка D43): 1047 файлов; blueprints цитируется 290 / contracts 210. Живое `main`: **976 `.md`+`.html`** в `docs/ui`; цитирующих файлов по всему трекнутому дереву (команда: `git grep -lE '<tgt>/' -- '*.md' '*.cs' '*.razor' '*.js' '*.json'`) — blueprints **55 файлов** (из них **4** в `src/`), contracts **37 файлов** (0 в `src/`). Числа DEC считались иначе (вхождения/ветка D43); первый замер этой доки (`grep -rl` только по `*.md/.cs/.razor`) давал 48/35 и 2 src — он пропускал `.js`, `.claude/` и `tests/` (поправлено по ревью Tesseract). Правило то же.
 
 ## Классификация по каталогам (976 файлов)
 
@@ -85,18 +85,20 @@ DEC-344 (ветка D43): 1047 файлов; blueprints цитируется 290
 
 Легаси нельзя удалить, пока на него есть ссылки: `DocsUiLinkGuardTests` требует разрешимости, а код сломается. Для каждой группы — переписать ссылку на **заменяющее звено цепочки** (D-документ/DEC/spec из таблиц выше), затем удалять файл в том же PR.
 
-**`blueprints/` — 48 цитирующих файлов:**
+**`blueprints/` — 55 цитирующих файлов** (`git grep -lE 'blueprints/' -- '*.md' '*.cs' '*.razor' '*.js' '*.json'`)**:**
 
 | Группа | Файлов | Как переписать |
 |---|---|---|
-| `docs/ui/**` | 32 | на D-документ/spec из таблицы blueprints выше (та же цепочка) |
+| `docs/ui/**` | 33 | на D-документ/spec из таблицы blueprints выше (та же цепочка) |
 | `docs/architecture/**` | 8 | на ADR/`component-canon` или оставить как исторический указатель с пометкой Superseded |
+| `src/**` (код) | 4 | `ContentHub/.../LegalDocumentPublished.cs`, `DocumentVersion.cs`, `wwwroot/service-worker.js`, `wwwroot/telegram-miniapp/app.js` — ссылки в комментариях/доках; переписать на заменяющий D-документ **в PR соответствующей страницы/ассета** |
 | `docs/product/**` | 3 | на D-документ соответствующей области |
 | `docs/process/**` | 2 | на DEC/процессный документ |
-| `src/**` (код) | 2 | `ContentHub/.../LegalDocumentPublished.cs`, `DocumentVersion.cs` — ссылки в комментариях/доках на `privacy-consent-legal-ux.md`; переписать на D28/D38 **в PR, где меняется legal-страница** |
+| `tests/**` | 1 | точечно на DEC/spec |
+| `.claude/**` | 1 | на DEC/spec (инструкция агента) |
 | `docs/{trace-map,research,domain}` | 3 | точечно на DEC |
 
-**`contracts/` — 35 цитирующих файлов:** `docs/ui/**` 21, `docs/architecture/**` 4, `docs/process/**` 3, `docs/domain/**` 3, `docs/adr/**` 2, `trace-map` 1, `docs/ai/` 1 → каждая на заменяющее звено (таблица contracts). `src/` — **0** (контрактов в коде нет, безопаснее blueprints).
+**`contracts/` — 37 цитирующих файлов:** `docs/ui/**` 22, `docs/architecture/**` 4, `docs/process/**` 3, `docs/domain/**` 3, `docs/adr/**` 2, `trace-map` 1, `docs/ai/` 1, `.claude/**` 1 → каждая на заменяющее звено (таблица contracts). `src/` — **0** (контрактов в коде нет, безопаснее blueprints).
 
 **Порядок:** сначала группы `docs/ui/**` (внутри эпика), затем внешние области (`architecture`/`product`/`process`/`domain`), `src/` — последними и только в PR соответствующей страницы. README каталогов — в самом конце.
 
