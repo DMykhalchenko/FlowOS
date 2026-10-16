@@ -19,7 +19,12 @@ public sealed record ClassRosterEntryDto(
     ClientId ClientId,
     string Status,
     DateTimeOffset RequestedAtUtc,
-    IReadOnlyList<SlotId> OtherActiveSlotIds);
+    IReadOnlyList<SlotId> OtherActiveSlotIds,
+    // The membership the person was ADMITTED on (null = pay-per-class), as recorded on the booking.
+    Guid? MembershipId,
+    // First-touch utm_source of the person's arrival, already capped at capture (AttributionInfo.MaxFieldLength);
+    // how the PERSON first arrived, not necessarily how they found this class.
+    string? Source);
 
 public sealed record ClassRosterDto(
     IReadOnlyList<ClassRosterEntryDto> Entries,
@@ -61,7 +66,9 @@ public sealed class GetClassRosterHandler
                 b.ClientId,
                 b.Status.ToString(),
                 b.RequestedAtUtc,
-                others.TryGetValue(b.ClientId, out var slots) ? slots.Where(s => s != query.SlotId).ToList() : []))
+                others.TryGetValue(b.ClientId, out var slots) ? slots.Where(s => s != query.SlotId).ToList() : [],
+                b.MembershipId,
+                b.Attribution?.UtmSource))
             .ToList();
 
         var queue = await _waitlist

@@ -3,10 +3,13 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -28,7 +31,12 @@ public enum ClassRosterRole
     Space
 }
 
-public sealed record ClassRosterRow(Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note);
+// Payment is the same four-state mark the booking card shows (BookingPaymentMarkClient): a membership-drawn seat
+// is its OWN state, never counted as money, and a refunded or refund-owed charge is not «оплатили».
+// Source is how the person first arrived — the space's field, so it is null for the leader.
+public sealed record ClassRosterRow(
+    Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note,
+    BookingPaymentMark Payment, string? Source);
 
 public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name);
 
@@ -37,6 +45,12 @@ public sealed record ClassRosterView(
     int Capacity,
     int Registered,
     int Queued,
+    int Paid,
+    int OnMembership,
+    int Awaiting,
+    // The money received for the paid seats — the space's number; null for the leader. Membership seats add
+    // nothing here: they are not new money.
+    long? PaidKopecks,
     IReadOnlyList<ClassRosterRow> Rows,
     IReadOnlyList<ClassRosterQueueRow> Queue);
 
@@ -115,6 +129,22 @@ public sealed class ClassRosterClient : IClassRosterClient
                 notes[n.BookingId.Value] = n.Note;
         }
 
+        var paymentHandler = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
+        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks)>();
+        foreach (var e in roster.Entries)
+        {
+            if (e.MembershipId is not null)
+            {
+                marks[e.BookingId.Value] = (BookingPaymentMark.Membership, 0);
+                continue;
+            }
+
+            var status = await paymentHandler
+                .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, BookingPaymentOrderId.For(e.BookingId.Value)), cancellationToken)
+                .ConfigureAwait(false);
+            marks[e.BookingId.Value] = (BookingPaymentMarkClient.Resolve(status), status.AmountKopecks);
+        }
+
         string NameOf(Guid clientId) => names.GetValueOrDefault(clientId, string.Empty);
 
         var rows = roster.Entries
@@ -124,7 +154,9 @@ public sealed class ClassRosterClient : IClassRosterClient
                 NameOf(e.ClientId.Value),
                 !e.OtherActiveSlotIds.Any(o => startedBefore.Contains(o.Value)),
                 e.Status,
-                notes.GetValueOrDefault(e.BookingId.Value)))
+                notes.GetValueOrDefault(e.BookingId.Value),
+                marks[e.BookingId.Value].Mark,
+                role == ClassRosterRole.Space ? e.Source : null))
             .ToList();
 
         var queue = roster.Queue
@@ -132,6 +164,15 @@ public sealed class ClassRosterClient : IClassRosterClient
             .Select(q => new ClassRosterQueueRow(q.Position, q.ClientId, NameOf(q.ClientId)))
             .ToList();
 
-        return new ClassRosterView(role, slot.Capacity, rows.Count, queue.Count, rows, queue);
+        var paidKopecks = role == ClassRosterRole.Space
+            ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid).Sum(e => marks[e.BookingId.Value].Kopecks)
+            : (long?)null;
+
+        return new ClassRosterView(
+            role, slot.Capacity, rows.Count, queue.Count,
+            rows.Count(r => r.Payment == BookingPaymentMark.Paid),
+            rows.Count(r => r.Payment == BookingPaymentMark.Membership),
+            rows.Count(r => r.Payment == BookingPaymentMark.AwaitingPayment),
+            paidKopecks, rows, queue);
     }
 }
