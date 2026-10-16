@@ -37,9 +37,9 @@ Trace ID: D44-R2 · E0-T · Эпик #7633 · задача #7641. Основан
 | `DockScrollPadding` | `Web/DockScrollPaddingGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
 | `DomainRejection` | `Web/DomainRejectionGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — доменный отказ не роняет страницу — поведение |
 | `ExternalCssImport` | `Web/ExternalCssImportGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — CSP, шрифты локально — правило |
-| `FeedAssistRouting` | `Web/FeedAssistRoutingGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — структура `FeedPage`; переписывается в P1 «Актуальне» |
-| `FeedHost` | `Web/FeedHostGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — структура `FeedPage` (барабан); переписывается в P1 «Актуальне» |
-| `FeedTerminus` | `Web/FeedTerminusGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — структура `FeedPage` (хвост «в календар»); переписывается в P1 «Актуальне» |
+| `FeedAssistRouting` | `Web/FeedAssistRoutingGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — ассисты только через `IFeedAssistProvider` (§6a) и регрессия #2326 «обманчивый тупик»; переписывается в P1 «Актуальне» |
+| `FeedHost` | `Web/FeedHostGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — осиротевший `FlowFeed<T>` не возвращается (как `DeadComponent`); барабан-хост адаптируется в P1 |
+| `FeedTerminus` | `Web/FeedTerminusGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — конечная лента — «в календар» последний элемент (§6a, #1955); переписывается в P1 «Актуальне» |
 | `FlowButtonSecondaryStyled` | `Web/FlowButtonSecondaryStyledGuardTests.cs` | **переписать вместе с FlowButton** (E2–E3) — стиль варианта Secondary; заменяется проверкой нового компонента |
 | `FlowCardSizing` | `Web/FlowCardSizingGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — размеры строки FlowCard по старому закону «камертона»; уходит с переписью строки в P1 |
 | `FlowDataGridStyle` | `Web/FlowDataGridStyleGuardTests.cs` | **удалить вместе с Radzen** (D47) — селекторы `FlowDataGrid` под Radzen |
@@ -85,7 +85,7 @@ Trace ID: D44-R2 · E0-T · Эпик #7633 · задача #7641. Основан
 | `WashiFormLayout` | `Web/WashiFormLayoutGuardTests.cs` | **переписать вместе с FlowButton и формами** (E2–E3) — решение владельца 15.10 |
 | `WebClientScopeIsolation` | `Web/WebClientScopeIsolationGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `DbContext` на операцию — ADR-0014 |
 
-Итого (74 гарда): оставить — 57, удалить в PR переписи страницы — 12, удалить вместе с Radzen — 3, переписать вместе с FlowButton и формами — 2, «?» — 0. Две строки против версии 14.10: файлов гардов стало 99, одна из новых — `DockDangerKeyRatchetGuardTests` (оставить); какая вторая — не сверял.
+Итого (74 гарда): оставить — 60, удалить в PR переписи страницы — 9, удалить вместе с Radzen — 3, переписать вместе с FlowButton и формами — 2, «?» — 0. Две строки против версии 14.10: файлов гардов стало 99, одна из новых — `DockDangerKeyRatchetGuardTests` (оставить); какая вторая — не сверял.
 
 **Удалено в PR #7751 вместе с мёртвым CSS** (гарды, утверждавшие существование мёртвого правила — не в E0-таблице выше): `FlowCardSizing.FocusRow_BoostsAvatarAura`, `FlowCardSizing.Avatar_Size_DerivesFromAccent`, `FlowDataGridCssGuard.AdminPage_GridChildren_CanShrinkBelowContent`, строка `.flow-app-master` в `DockBottomReserve`.
 
