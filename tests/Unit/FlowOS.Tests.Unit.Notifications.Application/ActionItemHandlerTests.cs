@@ -78,6 +78,50 @@ public sealed class ActionItemHandlerTests
     }
 
     [Fact]
+    public async Task Resolve_WithARecipient_ClosesOnlyThatPersonsItem()
+    {
+        var other = PlatformActorId.New();
+        await CreateAsync(Mark(null, Actor(Teacher)));
+        await CreateAsync(Mark(null, Actor(other)));
+
+        var closed = await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(
+                ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now,
+                RecipientRef: Actor(other).Value),
+            default);
+
+        Assert.Equal(1, closed);
+        Assert.True(_items.All.Single(i => i.RecipientRef == Actor(Teacher).Value).IsOpen);
+    }
+
+    [Fact]
+    public async Task Resolve_AsExpired_ClosesTheItemAsExpired_NotAsDone()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher)));
+
+        await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(
+                ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now, AsExpired: true),
+            default);
+
+        Assert.Equal(ActionItemStatus.Expired, Assert.Single(_items.All).Status);
+    }
+
+    [Fact]
+    public async Task Resolve_AsExpired_LeavesAnAlreadyDoneItemDone()
+    {
+        await CreateAsync(Mark(null, Actor(Teacher)));
+        var handler = new ResolveActionItemsHandler(_items);
+        await handler.HandleAsync(new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
+
+        await handler.HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now.AddHours(1), AsExpired: true),
+            default);
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(_items.All).Status);
+    }
+
+    [Fact]
     public async Task Resolve_Twice_ClosesNothingTheSecondTime()
     {
         await CreateAsync(Mark(null, Actor(Teacher)));
@@ -310,9 +354,10 @@ public sealed class ActionItemHandlerTests
                 .ToList());
 
         public Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(
-            ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken) =>
+            ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, string? recipientRef, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ActionItem>>(_all
-                .Where(a => a.IsOpen && a.Type == type && a.SubjectKind == subjectKind && a.SubjectId == subjectId)
+                .Where(a => a.IsOpen && a.Type == type && a.SubjectKind == subjectKind && a.SubjectId == subjectId
+                            && (recipientRef is null || a.RecipientRef == recipientRef))
                 .ToList());
 
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>

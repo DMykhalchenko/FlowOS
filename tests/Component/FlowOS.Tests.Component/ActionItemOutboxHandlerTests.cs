@@ -1,0 +1,257 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Attendance.Domain.Events;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Domain.Events;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Notifications.ActionItems;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+
+namespace FlowOS.Tests.Component;
+
+// #7349 — the events that create and close «Потребує дії», through the real handlers and the real repository, fed the payload
+// exactly as the outbox stores it (the event serialised by System.Text.Json), so a field the serialiser cannot round-trip
+// shows here and not in production.
+public sealed class ActionItemOutboxHandlerTests : IDisposable
+{
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly NotificationsDbContext _db = new(
+        new DbContextOptionsBuilder<NotificationsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+    private readonly FixedTime _time = new(Now);
+
+    public void Dispose() => _db.Dispose();
+
+    private ActionItemRepository Repo() => new(_db);
+
+    private Task SendAsync<TEvent>(ActionItemOutboxHandler<TEvent> handler, TEvent domainEvent) =>
+        handler.HandleAsync(
+            OutboxMessage.For(Studio, typeof(TEvent).FullName!, JsonSerializer.Serialize(domainEvent), Now),
+            CancellationToken.None);
+
+    private CreateActionItemHandler Create() => new(Repo());
+
+    private ResolveActionItemsHandler Resolve() => new(Repo());
+
+    private Task<List<ActionItem>> AllAsync() => _db.ActionItems.AsNoTracking().ToListAsync();
+
+    private static TrustSubjectRef Actor(PlatformActorId actor) => TrustSubjectRef.From(actor);
+
+    private static ActOccurrenceOpened Opened(ActOccurrenceId id, TrustSubjectRef? conductor, DateTimeOffset? end = null) =>
+        new(id, AttendanceSlotId.New(), Studio, end ?? Now.AddHours(1), Now, conductor);
+
+    [Fact]
+    public async Task AnOpenedClassWithAPlatformConductor_GivesThatPersonAnItem_VisibleWhenTheClassEnds()
+    {
+        var occurrence = ActOccurrenceId.New();
+        var teacher = PlatformActorId.New();
+
+        await SendAsync(new ActOccurrenceOpenedActionItemHandler(Create(), _time), Opened(occurrence, Actor(teacher), end: Now.AddHours(2)));
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.MarkAttendance, item.Type);
+        Assert.Equal(RecipientRef.ForActor(teacher.Value).ToString(), item.RecipientRef);
+        Assert.Equal(occurrence.Value, item.SubjectId);
+        Assert.Equal(Studio, item.TenantId);
+        Assert.Equal(Now.AddHours(2), item.VisibleFromUtc);
+        Assert.False(item.IsVisibleAt(Now.AddHours(1)));
+        Assert.True(item.IsVisibleAt(Now.AddHours(2)));
+    }
+
+    [Fact]
+    public async Task AnOpenedClassWithNoConductor_GivesTheSpaceTheItem_TheHostConducts()
+    {
+        await SendAsync(new ActOccurrenceOpenedActionItemHandler(Create(), _time), Opened(ActOccurrenceId.New(), null));
+
+        Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, Assert.Single(await AllAsync()).RecipientRef);
+    }
+
+    [Fact]
+    public async Task AConductorWhoIsOnlyAStudioSurrogate_HasNoPersonToAddress_SoTheSpaceGetsTheItem()
+    {
+        var surrogate = TrustSubjectRef.From(Studio, new FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId(Guid.NewGuid()));
+
+        await SendAsync(new ActOccurrenceOpenedActionItemHandler(Create(), _time), Opened(ActOccurrenceId.New(), surrogate));
+
+        Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, Assert.Single(await AllAsync()).RecipientRef);
+    }
+
+    [Fact]
+    public async Task TheOpenedEventDeliveredTwice_GivesOneItem()
+    {
+        var opened = Opened(ActOccurrenceId.New(), Actor(PlatformActorId.New()));
+        var handler = new ActOccurrenceOpenedActionItemHandler(Create(), _time);
+
+        await SendAsync(handler, opened);
+        await SendAsync(handler, opened);
+
+        Assert.Single(await AllAsync());
+    }
+
+    [Fact]
+    public async Task SealingTheClass_ClosesTheItem_AndAbandoningItDoesToo()
+    {
+        var sealedId = ActOccurrenceId.New();
+        var abandonedId = ActOccurrenceId.New();
+        var opened = new ActOccurrenceOpenedActionItemHandler(Create(), _time);
+        await SendAsync(opened, Opened(sealedId, null));
+        await SendAsync(opened, Opened(abandonedId, null));
+
+        await SendAsync(new OccurrenceSealedActionItemHandler(Resolve(), _time), new OccurrenceSealed(sealedId, AttendanceSlotId.New(), Studio, true, Now));
+        await SendAsync(new OccurrenceAbandonedActionItemHandler(Resolve(), _time), new OccurrenceAbandoned(abandonedId, AttendanceSlotId.New(), Studio, "slot_cancelled", Now));
+
+        Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
+    }
+
+    [Fact]
+    public async Task AStudentMarkedPresentEarly_ClosesTheItemBeforeItAppears_AndATeacherBeingPresentDoesNot()
+    {
+        var occurrence = ActOccurrenceId.New();
+        await SendAsync(new ActOccurrenceOpenedActionItemHandler(Create(), _time), Opened(occurrence, null, end: Now.AddHours(1)));
+        var handler = new ParticipantMarkedPresentActionItemHandler(Resolve(), _time);
+
+        await SendAsync(handler, new ParticipantMarkedPresent(occurrence, ActRole.Teacher, Actor(PlatformActorId.New()), CommitKind.Booked, Now));
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+
+        await SendAsync(handler, new ParticipantMarkedPresent(occurrence, ActRole.Student, Actor(PlatformActorId.New()), CommitKind.Booked, Now));
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemStatus.Done, item.Status);
+        Assert.False(item.IsVisibleAt(Now.AddHours(2)));
+    }
+
+    [Fact]
+    public async Task ARedeliveredOpenedEvent_AfterTheClassWasSealed_DoesNotReopenTheItem()
+    {
+        var occurrence = ActOccurrenceId.New();
+        var opened = Opened(occurrence, null);
+        var handler = new ActOccurrenceOpenedActionItemHandler(Create(), _time);
+        await SendAsync(handler, opened);
+        await SendAsync(new OccurrenceSealedActionItemHandler(Resolve(), _time), new OccurrenceSealed(occurrence, AttendanceSlotId.New(), Studio, true, Now));
+
+        await SendAsync(handler, opened);
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
+    [Fact]
+    public async Task ARefundOwed_IsAnItemForTheSpace_AndEachWayOfPayingItBackClosesIt()
+    {
+        var charges = new[] { PaymentId.New(), PaymentId.New(), PaymentId.New() };
+        var owed = new PaymentRefundOwedActionItemHandler(Create(), _time);
+        foreach (var charge in charges)
+            await SendAsync(owed, new PaymentRefundOwed(Studio, charge, "order-1", "booking.cancelled", Now));
+
+        var all = await AllAsync();
+        Assert.Equal(3, all.Count);
+        Assert.All(all, item => Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, item.RecipientRef));
+
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), new PaymentRefunded(Studio, charges[0], "order-1", "booking.cancelled", Now));
+        await SendAsync(new PaymentRefundedManuallyActionItemHandler(Resolve(), _time), new PaymentRefundedManually(Studio, charges[1], "order-1", "booking.cancelled", "actor", "ref-1", Now));
+        await SendAsync(new PaymentRefundConfirmedActionItemHandler(Resolve(), _time), new PaymentRefundConfirmed(Studio, PaymentId.New(), "order-1", charges[2], Now));
+
+        Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
+    }
+
+    [Fact]
+    public async Task ARefundConfirmedForSomeOtherCharge_ClosesNothing()
+    {
+        var charge = PaymentId.New();
+        await SendAsync(new PaymentRefundOwedActionItemHandler(Create(), _time), new PaymentRefundOwed(Studio, charge, "order-1", "booking.cancelled", Now));
+
+        await SendAsync(new PaymentRefundConfirmedActionItemHandler(Resolve(), _time), new PaymentRefundConfirmed(Studio, PaymentId.New(), "order-1", PaymentId.New(), Now));
+
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+    }
+
+    private static WaitlistPromoted Promoted(BookingClientId client, BookingSlotId slot, DateTimeOffset until) =>
+        new(Studio, WaitlistEntryId.New(), client, slot, Now, until);
+
+    [Fact]
+    public async Task APromotedWaitlistClient_GetsATakeSeatItem_WithTheOffersDeadline()
+    {
+        var client = new BookingClientId(Guid.NewGuid());
+        var slot = BookingSlotId.New();
+
+        await SendAsync(new WaitlistPromotedActionItemHandler(Create(), _time), Promoted(client, slot, Now.AddHours(2)));
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.TakeSeat, item.Type);
+        Assert.Equal(RecipientRef.ForClient(client.Value).ToString(), item.RecipientRef);
+        Assert.Equal(slot.Value, item.SubjectId);
+        Assert.Equal(Now.AddHours(2), item.DeadlineUtc);
+    }
+
+    [Fact]
+    public async Task TheSameSlotOfferedToTwoClients_IsTwoItems_AndOneExpiringClosesOnlyTheirs_AsExpired()
+    {
+        var first = new BookingClientId(Guid.NewGuid());
+        var second = new BookingClientId(Guid.NewGuid());
+        var slot = BookingSlotId.New();
+        var promoted = new WaitlistPromotedActionItemHandler(Create(), _time);
+        await SendAsync(promoted, Promoted(first, slot, Now.AddHours(2)));
+        await SendAsync(promoted, Promoted(second, slot, Now.AddHours(2)));
+
+        await SendAsync(
+            new WaitlistPromotionExpiredActionItemHandler(Resolve(), _time),
+            new WaitlistPromotionExpired(Studio, WaitlistEntryId.New(), first, slot, BookingBookingId.New(), Now));
+
+        var all = await AllAsync();
+        Assert.Equal(2, all.Count);
+        Assert.Equal(ActionItemStatus.Expired, all.Single(i => i.RecipientRef == RecipientRef.ForClient(first.Value).ToString()).Status);
+        Assert.True(all.Single(i => i.RecipientRef == RecipientRef.ForClient(second.Value).ToString()).IsOpen);
+    }
+
+    [Fact]
+    public async Task ABookingConfirmedForThatClientAndSlot_ClosesTheirTakeSeatItem_AsDone_AndNobodyElses()
+    {
+        var client = new BookingClientId(Guid.NewGuid());
+        var other = new BookingClientId(Guid.NewGuid());
+        var slot = BookingSlotId.New();
+        var promoted = new WaitlistPromotedActionItemHandler(Create(), _time);
+        await SendAsync(promoted, Promoted(client, slot, Now.AddHours(2)));
+        await SendAsync(promoted, Promoted(other, slot, Now.AddHours(2)));
+
+        await SendAsync(
+            new BookingConfirmedActionItemHandler(Resolve(), _time),
+            new BookingConfirmed(Studio, BookingBookingId.New(), BookingSubject.OfClient(client), slot, null, false, Now));
+
+        var all = await AllAsync();
+        Assert.Equal(ActionItemStatus.Done, all.Single(i => i.RecipientRef == RecipientRef.ForClient(client.Value).ToString()).Status);
+        Assert.True(all.Single(i => i.RecipientRef == RecipientRef.ForClient(other.Value).ToString()).IsOpen);
+    }
+
+    [Fact]
+    public async Task ABookingConfirmedForAPlatformActor_HasNoClientItemToClose()
+    {
+        var client = new BookingClientId(Guid.NewGuid());
+        var slot = BookingSlotId.New();
+        await SendAsync(new WaitlistPromotedActionItemHandler(Create(), _time), Promoted(client, slot, Now.AddHours(2)));
+
+        await SendAsync(
+            new BookingConfirmedActionItemHandler(Resolve(), _time),
+            new BookingConfirmed(null, BookingBookingId.New(), BookingSubject.OfActor(PlatformActorId.New()), slot, null, false, Now));
+
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}

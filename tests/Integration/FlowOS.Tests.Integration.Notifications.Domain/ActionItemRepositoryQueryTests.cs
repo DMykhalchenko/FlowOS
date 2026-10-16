@@ -99,7 +99,7 @@ public sealed class ActionItemRepositoryQueryTests(SharedPostgresContainer postg
         await using (var ctx = new NotificationsDbContext(Options()))
         {
             var repo = new ActionItemRepository(ctx);
-            var open = await repo.GetOpenBySubjectAsync(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, subject, CancellationToken.None);
+            var open = await repo.GetOpenBySubjectAsync(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, subject, null, CancellationToken.None);
             Assert.Equal(2, open.Count);
             foreach (var item in open)
                 item.Resolve(Now);
@@ -140,7 +140,7 @@ public sealed class ActionItemRepositoryQueryTests(SharedPostgresContainer postg
             var repo = new ActionItemRepository(ctx);
             foreach (var (subject, at) in new[] { (first, Now), (second, Now.AddMinutes(5)) })
             {
-                var item = (await repo.GetOpenBySubjectAsync(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, subject, CancellationToken.None)).Single();
+                var item = (await repo.GetOpenBySubjectAsync(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, subject, null, CancellationToken.None)).Single();
                 item.Resolve(at);
             }
             await repo.SaveChangesAsync(CancellationToken.None);
