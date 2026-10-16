@@ -409,4 +409,48 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Equal(42, cut.FindAll(".dtf-day").Count);
         Assert.All(cut.FindAll(".dtf-day"), d => Assert.Contains("dtf-day--past", d.ClassName));
     }
+
+    // D47-P5 — the weekday is part of the field: «пт, 16 жовтня», not just «16 жовтня». 2026-07-10 is a Friday.
+    [Fact]
+    public void Trigger_CarriesTheWeekday()
+    {
+        var thisYear = DateTime.Now.Year;
+        var date = new DateTime(thisYear, 7, 10);
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, date.ToString("yyyy-MM-ddTHH:mm"))
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value)
+            .Add(c => c.DateOnlyMode, true));
+
+        var weekday = date.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture);
+        Assert.StartsWith(weekday, cut.Find(".dtf-value").TextContent.Trim());
+    }
+
+    // D47-P5 — the week starts on Monday in every language, English included (an en-US calendar starts on Sunday).
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("en-GB")]
+    [InlineData("uk-UA")]
+    public void Calendar_StartsOnMonday_InEveryLanguage(string culture)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+        try
+        {
+            var cut = Render<FlowDateTimeField>(p => p
+                .Add(c => c.Value, "2026-07-10T14:30")
+                .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+                .Add(c => c.ValueExpression, () => _value)
+                .Add(c => c.DateOnlyMode, true));
+            cut.Find(".dtf-trigger").Click();
+
+            var names = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+            Assert.Equal(names[(int)DayOfWeek.Monday], cut.FindAll(".dtf-dow")[0].TextContent.Trim());
+            Assert.Equal(names[(int)DayOfWeek.Sunday], cut.FindAll(".dtf-dow")[6].TextContent.Trim());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
 }

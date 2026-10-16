@@ -21,7 +21,7 @@
 - **Quick days (D47-P2, #7659 slice 2).** Above the month, three line-bordered chips: **Сьогодні · Завтра · the nearest Saturday** («Сб, 17» — the first Saturday after today). A chip is a day pick, so it obeys `Min` exactly as a day cell does (disabled, not hidden) and `DateOnlyMode` closes the popup on it. Chips are 44px tall: the popup is one control on every width now, so it is a thumb target.
 - **The past is struck through, never hidden (D47-P2).** A day before today carries `dtf-day--past` (a 1px `line-through`); whether it can still be picked is `Min`'s decision, not the strike's.
 - **The field reads «пт, 16 жовтня» (D47-P5).** Weekday, day, genitive month, then `, HH:mm` in the combined mode; the **year is added only when it is not this year**, or «16 жовтня» in a field would silently mean this October (a deliberate addition to the board, which shows a current-year date only).
-- **Still to come under #7659:** the dot for a class in the hall (needs the month-occupancy query, D47 §2a item 5), 15-minute chips by ранок · день · вечір, typing by digits (`16.10`, «завтра»), `FlowDateRange`, the `role="grid"` keyboard model (PgUp/PgDn, Home/End), the «за київським часом» note on a foreign zone.
+- **Still to come under #7659:** the dot for a class in the hall (needs the month-occupancy query, D47 §2a item 5), 15-minute chips by ранок · день · вечір, typing by digits (`16.10`, «завтра»), `FlowDateRange`, the `role="grid"` keyboard model (PgUp/PgDn, Home/End), the «за київським часом» note on a foreign zone. **Pending the owner's word:** the «year only when it is not this year» rule above is an addition to the D47-P5 board, not a ratified decision.
 
 ## API
 
