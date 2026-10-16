@@ -13,6 +13,8 @@ name: dco
 
 "on":
   pull_request:
+  # FlowOS#7806 — manual trigger, mirrors ci.yml's workflow_dispatch.
+  workflow_dispatch:
 
 concurrency:
   group: dco-${{ github.workflow }}-${{ github.event.pull_request.number }}

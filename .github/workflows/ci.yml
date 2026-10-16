@@ -35,6 +35,9 @@ name: ci
   pull_request:
   push:
     branches: [main]
+  # FlowOS#7806 — manual trigger for on-demand verification / spot-check of the Ubicloud runner
+  # (e.g. before flipping main's required context to `ci`). Runs `./dev.ps1 ci` on the chosen ref.
+  workflow_dispatch:
 
 # Cost control, not tidiness: the repository is private until #4182 flips it, so runner minutes are
 # billed against the plan quota. Superseded runs are the largest avoidable spend at our push rate —
