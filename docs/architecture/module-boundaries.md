@@ -57,6 +57,7 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 - Owns: conversations (one per unordered pair of parties, a party being a person or a space) and their messages, the read state per party.
 - Publishes: ConversationStarted, MessageSent (never the body), ConversationRead.
 - Consumes: nothing by event. The right to write is asked through two contracts declared in `BuildingBlocks` — `IPlatformWriteBasis` (implemented in Relationships) and `ITenantWriteBasis` (implemented in CRM); the module references `BuildingBlocks` only and never consumes the edge events (ADR-0025 item 3).
+- Asks, through `ISpaceAuthority` (declared in `BuildingBlocks`), whether a person is the owner or an administrator of a space (DEC-257); the implementation lives in `Web` over today's Host accounts until «Доступи» exist (#7435).
 - Must not own: the relationship edge, CRM clients, roles of a space, notifications and templates.
 
 ## LearningPaths
