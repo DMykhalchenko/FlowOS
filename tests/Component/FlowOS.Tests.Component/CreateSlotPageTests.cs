@@ -87,9 +87,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // #5844 follow-up (TS-001) — DateOnlyMode renders no native input at all any more (its own
         // native-date-locale bug fix), so the courtesy floor now lives on the calendar grid's OWN day
         // buttons: any day before today is `disabled`, not merely a native `min` attribute. The Дата
-        // field's trigger is ALWAYS visible (dtf-trigger--always) but the popup itself only renders
+        // field's trigger is always rendered (dtf-trigger) but the popup itself only renders
         // once opened.
-        cut.Find("button.dtf-trigger--always").Click();
+        cut.Find("button.dtf-trigger").Click();
         Assert.Contains(cut.FindAll("button.dtf-day"), d => d.HasAttribute("disabled"));
     }
 
@@ -2306,13 +2306,13 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         TimeFieldTestHelper.PickTime(cut, "slot-start-time", "09", "00");
 
-        Assert.Empty(cut.FindAll("input[name=slot-end]"));
+        var triggersBefore = cut.FindAll("button.dtf-trigger").Count;
 
         cut.FindAll("button").First(b => b.TextContent.Contains("change manually", StringComparison.OrdinalIgnoreCase)).Click();
-        Assert.NotEmpty(cut.FindAll("input[name=slot-end]"));
+        Assert.Equal(triggersBefore + 1, cut.FindAll("button.dtf-trigger").Count);
 
         cut.FindAll("button").First(b => b.TextContent.Contains("Duration", StringComparison.OrdinalIgnoreCase)).Click();
-        Assert.Empty(cut.FindAll("input[name=slot-end]"));
+        Assert.Equal(triggersBefore, cut.FindAll("button.dtf-trigger").Count);
         Assert.Contains("until 10:00", cut.Markup); // back to the default 60-minute duration, from 09:00
     }
 
