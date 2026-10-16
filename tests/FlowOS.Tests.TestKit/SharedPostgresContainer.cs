@@ -130,8 +130,7 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     // reusing whatever is there.
     public async Task EnsureDatabaseAsync(string databaseName)
     {
-        await using var conn = new NpgsqlConnection(_postgres.GetConnectionString());
-        await conn.OpenAsync();
+        await using var conn = await OpenAdminConnectionAsync().ConfigureAwait(false);
 
         await using var check = conn.CreateCommand();
         check.CommandText = "SELECT 1 FROM pg_database WHERE datname = $1";
@@ -159,12 +158,36 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     // own test failure left half-migrated, or that a peer already dropped, is not a dispose-time error.
     private async Task DropDatabaseAsync(string databaseName)
     {
-        await using var conn = new NpgsqlConnection(_postgres.GetConnectionString());
-        await conn.OpenAsync();
+        await using var conn = await OpenAdminConnectionAsync().ConfigureAwait(false);
 
         await using var drop = conn.CreateCommand();
         drop.CommandText = $"DROP DATABASE IF EXISTS \"{databaseName}\" WITH (FORCE)";
         await drop.ExecuteNonQueryAsync();
+    }
+
+    // #7726 — on the CI node the first connection of a fixture intermittently dies with
+    // `Failed to connect to 127.0.0.1:<port>` / `Timeout during connection attempt` while the container is
+    // up and its own log shows nothing: the failure is in front of Postgres (rootless port forwarding on a
+    // node whose load average reached 3x its cores), so a short bounded retry rides it out where one
+    // attempt does not. The cause itself is not established; this bounds the symptom, it does not name it.
+    private const int ConnectAttempts = 4;
+
+    private async Task<NpgsqlConnection> OpenAdminConnectionAsync()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var conn = new NpgsqlConnection(BaseConnectionString);
+            try
+            {
+                await conn.OpenAsync().ConfigureAwait(false);
+                return conn;
+            }
+            catch (NpgsqlException) when (attempt < ConnectAttempts)
+            {
+                await conn.DisposeAsync().ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromSeconds(attempt)).ConfigureAwait(false);
+            }
+        }
     }
 
     public string GetConnectionString(string databaseName)
@@ -183,5 +206,6 @@ public sealed class SharedPostgresContainer : IAsyncLifetime
     {
         ConnectionIdleLifetime = 2,
         ConnectionPruningInterval = 1,
+        Timeout = 45,
     }.ConnectionString;
 }

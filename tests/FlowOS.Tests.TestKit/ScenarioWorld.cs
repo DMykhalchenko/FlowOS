@@ -161,7 +161,9 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         where TContext : DbContext
     {
         var options = new DbContextOptionsBuilder<TContext>()
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(historyTable, historySchema))
+            .UseNpgsql(connectionString, npgsql => npgsql
+                .MigrationsHistoryTable(historyTable, historySchema)
+                .EnableRetryOnFailure(maxRetryCount: 4, maxRetryDelay: TimeSpan.FromSeconds(4), errorCodesToAdd: null))
             .Options;
         await using var context = factory(options);
         await context.Database.MigrateAsync().ConfigureAwait(false);
