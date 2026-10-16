@@ -53,6 +53,33 @@ public sealed class OptionPopoverTests
         Assert.Equal("600px", js.Evaluate("panel.style.width").AsString());
     }
 
+    // A fixed box inside a sheet that ends its entrance on `transform: translateY(0)` takes the SHEET as its containing block
+    // (measured: a fixed child at (100, 100) drew at (541, 350.5) and was clipped); in the top layer it does not.
+    [Fact]
+    public void ThePanelIsShownInTheTopLayer_BeforeItIsMeasured()
+    {
+        var js = Load();
+        js.Execute("var order = []; panel.showPopover = function () { order.push('show'); };"
+                   + "Object.defineProperty(panel, 'offsetHeight', { get: function () { order.push('measure'); return 420; } });"
+                   + "place('t', panel, trigger);");
+
+        Assert.Equal("show,measure", js.Evaluate("order.join(',')").AsString());
+    }
+
+    [Fact]
+    public void WhereThePopoverApiIsAbsentOrRefuses_ThePanelIsStillPlaced()
+    {
+        var js = Load();
+        js.Execute("panel.showPopover = function () { throw new Error('InvalidStateError'); }; place('t', panel, trigger);");
+
+        Assert.Equal("below", js.Evaluate("panel.dataset.placement").AsString());
+        Assert.Equal("352px", js.Evaluate("panel.style.top").AsString());   // 348 + 4
+
+        var plain = Load();
+        plain.Execute("place('t', panel, trigger);");   // no showPopover at all
+        Assert.Equal("below", plain.Evaluate("panel.dataset.placement").AsString());
+    }
+
     [Fact]
     public void WhenTheRoomBelowIsTooShortAndTheRoomAboveIsLonger_ThePanelOpensAboveTheField()
     {

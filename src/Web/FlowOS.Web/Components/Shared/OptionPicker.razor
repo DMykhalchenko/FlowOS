@@ -131,7 +131,7 @@
                choice is made once, when it opens (OpenAsync); until then the trigger says «dialog», the phone's truth. *@
             <div class="op-anchor" @ref="_anchorRef">
                 <button type="button" class="op-sheet-trigger" @ref="_triggerRef" disabled="@Disabled"
-                        aria-haspopup="@(_popoverOpen ? "listbox" : "dialog")"
+                        aria-haspopup="@(_popoverOpen || _desktopHint ? "listbox" : "dialog")"
                         aria-expanded="@(_sheetOpen || _popoverOpen ? "true" : "false")"
                         aria-controls="@(_popoverOpen ? _listId : null)"
                         @onclick="OpenAsync" @onkeydown="OnTriggerKeyDown">
@@ -147,7 +147,7 @@
                        row under the keyboard cursor is its aria-activedescendant. The cursor is a ring, the selection a
                        check — two different things. stopPropagation: Escape here closes THIS popover, and the sheet or
                        panel the picker sits in (FlowSheetPanel listens for Escape in .NET) must not hear it as its own. *@
-                    <div class="op-pop" @ref="_popRef" data-placement="below">
+                    <div class="op-pop" @ref="_popRef" popover="manual" data-placement="below">
                         <input class="op-pop-search" @ref="_searchRef" type="search" role="combobox"
                                aria-expanded="true" aria-controls="@_listId" aria-autocomplete="list"
                                aria-activedescendant="@ActiveRowId"
@@ -354,6 +354,8 @@
     private bool _popoverFresh;            // placement, guards and focus are wired on the first render after opening
     private bool _revealCursor;
     private bool _triggerGuarded;
+    private bool _desktopHint;             // what the browser said when the trigger rendered: only for aria-haspopup
+    private bool _hinted;
     private bool _popoverWired;            // there is something to take down: placement and the outside-press watch
     private readonly string _listId = $"op-ls-{Guid.NewGuid():N}";
     private ElementReference _anchorRef;
@@ -563,6 +565,18 @@
             {
                 await _popModule.InvokeVoidAsync("guardKeys", _triggerRef, new[] { "ArrowDown" });
                 _triggerGuarded = true;
+            }
+
+            // What the trigger promises BEFORE it is pressed: «listbox» on a desktop, «dialog» on a phone. Opening asks again.
+            if (!_hinted)
+            {
+                _hinted = true;
+                var desktop = await _popModule.InvokeAsync<bool>("isDesktop");
+                if (desktop != _desktopHint)
+                {
+                    _desktopHint = desktop;
+                    StateHasChanged();
+                }
             }
 
             if (!_popoverOpen) return;

@@ -184,7 +184,12 @@
 
 .op-pop {
     position: fixed;
-    z-index: 61;
+    /* A popover="manual" element sits in the top layer, which needs no z-index; the UA's own [popover] box
+       (inset: 0, margin: auto, a border, overflow: auto) is undone here — option-popover.js sets left/width/top|bottom. */
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+    color: var(--sumi);
     box-sizing: border-box;
     padding: 6px;
     border-radius: 14px;
