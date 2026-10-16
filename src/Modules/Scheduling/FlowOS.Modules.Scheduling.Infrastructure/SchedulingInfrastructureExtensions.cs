@@ -33,6 +33,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
+        services.AddScoped<CreateScheduleSlotDraftHandler>();
         services.AddScoped<SetSlotMeetingLinkHandler>();
         services.AddScoped<CreateHistoricalScheduleSlotHandler>();
         services.AddScoped<CreateSlotSeriesHandler>();

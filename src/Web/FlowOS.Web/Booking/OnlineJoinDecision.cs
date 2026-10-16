@@ -29,7 +29,7 @@ internal static class OnlineJoinDecision
         if (slot.TryRevealMeetingLink(nowUtc, out var revealed))
             return new OnlineJoinResult(OnlineJoinState.Revealed, revealed);
 
-        var opensAt = slot.TimeRange.StartUtc - ScheduleSlot.MeetingLinkUnlockLead;
+        var opensAt = slot.ScheduledRange.StartUtc - ScheduleSlot.MeetingLinkUnlockLead;
         return nowUtc < opensAt
             ? new OnlineJoinResult(OnlineJoinState.NotYetOpen, OpensAtUtc: opensAt)
             : new OnlineJoinResult(OnlineJoinState.Closed);

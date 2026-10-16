@@ -40,9 +40,9 @@ public sealed record ScheduleSlotDto(
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
         slot.Title,
-        slot.TimeRange.StartUtc,
-        slot.TimeRange.EndUtc,
-        slot.Capacity,
+        slot.ScheduledRange.StartUtc,
+        slot.ScheduledRange.EndUtc,
+        slot.Capacity ?? 0,
         slot.Status.ToString(),
         slot.EventType.ToString(),
         slot.TenantId?.Value,

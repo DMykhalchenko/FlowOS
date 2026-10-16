@@ -570,7 +570,7 @@ public sealed class ScheduleSlotTests
         var slot = ScheduleSlot.Create(TenantId.New(), "Upcoming", ValidRange(), 8, "Hatha", Space);
         slot.ClearDomainEvents();
 
-        slot.UpdateTimeRange(slot.TimeRange, DateTimeOffset.UtcNow, "Studio B");
+        slot.UpdateTimeRange(slot.ScheduledRange, DateTimeOffset.UtcNow, "Studio B");
 
         Assert.Empty(slot.DomainEvents.OfType<ScheduleUpdated>());
     }
@@ -585,8 +585,8 @@ public sealed class ScheduleSlotTests
 
         var updated = Assert.Single(slot.DomainEvents.OfType<ScheduleUpdated>());
         Assert.Equal("New Title", updated.Title);
-        Assert.Equal(slot.TimeRange.StartUtc, updated.StartUtc);
-        Assert.Equal(slot.TimeRange.EndUtc, updated.EndUtc);
+        Assert.Equal(slot.ScheduledRange.StartUtc, updated.StartUtc);
+        Assert.Equal(slot.ScheduledRange.EndUtc, updated.EndUtc);
         Assert.Equal("Studio B", updated.Location);
     }
 

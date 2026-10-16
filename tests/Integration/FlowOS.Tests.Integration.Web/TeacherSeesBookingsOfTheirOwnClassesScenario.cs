@@ -121,11 +121,11 @@ public sealed class TeacherSeesBookingsOfTheirOwnClassesScenario
 
     private BookingAggregate InStudio(TenantId studio, ScheduleSlot slot, DateTimeOffset? requestedAt = null) =>
         BookingAggregate.Create(studio, ClientId.New(), new SlotId(slot.Id.Value), tenantSuspended: false,
-            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.TimeRange.StartUtc,
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.ScheduledRange.StartUtc,
             nowUtc: requestedAt ?? _world.Clock.Now);
 
     private BookingAggregate Venueless(ScheduleSlot slot) =>
         BookingAggregate.CreateForVenuelessEvent(new PlatformActorId(Guid.NewGuid()), new SlotId(slot.Id.Value),
-            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.TimeRange.StartUtc,
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.ScheduledRange.StartUtc,
             nowUtc: _world.Clock.Now);
 }

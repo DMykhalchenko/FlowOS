@@ -511,7 +511,7 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal(4, seriesEvent.OccurrenceCount);
         Assert.Equal(start, seriesEvent.FirstOccurrenceStartUtc);
 
-        var firstOccurrence = stored.OrderBy(s => s.TimeRange.StartUtc).First();
+        var firstOccurrence = stored.OrderBy(s => s.ScheduledRange.StartUtc).First();
         Assert.Contains(seriesEvent, firstOccurrence.DomainEvents);
     }
 
@@ -575,12 +575,12 @@ public sealed class ScheduleSlotHandlerTests
         Assert.NotNull(groupId);
         Assert.NotEqual(Guid.Empty, groupId!.Value);
 
-        var starts = stored.Select(s => s.TimeRange.StartUtc).OrderBy(x => x).ToList();
+        var starts = stored.Select(s => s.ScheduledRange.StartUtc).OrderBy(x => x).ToList();
         Assert.Equal(start, starts[0]);
         Assert.Equal(start.AddDays(7), starts[1]);
         Assert.Equal(start.AddDays(14), starts[2]);
         Assert.Equal(start.AddDays(21), starts[3]);
-        Assert.All(stored, s => Assert.Equal(TimeSpan.FromHours(1), s.TimeRange.EndUtc - s.TimeRange.StartUtc));
+        Assert.All(stored, s => Assert.Equal(TimeSpan.FromHours(1), s.ScheduledRange.EndUtc - s.ScheduledRange.StartUtc));
     }
 
     [Fact]
@@ -854,8 +854,8 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("Ashtanga", stored.Discipline);
         Assert.Equal(20000, stored.PriceKopecks);
         Assert.Equal("New blurb", stored.Description);
-        Assert.Equal(newStart, stored.TimeRange.StartUtc);
-        Assert.Equal(newEnd, stored.TimeRange.EndUtc);
+        Assert.Equal(newStart, stored.ScheduledRange.StartUtc);
+        Assert.Equal(newEnd, stored.ScheduledRange.EndUtc);
     }
 
     // #6523 — the manage page's own save, by the owning practitioner: no hall/instructor/availability
@@ -1001,7 +1001,7 @@ public sealed class ScheduleSlotHandlerTests
 
         Assert.Equal("schedule.practitioner_calendar_unavailable", ex.Message);
         var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
-        Assert.Equal(originalStart, stored!.TimeRange.StartUtc);
+        Assert.Equal(originalStart, stored!.ScheduledRange.StartUtc);
     }
 
     [Fact]

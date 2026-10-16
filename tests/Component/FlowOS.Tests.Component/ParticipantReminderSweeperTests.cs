@@ -331,7 +331,7 @@ public sealed class ParticipantReminderSweeperTests
                     var from = ci.ArgAt<DateTimeOffset>(0);
                     var to = ci.ArgAt<DateTimeOffset>(1);
                     return (IReadOnlyList<ScheduleSlot>)_slots
-                        .Where(s => s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc < to)
+                        .Where(s => s.ScheduledRange.StartUtc >= from && s.ScheduledRange.StartUtc < to)
                         .ToList();
                 });
 

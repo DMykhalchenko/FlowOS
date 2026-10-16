@@ -32,10 +32,14 @@ public sealed class ClaimSlotHandler
         var slot = await _slots.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.slot_not_found");
 
+        // #7306 — a draft with no time yet cannot be claimed: it is not open.
+        if (slot.TimeRange is null)
+            throw new InvalidOperationException("schedule.slot_not_open_for_claim");
+
         // #4480 — the practitioner claiming for themselves is the one path here where the actor id is
         // already the command's own parameter, no roster lookup needed.
         await PractitionerAvailabilityGuard
-            .EnsureAvailableAsync(_availability, command.PractitionerActorId, slot.TimeRange, cancellationToken)
+            .EnsureAvailableAsync(_availability, command.PractitionerActorId, slot.ScheduledRange, cancellationToken)
             .ConfigureAwait(false);
 
         // Resolve-or-create: find an existing StudioInstructor roster entry at this tenant already

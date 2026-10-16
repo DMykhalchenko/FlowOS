@@ -62,9 +62,9 @@ public sealed class SlotStartLookup
     public async Task<SlotBookingFacts?> FindBookingFactsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
     {
         var slot = await _repository.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
-        return slot is null
+        return slot is null || slot.TimeRange is null
             ? null
-            : new SlotBookingFacts(slot.TimeRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen,
+            : new SlotBookingFacts(slot.ScheduledRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen,
                 slot.EventType == ScheduleEventType.Individual);
     }
 }

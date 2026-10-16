@@ -69,14 +69,14 @@ internal static class PublicBookingEndpoints
                 return Results.NotFound();
 
             var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
-            var available = slot.Capacity - confirmed;
+            var available = (slot.Capacity ?? 0) - confirmed;
 
             return Results.Ok(new SlotDetailDto(
                 slot.Id.Value,
                 slot.Title,
-                slot.TimeRange.StartUtc,
-                slot.TimeRange.EndUtc,
-                slot.Capacity,
+                slot.ScheduledRange.StartUtc,
+                slot.ScheduledRange.EndUtc,
+                slot.Capacity ?? 0,
                 Math.Max(0, available)));
         });
 
@@ -170,7 +170,7 @@ internal static class PublicBookingEndpoints
                         tenant.Id,
                         new ClientId(crmClientId.Value),
                         new SlotId(slotId),
-                        slot.Capacity,
+                        slot.Capacity ?? 0,
                         suspended,
                         bookerIsSlotInstructor,
                         // #3067/#4343 — this path already refuses a cancelled/draft/started class via
@@ -178,7 +178,7 @@ internal static class PublicBookingEndpoints
                         // had bolted. That is the point: the rule now holds even for a caller that forgets,
                         // which is precisely how the in-app path came to book classes that were Cancelled,
                         // Draft, or already started.
-                        SlotStartUtc: slot.TimeRange.StartUtc,
+                        SlotStartUtc: slot.ScheduledRange.StartUtc,
                         SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
                         MembershipId: membershipId,
                         // #3745 — the launch gate, checked again here even though a gated tenant already
@@ -208,7 +208,7 @@ internal static class PublicBookingEndpoints
                     returnUrl: $"{baseUrl}/s/{tenantSlug}/book/{slotId}?booked={booking.Id}", ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(
-                    booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
+                    booking.Id, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
                     offer is null ? null : new BookingPaymentResponse(offer.CheckoutUrl, offer.Required)));
             }
             catch (InvalidOperationException ex)

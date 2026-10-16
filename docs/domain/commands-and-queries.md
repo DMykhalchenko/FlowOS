@@ -122,6 +122,7 @@ Use this template when defining or refining any query:
 - CreateClassType
 - CreateSchedule
 - CreateScheduleSlot
+- CreateScheduleSlotDraft
 - AssignInstructorToSlot
 - UpdateScheduleSlot
 - CancelClass
@@ -856,6 +857,14 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - State Transition: `Client: Created`
 - Events Produced: `ClientCreated`
 - Error Codes: `crm.client_not_found` (related lookup), `auth.forbidden`
+
+### CreateScheduleSlotDraft
+- Owning Context: Scheduling
+- Aggregate: ScheduleSlot
+- Purpose: the event wizard's «Чернетка» (#7306, DEC-204 item 7) — store a slot with only the organiser and a title; everything else is optional and is completed, and every invariant enforced, when booking is opened (`OpenBookingForSlot`).
+- State Transition: `ScheduleSlot: (new) -> Draft`; later `Draft -> BookingOpen` through `OpenBookingForSlot`, which now takes the hall's capacity and name from the hall repository for a slot born as a draft.
+- Events Produced: none. `ScheduleCreated` follows at `OpenBookingForSlot`, once.
+- Error Codes: `schedule.slot_title_required`, `schedule.slot_title_too_long`, `schedule.slot_owner_required`, `schedule.hall_requires_tenant`, `schedule.hall_not_found`, `schedule.slot_invalid_time_range` (a half-given range counts), `schedule.capacity_invalid`, `schedule.price_negative`. See INV-SCH-014.
 
 ### CreateScheduleSlot
 - Owning Context: Scheduling

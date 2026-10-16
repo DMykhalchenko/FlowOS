@@ -24,7 +24,8 @@ public sealed class GetEventDetailHandler
     public async Task<EventDetailDto?> HandleAsync(GetEventDetailQuery query, CancellationToken cancellationToken)
     {
         var slot = await _slots.FindByIdAsync(query.SlotId, cancellationToken).ConfigureAwait(false);
-        if (slot is null)
+        // #7306 — a draft with no time yet has no event page; same answer as for no slot at all.
+        if (slot is null || slot.TimeRange is null)
             return null;
 
         // #2719 — the ACTOR is the person, and a StudioInstructor row is not a person (ADR-0016). This
@@ -58,13 +59,13 @@ public sealed class GetEventDetailHandler
         return new EventDetailDto(
             slot.Id.Value,
             slot.Title,
-            slot.TimeRange.StartUtc,
-            slot.TimeRange.EndUtc,
+            slot.ScheduledRange.StartUtc,
+            slot.ScheduledRange.EndUtc,
             slot.TenantId?.Value,
             slot.Owner,
             instructorName,
             instructorActorId?.Value,
-            slot.Capacity,
+            slot.Capacity ?? 0,
             slot.Status.ToString(),
             hallName,
             slot.PriceKopecks,

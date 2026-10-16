@@ -42,11 +42,11 @@ public sealed class GetAvailableSlotsHandler
         foreach (var slot in slots)
         {
             var confirmed = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
-            var available = slot.Capacity - confirmed;
+            var available = (slot.Capacity ?? 0) - confirmed;
             if (available > 0)
                 result.Add(new AvailableSlotDto(
-                    slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
-                    slot.Capacity, available, InstructorName(slot.InstructorId, namesById),
+                    slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
+                    slot.Capacity ?? 0, available, InstructorName(slot.InstructorId, namesById),
                     ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                     slot.PriceKopecks,
                     slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null,

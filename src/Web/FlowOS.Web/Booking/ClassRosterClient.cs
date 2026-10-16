@@ -107,7 +107,7 @@ public sealed class ClassRosterClient : IClassRosterClient
         // «вперше» = no other non-cancelled booking of this client in this studio on a class that has ALREADY
         // started and started earlier than this one. A booking for next week is not a visit, so two future
         // bookings do not make the earlier of them «not the first» (Tesseract's edge on the design note).
-        var thisStart = slot.TimeRange.StartUtc;
+        var thisStart = slot.ScheduledRange.StartUtc;
         var now = _clock.GetUtcNow();
         var otherIds = roster.Entries.SelectMany(e => e.OtherActiveSlotIds).Distinct().ToList();
         var startedBefore = new HashSet<Guid>();
@@ -116,7 +116,7 @@ public sealed class ClassRosterClient : IClassRosterClient
             var others = await slots
                 .GetByIdsAsync(tenant, otherIds.Select(id => new ScheduleSlotId(id.Value)).ToList(), cancellationToken)
                 .ConfigureAwait(false);
-            foreach (var o in others.Where(o => o.TimeRange.StartUtc < thisStart && o.TimeRange.StartUtc <= now))
+            foreach (var o in others.Where(o => o.ScheduledRange.StartUtc < thisStart && o.ScheduledRange.StartUtc <= now))
                 startedBefore.Add(o.Id.Value);
         }
 
@@ -169,7 +169,7 @@ public sealed class ClassRosterClient : IClassRosterClient
             : (long?)null;
 
         return new ClassRosterView(
-            role, slot.Capacity, rows.Count, queue.Count,
+            role, slot.Capacity ?? 0, rows.Count, queue.Count,
             rows.Count(r => r.Payment == BookingPaymentMark.Paid),
             rows.Count(r => r.Payment == BookingPaymentMark.Membership),
             rows.Count(r => r.Payment == BookingPaymentMark.AwaitingPayment),

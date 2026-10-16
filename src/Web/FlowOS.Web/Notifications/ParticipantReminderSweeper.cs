@@ -182,7 +182,7 @@ internal sealed class ParticipantReminderSweeper
     // an in-person reminder must stay exactly as it was.
     private string WhenText(ScheduleSlot slot)
     {
-        var when = _studioTime.ToDisplay(slot.TimeRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
+        var when = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of());
         if (slot.Format != ClassFormat.Online)
             return when;
 

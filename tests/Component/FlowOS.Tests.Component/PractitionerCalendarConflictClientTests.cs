@@ -236,14 +236,14 @@ public sealed class PractitionerCalendarConflictClientTests
         // the existing led-instructor match rather than throwing.
         public Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<ScheduleSlot>>(seeded
-                .Where(s => s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc < to
+                .Where(s => s.ScheduledRange.StartUtc >= from && s.ScheduledRange.StartUtc < to
                     && ((s.Owner.Kind == SlotOwnerKind.Practitioner && s.Owner.Id == actorId.Value)
                         || (s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value))))
                 .ToList());
         public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<ScheduleSlot>>(seeded
                 .Where(s => s.InstructorId.HasValue && instructorIds.Contains(s.InstructorId.Value)
-                    && s.TimeRange.StartUtc >= from && s.TimeRange.StartUtc < to)
+                    && s.ScheduledRange.StartUtc >= from && s.ScheduledRange.StartUtc < to)
                 .ToList());
 
         public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();

@@ -234,7 +234,7 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
             .FindAsync(new ScheduleSlotId(payload.SlotId.Value), landlord, cancellationToken)
             .ConfigureAwait(false);
 
-        if (slot is null)
+        if (slot?.TimeRange is not { } classRange)
         {
             _logger.LogWarning(
                 "Rent charge {ChargeId} cancelled without the free-cancel window: slot {SlotId} of tenant {TenantId} "
@@ -248,9 +248,9 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
                 .ConfigureAwait(false);
 
             var isFree = terms is not null
-                ? terms.IsFreeToCancel(slot.TimeRange.StartUtc, payload.CancelledAtUtc)
+                ? terms.IsFreeToCancel(classRange.StartUtc, payload.CancelledAtUtc)
                 : RentalTerms.IsCancellationFree(
-                    RentalTerms.DefaultFreeCancelHours, slot.TimeRange.StartUtc, payload.CancelledAtUtc);
+                    RentalTerms.DefaultFreeCancelHours, classRange.StartUtc, payload.CancelledAtUtc);
 
             // Too late: the obligation stands.
             if (!isFree)

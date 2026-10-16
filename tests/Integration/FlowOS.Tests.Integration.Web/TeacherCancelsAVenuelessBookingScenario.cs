@@ -36,7 +36,7 @@ public sealed class TeacherCancelsAVenuelessBookingScenario
     {
         await using var db = new BookingDbContext(_world.OptionsFor<BookingDbContext>());
         var booking = BookingAggregate.CreateForVenuelessEvent(PlatformActorId.New(), new SlotId(slot.Id.Value),
-            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.TimeRange.StartUtc,
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: slot.ScheduledRange.StartUtc,
             nowUtc: _world.Clock.Now);
         var repository = new BookingRepository(db);
         await repository.AddAsync(booking, CancellationToken.None);
@@ -55,7 +55,7 @@ public sealed class TeacherCancelsAVenuelessBookingScenario
         await using var db = new BookingDbContext(_world.OptionsFor<BookingDbContext>());
         await new CancelVenuelessBookingHandler(new BookingRepository(db)).HandleAsync(
             new CancelVenuelessBookingCommand(
-                acting, booking.Id, booking.SlotId, owner, slot.TimeRange.StartUtc, TimeSpan.FromHours(4), "slot_owner_cancelled"),
+                acting, booking.Id, booking.SlotId, owner, slot.ScheduledRange.StartUtc, TimeSpan.FromHours(4), "slot_owner_cancelled"),
             CancellationToken.None);
     }
 

@@ -37,9 +37,9 @@ public sealed class GetLeasedSlotsInWindowQueryHandler
         return slots
             .Where(s => s.Owner == owner
                 && s.Status != ScheduleSlotStatus.Cancelled
-                && s.TimeRange.StartUtc < query.To
+                && s.ScheduledRange.StartUtc < query.To
                 && (query.HallId is null || s.HallId?.Value == query.HallId))
-            .OrderBy(s => s.TimeRange.StartUtc)
+            .OrderBy(s => s.ScheduledRange.StartUtc)
             .Select(ScheduleSlotDto.From)
             .ToList();
     }

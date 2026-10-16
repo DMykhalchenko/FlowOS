@@ -53,6 +53,9 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.Title).HasColumnName("title").HasMaxLength(120);
             b.Property(s => s.Status).HasColumnName("status");
             b.Property(s => s.Capacity).HasColumnName("capacity");
+            // #7306 — true from CreateDraft until the draft is first opened: the slot has not announced itself yet
+            // (no ScheduleCreated), so OpenBooking must. Default false: every existing row was created whole.
+            b.Property(s => s.CreationPending).HasColumnName("creation_pending").HasDefaultValue(false);
             b.Property(s => s.InstructorId)
              .HasConversion(
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
