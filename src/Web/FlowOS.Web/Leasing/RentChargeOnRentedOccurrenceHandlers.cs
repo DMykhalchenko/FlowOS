@@ -7,6 +7,7 @@ using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -25,17 +26,26 @@ namespace FlowOS.Web.Leasing;
 /// </remarks>
 public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
 {
+    // The reason a charge is waived because the teacher is on the hall's «Безкоштовно для» list.
+    public const string FreeForReasonCode = "free_for_listed";
+
     private readonly ILeasedHostGrantRepository _grants;
+    private readonly IRentalTermsRepository _terms;
     private readonly RecordRentChargeHandler _record;
+    private readonly WaiveRentChargeHandler _waive;
     private readonly ILogger<RentChargeOnScheduleCreatedHandler> _logger;
 
     public RentChargeOnScheduleCreatedHandler(
         ILeasedHostGrantRepository grants,
+        IRentalTermsRepository terms,
         RecordRentChargeHandler record,
+        WaiveRentChargeHandler waive,
         ILogger<RentChargeOnScheduleCreatedHandler> logger)
     {
         _grants = grants;
+        _terms = terms;
         _record = record;
+        _waive = waive;
         _logger = logger;
     }
 
@@ -116,7 +126,7 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
         if (grant.RateKopecks <= 0)
             return;
 
-        await _record.HandleAsync(
+        var charge = await _record.HandleAsync(
             new RecordRentChargeCommand(
                 landlord,
                 RentPayer.Practitioner(actor),
@@ -124,6 +134,20 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
                 OccurrenceRef.ForSlot(payload.SlotId.Value),
                 grant.RateKopecks),
             cancellationToken).ConfigureAwait(false);
+
+        // «Безкоштовно для» (DEC-228): the teacher is named in the hall's terms, so the obligation is raised
+        // and then forgiven — Waived keeps what was given up visible in the landlord's list, which not
+        // raising it would not (DEC-096). A redelivery finds the charge already terminal and leaves it.
+        var terms = await _terms
+            .ResolveAsync(landlord, payload.HallId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (terms is not null && terms.IsFreeFor(actor.Value) && charge.Status == RentChargeStatus.Due)
+        {
+            await _waive.HandleAsync(
+                new WaiveRentChargeCommand(landlord, charge.Id, FreeForReasonCode),
+                cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private sealed record ScheduleCreatedPayload(
@@ -144,18 +168,31 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
 }
 
 /// <summary>
-/// DEC-096 — a cancelled occurrence never happened, so nothing was ever owed for it. Cancel, never Waive:
-/// a waiver forgives a real debt and keeps what was given up visible.
+/// DEC-096, narrowed by DEC-228 item 4 — a class cancelled EARLY never happened, so nothing was owed for
+/// it: Cancel, never Waive, because a waiver forgives a real debt and keeps what was given up visible. A class
+/// cancelled later than the hall's FreeCancelHours before its start keeps its obligation (the room was held
+/// for it): the charge stays Due, and the landlord settles or waives it by hand.
 /// </summary>
 public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
 {
     private readonly IRentChargeRepository _charges;
+    private readonly IRentalTermsRepository _terms;
+    private readonly IScheduleSlotRepository _slots;
     private readonly CancelRentChargeHandler _cancel;
+    private readonly ILogger<RentChargeOnClassCancelledHandler> _logger;
 
-    public RentChargeOnClassCancelledHandler(IRentChargeRepository charges, CancelRentChargeHandler cancel)
+    public RentChargeOnClassCancelledHandler(
+        IRentChargeRepository charges,
+        IRentalTermsRepository terms,
+        IScheduleSlotRepository slots,
+        CancelRentChargeHandler cancel,
+        ILogger<RentChargeOnClassCancelledHandler> logger)
     {
         _charges = charges;
+        _terms = terms;
+        _slots = slots;
         _cancel = cancel;
+        _logger = logger;
     }
 
     public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled).FullName!;
@@ -188,6 +225,37 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
         // left alone — cancelling one would rewrite a fact the landlord already asserted.
         if (charge.Status != RentChargeStatus.Due)
             return;
+
+        // The start is read from the slot, not carried on ClassCancelled: the event is a fact about the
+        // cancellation, and a class moved after its charge was raised would make a start copied onto the
+        // charge stale. A slot that cannot be read (it should always exist — a cancelled slot is kept) keeps
+        // the behaviour this handler had before the window: the charge is cancelled, and the log says so.
+        var slot = await _slots
+            .FindAsync(new ScheduleSlotId(payload.SlotId.Value), landlord, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (slot is null)
+        {
+            _logger.LogWarning(
+                "Rent charge {ChargeId} cancelled without the free-cancel window: slot {SlotId} of tenant {TenantId} "
+                + "could not be read.",
+                charge.Id, payload.SlotId.Value, landlord.Value);
+        }
+        else
+        {
+            var terms = await _terms
+                .ResolveAsync(landlord, slot.HallId?.Value, cancellationToken)
+                .ConfigureAwait(false);
+
+            var isFree = terms is not null
+                ? terms.IsFreeToCancel(slot.TimeRange.StartUtc, payload.CancelledAtUtc)
+                : RentalTerms.IsCancellationFree(
+                    RentalTerms.DefaultFreeCancelHours, slot.TimeRange.StartUtc, payload.CancelledAtUtc);
+
+            // Too late: the obligation stands.
+            if (!isFree)
+                return;
+        }
 
         await _cancel.HandleAsync(
             new CancelRentChargeCommand(landlord, charge.Id, ReasonCodeFor(payload.ReasonCode)),

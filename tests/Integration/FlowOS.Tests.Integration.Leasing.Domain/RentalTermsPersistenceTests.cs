@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Leasing.Domain;
+
+// #7338 / DEC-228 — against a REAL database because what is worth checking cannot be seen anywhere else: that the
+// migration creates the table, that the teachers list survives as a uuid[] and not a mangled value, and that the
+// one-row-per-(landlord, hall) rule is held by indexes — including the default row (no hall), where Postgres
+// treats NULLs as distinct and a plain unique index would allow two.
+[Trait("Category", "RequiresContainer")]
+[Collection(LeasingPostgresCollection.Name)]
+public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private static readonly TenantId Landlord = TenantId.New();
+
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"leasing_terms_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = new LeasingDbContext(Options());
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private DbContextOptions<LeasingDbContext> Options() =>
+        new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;
+
+    private static SetRentalTermsCommand Command(
+        Guid? hallId, long hour = 35_000, IReadOnlyCollection<Guid>? freeFor = null, TenantId? landlord = null) =>
+        new(landlord ?? Landlord, hallId, hour, 45_000, new TimeOnly(18, 30), ConfirmationMode.Auto, 48,
+            freeFor ?? [], IsRentable: true);
+
+    private async Task SetAsync(SetRentalTermsCommand command)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), TimeProvider.System)
+            .HandleAsync(command, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task TheTermsRoundTrip_IncludingTheFreeForListAndTheEveningHour()
+    {
+        var teacherA = Guid.NewGuid();
+        var teacherB = Guid.NewGuid();
+        await SetAsync(Command(hallId: null, freeFor: [teacherA, teacherB]));
+
+        await using var ctx = new LeasingDbContext(Options());
+        var stored = await new RentalTermsRepository(ctx).FindExactAsync(Landlord, null, CancellationToken.None);
+
+        Assert.NotNull(stored);
+        Assert.Equal(35_000, stored.HourPriceKopecks);
+        Assert.Equal(new TimeOnly(18, 30), stored.EveningFrom);
+        Assert.Equal(ConfirmationMode.Auto, stored.Confirmation);
+        Assert.Equal(48, stored.FreeCancelHours);
+        Assert.Equal(new[] { teacherA, teacherB }.Order(), stored.FreeForActorIds.Order());
+    }
+
+    // Saving the form twice edits the one row; it never adds a second default.
+    [Fact]
+    public async Task SettingTheDefaultTwice_UpdatesTheSingleRow()
+    {
+        await SetAsync(Command(hallId: null, hour: 10_000));
+        await SetAsync(Command(hallId: null, hour: 20_000));
+
+        await using var ctx = new LeasingDbContext(Options());
+        var row = await ctx.RentalTerms.SingleAsync(t => t.TenantId == Landlord);
+        Assert.Equal(20_000, row.HourPriceKopecks);
+    }
+
+    // The control for the test above: it passes just as well if the handler never inserts at all, so the
+    // database is asked directly whether it would have ACCEPTED a second default.
+    [Fact]
+    public async Task TheDatabaseRefusesASecondDefaultRowForOneStudio()
+    {
+        await SetAsync(Command(hallId: null));
+
+        await using var ctx = new LeasingDbContext(Options());
+        ctx.RentalTerms.Add(RentalTerms.Create(
+            Landlord, null, 1, 1, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], true, DateTimeOffset.UtcNow));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task AHallsOwnRowWinsOverTheStudiosDefault_AndAnotherHallFallsBackToIt()
+    {
+        var hall = Guid.NewGuid();
+        await SetAsync(Command(hallId: null, hour: 10_000));
+        await SetAsync(Command(hallId: hall, hour: 99_000));
+
+        await using var ctx = new LeasingDbContext(Options());
+        var repo = new RentalTermsRepository(ctx);
+
+        Assert.Equal(99_000, (await repo.ResolveAsync(Landlord, hall, CancellationToken.None))?.HourPriceKopecks);
+        Assert.Equal(10_000, (await repo.ResolveAsync(Landlord, Guid.NewGuid(), CancellationToken.None))?.HourPriceKopecks);
+    }
+
+    [Fact]
+    public async Task AnotherStudiosTermsAreNeverResolved()
+    {
+        await SetAsync(Command(hallId: null, hour: 10_000));
+
+        await using var ctx = new LeasingDbContext(Options());
+        var other = await new RentalTermsRepository(ctx).ResolveAsync(TenantId.New(), null, CancellationToken.None);
+
+        Assert.Null(other);
+    }
+}
