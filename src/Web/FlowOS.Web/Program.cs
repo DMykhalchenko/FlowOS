@@ -595,6 +595,11 @@ builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
     ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain.")));
 builder.Services.AddScoped<OutboxDrainer>();
 builder.Services.AddHeartbeatWorker<OutboxDrainWorker>("outbox-drain", OutboxDrainWorker.DrainInterval);
+// #7839 (D24-A0-9): the drain wakes on a NOTIFY from the outbox insert trigger instead of waiting out its interval; the
+// interval stays as the fallback, so a listener that is down only costs latency.
+builder.Services.AddOutboxWake(sp =>
+    sp.GetRequiredService<IConfiguration>().GetConnectionString("Platform")
+    ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox wake listener."));
 
 // #4618 — the interceptor writes a projected record naming the CLIENT it concerns; this pass attaches
 // it to the account, out of band, because the lookup cannot happen inside the SaveChanges that wrote

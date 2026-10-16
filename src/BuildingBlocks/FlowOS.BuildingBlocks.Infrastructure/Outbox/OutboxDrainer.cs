@@ -29,6 +29,12 @@ public sealed class OutboxDrainer
         PoisonedCounterName,
         description: "Outbox messages that reached MaxAttempts and will no longer be delivered.");
 
+    // True when the LAST drain recorded a handler failure (a message's Attempts went up). The worker reads it to keep the
+    // old retry cadence: the drain has no time-based backoff of its own — a failed message is retried on every drain and
+    // gets MaxAttempts of them — so a worker that drains again the moment a NOTIFY arrives would spend all of them in
+    // milliseconds on a failure that a second would have cured (#7839).
+    public bool HadFailures { get; private set; }
+
     private readonly OutboxDbContext _db;
     private readonly IReadOnlyDictionary<string, IOutboxEventHandler[]> _handlers;
     private readonly TimeProvider _clock;
@@ -68,6 +74,8 @@ public sealed class OutboxDrainer
         // drains — drain B may hold later rows while drain A still handles earlier ones. Two events about one
         // aggregate are written by one transaction at a time, so they land in one batch in the ordinary case; a
         // handler that needs the strict global order must not rely on it.
+        HadFailures = false;
+
         await using var claim = _db.Database.IsNpgsql() && _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false)
             : null;
@@ -167,6 +175,7 @@ public sealed class OutboxDrainer
                 : string.Join("; ", failures.Select(f => $"{f.Handler.GetType().Name}: {f.Error.Message}"));
 
             message.MarkFailed(lastError);
+            HadFailures = true;
 
             // Only the attempt that CROSSES the ceiling alerts: a row at MaxAttempts is never selected
             // again, so this fires once per message, not once per drain tick.

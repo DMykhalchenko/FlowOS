@@ -54,6 +54,11 @@ public sealed class WorkerHeartbeatCoverageGuardTests : IDisposable
         // or faults without a shutdown, which is the only moment the distinction matters — from then on
         // every mail and code enqueued is discarded and no door will say so.
         "DeferredWorkQueue",
+        // #7839 — blocks on the outbox LISTEN connection and wakes the drain. Idle for as long as nothing is written, by
+        // design. Its death costs LATENCY, not delivery: the outbox drain keeps ticking on its own interval, and that worker
+        // has a heartbeat (outbox-drain on /health/deep). It reports itself: every drop and every failed reconnect is a
+        // Warning with the retry delay, and a reconnect wakes the drain once.
+        "OutboxNotifyListener",
     };
 
     private static bool IsDeclaredUnheartbeatable(Type t) =>

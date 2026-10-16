@@ -28,7 +28,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// </para>
 /// <para>
 /// The sample is taken at RANDOM phases of the drain cycle — a fixed gap would measure one point of the cycle and report
-/// it as the distribution. The default of 6 samples keeps CI honest about the pipeline working end to end (it asserts a
+/// it as the distribution. The default of 12 samples keeps CI honest about the pipeline working end to end (it asserts a
 /// loose ceiling, not the number); <c>FLOWOS_LIVE_SIGNAL_SAMPLES=30</c> gives the figures worth quoting.
 /// </para>
 /// <para>
@@ -45,7 +45,7 @@ public sealed class LiveSignalLatencyTests(ScenarioWorld world, ITestOutputHelpe
     [Fact]
     public async Task ASignal_ReachesTheSubscriber_AfterTheOutboxDrains_AndTheDelayIsMeasured()
     {
-        var samples = int.TryParse(Environment.GetEnvironmentVariable("FLOWOS_LIVE_SIGNAL_SAMPLES"), out var n) && n > 0 ? n : 6;
+        var samples = int.TryParse(Environment.GetEnvironmentVariable("FLOWOS_LIVE_SIGNAL_SAMPLES"), out var n) && n > 0 ? n : 12;
         var drain = OutboxDrainWorker.DrainInterval;
 
         using var factory = new PublicRoutesWebFactory(world.ConnectionString);
@@ -84,11 +84,24 @@ public sealed class LiveSignalLatencyTests(ScenarioWorld world, ITestOutputHelpe
         var p95 = Percentile(ordered, 0.95);
         output.WriteLine($"{samples} samples, drain interval {drain.TotalSeconds:F0} s, random phase: "
             + $"p50 {p50.TotalSeconds:F2} s · p95 {p95.TotalSeconds:F2} s · max {ordered[^1].TotalSeconds:F2} s · min {ordered[0].TotalSeconds:F2} s");
-        output.WriteLine("D24-A0-5: p95 above 2 s → wake the drain from NOTIFY on insert (a separate task). This run: p95 "
+        output.WriteLine("D24-A0-5 / D24-A0-9: p95 above 2 s → wake the drain from NOTIFY on insert (#7839). This run: p95 "
             + (p95 > TimeSpan.FromSeconds(2) ? "IS" : "is NOT") + " above 2 s.");
 
-        // A ceiling that catches a pipeline that stopped working, not a target: the cycle is 5 s and the handler is quick.
+        // A ceiling that catches a pipeline that stopped working: even without the wake, nothing may take two drain cycles.
         Assert.True(ordered[^1] < drain * 2, $"the slowest signal took {ordered[^1]} — more than two drain cycles ({drain * 2})");
+
+        // #7839 (D24-A0-9) — the drain is woken by a NOTIFY on insert, so the delay is the handler and a round trip, not the rest
+        // of a five-second cycle. Two assertions, because a percentile of a small sample is its maximum and a loaded node would
+        // turn that into a red for no reason:
+        //  · always: at least three quarters of the samples within 2 s. Without the wake a sample lands within 2 s about two
+        //    times in five, so twelve of them clear this bar about one run in twenty-five; a healthy wake clears it on any node.
+        //  · from 20 samples on (FLOWOS_LIVE_SIGNAL_SAMPLES=30 is the owner's measurement): p95 at or below 2 s — D24-A0-9's
+        //    «done when».
+        var limit = TimeSpan.FromSeconds(2);
+        var within = ordered.Count(d => d <= limit);
+        Assert.True(within * 4 >= ordered.Count * 3, $"only {within} of {ordered.Count} signals arrived within {limit.TotalSeconds:F0} s — the drain is not being woken (D24-A0-9)");
+        if (samples >= 20)
+            Assert.True(p95 <= limit, $"p95 {p95.TotalSeconds:F2} s is above the 2 s the owner asked for (D24-A0-9)");
     }
 
     private static async Task InsertAsync(PublicRoutesWebFactory factory, PlatformActorId actor)

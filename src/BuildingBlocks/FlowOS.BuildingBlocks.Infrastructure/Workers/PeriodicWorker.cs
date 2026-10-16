@@ -47,6 +47,20 @@ public abstract class PeriodicWorker : BackgroundService
 
     protected abstract Task ExecuteTickAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The idle gap of a <see cref="WorkerPacing.AfterTick"/> worker. It is a plain delay by default; a worker whose work can
+    /// ARRIVE (the outbox drain, woken by a NOTIFY — #7839) overrides it to return earlier. It must still return when the
+    /// interval has passed: the interval is what keeps a worker alive when the thing that would wake it never comes, and what
+    /// the heartbeat's staleness threshold is measured against. A fixed-schedule worker is not affected.
+    /// <para>
+    /// An override must actually wait, and must honour <paramref name="cancellationToken"/>: one that returns an
+    /// already-completed task makes the loop spin without ever yielding the thread (and <c>StartAsync</c> never returns),
+    /// and one that ignores the token cannot be stopped.
+    /// </para>
+    /// </summary>
+    protected virtual Task DelayAsync(TimeSpan interval, CancellationToken cancellationToken) =>
+        Task.Delay(interval, cancellationToken);
+
     public override Task StartAsync(CancellationToken cancellationToken)
     {
         // Anchored here rather than in a separate startup service so the staleness clock cannot depend
@@ -72,7 +86,7 @@ public abstract class PeriodicWorker : BackgroundService
         {
             if (timer is null)
             {
-                await Task.Delay(Interval, stoppingToken).ConfigureAwait(false);
+                await DelayAsync(Interval, stoppingToken).ConfigureAwait(false);
                 return true;
             }
 
