@@ -26,6 +26,7 @@ public static class RelationshipsInfrastructureExtensions
 
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<IEdgeRepository, EfEdgeRepository>();
+        services.AddScoped<IPlatformWriteBasis, PlatformWriteBasis>();
         services.AddScoped<ITeacherClientRepository, EfTeacherClientRepository>();
         services.AddScoped<ISessionInterestRequestRepository, EfSessionInterestRequestRepository>();
         services.AddScoped<ITeacherStudentInvitationRepository, EfTeacherStudentInvitationRepository>();
