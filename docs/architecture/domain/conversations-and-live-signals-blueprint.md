@@ -3,11 +3,11 @@
 Trace ID: TRC-CONVERSATIONS-LIVE-SIGNALS-001
 Issue: #7829 (chain A, step A0) · Parent epic: #7633
 Chain A steps this unblocks: A1 #7448 · A2 #7449 · A3 #7452 (+ #7453) · A4 #7349 · A5 #7454 → #7455 · A6 #7459 · A7 #7329
-Status: **proposal for review** — no code of A1–A7 starts until a second agent has read this note (owner, 2026-10-16).
+Status: **accepted with amendments** by the owner on 2026-10-16 — the answers are `docs/ui/redesign/decisions-D24-inbox-conversations.md` section 5b (ids `D24-A0-1…5`, `D24-Q7/Q8/Q12/Q13/Q15`) and are folded in below; two of them replace what this note first proposed (section 3.2). A second set of owner answers (to QA's five questions, 2026-10-16: `D24-A0-6/7/8`, a revised `D24-Q7`, `D24-Q8` and `D24-A0-4`) is folded in too. What is still open is in section 9. Reviewed by QA and by Tesseract/Zenbook before any code of A1–A7 (owner, 2026-10-16).
 
 ## Purpose
 
-Chain A adds one new module (`Conversations`), three contracts in `BuildingBlocks`, one aggregate in
+Chain A adds one new module (`Conversations`), the contracts in `BuildingBlocks`, one aggregate in
 `Notifications` and one Web singleton. Each step is its own issue, and each issue says what it builds; none says
 how the four fit together. This note does that once — boundaries, types, invariants, events, the order of the
 steps — so that the first line of code in A1 does not decide something A3 must live with.
@@ -25,13 +25,16 @@ the end of each section.
 |---|---|
 | `Conversations` is a new module, named so because `Messenger` is the Meta integration | ADR-0025 item 1, DEC-262, D22-Q1 |
 | A conversation is owned by its participants — an aggregate with **no scope marker** and a `Person \| Space` discriminator, like `SlotOwner` | ADR-0025 item 2, D24-OWN |
-| The right to write is a **contract** «can A write to B» that returns a basis (platform or tenant) or a refusal; `Conversations` does not consume `TeacherEdgeEstablished` / `RelationshipChannelRevoked` | ADR-0025 item 3, D24-K1, D24-K2, #7448 |
+| The right to write is a **contract**, not an event; `Conversations` does not consume `TeacherEdgeEstablished` / `RelationshipChannelRevoked`. ADR-0025 item 3 says *one* contract; **D24-A0-1 makes it two** (platform, tenant) and `Conversations` chooses — the ADR still reads «one», see Q16 | ADR-0025 item 3, D24-K1, D24-K2, **D24-A0-1**, #7448 |
 | On behalf of a space only the owner and the administrators write; the author is always stored and shown | ADR-0025 item 4, D24-I4, DEC-257 |
 | A person with no account has no conversation | ADR-0025 item 5, D24-K3 |
 | Live signals are data-free, in-process broker + PostgreSQL LISTEN/NOTIFY backplane; no UI hub; lost signals are not replayed; the backplane does not make several replicas possible | ADR-0026, D22-L1…L6, D24-K4 |
 | Initial signal kinds: `ActionItemChanged`, `InboxChanged`, `SlotChanged`, `ConversationMessage` | D22-Q3 |
 | `ActionItem` is the source of everything that needs a decision; `NotificationRequest` informs | D22-R1, #7349 |
 | Measure the drain delay of `OutboxDrainWorker` before promising «live» | D24-K8, ADR-0026 consequences |
+| The basis follows the kinds of the two parties and the bases never compete; both sides may write while a basis exists, otherwise `conversations.no_basis`; a teacher who is also a host has two threads with one student | D24-A0-2, D24-Q12, D24-Q13 |
+| Erasure removes only the erased person's part of a thread, which becomes read-only; messages up to 2000 characters after trim; two DECs (`Conversation`+`Message` without a marker; `ActionItem` as `INullableTenantOwned` with `NULLS NOT DISTINCT`) | D24-Q7, D24-Q8, D24-Q15 |
+| Event recipients are added as **new fields only**, by the module that owns the event; «live» is about five seconds and A3 measures p50/p95 (above 2 s: wake the drain from `NOTIFY` on outbox insert, as its own task, not a shorter interval) | D24-A0-4, D24-A0-5 |
 
 ## 2. How the four parts fit
 
@@ -43,6 +46,7 @@ flowchart LR
         PY[Payments]:::m
         CV[Conversations]:::new
         RL[Relationships]:::m
+        CR[CRM]:::m
         NT[Notifications<br/>ActionItem]:::new
     end
     OB[(outbox, ADR-0015<br/>drain every 5 s)]
@@ -58,14 +62,16 @@ flowchart LR
     NT -->|ActionItem events| OB
     LS -->|"{kind, refId}"| UI
     UI -->|ordinary query, every access check| NT & CV
-    CV -.->|"ICanWriteTo (BuildingBlocks)"| RL
+    CV -.->|"IPlatformWriteBasis (BuildingBlocks)"| RL
+    CV -.->|"ITenantWriteBasis (BuildingBlocks)"| CR
     classDef new fill:#fff,stroke:#2f6f3a,stroke-width:2px
     classDef m fill:#fff,stroke:#888
 ```
 
-The only synchronous cross-module call in chain A is the dotted one: `Conversations` asks `Relationships`
-through a contract in `BuildingBlocks` whether a message may be sent, **before** it is stored. Everything else
-is an event handled in `Web`, because `Web` is the only project that references every module.
+The only synchronous cross-module calls in chain A are the dotted ones: `Conversations` asks `Relationships` or
+CRM — through a contract in `BuildingBlocks` each, and **it** chooses which by the kinds of the two parties
+(D24-A0-1, D24-A0-2) — whether a message may be sent, **before** it is stored. Everything else is an event handled
+in `Web`, because `Web` is the only project that references every module.
 
 ### Edge table, checked against the derived graph
 
@@ -74,20 +80,20 @@ outgoing edge, to `BuildingBlocks`; `Web` references every module. So:
 
 | From | To | Through | New edge? |
 |---|---|---|---|
-| Conversations | BuildingBlocks | `ICanWriteTo`, `ConversationParty`, privacy contracts | yes, the module's only edge |
-| Relationships | BuildingBlocks | implements `ICanWriteTo`; reads the tenant basis through `IClientAccountLookup` (3.2) | no |
-| CRM | BuildingBlocks | implements `IClientAccountLookup` | no |
+| Conversations | BuildingBlocks | `IPlatformWriteBasis`, `ITenantWriteBasis`, `ConversationParty`, privacy contracts | yes, the module's only edge |
+| Relationships | BuildingBlocks | implements `IPlatformWriteBasis` | no |
+| CRM | BuildingBlocks | implements `ITenantWriteBasis` | no |
 | Notifications | — | `ActionItem` addresses a person with Notifications' own `RecipientRef`; it needs nothing new from the kernel | no |
 | Web | Conversations | handlers, queries, components | yes |
 | any module | `ILiveSignals` | **none** — it is a contract in `BuildingBlocks` and an implementation in `Web`; no module publishes a signal | no |
 
 `TeacherEdgeDeliveryReadGuardTests` stays untouched: nothing outside `Relationships` references the edge events,
 and `Conversations` never will (ADR-0025 item 3). INV-REL-007 already names `Conversations` as a sanctioned
-reader of `IsChannelOpen`, and the reader is `Relationships`' own implementation of the contract.
+reader of `IsChannelOpen`, and the reader is `Relationships`' own implementation of `IPlatformWriteBasis`.
 
 ## 3. Contracts in `BuildingBlocks`
 
-Shapes below are **proposals** for the review, in the style of the existing contracts in
+The **split** of the write basis into two contracts is the owner's decision (D24-A0-1); the names and exact shapes below are A1's to settle in review. They follow the style of the existing contracts in
 `BuildingBlocks.Application` (`IProEntitlementQuery`, `ICrmLinkedClientIdsResolver`, `IPersonalDataSubjectResolver`):
 a direct query, never an event — a message is not stored on an asynchronous reaction.
 
@@ -99,55 +105,57 @@ value object and it goes in the kernel (`BuildingBlocks.Domain`) only because it
 name it, and `Conversations` may reference nothing but `BuildingBlocks`. The contracts themselves go in
 `BuildingBlocks.Application`, next to `IProEntitlementQuery`. A1 introduces all of it; A2 uses it.
 
-### 3.2 `ICanWriteTo` — and the contract it needs from CRM
+### 3.2 The write basis — two contracts, chosen by `Conversations`
+
+*This section replaces the first version of the note, which proposed one `ICanWriteTo` implemented in
+`Relationships` that would call CRM. The owner decided otherwise (D24-A0-1) and the reason is visible in the code:
+`Relationships` references `BuildingBlocks` only, and «is this person a client of that studio» is CRM's knowledge.*
 
 ```csharp
-public interface ICanWriteTo
+// BuildingBlocks.Application — implemented by Relationships (reads TeacherStudentEdge.IsChannelOpen)
+public interface IPlatformWriteBasis
 {
-    Task<WriteDecision> DecideAsync(ConversationParty a, ConversationParty b, CancellationToken ct);
+    // Symmetric: the order of the two actors carries no meaning — either side may write (D24-Q12).
+    Task<ChannelState> GetAsync(PlatformActorId a, PlatformActorId b, CancellationToken ct);   // Open | Revoked | None
 }
 
-// Allowed(Platform) | Allowed(Tenant, TenantId) | Refused(WriteRefusal)
-public enum WriteRefusal { NoRelationship, ChannelRevoked, RecipientHasNoAccount, PairNotPermitted }
-
-// BuildingBlocks.Application/Platform, beside ICrmLinkedClientIdsResolver; implemented by CRM
-public interface IClientAccountLookup
+// BuildingBlocks.Application/Platform — implemented by CRM
+public interface ITenantWriteBasis
 {
-    // The CRM client of this STUDIO that is linked to this ACCOUNT, if any.
-    Task<Guid?> FindLinkedClientAsync(TenantId tenant, PlatformActorId actor, CancellationToken ct);
+    // Is this person a CRM client of this studio, with an account (DEC-153)?
+    Task<bool> IsLinkedClientAsync(TenantId space, PlatformActorId person, CancellationToken ct);
 }
 ```
 
-**The decision is about the pair, in either direction.** A student replying to a teacher is `(Person, Person)`, a
-student writing to a studio is `(Person, Space)`; both are the same relationship that allowed the first message,
-so the contract answers «may these two exchange messages» and is called for every send, whichever side sends.
-The two arguments are ordered only so that a refusal can say which side has no right. (Whether the student's
-reply needs the channel to be open is the same rule as the teacher's message — Q11.)
+`ICrmLinkedClientIdsResolver` is **not** extended (D24-A0-1): it maps an actor to the client ids of *all* tenants,
+returns no tenant, and its empty answer means «Unknown», not «no» — the wrong shape for a yes/no per studio.
 
-**The basis is a function of the pair's kinds, so the two bases never compete:** `Person`–`Person` → platform
-basis only; `Space`–`Person` → tenant basis only; `Space`–`Space` → refused. A teacher who is also a studio's
-host therefore has **two** conversations with the same student — one as themself (needs the edge), one for the
-space (needs the client link) — and a revoked platform channel cannot be "rescued" by the tenant link, nor the
-other way round (Q13).
+**`Conversations` decides which basis applies** — in its Application layer, as a small policy that returns the
+`WriteDecision` the aggregate takes as an argument (4.2):
 
-- **Platform basis** — a teacher ↔ a student with `TeacherStudentEdge.IsChannelOpen`. A revoked channel is
-  `ChannelRevoked`, **terminal** (INV-REL-007), checked on every send and never cached on the conversation.
-- **Tenant basis** — a space ↔ a person who is a linked client of that space (DEC-153, D24-K3). No linked
-  client is `RecipientHasNoAccount` from the studio's side: there is nobody to write to.
-- **`PairNotPermitted`** — student ↔ student, an instructor, space ↔ space (D24-I3 lists only
-  space-or-teacher ↔ student).
+| Pair of parties | Basis | Asked of |
+|---|---|---|
+| `Person`–`Person` | platform only | `IPlatformWriteBasis` — allowed when `ChannelState.Open` |
+| `Space`–`Person` | tenant only | `ITenantWriteBasis` — allowed when the person is a linked client |
+| `Space`–`Space` | none | refused |
 
-**`Relationships` cannot answer the tenant basis alone.** It references `BuildingBlocks` only, and «is this
-person a client of that tenant» is CRM's knowledge. The existing `ICrmLinkedClientIdsResolver` is the wrong
-shape: it maps an actor to the client ids of *all* tenants and returns no tenant (and the only consumer today is
-`AttendanceRecordEmptinessProbe`; its empty answer means «Unknown», not «no»). CRM does expose the tenant-scoped
-read (`GetByLinkedActorAcrossTenantsAsync`, #2659, used by notification settings), but not as a kernel contract.
-So A1 adds **two** contracts, not one: `ICanWriteTo` (implemented in `Relationships`) and `IClientAccountLookup`
-(implemented in CRM, called by the `Relationships` implementation). Name and shape are the review's to change; the
-need is not.
+The bases never compete (D24-A0-2). A teacher who is also a studio's host has **two** threads with one student —
+a personal one and a studio one — and neither can be rescued by the other basis (D24-Q13).
 
-This contract answers **the relationship**. «Is this author an owner or administrator of that space» (DEC-257)
-is a different question — see Q1.
+**Both sides may write while a basis exists** (D24-Q12): a student answers and also starts a conversation, with no
+consent and no «first reply» step. The policy is therefore asked on **every** send, whichever side sends. When the
+basis is gone — a revoked channel (terminal, INV-REL-007) or a client no longer linked — the thread stays readable
+and a new message is refused with **`conversations.no_basis`**. Nothing is cached on the conversation.
+
+A CRM client with **no account** is never a `Person` party, so it cannot form a pair at all; the bulk «Написати
+записаним» orchestration skips and counts such clients before any send (D24-K3).
+
+A1 is therefore **two contracts and two implementations** (Relationships, CRM). The owner allows the CRM half to be
+a separate PR in the same task if it does not fit one. CRM already exposes a cross-tenant read by linked actor
+(`GetByLinkedActorAcrossTenantsAsync`, #2659); the tenant-scoped read `ITenantWriteBasis` needs is **not checked
+here** — A1 finds out whether an existing query serves or a new one is needed.
+
+«Is this author an owner or administrator of that space» (DEC-257) is a different question — see Q1.
 
 ### 3.3 `ILiveSignals`
 
@@ -189,24 +197,27 @@ handler when the insert loses, and `ConversationStarted` raised only by the inse
 
 ### 4.2 Invariants and typed errors
 
-Two kinds, kept apart because the domain cannot call an async contract (`AGENTS.md`: «Application orchestrates;
-domain decides»):
+Error keys carry the owner's prefix **`conversations.`** (D24-A0-7; the uk and en sentences are the table in D24 5b, and go into the resx with A2's code; the repository uses both singular and
+plural prefixes — `payment.` 103 uses, `schedule.` 78, `booking.` 65, `relationships.` 57 — so neither breaks a
+convention). Two kinds of check, kept apart because the domain cannot call an async contract (`AGENTS.md`:
+«Application orchestrates; domain decides»):
 
 **Enforced by the aggregates** (synchronous, on values the handler passes in):
 
 | Invariant | Error key |
 |---|---|
-| Exactly two distinct parties, never `Space`–`Space` | `conversation.invalid_parties` |
-| A message has text and is not longer than the limit | `conversation.message_empty`, `conversation.message_too_long` |
-| The writer is one of the two parties (for a space: the party it writes on behalf of) | `conversation.not_a_participant` |
-| The send was **allowed** — `Conversation.Send` takes the already-computed `WriteDecision` as an argument and refuses a `Refused` one. This stops a refusal from being stored; it does **not** stop a caller that passes `Allowed` without ever asking — the type system cannot, and a hand-built `Allowed` would need a constructor `Relationships` could not reach. That half is held by a **test**: the send handler is the only caller of `Conversation.Send`, and a handler test with a fake `ICanWriteTo` proves it is consulted and that `Refused` stops the send | `conversation.write_not_permitted`, `conversation.recipient_has_no_account` |
+| Exactly two distinct parties, never `Space`–`Space` | `conversations.invalid_parties` |
+| A message is not empty, and is at most **2000 characters after trim**, a character being a Unicode **text element** (`StringInfo.LengthInTextElements`: 👍 and a family emoji count as 1); a second limit of **8000 UTF-16 units**, with the same key, stops composite sequences from inflating the text. The column is `text` with no length — the domain checks (D24-Q8). Tests: 2000 × 👍 passes, 2001 does not | `conversations.message_empty`, `conversations.message_too_long` |
+| The writer is one of the two parties (for a space: the party it writes on behalf of) | `conversations.not_a_participant` |
+| The send was **allowed** — `Conversation.Send` takes the already-computed `WriteDecision` and refuses a `Refused` one with `conversations.no_basis`. This stops a refusal from being stored; it does **not** stop a caller that passes `Allowed` without ever asking — the type system cannot. That half is held by a **test**: the send handler is the only caller of `Conversation.Send`, and a handler test with fakes of the two contracts proves they are consulted and that `Refused` stops the send | `conversations.no_basis` |
+| A thread with an erased participant is read-only (D24-Q7): a send into it is refused with **`conversations.participant_deleted`**, **checked before `no_basis`** | `conversations.participant_deleted` |
 
 **Enforced by the send handler, before the aggregate is called** (they need I/O):
 
 | Check | Through | Error key |
 |---|---|---|
-| The pair may exchange messages | `ICanWriteTo.DecideAsync` | `conversation.write_not_permitted` / `conversation.recipient_has_no_account` |
-| The author is the owner or an administrator of the space they write for (DEC-257) | `ISpaceAuthority` (Q1) | `conversation.author_not_authorised_for_space` |
+| The pair may exchange messages | the policy of 3.2 → `IPlatformWriteBasis` / `ITenantWriteBasis` | `conversations.no_basis` |
+| The author is the owner or an administrator of the space they write for (DEC-257) | `ISpaceAuthority` (Q1) | `conversations.author_not_authorised_for_space` |
 
 Domain refusals are `InvalidOperationException` with these dot-namespaced keys. Every key needs a localized
 sentence in both resx files, or it becomes the next #7759.
@@ -226,17 +237,21 @@ sentence in both resx files, or it becomes the next #7759.
 
 - A message body is personal data of both participants. The module takes part in the privacy framework that
   already exists (`ICarriesPersonalData` and `IErasesPersonalData` in `BuildingBlocks.Domain.Privacy`,
-  `IPersonalDataSubjectResolver` in `BuildingBlocks.Application.Privacy`). What erasure
-  does to a thread the counterpart still sees is Q7.
+  `IPersonalDataSubjectResolver` in `BuildingBlocks.Application.Privacy`).
+- **Erasure (D24-Q7, answered):** erasing one participant (D38-D1) erases **only that participant's part** — the
+  texts of their messages become «Повідомлення видалено», their name «Видалений обліковий запис»; the counterpart's
+  messages stay with the counterpart; the thread becomes read-only and a send is refused with
+  `conversations.participant_deleted`; for a studio thread the rule is the same. A
+  person's own messages are part of «Забрати копію даних».
 - **Tenant rule** (ADR-0025 consequences): a space reads **by participant** — `Space(tenantId)` — never by a global
   query; INV-PRIV-003 is a read-contract test (the «Кому · N людей» list returns no names to anyone but the owner
   and administrators).
-- **`Message` is a second marker-less aggregate root**, so it needs its own row in the register and its own DEC —
+- **`Message` is a second marker-less aggregate root** and takes its scope from its own `Conversation` (D24-Q15).
   `AGENTS.md`: «a new marker-less aggregate needs a DEC entry naming it and a row here in the same change»;
-  DEC-262 names `Conversation` only, and `PlatformScopeRatificationGuardTests` fails the build for a root with
-  neither. A2 therefore ships a **proposed** DEC for the owner to ratify and the row (Q15). The alternative —
-  `Message` as a child entity of `Conversation` read through a paged repository query — avoids both and costs the
-  clean aggregate boundary; not recommended, but it is the owner's modelling call.
+  DEC-262 names `Conversation` only. The owner's answer is **two DECs**, numbered after DEC-359 (359 is the highest
+  today): (1) `Conversation` and `Message` without a tenancy marker, the participant a discriminator
+  (person \| space, like `SlotOwner`), plus the register row — **A2 starts with it**; (2) `ActionItem` as
+  `INullableTenantOwned` with a `NULLS NOT DISTINCT` key — **A4 starts with it** (5.3).
 - The register row for `Conversations…Conversation` already exists in `AGENTS.md` («not built yet», ratified by
   DEC-262 / ADR-0025). A2 changes the words «not built yet» and nothing else there;
   `PlatformScopeRatificationGuardTests` is satisfied by the DEC that is already written.
@@ -255,10 +270,14 @@ at-least-once). The events that exist today (checked in `*/Domain/Events`):
 
 | Item | Created by | Recipient | Closed by |
 |---|---|---|---|
-| mark attendance | `ActOccurrenceOpened` — carries `ExpectedEndAt`, so `VisibleFrom = ExpectedEndAt` with no call to Scheduling | the class's leader — **not on the event**; the handler reads it from Scheduling (`Web` may) | `OccurrenceSealed` / `OccurrenceAbandoned` (they carry the occurrence); `AttendanceMarked` is **per client and booking, with no `OccurrenceId`** — see Q11 |
-| refund owed | `PaymentRefundOwed` — carries `TenantId`, `PaymentId`, `OrderId`, `Reason` | the space's owner and administrators — **not on the event** (Q9) | `PaymentRefunded` |
+| mark attendance | `ActOccurrenceOpened` — carries `ExpectedEndAt`, so `VisibleFrom = ExpectedEndAt` with no call to Scheduling | the class's leader — **not on the event today**; D24-A0-4 has Attendance add it as a new field; until then the handler reads it from Scheduling (`Web` may) | `OccurrenceSealed` / `OccurrenceAbandoned` (they carry the occurrence); `AttendanceMarked` is **per client and booking, with no `OccurrenceId`** today — D24-A0-4 adds one (Q11) |
+| refund owed | `PaymentRefundOwed` — carries `TenantId`, `PaymentId`, `OrderId`, `Reason`; D24-A0-4 has Payments add **`PayerActorId`** (and keep `TenantId`) | the space's owner and administrators — the subscriber **in Notifications** resolves them through a `BuildingBlocks` contract that Platform implements (D24-A0-6, Q9, Q21); the **payer** gets no `ActionItem` but an entry in «Події» («повернення очікується») | `PaymentRefunded` |
 | take the seat | `WaitlistPromoted` — carries `ClientId` and `PromotionExpiresAtUtc` (the deadline) | `RecipientRef.ForClient(ClientId)` — the event knows the CRM client, not the person | `WaitlistPromotionExpired`; or `BookingConfirmed`, matched on the **client and `SlotId`** — it carries no waitlist `EntryId`, its tenant is `TenantIdOrNull` (reading `.TenantId` throws `booking.tenant_id_not_applicable_for_platform_subject` for a platform subject) and its client is `ClientIdOrNull` |
 | payment awaiting | **no event exists** | — | — |
+
+**New fields on an event record must be optional, with a default** (D24-A0-4: «only new fields, nothing changed or removed»): events are stored as JSON in the outbox, and a row written before the change has no such field — `BookingConfirmed(…, bool IsDiscountedTrial = false)` is the precedent. A required field would fail to deserialise a message that is still waiting for its handler. Each is a small PR in the module that owns the event.
+
+**Who resolves recipients (D24-A0-6):** Notifications, not `Web` — `ActionItem` lives there. The event type itself is Payments' and Notifications may not reference it, so the reading of this decision that fits the boundaries is: a thin `Web` handler translates the event into a Notifications **command** carrying the tenant and the payer, and the command's handler in Notifications asks the contract for the people of that space. (An interpretation — the owner's text does not say how the event reaches Notifications.)
 
 The handlers in this table are **A4's** (#7349's second criterion), not A6's; A6 only needs them to exist. The last row is why **A7 (#7329) cannot start before chain C's #7323** (the due date of an unpaid booking as an
 event): there is nothing to hang the item on.
@@ -268,7 +287,7 @@ event): there is nothing to hang the item on.
 `GetOpenActions` takes **recipient refs**, plural, and is not scoped by the reader's tenant claim — the
 personal-inbox rule of #2673, which is already how `NotificationRequest` (an `ITenantOwned` entity) is read:
 `GetNotificationsByRecipientQuery` takes refs and **no `TenantId`**. `ActionItem` follows that precedent; it is not
-a new reading of the tenancy invariant. **One gap that precedent does not close:** an item addressed to a space's administrator is read by that person's
+a new reading of the tenancy invariant. D24-Q15 (2) records the type choice as a DEC. **One gap that precedent does not close:** an item addressed to a space's administrator is read by that person's
 refs, so an administrator **removed** from the space would keep seeing the tenant-level items already created for
 them (Q9 covers only one added later). Platform raises no role-removal event today, so closing on an event is not
 available without a new one (Q14). `TenantScopeGuard` applies on the other path — a host acting through a
@@ -277,13 +296,12 @@ in `BuildingBlocks`) that the personal read would have to bypass. The reader's r
 actor, across tenants — which is exactly what `ICrmLinkedClientIdsResolver` returns. That is why a person with a
 studio-less account and a client of two studios sees one list.
 
-### 5.3 The tenancy problem (Q5)
+### 5.3 The tenancy problem (decided: D24-Q15 (2))
 
 #7349 says `ITenantOwned`. Today every `ActOccurrenceOpened` carries a non-null `TenantId`, so the first three
 rows work. But chain C's #7393 introduces an occurrence **for a class with no studio** (`hostSubject`), and a
 solo teacher's «mark attendance» item then has no tenant to belong to. The kernel already has the answer for
-«a studio only sometimes»: `INullableTenantOwned` (DEC-109, `ScheduleSlot`). Decide before A4, not when #7393
-lands. `INullableTenantOwned` has four implementers today (`ScheduleSlot`, `Booking`, `Enrollment`,
+«a studio only sometimes»: `INullableTenantOwned` (DEC-109, `ScheduleSlot`). The owner decided it (D24-Q15 (2)): `INullableTenantOwned`, because a person with no studio has no tenant. `INullableTenantOwned` has four implementers today (`ScheduleSlot`, `Booking`, `Enrollment`,
 `LearningPath`), so the type is established practice.
 
 **One consequence must be designed in, not found later:** the uniqueness key «tenant + recipient + type +
@@ -291,7 +309,7 @@ subject» now has a NULL tenant for a studio-less item, and a PostgreSQL unique 
 at-least-once redelivery would insert a second item. The index must be `NULLS NOT DISTINCT` (PostgreSQL 15+; the
 repository pins `postgres:16-alpine`) or the key must coalesce the tenant. The pinned `Npgsql.EntityFrameworkCore.PostgreSQL`
 10.0.2 exposes it — `IndexBuilder.AreNullsDistinct(false)` is in the package's own documentation — but nothing in `src/`
-uses it yet, so A4 is the first user and its migration needs a test that a second item with a NULL tenant is refused. The recipient is part of the key, so
+uses it yet, so A4 is the first user and its migration needs a test that a second item with a NULL tenant is refused — the owner asks for the same as an integration test: a redelivered event produces **one** row (D24-Q15 (2)). The recipient is part of the key, so
 Q9's «one item per administrator, all closed by one event» works.
 
 ### 5.4 The expiry worker
@@ -307,8 +325,9 @@ Closing by deadline needs a periodic worker. A new worker must be covered by
 an outbox handler therefore reaches a component up to five seconds after the commit, plus the handler time.
 That is the honest meaning of «live» today: **within about five seconds, not instant**. D24-K8 asks for the
 measured number before the word is promised; A3 measures the end-to-end delay on a running host and puts it in
-its PR. Whether to shorten it — for instance by waking the drain from the same `NOTIFY` channel on commit — is
-Q4, and is decided **after** that number exists.
+its PR. The owner's rule (D24-A0-5): the interface does not promise «instantly»; A3 measures **p50 and p95**; if p95 is
+above **2 s**, the drain is woken from `NOTIFY` on insert into the outbox — **not** by shortening the interval — as a
+separate task after the measurement (Q4, answered).
 
 ### 6.2 Who may subscribe
 
@@ -342,41 +361,48 @@ payload limit. Tests run on the in-memory implementation; one integration test p
 
 | Step | The architecture tests and registers it touches |
 |---|---|
-| A1 `ICanWriteTo`, `ConversationParty` | `TeacherEdgeDeliveryReadGuardTests` **unchanged and green**; a test per basis and per refusal |
-| A2 Conversations | new csproj trio references `BuildingBlocks` only (module-boundary tests); **the unique pair index and the lost-race retry**, with a test of two concurrent first sends that ends in one conversation and one `ConversationStarted`; **a register row and a DEC for `Message`** (4.4); `docs/domain/aggregates.md`; regenerate its class diagram (`flowos diagram generate Conversations`); add the `DbContext` to the migration smoke test and pin its history schema; tenant isolation by participant |
+| A1 `IPlatformWriteBasis`, `ITenantWriteBasis`, `ConversationParty` — **first commit: the ADR-0025 item 3 amendment** «2026-10-16: one contract became two — platform basis (Relationships), tenant basis (CRM), D24-A0-1» (D24-A0-8) | `TeacherEdgeDeliveryReadGuardTests` **unchanged and green**; a test per basis (open / revoked / none; linked / not linked); the CRM half may be a second PR in the task (D24 5b) |
+| A2 Conversations | **DEC (1) first** (D24-Q15); the four keys with their uk and en sentences into the resx in the same PR, `participant_deleted` checked before `no_basis`; a synchronous aggregate test, no mocks, for each of D24-Q7 (erasure replaces the texts and name, the thread is read-only), Q8 (2000 after trim, empty), Q12 (both sides write, `conversations.no_basis` when the basis is gone) and Q13 (a teacher who is also a host gets two threads with one student, and neither can be rescued by the other basis); new csproj trio references `BuildingBlocks` only (module-boundary tests); **the unique pair index and the lost-race retry**, with a test of two concurrent first sends that ends in one conversation and one `ConversationStarted`; **a register row and a DEC for `Message`** (4.4); `docs/domain/aggregates.md`; regenerate its class diagram (`flowos diagram generate Conversations`); add the `DbContext` to the migration smoke test and pin its history schema; tenant isolation by participant |
 | A3 `ILiveSignals` | broker tests: subscribe, dispose, reconnect re-read; heartbeat for the LISTEN loop; the measured drain delay in the PR |
-| A4 `ActionItem` | `ITenantOwned` or `INullableTenantOwned` per Q5, `TenantOwnershipCoverageTests`; heartbeat for the expiry worker; idempotent redelivery; one integration test per event pair |
+| A4 `ActionItem` | **the `PaymentRefundOwed` subscriber resolves recipients through the people-of-a-space contract (D24-A0-6) — if it does not exist in `BuildingBlocks` yet, this PR adds it, the implementation in Platform (Q21)**; **DEC (2) first**, then `INullableTenantOwned` and the `NULLS NOT DISTINCT` key with the redelivery-gives-one-row integration test (D24-Q15), `TenantOwnershipCoverageTests`; heartbeat for the expiry worker; idempotent redelivery; one integration test per event pair |
 | A5 WebPush | the new `WebPush` channel behind the existing dispatcher (D22-R1/R4: one item, one notification per device); a `PushSubscription` per device, deleted on 404/410; no module reference added |
 | A6 «Вхідні» | `WebClientScopeIsolationGuardTests`: Web clients of `Conversations` resolve per operation from `IServiceScopeFactory` (ADR-0014) — not a constructor-injected `DbContext` |
-| A7 «Нагадати» | **blocked** until chain C's #7323 (no «payment awaiting» event exists, 5.1); then one more handler in the A4 table, nothing new in the kernel |
+| Event fields (D24-A0-4) | one small PR per owning module: `ActOccurrenceOpened` + leader, `AttendanceMarked` + `OccurrenceId` (Attendance), `PaymentRefundOwed` + `PayerActorId` and `TenantId` (Payments); each field optional with a default; A4's handlers need them |
+| A7 «Нагадати» | **blocked** until A4 **and** chain C's #7323 (no «payment awaiting» event exists, 5.1); then one more handler in the A4 table, nothing new in the kernel |
 
 ## 8. Order inside the chain
 
 `A0 → A1, A3, A4` can run in parallel (three different projects). `A1` is now two contracts and touches CRM
-(3.2). `A2` needs A1's `ConversationParty` and both contracts. `A6` needs A2, A3 and A4. The only shared file between A1 and A3 is the `BuildingBlocks` project
+(3.2), and may be two PRs. `A2` needs A1's `ConversationParty` and both contracts. `A4`'s handlers need the event-field PRs (7); `A6` needs A2, A3 and A4; `A7` needs A4 and #7323. The only shared file between A1 and A3 is the `BuildingBlocks` project
 itself; neither touches a hot file. `A5` (push) waits for A3 and does not depend on `Conversations`.
 
 ## 9. Open questions
 
-Each has a recommendation; none is a decision. Q7, Q8, Q12, Q13 and Q15 need the owner; the rest a reviewer can settle.
+Each has a recommendation. **Answered by the owner (D24 5b, two rounds):** Q4, Q5, Q7, Q8, Q9 (recipients), Q12, Q13, Q15, Q16, Q17, Q18, Q19. **Settled as a consequence of an answer (D24-A0-4), not asked:** Q11. **Open:** Q1, Q2, Q3, Q6, Q10, Q14 (a reviewer can settle them), Q20 (`D24-A0-3` is still missing) and **Q21** (the people of a space, #7435 — the owner's).
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Who checks «this author is an owner or administrator of that space» (DEC-257)? `ICanWriteTo` cannot — `Relationships` holds no roles. | A further contract in `BuildingBlocks.Application`, `ISpaceAuthority.IsOwnerOrAdminAsync(actor, tenant)`, implemented in Platform and called as the **first** check in the send handler, the way `IProEntitlementQuery` is. It answers «is this person an administrator», which is all `Conversations` needs; the `Web` handlers of 5.1 that need the **list** of a space's administrators read it from Platform directly, because `Web` references every module. |
+| Q1 | Who checks «this author is an owner or administrator of that space» (DEC-257)? The write-basis contracts cannot — `Relationships` holds no roles and CRM answers only «is a client». | `ISpaceAuthority.IsOwnerOrAdminAsync(actor, tenant)` in `BuildingBlocks.Application`, implemented in Platform, called as the **first** check in the send handler, like `IProEntitlementQuery`. **Reuse the contract D24-A0-6 asks for** — the people of a space — as one contract with both methods (is-a-person-of / list-people) instead of two. Depends on Q21. |
 | Q2 | Read state of a space conversation: per administrator or per space? | Per space. One conversation, one unread dot; per-administrator marks can be added later without a model change. |
 | Q3 | One conversation per unordered pair, or per pair and context (class, role)? | Per pair. D24-I2 shows context as a label on the row, and D24-C1 puts the class as a card inside the thread. |
-| Q4 | Wake the outbox drain on commit through NOTIFY? | Do not decide now; A3 measures first (D24-K8). |
-| Q5 | `ActionItem` for a person with no studio: `ITenantOwned` (#7349 as written) or `INullableTenantOwned`? | `INullableTenantOwned` (DEC-109 precedent). Reads are by recipient refs anyway, so the tenant is storage scope, not an access rule. |
+| Q4 | Wake the outbox drain on commit through NOTIFY? | **Answered — D24-A0-5:** measure p50/p95 first (A3); if p95 is above 2 s, wake the drain from `NOTIFY` on outbox insert (not a shorter interval), as a separate task. |
+| Q5 | `ActionItem` for a person with no studio: `ITenantOwned` or `INullableTenantOwned`? | **Answered — D24-Q15 (2):** `INullableTenantOwned` with a `NULLS NOT DISTINCT` key; A4 starts with the DEC and the redelivery test. |
 | Q6 | **A stale line, not an open decision.** D22-Q1 still reads «платформенный, `IPlatformOwned`, участники — `PlatformActorId`»; D24-OWN and ADR-0025 (same day) say no marker, `Person \| Space`. The decision record already settles it: DEC-262 item 9 is titled «D22-Q1 + D24-OWN» and states the no-marker shape. | Nothing to decide; an implementer reading only the D22 document would build `IPlatformOwned` and fail `PlatformScopeRatificationGuardTests`' register. Mark the D22-Q1 row as superseded by D24-OWN — a one-line edit in the owner's document, so the owner's call; not made here. |
-| Q7 | What does erasure of one participant do to a thread the counterpart still reads? | Anonymise the author reference and keep the text for the counterpart; needs the owner (and legal) before A2's erasure code. |
-| Q8 | Message length limit; edit and delete? | A limit from configuration (value from the owner); **no edit, no delete** in v1 — an immutable log is the smaller privacy surface. |
-| Q9 | Recipients of an item raised by a tenant-level event (`PaymentRefundOwed` names no person)? | One item per recipient, resolved at creation (the space's owner and administrators), all closed by the one resolution event. An administrator added later does not get it. |
+| Q7 | What does erasure of one participant do to a thread the counterpart still reads? | **Answered — D24-Q7 (revised):** only that participant's part is erased (texts → «Повідомлення видалено», name → «Видалений обліковий запис»), the counterpart keeps their messages, the thread is read-only and a send fails with `conversations.participant_deleted`, checked before `no_basis`; same for a studio thread; own messages are in the data export. |
+| Q8 | Message length limit; edit and delete? | **Answered — D24-Q8 (revised):** up to 2000 characters after trim, a character being a Unicode text element, plus a second limit of 8000 UTF-16 units with the same key; column `text`, the domain checks; counter by D45, counting the same way. Edit and delete are not mentioned, so **none in v1** stands. |
+| Q9 | Recipients of an item raised by a tenant-level event? | **Answered — D24-A0-6:** the owner and administrators get the `ActionItem`; Notifications resolves them through a `BuildingBlocks` contract Platform implements; the payer gets an entry in «Події» instead. Whether an administrator added later gets an item already created is **not** answered — the recommendation stands: no. |
 | Q10 | Does a new message create an `ActionItem`? | No. D22-R1: `ActionItem` is for what needs a *decision*; a message informs, so it is a `NotificationRequest` plus the `ConversationMessage` signal. «Needs a reply» can be added later as its own item type. |
-| Q11 | When does the «mark attendance» item close? `AttendanceMarked` is per client and booking and has no `OccurrenceId`; #7349 says marking early from the slot sheet closes it before it appears. | Close on `OccurrenceSealed` / `OccurrenceAbandoned` (they carry the occurrence) always; and on the **first** `AttendanceMarked` for the class, found through the booking's slot, to honour «marking early closes it». The handler needs that lookup; say so in A4's test plan. |
-| Q12 | Does the student's **reply** need the teacher's channel to be open? | Yes — the channel is the right to exchange messages (INV-REL-007), not the right of the teacher to speak first; a revoked channel closes the thread for both. The contract is therefore symmetric (3.2). Needs the owner's word, because it decides whether a student can answer a teacher who has since revoked. |
-| Q13 | A teacher who is also a studio's host has two conversations with the same student (Person–Person and Space–Person), each with its own basis. Is that the intended model? | Yes — the basis follows the pair's kinds and never competes (3.2); it keeps «who is speaking» (me, or the studio) visible to the student, which D24-I4 asks for. Needs the owner to confirm, because a student then sees two threads from one human. |
+| Q11 | When does the «mark attendance» item close? | **A consequence of D24-A0-4, not an answer to this question — it follows once the field lands:** `AttendanceMarked` gets an `OccurrenceId`; close on the **first** `AttendanceMarked` for the occurrence (#7349: marking early closes it before it appears) and always on `OccurrenceSealed` / `OccurrenceAbandoned`. No lookup through the booking's slot is needed after that PR. |
+| Q12 | Does the student's **reply** need the teacher's channel to be open? | **Answered — D24-Q12:** both sides may write, and start a conversation, while a basis exists; no consent and no «first reply»; when the basis is gone the thread is read-only and a send fails with `conversations.no_basis`. |
+| Q13 | A teacher who is also a studio's host has two conversations with the same student. Intended? | **Answered — D24-Q13:** yes — a personal thread («особисто») and a studio thread («· Простір Дихання»); the studio one is seen by the owner and administrators (D24-I4), the personal one by the two people only; never merged or linked. «Написати записаним» from a studio class sheet writes to the studio thread, from a class with no studio to the personal one. |
 | Q14 | An administrator removed from a space keeps seeing the tenant-level `ActionItem`s created for them. | Re-check authority **on read** for tenant-level item types (`ISpaceAuthority`, once per tenant per request) — the single source of truth, no new event. Closing on a role-removal event would be cheaper per read but Platform raises none today. |
-| Q15 | `Message` as a separate root needs a register row and a DEC. | A2 ships the row and a **proposed** DEC; the owner ratifies (it cannot merge without the DEC, by `PlatformScopeRatificationGuardTests`). |
+| Q15 | `Message` as a separate root needs a register row and a DEC. | **Answered — D24-Q15:** two DECs after DEC-359 — (1) `Conversation` + `Message`, no marker, `Message` takes its scope from its `Conversation`, plus the register row (A2); (2) `ActionItem`'s tenancy and key (A4). |
+| Q16 | **ADR-0025 item 3 says one contract**; D24-A0-1 makes it two. | **Answered — D24-A0-8:** an amendment line in ADR-0025 item 3, in A1's first commit. |
+| Q17 | The unit of «2000 characters after trim». | **Answered — D24-Q8 (revised):** Unicode text elements, with an 8000-UTF-16-unit second limit. |
+| Q18 | The error key for a send into an erased thread. | **Answered — D24-Q7 (revised):** `conversations.participant_deleted`, checked before `no_basis`. |
+| Q19 | Whom `PaymentRefundOwed` names under D24-A0-4. | **Answered — D24-A0-4 / A0-6:** the payer, as `PayerActorId`, plus `TenantId`; the recipients of the item are the space's people, resolved in Notifications. |
+| Q20 | **`D24-A0-3` is missing** from D24 5b: the ids run A0-1, A0-2, Q13, Q12, Q7, Q8, Q15, A0-4, A0-5. | Restore the answer if one was dropped, or note that the number was skipped. (Tesseract) |
+| Q21 | **The people of a space do not exist in the code yet.** D24-A0-6 and DEC-257 need «owner and administrators»; today a studio has **one role** (`FlowOSRoles.Host`) and no second person, no screen, no invitation — the mechanic is **#7435** (P2, «Доступи», D23-K2) and is in neither the chain-A table nor any step's «waits for». No BuildingBlocks contract for it exists (checked). | A2 (the author check for a studio thread) and A4 (the refund item) can start on the **owners that exist today — the tenant's Host accounts — behind the contract**, and widen when #7435 lands, with no change to their code; but the contract and its Platform implementation have to be written by one of them. Say which step does, and whether #7435's priority should rise. Owner's call. |
 
 ## 10. Not decided here
 
@@ -395,4 +421,7 @@ recipient that skips and counts clients without an account (D24-K3); `E2` of D44
 - `ICrmLinkedClientIdsResolver` has one consumer outside CRM: `AttendanceRecordEmptinessProbe`.
 - `BookingConfirmed(TenantId? TenantIdOrNull, BookingId, BookingSubject Subject, SlotId, …)`; `AttendanceMarked(TenantId, AttendanceId, BookingId, ClientId, …, Status)` — no `OccurrenceId`.
 - No `HasQueryFilter` / `IgnoreQueryFilters` in `src/Modules/Notifications` or `src/BuildingBlocks`; `NotificationRequest : ITenantOwned` is read by recipient refs with no tenant (`GetNotificationsByRecipientQuery`, #2673).
+- D24 5b (PR #7831) compared word by word with the owner's text in the team chat (2026-10-16): every word of the section is in the original; the original's extra words are its preamble and its closing working rules.
+- Error-key prefixes in use (`"<prefix>.…"` literals under `src/Modules/*/*Domain*` and `src/BuildingBlocks`): `payment` 103, `schedule` 78, `booking` 65, `relationships` 57, `crm` 35, `membership` 30, `shop` 20, `notification` 15, `scheduling` 12, `attendance` 9.
+- The highest DEC is DEC-359 (`docs/domain/decision-log.md`); `D38-D1` exists in `decisions-D38-legal-data-feedback.md`.
 - DEC-262 item 9 (`docs/domain/decision-log.md`) is headed «D22-Q1 + D24-OWN» and states the no-marker, `Person(PlatformActorId) | Space(TenantId)` shape.
