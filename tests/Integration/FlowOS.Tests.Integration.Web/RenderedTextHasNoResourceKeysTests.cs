@@ -24,6 +24,10 @@ namespace FlowOS.Tests.Integration.Web;
 /// <see cref="RawResourceKeyScanner"/>'s three detectors.
 /// </para>
 /// <para>
+/// The scanner's third detector, the domain-code shape (<c>schedule.slot_already_started</c>), is here because the Pascal shape
+/// cannot see a key spelled in lowercase with underscores — which is exactly what leaked in #7759; the owner kept it on 2026-10-16.
+/// </para>
+/// <para>
 /// One fact on purpose: the boot (all migrations, then the seeds) is the cost, and xUnit builds the class again per fact. The
 /// scanner's own controls — it must say «yes» before its «no» means anything — need no container and live in
 /// <see cref="RawResourceKeyScannerTests"/>. Admin routes are out of scope (they need a sign-in and a tenant): the next step is

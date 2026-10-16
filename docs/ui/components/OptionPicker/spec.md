@@ -240,3 +240,6 @@ Opt-in, so no call site changes: `Multiple="true"` with `Values` / `ValuesChange
 - It does not change when the Sheet mode is chosen (`InlineLimit`).
 - It does not persist a per-studio mode (TS-001 §4.4, unchanged scope cut).
 
+## The static SSR form without a circuit (#7662, D47-L4)
+
+Not built. Where there is no circuit (for example `/bring-flowos`), a choice from a list is **a group of radio chips**, not a `<select>`: a `fieldset` with a `legend`, `input type=radio` styled as chips, the ✓ at the chosen one as in D47-L2; it works without JS. With more than 8 options this needs a separate decision of the owner (D47-L4, accepted 2026-10-16).
