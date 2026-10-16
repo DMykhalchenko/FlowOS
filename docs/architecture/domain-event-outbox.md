@@ -51,6 +51,22 @@ above 2 s the drain is woken instead of the interval being shortened. Now:
   listened is waiting. Killing its backend is a tested case (the connection is restored and the drain keeps delivering
   meanwhile).
 
+**A wake must never speed up a retry.** The drain has no time-based backoff of its own: a failed message is retried on
+every drain and poisoned after `MaxAttempts` (5), so on the old five-second cadence a transient failure (a deadlock, a
+dropped connection) had about twenty-five seconds to pass. A drain started by every insert would spend all five attempts in
+milliseconds and an event that a second would have saved would never be delivered. So `OutboxDrainer.HadFailures` reports
+that a drain recorded a failure (or the tick threw), and after such a tick the worker **ignores the wake and waits the whole
+interval** — the healthy path keeps the latency win, a failing one keeps the old cadence. A wake also never starts a drain
+sooner than `OutboxDrainWorker.MinimumGap` (50 ms) after the previous one started, so a steady stream of inserts does not
+make the drain run back to back (without the floor, one second of a notify stream measured 882 drains). Both are tested
+against a real PostgreSQL and the real worker (`OutboxDrainWorkerWakeTests`), each with the mutation that turns it red:
+a failing message is not poisoned by a notify stream, and a healthy one is drained within 1.5 s of a wake.
+
+**Where the trigger exists.** The trigger is created by the Platform migration, which also creates the table. A database
+built any other way — `OutboxSchema.EnsureCreated` in a test, say — has the table and **no trigger**: the drain runs on its
+interval there, which is the fallback working as designed, and a test that EXPECTS the wake has to build its database from
+the migrations (the integration fixtures that use the full host do).
+
 Measured on the A3 setup (real host, real worker, 30 samples, random phase): p50 0.01 s, p95 0.02 s, max 0.24 s,
 down from 3.11 / 4.91 / 4.92 s. `LiveSignalLatencyTests` now asserts p95 ≤ 2 s.
 

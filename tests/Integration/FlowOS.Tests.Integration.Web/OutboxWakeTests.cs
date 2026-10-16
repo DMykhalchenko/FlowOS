@@ -118,8 +118,12 @@ public sealed class OutboxWakeTests(ScenarioWorld world) : IClassFixture<Scenari
     {
         await using var connection = new NpgsqlConnection(world.ConnectionString);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand("SELECT pid FROM pg_stat_activity WHERE application_name = @name", connection);
+        // Only THIS world's database: every host in the test run listens under the same application name on the same server,
+        // and killing a neighbour's listener (the latency test runs beside this one) turns its measurement into the fallback's.
+        await using var command = new NpgsqlCommand(
+            "SELECT pid FROM pg_stat_activity WHERE application_name = @name AND datname = @database", connection);
         command.Parameters.AddWithValue("name", OutboxNotifyListener.ApplicationName);
+        command.Parameters.AddWithValue("database", new NpgsqlConnectionStringBuilder(world.ConnectionString).Database!);
         var pids = new List<int>();
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
