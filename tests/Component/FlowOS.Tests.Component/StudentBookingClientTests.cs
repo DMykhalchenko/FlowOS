@@ -171,6 +171,7 @@ public sealed class StudentBookingClientTests
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(new Dictionary<BookingSlotId, int>());
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Booking>> GetBySlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<BookingClientId, IReadOnlyList<BookingSlotId>>> GetActiveSlotIdsByClientsAsync(TenantId tenantId, IReadOnlyCollection<BookingClientId> clientIds, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Booking>> GetBySlotIdsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Booking booking, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();

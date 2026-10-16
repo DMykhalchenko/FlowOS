@@ -128,6 +128,27 @@ public sealed class BookingRepository : IBookingRepository
             .OrderBy(b => b.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(
+        TenantId tenantId, IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken)
+    {
+        if (clientIds.Count == 0)
+            return new Dictionary<ClientId, IReadOnlyList<SlotId>>();
+
+        var ids = clientIds.Select(c => c.Value).Distinct().ToList();
+        var rows = await _db.Bookings
+            .Where(b => b.TenantIdOrNull == tenantId
+                     && b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.Client
+                     && ids.Contains(b.SubjectId)
+                     && b.Status != Domain.Entities.BookingStatus.Cancelled)
+            .Select(b => new { b.SubjectId, b.SlotId })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .GroupBy(r => r.SubjectId)
+            .ToDictionary(g => new ClientId(g.Key), g => (IReadOnlyList<SlotId>)g.Select(r => r.SlotId).Distinct().ToList());
+    }
+
     public Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken)
     {
         _db.Bookings.Add(booking);

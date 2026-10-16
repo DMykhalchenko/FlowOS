@@ -1375,6 +1375,7 @@ public sealed class EventDetailClientTests
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(slotIds.ToDictionary(s => s, _ => ConfirmedCountForSlot));
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => Task.FromResult(ConfirmedCountForSlot);
         public Task<IReadOnlyList<Booking>> GetBySlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<BookingClientId, IReadOnlyList<BookingSlotId>>> GetActiveSlotIdsByClientsAsync(TenantId tenantId, IReadOnlyCollection<BookingClientId> clientIds, CancellationToken ct) => throw new NotSupportedException();
 
         public Task AddAsync(Booking booking, CancellationToken ct)
         {

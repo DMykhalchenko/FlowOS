@@ -69,6 +69,7 @@ file sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyDictionary<BkgSlotId, int>>(new Dictionary<BkgSlotId, int>());
     public Task<int> CountConfirmedForSlotAsync(TenantId t, BkgSlotId s, CancellationToken ct)
         => Task.FromResult(_store.Count(b => b.TenantId == t && b.SlotId == s && b.Status == BookingStatus.Confirmed));
+    public Task<IReadOnlyDictionary<BkgClientId, IReadOnlyList<BkgSlotId>>> GetActiveSlotIdsByClientsAsync(TenantId t, IReadOnlyCollection<BkgClientId> c, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId t, BkgSlotId s, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.TenantId == t && b.SlotId == s).OrderBy(b => b.Id).ToList());
     public Task AddAsync(BookingAggregate b, CancellationToken ct) { _store.Add(b); return Task.CompletedTask; }

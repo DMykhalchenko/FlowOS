@@ -37,6 +37,8 @@ public static class BookingInfrastructureExtensions
         // #7675 — the student's note for the class leader: set, read (leader only), erase.
         services.AddScoped<SetBookingStudentNoteHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();
+        // #7674 — the Booking half of the leader's roster; Web composes names, role and «вперше».
+        services.AddScoped<GetClassRosterHandler>();
         services.AddScoped<EraseStudentNotesHandler>();
         services.AddScoped<CancelVenuelessBookingHandler>();
         services.AddScoped<CancelBookingsForCancelledSlotHandler>();
