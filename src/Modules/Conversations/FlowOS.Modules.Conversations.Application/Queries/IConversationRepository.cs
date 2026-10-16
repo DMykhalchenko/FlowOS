@@ -22,11 +22,17 @@ public interface IConversationRepository
     /// <summary>Conversations this party is in, most recently active first.</summary>
     Task<IReadOnlyList<Conversation>> ListForParticipantAsync(ConversationParty participant, int skip, int take, CancellationToken cancellationToken);
 
-    /// <summary>A page of messages, newest first, older than <paramref name="before"/> when given.</summary>
-    Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, DateTimeOffset? before, int take, CancellationToken cancellationToken);
+    /// <summary>A page of messages, newest first, strictly older than the <paramref name="before"/> cursor when given.</summary>
+    Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken);
 
-    /// <summary>Messages after <paramref name="readUpTo"/> that this party did not write — unread is computed, never stored.</summary>
-    Task<int> CountUnreadAsync(ConversationId id, ConversationParty reader, DateTimeOffset? readUpTo, CancellationToken cancellationToken);
+    /// <summary>
+    /// Unread per conversation, in ONE query: messages after the reader's read mark that the reader did not write — unread is
+    /// computed, never stored. A conversation with nothing unread may be absent from the result (read it as 0).
+    /// </summary>
+    Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
+        ConversationParty reader,
+        IReadOnlyCollection<ConversationId> conversations,
+        CancellationToken cancellationToken);
 
     Task AddAsync(Conversation conversation, CancellationToken cancellationToken);
 
@@ -34,8 +40,12 @@ public interface IConversationRepository
 
     /// <summary>
     /// Stores what was added. When another writer stored the same pair first, the unique index on the canonical pair fires
-    /// and this throws <see cref="ConversationPairAlreadyExistsException"/> **after discarding the pending adds**, so the
-    /// caller can read the winner and send into it.
+    /// and this throws <see cref="ConversationPairAlreadyExistsException"/> **after discarding everything this save was about to
+    /// write — the pending conversation and message AND the outbox rows the interceptor drained for their events**, so the
+    /// caller can read the winner and send into it. Dropping only the entities would leave those outbox rows tracked as added,
+    /// and the retry's successful save would write a phantom <c>ConversationStarted</c> and <c>MessageSent</c> for things that
+    /// never existed. Detach exactly the delta this save added (a snapshot of the added entries taken before it), not every
+    /// added entry: the scoped context is shared by other components in a circuit.
     /// </summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

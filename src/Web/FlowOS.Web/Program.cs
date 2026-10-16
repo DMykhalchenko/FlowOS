@@ -86,6 +86,8 @@ using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Messenger.Infrastructure;
 using FlowOS.Modules.Messenger.Infrastructure.Persistence;
+using FlowOS.Modules.Conversations.Infrastructure;
+using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Web.Messenger;
@@ -149,6 +151,7 @@ builder.Services.AddComplianceInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddMessengerModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);
+builder.Services.AddConversationsModule(builder.Configuration);
 builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
@@ -453,6 +456,8 @@ builder.Services.AddSingleton<
     Microsoft.Extensions.Options.IValidateOptions<FlowOS.Web.Pricing.PricingCatalogueOptions>,
     FlowOS.Web.Pricing.PricingCatalogueOptionsValidator>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
+// D24-Q1/Q21 — «owner or administrator of a space» is «a Host account of that tenant» until «Доступи» exist (#7435).
+builder.Services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority, FlowOS.Web.Conversations.HostSpaceAuthority>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostLister, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
 // The interval is resolved from options, not from a literal here: ClassLifecycleOptions.PollInterval is
@@ -1265,6 +1270,9 @@ if (applyMigrations)
     // #4625 — the Leasing context (DEC-096/DEC-098). Hand-maintained list, guarded by
     // MigrationsAreAppliedForEveryRegisteredContextTests since #3837.
     await sp.GetRequiredService<LeasingDbContext>().Database.MigrateAsync();
+    // #7449 — the Conversations context (ADR-0025). Hand-maintained list, guarded by
+    // MigrationsAreAppliedForEveryRegisteredContextTests since #3837.
+    await sp.GetRequiredService<ConversationsDbContext>().Database.MigrateAsync();
     // #3128/#6142 — the contact-disclosure audit control's own context. Same hand-maintained list, same
     // guard.
     await sp.GetRequiredService<ComplianceDbContext>().Database.MigrateAsync();
