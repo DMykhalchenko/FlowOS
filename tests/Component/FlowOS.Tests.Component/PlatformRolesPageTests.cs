@@ -162,8 +162,9 @@ public sealed class PlatformRolesPageTests : FlowOSTestContext
         cut.Find("input.rl-fld-in").Input("+380501112233");
         cut.Find("form.rl-fld").Submit();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select.rl-sel")));
-        Assert.Equal(["Support", "Operator"], cut.FindAll("select.rl-sel option").Select(o => o.TextContent));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".rl-ac-act .op-field")));
+        Assert.Empty(cut.FindAll("select"));
+        Assert.Equal(["Support", "Operator"], cut.FindAll(".rl-ac-act .opt-chip").Select(o => o.TextContent.Trim()));
     }
 
     [Fact]
@@ -180,7 +181,7 @@ public sealed class PlatformRolesPageTests : FlowOSTestContext
         cut.Find("form.rl-fld").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("Already holds a role: Support", cut.Markup, StringComparison.Ordinal));
-        Assert.Empty(cut.FindAll("select.rl-sel"));
+        Assert.Empty(cut.FindAll(".rl-ac-act"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage() =>
