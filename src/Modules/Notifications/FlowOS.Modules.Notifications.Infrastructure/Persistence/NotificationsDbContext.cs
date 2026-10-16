@@ -2,6 +2,7 @@
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -16,6 +17,7 @@ public sealed class NotificationsDbContext : DbContext
     public NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : base(options) { }
 
     public DbSet<NotificationRequest> Notifications => Set<NotificationRequest>();
+    public DbSet<ActionItem> ActionItems => Set<ActionItem>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
     public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
@@ -27,6 +29,49 @@ public sealed class NotificationsDbContext : DbContext
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        builder.Entity<ActionItem>(b =>
+        {
+            b.ToTable("action_items", "notifications");
+            b.HasKey(a => a.Id);
+            b.Property(a => a.Id)
+             .HasConversion(id => id.Value, raw => new ActionItemId(raw))
+             .HasColumnName("id");
+            b.Property(a => a.TenantId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new TenantId(raw.Value) : (TenantId?)null)
+             .HasColumnName("tenant_id");
+            b.Property(a => a.RecipientRef).HasColumnName("recipient_ref").HasMaxLength(256).IsRequired();
+            b.Property(a => a.Type).HasColumnName("type").HasConversion<string>().HasMaxLength(64);
+            b.Property(a => a.SubjectKind).HasColumnName("subject_kind").HasConversion<string>().HasMaxLength(64);
+            b.Property(a => a.SubjectId).HasColumnName("subject_id");
+            b.Property(a => a.DeadlineUtc).HasColumnName("deadline_utc");
+            b.Property(a => a.VisibleFromUtc).HasColumnName("visible_from_utc");
+            b.Property(a => a.ClassStartsAtUtc).HasColumnName("class_starts_at_utc");
+            b.Property(a => a.Status).HasColumnName("status");
+            b.Property(a => a.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(a => a.ClosedAtUtc).HasColumnName("closed_at_utc");
+
+            // The tenant is NULL for a person with no studio, and a unique index treats NULLs as distinct: without
+            // NULLS NOT DISTINCT an at-least-once redelivery of a studio-less event would insert a second item
+            // (D24-Q15 (2)). The recipient is in the key so one event can give one item to each administrator.
+            b.HasIndex(
+                nameof(ActionItem.TenantId), nameof(ActionItem.RecipientRef), nameof(ActionItem.Type),
+                nameof(ActionItem.SubjectKind), nameof(ActionItem.SubjectId))
+             .IsUnique()
+             .AreNullsDistinct(false)
+             .HasDatabaseName("ux_action_items_recipient_type_subject");
+
+            // The reads are by recipient and always for open items.
+            b.HasIndex(nameof(ActionItem.RecipientRef), nameof(ActionItem.Status))
+             .HasDatabaseName("ix_action_items_recipient_status");
+
+            // The expiry sweep: open items that have a deadline.
+            b.HasIndex(nameof(ActionItem.DeadlineUtc))
+             .HasFilter("status = 0 AND deadline_utc IS NOT NULL")
+             .HasDatabaseName("ix_action_items_open_deadline");
+        });
 
         builder.Entity<NotificationRequest>(b =>
         {
