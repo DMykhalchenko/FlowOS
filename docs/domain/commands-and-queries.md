@@ -289,6 +289,18 @@ Use this template when defining or refining any query:
 
 ---
 
+## Conversations
+
+Reading is **by participant**: every query takes the party the caller acts as and returns nothing for a conversation that party is not in (ADR-0025, INV-PRIV-003). A person acts only as themselves; a space is acted for by its owner or an administrator (`ISpaceAuthority`, DEC-257), checked before anything is looked up.
+
+Commands:
+- SendMessage — a person writes as themselves, or writes for a space; the basis is decided by `WriteBasisPolicy` from the two kernel contracts (`IPlatformWriteBasis`, `ITenantWriteBasis`) and asked on every send; a refused send stores nothing; two first sends of one pair race into one conversation
+- MarkConversationRead — advances the read mark of a party (one mark per space)
+
+Queries:
+- ListConversations — the conversations a party is in, with the counterpart, the last activity, the unread count (computed from the read mark) and whether the thread is read-only
+- GetMessages — a page of messages, newest first; each carries its author and on behalf of whom it was written
+
 ## Notifications
 
 ### Commands
