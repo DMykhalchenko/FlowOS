@@ -364,13 +364,24 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         HallId? hallId = null,
         StudioInstructorId? instructorId = null,
         long? priceKopecks = null,
-        string? description = null)
+        string? description = null,
+        ClassFormat format = ClassFormat.InPerson,
+        string? meetingLink = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
 
         if (title.Length > 120)
             throw new InvalidOperationException("schedule.slot_title_too_long");
+
+        // #7860 — the format is fixed at creation (INV-SCH-011), so an online wizard's draft must be BORN online. The
+        // room link is the venue (INV-SCH-010): an online draft names no hall. Unlike Create, the link itself may not
+        // exist yet — it is given later (SetMeetingLink) and required when booking is opened.
+        if (format == ClassFormat.Online && hallId.HasValue)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (format == ClassFormat.InPerson && !string.IsNullOrWhiteSpace(meetingLink))
+            throw new InvalidOperationException("schedule.meeting_link_requires_online");
 
         if (timeRange is { } given && !given.IsValid())
             throw new InvalidOperationException("schedule.slot_invalid_time_range");
@@ -394,7 +405,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId,
             recurrenceGroupId: null, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
             priceKopecks, normalizedDescription, coverImageUrl: null, ScheduleEventType.Class, geoLocation: null,
-            location: null, byInvitation: false, ClassFormat.InPerson, meetingLink: null)
+            location: null, byInvitation: false, format,
+            string.IsNullOrWhiteSpace(meetingLink) ? null : FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink))
         {
             CreationPending = true,
         };
@@ -838,6 +850,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         if (string.IsNullOrWhiteSpace(Discipline))
             throw new InvalidOperationException("schedule.discipline_required");
+
+        // INV-SCH-008: an online class has its link. A draft may be born without one; it cannot be opened without.
+        if (Format == ClassFormat.Online && MeetingLink is null)
+            throw new InvalidOperationException("schedule.online_link_required");
 
         if (TimeRange is not { } range || !range.IsValid())
             throw new InvalidOperationException("schedule.slot_invalid_time_range");

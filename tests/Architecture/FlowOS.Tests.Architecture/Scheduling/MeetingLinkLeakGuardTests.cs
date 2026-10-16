@@ -34,6 +34,8 @@ public sealed class MeetingLinkLeakGuardTests
         typeof(ScheduleSlot).FullName!,
         typeof(MeetingLink).FullName!,
         typeof(CreateScheduleSlotCommand).FullName!,
+        // #7860 — the wizard's draft is an INPUT that carries the link in, born online like the single-class create.
+        typeof(CreateScheduleSlotDraftCommand).FullName!,
         typeof(UpdateScheduleSlotCommand).FullName!,
         // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
         typeof(CreateSlotSeriesCommand).FullName!,

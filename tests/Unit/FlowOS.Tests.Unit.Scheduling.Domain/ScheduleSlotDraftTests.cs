@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -275,5 +276,40 @@ public sealed class ScheduleSlotDraftTests
     {
         var ex = Assert.Throws<InvalidOperationException>(() => MinimalDraft().ScheduledRange);
         Assert.Equal("schedule.slot_has_no_time", ex.Message);
+    }
+
+    // #7860 — the format is fixed at creation, so an online wizard's draft is born online; the link may come later.
+    [Fact]
+    public void AnOnlineDraft_MayBeBornWithoutALink_ButNotWithAHall()
+    {
+        var slot = ScheduleSlot.CreateDraft(TenantId.New(), "P", format: ClassFormat.Online);
+        Assert.Equal(ClassFormat.Online, slot.Format);
+        Assert.Null(slot.MeetingLink);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.CreateDraft(TenantId.New(), "P", hallId: Space, format: ClassFormat.Online));
+        Assert.Equal("schedule.online_class_has_no_venue", ex.Message);
+    }
+
+    [Fact]
+    public void AnInPersonDraft_CannotCarryAMeetingLink()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.CreateDraft(TenantId.New(), "P", meetingLink: "https://meet.example.test/r"));
+        Assert.Equal("schedule.meeting_link_requires_online", ex.Message);
+    }
+
+    [Fact]
+    public void AnOnlineDraftWithoutALink_CannotBeOpened_AndOpensOnceItHasOne()
+    {
+        var slot = ScheduleSlot.CreateDraft(
+            TenantId.New(), "P", timeRange: Range(), capacity: 10, discipline: "Hatha", format: ClassFormat.Online);
+
+        Assert.Equal("schedule.online_link_required", Assert.Throws<InvalidOperationException>(() => slot.OpenBooking()).Message);
+
+        slot.SetMeetingLink("https://meet.example.test/r", DateTimeOffset.UtcNow);
+        slot.OpenBooking();
+
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
     }
 }
