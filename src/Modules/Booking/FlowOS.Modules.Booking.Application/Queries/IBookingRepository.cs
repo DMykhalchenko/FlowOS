@@ -58,6 +58,12 @@ public interface IBookingRepository
     // from the result (the caller reads 0).
     Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
     Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
+
+    // #7674 — for the roster's «вперше»: the slots each of these clients holds a NON-cancelled booking on, in
+    // THIS tenant. Booking cannot see when a class starts, so the caller (Web) resolves the times. Clients
+    // with no such booking are absent.
+    Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(
+        TenantId tenantId, IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken);
     Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

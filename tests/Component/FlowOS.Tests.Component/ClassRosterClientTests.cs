@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Booking;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+
+namespace FlowOS.Tests.Component;
+
+// #7674 — the roster is composed in Web, and WHICH fields exist depends on who asks. The cases that matter are
+// the ones where a role must get less: the host who does not lead reads no notes, a stranger reads nothing, and
+// the module is not even asked.
+public sealed class ClassRosterClientTests
+{
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+
+    private sealed class Fixture
+    {
+        public required ClassRosterClient Client { get; init; }
+        public required IBookingRepository Bookings { get; init; }
+        public required ScheduleSlot Slot { get; init; }
+        public required PlatformActorId Teacher { get; init; }
+        public required PlatformActorId Host { get; init; }
+        public required Client Anna { get; init; }
+        public required Client Olha { get; init; }
+        public required BookingAggregate AnnaBooking { get; init; }
+    }
+
+    private static Fixture Setup(
+        IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false)
+    {
+        var teacher = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var start = Now.AddDays(1);
+        var slot = ScheduleSlot.Create(
+            slotTenant ?? Studio, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha",
+            hallId: null, ownedBy: SlotOwner.Practitioner(teacher));
+        var slotId = new BookingSlotId(slot.Id.Value);
+
+        var anna = Client.Create(Studio, "Анна", "Коваль", gdprConsentGiven: true);
+        var olha = Client.Create(Studio, "Ольга", "Мельник", gdprConsentGiven: true);
+
+        BookingAggregate Book(Client c)
+        {
+            var b = BookingAggregate.Create(
+                Studio, new BookingClientId(c.Id.Value), slotId, tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: Now);
+            b.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+            return b;
+        }
+
+        var annaBooking = Book(anna);
+        annaBooking.SetStudentNote("коліно", Now);
+        var olhaBooking = Book(olha);
+        if (olhaCancelled)
+            olhaBooking.Cancel(Now, start, TimeSpan.FromHours(2), "client_request");
+
+        var otherIds = (annasOtherSlots ?? []).Select(s => new BookingSlotId(s.Id.Value)).ToList();
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.GetBySlotAsync(Arg.Any<TenantId>(), slotId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>([annaBooking, olhaBooking]));
+        bookings.GetActiveSlotIdsByClientsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<BookingClientId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<BookingClientId, IReadOnlyList<BookingSlotId>>>(
+                new Dictionary<BookingClientId, IReadOnlyList<BookingSlotId>> { [new BookingClientId(anna.Id.Value)] = otherIds }));
+
+        var waitlist = Substitute.For<IWaitlistRepository>();
+        waitlist.GetQueuedBySlotAsync(Arg.Any<TenantId>(), slotId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<WaitlistEntry>>([]));
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<ScheduleSlot?>(slot));
+        slots.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>((annasOtherSlots ?? []).ToList()));
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.GetByIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<CrmClientId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Client>>([anna, olha]));
+
+        var hosts = Substitute.For<ITenantHostResolver>();
+        hosts.IsHostOfTenantAsync(Studio, host, Arg.Any<CancellationToken>()).Returns(true);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(bookings);
+        services.AddSingleton(waitlist);
+        services.AddSingleton(slots);
+        services.AddSingleton(Substitute.For<IStudioInstructorRepository>());
+        services.AddSingleton(clients);
+        services.AddSingleton(hosts);
+        services.AddScoped<GetClassRosterHandler>();
+        services.AddScoped<GetSlotStudentNotesHandler>();
+        services.AddScoped<IsActorSlotInstructorHandler>();
+        var provider = services.BuildServiceProvider();
+
+        return new Fixture
+        {
+            Client = new ClassRosterClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedClock(Now)),
+            Bookings = bookings,
+            Slot = slot,
+            Teacher = teacher,
+            Host = host,
+            Anna = anna,
+            Olha = olha,
+            AnnaBooking = annaBooking
+        };
+    }
+
+    private static ScheduleSlot PastSlot(DateTimeOffset start)
+        => ScheduleSlot.CreateHistoricalFixture(Studio, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha", hallId: null);
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public async Task TheLeader_SeesNamesAndTheNote_AndTheCounts()
+    {
+        var f = Setup();
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(ClassRosterRole.Leader, view.Role);
+        Assert.Equal(10, view.Capacity);
+        Assert.Equal(2, view.Registered);
+        Assert.Equal(0, view.Queued);
+        Assert.Equal("Анна Коваль", view.Rows.Single(r => r.ClientId == f.Anna.Id.Value).Name);
+        Assert.Equal("коліно", view.Rows.Single(r => r.ClientId == f.Anna.Id.Value).Note);
+        Assert.Null(view.Rows.Single(r => r.ClientId == f.Olha.Id.Value).Note);
+    }
+
+    [Fact]
+    public async Task TheStudiosHost_WhoDoesNotLeadTheClass_SeesTheRoster_ButNoNotes()
+    {
+        var f = Setup();
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(ClassRosterRole.Space, view.Role);
+        Assert.Equal(2, view.Rows.Count);
+        Assert.All(view.Rows, r => Assert.Null(r.Note));
+    }
+
+    [Fact]
+    public async Task AStranger_GetsNull_AndTheBookingModuleIsNotAsked()
+    {
+        var f = Setup();
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Null(view);
+        await f.Bookings.DidNotReceive().GetBySlotAsync(
+            Arg.Any<TenantId>(), Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AClassOfAnotherStudio_IsNotFoundForThisStudiosLeader()
+    {
+        var f = Setup(slotTenant: TenantId.New());
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.Null(view);
+    }
+
+    [Fact]
+    public async Task ACancelledBooking_IsNotOnTheRoster()
+    {
+        var f = Setup(olhaCancelled: true);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(f.Anna.Id.Value, Assert.Single(view.Rows).ClientId);
+    }
+
+    [Fact]
+    public async Task FirstTime_IsFalse_OnlyWhenAnEarlierClassHasAlreadyStarted()
+    {
+        var f = Setup(annasOtherSlots: [PastSlot(Now.AddDays(-3))]);
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.False(view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).FirstTime);
+        Assert.True(view.Rows.Single(r => r.ClientId == f.Olha.Id.Value).FirstTime);
+    }
+
+    [Fact]
+    public async Task FirstTime_StaysTrue_WhenTheOtherBookingIsForAClassThatHasNotHappenedYet()
+    {
+        var earlierButFuture = ScheduleSlot.Create(
+            Studio, "Hatha", new TimeRange(Now.AddHours(5), Now.AddHours(6)), 10, "Hatha", hallId: null);
+        var f = Setup(annasOtherSlots: [earlierButFuture]);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.True(view!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).FirstTime);
+    }
+}

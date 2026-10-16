@@ -349,6 +349,7 @@ builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
 builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
 // #7675 — the student's note for the leader of the class: written by the student, read by the leader only.
 builder.Services.AddScoped<FlowOS.Web.Booking.IBookingStudentNoteClient, FlowOS.Web.Booking.BookingStudentNoteClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient, FlowOS.Web.Booking.ClassRosterClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
