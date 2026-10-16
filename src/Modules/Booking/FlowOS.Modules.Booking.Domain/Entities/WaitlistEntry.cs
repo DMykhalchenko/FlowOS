@@ -227,6 +227,46 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         return seat;
     }
 
+    // #7322 — the promoted client takes the held seat. The entry leaves the queue for good (Accepted) and
+    // KEEPS PromotedForBookingId: that seat is answered and now taken, so a redelivered cancellation must
+    // still promote nobody (#2575). Accepting after the window ran out is refused even if the expiry job has
+    // not caught up yet — the offer was already over.
+    public void AcceptPromotion(DateTimeOffset now)
+    {
+        if (Status != WaitlistStatus.Promoted)
+            throw new InvalidOperationException("booking.invalid_waitlist_transition");
+
+        if (IsPromotionExpired(now))
+            throw new InvalidOperationException("booking.promotion_expired");
+
+        Status = WaitlistStatus.Accepted;
+        PromotionExpiresAtUtc = null;
+
+        _domainEvents.Add(new WaitlistPromotionAccepted(TenantId, Id, ClientId, SlotId, now));
+    }
+
+    // #7322 — the promoted client refuses the seat. Decided: an explicit «no» is not a missed message, so the
+    // entry is Removed (reason promotion_declined) rather than returned to the queue as ExpirePromotion does —
+    // otherwise the next freed seat would be offered to someone who just said they do not want one. DEC-002's
+    // FIFO still holds for everyone who stays. The seat is released exactly as on expiry and returned so the
+    // caller offers it to the next person.
+    public BookingId DeclinePromotion(DateTimeOffset now)
+    {
+        if (Status != WaitlistStatus.Promoted)
+            throw new InvalidOperationException("booking.invalid_waitlist_transition");
+
+        var seat = PromotedForBookingId!.Value;
+
+        Status = WaitlistStatus.Removed;
+        RemovedAtUtc = now;
+        RemovalReasonCode = "promotion_declined";
+        PromotionExpiresAtUtc = null;
+        PromotedForBookingId = null;
+
+        _domainEvents.Add(new WaitlistPromotionDeclined(TenantId, Id, ClientId, SlotId, seat, now));
+        return seat;
+    }
+
     public void Remove(string reasonCode)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);

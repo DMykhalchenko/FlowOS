@@ -113,6 +113,51 @@ public sealed class WaitlistPromotionExpiryHandlerTests
         Assert.Equal(TimeSpan.FromMinutes(30), held);
     }
 
+    // #7322 — the resolution handlers persist, and declining hands back the freed seat for re-offer.
+    [Fact]
+    public async Task Accepting_SavesTheEntryAsAccepted()
+    {
+        var entry = Entry(position: 1);
+        entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        var repo = new FakeWaitlist([entry]);
+
+        await new AcceptWaitlistPromotionHandler(repo).HandleAsync(
+            new AcceptWaitlistPromotionCommand(Tenant, entry.Id, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Accepted, entry.Status);
+        Assert.True(repo.Saved);
+    }
+
+    [Fact]
+    public async Task Declining_ReturnsTheFreedSeat_AndReleasesItsKeyBeforeSaving()
+    {
+        var entry = Entry(position: 1);
+        entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
+        var repo = new FakeWaitlist([entry]);
+
+        var seat = await new DeclineWaitlistPromotionHandler(repo).HandleAsync(
+            new DeclineWaitlistPromotionCommand(Tenant, entry.Id, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(FreedSeat, seat.CancelledBookingId);
+        Assert.Equal(entry.Id, seat.LapsedEntryId);
+        Assert.Null(entry.PromotedForBookingId);
+        Assert.Equal(WaitlistStatus.Removed, entry.Status);
+        Assert.True(repo.Saved);
+    }
+
+    [Fact]
+    public async Task ResolvingAnUnknownEntry_IsRefused()
+    {
+        var repo = new FakeWaitlist([]);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AcceptWaitlistPromotionHandler(repo).HandleAsync(
+                new AcceptWaitlistPromotionCommand(Tenant, WaitlistEntryId.New(), DateTimeOffset.UtcNow), CancellationToken.None));
+
+        Assert.Equal("booking.waitlist_entry_not_found", ex.Message);
+        Assert.False(repo.Saved);
+    }
+
     private static WaitlistEntry Entry(int position) => WaitlistEntry.Join(
         Tenant, new ClientId(Guid.NewGuid()), Slot,
         bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: position, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
