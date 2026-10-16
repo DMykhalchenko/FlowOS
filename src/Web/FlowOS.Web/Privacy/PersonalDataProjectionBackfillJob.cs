@@ -379,6 +379,7 @@ internal static class PersonalDataProjectionBackfillJob
                     var (status, occurredAt) = e.Status switch
                     {
                         WaitlistStatus.Promoted => ("Promoted", e.PromotedAtUtc ?? e.JoinedAtUtc),
+                        WaitlistStatus.Accepted => ("PromotionAccepted", e.PromotedAtUtc ?? e.JoinedAtUtc),
                         // A removal this job cannot date more precisely than "current state" -- the
                         // promotion window that would say WHY (expired vs. cancelled by the client) is
                         // event history that predates the outbox and no longer exists.

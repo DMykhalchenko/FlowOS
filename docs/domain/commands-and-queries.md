@@ -167,6 +167,8 @@ Use this template when defining or refining any query:
 - JoinWaitlist
 - LeaveWaitlist
 - PromoteFromWaitlist
+- AcceptWaitlistPromotion
+- DeclineWaitlistPromotion
 - CompleteBooking
 
 ### Queries
@@ -936,6 +938,24 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - State Transition: `WaitlistEntry: Queued -> Promoted`; the offer is held by a **floating window** (#7676, DEC-356 item 2): up to 2 hours, not past 30 minutes before the start; when the class is 2 hours away or less, 30 minutes — never past the start (`WaitlistEntry.WindowFor`). On expiry the seat goes to the next in the queue; with nobody left it is open to all.
 - Events Produced: `WaitlistPromoted` (carries `PromotionExpiresAtUtc`, the time in «Місце тримаємо до …»)
 - Error Codes: `booking.invalid_waitlist_transition`, `booking.class_already_started`, `membership.expired`, `membership.frozen`
+
+### AcceptWaitlistPromotion
+- Owning Context: Booking
+- Aggregate: WaitlistEntry
+- Purpose: the promoted client takes the held seat (the «Взяти місце» action, D14-S1); the booking itself is created by the ordinary booking path (#7322).
+- Preconditions: entry exists in the tenant and is `Promoted`; the offer window has not run out (checked against the clock even if the expiry job has not yet run).
+- State Transition: `WaitlistEntry: Promoted -> Accepted`; `PromotedForBookingId` is kept (the seat is answered and taken), so a redelivered cancellation promotes nobody and expiry is impossible afterwards.
+- Events Produced: `WaitlistPromotionAccepted` (tenant, entry, client, slot)
+- Error Codes: `booking.waitlist_entry_not_found`, `booking.invalid_waitlist_transition`, `booking.promotion_expired`
+
+### DeclineWaitlistPromotion
+- Owning Context: Booking
+- Aggregate: WaitlistEntry
+- Purpose: the promoted client refuses the held seat (#7322).
+- Preconditions: entry exists in the tenant and is `Promoted`.
+- State Transition: `WaitlistEntry: Promoted -> Removed` (`RemovalReasonCode = promotion_declined`); `PromotedForBookingId` is released so the seat can be offered again. Returns the freed seat; offering it on is composed in the Web layer, as for expiry.
+- Events Produced: `WaitlistPromotionDeclined` (tenant, entry, client, slot, freed booking)
+- Error Codes: `booking.waitlist_entry_not_found`, `booking.invalid_waitlist_transition`
 
 ### SetBookingStudentNote
 - Owning Context: Booking

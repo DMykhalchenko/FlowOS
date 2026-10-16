@@ -109,6 +109,8 @@ public class BookingEventsPersonalDataTests
             new WaitlistEntryCreated(Tenant, entryId, Client, slotId, 1, now),
             new WaitlistPromoted(Tenant, entryId, Client, slotId, now, now.AddHours(2)),
             new WaitlistPromotionExpired(Tenant, entryId, Client, slotId, bookingId, now),
+            new WaitlistPromotionAccepted(Tenant, entryId, Client, slotId, now),
+            new WaitlistPromotionDeclined(Tenant, entryId, Client, slotId, bookingId, now),
         ];
 
         Assert.All(events, e =>
