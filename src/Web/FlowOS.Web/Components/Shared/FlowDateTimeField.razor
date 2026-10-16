@@ -67,6 +67,20 @@
         @if (_open)
         {
             <div class="dtf-pop" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
+                @* D47-P2: the three days people mean most are one press away — Сьогодні · Завтра · the nearest Saturday.
+                   A chip is a day pick, so it obeys Min exactly as a day cell does. *@
+                <div class="dtf-chips" role="group" aria-label="@EffectiveQuickDaysLabel">
+                    @foreach (var (chipDay, chipLabel) in QuickDays)
+                    {
+                        var cd = chipDay;
+                        <button type="button"
+                                class="dtf-chip @(cd == _date ? "dtf-chip--sel" : "")"
+                                aria-pressed="@(cd == _date)"
+                                disabled="@(MinDate is { } m && cd < m)"
+                                @onclick="() => PickDay(cd)">@chipLabel</button>
+                    }
+                </div>
+
                 <div class="dtf-cal-head">
                     <button type="button" class="dtf-nav" @onclick="PrevMonth" aria-label="@EffectivePrevMonthLabel">
                         <FlowIcon Name="chevron-left" Size="16" />
@@ -87,7 +101,7 @@
                         var d = day;
                         var belowMin = MinDate is { } min && d < min;
                         <button type="button"
-                                class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
+                                class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d < Today ? "dtf-day--past" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
                                 aria-label="@d.ToString("d MMMM yyyy", Culture)"
                                 aria-pressed="@(d == _date)"
                                 disabled="@belowMin"
@@ -160,6 +174,7 @@
     /// FlowTimeField's own.</summary>
     [Parameter] public int MinuteStep { get; set; } = 1;
 
+    private string EffectiveQuickDaysLabel => Localizer["DateTimeField.QuickDays"];
     private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
     private string EffectiveHoursLabel => Localizer["DateTimeField.Hours"];
     private string EffectiveMinutesLabel => Localizer["DateTimeField.Minutes"];
@@ -202,8 +217,27 @@
     private string TriggerLabel => _date is not { } d
         ? (Placeholder ?? string.Empty)
         : DateOnlyMode
-            ? d.ToString("d MMM yyyy", Culture)
-            : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
+            ? DayText(d)
+            : $"{DayText(d)}, {ParseTime(_time).ToString("HH:mm", CultureInfo.InvariantCulture)}";
+
+    // D47-P5: «пт, 16 жовтня» — the weekday and the genitive month. A day outside the current year carries its
+    // year, or «16 жовтня» in a field would silently mean this October.
+    private string DayText(DateOnly d) =>
+        d.ToString(d.Year == Today.Year ? "ddd, d MMMM" : "ddd, d MMMM yyyy", Culture);
+
+    // D47-P2 — Сьогодні · Завтра · the nearest Saturday after today («Сб, 17»).
+    private IEnumerable<(DateOnly Day, string Label)> QuickDays
+    {
+        get
+        {
+            var untilSaturday = ((int)DayOfWeek.Saturday - (int)Today.DayOfWeek + 7) % 7;
+            var saturday = Today.AddDays(untilSaturday == 0 ? 7 : untilSaturday);
+            yield return (Today, Localizer["DateTimeField.Today"]);
+            yield return (Today.AddDays(1), Localizer["DateTimeField.Tomorrow"]);
+            var label = saturday.ToString("ddd, d", Culture);
+            yield return (saturday, char.ToUpper(label[0], Culture) + label[1..]);
+        }
+    }
 
     // #3327 — "LLLL" is an ICU/Unicode standalone-month token, NOT a .NET custom format specifier, so
     // .NET copies it literally ("LLLL 2026"). "MMMM" with no adjacent day specifier yields the nominative

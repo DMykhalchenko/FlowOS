@@ -2935,6 +2935,15 @@
   <data name="DateTimeField.NextMonth" xml:space="preserve">
     <value>Наступний місяць</value>
   </data>
+  <data name="DateTimeField.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="DateTimeField.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="DateTimeField.QuickDays" xml:space="preserve">
+    <value>Швидкий вибір дня</value>
+  </data>
   <data name="TrustReflection.Save" xml:space="preserve">
     <value>Зберегти</value>
   </data>
