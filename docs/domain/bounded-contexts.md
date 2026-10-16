@@ -11,6 +11,7 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - External dependencies: Identity & Access, Analytics.
 - Events published: TenantCreated, TenantUpdated, TenantSuspended, TenantBrandingActivated.
 - Events consumed: PlatformBillingStatusChanged (if introduced).
+- Entitlement contracts (BuildingBlocks, callable from any module without referencing Platform): `IProEntitlementQuery` — is this studio / practitioner entitled to Pro (#3179); and `IPlanQuotaQuery.LimitAsync(subject, QuotaKind)` (#7340, DEC-221 item 3, DEC-231) — the COUNT limit a plan puts on a countable thing, `QuotaKind { RentableHalls, OnlineClassesPerWeek }`. A subject entitled to Pro has no limit (`null`); anyone else gets the base limit from configuration (`Platform:PlanQuotas`, defaults 1 and 1; the online unit is a week, Monday to Sunday in the owner's zone, D17-Q1). Platform returns the limit only and keeps no counter: the consumer owns what is counted (Leasing its `IsRentable` halls, Scheduling its online slots) and compares. The quota is derived from `IProEntitlementQuery`, so it can never disagree with the Pro gate. The consumers raise `platform.quota_exceeded.rentable_halls` / `platform.quota_exceeded.online_classes`.
 - Must not own: CRM leads/clients, booking/attendance logic, TeacherProfile.
 
 ## Teacher
