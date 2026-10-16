@@ -4,88 +4,105 @@ Trace ID: D44-R2 · E0-T · Эпик #7633 · задача #7641. Основан
 
 В E0 удаляется только мёртвое (PR #7751 — CSS, #7750 — resx). Всё остальное привязано к этапу P и уходит в PR переписи страницы. Этап P конкретной страницы — по [D44 §4](decisions-D44-delivery-process.md#4-порядок-работ-и-энейблеры); здесь привязка идёт к **компоненту/файлу**, а страница, которая его рендерит, определяет этап.
 
-## 1. Гарды, читающие разметку (74, strict)
+## Решение владельца (15.10, «15e §3»; текст получен в чате 16.10)
 
-Решение владельца: **в E0 гарды не удаляются.** Классификация — по правилу владельца от 15.10 («Правило для 43 «?»»): гард, который защищает правило или поведение, **остаётся** и переписывается под новую разметку; гард, который проверяет структуру старой страницы, **удаляется в PR переписи этой страницы**. Гарды фреймворка уходят вместе с Radzen (D47), не раньше. Строк «?» не осталось (#7811).
+**Оставить и переписать** под новую разметку (роль, текст, `data-testid`, токены), если гард защищает **поведение или правило канона**. **Удалить вместе со страницей**, если он проверяет **структуру старой страницы**: имена классов, вложенность DOM, пиксельные ширины конкретного старого макета. При сомнении — оставить и переписать. Удаление допустимо только тогда, когда этого поведения нет на доске и в D-документе.
+
+Классификация по именам (отчёт 15.10). Если содержание гарда ей противоречит, побеждает содержание: строка поправлена и это сказано в её примечании.
+
+| Решение | Гарды | Этап |
+|---|---|---|
+| **Оставить** (правило; адаптировать при переписи) | 53 гарда, поимённо в таблице ниже, включая `TelegramMiniAppWebHandoff` («wide») | — |
+| **Переписать с компонентом** | `FlowCardSizing`, `FlowButtonSecondaryStyled`, `DetailPaneClearSelection`, `DetailSheetExitKey`, `MasterDetailFadeBuffer`, `WashiFormLayout` (проверяет глобальные `.flow-form`, `.flow-field-label-text`, `.flow-button-*` — с FlowButton и формами); `FlowDataGridStyle` + `FlowDataGridStyling` — слить в один | E2–E3 |
+| **Удалить вместе с Radzen** (D47, свои пикеры) | `RadzenInteropScript` | с PR удаления Radzen |
+| **Переписать со страницей входа** | `AuthCaptionKeyboard`, `AuthMethodChooser`, `AuthProviderIconSize` | P5 (двері входу) |
+| **Удалить/переписать со страницей** (структура старой страницы) | `BookingPicker` (P1); `FeedHost`, `FeedTerminus`, `FeedAssistRouting`, `AssistRowDetailBudget` (P1, лента учня; хостовая часть — P2); `OrderPicker` (P2, магазин простору); `CreateSlotPriceLabelInset`, `DisciplineMultiSelectPanelWidth` (P3, візард); `PublicFunnelLandingLayout` (P4) | P1–P4 |
+
+`CheckoutRefusal` проверяет поведение (каждый вызов оплаты обрабатывает отказ, #3408) — **оставить, переписать в P1** под новую оплату. Он входит в «оставить» ниже.
+
+## 1. Гарды, читающие разметку (75, strict)
+
+Решение владельца: **в E0 гарды не удаляются.** Классификация — по решению владельца 15.10, раздел ниже (строк «?» нет, #7822; первая версия таблицы, #7811 / #7812, применяла то же правило по пересказу и местами расходилась).
 
 | Гард | Файл | Решение |
 |---|---|---|
-| `AssistRowDetailBudget` | `Web/AssistRowDetailBudgetGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца §3: привязан к структуре старой страницы) |
-| `AuthCaptionKeyboard` | `Web/AuthCaptionKeyboardGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — подпись согласия в потоке на любой ширине, DEC-158 |
-| `AuthMethodChooser` | `Web/AuthMethodChooserGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — разметка SignInPage («Продовжити з …»); страница — P-экран входа |
-| `AuthProviderIconSize` | `Web/AuthProviderIconSizeGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — правило из `SignInPage.razor.css`; уходит с переписью входа |
-| `BookingPicker` | `Web/BookingPickerGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца §3: привязан к структуре старой страницы) |
-| `CanonInputSize` | `Web/CanonInputSizeGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `CanonNoFill` | `Web/CanonNoFillGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `CanonNoIsMobile` | `Web/CanonNoIsMobileGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `CanonStatusNoPill` | `Web/CanonStatusNoPillGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `CheckoutRefusal` | `Web/CheckoutRefusalGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — поведение отказа оформления (решение владельца 15.10); переписывается в P1 |
-| `CookieConsentWiring` | `Web/CookieConsentWiringGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — согласие по умолчанию «отказано» — поведение |
-| `CreateSlotPriceLabelInset` | `Web/CreateSlotPriceLabelInsetGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца §3: привязан к структуре старой страницы) |
-| `CrestSingleSource` | `Web/CrestSingleSourceGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `.s-crest` объявлен один раз — правило канона |
-| `DeadComponent` | `Web/DeadComponentGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — общий компонент без вызова — мёртвый код; правило |
-| `DesignRuleRatchet` | `Web/DesignRuleRatchetGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DesignTokenDocFidelity` | `Web/DesignTokenDocFidelityGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DetailPaneClearSelection` | `Web/DetailPaneClearSelectionGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — «Назад» закрывает всё — поведение; поля списка перепишутся в P1 «Актуальне» |
-| `DetailSheetExitKey` | `Web/DetailSheetExitKeyGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — выход из шторки — правило канона §6b; сверить с `SheetCloseContract` и D41-F6 при адаптации |
-| `DisciplineMultiSelectPanelWidth` | `Web/DisciplineMultiSelectPanelWidthGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца §3: привязан к структуре старой страницы) |
-| `DockBottomReserve` | `Web/DockBottomReserveGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DockDangerKeyRatchet` | `Web/DockDangerKeyRatchetGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DockKeyIcon` | `Web/DockKeyIconGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DockKeyLocalization` | `Web/DockKeyLocalizationGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DockLifetime` | `Web/DockLifetimeGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DockScrollPadding` | `Web/DockScrollPaddingGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `DomainRejection` | `Web/DomainRejectionGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — доменный отказ не роняет страницу — поведение |
-| `ExternalCssImport` | `Web/ExternalCssImportGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — CSP, шрифты локально — правило |
-| `FeedAssistRouting` | `Web/FeedAssistRoutingGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — ассисты только через `IFeedAssistProvider` (§6a) и регрессия #2326 «обманчивый тупик»; переписывается в P1 «Актуальне» |
-| `FeedHost` | `Web/FeedHostGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — осиротевший `FlowFeed<T>` не возвращается (как `DeadComponent`); барабан-хост адаптируется в P1 |
-| `FeedTerminus` | `Web/FeedTerminusGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — конечная лента — «в календар» последний элемент (§6a, #1955); переписывается в P1 «Актуальне» |
-| `FlowButtonSecondaryStyled` | `Web/FlowButtonSecondaryStyledGuardTests.cs` | **переписать вместе с FlowButton** (E2–E3) — стиль варианта Secondary; заменяется проверкой нового компонента |
-| `FlowCardSizing` | `Web/FlowCardSizingGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — размеры строки FlowCard по старому закону «камертона»; уходит с переписью строки в P1 |
-| `FlowDataGridStyle` | `Web/FlowDataGridStyleGuardTests.cs` | **удалить вместе с Radzen** (D47) — селекторы `FlowDataGrid` под Radzen |
-| `FlowDataGridStyling` | `Web/FlowDataGridStylingGuardTests.cs` | **удалить вместе с Radzen** (D47) — селекторы `FlowDataGrid` под Radzen (дубль `FlowDataGridStyle`) |
-| `FlowInputTypeParameter` | `Web/FlowInputTypeParameterGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `FlowInput` объявляет `Type` — контракт; переносится на новый компонент поля (#7649) |
-| `FlowSegmentedTouchTarget` | `Web/FlowSegmentedTouchTargetGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — 44 px у базового пункта — правило |
-| `FoldedRouteDeclaration` | `Web/FoldedRouteDeclarationGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — свёрнутые маршруты `/admin/*` = карте E2E — не разметка |
-| `FullWidthButton` | `Web/FullWidthButtonGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — полноширинные кнопки запрещены — храповик канона §3/§4 |
-| `GtmTagLayer` | `Web/GtmTagLayerGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `Hover` | `Web/HoverGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `InkContrast` | `Web/InkContrastGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `InlineStyleCsp` | `Web/InlineStyleCspGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `IosRotationShell` | `Web/IosRotationShellGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `viewport-fit`, safe-area, text-size-adjust — поведение оболочки |
-| `LogoutControlPresence` | `Web/LogoutControlPresenceGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — выход доступен вошедшему — поведение; место меняется с D46 §2a (#7655) |
-| `MasterDetailFadeBuffer` | `Web/MasterDetailFadeBufferGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца 15.10: проверяет структуру старой страницы) — затухание мастер-полосы старого `FlowMasterDetail`; уходит с его переписью |
-| `NativeControlChrome` | `Web/NativeControlChromeGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — нативный контрол без хрома ОС — правило; остаётся после D47 |
-| `NavDockThreeKeys` | `Web/NavDockThreeKeysGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `NavTargetsResolveToPages` | `Web/NavTargetsResolveToPagesGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — ссылка навигации ведёт на существующую страницу — поведение |
-| `NoKanjiInUi` | `Web/NoKanjiInUiGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `NoindexMeta` | `Web/NoindexMetaGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `OrderPicker` | `Web/OrderPickerGuardTests.cs` | **удалить в PR переписи страницы** (правило владельца §3: привязан к структуре старой страницы) |
-| `PageRouteEndpointCollision` | `Web/PageRouteEndpointCollisionGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `@page` не совпадает с `MapGet` — поведение |
-| `PageSpecRoute` | `Web/PageSpecRouteGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — маршруты spec.md существуют — честность документов |
-| `PermissionCheck` | `Web/PermissionCheckGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — права только через `IClientPermissionCheck` — правило |
-| `PublicChromeOwnership` | `Web/PublicChromeOwnershipGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `LandingLayout` владеет шапкой и `<main>` — правило page-canon §8 |
-| `PublicFunnelLandingLayout` | `Web/PublicFunnelLandingLayoutGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — публичная воронка на `LandingLayout` — правило page-canon |
-| `PublicPageSweep` | `Web/PublicPageSweep.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — не гард, а общий инструмент двух гардов; остаётся пока они остаются |
-| `RadzenInteropScript` | `Web/RadzenInteropScriptGuardTests.cs` | **удалить вместе с Radzen** (D47) — скрипт интеропа Radzen |
-| `RazorStringParameterLiteral` | `Web/RazorStringParameterLiteralGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — строковый параметр не принимает поле — ловушка Razor |
-| `ReconnectModalShipsNoText` | `Web/ReconnectModalShipsNoTextGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — баннер переподключения не отдаёт текст в разметке — поведение |
-| `ScopedCssBorrow` | `Web/ScopedCssBorrowGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — чужой scoped-класс не работает — правило; нужно переписи |
-| `ScreenshotShootersDisableCache` | `Web/ScreenshotShootersDisableCacheGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — скриншотеры отключают кеш — правило инструмента |
-| `ScrollAxisSilence` | `Web/ScrollAxisSilenceGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — у скролл-блока явная горизонтальная ось — правило |
-| `ServerFailureLogging` | `Web/ServerFailureLoggingGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — серверный сбой оставляет след в логе — поведение |
-| `SheetCloseContract` | `Web/SheetCloseContractGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — шторка закрывается свайпом и тапом, без × — правило канона §4d |
-| `SitemapCoverage` | `Web/SitemapCoverageGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `SitemapDocCoverage` | `Web/SitemapDocCoverageGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `SystemPageTouchTarget` | `Web/SystemPageTouchTargetGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — 44 px на системных страницах — правило; список страниц обновить при переписи |
-| `ThemeSingleCarrier` | `Web/ThemeSingleCarrierGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `TokenAllowlist` | `Web/TokenAllowlistGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `UploadControl` | `Web/UploadControlGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — один контрол загрузки — правило |
-| `UserVisibleLiteral` | `Web/UserVisibleLiteralGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца §3) |
-| `WashiFormLayout` | `Web/WashiFormLayoutGuardTests.cs` | **переписать вместе с FlowButton и формами** (E2–E3) — решение владельца 15.10 |
-| `WebClientScopeIsolation` | `Web/WebClientScopeIsolationGuardTests.cs` | **оставить**, адаптировать к новой разметке при переписи (правило владельца 15.10: защищает правило/поведение) — `DbContext` на операцию — ADR-0014 |
+| `AssistRowDetailBudget` | `Web/AssistRowDetailBudgetGuardTests.cs` | **удалить/переписать со страницей** (P1, лента учня; хостовая часть — P2) — бюджет детали строки старой ленты |
+| `AuthCaptionKeyboard` | `Web/AuthCaptionKeyboardGuardTests.cs` | **переписать со страницей входа** (P5, двері входу) — подпись согласия в потоке (DEC-158) — поведение остаётся, разметка `SignInPage` переписывается |
+| `AuthMethodChooser` | `Web/AuthMethodChooserGuardTests.cs` | **переписать со страницей входа** (P5, двері входу) — разметка `SignInPage` («Продовжити з …») |
+| `AuthProviderIconSize` | `Web/AuthProviderIconSizeGuardTests.cs` | **переписать со страницей входа** (P5, двері входу) — правило из `SignInPage.razor.css` |
+| `BookingPicker` | `Web/BookingPickerGuardTests.cs` | **удалить/переписать со страницей** (P1) — структура старого выбора слота |
+| `CanonInputSize` | `Web/CanonInputSizeGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `CanonNoFill` | `Web/CanonNoFillGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `CanonNoIsMobile` | `Web/CanonNoIsMobileGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `CanonStatusNoPill` | `Web/CanonStatusNoPillGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `CheckoutRefusal` | `Web/CheckoutRefusalGuardTests.cs` | **оставить**, переписать в P1 под новую оплату — проверяет поведение: каждый вызов оплаты обрабатывает отказ (#3408) — решение владельца 15.10 |
+| `CookieConsentWiring` | `Web/CookieConsentWiringGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение |
+| `CreateSlotPriceLabelInset` | `Web/CreateSlotPriceLabelInsetGuardTests.cs` | **удалить/переписать со страницей** (P3, візард) — отступ метки цены старой формы |
+| `CrestSingleSource` | `Web/CrestSingleSourceGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило канона |
+| `DeadComponent` | `Web/DeadComponentGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — мёртвый код; правило |
+| `DesignRuleRatchet` | `Web/DesignRuleRatchetGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DesignTokenDocFidelity` | `Web/DesignTokenDocFidelityGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DetailPaneClearSelection` | `Web/DetailPaneClearSelectionGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — поведение «Назад закрывает всё» сохраняется; список полей `FeedPage` переписывается с компонентом |
+| `DetailSheetExitKey` | `Web/DetailSheetExitKeyGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — выход из шторки — правило канона §6b; сверить с `SheetCloseContract` и D41-F6 при переписи |
+| `DisciplineMultiSelectPanelWidth` | `Web/DisciplineMultiSelectPanelWidthGuardTests.cs` | **удалить/переписать со страницей** (P3, візард) — пиксельная ширина панели старого макета |
+| `DockBottomReserve` | `Web/DockBottomReserveGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DockDangerKeyRatchet` | `Web/DockDangerKeyRatchetGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DockKeyIcon` | `Web/DockKeyIconGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DockKeyLocalization` | `Web/DockKeyLocalizationGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DockLifetime` | `Web/DockLifetimeGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DockScrollPadding` | `Web/DockScrollPaddingGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `DomainRejection` | `Web/DomainRejectionGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение |
+| `ExternalCssImport` | `Web/ExternalCssImportGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило |
+| `FeedAssistRouting` | `Web/FeedAssistRoutingGuardTests.cs` | **удалить/переписать со страницей** (P1, лента учня; хостовая часть — P2) — содержание: ассисты только через `IFeedAssistProvider` (§6a) и регрессия #2326 «обманчивый тупик» — правило переписывается в P1 (review #7812) |
+| `FeedHost` | `Web/FeedHostGuardTests.cs` | **удалить/переписать со страницей** (P1, лента учня; хостовая часть — P2) — содержание: осиротевший `FlowFeed<T>` не возвращается (как `DeadComponent`) — эта проверка переезжает в новый тест P1, структурная часть барабан-хоста удаляется (review #7812) |
+| `FeedTerminus` | `Web/FeedTerminusGuardTests.cs` | **удалить/переписать со страницей** (P1, лента учня; хостовая часть — P2) — содержание: конечная лента, «в календар» последний элемент (§6a, #1955) — правило переписывается в P1, структурная часть удаляется (review #7812) |
+| `FlowButtonSecondaryStyled` | `Web/FlowButtonSecondaryStyledGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — стиль варианта Secondary; заменяется проверкой нового FlowButton |
+| `FlowCardSizing` | `Web/FlowCardSizingGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — размеры строки FlowCard по закону «камертона»; уходит с переписью строки |
+| `FlowDataGridStyle` | `Web/FlowDataGridStyleGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — **слить с `FlowDataGridStyling` в один** гард; селекторы под Radzen, остаются до D47 |
+| `FlowDataGridStyling` | `Web/FlowDataGridStylingGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — **слить с `FlowDataGridStyle` в один** гард (дубль #816); остаётся до D47 |
+| `FlowInputTypeParameter` | `Web/FlowInputTypeParameterGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — контракт; переносится на новый компонент поля (#7649) |
+| `FlowSegmentedTouchTarget` | `Web/FlowSegmentedTouchTargetGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило |
+| `FoldedRouteDeclaration` | `Web/FoldedRouteDeclarationGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — не разметка |
+| `FullWidthButton` | `Web/FullWidthButtonGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — храповик канона §3/§4 |
+| `GtmTagLayer` | `Web/GtmTagLayerGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `Hover` | `Web/HoverGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `InkContrast` | `Web/InkContrastGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `InlineStyleCsp` | `Web/InlineStyleCspGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `IosRotationShell` | `Web/IosRotationShellGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение оболочки |
+| `LogoutControlPresence` | `Web/LogoutControlPresenceGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение; место меняется с D46 §2a (#7655) |
+| `MasterDetailFadeBuffer` | `Web/MasterDetailFadeBufferGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — затухание мастер-полосы `FlowMasterDetail`; уходит с переписью компонента |
+| `NativeControlChrome` | `Web/NativeControlChromeGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило; остаётся после D47 |
+| `NavDockThreeKeys` | `Web/NavDockThreeKeysGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `NavTargetsResolveToPages` | `Web/NavTargetsResolveToPagesGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение |
+| `NoKanjiInUi` | `Web/NoKanjiInUiGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `NoindexMeta` | `Web/NoindexMetaGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `OrderPicker` | `Web/OrderPickerGuardTests.cs` | **удалить/переписать со страницей** (P2, магазин простору) — структура старого выбора заказа |
+| `PageRouteEndpointCollision` | `Web/PageRouteEndpointCollisionGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение |
+| `PageSpecRoute` | `Web/PageSpecRouteGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — честность документов |
+| `PermissionCheck` | `Web/PermissionCheckGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило |
+| `PublicChromeOwnership` | `Web/PublicChromeOwnershipGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило page-canon §8 |
+| `PublicFunnelLandingLayout` | `Web/PublicFunnelLandingLayoutGuardTests.cs` | **удалить/переписать со страницей** (P4) — публичная воронка на `LandingLayout`; сверить с D51 при переписи, правило «воронка не на `MainLayout`» не теряется |
+| `PublicPageSweep` | `Web/PublicPageSweep.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — не гард, а общий инструмент двух гардов; остаётся пока они остаются |
+| `RadzenInteropScript` | `Web/RadzenInteropScriptGuardTests.cs` | **удалить вместе с Radzen** (D47, свои пикеры) — с PR удаления Radzen; скрипт интеропа Radzen |
+| `RazorStringParameterLiteral` | `Web/RazorStringParameterLiteralGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — ловушка Razor |
+| `ReconnectModalShipsNoText` | `Web/ReconnectModalShipsNoTextGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение |
+| `ScopedCssBorrow` | `Web/ScopedCssBorrowGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило; нужно переписи |
+| `ScreenshotShootersDisableCache` | `Web/ScreenshotShootersDisableCacheGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило инструмента |
+| `ScrollAxisSilence` | `Web/ScrollAxisSilenceGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило |
+| `ServerFailureLogging` | `Web/ServerFailureLoggingGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — поведение |
+| `SheetCloseContract` | `Web/SheetCloseContractGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило канона §4d |
+| `SitemapCoverage` | `Web/SitemapCoverageGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `SitemapDocCoverage` | `Web/SitemapDocCoverageGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `SystemPageTouchTarget` | `Web/SystemPageTouchTargetGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило; список страниц обновить при переписи |
+| `ThemeSingleCarrier` | `Web/ThemeSingleCarrierGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `TokenAllowlist` | `Web/TokenAllowlistGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `UploadControl` | `Web/UploadControlGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — правило |
+| `UserVisibleLiteral` | `Web/UserVisibleLiteralGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) —  |
+| `WashiFormLayout` | `Web/WashiFormLayoutGuardTests.cs` | **переписать с компонентом** (E2–E3, когда компонент меняется) — проверяет глобальные `.flow-form`, `.flow-field-label-text`, `.flow-button-*` — переписывается вместе с FlowButton и формами |
+| `WebClientScopeIsolation` | `Web/WebClientScopeIsolationGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — ADR-0014 |
+| `TelegramMiniAppWebHandoff` | `Web/TelegramMiniAppWebHandoffGuardTests.cs` | **оставить**, адаптировать при переписи (решение владельца 15.10: защищает правило/поведение) — решение владельца 15.10 («wide»); в таблице 14.10 не было, 75-й гард |
 
-Итого (74 гарда): оставить — 60, удалить в PR переписи страницы — 9, удалить вместе с Radzen — 3, переписать вместе с FlowButton и формами — 2, «?» — 0. Две строки против версии 14.10: файлов гардов стало 99, одна из новых — `DockDangerKeyRatchetGuardTests` (оставить); какая вторая — не сверял.
+Итого (75 гардов): оставить — 54 (с `CheckoutRefusal`, переписать в P1), переписать с компонентом (E2–E3) — 8, удалить вместе с Radzen — 1, переписать со страницей входа (P5) — 3, удалить/переписать со страницей (P1–P4) — 9, «?» — 0. Таблица 14.10 не знала `TelegramMiniAppWebHandoff` (`Web/TelegramMiniAppWebHandoffGuardTests.cs`), он добавлен.
 
 **Удалено в PR #7751 вместе с мёртвым CSS** (гарды, утверждавшие существование мёртвого правила — не в E0-таблице выше): `FlowCardSizing.FocusRow_BoostsAvatarAura`, `FlowCardSizing.Avatar_Size_DerivesFromAccent`, `FlowDataGridCssGuard.AdminPage_GridChildren_CanShrinkBelowContent`, строка `.flow-app-master` в `DockBottomReserve`.
 
