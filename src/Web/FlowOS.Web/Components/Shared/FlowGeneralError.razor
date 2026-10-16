@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7651 — the ONE general server-error state of a form submit (no connection, 500): a tonal warning plate
+   directly above the submit keys with the message, the TraceId and a retry that re-runs the same submit.
+   Inline — the form and its typed values stay on screen (D45-V6). A field error goes under its field, a
+   surface load failure is FlowErrorState. Spec: docs/ui/components/FlowGeneralError/spec.md *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="fge" role="alert" tabindex="-1" @ref="_root">
+    <div class="fge-line">
+        <span class="fge-dot" aria-hidden="true"></span>
+        <span class="fge-msg">@(Message ?? Shared["Common.GeneralSubmitError"].Value)</span>
+    </div>
+    @if (!string.IsNullOrEmpty(TraceId))
+    {
+        <div class="fge-trace">TraceId: <span class="fge-trace-id">@TraceId</span></div>
+    }
+    <button type="button" class="fge-retry" aria-busy="@(Busy ? "true" : "false")" @onclick="Retry">
+        @if (Busy)
+        {
+            <span class="fge-busy" aria-hidden="true">…</span>
+        }
+        @(RetryText ?? Shared["Common.RetryAgain"].Value)
+    </button>
+</div>
+
+@code {
+    private ElementReference _root;
+
+    [Parameter] public string? TraceId { get; set; }
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    [Parameter] public string? Message { get; set; }
+
+    [Parameter] public string? RetryText { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _root.FocusAsync();
+        }
+    }
+
+    private Task Retry() => Busy ? Task.CompletedTask : OnRetry.InvokeAsync();
+}

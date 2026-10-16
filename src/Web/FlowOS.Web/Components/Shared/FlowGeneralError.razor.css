@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7651 — component-canon §3/§4: a tonal warning plane, NO fill/shadow/border. --ouchre-lo plane, --ouchre-ink
+   message + dot (the -ink twin: --ouchre base is 2.82:1 as text). AA measured in the spec. Static — no animation. */
+.fge {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: var(--space-2);
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--ouchre-lo);
+}
+
+.fge-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.fge-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--ouchre-ink);
+}
+
+.fge-msg {
+    font-family: var(--sans);
+    font-size: var(--text-base);
+    line-height: 1.4;
+    color: var(--ouchre-ink);
+}
+
+.fge-trace {
+    padding-left: 16px;
+    font-family: var(--font-family-mono);
+    font-size: var(--text-xs);
+    color: var(--sumi-3);
+    user-select: all;
+}
+
+/* Retry — a text key, NEVER the hot primary. ≥44px hit area. */
+.fge-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-left: 16px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    font-family: var(--sans);
+    font-size: var(--text-base);
+    color: var(--ouchre-ink);
+    cursor: pointer;
+}
+
+.fge-retry[aria-busy="true"] {
+    cursor: default;
+}
+
+.fge-retry:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+    .fge-retry:hover {
+        text-decoration: underline;
+    }
+}

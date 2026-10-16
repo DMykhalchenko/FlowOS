@@ -99,6 +99,26 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void GeneralFailure_ShowsThePlate_KeepsTypedValues_AndRetrySubmitsAgain()
+    {
+        _client.FailNextCreate = true;
+        var cut = RenderPage(_tenantId);
+
+        cut.Find("input[name=hall-name]").Change("Studio C");
+        cut.Find("input[name=hall-capacity]").Change("12");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fge")));
+        Assert.Equal("Studio C", cut.Find("input[name=hall-name]").GetAttribute("value"));
+
+        cut.Find(".fge-retry").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/venues", nav.Uri));
+        Assert.Equal(2, _client.CreateCalls);
+    }
+
+    [Fact]
     public void Without_Tenant_Shows_Forbidden_And_Does_Not_Create()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -134,6 +154,8 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     private sealed class FakeHostCalendarClient : IHostCalendarClient
     {
         public bool CreateCalled { get; private set; }
+        public bool FailNextCreate { get; set; }
+        public int CreateCalls { get; private set; }
         public Guid LastTenantId { get; private set; }
         public string LastName { get; private set; } = string.Empty;
         public int LastCapacity { get; private set; }
@@ -143,6 +165,13 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         public Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken)
         {
             CreateCalled = true;
+            CreateCalls++;
+            if (FailNextCreate)
+            {
+                FailNextCreate = false;
+                throw new HttpRequestException("no connection");
+            }
+
             LastTenantId = tenantId;
             LastName = name;
             LastCapacity = capacity;

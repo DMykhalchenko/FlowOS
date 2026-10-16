@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowGeneralError.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3 (no fill — tonal only) · §4 (status = dot + text, `--ouchre-ink` warn, no подложка) · §4a (the form / foot-action dock it sits above) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done (#7651 — DEC-348 item 5 / D45-V7 / K-6) |
+| **Status** | built (#7651 — DEC-348 item 5 / D45-V7 / K-6) |
 
 ## What it is
 
@@ -50,4 +50,4 @@ Above the form's submit keys / the foot-action dock (§4a), in the thumb-reachab
 
 ## Discrepancies / backlog
 
-- **New in #7651; no production call site yet.** The field-level server-error half of D45-V7 and the dictionary key → field map (DEC-348 items 2–4) are separate tasks; this component is only the general plate. Wiring it into the 17 `EditForm` surfaces is the follow-up implementation task.
+- **Built in #7651; first call site `CreateHallPage` (its generic-exception catch).** The other `EditForm` surfaces are still on their old inline message — wiring them is the follow-up. The field-level server-error half of D45-V7 and the dictionary key → field map (DEC-348 items 2–4) are separate tasks; this component is only the general plate. Wiring it into the remaining `EditForm` surfaces is the follow-up implementation task.
