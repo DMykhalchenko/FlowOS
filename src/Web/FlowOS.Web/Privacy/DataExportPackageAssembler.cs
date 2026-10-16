@@ -8,6 +8,7 @@ using System.Text.Unicode;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
+using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,6 +47,9 @@ public sealed class DataExportPackageAssembler
     // person who holds no studio's client row (a practitioner, a host) received an archive that said
     // nothing about them at all, while the request was marked Completed.
     private const string AccountEntry = "platform.account.json";
+    // #7845 (D24-Q7, D38-D1) — the person's conversations and THEIR OWN messages. Read directly, like the trust history: the
+    // event that describes a message to the projection carries no text (it never does), so nothing there could hold it.
+    private const string ConversationsEntry = "conversations.messages.json";
     private const int SchemaVersion = 1;
 
     // Indented and NOT \u-escaped. The default encoder escapes every non-ASCII character, so a Ukrainian
@@ -61,17 +65,20 @@ public sealed class DataExportPackageAssembler
 
     private readonly OutboxDbContext _projection;
     private readonly ExportTrustHistoryHandler _trustHistory;
+    private readonly ExportConversationsHandler _conversations;
     private readonly IAccountProfileSource _account;
     private readonly TimeProvider _clock;
 
     public DataExportPackageAssembler(
         OutboxDbContext projection,
         ExportTrustHistoryHandler trustHistory,
+        ExportConversationsHandler conversations,
         IAccountProfileSource account,
         TimeProvider clock)
     {
         _projection = projection;
         _trustHistory = trustHistory;
+        _conversations = conversations;
         _account = account;
         _clock = clock;
     }
@@ -91,6 +98,11 @@ public sealed class DataExportPackageAssembler
 
         var trustHistory = await _trustHistory
             .HandleAsync(new ExportTrustHistoryQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #7845 — a person's own messages are theirs to take; the counterpart's are not, and are not read.
+        var conversations = await _conversations
+            .HandleAsync(new ExportConversationsQuery(actorId), cancellationToken)
             .ConfigureAwait(false);
 
         // #4698 — read directly, like the trust history above and for the same reason: Identity raises no
@@ -116,6 +128,12 @@ public sealed class DataExportPackageAssembler
                 sections.Add(new SectionManifest("platform.account", 1));
             }
 
+            if (!conversations.IsEmpty)
+            {
+                Write(archive, ConversationsEntry, JsonSerializer.Serialize(RenderConversations(conversations), Json));
+                sections.Add(new SectionManifest("conversations.messages", conversations.Conversations.Count + conversations.Messages.Count));
+            }
+
             if (trustHistory is not null)
             {
                 Write(archive, TrustHistoryEntry, JsonSerializer.Serialize(trustHistory, Json));
@@ -135,6 +153,27 @@ public sealed class DataExportPackageAssembler
 
         return buffer.ToArray();
     }
+
+    // A party is named by its kind and id and nothing else: for a person the counterpart's id, for a space its id — never a name,
+    // a phone or a message of theirs.
+    private static object RenderConversations(ConversationsExport export) => new
+    {
+        conversations = export.Conversations.Select(c => new
+        {
+            id = c.Id.Value,
+            with = new { kind = c.Counterpart.Kind.ToString(), id = c.Counterpart.Id },
+            started_at = c.StartedAt,
+            read_only = c.IsReadOnly,
+        }),
+        messages = export.Messages.Select(m => new
+        {
+            id = m.Id.Value,
+            conversation_id = m.ConversationId.Value,
+            on_behalf_of = new { kind = m.OnBehalfOf.Kind.ToString(), id = m.OnBehalfOf.Id },
+            text = m.Text,
+            sent_at = m.SentAt,
+        }),
+    };
 
     // A section name comes out of a database column, and here it decides a file name inside the archive.
     // Every writer today uses a dot-namespaced constant (crm.client, booking.booking), so this refuses

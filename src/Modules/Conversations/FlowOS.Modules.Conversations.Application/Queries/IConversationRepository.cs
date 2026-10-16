@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Conversations.Domain.Aggregates;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 
@@ -33,6 +34,16 @@ public interface IConversationRepository
         ConversationParty reader,
         IReadOnlyCollection<ConversationId> conversations,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the text of every message written on behalf of <paramref name="party"/>, in every conversation, in one statement
+    /// (D24-Q7). Idempotent; returns how many messages changed. It acts on the party's OWN data — it is the erasure path, never
+    /// a read by someone else.
+    /// </summary>
+    Task<int> RedactMessagesOnBehalfOfAsync(ConversationParty party, CancellationToken cancellationToken);
+
+    /// <summary>A page of the messages a person AUTHORED (on behalf of anyone), oldest first — what that person may take with them.</summary>
+    Task<IReadOnlyList<Message>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken);
 
     Task AddAsync(Conversation conversation, CancellationToken cancellationToken);
 

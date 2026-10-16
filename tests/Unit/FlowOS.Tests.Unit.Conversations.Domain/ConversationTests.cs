@@ -244,4 +244,29 @@ public sealed class ConversationTests
 
         Assert.Equal(Now.AddMinutes(1), conversation.ReadUpTo(Student));
     }
+
+    // D24-Q7 — erasing a person removes the TEXT of what they wrote; the record stays so the other side's thread still makes sense.
+    [Fact]
+    public void Redact_RemovesTheText_KeepsTheRecord_AndIsIdempotent()
+    {
+        var conversation = Conversation.Start(Teacher, Student, Now);
+        var message = conversation.Send(_student, Student, "Private words", WriteBasis.Platform, Now);
+
+        message.Redact();
+        message.Redact();
+
+        Assert.True(message.IsRedacted);
+        Assert.Equal(string.Empty, message.Text);
+        Assert.Equal(_student, message.Author);
+        Assert.Equal(Student, message.OnBehalfOf);
+        Assert.Equal(Now, message.SentAt);
+    }
+
+    [Fact]
+    public void AMessage_IsNotRedactedWhenItIsWritten()
+    {
+        var conversation = Conversation.Start(Teacher, Student, Now);
+
+        Assert.False(conversation.Send(_teacher, Teacher, "Hi", WriteBasis.Platform, Now).IsRedacted);
+    }
 }

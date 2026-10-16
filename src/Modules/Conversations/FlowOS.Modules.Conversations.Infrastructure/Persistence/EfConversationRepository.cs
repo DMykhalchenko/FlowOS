@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.Conversations.Domain.Aggregates;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
@@ -102,6 +103,25 @@ public sealed class EfConversationRepository : IConversationRepository
 
         return rows.ToDictionary(r => r.ConversationId, r => r.Unread);
     }
+
+    public Task<int> RedactMessagesOnBehalfOfAsync(ConversationParty party, CancellationToken cancellationToken) =>
+        _db.Messages
+            .Where(m => m.OnBehalfOf == party && !m.IsRedacted)
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(m => m.Text, string.Empty).SetProperty(m => m.IsRedacted, true),
+                cancellationToken);
+
+    public async Task<IReadOnlyList<Message>> GetMessagesByAuthorAsync(
+        PlatformActorId author, int skip, int take, CancellationToken cancellationToken) =>
+        await _db.Messages
+            .AsNoTracking()
+            .Where(m => m.Author == author)
+            .OrderBy(m => m.SentAt)
+            .ThenBy(m => m.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public Task AddAsync(Conversation conversation, CancellationToken cancellationToken)
     {

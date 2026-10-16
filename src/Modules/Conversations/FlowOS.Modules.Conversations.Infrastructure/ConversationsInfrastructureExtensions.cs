@@ -40,6 +40,8 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<MarkConversationReadHandler>();
         services.AddScoped<ListConversationsHandler>();
         services.AddScoped<GetMessagesHandler>();
+        services.AddScoped<ErasePersonHandler>();
+        services.AddScoped<ExportConversationsHandler>();
 
         return services;
     }

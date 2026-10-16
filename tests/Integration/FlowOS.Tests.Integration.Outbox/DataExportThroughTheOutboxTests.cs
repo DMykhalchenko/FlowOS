@@ -1,5 +1,7 @@
 using System.Diagnostics.Metrics;
 using System.Text.Json;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -69,6 +71,11 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         // the export package, and the outbox with the personal-data projection beside it.
         await using var platform = Platform();
         await platform.Database.MigrateAsync();
+
+        // #7845 — the archive now reads Conversations too (a person's own messages), so its tables must exist here.
+        await using var conversations = new ConversationsDbContext(
+            new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_connectionString).Options);
+        await conversations.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => _postgres.DisposeAsync();
@@ -154,7 +161,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
                 .Build(),
             new DataExportPackageAssembler(
-                log, new ExportTrustHistoryHandler(new NoTrustLedger()), _accountProfile, TimeProvider.System),
+                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), _accountProfile, TimeProvider.System),
             new RecordingStore(_archives, () => _storeRefuses),
             new DataExportPackageRepository(db),
             new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
@@ -165,6 +172,10 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
             RequestNotification(notifications),
             NullLogger<BeginDataExportPackageAssemblyHandler>.Instance);
     }
+
+    // #7845 — the export reads Conversations too; this world has none, so it reads an empty store.
+    private ExportConversationsHandler NoConversations() => new(new EfConversationRepository(
+        new ConversationsDbContext(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_connectionString).Options)));
 
     private IServiceScopeFactory FailInItsOwnScope() =>
         new ServiceCollection()
