@@ -84,11 +84,15 @@ public sealed class LiveSignalLatencyTests(ScenarioWorld world, ITestOutputHelpe
         var p95 = Percentile(ordered, 0.95);
         output.WriteLine($"{samples} samples, drain interval {drain.TotalSeconds:F0} s, random phase: "
             + $"p50 {p50.TotalSeconds:F2} s · p95 {p95.TotalSeconds:F2} s · max {ordered[^1].TotalSeconds:F2} s · min {ordered[0].TotalSeconds:F2} s");
-        output.WriteLine("D24-A0-5: p95 above 2 s → wake the drain from NOTIFY on insert (a separate task). This run: p95 "
+        output.WriteLine("D24-A0-5 / D24-A0-9: p95 above 2 s → wake the drain from NOTIFY on insert (#7839). This run: p95 "
             + (p95 > TimeSpan.FromSeconds(2) ? "IS" : "is NOT") + " above 2 s.");
 
-        // A ceiling that catches a pipeline that stopped working, not a target: the cycle is 5 s and the handler is quick.
+        // A ceiling that catches a pipeline that stopped working: even without the wake, nothing may take two drain cycles.
         Assert.True(ordered[^1] < drain * 2, $"the slowest signal took {ordered[^1]} — more than two drain cycles ({drain * 2})");
+
+        // #7839 (D24-A0-9) — done when p95 is at or below 2 s on this same measurement: the drain is woken by a NOTIFY on
+        // insert, so the delay is the handler and a round trip, not the rest of a five-second cycle.
+        Assert.True(p95 <= TimeSpan.FromSeconds(2), $"p95 {p95.TotalSeconds:F2} s is above the 2 s the owner asked for (D24-A0-9)");
     }
 
     private static async Task InsertAsync(PublicRoutesWebFactory factory, PlatformActorId actor)

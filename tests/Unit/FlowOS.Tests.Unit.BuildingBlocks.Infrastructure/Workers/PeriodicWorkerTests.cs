@@ -106,6 +106,87 @@ public sealed class PeriodicWorkerTests
             $"FixedSchedule must catch up on an overrunning tick, but the gap was {fixedScheduleGap.TotalMilliseconds}ms.");
     }
 
+    // #7839 — the idle gap of an AfterTick worker is a hook (DelayAsync): a worker whose work can ARRIVE (the outbox drain)
+    // returns from it early. The control is the default: with the SAME ten-minute interval and no override, the worker
+    // ticks once and then waits, so «ticked again soon» can only be the override's doing.
+    [Fact]
+    public async Task AnAfterTickWorker_MayEndItsIdleGapEarly_ThroughTheDelayHook()
+    {
+        var woken = 0;
+        var tickedFourTimes = new TaskCompletionSource();
+        var ticks = 0;
+        var (_, worker) = Build(
+            _ =>
+            {
+                if (Interlocked.Increment(ref ticks) >= 4)
+                    tickedFourTimes.TrySetResult();
+                return Task.CompletedTask;
+            },
+            interval: TimeSpan.FromMinutes(10),
+            pacing: WorkerPacing.AfterTick,
+            // A real hook waits for a wake or for the token, and so yields; one that returned an already-completed task
+            // would make the worker loop without ever giving the thread back, and StartAsync would never return.
+            delay: async (_, ct) =>
+            {
+                Interlocked.Increment(ref woken);
+                await Task.Delay(5, ct);
+            });
+
+        await ((IHostedService)worker).StartAsync(CancellationToken.None);
+        await tickedFourTimes.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await ((IHostedService)worker).StopAsync(CancellationToken.None);
+
+        Assert.True(Volatile.Read(ref woken) >= 3);
+    }
+
+    [Fact]
+    public async Task WithoutTheDelayHook_AnAfterTickWorkerWaitsOutItsWholeInterval()
+    {
+        var ticks = 0;
+        var (_, worker) = Build(
+            _ =>
+            {
+                Interlocked.Increment(ref ticks);
+                return Task.CompletedTask;
+            },
+            interval: TimeSpan.FromMinutes(10),
+            pacing: WorkerPacing.AfterTick);
+
+        await ((IHostedService)worker).StartAsync(CancellationToken.None);
+        await Task.Delay(300);
+        await ((IHostedService)worker).StopAsync(CancellationToken.None);
+
+        Assert.Equal(1, ticks);
+    }
+
+    // A fixed-schedule worker is paced by a timer and never asks the hook — the hook is for the idle gap only.
+    [Fact]
+    public async Task AFixedScheduleWorker_NeverCallsTheDelayHook()
+    {
+        var calls = 0;
+        var twice = new TaskCompletionSource();
+        var ticks = 0;
+        var (_, worker) = Build(
+            _ =>
+            {
+                if (Interlocked.Increment(ref ticks) >= 2)
+                    twice.TrySetResult();
+                return Task.CompletedTask;
+            },
+            pacing: WorkerPacing.FixedSchedule,
+            delay: async (_, ct) =>
+            {
+                Interlocked.Increment(ref calls);
+                await Task.Delay(5, ct);
+            });
+
+        await ((IHostedService)worker).StartAsync(CancellationToken.None);
+        await twice.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await ((IHostedService)worker).StopAsync(CancellationToken.None);
+
+        Assert.Equal(0, calls);
+    }
+
     /// <summary>
     /// Runs a worker whose tick overruns its interval (200 ms cadence, 600 ms of work) and returns the gap
     /// between the first tick ENDING and the second one STARTING — the quantity the two pacings disagree on.
@@ -143,7 +224,8 @@ public sealed class PeriodicWorkerTests
         Func<CancellationToken, Task> tick,
         bool runOnStart = true,
         TimeSpan? interval = null,
-        WorkerPacing pacing = WorkerPacing.FixedSchedule)
+        WorkerPacing pacing = WorkerPacing.FixedSchedule,
+        Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
         var resolved = interval ?? Interval;
         var registration = new WorkerHeartbeatRegistration(
@@ -155,7 +237,7 @@ public sealed class PeriodicWorkerTests
 
         var registry = new WorkerHeartbeatRegistry(TimeProvider.System, new TestMeterFactory());
         var context = new WorkerHeartbeatContext(registry, [registration]);
-        return (registry, new TestWorker(context, tick, runOnStart, pacing));
+        return (registry, new TestWorker(context, tick, runOnStart, pacing, delay));
     }
 
     private sealed class TestWorker : PeriodicWorker
@@ -163,18 +245,24 @@ public sealed class PeriodicWorkerTests
         private readonly Func<CancellationToken, Task> _tick;
         private readonly bool _runOnStart;
         private readonly WorkerPacing _pacing;
+        private readonly Func<TimeSpan, CancellationToken, Task>? _delay;
 
         public TestWorker(
             WorkerHeartbeatContext heartbeat,
             Func<CancellationToken, Task> tick,
             bool runOnStart,
-            WorkerPacing pacing)
+            WorkerPacing pacing,
+            Func<TimeSpan, CancellationToken, Task>? delay)
             : base(heartbeat, NullLogger<TestWorker>.Instance)
         {
             _tick = tick;
             _runOnStart = runOnStart;
             _pacing = pacing;
+            _delay = delay;
         }
+
+        protected override Task DelayAsync(TimeSpan interval, CancellationToken cancellationToken) =>
+            _delay is null ? base.DelayAsync(interval, cancellationToken) : _delay(interval, cancellationToken);
 
         protected override bool RunOnStart => _runOnStart;
 

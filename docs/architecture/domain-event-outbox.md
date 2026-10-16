@@ -29,6 +29,31 @@ and a new one is covered the moment it exists.
 event through it. Reading `Ignore(DomainEvents)` as "this module is disconnected" is a common and
 wrong inference.
 
+## The drain wakes on insert; the interval is the fallback (#7839, D24-A0-9)
+
+The drain used to wake only on its five-second interval, so an event waited, on average, half a cycle before any
+handler saw it. The live-signal measurement of A3 (#7452) put that at p50 3.11 s and p95 4.91 s, and D24-A0-5 says
+above 2 s the drain is woken instead of the interval being shortened. Now:
+
+- **A trigger on `flowos.outbox_messages`** (migration `AddOutboxNotifyTrigger` in the Platform context; statement-level,
+  `AFTER INSERT`) calls `pg_notify('flowos_outbox', '')`. A trigger rather than a call after `SaveChanges`, so every
+  write into the outbox is covered whichever `DbContext` or path made it, and because PostgreSQL delivers a notification
+  only when the transaction **commits**, a rolled-back insert wakes nobody (tested, with a committed insert as the
+  control). No payload: the drain reads the log, it does not read the notification.
+- **`OutboxNotifyListener`** holds one `LISTEN` connection, outside the pool and with keep-alives, and calls
+  `OutboxWake.Notify()`. `OutboxDrainWorker` overrides `PeriodicWorker.DelayAsync` to wait on that signal **or** the
+  interval, whichever comes first. A wake that arrives while a drain runs is held (one, not a queue), so rows committed
+  after the batch was read are drained next, not an interval later.
+- **The interval stays the fallback and the heartbeat is still measured against it.** A lost `NOTIFY`, a down
+  listener, a migration not yet applied, a restart: the drain ticks every `DrainInterval` exactly as before, so a dead
+  listener costs **latency, never delivery**. The listener logs every drop (Warning, with the retry delay), retries
+  every five seconds, and wakes the drain once on every successful (re)connect, because anything committed while nobody
+  listened is waiting. Killing its backend is a tested case (the connection is restored and the drain keeps delivering
+  meanwhile).
+
+Measured on the A3 setup (real host, real worker, 30 samples, random phase): p50 0.01 s, p95 0.02 s, max 0.24 s,
+down from 3.11 / 4.91 / 4.92 s. `LiveSignalLatencyTests` now asserts p95 ≤ 2 s.
+
 ## The gap is consumers, not delivery
 
 Every module's events are raised, drained, and dispatched, but most event types have no

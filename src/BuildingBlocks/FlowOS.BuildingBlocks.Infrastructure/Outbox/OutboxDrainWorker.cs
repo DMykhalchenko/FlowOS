@@ -19,19 +19,28 @@ public sealed class OutboxDrainWorker : PeriodicWorker
     private const int BatchSize = 100;
 
     private readonly IServiceScopeFactory _scopes;
+    private readonly OutboxWake _wake;
 
     public OutboxDrainWorker(
         WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopes,
+        OutboxWake wake,
         ILogger<OutboxDrainWorker> logger)
         : base(heartbeat, logger)
     {
         _scopes = scopes;
+        _wake = wake;
     }
 
     // Idle gap after each drain, as before: a batch of 100 events that overruns five seconds should not
     // be followed instantly by the next one.
     protected override WorkerPacing Pacing => WorkerPacing.AfterTick;
+
+    // #7839 (D24-A0-9): the idle gap ends EARLY when PostgreSQL says a row went into the outbox, so a signal does not wait
+    // out the rest of a five-second cycle. The interval is unchanged and is still the fallback — a NOTIFY that is lost, a
+    // listener that is down, a restart — and the heartbeat is still measured against it.
+    protected override async Task DelayAsync(TimeSpan interval, CancellationToken cancellationToken) =>
+        await _wake.WaitAsync(interval, cancellationToken).ConfigureAwait(false);
 
     protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
     {
