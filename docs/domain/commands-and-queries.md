@@ -918,10 +918,10 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Owning Context: Booking
 - Aggregate: WaitlistEntry
 - Purpose: promote the first eligible queued client when slot capacity becomes available.
-- Preconditions: capacity is available; waitlist entry is queued; membership eligibility is valid at promotion time.
-- State Transition: `WaitlistEntry: Queued -> Promoted`
-- Events Produced: `WaitlistPromoted`
-- Error Codes: `booking.invalid_waitlist_transition`, `membership.expired`, `membership.frozen`
+- Preconditions: capacity is available; waitlist entry is queued; membership eligibility is valid at promotion time; **the class has not begun** (the command carries the slot's start).
+- State Transition: `WaitlistEntry: Queued -> Promoted`; the offer is held by a **floating window** (#7676, DEC-356 item 2): up to 2 hours, not past 30 minutes before the start; when the class is 2 hours away or less, 30 minutes — never past the start (`WaitlistEntry.WindowFor`). On expiry the seat goes to the next in the queue; with nobody left it is open to all.
+- Events Produced: `WaitlistPromoted` (carries `PromotionExpiresAtUtc`, the time in «Місце тримаємо до …»)
+- Error Codes: `booking.invalid_waitlist_transition`, `booking.class_already_started`, `membership.expired`, `membership.frozen`
 
 ### SetBookingStudentNote
 - Owning Context: Booking
