@@ -2932,6 +2932,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DateTimeField.NextMonth" xml:space="preserve">
     <value>Next month</value>
   </data>
+  <data name="DateTimeField.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="DateTimeField.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="DateTimeField.QuickDays" xml:space="preserve">
+    <value>Quick days</value>
+  </data>
   <data name="TrustReflection.Save" xml:space="preserve">
     <value>Save</value>
   </data>

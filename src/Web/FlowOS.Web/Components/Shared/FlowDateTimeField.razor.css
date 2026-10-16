@@ -188,6 +188,8 @@
     color: var(--sumi-3);
     cursor: default;
 }
+/* D47-P2 — a past day is struck through, never hidden: it is a day that happened, not one that is missing. */
+.dtf-day--past { text-decoration: line-through; text-decoration-thickness: 1px; }
 .dtf-day--today { color: var(--take-ink); font-weight: 700; }           /* today = take number (§5) */
 .dtf-day--sel { background: var(--paper-2); color: var(--sumi); }   /* selected lifted by tone (§5) */
 .dtf-day--sel.dtf-day--today { color: var(--take-ink); }
@@ -217,3 +219,30 @@
     .dtf-done:hover { background: var(--take-lo); }
 }
 .dtf-done:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* D47-P2 — the quick days: three short chips over the month, line-bordered, no fill (§2: pills only for
+   multiple choice in filter cards — these are one-press shortcuts, so they carry a line, not a pill fill). */
+.dtf-chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.dtf-chip {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--sumi);
+    font: 500 13px/1 var(--sans);
+    cursor: pointer;
+}
+
+.dtf-chip--sel { border-color: var(--take); color: var(--take-ink); }
+.dtf-chip:disabled { color: var(--sumi-3); cursor: default; }
+.dtf-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+@media (hover: hover) {
+    .dtf-chip:hover:not(:disabled) { background: var(--take-lo); }
+}
