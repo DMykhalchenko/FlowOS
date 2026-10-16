@@ -92,6 +92,12 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
             ConversationParty reader, IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
             inner.CountUnreadAsync(reader, conversations, cancellationToken);
 
+        public Task<int> RedactMessagesOnBehalfOfAsync(ConversationParty party, CancellationToken cancellationToken) =>
+            inner.RedactMessagesOnBehalfOfAsync(party, cancellationToken);
+
+        public Task<IReadOnlyList<Message>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken) =>
+            inner.GetMessagesByAuthorAsync(author, skip, take, cancellationToken);
+
         public Task AddAsync(Conversation conversation, CancellationToken cancellationToken) => inner.AddAsync(conversation, cancellationToken);
 
         public Task AddMessageAsync(Message message, CancellationToken cancellationToken) => inner.AddMessageAsync(message, cancellationToken);

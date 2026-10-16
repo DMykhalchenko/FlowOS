@@ -41,9 +41,24 @@ public sealed class Message : IHasDomainEvents
     public string Text { get; private set; } = string.Empty;
     public DateTimeOffset SentAt { get; private set; }
 
+    /// <summary>
+    /// The author erased their account (D24-Q7, D38-D1): the text is gone and nothing replaces it here — the words «Повідомлення
+    /// видалено» are what a screen shows for a redacted message, not what is stored. The record stays: when it was sent, by whom
+    /// (a reference to an account that no longer has a name) and on behalf of whom, because the other side's thread must still
+    /// make sense.
+    /// </summary>
+    public bool IsRedacted { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
+
+    /// <summary>Removes the text. Idempotent: an erasure is delivered at least once.</summary>
+    public void Redact()
+    {
+        Text = string.Empty;
+        IsRedacted = true;
+    }
 
     // Only a conversation stores a message: every rule about who may write, and when, is checked there.
     internal static Message Create(

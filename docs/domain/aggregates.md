@@ -405,6 +405,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 ### Aggregate: Message
 - Purpose: one message, its own root because a thread is read a page at a time (A0 note, 4.1).
 - Invariants:
+  - **erasure (D24-Q7, D38-D1, #7845):** when its author's account is deleted, a message written on that person's OWN behalf is **redacted** — the text is removed (`IsRedacted`), the record stays: when, by whom (an account reference without a name), on behalf of whom. What a person wrote **for a space** is the space's and is not redacted; the thread of the deleted participant becomes read-only (`Conversation.MarkParticipantErased`)
   - immutable; text trimmed, not empty, at most 2000 characters (Unicode text elements) and 8000 UTF-16 units (`conversations.message_empty`, `conversations.message_too_long`, D24-Q8)
   - the author — always a person — is always stored; on behalf of a space it is whoever wrote for it (DEC-257, D24-I4)
 - Events:

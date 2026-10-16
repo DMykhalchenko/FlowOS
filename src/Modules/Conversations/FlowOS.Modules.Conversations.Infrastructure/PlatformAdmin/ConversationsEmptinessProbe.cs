@@ -8,8 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace FlowOS.Modules.Conversations.Infrastructure.PlatformAdmin;
 
 /// <summary>
-/// Any message the actor wrote, or any conversation the actor is a party of. A message names a person (<c>Author</c>), so a
-/// person with messages must read as having data — the same answer the account-deletion path asks of every module.
+/// Any message the actor wrote whose text is still there, or any conversation the actor is a party of whose side is not erased. A
+/// message names a person (<c>Author</c>), so a person with messages must read as having data — and a person whose erasure has run
+/// (D24-Q7) must not: their texts are redacted and their threads are marked, so what remains is a reference to an account without a
+/// name, kept for the counterpart.
 /// </summary>
 public sealed class ConversationsEmptinessProbe : IEmptinessProbe
 {
@@ -23,12 +25,12 @@ public sealed class ConversationsEmptinessProbe : IEmptinessProbe
     {
         var person = ConversationParty.Person(actorId);
 
-        var wrote = await _db.Messages.AnyAsync(m => m.Author == actorId, cancellationToken).ConfigureAwait(false);
+        var wrote = await _db.Messages.AnyAsync(m => m.Author == actorId && !m.IsRedacted, cancellationToken).ConfigureAwait(false);
         if (wrote)
             return ProbeAnswer.NonZero;
 
         var party = await _db.Conversations
-            .AnyAsync(c => c.PartyA == person || c.PartyB == person, cancellationToken)
+            .AnyAsync(c => (c.PartyA == person && !c.ErasedA) || (c.PartyB == person && !c.ErasedB), cancellationToken)
             .ConfigureAwait(false);
         return party ? ProbeAnswer.NonZero : ProbeAnswer.Zero;
     }

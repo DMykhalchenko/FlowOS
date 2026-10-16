@@ -70,6 +70,7 @@ public sealed class ConversationsDbContext : DbContext
             // Unbounded `text`: the limit lives in the domain (MessageText, D24-Q8), where it counts what a person sees as one sign.
             b.Property(m => m.Text).HasColumnName("text");
             b.Property(m => m.SentAt).HasColumnName("sent_at");
+            b.Property(m => m.IsRedacted).HasColumnName("is_redacted");
             b.Ignore(m => m.DomainEvents);
 
             // A message belongs to a conversation of this module: referential integrity, and no cascade — nothing deletes a thread.

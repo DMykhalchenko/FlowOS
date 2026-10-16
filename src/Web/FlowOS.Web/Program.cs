@@ -879,6 +879,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.Collabo
 // #7675 — the student's booking note goes with the client (ClientDataErased) and with the account (AccountDeletion).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();
+// #7845 — a deleted account takes its messages: the texts are redacted and the threads become read-only (D24-Q7, D38-D1).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationActivatedSupersedeRecommendationsHandler>();
 // #4666 — the same event, filtered the same way, for the data-export archive: an erasure collects it right

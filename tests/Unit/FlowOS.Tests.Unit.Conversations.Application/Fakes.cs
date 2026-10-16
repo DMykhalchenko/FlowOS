@@ -115,6 +115,27 @@ internal sealed class FakeConversationRepository : IConversationRepository
         return Task.FromResult<IReadOnlyDictionary<ConversationId, int>>(result);
     }
 
+    public Task<int> RedactMessagesOnBehalfOfAsync(ConversationParty party, CancellationToken cancellationToken)
+    {
+        var changed = 0;
+        foreach (var m in _messages.Where(m => m.OnBehalfOf == party && !m.IsRedacted))
+        {
+            m.Redact();
+            changed++;
+        }
+
+        return Task.FromResult(changed);
+    }
+
+    public Task<IReadOnlyList<Message>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Message>>(_messages
+            .Where(m => m.Author == author)
+            .OrderBy(m => m.SentAt)
+            .ThenBy(m => m.Id.Value)
+            .Skip(skip)
+            .Take(take)
+            .ToList());
+
     public Task AddAsync(Conversation conversation, CancellationToken cancellationToken)
     {
         _pendingConversations.Add(conversation);

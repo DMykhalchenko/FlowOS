@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -30,7 +32,11 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         .UseNpgsql(_db.ConnectionString).Options);
 
     private DataExportPackageAssembler Assembler(OutboxDbContext log, IAccountProfileSource? account = null) =>
-        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), account ?? new NoAccount(), TimeProvider.System);
+        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), account ?? new NoAccount(), TimeProvider.System);
+
+    // #7845 — the export reads Conversations too; a person with none gets no conversations entry.
+    private ExportConversationsHandler Conversations() => new(new EfConversationRepository(
+        new ConversationsDbContext(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_db.ConnectionString).Options)));
 
     // Two tenants, because a person's dossier spans every studio they take part in and a tenant-scoped
     // read would return a plausible, incomplete archive.
@@ -147,6 +153,45 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         var row = Assert.Single(rows.RootElement.EnumerateArray().ToList());
         Assert.Equal(JsonValueKind.Object, row.GetProperty("Fields").ValueKind);
         Assert.Equal("ніна@example.com", row.GetProperty("Fields").GetProperty("email").GetString());
+    }
+
+    // #7845 (D24-Q7, D38-D1) — «Забрати копію даних» includes a person's conversations and THEIR OWN messages, and nothing of the
+    // counterpart's. The archive is built by the real assembler from the real tables.
+    [Fact]
+    public async Task TheArchive_CarriesTheirOwnConversationMessages_AndNotTheCounterparts()
+    {
+        var me = PlatformActorId.New();
+        var other = PlatformActorId.New();
+        await using (var conversations = new ConversationsDbContext(
+                         new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_db.ConnectionString).Options))
+        {
+            var conversation = FlowOS.Modules.Conversations.Domain.Aggregates.Conversation.Start(
+                FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Person(me),
+                FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Person(other),
+                DateTimeOffset.UtcNow);
+            conversations.Conversations.Add(conversation);
+            conversations.Messages.Add(conversation.Send(
+                me, FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Person(me), "Мій текст",
+                FlowOS.Modules.Conversations.Domain.ValueObjects.WriteBasis.Platform, DateTimeOffset.UtcNow));
+            conversations.Messages.Add(conversation.Send(
+                other, FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Person(other), "Чужий текст",
+                FlowOS.Modules.Conversations.Domain.ValueObjects.WriteBasis.Platform, DateTimeOffset.UtcNow));
+            await conversations.SaveChangesAsync();
+        }
+
+        await using var log = Log();
+        var entries = Read(await Assembler(log).AssembleAsync(me, CancellationToken.None));
+
+        Assert.True(entries.ContainsKey("conversations.messages.json"), "the conversations entry is missing from the archive");
+        var body = entries["conversations.messages.json"];
+        Assert.Contains("Мій текст", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Чужий текст", body, StringComparison.Ordinal);
+        Assert.Contains("conversations.messages", entries["manifest.json"], StringComparison.Ordinal);
+
+        // a person with no conversations gets no such entry
+        await using var log2 = Log();
+        var stranger = Read(await Assembler(log2).AssembleAsync(PlatformActorId.New(), CancellationToken.None));
+        Assert.False(stranger.ContainsKey("conversations.messages.json"));
     }
 
     private static Dictionary<string, string> Read(byte[] archive)
