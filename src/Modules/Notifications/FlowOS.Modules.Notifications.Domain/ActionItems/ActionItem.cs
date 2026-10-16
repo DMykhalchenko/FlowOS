@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Domain.ActionItems;
 
@@ -54,12 +53,15 @@ public sealed class ActionItem : INullableTenantOwned
     }
 
     public static ActionItem Create(
-        TenantId? tenantId, RecipientRef recipient, ActionItemType type, ActionItemSubjectKind subjectKind,
+        TenantId? tenantId, ActionItemRecipient recipient, ActionItemType type, ActionItemSubjectKind subjectKind,
         Guid subjectId, DateTimeOffset visibleFromUtc, DateTimeOffset now,
         DateTimeOffset? deadlineUtc = null, DateTimeOffset? classStartsAtUtc = null)
     {
-        if (recipient.Id == Guid.Empty)
+        if (recipient.Value is null || recipient.Id == Guid.Empty)
             throw new InvalidOperationException("action_item.recipient_required");
+
+        if (recipient.IsSpace && tenantId?.Value != recipient.Id)
+            throw new InvalidOperationException("action_item.space_recipient_tenant_mismatch");
 
         if (subjectId == Guid.Empty)
             throw new InvalidOperationException("action_item.subject_required");
@@ -68,7 +70,7 @@ public sealed class ActionItem : INullableTenantOwned
             throw new InvalidOperationException("action_item.deadline_before_visible");
 
         return new ActionItem(
-            tenantId, recipient.ToString(), type, subjectKind, subjectId, deadlineUtc, visibleFromUtc, classStartsAtUtc, now);
+            tenantId, recipient.Value, type, subjectKind, subjectId, deadlineUtc, visibleFromUtc, classStartsAtUtc, now);
     }
 
     public bool IsOpen => Status == ActionItemStatus.Open;

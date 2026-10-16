@@ -52,6 +52,38 @@ public sealed class ActionItemTests
     }
 
     [Fact]
+    public void Create_ForASpace_AddressesTheSpaceNotAPerson()
+    {
+        var tenant = TenantId.New();
+
+        var item = ActionItem.Create(
+            tenant, ActionItemRecipient.ForSpace(tenant), ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, Subject, Now, Now);
+
+        Assert.Equal($"space:{tenant.Value}", item.RecipientRef);
+        Assert.Equal(tenant, item.TenantId);
+    }
+
+    [Fact]
+    public void Create_ForASpace_RejectsAnotherTenantOrNone()
+    {
+        var space = TenantId.New();
+
+        foreach (TenantId? tenant in new TenantId?[] { TenantId.New(), null })
+        {
+            var ex = Assert.Throws<InvalidOperationException>(() => ActionItem.Create(
+                tenant, ActionItemRecipient.ForSpace(space), ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, Subject, Now, Now));
+
+            Assert.Equal("action_item.space_recipient_tenant_mismatch", ex.Message);
+        }
+    }
+
+    [Fact]
+    public void ASpaceRef_IsNotAParseableDeliveryRef()
+    {
+        Assert.False(RecipientRef.TryParse($"space:{Guid.NewGuid()}", out _));
+    }
+
+    [Fact]
     public void Create_RejectsAnEmptySubject()
     {
         var ex = Assert.Throws<InvalidOperationException>(() => ActionItem.Create(

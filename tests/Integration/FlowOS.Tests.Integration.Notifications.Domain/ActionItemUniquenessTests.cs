@@ -35,7 +35,7 @@ public sealed class ActionItemUniquenessTests(SharedPostgresContainer postgres) 
     private DbContextOptions<NotificationsDbContext> Options() =>
         new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(_connectionString).Options;
 
-    private static ActionItem MarkAttendance(TenantId? tenant, RecipientRef recipient) =>
+    private static ActionItem MarkAttendance(TenantId? tenant, ActionItemRecipient recipient) =>
         ActionItem.Create(
             tenant, recipient, ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence,
             visibleFromUtc: Now, now: Now);
@@ -91,13 +91,23 @@ public sealed class ActionItemUniquenessTests(SharedPostgresContainer postgres) 
     }
 
     [Fact]
-    public async Task EachAdministratorOfASpaceGetsTheirOwnItem_ForTheSameSubject()
+    public async Task ASpaceItem_IsOneRowForTheSpace_HoweverManyTimesItIsDelivered()
     {
         var tenant = TenantId.New();
-        var other = RecipientRef.ForActor(Guid.Parse("33333333-3333-3333-3333-333333333333"));
+
+        Assert.True(await AddAsync(MarkAttendance(tenant, ActionItemRecipient.ForSpace(tenant))));
+        Assert.False(await AddAsync(MarkAttendance(tenant, ActionItemRecipient.ForSpace(tenant))));
+
+        Assert.Equal(1, await CountAsync());
+    }
+
+    [Fact]
+    public async Task ThePersonalItemAndTheSpaceItem_OfTheSameSubject_AreTwoItems()
+    {
+        var tenant = TenantId.New();
 
         Assert.True(await AddAsync(MarkAttendance(tenant, Teacher)));
-        Assert.True(await AddAsync(MarkAttendance(tenant, other)));
+        Assert.True(await AddAsync(MarkAttendance(tenant, ActionItemRecipient.ForSpace(tenant))));
 
         Assert.Equal(2, await CountAsync());
     }
