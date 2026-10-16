@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Counts violations of four design rules in one stylesheet. Comments are stripped first —
+/// Counts violations of six design rules in one stylesheet. Comments are stripped first —
 /// prose about a rule is not a breach of it (same narrowing as <c>TokenAllowlistGuardTests</c>).
 /// Custom-property DEFINITIONS (<c>--x: …</c>) are the tokens themselves and are never counted
 /// as a use of a literal.
@@ -28,12 +28,29 @@ internal static class DesignRuleScanner
     private static readonly Regex ColorLiteral =
         new(@"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", RegexOptions.Compiled);
 
-    internal sealed record Counts(int NotAllowed, int OutlineNoFocusVisible, int BezierOutsideEase, int ColorLiterals);
+    private static readonly Regex MotionProperty =
+        new(@"^(transition|animation)\b[a-z-]*\s*:", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // The CSS keywords for a curve. `var(--ease-out)` is the token and is never counted: the keyword must not follow a `-`.
+    private static readonly Regex EaseKeyword =
+        new(@"(?<![-\w])ease(-in|-out|-in-out)?(?![-\w(])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // A time literal: .2s, 0.12s, 150ms, 1.4s. A `var(--dur-*)` has none; `calc(` around a token is not matched either.
+    private static readonly Regex TimeLiteral =
+        new(@"(?<![-\w.])\d*\.?\d+(ms|s)(?![-\w])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    internal sealed record Counts(
+        int NotAllowed,
+        int OutlineNoFocusVisible,
+        int BezierOutsideEase,
+        int ColorLiterals,
+        int EaseKeywords = 0,
+        int MotionTimeLiterals = 0);
 
     internal static Counts Scan(string css)
     {
         var text = Comments.Replace(css, string.Empty);
-        int notAllowed = 0, outline = 0, bezier = 0, color = 0;
+        int notAllowed = 0, outline = 0, bezier = 0, color = 0, easeKeyword = 0, timeLiteral = 0;
 
         foreach (Match rule in Rule.Matches(text))
         {
@@ -58,9 +75,15 @@ internal static class DesignRuleScanner
 
                 if (!isCustomProperty && !decl.Contains("url(", StringComparison.OrdinalIgnoreCase))
                     color += ColorLiteral.Matches(decl).Count;
+
+                if (MotionProperty.IsMatch(decl))
+                {
+                    easeKeyword += EaseKeyword.Matches(decl).Count;
+                    timeLiteral += TimeLiteral.Matches(decl).Count;
+                }
             }
         }
 
-        return new Counts(notAllowed, outline, bezier, color);
+        return new Counts(notAllowed, outline, bezier, color, easeKeyword, timeLiteral);
     }
 }
