@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Leasing.Infrastructure.Persistence;
@@ -14,6 +15,7 @@ public sealed class LeasingDbContext : DbContext
 
     public DbSet<RentCharge> RentCharges => Set<RentCharge>();
     public DbSet<HostLease> HostLeases => Set<HostLease>();
+    public DbSet<RentalTerms> RentalTerms => Set<RentalTerms>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -51,6 +53,45 @@ public sealed class LeasingDbContext : DbContext
             // The grantee's own list, which crosses tenants by construction — a practitioner leases from
             // several venues, and that is the whole point of the grant.
             b.HasIndex(nameof(HostLease.GranteeActorId)).HasDatabaseName("ix_host_leases_grantee_actor_id");
+        });
+
+        builder.Entity<RentalTerms>(b =>
+        {
+            b.ToTable("rental_terms", "leasing");
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Id)
+             .HasConversion(id => id.Value, raw => new RentalTermsId(raw))
+             .HasColumnName("id");
+            // The LANDLORD, as on RentCharge and HostLease.
+            b.Property(t => t.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            // Opaque: Scheduling's HallId as a bare Guid. Null = the studio's default row.
+            b.Property(t => t.HallId).HasColumnName("hall_id");
+            b.Property(t => t.HourPriceKopecks).HasColumnName("hour_price_kopecks");
+            b.Property(t => t.EveningPriceKopecks).HasColumnName("evening_price_kopecks");
+            b.Property(t => t.EveningFrom).HasColumnName("evening_from");
+            // Ordinal (RentalTerms' enum is append-only), like RentCharge.Status.
+            b.Property(t => t.Confirmation).HasColumnName("confirmation");
+            b.Property(t => t.FreeCancelHours).HasColumnName("free_cancel_hours");
+            // uuid[] through the private backing list; the public view of it is a read-only projection.
+            b.Property<List<Guid>>("_freeFor").HasColumnName("free_for_actor_ids");
+            b.Ignore(t => t.FreeForActorIds);
+            b.Property(t => t.IsRentable).HasColumnName("is_rentable");
+            b.Property(t => t.UpdatedAt).HasColumnName("updated_at");
+            b.Ignore(t => t.DomainEvents);
+
+            // A studio holds a handful of rows, so the two unique indexes below are the only ones it needs.
+            // One row per (landlord, hall). Postgres treats NULLs as distinct in a unique index, so the
+            // default row (hall_id NULL) needs its own partial index or a studio could hold two defaults.
+            b.HasIndex(t => new { t.TenantId, t.HallId })
+             .IsUnique()
+             .HasFilter("hall_id IS NOT NULL")
+             .HasDatabaseName("uq_rental_terms_tenant_hall");
+            b.HasIndex(t => t.TenantId)
+             .IsUnique()
+             .HasFilter("hall_id IS NULL")
+             .HasDatabaseName("uq_rental_terms_tenant_default");
         });
 
         builder.Entity<RentCharge>(b =>

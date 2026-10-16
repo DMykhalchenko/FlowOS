@@ -256,6 +256,7 @@ public sealed class OrphanedHandlerGuardTests
         ["ExpireDueActionItemsHandler"] = "#7349 — the expiry worker (with its heartbeat) is the next slice of A4",
         ["GetOpenActionsQueryHandler"] = "#7459 — the «Потребує дії» screen (A6) is the first caller; also behind the count handler",
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
+        ["SetRentalTermsHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen (and the premises wizard, #7502) is the first caller; the terms are read by the rent handlers already",
         ["SendMessageHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
         ["MarkConversationReadHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
         ["ListConversationsHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",

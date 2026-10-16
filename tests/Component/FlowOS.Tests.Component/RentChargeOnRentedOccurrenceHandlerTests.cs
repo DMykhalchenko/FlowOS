@@ -6,6 +6,7 @@ using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -66,6 +67,10 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
             _createdAt.AddDays(-1));
 
     private (RentChargeOnScheduleCreatedHandler Handler, IRentChargeRepository Charges) Raiser(
+        params LeasedHostGrant[] grants) => RaiserWithTerms(null, grants);
+
+    private (RentChargeOnScheduleCreatedHandler Handler, IRentChargeRepository Charges) RaiserWithTerms(
+        RentalTerms? terms,
         params LeasedHostGrant[] grants)
     {
         var grantRepo = Substitute.For<ILeasedHostGrantRepository>();
@@ -91,11 +96,32 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         charges.FindByOccurrenceAsync(_landlord, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((RentCharge?)null);
 
+        // The waiver finds the charge the raiser just added, the way the real repository would.
+        charges.AddAsync(Arg.Any<RentCharge>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var added = call.Arg<RentCharge>();
+                charges.FindByOccurrenceAsync(_landlord, added.OccurrenceRef, Arg.Any<CancellationToken>()).Returns(added);
+                charges.FindAsync(_landlord, added.Id, Arg.Any<CancellationToken>()).Returns(added);
+                return Task.CompletedTask;
+            });
+
+        var termsRepo = Substitute.For<IRentalTermsRepository>();
+        termsRepo.ResolveAsync(_landlord, _hallId, Arg.Any<CancellationToken>()).Returns(terms);
+
         return (new RentChargeOnScheduleCreatedHandler(
             grantRepo,
+            termsRepo,
             new RecordRentChargeHandler(charges, TimeProvider.System),
+            new WaiveRentChargeHandler(charges, TimeProvider.System),
             NullLogger<RentChargeOnScheduleCreatedHandler>.Instance), charges);
     }
+
+    private static RentalTerms TermsFreeFor(params Guid[] teachers) =>
+        RentalTerms.Create(
+            TenantId.New(), hallId: null, hourPriceKopecks: 35_000, eveningPriceKopecks: 40_000,
+            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, RentalTerms.DefaultFreeCancelHours,
+            teachers, isRentable: true, DateTimeOffset.UtcNow);
 
     private static RentCharge? Recorded(IRentChargeRepository charges) =>
         charges.ReceivedCalls()
@@ -234,6 +260,75 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         await charges.Received(1).AddAsync(Arg.Any<RentCharge>(), Arg.Any<CancellationToken>());
     }
 
+    // «Безкоштовно для» (DEC-228): the charge is raised and forgiven, so the landlord's list keeps what was
+    // given up. Not raising it would leave no trace of the free hour.
+    [Fact]
+    public async Task ATeacherOnTheFreeForList_GetsAWaivedCharge()
+    {
+        var (handler, charges) = RaiserWithTerms(TermsFreeFor(_teacher.Value), Grant(50_000));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        var charge = Recorded(charges);
+        Assert.NotNull(charge);
+        Assert.Equal(RentChargeStatus.Waived, charge.Status);
+        Assert.Equal(RentChargeOnScheduleCreatedHandler.FreeForReasonCode, charge.TerminalReasonCode);
+        Assert.Equal(50_000, charge.AmountKopecks);
+    }
+
+    [Fact]
+    public async Task ATeacherNotOnTheFreeForList_StaysDue()
+    {
+        var (handler, charges) = RaiserWithTerms(TermsFreeFor(Guid.NewGuid()), Grant(50_000));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Due, Recorded(charges)?.Status);
+    }
+
+    // A free LEASE still raises nothing (existing behaviour kept): the free-for list does not turn a zero
+    // rate into a waived zero.
+    [Fact]
+    public async Task AFreeForTeacherUnderAZeroRateLease_StillRecordsNothing()
+    {
+        var (handler, charges) = RaiserWithTerms(TermsFreeFor(_teacher.Value), Grant(0));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Null(Recorded(charges));
+    }
+
+    // The redelivery finds the charge already Waived and must neither throw "already_terminal" nor add a second.
+    [Fact]
+    public async Task RedeliveryOfAWaivedCharge_ChangesNothing()
+    {
+        var (handler, charges) = RaiserWithTerms(TermsFreeFor(_teacher.Value), Grant(50_000));
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        await charges.Received(1).AddAsync(Arg.Any<RentCharge>(), Arg.Any<CancellationToken>());
+        Assert.Equal(RentChargeStatus.Waived, Recorded(charges)?.Status);
+    }
+
+    // The raiser commits the Due charge and the waiver in two steps. When the first delivery died between them,
+    // the redelivery finds a charge that is Due and must still waive it — Record returns the existing one.
+    [Fact]
+    public async Task AFreeForChargeLeftDueByAnInterruptedFirstDelivery_IsWaivedOnRedelivery()
+    {
+        var (handler, charges) = RaiserWithTerms(TermsFreeFor(_teacher.Value), Grant(50_000));
+        var leftDue = RentCharge.Record(
+            _landlord, RentPayer.Practitioner(_teacher), HostLeaseId.From(_leaseId),
+            $"slot-{_slotId.Value}", 50_000, _createdAt);
+        charges.FindByOccurrenceAsync(_landlord, $"slot-{_slotId.Value}", Arg.Any<CancellationToken>()).Returns(leftDue);
+        charges.FindAsync(_landlord, leftDue.Id, Arg.Any<CancellationToken>()).Returns(leftDue);
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Waived, leftDue.Status);
+        await charges.DidNotReceive().AddAsync(Arg.Any<RentCharge>(), Arg.Any<CancellationToken>());
+    }
+
     // A slot whose owner is a practitioner but whose grant the projection has since dropped: nothing to
     // read a rate from, and DEC-098 forbids inventing one.
     [Fact]
@@ -246,12 +341,16 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         Assert.Null(Recorded(charges));
     }
 
-    private OutboxMessage CancelledMessage(string reasonCode = "instructor_ill") =>
+    // Anchored to the CLOCK because ScheduleSlot.Create refuses a start in the past by the real clock, and
+    // every cancellation instant below is stated relative to this start.
+    private readonly DateTimeOffset _classStart = DateTimeOffset.UtcNow.AddDays(10);
+
+    private OutboxMessage CancelledMessage(string reasonCode = "instructor_ill", TimeSpan? beforeStart = null) =>
         OutboxMessage.For(
             _landlord,
             typeof(ClassCancelled).FullName!,
             JsonSerializer.Serialize(new ClassCancelled(
-                _landlord, _slotId, _createdAt.AddDays(1), reasonCode, WasBookingOpen: true)),
+                _landlord, _slotId, _classStart - (beforeStart ?? TimeSpan.FromDays(5)), reasonCode, WasBookingOpen: true)),
             _createdAt.AddDays(1));
 
     private RentCharge DueCharge() =>
@@ -263,7 +362,15 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
             50_000,
             _createdAt);
 
-    private (RentChargeOnClassCancelledHandler Handler, IRentChargeRepository Charges) Canceller(RentCharge? existing)
+    private static RentalTerms TermsWithFreeCancel(int hours, Guid? hallId = null) =>
+        RentalTerms.Create(
+            TenantId.New(), hallId, hourPriceKopecks: 35_000, eveningPriceKopecks: 35_000,
+            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, hours, [], isRentable: true, DateTimeOffset.UtcNow);
+
+    // `terms` is what the repository resolves for the slot's hall; `slotReadable: false` is the degenerate
+    // case of a slot the handler cannot find.
+    private (RentChargeOnClassCancelledHandler Handler, IRentChargeRepository Charges) Canceller(
+        RentCharge? existing, RentalTerms? terms = null, bool slotReadable = true)
     {
         var charges = Substitute.For<IRentChargeRepository>();
         charges.FindByOccurrenceAsync(_landlord, $"slot-{_slotId.Value}", Arg.Any<CancellationToken>())
@@ -271,8 +378,81 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         if (existing is not null)
             charges.FindAsync(_landlord, existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
 
+        var slot = ScheduleSlot.Create(
+            _landlord, "Ранкова практика", new TimeRange(_classStart, _classStart.AddHours(1)), capacity: 10,
+            discipline: "yoga", new HallId(_hallId), instructorId: null);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(_slotId, _landlord, Arg.Any<CancellationToken>())
+            .Returns(slotReadable ? slot : null);
+
+        var termsRepo = Substitute.For<IRentalTermsRepository>();
+        termsRepo.ResolveAsync(_landlord, _hallId, Arg.Any<CancellationToken>()).Returns(terms);
+
         return (new RentChargeOnClassCancelledHandler(
-            charges, new CancelRentChargeHandler(charges, TimeProvider.System)), charges);
+            charges, termsRepo, slots, new CancelRentChargeHandler(charges, TimeProvider.System),
+            NullLogger<RentChargeOnClassCancelledHandler>.Instance), charges);
+    }
+
+    // DEC-228 item 4 — the free-cancel window, both sides and the instant between them.
+    [Fact]
+    public async Task CancellingEarlierThanTheWindow_CancelsTheCharge()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge, TermsWithFreeCancel(48));
+
+        await handler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(72)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
+    }
+
+    [Fact]
+    public async Task CancellingLaterThanTheWindow_LeavesTheChargeDue()
+    {
+        var charge = DueCharge();
+        var (handler, charges) = Canceller(charge, TermsWithFreeCancel(48));
+
+        await handler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(47)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Due, charge.Status);
+        await charges.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CancellingExactlyAtTheWindowEdge_IsStillFree()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge, TermsWithFreeCancel(48));
+
+        await handler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(48)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
+    }
+
+    // A studio that never set terms gets the 24 h default, not "always free".
+    [Fact]
+    public async Task WithNoTermsAtAll_TheDefaultTwentyFourHoursApply()
+    {
+        var late = DueCharge();
+        var (lateHandler, _) = Canceller(late, terms: null);
+        await lateHandler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(23)), CancellationToken.None);
+        Assert.Equal(RentChargeStatus.Due, late.Status);
+
+        var early = DueCharge();
+        var (earlyHandler, _) = Canceller(early, terms: null);
+        await earlyHandler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(25)), CancellationToken.None);
+        Assert.Equal(RentChargeStatus.Cancelled, early.Status);
+    }
+
+    // Unreadable slot: the behaviour this handler had before the window existed (cancel), not a silent charge.
+    [Fact]
+    public async Task ASlotThatCannotBeRead_KeepsTheOldBehaviourAndCancels()
+    {
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge, TermsWithFreeCancel(48), slotReadable: false);
+
+        await handler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(1)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
     }
 
     // DEC-096 — the occurrence never happened, so nothing was ever owed. Cancel, never Waive.
