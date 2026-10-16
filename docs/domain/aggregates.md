@@ -384,6 +384,11 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - ConversationStarted
   - ConversationRead
 
+### Storage (schema `conversations`)
+- A party is **one column**, `Kind:Id` (`Person:…` / `Space:…`), not a complex property: EF cannot index the members of a complex property, and «one conversation per unordered pair» is a **unique index on `(party_a, party_b)`** the model snapshot can see, with the pair stored in the canonical order.
+- A first send that loses the race on that index throws `ConversationPairAlreadyExistsException` after discarding what the save was about to write — the pending rows **and the outbox rows the interceptor drained for them** — and the caller sends into the winner.
+- `messages.text` is unbounded `text`; the limit lives in the domain. A page is «newest first, strictly older than a cursor `(sent_at, id)`»; the outbox event of a conversation carries no tenant (a marker-less aggregate, DEC-360).
+
 ### Aggregate: Message
 - Purpose: one message, its own root because a thread is read a page at a time (A0 note, 4.1).
 - Invariants:
