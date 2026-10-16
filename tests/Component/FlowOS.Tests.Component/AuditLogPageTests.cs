@@ -252,15 +252,31 @@ public sealed class AuditLogPageTests : FlowOSTestContext
         Assert.Equal(StudioClock.EndOfDayExclusive(new DateTime(2026, 9, 5)), filter.ToUtc);
     }
 
+    // The filters are pickers now (D47-L1 / D47-P1): a picker opens from its trigger and lists its options,
+    // a date field opens a calendar whose view starts on the month the field already holds.
+    private static void PickOption(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int fieldIndex, string label)
+    {
+        cut.FindAll("form.au-filters .op-field")[fieldIndex].QuerySelector(".op-sheet-trigger")!.Click();
+        var row = cut.FindAll(".op-pop-opt, .op-sheet-opt").First(o => o.TextContent.Trim() == label);
+        (row.QuerySelector("button") ?? row).Click();
+    }
+
+    private static void PickDay(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int fieldIndex, int day)
+    {
+        cut.FindAll(".dtf-trigger")[fieldIndex].Click();
+        cut.FindAll(".dtf-day").First(d => !d.ClassList.Contains("dtf-day--other") && d.TextContent.Trim() == day.ToString()).Click();
+    }
+
     [Fact]
     public void ChangingAFilter_ReadsNothing_OnlyApplyingDoes()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/platform/audit?from=2026-09-05");
         _client.Page = Page([Entry()]);
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
 
-        cut.Find("#au-action").Change(OperatorAuditActions.TenantsSuspend);
-        cut.Find("#au-from").Change("2026-09-01");
+        PickOption(cut, 0, Text("Audit.Action." + OperatorAuditActions.TenantsSuspend));
+        PickDay(cut, 0, 1);
         // Every load is an audited read: a re-query per selection would write a row per fiddle.
         Assert.Equal(1, _client.Calls);
 
@@ -274,16 +290,28 @@ public sealed class AuditLogPageTests : FlowOSTestContext
     [Fact]
     public void ARangeThatEndsBeforeItStarts_IsRefused_AndNothingIsRead()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/platform/audit?from=2026-09-10&to=2026-09-20");
         _client.Page = Page([Entry()]);
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
 
-        cut.Find("#au-from").Change("2026-09-10");
-        cut.Find("#au-to").Change("2026-09-01");
+        PickDay(cut, 1, 1);
         cut.Find("form.au-filters").Submit();
 
         Assert.Contains(Text("Audit.InvalidRange"), cut.Markup);
         Assert.Equal(1, _client.Calls);
+    }
+
+    [Fact]
+    public void TheFilters_RenderNoNativeSelectOrDateInput()
+    {
+        _client.Page = Page([Entry()]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
+
+        Assert.Empty(cut.FindAll("form.au-filters select, form.au-filters input[type=date]"));
+        Assert.Equal(2, cut.FindAll("form.au-filters .op-field").Count);
+        Assert.Equal(2, cut.FindAll("form.au-filters .dtf-trigger").Count);
     }
 
     [Theory]

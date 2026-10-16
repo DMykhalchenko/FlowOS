@@ -12,12 +12,6 @@
 /* Filters: applied by ONE key — every load is an audited read, so nothing re-queries on change. */
 .au-filters { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0 20px; }
 .au-fld { display: flex; flex-direction: column; padding: 6px 0 0; border-bottom: 1px solid var(--line-1); }
-.au-fld label { font-size: 12px; color: var(--sumi-2); }
-.au-in {
-    min-height: 44px; border: 0; background: transparent; color: var(--sumi); font: 400 16px var(--sans);
-    padding: 0; appearance: none; -webkit-appearance: none; width: 100%; min-width: 0;
-}
-.au-in:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .au-go { display: flex; gap: 8px; margin: 10px 0 0; }
 
 .au-key {
