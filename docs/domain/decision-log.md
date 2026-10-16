@@ -11268,6 +11268,7 @@ broken one (#4788).
 - Refines: DEC-213, DEC-230 — **Supplemented:** the text «Місце тримаємо до 18:00» stays; the time is the floating window of item 2.
 - Owner: Danylo
 - Related: #7286, #7633, #7654, DEC-213, DEC-230, DEC-282, DEC-266, DEC-355, DEC-337, `WaitlistEntry.PromotionWindow`
+- Implemented: item 2's window by #7676 — `WaitlistEntry.WindowFor(now, slotStartUtc)`: two hours, not later than 30 minutes before the start; two hours away or less — 30 minutes, never past the start; the application passes the slot's start (`PromoteFromWaitlistCommand.SlotStartUtc`) and offers nothing for a class that has begun.
 - Decision:
   1. **D50-S1. A booking:** the leader gets no message per booking — the counter and the list only; the sheet «Оплату отримано» if the student paid; full → «Стати в чергу», nothing is charged.
   2. **D50-S2. A cancellation:** before the limit — a refund / the class back to the plan; after — «Скасувати без повернення» with a warning in advance; **the seat goes to the first in the queue — «Місце для вас» (push, Telegram, the app) — and the window is floating: the seat is held up to 2 hours but not later than 30 minutes before the start; in the last 2 hours before the class — 30 minutes;** then the next; the last — the seat opens for all. **The code holds a fixed 2 hours (`WaitlistEntry.PromotionWindow`); the Task makes it floating.** A class cancelled by the leader or the space — push + Telegram + **a mandatory sheet** (the money returns automatically) to all registered, the queue quietly in the app.

@@ -1,7 +1,7 @@
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Ratchet guards for four design rules (D44-A3, DEC-345 item 3). Each rule has a per-file
+/// Ratchet guards for six design rules (D44-A3, DEC-345 item 3). Each rule has a per-file
 /// baseline of the violations that exist today. A file may not exceed its baseline and a file
 /// absent from the baseline may have none; when a count FALLS the baseline must be lowered in the
 /// same change, so the number can only ever go down.
@@ -11,7 +11,9 @@ namespace FlowOS.Tests.Architecture.Web;
 ///  - a disabled control is expressed by state, not by <c>cursor: not-allowed</c>;
 ///  - <c>outline: none</c> is allowed only on a <c>:focus-visible</c> rule that supplies its own ring;
 ///  - easing is a <c>--ease-*</c> token, not a literal <c>cubic-bezier()</c>;
-///  - colour is a token, not a hex / rgb / hsl literal.
+///  - colour is a token, not a hex / rgb / hsl literal;
+///  - a curve is a <c>--ease-*</c> token, not the keyword <c>ease</c> / <c>ease-in</c> / <c>ease-out</c> / <c>ease-in-out</c> (DEC-335, #7618);
+///  - a time in <c>transition</c> / <c>animation</c> is a <c>--dur-*</c> token, not a literal <c>.2s</c> / <c>150ms</c> (a delay counts too).
 /// </summary>
 public sealed class DesignRuleRatchetGuardTests
 {
@@ -27,6 +29,10 @@ public sealed class DesignRuleRatchetGuardTests
     private static readonly IReadOnlyDictionary<string, int> BezierBaseline = LoadBaseline("cubic-bezier-outside-ease.txt");
 
     private static readonly IReadOnlyDictionary<string, int> ColorBaseline = LoadBaseline("color-literals.txt");
+
+    private static readonly IReadOnlyDictionary<string, int> EaseKeywordBaseline = LoadBaseline("ease-keywords.txt");
+
+    private static readonly IReadOnlyDictionary<string, int> TimeLiteralBaseline = LoadBaseline("motion-time-literals.txt");
 
     // One file per rule (#7706), sorted by path, so a page rewrite edits only the lines of the files it
     // touched and two parallel PRs do not collide on one source file.
@@ -63,6 +69,14 @@ public sealed class DesignRuleRatchetGuardTests
         AssertRatchet("hex / rgb / hsl literal outside tokens", "D44-A3 / DEC-345", ColorBaseline, c => c.ColorLiterals);
 
     [Fact]
+    public void EaseKeyword_OutsideEaseTokens_NeverRisesAboveBaseline() =>
+        AssertRatchet("ease keyword instead of --ease-*", "D41-V1 / DEC-335", EaseKeywordBaseline, c => c.EaseKeywords);
+
+    [Fact]
+    public void MotionTimeLiteral_OutsideDurationTokens_NeverRisesAboveBaseline() =>
+        AssertRatchet("time literal in transition/animation instead of --dur-*", "D41-V1 / DEC-335", TimeLiteralBaseline, c => c.MotionTimeLiterals);
+
+    [Fact]
     public void AProseMentionOfARule_IsNotABreach()
     {
         var css = "/* never cursor: not-allowed, outline: none or #fff */ .a { color: var(--c); }";
@@ -80,7 +94,24 @@ public sealed class DesignRuleRatchetGuardTests
             :root { --ease-out: cubic-bezier(0,0,.2,1); --brand: #123456; }
             """;
 
-        Assert.Equal(new DesignRuleScanner.Counts(1, 1, 1, 2), DesignRuleScanner.Scan(css));
+        Assert.Equal(new DesignRuleScanner.Counts(1, 1, 1, 2, 0, 1), DesignRuleScanner.Scan(css));
+    }
+
+    [Fact]
+    public void MotionKeywordsAndLiterals_AreCountedOnlyWhereTheyAreWritten()
+    {
+        var css = """
+            .a { transition: color .15s ease, background 120ms ease-in-out; }
+            .b { transition: color var(--dur-hover) var(--ease-std); animation: x var(--dur-sheet) var(--ease-out) backwards; }
+            .c { animation: pulse 1.4s ease-in-out infinite; animation-delay: .27s; }
+            .d { margin: 0 .5s; content: "ease 2s"; width: calc(100% - 2s); }
+            :root { --dur-hover: 120ms; --ease-std: cubic-bezier(.2, 0, 0, 1); }
+            """;
+
+        var counts = DesignRuleScanner.Scan(css);
+
+        Assert.Equal(3, counts.EaseKeywords);
+        Assert.Equal(4, counts.MotionTimeLiterals);
     }
 
     private static void AssertRatchet(

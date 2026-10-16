@@ -11,7 +11,7 @@ namespace FlowOS.Modules.Booking.Application.Commands;
 // at their position — but the seat they let go must go to the NEXT person, or the expiry job would hand it
 // straight back to them every two hours forever, and the queue behind them would never move.
 public sealed record PromoteFromWaitlistCommand(
-    TenantId TenantId, SlotId SlotId, int SlotCapacity, BookingId CancelledBookingId,
+    TenantId TenantId, SlotId SlotId, int SlotCapacity, DateTimeOffset SlotStartUtc, BookingId CancelledBookingId,
     WaitlistEntryId? ExcludeEntryId = null);
 
 // Walks the queue in position order, skipping entries whose membership is expired/frozen.
@@ -41,6 +41,10 @@ public sealed class PromoteFromWaitlistHandler
         //
         // The capacity count cannot carry this guard, and neither can TryPromote's Queued-check: that
         // one stops the SAME entry being promoted twice and says nothing about the next one.
+        // The window floats with the start (#7676); a class that has begun has no seat to offer.
+        if (command.SlotStartUtc <= DateTimeOffset.UtcNow)
+            return null;
+
         var alreadyAnswered = await _waitlist
             .FindPromotedForBookingAsync(command.TenantId, command.CancelledBookingId, cancellationToken)
             .ConfigureAwait(false);
@@ -68,7 +72,7 @@ public sealed class PromoteFromWaitlistHandler
                 || await _membershipValidation.IsEligibleForPromotionAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (entry.TryPromote(membershipValid, command.CancelledBookingId))
+            if (entry.TryPromote(membershipValid, command.CancelledBookingId, command.SlotStartUtc))
             {
                 // The pre-check above can be overtaken by a concurrent drain of the same cancellation,
                 // so the DATABASE has the last word: the unique index refuses the second promotion for

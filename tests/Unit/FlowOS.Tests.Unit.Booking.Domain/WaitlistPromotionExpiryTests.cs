@@ -21,8 +21,56 @@ public sealed class WaitlistPromotionExpiryTests
     private static WaitlistEntry Promoted()
     {
         var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-        entry.TryPromote(membershipValid: true, FreedSeat);
+        entry.TryPromote(membershipValid: true, FreedSeat, DateTimeOffset.UtcNow.AddDays(1));
         return entry;
+    }
+
+    // ── #7676 / D50-S2 — the window floats with the start ──
+    // Up to two hours, never past 30 minutes before the start; in the last two hours, 30 minutes flat; never
+    // past the start itself. The boundaries are the ones the issue names (2 h, 2 h 30 min, 40 min) and the
+    // joints between the branches.
+    private static readonly DateTimeOffset Now = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData(24 * 60, 120)]   // a class tomorrow: the full two hours
+    [InlineData(150, 120)]       // 2 h 30 min away: two hours end exactly 30 min before the start
+    [InlineData(151, 120)]
+    [InlineData(149, 119)]       // 2 h 29 min away: held until 30 min before the start
+    [InlineData(125, 95)]
+    [InlineData(121, 91)]
+    [InlineData(120, 30)]        // two hours away: the last-two-hours rule — 30 minutes
+    [InlineData(40, 30)]         // 40 min before the start
+    [InlineData(30, 30)]
+    [InlineData(20, 20)]         // less than 30 min: not past the start itself
+    public void TheWindow_FollowsTheStart(int minutesToStart, int expectedWindowMinutes)
+    {
+        var window = WaitlistEntry.WindowFor(Now, Now.AddMinutes(minutesToStart));
+
+        Assert.Equal(TimeSpan.FromMinutes(expectedWindowMinutes), window);
+    }
+
+    [Fact]
+    public void TheWindow_OfAClassThatHasBegun_IsZero_AndTheEntryRefusesTheOffer()
+    {
+        Assert.Equal(TimeSpan.Zero, WaitlistEntry.WindowFor(Now, Now.AddMinutes(-1)));
+
+        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, nowUtc: Now.AddDays(-1), slotStartUtc: Now.AddMinutes(-1).AddDays(1));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            entry.TryPromote(membershipValid: true, FreedSeat, slotStartUtc: Now.AddMinutes(-1), nowUtc: Now));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    [Fact]
+    public void APromotion_ForAClassInForty_Minutes_ExpiresThirtyMinutesOut_AndTheEventCarriesIt()
+    {
+        var entry = WaitlistEntry.Join(Tenant, Client, Slot, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, nowUtc: Now.AddDays(-1), slotStartUtc: Now.AddMinutes(40));
+
+        entry.TryPromote(membershipValid: true, FreedSeat, slotStartUtc: Now.AddMinutes(40), nowUtc: Now);
+
+        Assert.Equal(Now.AddMinutes(30), entry.PromotionExpiresAtUtc);
+        var promoted = Assert.IsType<WaitlistPromoted>(entry.DomainEvents.Last());
+        Assert.Equal(Now.AddMinutes(30), promoted.PromotionExpiresAtUtc);
     }
 
     [Fact]
@@ -100,7 +148,7 @@ public sealed class WaitlistPromotionExpiryTests
         entry.ExpirePromotion(entry.PromotionExpiresAtUtc!.Value);
 
         var anotherSeat = new BookingId(Guid.NewGuid());
-        var promoted = entry.TryPromote(membershipValid: true, anotherSeat);
+        var promoted = entry.TryPromote(membershipValid: true, anotherSeat, DateTimeOffset.UtcNow.AddDays(1));
 
         Assert.True(promoted);
         Assert.Equal(WaitlistStatus.Promoted, entry.Status);

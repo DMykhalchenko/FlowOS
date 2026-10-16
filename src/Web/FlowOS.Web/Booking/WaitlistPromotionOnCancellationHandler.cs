@@ -103,7 +103,7 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
         await _promote
             .HandleAsync(
                 new PromoteFromWaitlistCommand(
-                    tenantId, slotId, availability.Capacity, new BookingId(payload.BookingId.Value)),
+                    tenantId, slotId, availability.Capacity, availability.StartUtc, new BookingId(payload.BookingId.Value)),
                 cancellationToken)
             .ConfigureAwait(false);
     }
