@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Conversations.Domain.Events;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Conversations.Domain.Aggregates;
+
+/// <summary>
+/// A conversation between two parties, one per unordered pair (A0 note, Q3). It is an aggregate root with **no scope
+/// marker**: one side is a person, the other may be a person or a space, so it is neither <c>ITenantOwned</c> nor
+/// <c>IPlatformOwned</c> (ADR-0025 item 2, DEC-262 item 9, DEC-360). A space reads it by participant, never by a global
+/// query. Domain refusals are <see cref="InvalidOperationException"/> with <c>conversations.*</c> keys.
+/// </summary>
+public sealed class Conversation : IHasDomainEvents
+{
+    private readonly List<object> _domainEvents = [];
+
+    private Conversation() { }
+
+    private Conversation(ConversationId id, ConversationParty partyA, ConversationParty partyB, DateTimeOffset startedAt)
+    {
+        Id = id;
+        PartyA = partyA;
+        PartyB = partyB;
+        StartedAt = startedAt;
+    }
+
+    public ConversationId Id { get; private set; }
+
+    /// <summary>The first party in the canonical order (<see cref="ConversationParty.CompareTo"/>).</summary>
+    public ConversationParty PartyA { get; private set; }
+
+    public ConversationParty PartyB { get; private set; }
+
+    public DateTimeOffset StartedAt { get; private set; }
+
+    public DateTimeOffset? LastMessageAt { get; private set; }
+
+    /// <summary>What party A has read up to. For a space party the mark is shared by everyone who writes for it (Q2).</summary>
+    public DateTimeOffset? ReadUpToA { get; private set; }
+
+    public DateTimeOffset? ReadUpToB { get; private set; }
+
+    /// <summary>
+    /// Party A deleted their account (D24-Q7). One flag per party, not one «erased party»: when both delete, the aggregate
+    /// remembers both — a single slot would keep the first and silently forget the second.
+    /// </summary>
+    public bool ErasedA { get; private set; }
+
+    public bool ErasedB { get; private set; }
+
+    /// <summary>Once either party is erased the conversation is read-only for good.</summary>
+    public bool IsReadOnly => ErasedA || ErasedB;
+
+    public bool IsErased(ConversationParty party) =>
+        party == PartyA ? ErasedA : party == PartyB && ErasedB;
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
+    /// <summary>
+    /// Two distinct parties, never a space with a space (D24-I3: only space-or-teacher ↔ student). The pair is stored in
+    /// the canonical order, so a caller does not have to know which side is «first».
+    /// </summary>
+    public static Conversation Start(ConversationParty one, ConversationParty other, DateTimeOffset now)
+    {
+        if (one == other || (one.IsSpace && other.IsSpace))
+            throw new InvalidOperationException("conversations.invalid_parties");
+
+        var (a, b) = one.CompareTo(other) <= 0 ? (one, other) : (other, one);
+        var conversation = new Conversation(ConversationId.New(), a, b, now);
+        conversation._domainEvents.Add(new ConversationStarted(conversation.Id, a, b, now));
+        return conversation;
+    }
+
+    public bool Includes(ConversationParty party) => party == PartyA || party == PartyB;
+
+    /// <summary>
+    /// Stores a message written by <paramref name="author"/> on behalf of <paramref name="onBehalfOf"/>. The caller has
+    /// already asked the two kernel contracts and passes the basis it found; a conversation does not ask, so the guarantee
+    /// that no refused send is stored rests on the caller passing <see cref="WriteBasis.None"/> for a refusal — and on a
+    /// test that holds the only place a basis is decided (A0 note, 4.2). Whether the author may write for a space (DEC-257)
+    /// is checked by the caller too: roles are not this module's knowledge.
+    /// </summary>
+    public Message Send(
+        PlatformActorId author,
+        ConversationParty onBehalfOf,
+        string? text,
+        WriteBasis basis,
+        DateTimeOffset now)
+    {
+        // D24-Q7: an erased participant closes the thread before any other answer — it is not a lost relationship.
+        if (IsReadOnly)
+            throw new InvalidOperationException("conversations.participant_deleted");
+
+        if (!Includes(onBehalfOf))
+            throw new InvalidOperationException("conversations.not_a_participant");
+
+        // A person writes as themselves; only a space is written for by someone else.
+        if (onBehalfOf.IsPerson && onBehalfOf.Id != author.Value)
+            throw new InvalidOperationException("conversations.not_a_participant");
+
+        if (basis == WriteBasis.None)
+            throw new InvalidOperationException("conversations.no_basis");
+
+        var messageText = MessageText.Create(text);
+
+        var recipient = onBehalfOf == PartyA ? PartyB : PartyA;
+        LastMessageAt = now;
+        return Message.Create(Id, author, onBehalfOf, recipient, messageText, now);
+    }
+
+    /// <summary>Advances a party's read mark. It only moves forward; an older mark changes nothing and raises nothing.</summary>
+    public void MarkRead(ConversationParty party, DateTimeOffset readUpTo, DateTimeOffset now)
+    {
+        if (!Includes(party))
+            throw new InvalidOperationException("conversations.not_a_participant");
+
+        var current = party == PartyA ? ReadUpToA : ReadUpToB;
+        if (current is { } mark && mark >= readUpTo)
+            return;
+
+        if (party == PartyA)
+            ReadUpToA = readUpTo;
+        else
+            ReadUpToB = readUpTo;
+
+        _domainEvents.Add(new ConversationRead(Id, party, readUpTo, now));
+    }
+
+    /// <summary>One participant deleted their account (D24-Q7): the thread stays readable and takes no new message.</summary>
+    public void MarkParticipantErased(ConversationParty party)
+    {
+        if (!Includes(party))
+            throw new InvalidOperationException("conversations.not_a_participant");
+
+        if (party == PartyA)
+            ErasedA = true;
+        else
+            ErasedB = true;
+    }
+
+    /// <summary>The read mark of a party, or null for a stranger. Unread is computed from it, never stored: a message after the mark that the party did not write.</summary>
+    public DateTimeOffset? ReadUpTo(ConversationParty party) =>
+        party == PartyA ? ReadUpToA : party == PartyB ? ReadUpToB : null;
+}

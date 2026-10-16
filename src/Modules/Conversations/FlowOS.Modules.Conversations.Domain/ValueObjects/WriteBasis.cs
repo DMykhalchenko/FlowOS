@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Conversations.Domain.ValueObjects;
+
+/// <summary>
+/// Which basis the right to write rests on, as decided by the caller from the two kernel contracts (D24-A0-1,
+/// D24-A0-2): a person with a person rests on the platform basis, a space with a person on the tenant basis.
+/// <see cref="None"/> means no basis stands — the conversation may still be read, but nothing new is written.
+/// </summary>
+public enum WriteBasis
+{
+    None = 0,
+    Platform = 1,
+    Tenant = 2,
+}

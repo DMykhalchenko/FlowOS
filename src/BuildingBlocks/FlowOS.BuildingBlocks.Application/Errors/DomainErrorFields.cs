@@ -99,6 +99,14 @@ public static class DomainErrorFields
         [DomainErrorCodes.Place.OwnAmenityDuplicate] = Names.Amenities,
         [DomainErrorCodes.Place.OwnAmenityGroupUnknown] = Names.Amenities,
 
+        // Conversations
+        [DomainErrorCodes.Conversations.MessageEmpty] = Names.Body,
+        [DomainErrorCodes.Conversations.MessageTooLong] = Names.Body,
+        [DomainErrorCodes.Conversations.NoBasis] = Names.General,
+        [DomainErrorCodes.Conversations.ParticipantDeleted] = Names.General,
+        [DomainErrorCodes.Conversations.InvalidParties] = Names.General,
+        [DomainErrorCodes.Conversations.NotAParticipant] = Names.General,
+
         // Schedule
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = Names.Time,
         [DomainErrorCodes.Schedule.SlotStartInPast] = Names.Time,
