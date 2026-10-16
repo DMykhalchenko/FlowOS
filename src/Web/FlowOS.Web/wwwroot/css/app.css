@@ -625,6 +625,15 @@ a {
     position: relative;
 }
 
+/* A phone target is at least 44px (DEC-334 / #7616): the logo is 28px tall, so its hit area reaches past it, drawing nothing. */
+@media (pointer: coarse), (max-width: 600px) {
+    .flow-brand::after {
+        content: "";
+        position: absolute;
+        inset: -8px -4px;
+    }
+}
+
 /* Nav-dock — see FlowDock.razor.css (floating pill, TRC-UI-CONTROLS-001) */
 
 /* Active-feed live-dot badge — shown beside wordmark when user is not on /me/feed */
