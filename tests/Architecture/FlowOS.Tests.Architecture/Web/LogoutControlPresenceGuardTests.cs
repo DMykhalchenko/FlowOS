@@ -9,17 +9,18 @@ namespace FlowOS.Tests.Architecture.Web;
 /// composed shell.
 ///
 /// #2609 moved the form out of MainLayout.razor into FlowAccountMenu.razor (the header's account
-/// popover) — the guard now checks the COMPOSITION across both files instead of one: MainLayout
-/// must render the menu only for signed-in users, and the menu itself must carry the form. Either
-/// file alone can no longer prove #791's intent; together they still do.
+/// popover) — the guard checks the COMPOSITION across files instead of one. D46-N2 (#7655) turned the avatar into
+/// a link to «Акаунт» (AccountPage.razor), which now carries the form: MainLayout must render the avatar link only
+/// for signed-in users, and the page it leads to must carry the form and be [Authorize]d. No single file proves
+/// #791's intent; together they still do.
 /// </summary>
 public sealed class LogoutControlPresenceGuardTests
 {
     private static readonly string MainLayout = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor");
 
-    private static readonly string FlowAccountMenu = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowAccountMenu.razor");
+    private static readonly string AccountPage = Path.Combine(
+        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "AccountPage.razor");
 
     private static readonly Regex LogoutForm = new(
         @"<form[^>]*method\s*=\s*""post""[^>]*action\s*=\s*""/account/logout""" +
@@ -30,14 +31,20 @@ public sealed class LogoutControlPresenceGuardTests
         @"<FlowAccountMenu\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     [Fact]
-    public void AccountMenu_ExposesASignOutControl()
+    public void AccountPage_ExposesASignOutControl()
     {
-        var menuMarkup = File.ReadAllText(FlowAccountMenu);
+        var pageMarkup = File.ReadAllText(AccountPage);
 
         Assert.True(
-            LogoutForm.IsMatch(menuMarkup),
-            "FlowAccountMenu.razor must expose a sign-out control — a " +
-            "<form method=\"post\" action=\"/account/logout\"> (#791, relocated by #2609).");
+            LogoutForm.IsMatch(pageMarkup),
+            "AccountPage.razor must expose a sign-out control — a " +
+            "<form method=\"post\" action=\"/account/logout\"> (#791, relocated by #2609 and #7655).");
+    }
+
+    [Fact]
+    public void AccountPage_IsOnlyReachableWhenSignedIn()
+    {
+        Assert.Contains("@attribute [Authorize]", File.ReadAllText(AccountPage));
     }
 
     [Fact]
@@ -49,7 +56,7 @@ public sealed class LogoutControlPresenceGuardTests
         Assert.True(
             match.Success,
             "The workspace shell (MainLayout.razor) must render <FlowAccountMenu>, the header's " +
-            "sign-out surface (#791, #2609).");
+            "way to the sign-out surface (#791, #2609, #7655).");
 
         // Enforce the intent of #791 — the control renders only for signed-in users — without
         // pinning a single source ordering: the usage may sit in any <Authorized> block, as long
