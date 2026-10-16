@@ -870,6 +870,11 @@ else
         // generic system fault and tripped RefusalIsUnexplained; its own copy says the studio is not yet
         // taking bookings — distinct from SlotNotOpen, which is this one class rather than the whole studio.
         DomainErrorCodes.Tenant.BookingNotOpen => Localizer["Booking.Error.BookingNotOpen"],
+        // #2452 — a second payment attempt for the same booking (double submit, or the provider callback
+        // landing while the checkout is still being opened) loses on uq_payments_tenant_order_id and is
+        // refused with this key. Unmapped it read as the generic system fault and tripped
+        // FlowOSProdBookingRefusalUnexplained; the payment it collided with already exists, so say that.
+        DomainErrorCodes.Payment.OrderIdExists => Localizer["Booking.Error.PaymentAlreadyStarted"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
