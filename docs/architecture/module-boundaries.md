@@ -53,6 +53,12 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 - Consumes: practitioner and profile signals.
 - Must not own: practitioner profile lifecycle, booking rules.
 
+## Conversations
+- Owns: conversations (one per unordered pair of parties, a party being a person or a space) and their messages, the read state per party.
+- Publishes: ConversationStarted, MessageSent (never the body), ConversationRead.
+- Consumes: nothing by event. The right to write is asked through two contracts declared in `BuildingBlocks` — `IPlatformWriteBasis` (implemented in Relationships) and `ITenantWriteBasis` (implemented in CRM); the module references `BuildingBlocks` only and never consumes the edge events (ADR-0025 item 3).
+- Must not own: the relationship edge, CRM clients, roles of a space, notifications and templates.
+
 ## LearningPaths
 - Owns: learning paths, path steps, student enrollments.
 - Publishes: LearningPathPublished, StudentEnrolled, EnrollmentWithdrawn.

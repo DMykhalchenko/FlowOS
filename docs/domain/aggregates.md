@@ -365,6 +365,35 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ---
 
+## Conversations
+
+Scope: **no marker** — a conversation has a person on one side and a person or a space on the other (ADR-0025, DEC-262 item 9, DEC-360). A space reads it by participant, never by a global query.
+
+### Aggregate: Conversation
+- Purpose: the thread between two parties and the read state of each; one per unordered pair, the pair stored in a canonical order.
+- Parties: `ConversationParty = Person(PlatformActorId) | Space(TenantId)`; never a space with a space, never a party with itself.
+- Invariants:
+  - exactly two distinct parties, not space–space (`conversations.invalid_parties`)
+  - a message is written by a party of the pair, as itself or — for a space — by a person on its behalf (`conversations.not_a_participant`)
+  - no message without a basis for the right to write (`conversations.no_basis`); the basis is decided by the caller from the two kernel contracts, by the kinds of the parties
+  - an erased participant makes the thread read-only, checked before the basis (`conversations.participant_deleted`, D24-Q7)
+  - the read mark moves forward only; for a space it is one mark for the space (Q2)
+- Behaviors:
+  - start; send (returns the stored `Message`); mark read; mark a participant erased
+- Events:
+  - ConversationStarted
+  - ConversationRead
+
+### Aggregate: Message
+- Purpose: one message, its own root because a thread is read a page at a time (A0 note, 4.1).
+- Invariants:
+  - immutable; text trimmed, not empty, at most 2000 characters (Unicode text elements) and 8000 UTF-16 units (`conversations.message_empty`, `conversations.message_too_long`, D24-Q8)
+  - the author — always a person — is always stored; on behalf of a space it is whoever wrote for it (DEC-257, D24-I4)
+- Events:
+  - MessageSent (names the people, never the body; carries personal data)
+
+---
+
 ## Commerce
 
 ### Aggregate: Order

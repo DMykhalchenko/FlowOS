@@ -20,6 +20,7 @@ src/
     Attendance/
     Booking/
     ContentHub/
+    Conversations/
     CRM/
     Gamification/
     Integrations/

@@ -11324,3 +11324,17 @@ broken one (#4788).
   4. **Bounds kept as ratified in #7722:** hours 1–24, floor −3…50, a detail text up to 120, an own amenity name up to 30 (D48-A4).
 - Impacted Docs: `docs/ui/component-canon.md` (the alarm line), `docs/domain/place-characteristics-schema.md`, `docs/ui/pages/s/[Slug]/spec.md` (region 9, the shelter pill).
 - Next Action: Task #7739 (the model — this change); Task #7740 (the read model for the sheet badges, Tesseract builds the badges); a hall-level override Task when a hall needs it (P4, not filed).
+
+## DEC-360
+- Title: Conversations — `Conversation` and `Message` are two marker-less aggregate roots; the participant is a `Person | Space` discriminator (D24-Q15 item 1)
+- Status: **PROPOSED — awaiting the owner's ratification.** Shipped with the domain of A2 (#7449) because `PlatformScopeRatificationGuardTests` requires a decision that exists for every marker-less aggregate root; the content follows DEC-262 item 9 and the owner's answer D24-Q15, which asked for exactly this record.
+- Owner: Danylo
+- Related: #7449, #7402, #7633, DEC-262, DEC-115, DEC-257, ADR-0025, D24-OWN, D24-Q15, D24-Q7, D24-Q8
+- Decision:
+  1. **`Conversation` declares no scope marker.** One side is always a person, the other a person or a space, so it is neither `ITenantOwned` nor `IPlatformOwned`; it is recorded in the register of marker-less aggregate roots in `AGENTS.md`.
+  2. **`Message` is a second marker-less aggregate root**, not a child entity of `Conversation`: a thread grows without bound and is read a page at a time, and loading it through the root would make every read-mark update pay for it. It takes its scope from its conversation (D24-Q15). Row in the same register.
+  3. **The participant is `ConversationParty = Person(PlatformActorId) | Space(TenantId)`**, the same shape as `SlotOwner`, `SubscriptionSubject` and `ConnectionOwner`. It lives in the `Conversations` domain, not in the kernel: since D24-A0-1 the two write-basis contracts take plain actor and tenant ids.
+  4. **A space reads a conversation by participant** — `Space(tenantId)` — never by a global query (ADR-0025 consequences); INV-PRIV-003 is a read-contract test, built with the read side.
+- Refines: DEC-262 item 9.
+- Impacted Docs: `AGENTS.md` (the register), `docs/domain/aggregates.md`, `docs/architecture/module-boundaries.md`, `docs/architecture/solution-structure.md`.
+- Next Action: ratification by the owner; A2's application and infrastructure slices; the `ActionItem` record (D24-Q15 item 2) is a separate DEC, owned by A4 (#7349).
