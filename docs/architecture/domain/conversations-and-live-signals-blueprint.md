@@ -115,6 +115,7 @@ name it, and `Conversations` may reference nothing but `BuildingBlocks`. The con
 // BuildingBlocks.Application — implemented by Relationships (reads TeacherStudentEdge.IsChannelOpen)
 public interface IPlatformWriteBasis
 {
+    // Symmetric: the order of the two actors carries no meaning — either side may write (D24-Q12).
     Task<ChannelState> GetAsync(PlatformActorId a, PlatformActorId b, CancellationToken ct);   // Open | Revoked | None
 }
 
@@ -374,7 +375,7 @@ itself; neither touches a hot file. `A5` (push) waits for A3 and does not depend
 
 ## 9. Open questions
 
-Each has a recommendation. **Answered by the owner (D24 5b):** Q4, Q5, Q7, Q8, Q11, Q12, Q13, Q15. **Open:** Q1, Q2, Q3, Q6, Q9, Q10, Q14 (a reviewer can settle them) and Q16–Q20 (new, from the reviews of the owner's answers; Q16, Q17, Q19 and Q20 are the owner's to answer).
+Each has a recommendation. **Answered by the owner (D24 5b):** Q4, Q5, Q7, Q8, Q12, Q13, Q15. **Settled as a consequence of an answer (D24-A0-4), not asked:** Q11. **Open:** Q1, Q2, Q3, Q6, Q9, Q10, Q14 (a reviewer can settle them) and Q16–Q20 (new, from the reviews of the owner's answers; Q16, Q17, Q19 and Q20 are the owner's to answer).
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -388,7 +389,7 @@ Each has a recommendation. **Answered by the owner (D24 5b):** Q4, Q5, Q7, Q8, Q
 | Q8 | Message length limit; edit and delete? | **Answered — D24-Q8:** up to 2000 characters after trim; `conversations.message_empty` / `conversations.message_too_long`; counter by D45. Edit and delete are not mentioned, so **none in v1** stands. The unit of «character» is Q17. |
 | Q9 | Recipients of an item raised by a tenant-level event (`PaymentRefundOwed` names no person today)? | One item per recipient, resolved at creation in `Web` (the space's owner and administrators), all closed by the one resolution event. An administrator added later does not get it. D24-A0-4 adds «a person» to the event — whom, Q19. |
 | Q10 | Does a new message create an `ActionItem`? | No. D22-R1: `ActionItem` is for what needs a *decision*; a message informs, so it is a `NotificationRequest` plus the `ConversationMessage` signal. «Needs a reply» can be added later as its own item type. |
-| Q11 | When does the «mark attendance» item close? | **Settled by D24-A0-4 once the field lands:** `AttendanceMarked` gets an `OccurrenceId`; close on the **first** `AttendanceMarked` for the occurrence (#7349: marking early closes it before it appears) and always on `OccurrenceSealed` / `OccurrenceAbandoned`. No lookup through the booking's slot is needed after that PR. |
+| Q11 | When does the «mark attendance» item close? | **A consequence of D24-A0-4, not an answer to this question — it follows once the field lands:** `AttendanceMarked` gets an `OccurrenceId`; close on the **first** `AttendanceMarked` for the occurrence (#7349: marking early closes it before it appears) and always on `OccurrenceSealed` / `OccurrenceAbandoned`. No lookup through the booking's slot is needed after that PR. |
 | Q12 | Does the student's **reply** need the teacher's channel to be open? | **Answered — D24-Q12:** both sides may write, and start a conversation, while a basis exists; no consent and no «first reply»; when the basis is gone the thread is read-only and a send fails with `conversations.no_basis`. |
 | Q13 | A teacher who is also a studio's host has two conversations with the same student. Intended? | **Answered — D24-Q13:** yes — a personal thread («особисто») and a studio thread («· Простір Дихання»); the studio one is seen by the owner and administrators (D24-I4), the personal one by the two people only; never merged or linked. «Написати записаним» from a studio class sheet writes to the studio thread, from a class with no studio to the personal one. |
 | Q14 | An administrator removed from a space keeps seeing the tenant-level `ActionItem`s created for them. | Re-check authority **on read** for tenant-level item types (`ISpaceAuthority`, once per tenant per request) — the single source of truth, no new event. Closing on a role-removal event would be cheaper per read but Platform raises none today. |
