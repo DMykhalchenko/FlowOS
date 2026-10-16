@@ -923,6 +923,22 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Events Produced: `WaitlistPromoted` (carries `PromotionExpiresAtUtc`, the time in «Місце тримаємо до …»)
 - Error Codes: `booking.invalid_waitlist_transition`, `booking.class_already_started`, `membership.expired`, `membership.frozen`
 
+### SetBookingStudentNote
+- Owning Context: Booking
+- Aggregate: Booking
+- Purpose: the student writes, changes or clears the note the LEADER of the class reads (DEC-355 item 11, #7675). Not the CRM `Client.PrivateNote`.
+- Preconditions: the booking is the caller's own (else `booking.not_found` — not forbidden); not cancelled; the text, trimmed, is at most 500 characters.
+- State Transition: `Booking.StudentNote` set / cleared (no status change); an unchanged text raises nothing.
+- Events Produced: `BookingStudentNoteSet` — carries `HasNote` on the wire and the text **in memory only** (`[JsonIgnore]`), so the personal-data export reads it and the outbox log never holds it.
+- Error Codes: `booking.not_found`, `booking.student_note_not_allowed`, `booking.student_note_too_long`
+- Erasure: `EraseStudentNotesHandler` — on `ClientDataErased` (a studio client) and on `PrivacyRequestCompleted/AccountDeletion` (a venue-less booking's actor).
+
+### GetSlotStudentNotes
+- Owning Context: Booking
+- Purpose: the notes students left on one class — for its leader only; Booking cannot tell who leads, so `BookingStudentNoteClient` (Web) resolves that (owning practitioner or linked studio instructor) and returns nothing otherwise. The note is on no DTO the space or another student reads.
+- Preconditions: caller is the leader (enforced in Web).
+- Result: `SlotStudentNoteDto(BookingId, ClientId, Note)` for non-cancelled bookings with a note.
+
 ### ConfirmBooking
 - Owning Context: Booking
 - Aggregate: Booking
