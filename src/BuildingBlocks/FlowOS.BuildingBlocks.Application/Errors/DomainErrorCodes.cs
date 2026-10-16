@@ -73,6 +73,7 @@ public static class DomainErrorCodes
         public const string OnlineClassHasNoVenue = "schedule.online_class_has_no_venue";
         public const string FormatLocked = "schedule.format_locked";
         public const string SlotAlreadyEnded = "schedule.slot_already_ended";
+        public const string SlotAlreadyStarted = "schedule.slot_already_started";
         public const string MeetingLinkInvalid = "schedule.meeting_link_invalid";
         public const string MeetingLinkTooLong = "schedule.meeting_link_too_long";
         public const string SlotNotFound = "schedule.slot_not_found";

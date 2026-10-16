@@ -41,4 +41,16 @@ public sealed class DomainErrorLocalizerTests
         // the second is a bug that must keep bubbling — dressing it as a rejection would hide it.
         Assert.Equal(expected, DomainErrorLocalizer.IsDomainErrorCode(message));
     }
+
+    // #7759 — cancelling or moving a class that has started threw `schedule.slot_already_started`, which had no
+    // sentence, so a host saw «Error: schedule.slot_already_started».
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public void SlotAlreadyStarted_HasASentence_InBothLanguages(string culture)
+    {
+        Assert.True(DomainErrorLocalizer.TryLocalize("schedule.slot_already_started", out var message, culture));
+        Assert.False(string.IsNullOrWhiteSpace(message));
+        Assert.DoesNotContain("schedule.", message);
+    }
 }
