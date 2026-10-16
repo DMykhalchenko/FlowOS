@@ -253,7 +253,6 @@ public sealed class OrphanedHandlerGuardTests
         // wiring (this slice) — and the four handlers are registered and resolvable. What does not exist yet is a CALLER: the
         // first one is the «Вхідні» screen (A6, #7459), whose Web client (ADR-0014: a per-operation scope) composes them. They
         // come off this list in the commit that wires that client. A deferral with a name, not a verdict.
-        ["ExpireDueActionItemsHandler"] = "#7349 — the expiry worker (with its heartbeat) is the next slice of A4",
         ["GetOpenActionsQueryHandler"] = "#7459 — the «Потребує дії» screen (A6) is the first caller; also behind the count handler",
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
         ["SetRentalTermsHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen (and the premises wizard, #7502) is the first caller; the terms are read by the rent handlers already",

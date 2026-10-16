@@ -207,6 +207,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.DigestDispatchWorke
 // and nobody opening a page is what makes that happen.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>(
     "booking-waitlist-promotion-expiry", FlowOS.Web.Booking.WaitlistPromotionExpiryWorker.SweepInterval);
+// #7349 — «Потребує дії»: an item whose deadline passed closes as Expired.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ActionItemExpiryWorker>(
+    "notifications-action-item-expiry", FlowOS.Web.Notifications.ActionItems.ActionItemExpiryWorker.SweepInterval);
 // #5394 — an unconditional proof-of-life line for the log pipeline itself, so its absence in
 // Loki/podman logs is the signal rather than something inferred from the silence of business workers.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWorker>(
