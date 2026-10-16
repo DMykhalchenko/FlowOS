@@ -32,7 +32,11 @@ namespace FlowOS.Tests.Component;
 public sealed class ClassRosterClientTests
 {
     private static readonly TenantId Studio = TenantId.New();
-    private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+    // The moment the run starts, not a date. The slots below are built with the real ScheduleSlot.Create, which refuses a start
+    // in the past by the REAL clock (schedule.slot_start_in_past): with `Now` fixed at 2026-10-16 12:00Z, «Now + 5 h» turned
+    // into the past at 17:00Z that day and every pull request's CI went red, and «Now + 1 day» would have done the same at
+    // noon the next day. The client under test still runs on FixedClock(Now), so every offset below means what it did.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private sealed class Fixture
     {
