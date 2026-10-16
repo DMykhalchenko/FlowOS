@@ -100,6 +100,20 @@ internal sealed class MockupsScenario : ISeedScenario
 
     private enum ClassState { Open, Draft, Cancelled, Full, Completed, Online }
 
+    // What the two halls hold, in the order of ClassSpec.Hall.
+    internal static readonly int[] HallCapacities = [14, 8];
+
+    // Every class that sits in a hall, with the seats it declares — INV-SCH-HALL-001 reads these, on any day. An online
+    // class takes no hall (the route for a class still ahead passes none), so its seats are not bound by one.
+    internal static IEnumerable<(string Title, int Capacity, int HallCapacity)> HallBoundClasses =>
+        Week.Where(spec => spec.State != ClassState.Online).Select(spec => (spec.Title, spec.Capacity, HallCapacities[spec.Hall]));
+
+    // The route for a class that already happened (CreateHistoricalScheduleSlot) knows no online format and no venue-less
+    // class: it always sits in a hall, and the hall bounds it — with no hall named it takes the studio's first one. So a
+    // past class is recorded with the seats its hall holds, never more. The online class of 30 seats was recorded as 30 in a
+    // hall of 14 on every Friday after 08:00 Kyiv, the moment it became «past», and the whole seed failed (#7798).
+    internal static int SeatsInHall(int declared, int hall) => Math.Min(declared, HallCapacities[hall]);
+
     // Halls: 0 = «Світлий зал» (14), 1 = «Камерний зал» (8). Instructors: 0 = the host, 1 = the independent
     // teacher (has an account), 2 = a studio instructor with no account.
     private static readonly ClassSpec[] Week =
@@ -187,11 +201,11 @@ internal sealed class MockupsScenario : ISeedScenario
         // ── halls (two, with photos) ──────────────────────────────────────────────────────────────
         var createHall = services.GetRequiredService<CreateHallHandler>();
         var bright = await createHall.HandleAsync(new CreateHallCommand(
-                tenantId, "Світлий зал", 14, Equipment: "Килимки · блоки · ремені",
+                tenantId, "Світлий зал", HallCapacities[0], Equipment: "Килимки · блоки · ремені",
                 PhotoUrl: await DemoPeople.UploadCoverAsync(services, tenantId, SeedImages.HallPhotos[0], cancellationToken).ConfigureAwait(false),
                 DisciplinesWelcomed: ["Hatha", "Vinyasa", "Yin", "Meditation", "Ashtanga"]), cancellationToken).ConfigureAwait(false);
         var small = await createHall.HandleAsync(new CreateHallCommand(
-                tenantId, "Камерний зал", 8, Equipment: "Реформери · килимки",
+                tenantId, "Камерний зал", HallCapacities[1], Equipment: "Реформери · килимки",
                 PhotoUrl: await DemoPeople.UploadCoverAsync(services, tenantId, SeedImages.HallPhotos[1], cancellationToken).ConfigureAwait(false),
                 DisciplinesWelcomed: ["Pilates", "Restorative"]), cancellationToken).ConfigureAwait(false);
         var halls = new[] { bright, small };
@@ -346,7 +360,7 @@ internal sealed class MockupsScenario : ISeedScenario
                 // A class that already happened has to come through the seed-only historical route and be
                 // conducted through the domain path (Open → present → Seal), never by writing rows.
                 var past = await createPast.HandleAsync(new CreateHistoricalScheduleSlotCommand(
-                        tenantId, spec.Title, start, end, spec.Capacity, spec.Discipline,
+                        tenantId, spec.Title, start, end, SeatsInHall(spec.Capacity, spec.Hall), spec.Discipline,
                         HallId: hall, InstructorId: instructor, CoverImageUrl: cover), cancellationToken).ConfigureAwait(false);
                 if (spec.State is ClassState.Completed or ClassState.Open or ClassState.Full or ClassState.Online)
                 {
