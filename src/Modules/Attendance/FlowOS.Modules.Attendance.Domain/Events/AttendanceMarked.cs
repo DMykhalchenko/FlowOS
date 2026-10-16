@@ -11,8 +11,10 @@ public sealed record AttendanceMarked(
     ClientId ClientId,
     DateTimeOffset OccurredAtUtc,
     AttendanceStatus Status,
-    // D24-A0-4 — the class this mark belongs to, so a mark made from the slot sheet can close the matching ActionItem.
-    // Set where the mark comes from an occurrence; null for a per-booking AttendanceRecord, which does not know one.
+    // D24-A0-4 — the class this mark belongs to. Set ONLY on the marks an occurrence republishes at seal; null for a per-booking
+    // AttendanceRecord, which does not know one. It is therefore NOT what closes the «mark attendance» item early: a mark made
+    // from the slot sheet raises ParticipantMarkedPresent, which carries the occurrence already, and the seal closes the item
+    // through OccurrenceSealed anyway (D24-Q11, corrected in review of #7849).
     // New, optional, with a default: an outbox row written before the field existed has none.
     ActOccurrenceId? OccurrenceId = null) : ICarriesPersonalData
 {
