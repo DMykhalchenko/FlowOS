@@ -5,6 +5,10 @@
 # CONTRIBUTING.md § Contributor sign-off (DCO). Not yet a required branch-protection status
 # check — see DEC-104 (docs/domain/decision-log.md) for the follow-up that needs the owner's
 # explicit confirmation.
+#
+# FlowOS#7803 — runs on an Ubicloud GitHub Actions runner, like ci.yml. This check is only a `git
+# rev-list` + `grep` over the PR's own commits, so it is sized at standard-2 (the smallest tier)
+# rather than ci.yml's standard-4; there is no build and no apt work here.
 name: dco
 
 "on":
@@ -16,7 +20,7 @@ concurrency:
 
 jobs:
   check-signoff:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
