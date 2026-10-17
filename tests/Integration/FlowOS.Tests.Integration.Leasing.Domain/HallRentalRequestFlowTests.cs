@@ -21,9 +21,11 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private static readonly TenantId Landlord = TenantId.New();
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
     private static readonly Guid Hall = Guid.NewGuid();
+    private static readonly Guid OtherHall = Guid.NewGuid();
 
     private string _connectionString = "";
     private readonly Availability _availability = new();
+    private readonly Plan _plan = new();
 
     public async Task InitializeAsync()
     {
@@ -46,7 +48,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null)
     {
         await using var ctx = new LeasingDbContext(Options());
-        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), new NoLimit(), new TheHall(), TimeProvider.System).HandleAsync(
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
                 Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], IsRentable: rentable),
             CancellationToken.None);
@@ -56,7 +58,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await new RequestHallRentalHandler(
-            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, TimeProvider.System)
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(), _plan, TimeProvider.System)
             .HandleAsync(
                 new RequestHallRentalCommand(landlord ?? Landlord, by ?? Teacher, Hall, start, start.AddMinutes(minutes)),
                 CancellationToken.None);
@@ -66,7 +68,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         await new ConfirmHallRentalHandler(
-            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, TimeProvider.System)
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(), _plan, TimeProvider.System)
             .HandleAsync(new ConfirmHallRentalCommand(landlord ?? Landlord, id), CancellationToken.None);
     }
 
@@ -341,7 +343,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
             var late = new LateClock(Start().AddMinutes(5));
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 new ConfirmHallRentalHandler(
-                    new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, late)
+                    new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(), _plan, late)
                     .HandleAsync(new ConfirmHallRentalCommand(Landlord, request.Id), CancellationToken.None));
 
             Assert.Equal("hall_rental.window_in_past", ex.Message);
@@ -366,19 +368,83 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
             => Refuse is null ? Task.CompletedTask : throw new InvalidOperationException(Refuse);
     }
 
-    // The tests here are about the request, not the plan: no limit, and the one hall is the studio's.
-    private sealed class NoLimit : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
+    // #7342 — a lowered quota stops new use and keeps confirmed requests. Two halls are for rent; the plan lapses to one.
+    [Fact]
+    public async Task AfterALapse_AConfirmedRentalSurvives_AndTheHallBeyondTheLimitTakesNoNewRequest()
     {
-        public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
-            => Task.FromResult<int?>(null);
+        _plan.Limit = null;
+        // OtherHall was offered FIRST, then Hall: under a limit of one, OtherHall is the one kept.
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: OtherHall);
+        await Task.Delay(20);
+        await SetTermsAsync(ConfirmationMode.Auto, hallId: Hall);
+        var confirmed = await RequestAsync(Start());
+        Assert.Equal(HallRentalStatus.Confirmed, confirmed.Status);
 
-        public Task<int?> LimitAsync(PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
-            => Task.FromResult<int?>(null);
+        _plan.Limit = 1;
+
+        // The rental that was confirmed is untouched, and its lease is still active.
+        var stored = await ReloadAsync(confirmed.Id);
+        Assert.Equal(HallRentalStatus.Confirmed, stored.Status);
+        await using (var ctx = new LeasingDbContext(Options()))
+            Assert.Equal(HostLeaseStatus.Active, (await ctx.HostLeases.AsNoTracking().SingleAsync(l => l.Id == stored.HostLeaseId)).Status);
+
+        // The hall beyond the limit takes no new request ...
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RequestAsync(Start(5), by: PlatformActorId.New()));
+        Assert.Equal("platform.quota_exceeded.rentable_halls", ex.Message);
+        await using var check = new LeasingDbContext(Options());
+        Assert.Equal(1, await check.HallRentalRequests.CountAsync(r => r.TenantId == Landlord));
     }
 
+    // The control for the test above: the SAME hall, the same call, takes the request again once the plan allows it (Pro).
+    [Fact]
+    public async Task TheHallBeyondTheLimit_TakesRequestsAgain_WhenThePlanIsLiftedAgain()
+    {
+        _plan.Limit = null;
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: OtherHall);
+        await Task.Delay(20);
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: Hall);
+
+        _plan.Limit = 1;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start()));
+
+        _plan.Limit = null;
+        Assert.Equal(HallRentalStatus.Pending, (await RequestAsync(Start())).Status);
+    }
+
+    // Confirming a Pending request is new use too: a hall that fell beyond the limit while it waited cannot confirm it.
+    [Fact]
+    public async Task APendingRequest_OnAHallThatFellBeyondTheLimit_CannotBeConfirmed()
+    {
+        _plan.Limit = null;
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: OtherHall);
+        await Task.Delay(20);
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: Hall);
+        var pending = await RequestAsync(Start());
+
+        _plan.Limit = 1;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmAsync(pending.Id));
+        Assert.Equal("platform.quota_exceeded.rentable_halls", ex.Message);
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(pending.Id)).Status);
+    }
+
+    // The plan: no limit unless a test sets one. A subject entitled to Pro has none (null).
+    private sealed class Plan : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
+    {
+        public int? Limit { get; set; }
+
+        public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
+            => Task.FromResult(Limit);
+
+        public Task<int?> LimitAsync(PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
+            => Task.FromResult(Limit);
+    }
+
+    // The studio's halls: the one under test, plus a second whose terms were switched on FIRST (a lowered quota keeps the first).
     private sealed class TheHall : IStudioHallDirectory
     {
         public Task<IReadOnlyList<Guid>> ListHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<Guid>>([Hall]);
+            => Task.FromResult<IReadOnlyList<Guid>>([Hall, OtherHall]);
     }
 }

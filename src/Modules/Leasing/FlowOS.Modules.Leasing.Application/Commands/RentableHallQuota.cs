@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 
 namespace FlowOS.Modules.Leasing.Application.Commands;
@@ -43,6 +46,27 @@ internal static class RentableHallQuota
         var countAfter = RentableHalls(halls, after).Count;
 
         if (countAfter > countBefore && countAfter > max)
+            throw new InvalidOperationException(DomainErrorCodes.Platform.QuotaExceededRentableHalls);
+    }
+
+    // «A lowered quota stops new use and keeps confirmed requests»: a hall beyond the first `limit` rentable ones takes no new
+    // request and no new confirmation, and what was already confirmed is left alone.
+    public static async Task EnsureHallIsWithinQuotaAsync(
+        TenantId landlordTenantId,
+        Guid hallId,
+        IRentalTermsRepository terms,
+        IStudioHallDirectory directory,
+        IPlanQuotaQuery quota,
+        CancellationToken cancellationToken)
+    {
+        var limit = await quota.LimitAsync(landlordTenantId, QuotaKind.RentableHalls, cancellationToken).ConfigureAwait(false);
+        if (limit is not { } max)
+            return;
+
+        var halls = await directory.ListHallIdsAsync(landlordTenantId, cancellationToken).ConfigureAwait(false);
+        var rows = Snapshot(await terms.ListForTenantAsync(landlordTenantId, cancellationToken).ConfigureAwait(false));
+
+        if (!RentableHalls(halls, rows).Take(max).Contains(hallId))
             throw new InvalidOperationException(DomainErrorCodes.Platform.QuotaExceededRentableHalls);
     }
 }
