@@ -3238,8 +3238,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Conversion.DisciplineLabel" xml:space="preserve">
     <value>Practice</value>
   </data>
-  <data name="Conversion.DisciplinePlaceholder" xml:space="preserve">
-    <value>Choose a direction</value>
+  <data name="Conversion.DisciplineNone" xml:space="preserve">
+    <value>Skip</value>
   </data>
   <data name="Conversion.DisciplineYoga" xml:space="preserve">
     <value>Yoga</value>
