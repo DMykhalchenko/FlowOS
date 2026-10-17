@@ -77,6 +77,7 @@ public sealed class ConversationsErasureTests : IClassFixture<OutboxFixture>
         var services = new ServiceCollection();
         services.AddScoped(_ => NewContext());
         services.AddScoped<IConversationRepository, EfConversationRepository>();
+        services.AddScoped<IUserMessageTemplateRepository, EfUserMessageTemplateRepository>();
         services.AddScoped<ErasePersonHandler>();
         return new ConversationsAccountErasureHandler(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
