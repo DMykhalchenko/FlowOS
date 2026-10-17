@@ -168,6 +168,7 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(h => h.Capacity).HasColumnName("capacity");
             b.Property(h => h.Equipment).HasColumnName("equipment").HasMaxLength(500);
             b.Property(h => h.PhotoUrl).HasColumnName("photo_url").HasMaxLength(2048);
+            b.Property(h => h.CreatedAtUtc).HasColumnName("created_at_utc");
 
             // #2530 — the practices this space welcomes. jsonb + a value comparer, mirroring
             // StudentProfile.DisciplinePreferences: a converted collection without a comparer is compared

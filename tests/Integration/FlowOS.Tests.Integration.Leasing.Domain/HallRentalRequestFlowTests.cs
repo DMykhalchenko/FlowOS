@@ -427,7 +427,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     public async Task AfterALapse_AConfirmedRentalSurvives_AndTheHallBeyondTheLimitTakesNoNewRequest()
     {
         _plan.Limit = null;
-        // OtherHall was offered FIRST, then Hall: under a limit of one, OtherHall is the one kept.
+        // OtherHall is the older hall: under a limit of one, OtherHall is the one kept.
         await SetTermsAsync(ConfirmationMode.Manual, hallId: OtherHall);
         await Task.Delay(20);
         await SetTermsAsync(ConfirmationMode.Auto, hallId: Hall);
@@ -483,6 +483,22 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(pending.Id)).Status);
     }
 
+    // DEC-362 B-3 — the quota keeps the OLDEST HALL, not the one turned on first: Hall's terms were switched on before OtherHall's, yet the
+    // older hall (the directory lists OtherHall first) keeps its place when the plan allows one.
+    [Fact]
+    public async Task UnderALoweredLimit_TheOlderHallIsKept_EvenIfItWasTurnedOnLater()
+    {
+        _plan.Limit = null;
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: Hall);
+        await Task.Delay(20);
+        await SetTermsAsync(ConfirmationMode.Manual, hallId: OtherHall);
+        _plan.Limit = 1;
+
+        Assert.Equal(HallRentalStatus.Pending, (await RequestForHallAsync(OtherHall)).Status);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestForHallAsync(Hall));
+        Assert.Equal("platform.quota_exceeded.rentable_halls", ex.Message);
+    }
+
     // QA, review of #7869 — halls under ONE shared default row have the same «since». Which one a limit of 1 keeps must follow the
     // directory's own, stable order and not the random ids: the first listed is the kept one, whichever way round the two are listed.
     [Theory]
@@ -494,8 +510,8 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         _hallOrder.Reversed = reversed;
         await SetDefaultTermsAsync();
         _plan.Limit = 1;
-        var first = reversed ? OtherHall : Hall;
-        var second = reversed ? Hall : OtherHall;
+        var first = reversed ? Hall : OtherHall;
+        var second = reversed ? OtherHall : Hall;
 
         Assert.Equal(HallRentalStatus.Pending, (await RequestForHallAsync(first)).Status);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestForHallAsync(second));
@@ -533,7 +549,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
             => Task.FromResult(Limit);
     }
 
-    // The studio's halls: the one under test, plus a second whose terms were switched on FIRST (a lowered quota keeps the first).
+    // The studio's halls, oldest first (DEC-362 B-3): OtherHall is the older of the two, the one a lowered quota keeps; Reversed lists them the other way round.
     private sealed class HallOrder
     {
         public bool Reversed { get; set; }
@@ -542,6 +558,6 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private sealed class TheHall(HallOrder order) : IStudioHallDirectory
     {
         public Task<IReadOnlyList<Guid>> ListHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<Guid>>(order.Reversed ? [OtherHall, Hall] : [Hall, OtherHall]);
+            => Task.FromResult<IReadOnlyList<Guid>>(order.Reversed ? [Hall, OtherHall] : [OtherHall, Hall]);
     }
 }
