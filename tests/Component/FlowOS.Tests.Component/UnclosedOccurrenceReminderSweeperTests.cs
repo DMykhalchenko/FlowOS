@@ -168,26 +168,96 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
 
     private static PlatformActorId AnActor() => PlatformActorId.New();
 
-    // DEC-364 item 4 — a reminder is a tenant notification resolved through the studio's roster, so a studio-less overdue class is skipped, not thrown
-    // on; the tenanted overdue class beside it is still reminded, so the zero for the studio-less one is the skip and not an empty sweep.
+    // DEC-366 — the reminder of a class with no studio. The teacher is the host part of the occurrence (the sweeper that opened it anchored the class
+    // on the slot's practitioner owner); there is no studio, no roster and no host beside them. Sent in their name (D42-W3), recorded with no tenant.
+    private static ActOccurrence StudioLessAt(PlatformActorId teacher, DateTimeOffset expectedEndAt) =>
+        ActOccurrence.OpenOnSchedule(null, new AttSlotId(Guid.NewGuid()), TrustSubjectRef.From(teacher), expectedEndAt);
+
     [Fact]
-    public async Task AStudioLessOverdueOccurrence_IsSkipped_WithoutStoppingTheSweepForTheRest()
+    public async Task AStudioLessClass_OverdueByTwoHours_RemindsTheTeacherInTheirName_WithNoTenant()
+    {
+        var teacher = AnActor();
+        var h = new Harness(slot: null, instructor: null, hostFallback: null, teacherName: "Олена Марчук");
+        var occurrence = StudioLessAt(teacher, Now.AddHours(-3));
+        h.Store.Add(occurrence);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        var request = Assert.Single(h.Requests);
+        Assert.Null(request.TenantIdOrNull);
+        Assert.Equal(UnclosedOccurrenceReminderSweeper.TeacherReminderTemplateKey, request.TemplateKey);
+        Assert.Equal($"actor:{teacher.Value}", request.RecipientRef);
+        Assert.Equal(occurrence.Id.Value.ToString(), request.CorrelationKey);
+        Assert.Equal("1", request.Parameters[NotificationParameterKeys.SenderIsTeacher]);
+        Assert.Equal("Олена Марчук", request.Parameters[NotificationParameterKeys.SenderName]);
+    }
+
+    // No name found: still sent in the teacher's name (the sender falls back at send time), with no SenderName to lie with.
+    [Fact]
+    public async Task AStudioLessClass_WithNoNameFound_IsStillSentInTheTeachersName_WithoutAName()
+    {
+        var h = new Harness(slot: null, instructor: null, hostFallback: null, teacherName: null);
+        h.Store.Add(StudioLessAt(AnActor(), Now.AddHours(-3)));
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var request = Assert.Single(h.Requests);
+        Assert.Equal("1", request.Parameters[NotificationParameterKeys.SenderIsTeacher]);
+        Assert.False(request.Parameters.ContainsKey(NotificationParameterKeys.SenderName));
+    }
+
+    // At 24 h the studio class reminds teacher AND host; here they are one person, so the escalation goes to them once, not twice.
+    [Fact]
+    public async Task AStudioLessClass_OverdueBy24Hours_GetsBothReminders_EachOnceToTheSamePerson()
+    {
+        var teacher = AnActor();
+        var h = new Harness(slot: null, instructor: null, hostFallback: null);
+        h.Store.Add(StudioLessAt(teacher, Now.AddHours(-25)));
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(2, h.Requests.Count);
+        Assert.All(h.Requests, r => Assert.Equal($"actor:{teacher.Value}", r.RecipientRef));
+        Assert.Contains(h.Requests, r => r.TemplateKey == UnclosedOccurrenceReminderSweeper.TeacherReminderTemplateKey);
+        Assert.Contains(h.Requests, r => r.TemplateKey == UnclosedOccurrenceReminderSweeper.EscalationTemplateKey);
+    }
+
+    [Fact]
+    public async Task AStudioLessClass_IsRemindedOnce_HoweverManyTimesTheSweepRuns()
+    {
+        var h = new Harness(slot: null, instructor: null, hostFallback: null);
+        h.Store.Add(StudioLessAt(AnActor(), Now.AddHours(-3)));
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        var second = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, second);
+        Assert.Single(h.Requests);
+    }
+
+    // The mark is already set (the occurrence is sealed): FindOpenPastGrace does not return it, so nothing is sent — and the studio class beside it,
+    // still open, is reminded, so the zero is the seal and not a sweep that sends nothing.
+    [Fact]
+    public async Task AStudioLessClass_AlreadySealed_IsNotReminded_WhileAnOpenStudioClassBesideIt_Is()
     {
         var tenantId = TenantId.New();
         var instructorActorId = new PlatformActorId(Guid.NewGuid());
         var instructor = StudioInstructor.Create(tenantId, "Instructor");
         instructor.LinkActor(instructorActorId);
         var slot = ScheduleSlot.Create(tenantId, "Class", AFutureRange, 10, "yoga", HallId.New(), instructor.Id);
-
         var h = new Harness(slot, instructor, hostFallback: null);
-        h.Store.Add(ActOccurrence.OpenOnSchedule(null, new AttSlotId(Guid.NewGuid()), TrustSubjectRef.From(AnActor()), Now.AddHours(-3)));
-        var tenanted = OpenOnScheduleAt(tenantId, slot.Id.Value, AnActor(), Now.AddHours(-3));
-        h.Store.Add(tenanted);
+        var sealedStudioLess = StudioLessAt(AnActor(), Now.AddHours(-3));
+        sealedStudioLess.ResolvePendingPartsAsNotFulfilled();
+        sealedStudioLess.SealOnTimeout(new AlwaysAssemblesProof());
+        h.Store.Add(sealedStudioLess);
+        h.Store.Add(OpenOnScheduleAt(tenantId, slot.Id.Value, AnActor(), Now.AddHours(-3)));
 
-        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 
-        Assert.Equal(1, sent);
-        Assert.Equal(tenanted.Id.Value.ToString(), Assert.Single(h.Attempted).CorrelationKey);
+        var request = Assert.Single(h.Requests);
+        Assert.Equal($"actor:{instructorActorId.Value}", request.RecipientRef);
+        Assert.NotNull(request.TenantIdOrNull);
     }
 
     private static ActOccurrence OpenOnScheduleAt(TenantId tenantId, Guid slotId, PlatformActorId host, DateTimeOffset expectedEndAt)
@@ -198,14 +268,20 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
         public PresenceProofResult TryAssemble(ActOccurrence occurrence) => new PresenceProofResult.Assembled();
     }
 
+    private sealed class FakeSenderNames(string? name) : IStudioLessSenderNameResolver
+    {
+        public Task<string?> ResolveAsync(PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(name);
+    }
+
     private sealed class Harness
     {
         public List<ActOccurrence> Store { get; } = [];
         public List<(string TemplateKey, string RecipientRef, string CorrelationKey)> Attempted { get; } = [];
         public UnclosedOccurrenceReminderSweeper Sweeper { get; }
+        public List<NotificationRequest> Requests { get; } = [];
         public Action<string, string> MarkDelivered { get; private set; } = (_, _) => { };
 
-        public Harness(ScheduleSlot? slot, StudioInstructor? instructor, PlatformActorId? hostFallback)
+        public Harness(ScheduleSlot? slot, StudioInstructor? instructor, PlatformActorId? hostFallback, string? teacherName = null)
         {
             var slots = Substitute.For<IScheduleSlotRepository>();
             slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -230,24 +306,24 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
                         .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantIdOrNull?.Value))
                         .ToList();
                 });
-            occurrences.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            occurrences.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId?>(), Arg.Any<CancellationToken>())
                 .Returns(ci => Task.FromResult(Store.FirstOrDefault(
-                    o => o.Id == ci.Arg<ActOccurrenceId>() && o.TenantId == ci.Arg<TenantId>())));
+                    o => o.Id == ci.Arg<ActOccurrenceId>() && o.TenantIdOrNull == ci.Arg<TenantId?>())));
 
             // A real (status-aware) store — the actual mechanism the sweep's idempotency rests on, not a
             // stand-in for it. Mirrors NotificationRepository.ExistsForCorrelationAsync exactly: a one-shot
             // reminder template's row is a duplicate at ANY status (#5719); every other template only while
             // still Requested — a terminal Sent/Failed row must not block a resend.
-            var store = new List<NotificationRequest>();
+            var store = Requests;
             var notifications = Substitute.For<INotificationRepository>();
             notifications.ExistsForCorrelationAsync(
-                Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                Arg.Any<TenantId?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
                     var templateKey = ci.ArgAt<string>(4);
                     var anyStatus = OneShotReminderTemplates.Contains(templateKey);
                     return store.Any(n =>
-                        n.TenantId == ci.ArgAt<TenantId>(0) && n.RecipientRef == ci.ArgAt<string>(1)
+                        n.TenantIdOrNull == ci.ArgAt<TenantId?>(0) && n.RecipientRef == ci.ArgAt<string>(1)
                         && n.CorrelationKey == ci.ArgAt<string>(2) && n.Channel == ci.ArgAt<NotificationChannel>(3)
                         && n.TemplateKey == templateKey
                         && (anyStatus || n.Status == NotificationDeliveryStatus.Requested));
@@ -257,7 +333,7 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
                 {
                     var r = ci.Arg<NotificationRequest>();
                     var isDuplicate = store.Any(n =>
-                        n.TenantId == r.TenantId && n.RecipientRef == r.RecipientRef
+                        n.TenantIdOrNull == r.TenantIdOrNull && n.RecipientRef == r.RecipientRef
                         && n.CorrelationKey == r.CorrelationKey && n.Channel == r.Channel
                         && n.TemplateKey == r.TemplateKey && n.Status == NotificationDeliveryStatus.Requested);
                     if (isDuplicate)
@@ -283,6 +359,7 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
                 occurrences,
                 new BookingHostRecipientResolver(slots, instructors, hostResolver),
                 request,
+                new FakeSenderNames(teacherName),
                 NullLogger<UnclosedOccurrenceReminderSweeper>.Instance);
         }
     }

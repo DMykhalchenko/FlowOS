@@ -35,4 +35,8 @@ public interface IEmailSender
 /// a fabricated one: the configured From is `no-reply@`, so a letter that asks to be answered without this
 /// header points the reader at a mailbox nobody reads (#4142). Only a letter whose copy actually asks for a
 /// reply sets it — the two land together or neither does.
-public sealed record EmailMessage(string To, string Subject, string Body, string? HtmlBody = null, string? ReplyTo = null);
+public sealed record EmailMessage(
+    string To, string Subject, string Body, string? HtmlBody = null, string? ReplyTo = null,
+    // DEC-366 / D42-K-E2 — the From DISPLAY name, when a message is sent in someone's name («{teacher} через FlowOS»). Null keeps the platform's
+    // configured name. Never the address: that stays the platform's no-reply, so no sender identity is needed.
+    string? FromName = null);

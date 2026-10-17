@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -40,17 +41,20 @@ public sealed class UnclosedOccurrenceReminderSweeper
     private readonly IActOccurrenceRepository _occurrences;
     private readonly BookingHostRecipientResolver _teacherResolver;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly IStudioLessSenderNameResolver _senderNames;
     private readonly ILogger<UnclosedOccurrenceReminderSweeper> _logger;
 
     public UnclosedOccurrenceReminderSweeper(
         IActOccurrenceRepository occurrences,
         BookingHostRecipientResolver teacherResolver,
         RequestNotificationHandler requestNotification,
+        IStudioLessSenderNameResolver senderNames,
         ILogger<UnclosedOccurrenceReminderSweeper> logger)
     {
         _occurrences = occurrences;
         _teacherResolver = teacherResolver;
         _requestNotification = requestNotification;
+        _senderNames = senderNames;
         _logger = logger;
     }
 
@@ -99,10 +103,9 @@ public sealed class UnclosedOccurrenceReminderSweeper
     private async Task<int> RemindOneAsync(
         OpenOccurrenceRef occurrenceRef, string templateKey, bool includeHost, CancellationToken cancellationToken)
     {
-        // DEC-364 item 4 — the reminder is a tenant notification and resolves the teacher through the studio's
-        // roster; a studio-less class has neither, so it is skipped rather than thrown on.
+        // DEC-366 — a class with no studio has no studio roster to resolve a teacher through: its host part IS the teacher.
         if (occurrenceRef.TenantId is not { } tenantGuid)
-            return 0;
+            return await RemindStudioLessAsync(occurrenceRef, templateKey, cancellationToken).ConfigureAwait(false);
 
         var tenantId = new TenantId(tenantGuid);
         var occurrence = await _occurrences
@@ -157,5 +160,50 @@ public sealed class UnclosedOccurrenceReminderSweeper
         }
 
         return sent;
+    }
+
+    // DEC-366 — the reminder of a class with no studio. The teacher is the HOST part of the occurrence (the sweeper that opened it anchored the class on
+    // the slot's practitioner owner); there is no host beside them, so the +24 h escalation goes to the same person, once. Sent in the teacher's name
+    // (D42-W3), with no studio. Already sealed or abandoned occurrences are not in FindOpenPastGrace, which is how «the mark is already set» silences it.
+    private async Task<int> RemindStudioLessAsync(OpenOccurrenceRef occurrenceRef, string templateKey, CancellationToken cancellationToken)
+    {
+        var occurrence = await _occurrences
+            .FindAsync(new ActOccurrenceId(occurrenceRef.OccurrenceId), tenantId: null, cancellationToken)
+            .ConfigureAwait(false);
+        if (occurrence is null)
+            return 0;
+
+        if (occurrence.Parts.FirstOrDefault(p => p.Role == AttendanceActRole.Host)?.Subject is not { } teacher)
+            return 0;
+
+        var teacherActor = new PlatformActorId(teacher.Opaque);
+        var parameters = StudioLessSender.Parameters(
+            await _senderNames.ResolveAsync(teacherActor, cancellationToken).ConfigureAwait(false),
+            new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = "/calendar" });
+
+        try
+        {
+            await _requestNotification.HandleAsync(
+                new RequestNotificationCommand(
+                    null,
+                    NotificationChannel.Email,
+                    templateKey,
+                    RecipientRef.ForActor(teacher.Opaque).ToString(),
+                    occurrenceRef.OccurrenceId.ToString(),
+                    parameters),
+                cancellationToken).ConfigureAwait(false);
+            return 1;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+        {
+            return 0;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _logger.LogWarning(
+                ex, "{TemplateKey} reminder refused for actor {ActorId} on studio-less occurrence {OccurrenceId}.",
+                templateKey, teacher.Opaque, occurrenceRef.OccurrenceId);
+            return 0;
+        }
     }
 }

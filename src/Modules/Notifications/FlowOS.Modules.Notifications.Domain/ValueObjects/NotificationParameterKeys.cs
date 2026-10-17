@@ -40,4 +40,14 @@ public static class NotificationParameterKeys
     /// viewer to ask.</para>
     /// </remarks>
     public const string TargetRoute = "TargetRoute";
+
+    /// <summary>
+    /// DEC-366 / D42-K-E2 — the notification is sent in the name of the TEACHER of a class that has no studio, so the From display name reads
+    /// «{teacher} через FlowOS» instead of the platform's. <see cref="SenderIsTeacher"/> is the marker ("1"); <see cref="SenderName"/> is the teacher's
+    /// name when one was found and is absent otherwise, in which case the sender falls back to «Ваш викладач». The address is always the platform's.
+    /// </summary>
+    public const string SenderIsTeacher = "SenderIsTeacher";
+
+    /// <summary>See <see cref="SenderIsTeacher"/>.</summary>
+    public const string SenderName = "SenderName";
 }

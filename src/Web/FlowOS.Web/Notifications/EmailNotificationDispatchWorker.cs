@@ -136,7 +136,8 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
 
         var message = BuildMessage(
             notification.TemplateKey, address, subject, body, html,
-            sp.GetRequiredService<IOptions<EmailOptions>>().Value);
+            sp.GetRequiredService<IOptions<EmailOptions>>().Value,
+            StudioLessSender.FromNameOf(notification.Parameters));
 
         try
         {
@@ -208,8 +209,8 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
     // see this wiring. Inline, dropping the last argument left every test in #4142 green while the letter
     // said «дайте відповідь» and carried no address to answer — the whole defect, reintroduced invisibly.
     internal static EmailMessage BuildMessage(
-        string templateKey, string address, string subject, string body, string? html, EmailOptions options) =>
-        new(address, subject, body, html, EmailLetterReplyTo.For(templateKey, options));
+        string templateKey, string address, string subject, string body, string? html, EmailOptions options, string? fromName = null) =>
+        new(address, subject, body, html, EmailLetterReplyTo.For(templateKey, options), fromName);
 
     // `actor:<guid>` → the PERSON's own account address. `client:<guid>` → the address the studio holds for
     // them. Both parsed by the shared RecipientRef (#2671) — this method and the Telegram worker's twin

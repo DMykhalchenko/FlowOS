@@ -2,11 +2,17 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Notifications;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -38,7 +44,7 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
     }
 
     public async Task NotifyClosedAsync(
-        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds,
+        TenantId? tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds,
         IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -47,8 +53,10 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
         // Parts plus the slot's confirmed bookers, de-duplicated: a booker who WAS marked present is both a
         // part-holder and a confirmed booker, and must be prompted once. The net-new recipients after the
         // union are the no-part bookers — exactly the people #3164 exists to reach.
-        var bookerActorIds = await ResolveConfirmedBookerActorIdsAsync(sp, tenantId, slotId, cancellationToken)
-            .ConfigureAwait(false);
+        // DEC-366 — a class with no studio has no studio roster: its bookers are the venue-less bookings of the slot, whose subject IS the person.
+        var bookerActorIds = tenantId is { } studio
+            ? await ResolveConfirmedBookerActorIdsAsync(sp, studio, slotId, cancellationToken).ConfigureAwait(false)
+            : await ResolveStudioLessBookerActorIdsAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
         var recipients = participantActorIds.Concat(bookerActorIds).Distinct().ToList();
         if (recipients.Count == 0)
             return;
@@ -66,6 +74,10 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
         // AGENTS.md → Required Content Contract). Not a placeholder substituted into body text (this
         // key has no `.Body.Templated`), so it lives only in Parameters for NotificationTarget.Resolve.
         var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = $"/me/close/{occurrenceId}" };
+
+        // D42-W3 / D42-K-E2 — a class with no studio speaks in its teacher's name (the host part of its occurrence IS the teacher).
+        if (tenantId is null)
+            StudioLessSender.Parameters(await ResolveTeacherNameAsync(sp, occurrenceId, cancellationToken).ConfigureAwait(false), parameters);
 
         foreach (var actorId in recipients)
         {
@@ -108,6 +120,49 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
                     ex, "Class-closed notification failed for actor {ActorId} on occurrence {OccurrenceId}.",
                     actorId, occurrenceId);
             }
+        }
+    }
+
+    // DEC-366 — the actors of a venue-less slot's CONFIRMED bookings. The subject of such a booking is the person (BookingSubject.OfActor), so there is no
+    // CRM client to resolve through; the same best-effort rule applies: the seal is durable, a failed read degrades to prompting the parts only.
+    private async Task<IReadOnlyList<Guid>> ResolveStudioLessBookerActorIdsAsync(
+        IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var bookings = await sp.GetRequiredService<GetBookingsForSlotsQueryHandler>()
+                .HandleAsync(new GetBookingsForSlotsQuery([slotId]), cancellationToken).ConfigureAwait(false);
+
+            return [.. bookings
+                .Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor
+                    && string.Equals(b.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
+                .Select(b => b.SubjectId)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex, "Could not resolve the confirmed bookers of studio-less slot {SlotId}; prompting parts only.", slotId);
+            return [];
+        }
+    }
+
+    private async Task<string?> ResolveTeacherNameAsync(IServiceProvider sp, Guid occurrenceId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var occurrence = await sp.GetRequiredService<IActOccurrenceRepository>()
+                .FindAsync(new ActOccurrenceId(occurrenceId), tenantId: null, cancellationToken).ConfigureAwait(false);
+            var host = occurrence?.Parts.FirstOrDefault(p => p.Role == ActRole.Host)?.Subject;
+
+            return host is { } teacher
+                ? await sp.GetRequiredService<IStudioLessSenderNameResolver>()
+                    .ResolveAsync(new PlatformActorId(teacher.Opaque), cancellationToken).ConfigureAwait(false)
+                : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not resolve the teacher's name for occurrence {OccurrenceId}; the sender falls back.", occurrenceId);
+            return null;
         }
     }
 
