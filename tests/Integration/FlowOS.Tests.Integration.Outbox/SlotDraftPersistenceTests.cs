@@ -230,4 +230,94 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal("schedule.hall_not_found", ex.Message);
         Assert.Empty(await ScheduleCreatedRowsAsync());
     }
+
+    // #7907 + #7906 / DEC-362 B-5, B-6 — the whole chain through the real store: a practitioner's draft is born with no studio, is placed in a hall
+    // of a studio they hold a live grant for (the studio becomes the VENUE, the person stays the OWNER), and is then opened by the person alone. What
+    // only a database shows: the venue tenant of a slot that had none is written, the outbox hears nothing of the draft until it opens, and
+    // ScheduleCreated then carries the STUDIO as its tenant — not the null the draft was born with.
+    [Fact]
+    public async Task ADraftPlacedInALeasedHall_IsOpenedByItsPractitioner_AndAnnouncedUnderTheStudio()
+    {
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var start = DateTimeOffset.UtcNow.AddDays(5);
+        HallId hallId;
+        ScheduleSlotId id;
+        await using (var scheduling = Scheduling())
+        {
+            var hall = Hall.Create(_tenant, "Камерний зал", 12);
+            var draft = ScheduleSlot.CreateDraft(
+                null, "Pop-up", SlotOwner.Practitioner(teacher), new TimeRange(start, start.AddHours(1)), 8, "Hatha");
+            scheduling.Halls.Add(hall);
+            scheduling.ScheduleSlots.Add(draft);
+            scheduling.LeasedHostGrants.Add(LeasedHostGrant.Project(
+                Guid.NewGuid(), _tenant, teacher, hall.Id, 0, start.AddHours(-1), start.AddHours(3), DateTimeOffset.UtcNow));
+            await scheduling.SaveChangesAsync();
+            hallId = hall.Id;
+            id = draft.Id;
+        }
+
+        await using (var scheduling = Scheduling())
+        {
+            var placed = await new PlaceDraftInLeasedHallHandler(
+                    new ScheduleSlotRepository(scheduling), new HallRepository(scheduling), new LeasedHostGrantRepository(scheduling))
+                .HandleAsync(new PlaceDraftInLeasedHallCommand(id, teacher, _tenant, hallId), CancellationToken.None);
+            Assert.Equal("Draft", placed.Status);
+        }
+
+        await using (var read = Scheduling())
+        {
+            var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+            Assert.Equal(_tenant, stored.TenantId);
+            Assert.Equal(hallId, stored.HallId);
+            Assert.Equal(SlotOwner.Practitioner(teacher), stored.Owner);
+            Assert.Equal(ScheduleSlotStatus.Draft, stored.Status);
+        }
+
+        Assert.Empty(await ScheduleCreatedRowsAsync());
+
+        await using (var scheduling = Scheduling())
+            await Opener(scheduling).HandleAsync(new OpenSlotForBookingCommand(null, id, teacher), CancellationToken.None);
+
+        var row = Assert.Single(await ScheduleCreatedRowsAsync());
+        Assert.Equal(_tenant, row.TenantId);
+        await using var after = Scheduling();
+        var opened = await after.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, opened.Status);
+        Assert.Equal(SlotOwner.Practitioner(teacher), opened.Owner);
+    }
+
+    // The control: the same draft with NO grant is not placed, and the store is left exactly as it was.
+    [Fact]
+    public async Task ADraftWithNoLeaseForTheHall_IsNotPlaced_AndTheStoreIsUnchanged()
+    {
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var start = DateTimeOffset.UtcNow.AddDays(5);
+        HallId hallId;
+        ScheduleSlotId id;
+        await using (var scheduling = Scheduling())
+        {
+            var hall = Hall.Create(_tenant, "Камерний зал", 12);
+            var draft = ScheduleSlot.CreateDraft(
+                null, "Pop-up", SlotOwner.Practitioner(teacher), new TimeRange(start, start.AddHours(1)), 8, "Hatha");
+            scheduling.Halls.Add(hall);
+            scheduling.ScheduleSlots.Add(draft);
+            await scheduling.SaveChangesAsync();
+            hallId = hall.Id;
+            id = draft.Id;
+        }
+
+        await using (var scheduling = Scheduling())
+        {
+            var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new PlaceDraftInLeasedHallHandler(
+                        new ScheduleSlotRepository(scheduling), new HallRepository(scheduling), new LeasedHostGrantRepository(scheduling))
+                    .HandleAsync(new PlaceDraftInLeasedHallCommand(id, teacher, _tenant, hallId), CancellationToken.None));
+            Assert.Equal("schedule.no_lease_for_hall", refused.Message);
+        }
+
+        await using var read = Scheduling();
+        var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Null(stored.TenantId);
+        Assert.Null(stored.HallId);
+    }
 }
