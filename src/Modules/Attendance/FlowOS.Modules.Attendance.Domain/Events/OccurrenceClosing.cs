@@ -11,5 +11,5 @@ namespace FlowOS.Modules.Attendance.Domain.Events;
 public sealed record OccurrenceClosing(
     ActOccurrenceId OccurrenceId,
     SlotId SlotId,
-    TenantId TenantId,
+    TenantId? TenantId,
     DateTimeOffset OccurredAtUtc);

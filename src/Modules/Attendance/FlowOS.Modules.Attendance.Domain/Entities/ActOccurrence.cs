@@ -80,7 +80,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     private ActOccurrence() { }
 
     private ActOccurrence(
-        ActOccurrenceId id, TenantId tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline, TrustSubjectRef? conductor)
+        ActOccurrenceId id, TenantId? tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline, TrustSubjectRef? conductor)
     {
         Id = id;
         TenantIdOrNull = tenantId;
@@ -100,7 +100,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // is the failure mode this whole epic exists to remove. The compiler naming every call site is the
     // cheapest possible review.
     public static ActOccurrence Open(
-        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
+        TenantId? tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
         TrustSubjectRef? conductor = null)
     {
         var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
@@ -121,7 +121,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     // DEC-147 (#6362) — also the path when the class's TEACHER opens the roster: the teacher's act of opening
     // is no proof the host was in the room either, so the host's part rests Pending exactly as it does here.
     public static ActOccurrence OpenOnSchedule(
-        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
+        TenantId? tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null,
         TrustSubjectRef? conductor = null)
     {
         var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline, conductor);
@@ -153,7 +153,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("act.occurrence_not_yet_closing");
 
         Status = OccurrenceStatus.Closing;
-        _domainEvents.Add(new OccurrenceClosing(Id, SlotId, TenantId, now));
+        _domainEvents.Add(new OccurrenceClosing(Id, SlotId, TenantIdOrNull, now));
     }
 
     // The class did not happen. NOT the same as sealing with nobody present, which asserts the room was
@@ -170,7 +170,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             return;
 
         Status = OccurrenceStatus.Abandoned;
-        _domainEvents.Add(new OccurrenceAbandoned(Id, SlotId, TenantId, reasonCode, now));
+        _domainEvents.Add(new OccurrenceAbandoned(Id, SlotId, TenantIdOrNull, reasonCode, now));
     }
 
     private void EnsureNotAbandoned()
@@ -648,7 +648,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         part.HostResolve(resolution, host);
 
         if (selfSaid is { } said && said != resolution)
-            _domainEvents.Add(new PresenceDisputed(Id, TenantId, part.Role, subject, host, said, resolution, now));
+            _domainEvents.Add(new PresenceDisputed(Id, TenantIdOrNull, part.Role, subject, host, said, resolution, now));
     }
 
     // The part this subject is expected in. Refusing a stranger is the whole authorization: someone with
@@ -719,7 +719,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
             Conductor = survivorSubject;
 
         _domainEvents.Add(new ParticipantSubjectReassignedOnMerge(
-            Id, TenantId, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
+            Id, TenantIdOrNull, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
     }
 
     // DEC-147 (#6362) — the conductor closes the class («Завершити заняття»). Refused for anyone else.
@@ -770,7 +770,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         Status = OccurrenceStatus.Sealed;
         SealedAt = DateTimeOffset.UtcNow;
 
-        _domainEvents.Add(new OccurrenceSealed(Id, SlotId, TenantId, assembled, SealedAt.Value));
+        _domainEvents.Add(new OccurrenceSealed(Id, SlotId, TenantIdOrNull, assembled, SealedAt.Value));
 
         // DEC-040 — republish AttendanceMarked for the legacy attendance model.
         //
@@ -792,7 +792,7 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         // IsUnknown convention the backfilled legacy rows use, so Describe correctly reports nobody
         // rather than filing this under an invented or wrong client.
         foreach (var studentPart in _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present))
-            _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), default, SealedAt.Value, AttendanceStatus.Present, Id));
+            _domainEvents.Add(new AttendanceMarked(TenantIdOrNull, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), default, SealedAt.Value, AttendanceStatus.Present, Id));
 
         if (assembled)
             EmitEdgeEligibilities();

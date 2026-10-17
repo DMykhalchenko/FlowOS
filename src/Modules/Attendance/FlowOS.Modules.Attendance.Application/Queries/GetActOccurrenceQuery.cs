@@ -6,7 +6,8 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // #2278 — occurrence + parts for the host roster surface (blueprint §8: "admin/Host roster view,
 // tenant-scoped"). Contract existed since #2277's design pass; this is its first handler.
-public sealed record GetActOccurrenceQuery(TenantId TenantId, ActOccurrenceId OccurrenceId);
+// TenantId is null for the occurrence of a class with no studio (DEC-364); a tenant-scoped surface always passes its own tenant.
+public sealed record GetActOccurrenceQuery(TenantId? TenantId, ActOccurrenceId OccurrenceId);
 
 // SelfAttested (#3932) mirrors the exact field RemoveWalkInPart guards on, rather than the derived
 // Evidence: a surface deciding whether to OFFER removal must ask the same question the aggregate will,

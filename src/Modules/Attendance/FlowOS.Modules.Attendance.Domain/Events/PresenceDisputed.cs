@@ -21,7 +21,7 @@ namespace FlowOS.Modules.Attendance.Domain.Events;
 /// exactly when someone comes looking for real ones.</para>
 public sealed record PresenceDisputed(
     ActOccurrenceId OccurrenceId,
-    TenantId TenantId,
+    TenantId? TenantId,
     ActRole Role,
     TrustSubjectRef Subject,
     TrustSubjectRef Host,

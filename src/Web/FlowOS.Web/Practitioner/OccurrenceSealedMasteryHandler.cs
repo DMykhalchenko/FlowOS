@@ -45,7 +45,7 @@ public sealed class OccurrenceSealedMasteryHandler : IOutboxEventHandler
         var occurrence = await sp.GetRequiredService<GetActOccurrenceQueryHandler>()
             .HandleAsync(
                 new GetActOccurrenceQuery(
-                    new TenantId(payload.TenantId.Value),
+                    payload.TenantId,
                     new ActOccurrenceId(payload.OccurrenceId.Value)),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -89,5 +89,6 @@ public sealed class OccurrenceSealedMasteryHandler : IOutboxEventHandler
         }
     }
 
-    private sealed record OccurrenceSealedPayload(ActOccurrenceId OccurrenceId, TenantId TenantId);
+    // TenantId is null for a class with no studio (DEC-364). Mastery is a person's, never a tenant's, so such an occurrence is credited like any other.
+    private sealed record OccurrenceSealedPayload(ActOccurrenceId OccurrenceId, TenantId? TenantId);
 }

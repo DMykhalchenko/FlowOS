@@ -261,7 +261,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - AttendanceRemoved
 
 ### Aggregate: ActOccurrence — scope (DEC-364, #7393)
-- Today `ITenantOwned` with a non-null `TenantId`, unique per (slot, tenant). Ratified, not yet built: it becomes `INullableTenantOwned` so an independent teacher's class (a slot with no tenant, #4952) gets an occurrence, with the unique key over (slot, tenant) as `NULLS NOT DISTINCT`. Its events and consumers become null-aware before the sweeper stops skipping a slot with no tenant. The other behaviours of the aggregate are described in `docs/architecture/domain/act-and-presence-blueprint.md`.
+- `INullableTenantOwned` (DEC-364, slice (b) of #7393, #7930): stored as `TenantIdOrNull`, unique per (slot, tenant) with the key `NULLS NOT DISTINCT`; the `TenantId` view throws for an occurrence with no tenant. Built so that an independent teacher's class (a slot with no tenant, #4952) can get an occurrence; **nothing opens one yet** — its events and consumers become null-aware (slice (c)) before the sweeper stops skipping a slot with no tenant (slice (d)). The records of presence are the occurrence's own parts; no `AttendanceRecord` is born from it (DEC-145, DEC-364 4a). The other behaviours of the aggregate are described in `docs/architecture/domain/act-and-presence-blueprint.md`.
 
 ---
 
