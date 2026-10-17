@@ -28,26 +28,32 @@ A teacher with no studio now gets an occurrence for their class (DEC-364). When 
 - **(b) The aggregate and the storage.** `TenantId?` on `NotificationRequest`; a migration making `tenant_id` nullable; both unique indexes rebuilt `NULLS NOT DISTINCT`, each with its own control test on a real PostgreSQL (the index without the clause lets the duplicate in), as `ActionItemUniquenessTests` and `ActOccurrenceStudioLessTests` do. The `Down` refuses while a NULL row exists (DEC-364's lesson, #7945).
 - **(c) The events and their consumers.** The four events carry `TenantId?`; every consumer is null-aware — one that needs a tenant skips a null-tenant event, one that addresses a person works without it. The consumers of these events (`MarkNotification*Command`, the outbox registrations in `NotificationsInfrastructureExtensions.cs`) are read one by one, as slice (c) of #7393 did.
 - **(d) The handler and the repository.** `RequestNotificationCommand.TenantId` becomes `TenantId?`; the two duplicate guards compare with a null-safe tenant; the studio defaults are skipped when the tenant is null (the platform defaults apply, as they already do for a person with no tenant default). **Invariant: a null tenant is legal only with an `actor:` recipient.** A `client:` ref is a CRM row of a studio and has no meaning without one; `Create` refuses the pair with a typed error. The studio-scoped readers (`GetPendingAsync`, `GetInWindowAsync`, `GetUnreadAsync`, `MarkAllRead`, the admin list) keep a non-null tenant and so **never return** a studio-less row — it is the recipient's, read by recipient (`GetByRecipientRefsAsync` already exists), not the studio's.
-- **(e) The two producers for a studio-less class.** The adapter and the sweeper take `TenantId?`, and for a null tenant resolve the people from the occurrence's own parts and from the venue-less bookings of the slot, not from a studio roster. The sender is the teacher (D42-W3), see §4.
+- **(e) The two producers for a studio-less class.** The adapter and the sweeper take `TenantId?`, and for a null tenant resolve the people from the occurrence's own parts and from the venue-less bookings of the slot, not from a studio roster. The sender is the teacher (D42-W3), see §4. Delivery is the studio's own dispatcher with the owner's channel rule (§6, item 5): in-app always, push by urgency and settings, e-mail only if the person turned it on.
 - **(f) The flag.** `Release.Attendance.StudioLessOccurrence` is switched on only after (a)–(e) and after the full cycle (opened → closed → reflection → both emails) is checked on staging with the real action (the owner's condition, DEC-364 item 7).
 
 Each of (b)–(e) is its own issue and PR; (a) can go with (b).
 
 ## 4. The sender is the teacher (D42-W3)
 
-D42-W3: a message is sent in the name of the space or of the teacher; FlowOS speaks only for security, documents and data. For a class with no studio the name is the teacher's. Two things this note cannot decide and puts to the owner in §6: where the display name comes from when the teacher has none set, and whether the email's `From` address stays the platform's with only the display name changed (the only option that needs no new sending identity).
+D42-W3: a message is sent in the name of the space or of the teacher; FlowOS speaks only for security, documents and data. For a class with no studio the name is the teacher's. The owner answered both (§6, items 1 and 2): the name falls back from the display name to the profile's first and last name to «Ваш викладач», and the address stays the platform's, the name reading «{Викладач} через FlowOS».
 
 ## 5. What a tenant protected, and what replaces it
 
 A studio's notifications are read by the studio's admin screens and counted in its unread badge. A null-tenant row must not appear there, and it cannot, because those readers keep a non-null tenant (§3 d). What replaces the tenant as the isolation boundary is the **recipient**: the row is reachable by `actor:<id>` and by nobody else — the same rule that makes an `ActionItem` of a solo teacher visible only to them (DEC-361). A test per reader proves a studio-scoped read does not return it (with a tenanted control row, so an empty answer cannot pass for the right reason).
 
-## 6. Questions for the owner
+## 6. The owner's answers (team chat, 2026-10-17 23:20)
 
-1. **The teacher has no display name.** What is written as the sender: the email local part, «Ваш викладач», or the class title?
-2. **`From` address.** Keep the platform's address with the teacher's display name, or does a teacher need their own sending identity? (The first needs nothing new.)
-3. **Who is reminded.** For a studio class the unclosed reminder goes to the teacher at +2 h and to the teacher and the host at +24 h. A studio-less class has no host: the reminder goes to the teacher at +2 h and again at +24 h, correct?
-4. **The closed-class email recipients.** The teacher and the students with a present co-participant, as for a studio class (#6849) — correct?
-5. **Channels.** Email only, as today, or also the in-app channel for these two?
+General principle: **a class with no studio behaves like a studio class, only the host is the teacher themself.** No rules of its own for this branch.
+
+1. **Sender with no display name.** Order: the display name, then the first and last name from the profile, then «Ваш викладач». An empty name, or an e-mail address in place of a name, does not occur. A test for all three cases.
+2. **`From`.** The address is the platform's (`no-reply@…`); the name is «{Викладач} через FlowOS», as D42-K-E2 does for a space. No separate sending identity.
+3. **Reminders with no host.** Yes: to the teacher at +2 h and at +24 h after the end, as to the host in a studio. Both fall inside the 48 h reflection window (D20-T2). If the mark is already set, the reminder is not sent.
+4. **The closed-class email.** The same recipients as in a studio: the teacher and the students by the same presence rule. No exceptions.
+5. **Channels — not «email only».** The same dispatcher as for a studio (D22-R1…R3, D42-C1): **in-app** («Потребує дії» / «Вхідні») always; **push** by the urgency class and the person's settings; **e-mail only if the person turned it on** — the reminder and the closed-class email are not mandatory (D42-K-C2).
+
+**Accepted:** the invariant «a null tenant is legal only with an `actor:` recipient» — it needs a test. The unique indexes are rebuilt `NULLS NOT DISTINCT` (D24-Q15).
+
+**Order:** this note is reviewed by someone other than its author, then merged; slices (b)–(e) follow the note; the flag is switched on last, by DEC-364 item 7.
 
 ## 7. What I did not measure
 
