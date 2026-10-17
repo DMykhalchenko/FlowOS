@@ -88,6 +88,10 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken) =>
             inner.GetMessagesAsync(id, before, take, cancellationToken);
 
+        public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
+            IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+            inner.GetLastMessagesAsync(conversations, cancellationToken);
+
         public Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
             ConversationParty reader, IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
             inner.CountUnreadAsync(reader, conversations, cancellationToken);
@@ -214,6 +218,30 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Null(await repo.FindForParticipantAsync(sentA.ConversationId, Teacher, default));
         Assert.Null(await repo.FindForParticipantAsync(ConversationId.New(), StudioA, default));
         Assert.NotNull(await repo.FindForParticipantAsync(sentB.ConversationId, StudioB, default));
+    }
+
+    [Fact]
+    public async Task LastMessages_IsOneQuery_TheNewestPerConversation_AndTiesBreakById()
+    {
+        var other = PlatformActorId.New();
+        await using var db = NewContext();
+        var c1 = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "One"), default);
+        await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Two"), default);
+        var c2 = await Sender(db).HandleAsync(new SendMessageCommand(other, ConversationParty.Person(other), Student, "Three"), default);
+        var c1Reply = await Sender(db).HandleAsync(new SendMessageCommand(_student, Student, Teacher, "Reply"), default);
+
+        await using var read = NewContext();
+        var repo = new EfConversationRepository(read);
+
+        var last = await repo.GetLastMessagesAsync([c1.ConversationId, c2.ConversationId], default);
+
+        Assert.Equal(2, last.Count);
+        Assert.Equal(c1Reply.MessageId, last[c1.ConversationId].Id);   // the newest of that thread, not the first
+        Assert.Equal("Reply", last[c1.ConversationId].Text);
+        Assert.Equal("Three", last[c2.ConversationId].Text);
+
+        Assert.Empty(await repo.GetLastMessagesAsync([], default));
+        Assert.Empty(await repo.GetLastMessagesAsync([ConversationId.New()], default));
     }
 
     [Fact]

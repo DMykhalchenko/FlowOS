@@ -27,6 +27,14 @@ public interface IConversationRepository
     Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The newest message of each of these conversations, in ONE query (the list's «last message» line): by (SentAt, Id), the
+    /// same total order the pages use, so two messages in one instant give a stable answer. A conversation with no message
+    /// is absent from the result.
+    /// </summary>
+    Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Unread per conversation, in ONE query: messages after the reader's read mark that the reader did not write — unread is
     /// computed, never stored. A conversation with nothing unread may be absent from the result (read it as 0).
     /// </summary>
