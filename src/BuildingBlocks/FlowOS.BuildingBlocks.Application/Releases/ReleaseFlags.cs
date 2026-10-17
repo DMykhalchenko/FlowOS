@@ -49,5 +49,15 @@ public static class ReleaseFlags
         purpose: "The five-step event wizard (#7317, D13-W1…W5) in place of the flat create form. Dark until all five steps are built and "
             + "the create flow is verified on staging with the real action; then the flat form goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard];
+    /// <summary>The occurrence of a class with no studio (DEC-364, #7393): the clock opens one for an independent teacher's venue-less class, so the teacher and the
+    /// students meet attendance, reflections and a profile entry for a class that had none. It merges dark because the closing reminder and the closed-class email
+    /// both need a tenant and a studio-less class gets neither yet, and because it is not verified on staging with a real venue-less class.</summary>
+    public static readonly ReleaseFlag AttendanceStudioLessOccurrence = new(
+        name: "Release.Attendance.StudioLessOccurrence",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The sweeper opens an occurrence for a venue-less teacher's class (#7393, DEC-364). Dark until it is verified on staging with a real "
+            + "venue-less class and the owner decides how the missing reminder and closed-class email are handled.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence];
 }

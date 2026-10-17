@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -131,7 +132,7 @@ public sealed class ClassLifecycleSweeperTests
     {
         var teacher = AnActor();
         var slot = StudioLessSlotStartedAt(Now.AddMinutes(-10), teacher);
-        var h = new Harness(enabled: true, candidates: [slot], host: null);
+        var h = new Harness(enabled: true, candidates: [slot], host: null, studioLessOn: true);
 
         var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 
@@ -150,7 +151,7 @@ public sealed class ClassLifecycleSweeperTests
     public async Task AStudioLessClass_IsNotOpenedTwice_BySecondSweep()
     {
         var slot = StudioLessSlotStartedAt(Now.AddMinutes(-10), AnActor());
-        var h = new Harness(enabled: true, candidates: [slot], host: null);
+        var h = new Harness(enabled: true, candidates: [slot], host: null, studioLessOn: true);
 
         await h.Sweeper.SweepAsync(Now, CancellationToken.None);
         var second = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
@@ -159,12 +160,26 @@ public sealed class ClassLifecycleSweeperTests
         Assert.Single(h.Store);
     }
 
+    // The off state is what production meets until the owner flips Release.Attendance.StudioLessOccurrence: a venue-less class is skipped exactly as
+    // before (#4952), and the studio class beside it — the control — is still opened, so the zero is the flag and not an empty sweep.
+    [Fact]
+    public async Task AStudioLessClass_IsSkipped_WhileTheFlagIsOff()
+    {
+        var studioSlot = SlotStartedAt(Now.AddMinutes(-10));
+        var h = new Harness(enabled: true, candidates: [StudioLessSlotStartedAt(Now.AddMinutes(-10), AnActor()), studioSlot], host: AnActor());
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, opened);
+        Assert.Equal(studioSlot.TenantId, Assert.Single(h.Store).TenantId);
+    }
+
     // The control for both: a studio-owned class beside it is still opened under its own tenant, so the studio-less branch did not swallow it.
     [Fact]
     public async Task AStudioLessClass_DoesNotStopTheStudioClassBesideIt()
     {
         var studioSlot = SlotStartedAt(Now.AddMinutes(-10));
-        var h = new Harness(enabled: true, candidates: [StudioLessSlotStartedAt(Now.AddMinutes(-10), AnActor()), studioSlot], host: AnActor());
+        var h = new Harness(enabled: true, candidates: [StudioLessSlotStartedAt(Now.AddMinutes(-10), AnActor()), studioSlot], host: AnActor(), studioLessOn: true);
 
         var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 
@@ -188,7 +203,7 @@ public sealed class ClassLifecycleSweeperTests
         public ClassLifecycleSweeper Sweeper { get; }
         public IScheduleSlotRepository Slots { get; }
 
-        public Harness(bool enabled, IReadOnlyList<ScheduleSlot> candidates, PlatformActorId? host, IReadOnlyList<StudioInstructor>? instructors = null)
+        public Harness(bool enabled, IReadOnlyList<ScheduleSlot> candidates, PlatformActorId? host, IReadOnlyList<StudioInstructor>? instructors = null, bool studioLessOn = false)
         {
             var instructorRepository = Substitute.For<IStudioInstructorRepository>();
             instructorRepository.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
@@ -219,7 +234,7 @@ public sealed class ClassLifecycleSweeperTests
 
             Sweeper = new ClassLifecycleSweeper(
                 slots, instructorRepository, occurrences, hostResolver, new OpenOccurrenceOnScheduleHandler(occurrences),
-                options, NullLogger<ClassLifecycleSweeper>.Instance);
+                studioLessOn ? new OnlyReleaseFlagGate(ReleaseFlags.AttendanceStudioLessOccurrence) : new OffReleaseFlagGate(), options, NullLogger<ClassLifecycleSweeper>.Instance);
         }
     }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -27,6 +28,7 @@ public sealed class ClassLifecycleSweeper
     private readonly IActOccurrenceRepository _occurrences;
     private readonly ITenantHostResolver _hostResolver;
     private readonly OpenOccurrenceOnScheduleHandler _open;
+    private readonly IReleaseFlagGate _flags;
     private readonly ClassLifecycleOptions _options;
     private readonly ILogger<ClassLifecycleSweeper> _logger;
 
@@ -36,6 +38,7 @@ public sealed class ClassLifecycleSweeper
         IActOccurrenceRepository occurrences,
         ITenantHostResolver hostResolver,
         OpenOccurrenceOnScheduleHandler open,
+        IReleaseFlagGate flags,
         IOptions<ClassLifecycleOptions> options,
         ILogger<ClassLifecycleSweeper> logger)
     {
@@ -44,6 +47,7 @@ public sealed class ClassLifecycleSweeper
         _occurrences = occurrences;
         _hostResolver = hostResolver;
         _open = open;
+        _flags = flags;
         _options = options.Value;
         _logger = logger;
     }
@@ -76,7 +80,8 @@ public sealed class ClassLifecycleSweeper
             // and never written into a tenant CRM (INV-REL-002) — every consumer skips a null tenant (slice c).
             if (slot.TenantId is not { } slotTenantId)
             {
-                if (slot.Owner.Kind != SlotOwnerKind.Practitioner)
+                // Dark until the flag is flipped (docs/process/feature-flags.md): before it, a venue-less slot is skipped exactly as it was (#4952).
+                if (!_flags.IsEnabled(ReleaseFlags.AttendanceStudioLessOccurrence) || slot.Owner.Kind != SlotOwnerKind.Practitioner)
                     continue;
 
                 var existingStudioLess = await _occurrences.FindBySlotAsync(slotId, null, cancellationToken).ConfigureAwait(false);
