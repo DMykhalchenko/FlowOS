@@ -78,6 +78,30 @@ public sealed class EfConversationRepository : IConversationRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken)
+    {
+        if (conversations.Count == 0)
+            return new Dictionary<ConversationId, Message>();
+
+        // One row per conversation, the newest by (sent_at, id) — the order of ix_messages_conversation_page — so a list of fifty
+        // costs one query and not fifty. DISTINCT ON is PostgreSQL's own shape for «the first row of each group».
+        var ids = conversations.Select(c => c.Value).ToArray();
+        var rows = await _db.Messages
+            .FromSql(
+                $"""
+                 SELECT DISTINCT ON (conversation_id) *
+                 FROM conversations.messages
+                 WHERE conversation_id = ANY({ids})
+                 ORDER BY conversation_id, sent_at DESC, id DESC
+                 """)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(m => m.ConversationId);
+    }
+
     public async Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
         ConversationParty reader,
         IReadOnlyCollection<ConversationId> conversations,
