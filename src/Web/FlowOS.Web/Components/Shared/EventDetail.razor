@@ -1817,9 +1817,8 @@
                 keys.Add(new DockKey(Localizer["Detail.AddParticipant"].Value, "plus", EventCallback.Factory.Create(this, OpenAddParticipantFromDock), Enabled: !_busy));
             }
 
-            // #7451 (D24-C4) — «Написати записаним»: same ownership gate as «Редагувати» (_canEdit), not withheld once the class began and not for
-            // a cancelled one (there is nobody to tell about a class that is not happening... except that they should be told it is not; that
-            // is a notification the cancel already sends, not this key).
+            // #7451 (D24-C4) — «Написати записаним»: the ownership gate of «Редагувати» (_canEdit), not withheld once the class began, and
+            // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
             if (_canEdit && _model.Status != "Cancelled")
             {
                 keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
@@ -2087,9 +2086,6 @@
         return Task.CompletedTask;
     }
 
-    // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
-    // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
-    // matching every other entrypoint in this file.
     private WriteToBookedStep? _writeToBooked;
     private int _writeToBookedReady;
 
@@ -2117,6 +2113,9 @@
 
     private Task SendToBookedFromDock() => _writeToBooked is { } step ? step.SendAsync() : Task.CompletedTask;
 
+    // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
+    // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
+    // matching every other entrypoint in this file.
     private Task OpenAddParticipantFromDock()
     {
         if (_busy || _model is null || !_canEdit || _model.StartUtc <= DateTimeOffset.UtcNow)
