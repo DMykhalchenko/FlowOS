@@ -238,18 +238,20 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid?>("TenantIdOrNull")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId")
+                    b.HasIndex("TenantIdOrNull")
                         .HasDatabaseName("ix_act_occurrences_tenant_id");
 
-                    b.HasIndex("TenantId", "SlotId")
+                    b.HasIndex("TenantIdOrNull", "SlotId")
                         .IsUnique()
                         .HasDatabaseName("uq_act_occurrences_tenant_slot");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantIdOrNull", "SlotId"), false);
 
                     b.ToTable("act_occurrences", "attendance");
                 });

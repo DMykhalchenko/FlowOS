@@ -28,19 +28,19 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken cancellationToken)
         => Aggregates
-            .Where(o => o.Id == id && o.TenantId == tenantId)
+            .Where(o => o.Id == id && o.TenantIdOrNull == tenantId)
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken)
         => Aggregates
-            .Where(o => o.SlotId == slotId && o.TenantId == tenantId)
+            .Where(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId)
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken cancellationToken)
         => Aggregates
-            .Where(o => o.TenantId == tenantId && o.Parts.Any(p => p.Id == partId))
+            .Where(o => o.TenantIdOrNull == tenantId && o.Parts.Any(p => p.Id == partId))
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         if (slotIds.Count == 0) return new Dictionary<Guid, OccurrenceStatus>();
 
         var rows = await _db.ActOccurrences
-            .Where(o => o.TenantId == tenantId && slotIds.Contains(o.SlotId))
+            .Where(o => o.TenantIdOrNull == tenantId && slotIds.Contains(o.SlotId))
             .Select(o => new { o.SlotId, o.Status })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -73,7 +73,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var tenantId = await _db.ActOccurrences
             .Where(o => o.Id == id)
-            .Select(o => (TenantId?)o.TenantId)
+            .Select(o => o.TenantIdOrNull)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -84,7 +84,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
         return await Aggregates
-            .Where(o => o.TenantId == tenantId
+            .Where(o => o.TenantIdOrNull == tenantId
                 && o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt >= windowOpensAfter
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
@@ -183,6 +183,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var rows = await _db.ActOccurrences
             .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.TenantIdOrNull != null // DEC-364: a studio-less occurrence joins these reads when SealedOccurrenceRef is null-aware (slice (c) of #7393)
                 && o.Parts.Any(p => p.Subject == subject
                     && p.Fulfilment == PartFulfilment.Present
                     && p.Role == ActRole.Student))
@@ -191,14 +192,14 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .Select(o => new
             {
                 o.SlotId,
-                o.TenantId,
+                o.TenantIdOrNull,
                 o.SealedAt,
                 PresentCount = o.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present),
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantIdOrNull!.Value.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
     }
 
     // Newest sealed occurrences the subject conducted as Teacher or Host. Mirrors CountConducted.
@@ -206,6 +207,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var rows = await _db.ActOccurrences
             .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.TenantIdOrNull != null // DEC-364: a studio-less occurrence joins these reads when SealedOccurrenceRef is null-aware (slice (c) of #7393)
                 && o.Parts.Any(p => p.Subject == subject
                     && p.Fulfilment == PartFulfilment.Present
                     && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
@@ -214,14 +216,14 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .Select(o => new
             {
                 o.SlotId,
-                o.TenantId,
+                o.TenantIdOrNull,
                 o.SealedAt,
                 PresentCount = o.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present),
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantIdOrNull!.Value.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
     }
 
     // DEC-059 — feeds OccurrenceTimeoutService. System-wide (no TenantId filter — the sweep runs once
@@ -238,12 +240,13 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var rows = await _db.ActOccurrences
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
-                && o.ExpectedEndAt <= cutoff)
-            .Select(o => new { o.Id, o.TenantId })
+                && o.ExpectedEndAt <= cutoff
+                && o.TenantIdOrNull != null) // DEC-364: the timeout command needs a tenant; a studio-less occurrence is timed out in slice (d) of #7393
+            .Select(o => new { o.Id, o.TenantIdOrNull })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantId.Value)).ToList();
+        return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantIdOrNull!.Value.Value)).ToList();
     }
 
     // #6092, DEC-137 §4 — same no-TenantId reasoning as CountConductedBySubjectAsync above. Sealed and
