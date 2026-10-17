@@ -261,10 +261,6 @@ public sealed class OrphanedHandlerGuardTests
         ["ConfirmHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
-        ["SendMessageHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
-        ["MarkConversationReadHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
-        ["ListConversationsHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
-        ["GetMessagesHandler"] = "#7459 — the «Вхідні» screen (A6) and its Web client are the first caller of Conversations, not yet built",
         ["AcceptWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that takes the held seat is not yet built (this task, #7322, is its blocker)",
         ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
     };

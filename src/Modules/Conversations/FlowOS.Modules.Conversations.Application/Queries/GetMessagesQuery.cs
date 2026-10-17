@@ -19,7 +19,8 @@ public sealed record MessageView(
     PlatformActorId Author,
     ConversationParty OnBehalfOf,
     string Text,
-    DateTimeOffset SentAt)
+    DateTimeOffset SentAt,
+    bool IsRedacted = false)
 {
     /// <summary>The cursor of the next (older) page when this is the last message of a page.</summary>
     public MessageCursor Cursor => new(SentAt, Id);
@@ -53,7 +54,7 @@ public sealed class GetMessagesHandler
             .ConfigureAwait(false);
 
         return messages
-            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt))
+            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted))
             .ToList();
     }
 }

@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Conversations.Application;
+using FlowOS.Modules.Conversations.Application.Commands;
+using FlowOS.Modules.Conversations.Application.Queries;
+using FlowOS.Modules.Conversations.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
+
+namespace FlowOS.Web.Conversations;
+
+public enum ConversationCounterpartKind { Person, Space }
+
+// What the reader is to the space the counterpart belongs to, as far as a row's context line needs it. The word that names it is
+// the screen's — «учень», «учениця» and the rest are copy and gender, not data.
+public enum ConversationRelation { None, StudentOfThisSpace }
+
+public sealed record ConversationLastMessage(
+    Guid AuthorActorId, string? AuthorName, bool IsMine, Guid? WrittenForSpaceId, string Text, bool IsRedacted, DateTimeOffset SentAt);
+
+// A row of «Повідомлення». `ActingForSpaceId` is the space whose list the row came from (null: the reader's own conversations),
+// so a person who is also a host can tell their two threads with one student apart (D24-Q13).
+public sealed record ConversationRow(
+    Guid ConversationId,
+    ConversationCounterpartKind CounterpartKind,
+    Guid CounterpartId,
+    string? CounterpartName,
+    ConversationRelation Relation,
+    Guid? ActingForSpaceId,
+    string? ActingForSpaceName,
+    DateTimeOffset? LastMessageAt,
+    int UnreadCount,
+    bool IsReadOnly,
+    ConversationLastMessage? Last);
+
+public sealed record ConversationMessage(
+    Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
+    string Text, bool IsRedacted, DateTimeOffset SentAt);
+
+public sealed record ConversationThread(
+    ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken);
+
+public enum ConversationsResultKind { Success, Refused, NotFound }
+
+// `Message` is a domain key (`conversations.no_basis`, …) for a Refused result — the page localizes it through the same
+// DomainErrorLocalizer every other surface uses; it is never shown raw.
+public sealed record ConversationsResult<T>(ConversationsResultKind Kind, T? Value = default, string? Message = null)
+{
+    public static ConversationsResult<T> Success(T value) => new(ConversationsResultKind.Success, value);
+
+    public static ConversationsResult<T> Refused(string key) => new(ConversationsResultKind.Refused, Message: key);
+
+    public static ConversationsResult<T> NotFound() => new(ConversationsResultKind.NotFound);
+}
+
+// #7459 (A6). Everything the «Вхідні» screens ask of Conversations, composed with what only Web may join: the counterpart's name
+// (a profile — Conversations references the kernel and knows ids), the space's name (Platform), and whether the counterpart is a
+// student of the space the reader acts for (CRM).
+//
+// The reader is always a PERSON. A person who is an owner or administrator of a space also reads that space's conversations, as
+// the space — and the spaces are NEVER taken on the caller's word: each one the caller names is checked once per operation through
+// ISpaceAuthority, and one the person is not in is simply not listed (D24-Q9a, Q14).
+//
+// Resolved per operation from a fresh scope (ADR-0014, #2453): the page, the bell and the live signal all read on one circuit, and
+// they would share one DbContext otherwise.
+public interface IConversationsClient
+{
+    Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
+
+    // What the tab title and the bell show: the unread conversations across the person's own list and each space they act for.
+    // The SAME authority-filtered reads as ListAsync, so the number cannot exceed the list (A0 note, Q14).
+    Task<ConversationsResult<int>> UnreadAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
+
+    // `olderThanToken` is the token a previous page returned; null is the newest page, and so is a token that is not one (it is client
+    // input). NotFound is also what «not yours» answers.
+    Task<ConversationsResult<ConversationThread>> OpenAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken);
+
+    // Sends into an existing conversation, as the side the reader is on (`actingForSpaceId` null: as themselves).
+    Task<ConversationsResult<Guid>> SendAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken);
+
+    Task<ConversationsResult<bool>> MarkReadAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken);
+}
+
+public sealed class ConversationsClient : IConversationsClient
+{
+    private const int PageSize = 50;
+
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public ConversationsClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var rows = await ListRowsAsync(sp, new PlatformActorId(actorId), spaceIds, cancellationToken).ConfigureAwait(false);
+        return ConversationsResult<IReadOnlyList<ConversationRow>>.Success(rows);
+    }
+
+    public async Task<ConversationsResult<int>> UnreadAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var list = sp.GetRequiredService<ListConversationsHandler>();
+        var unread = 0;
+        foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
+        {
+            var summaries = await list.HandleAsync(new ListConversationsQuery(actor, party, 0, 100), cancellationToken).ConfigureAwait(false);
+            unread += summaries.Count(s => s.UnreadCount > 0);
+        }
+
+        return ConversationsResult<int>.Success(unread);
+    }
+
+    public async Task<ConversationsResult<ConversationThread>> OpenAsync(
+        Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var id = new ConversationId(conversationId);
+        var repository = sp.GetRequiredService<IConversationRepository>();
+
+        // «Not found» and «not yours» are the same answer (INV-PRIV-003): the first party the reader acts as that the conversation
+        // belongs to opens it; if none does, nothing is said about whether it exists.
+        foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
+        {
+            var conversation = await repository.FindForParticipantAsync(id, party, cancellationToken).ConfigureAwait(false);
+            if (conversation is null)
+                continue;
+
+            var cursor = DecodeCursor(olderThanToken);
+            var page = await sp.GetRequiredService<GetMessagesHandler>()
+                .HandleAsync(new GetMessagesQuery(actor, party, id, cursor, PageSize + 1), cancellationToken)
+                .ConfigureAwait(false);
+
+            var shown = page.Take(PageSize).ToList();
+            var names = new NameBook(sp, cancellationToken);
+            var header = await RowOfAsync(sp, names, actor, party, conversation, cancellationToken).ConfigureAwait(false);
+
+            var messages = new List<ConversationMessage>(shown.Count);
+            foreach (var m in shown.AsEnumerable().Reverse())
+            {
+                messages.Add(new ConversationMessage(
+                    m.Id.Value, m.Author.Value, await names.PersonAsync(m.Author).ConfigureAwait(false), m.Author == actor,
+                    m.OnBehalfOf == party,
+                    m.OnBehalfOf.IsSpace ? m.OnBehalfOf.Id : null,
+                    m.OnBehalfOf.IsSpace ? await names.SpaceAsync(new TenantId(m.OnBehalfOf.Id)).ConfigureAwait(false) : null,
+                    m.Text, m.IsRedacted, m.SentAt));
+            }
+
+            var hasOlder = page.Count > PageSize;
+            return ConversationsResult<ConversationThread>.Success(
+                new ConversationThread(header, messages, hasOlder, hasOlder ? EncodeCursor(shown[^1].Cursor) : null));
+        }
+
+        return ConversationsResult<ConversationThread>.NotFound();
+    }
+
+    public async Task<ConversationsResult<Guid>> SendAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        var conversation = await FindAsync(sp, actor, as_, conversationId, cancellationToken).ConfigureAwait(false);
+        if (conversation is null)
+            return ConversationsResult<Guid>.NotFound();
+
+        var counterpart = conversation.PartyA == as_ ? conversation.PartyB : conversation.PartyA;
+
+        try
+        {
+            var sent = await sp.GetRequiredService<SendMessageHandler>()
+                .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversationsResult<Guid>.Success(sent.MessageId.Value);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return ConversationsResult<Guid>.Refused(ex.Message);
+        }
+    }
+
+    public async Task<ConversationsResult<bool>> MarkReadAsync(
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        var conversation = await FindAsync(sp, actor, as_, conversationId, cancellationToken).ConfigureAwait(false);
+        if (conversation is null)
+            return ConversationsResult<bool>.NotFound();
+
+        try
+        {
+            await sp.GetRequiredService<MarkConversationReadHandler>()
+                .HandleAsync(new MarkConversationReadCommand(actor, as_, conversation.Id, readUpTo), cancellationToken)
+                .ConfigureAwait(false);
+            return ConversationsResult<bool>.Success(true);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return ConversationsResult<bool>.Refused(ex.Message);
+        }
+    }
+
+    private static ConversationParty ActingAs(PlatformActorId actor, Guid? spaceId) =>
+        spaceId is { } space ? ConversationParty.Space(new TenantId(space)) : ConversationParty.Person(actor);
+
+    // The conversation only when `as_` is one of its parties AND the reader may act as `as_` — a space is checked through the
+    // authority every time, never taken from the caller.
+    private static async Task<Conversation?> FindAsync(
+        IServiceProvider sp, PlatformActorId actor, ConversationParty as_, Guid conversationId, CancellationToken cancellationToken)
+    {
+        if (as_.IsSpace
+            && !await sp.GetRequiredService<ISpaceAuthority>()
+                .IsOwnerOrAdminAsync(actor, new TenantId(as_.Id), cancellationToken).ConfigureAwait(false))
+            return null;
+
+        return await sp.GetRequiredService<IConversationRepository>()
+            .FindForParticipantAsync(new ConversationId(conversationId), as_, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The parties the reader acts as: themselves, then each space they are in. A named space the person is not in is dropped.
+    private static async Task<IReadOnlyList<ConversationParty>> ActingPartiesAsync(
+        IServiceProvider sp, PlatformActorId actor, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    {
+        var parties = new List<ConversationParty> { ConversationParty.Person(actor) };
+        var authority = sp.GetRequiredService<ISpaceAuthority>();
+
+        foreach (var space in spaceIds.Distinct())
+        {
+            var tenant = new TenantId(space);
+            if (await authority.IsOwnerOrAdminAsync(actor, tenant, cancellationToken).ConfigureAwait(false))
+                parties.Add(ConversationParty.Space(tenant));
+        }
+
+        return parties;
+    }
+
+    private static async Task<IReadOnlyList<ConversationRow>> ListRowsAsync(
+        IServiceProvider sp, PlatformActorId actor, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    {
+        var list = sp.GetRequiredService<ListConversationsHandler>();
+        var names = new NameBook(sp, cancellationToken);
+        var rows = new List<ConversationRow>();
+
+        foreach (var party in await ActingPartiesAsync(sp, actor, spaceIds, cancellationToken).ConfigureAwait(false))
+        {
+            var summaries = await list.HandleAsync(new ListConversationsQuery(actor, party, 0, 100), cancellationToken).ConfigureAwait(false);
+            foreach (var summary in summaries)
+                rows.Add(await RowOfAsync(sp, names, actor, party, summary, cancellationToken).ConfigureAwait(false));
+        }
+
+        // Newest first across the person's own list and every space's, as one list; a conversation with no message sorts last.
+        return [.. rows.OrderByDescending(r => r.LastMessageAt ?? DateTimeOffset.MinValue).ThenBy(r => r.ConversationId)];
+    }
+
+    private static async Task<ConversationRow> RowOfAsync(
+        IServiceProvider sp, NameBook names, PlatformActorId actor, ConversationParty acting, ConversationSummary summary,
+        CancellationToken cancellationToken)
+    {
+        var last = summary.Last is { } l
+            ? new ConversationLastMessage(
+                l.Author.Value, await names.PersonAsync(l.Author).ConfigureAwait(false), l.Author == actor,
+                l.OnBehalfOf.IsSpace ? l.OnBehalfOf.Id : null, l.Text, l.IsRedacted, l.SentAt)
+            : null;
+
+        return await BuildRowAsync(
+            sp, names, acting, summary.Id, summary.Counterpart, summary.LastMessageAt, summary.UnreadCount, summary.IsReadOnly, last, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<ConversationRow> RowOfAsync(
+        IServiceProvider sp, NameBook names, PlatformActorId actor, ConversationParty acting, Conversation conversation,
+        CancellationToken cancellationToken)
+    {
+        var counterpart = conversation.PartyA == acting ? conversation.PartyB : conversation.PartyA;
+        return await BuildRowAsync(
+            sp, names, acting, conversation.Id, counterpart, conversation.LastMessageAt, 0, conversation.IsReadOnly, null, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<ConversationRow> BuildRowAsync(
+        IServiceProvider sp, NameBook names, ConversationParty acting, ConversationId id, ConversationParty counterpart,
+        DateTimeOffset? lastAt, int unread, bool readOnly, ConversationLastMessage? last, CancellationToken cancellationToken)
+    {
+        var kind = counterpart.IsSpace ? ConversationCounterpartKind.Space : ConversationCounterpartKind.Person;
+        var name = counterpart.IsSpace
+            ? await names.SpaceAsync(new TenantId(counterpart.Id)).ConfigureAwait(false)
+            : await names.PersonAsync(new PlatformActorId(counterpart.Id)).ConfigureAwait(false);
+
+        // A person the space has as a client: the counterpart is a student of the space the reader acts for. Only asked when the
+        // reader acts for a space and the counterpart is a person, which is the one pair the label describes.
+        var relation = ConversationRelation.None;
+        if (acting.IsSpace && counterpart.IsPerson)
+        {
+            var clients = await sp.GetRequiredService<IClientRepository>()
+                .GetByLinkedActorAcrossTenantsAsync(new PlatformActorId(counterpart.Id), cancellationToken)
+                .ConfigureAwait(false);
+            if (clients.Any(c => c.TenantId.Value == acting.Id))
+                relation = ConversationRelation.StudentOfThisSpace;
+        }
+
+        return new ConversationRow(
+            id.Value, kind, counterpart.Id, name, relation,
+            acting.IsSpace ? acting.Id : null,
+            acting.IsSpace ? await names.SpaceAsync(new TenantId(acting.Id)).ConfigureAwait(false) : null,
+            lastAt, unread, readOnly, last);
+    }
+
+    // The token is the (SentAt, Id) cursor of the oldest message shown, opaque to the page.
+    private static string EncodeCursor(MessageCursor cursor) =>
+        $"{cursor.SentAt.UtcTicks:x}.{cursor.Id.Value:N}";
+
+    private static MessageCursor? DecodeCursor(string? token)
+    {
+        if (string.IsNullOrEmpty(token))
+            return null;
+
+        // The token comes back from the client, so it is input: a value that is not a valid instant is no cursor, not an exception.
+        var parts = token.Split('.', 2);
+        return parts.Length == 2
+            && long.TryParse(parts[0], System.Globalization.NumberStyles.HexNumber, null, out var ticks)
+            && ticks >= 0 && ticks <= DateTimeOffset.MaxValue.Ticks
+            && Guid.TryParseExact(parts[1], "N", out var id)
+                ? new MessageCursor(new DateTimeOffset(ticks, TimeSpan.Zero), new MessageId(id))
+                : null;
+    }
+
+    // Names are looked up once per request however many times they appear.
+    private sealed class NameBook(IServiceProvider sp, CancellationToken cancellationToken)
+    {
+        private readonly Dictionary<Guid, string?> _people = [];
+        private readonly Dictionary<Guid, string?> _spaces = [];
+
+        // A person's display name is their own profile's (FlowOSUser carries none — the account key is the phone, DEC-126): the
+        // student profile first, the practitioner profile as the fallback, as the other surfaces do. Null when neither has one.
+        public async Task<string?> PersonAsync(PlatformActorId actor)
+        {
+            if (_people.TryGetValue(actor.Value, out var known))
+                return known;
+
+            var student = await sp.GetRequiredService<IStudentClient>().GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false);
+            var name = student?.DisplayName;
+            if (string.IsNullOrWhiteSpace(name))
+                name = (await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName;
+
+            return _people[actor.Value] = string.IsNullOrWhiteSpace(name) ? null : name;
+        }
+
+        public async Task<string?> SpaceAsync(TenantId space)
+        {
+            if (_spaces.TryGetValue(space.Value, out var known))
+                return known;
+
+            var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(space, cancellationToken).ConfigureAwait(false);
+            return _spaces[space.Value] = tenant?.Name;
+        }
+    }
+}
