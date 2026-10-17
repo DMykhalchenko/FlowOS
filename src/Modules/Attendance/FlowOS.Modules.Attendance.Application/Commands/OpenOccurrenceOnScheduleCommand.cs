@@ -16,7 +16,8 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 //      loop. It returns the existing occurrence's id with AlreadyOpen=true so the caller can tell the two
 //      apart without catching an exception.
 public sealed record OpenOccurrenceOnScheduleCommand(
-    TenantId TenantId,
+    // Null for a class with no studio (DEC-364): an independent teacher's class, host = the teacher.
+    TenantId? TenantId,
     SlotId SlotId,
     TrustSubjectRef HostSubject,
     DateTimeOffset ExpectedEndAt,

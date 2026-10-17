@@ -34,7 +34,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .OrderBy(o => o.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken)
+    public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken cancellationToken)
         => Aggregates
             .Where(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId)
             .OrderBy(o => o.Id)

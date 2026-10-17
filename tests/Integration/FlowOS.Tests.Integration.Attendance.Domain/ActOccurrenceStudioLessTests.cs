@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -7,6 +8,8 @@ using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Attendance.Domain;
@@ -180,6 +183,53 @@ public sealed class ActOccurrenceStudioLessTests(SharedPostgresContainer postgre
         var conducted = await new ActOccurrenceRepository(read).ListConductedBySubjectAsync(teacher, 12, CancellationToken.None);
 
         Assert.Null(Assert.Single(conducted).TenantId);
+    }
+
+    // DEC-364 / #7393 slice d — the sweeper opens a studio-less class through the real handler. The at-least-once sweep opens the same slot twice: the second
+    // call must find the first (FindBySlotAsync with a null tenant) and the NULLS NOT DISTINCT key must be what makes the pair unique in the table.
+    [Fact]
+    public async Task OpeningAStudioLessSlotTwice_LeavesOneRow()
+    {
+        var slot = SlotId.New();
+        var teacher = Host();
+        var end = DateTimeOffset.UtcNow.AddMinutes(30);
+
+        Guid first;
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            first = (await new OpenOccurrenceOnScheduleHandler(new ActOccurrenceRepository(ctx))
+                .HandleAsync(new OpenOccurrenceOnScheduleCommand(null, slot, teacher, end, Conductor: teacher), CancellationToken.None)).OccurrenceId;
+        }
+
+        await using var again = new AttendanceDbContext(Options());
+        var second = await new OpenOccurrenceOnScheduleHandler(new ActOccurrenceRepository(again))
+            .HandleAsync(new OpenOccurrenceOnScheduleCommand(null, slot, teacher, end, Conductor: teacher), CancellationToken.None);
+
+        Assert.True(second.AlreadyOpen);
+        Assert.Equal(first, second.OccurrenceId);
+        Assert.Equal(1, await again.ActOccurrences.CountAsync(o => o.SlotId == slot && o.TenantIdOrNull == null));
+    }
+
+    // The migration cannot be rolled back over a studio-less row: a zero-Guid tenant would file it under a tenant that does not exist. The control is the
+    // same rollback with no such row, which must go through — a refusal that fired for every database would pass for the wrong reason.
+    [Fact]
+    public async Task RollingBackTheNullableTenant_IsRefusedOnlyWhileAStudioLessRowExists()
+    {
+        const string before = "20260927070636_AddParticipantPartMembership";
+        var (first, _, _) = await TwoOccurrencesOfOneSlotAsync();
+        await DropTheTenantOfAsync(first);
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var ex = await Assert.ThrowsAnyAsync<Exception>(() => ctx.GetService<IMigrator>().MigrateAsync(before));
+            Assert.Contains("studio-less rows", ex.ToString(), StringComparison.Ordinal);
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+            await ctx.Database.ExecuteSqlRawAsync("DELETE FROM attendance.act_occurrences WHERE tenant_id IS NULL");
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+            await ctx.GetService<IMigrator>().MigrateAsync(before);
     }
 
     private async Task<(ActOccurrenceId WithTenant, ActOccurrenceId WithoutTenant, TrustSubjectRef Student)> TwoSealedActsOfOneStudentAsync()
