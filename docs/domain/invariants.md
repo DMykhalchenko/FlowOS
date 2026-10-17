@@ -426,6 +426,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `schedule.online_class_has_no_venue`
 
+### INV-SCH-013
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7904 / DEC-362 B-5 — a class a practitioner holds in a studio's hall is the PRACTITIONER's: `Owner` is the person and `TenantId` is the venue (the studio). `PlaceInLeasedHall` gives a venue-less practitioner draft that venue without touching the owner; it is allowed only on an unopened in-person practitioner-owned draft with no place yet, and the Application layer is what proves the lease.
+- Severity: High (ownership)
+- Error Code: `schedule.draft_owner_not_practitioner`, `schedule.draft_already_placed`, `schedule.no_lease_for_hall`
+
 ### INV-SCH-011
 - Context: Scheduling
 - Aggregate: ScheduleSlot
