@@ -44,8 +44,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    /* The name is what the row is about: it keeps its width and the context line shrinks first. */
+    flex: 0 0 auto;
+    max-width: 62%;
 }
 .ib-context {
+    flex: 0 1 auto;
+    min-width: 0;
     font: 400 12px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     color: var(--sumi-3);
     white-space: nowrap;
