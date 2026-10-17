@@ -62,8 +62,14 @@ public abstract class DataExportDeliveryTracker : IOutboxEventHandler
         // Every member, not just the null literal — an absent one must be visible here rather than
         // arriving as a default, which is JSON off a database row rather than a value the type system
         // vouches for.
-        if (payload?.NotificationId is null || payload.TenantId is null)
+        if (payload?.NotificationId is null)
             throw new InvalidOperationException("outbox.notification_delivery_unreadable");
+
+        // DEC-366 — a request with no studio has no tenant, and this handler fires for EVERY notification the platform delivers. The export-ready
+        // message is sent under the platform tenant (TenantId.Platform, an empty Guid — a value, never null), so a null tenant is not one of ours:
+        // returning is the answer, and throwing here would make the first studio-less delivery a poison row for every subscriber of its event.
+        if (payload.TenantId is null)
+            return;
 
         if (!IsFinal(payload))
             return;

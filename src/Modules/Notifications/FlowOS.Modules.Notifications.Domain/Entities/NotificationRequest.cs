@@ -184,7 +184,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         // so a captured address has done its whole job (#3915).
         ForgetRecipientAddress();
 
-        AddDomainEvent(new NotificationSent(TenantId, Id, Channel, deliveredAtUtc, providerMessageId, attemptKey));
+        AddDomainEvent(new NotificationSent(TenantIdOrNull, Id, Channel, deliveredAtUtc, providerMessageId, attemptKey));
         return true;
     }
 
@@ -210,7 +210,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         if (!willRetry)
             ForgetRecipientAddress();
 
-        AddDomainEvent(new NotificationFailed(TenantId, Id, Channel, failureCode, failedAtUtc, attemptKey, RetryCount, willRetry));
+        AddDomainEvent(new NotificationFailed(TenantIdOrNull, Id, Channel, failureCode, failedAtUtc, attemptKey, RetryCount, willRetry));
         return true;
     }
 
@@ -235,7 +235,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         // same conclusion MarkFailed reaches only when willRetry is false).
         ForgetRecipientAddress();
 
-        AddDomainEvent(new NotificationUndeliverable(TenantId, Id, Channel, reasonCode, occurredAtUtc, attemptKey));
+        AddDomainEvent(new NotificationUndeliverable(TenantIdOrNull, Id, Channel, reasonCode, occurredAtUtc, attemptKey));
         return true;
     }
 

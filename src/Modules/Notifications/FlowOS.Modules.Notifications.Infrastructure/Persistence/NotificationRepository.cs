@@ -208,7 +208,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
             .ConfigureAwait(false);
 
         return [.. rows.Select(r => new UnreadNotificationRef(
-            r.Id.Value, r.TenantIdOrNull?.Value ?? throw new InvalidOperationException("notification.tenant_id_not_applicable_for_studioless_request"), r.TemplateKey, r.CorrelationKey,
+            r.Id.Value, r.TenantIdOrNull?.Value, r.TemplateKey, r.CorrelationKey,
             r.Parameters?.GetValueOrDefault(NotificationParameterKeys.TargetRoute)))];
     }
 
