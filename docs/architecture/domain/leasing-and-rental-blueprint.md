@@ -4,7 +4,7 @@ Trace ID: TRC-LEASING-RENTAL-001
 
 Status: living note; the owner's answers of 2026-10-17 are recorded in DEC-362 and repeated in section 3. Sources: DEC-094/096/098, DEC-221, DEC-228, DEC-235..237, DEC-284, D16, D18, D28.
 
-## 1. What exists (merged, 2026-10-17)
+## 1. What exists (as of 2026-10-17)
 
 | Piece | Where | PR |
 |---|---|---|
@@ -23,12 +23,12 @@ The money is recorded and never moved (DEC-096). A confirmed rental is billed ON
 
 A teacher requests a window (`HallRentalRequest.Request`); the hall's `RentalTerms` must say it is for rent, the quota must keep the hall, the studio's own classes and other confirmed rentals must not fill the window. Confirmation (by the studio, or at once under `Auto`) re-checks all of that, prices the window from the terms in force at that moment, and writes the request and its lease in one unit of work. The charge is raised by an outbox handler from `HallRentalConfirmed`; the free-cancel rule runs on `HallRentalCancelled`.
 
-## 3. The owner's answers of 2026-10-17 (DEC-362)
+## 3. The owner's answers of 2026-10-17 (DEC-362 is the authority; this table is its summary)
 
 | # | Question | Answer |
 |---|---|---|
 | B-1 | The 24 h default without `RentalTerms` | **Without `RentalTerms` a hall is not for rent.** `IsRentable` requires terms. The wizard pre-fills 24 h; the host saves it explicitly. No hidden default in the domain. Prod blocker; staging rows without terms get `IsRentable` cleared. |
-| B-2 | «Hall hours» | **In `RentalTerms`:** «Години для оренди» by weekday — the condition of renting, not the physical opening hours. Outside them windows are not offered and a request is refused with a domain error carrying the module prefix, uk and en texts in the same PR. Prod blocker. |
+| B-2 | «Hall hours» | **In `RentalTerms`:** «Години для оренди» by weekday — the condition of renting, not the physical opening hours. Outside them windows are not offered and a request is refused with a domain error carrying the module prefix, uk and en texts in the same PR. Prod blocker. The key name and the treatment of rows without hours are the author's proposals, open in #7884 (DEC-362). |
 | B-3 | Which halls a lowered limit keeps | **The earliest by `Hall.CreatedAt`** — so #7876 first. Confirmed rentals are never cancelled by a lowered limit. Order by name is acceptable on staging only until #7876. |
 | B-4 | `FreeCancelHours`: snapshot or current | **A snapshot at the request,** like the price. #7872 is corrected. |
 | B-5 | A practitioner renting a studio's hall | **The class belongs to the practitioner** (`SlotOwner` is the person), the hall to the studio by `HostLease`. The draft opens as the practitioner's. The studio sees only the occupancy of the hall (D18). A method on the aggregate, named by its author, with a test. |
