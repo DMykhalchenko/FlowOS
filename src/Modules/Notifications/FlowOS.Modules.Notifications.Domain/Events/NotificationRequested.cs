@@ -15,7 +15,8 @@ namespace FlowOS.Modules.Notifications.Domain.Events;
 // denylist a new parameterised template could silently miss (the shape #3915's RecipientAddress-only scrub
 // left every other key exempt by omission).
 public sealed record NotificationRequested(
-    TenantId TenantId,
+    // Null for a request with no studio (DEC-366): a class with no studio sends its reminder and closed-class email to a person, not under a tenant.
+    TenantId? TenantId,
     NotificationId NotificationId,
     NotificationChannel Channel,
     string TemplateKey,

@@ -21,9 +21,8 @@ public sealed class PlatformAdminNotificationRepository : IPlatformAdminNotifica
         var rows = await _context.Notifications
             .Where(n => n.Status == NotificationDeliveryStatus.Failed
                 && n.FailedAtUtc != null && n.FailedAtUtc >= fromUtc && n.FailedAtUtc <= toUtc
-                // DEC-366: this board groups failures per STUDIO. A request with no studio belongs to its recipient, not to a studio's board, and
-                // NotificationFailureGroup carries a tenant — it joins when that record is null-aware (slice (c) of the studio-less notifications
-                // chain). Until then it must not take the whole board down.
+                // DEC-366: this board groups failures per STUDIO. A request with no studio belongs to its recipient, not to a studio's board, so it
+                // stays off it by design (decided in slice (c) of the studio-less notifications chain, #7956) and must not take the board down.
                 && n.TenantIdOrNull != null)
             .GroupBy(n => new { n.TenantIdOrNull, n.Channel, n.FailureCode })
             .Select(g => new

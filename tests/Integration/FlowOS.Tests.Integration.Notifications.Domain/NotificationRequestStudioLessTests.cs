@@ -135,6 +135,38 @@ public sealed class NotificationRequestStudioLessTests(SharedPostgresContainer p
         Assert.Equal(2, await ctx.Notifications.CountAsync(n => n.Id == first || n.Id == second));
     }
 
+    // DEC-366 — the platform board groups failures per STUDIO. A failed request with no studio is its recipient's, not a studio's, so it stays off
+    // the board and does not break it; the control is the same failure under a tenant, which is on the board.
+    [Fact]
+    public async Task TheFailureBoard_LeavesAStudioLessFailureOut_AndKeepsTheTenantedOneOnIt()
+    {
+        var failedAt = new DateTimeOffset(2026, 10, 18, 9, 0, 0, TimeSpan.Zero);
+        var tenant = TenantId.New();
+        NotificationId tenanted;
+        NotificationId studioLess;
+        await using (var ctx = new NotificationsDbContext(Options()))
+        {
+            var a = NotificationRequest.Create(tenant, NotificationChannel.Email, Template, Recipient, "occ-a", channelConfigured: true, duplicateRequest: false);
+            var b = NotificationRequest.Create(TenantId.New(), NotificationChannel.Email, Template, Recipient, "occ-b", channelConfigured: true, duplicateRequest: false);
+            a.MarkFailed("attempt-a", "smtp_refused", failedAt, willRetry: false);
+            b.MarkFailed("attempt-b", "smtp_refused", failedAt, willRetry: false);
+            ctx.Notifications.AddRange(a, b);
+            await ctx.SaveChangesAsync();
+            tenanted = a.Id;
+            studioLess = b.Id;
+        }
+
+        await DropTheTenantOfAsync(studioLess);
+
+        await using var read = new NotificationsDbContext(Options());
+        var groups = await new FlowOS.Modules.Notifications.Infrastructure.PlatformAdmin.PlatformAdminNotificationRepository(read)
+            .ListFailureGroupsAsync(failedAt.AddHours(-1), failedAt.AddHours(1), CancellationToken.None);
+
+        var group = Assert.Single(groups);
+        Assert.Equal(tenant.Value, group.TenantId);
+        _ = tenanted;
+    }
+
     // The migration cannot be rolled back over a studio-less row: a zero-Guid tenant would file it under a tenant that does not exist. The control is the
     // same rollback with no such row, which must go through — a refusal that fired for every database would pass for the wrong reason.
     [Fact]
