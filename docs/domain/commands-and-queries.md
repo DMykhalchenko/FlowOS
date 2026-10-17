@@ -894,13 +894,16 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   `schedule.by_invitation_requires_individual` (INV-SCH-007 — `ByInvitation` is only for an `Individual` slot)
   `schedule.online_link_required` / `schedule.meeting_link_requires_online` / `schedule.online_class_has_no_venue` /
   `schedule.meeting_link_invalid` / `schedule.meeting_link_too_long` (INV-SCH-008..010 — online classes, #6978, DEC-163),
-  `platform.pro_required` (an online create is gated FIRST, on the slot's OWNER — the studio's Pro when a tenant is
-  named, the practitioner's otherwise, never the caller's; no entitlement query wired fails closed).
+  `platform.quota_exceeded.online_classes` (#7341, DEC-222 — an online create is gated FIRST, on the slot's OWNER: the studio when
+  a tenant is named, the practitioner otherwise, never the caller; a subject without Pro may hold `OnlineClassesPerWeek`
+  online classes in a Monday–Sunday week of the start, in the studio's zone, counting the owner's non-cancelled online
+  classes — a Draft counts; Pro has no limit; existing classes and bookings stay when a plan lapses), and `platform.pro_required`
+  only when no quota query is wired (fails closed).
   Online branch (`Format = Online`): no space is resolved, a named `HallId` is refused
   (`schedule.online_class_has_no_venue`), the owner is the studio (a host lease is hall-scoped), and only a named
   instructor can still double-book (`schedule.instructor_unavailable`).
-- `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same gate, asked ONCE for the whole series
-  and FIRST, on the series' owner; an online series names no hall (`schedule.online_class_has_no_venue`), every
+- `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same quota (#7341), asked ONCE for the whole series
+  on the series' owner for EVERY week its occurrences touch, before anything is written (a series is refused when any one week is over); an online series names no hall (`schedule.online_class_has_no_venue`), every
   occurrence is an online `Series` slot carrying the one link, and only a named instructor is checked for a clash.
 - `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
   `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
