@@ -174,8 +174,12 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     }
 
     // #7845 — the export reads Conversations too; this world has none, so it reads an empty store.
-    private ExportConversationsHandler NoConversations() => new(new EfConversationRepository(
-        new ConversationsDbContext(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_connectionString).Options)));
+    private ExportConversationsHandler NoConversations() => new(
+        new EfConversationRepository(Ctx(_connectionString)),
+        new EfUserMessageTemplateRepository(Ctx(_connectionString)));
+
+    private static ConversationsDbContext Ctx(string connectionString) =>
+        new(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(connectionString).Options);
 
     private IServiceScopeFactory FailInItsOwnScope() =>
         new ServiceCollection()

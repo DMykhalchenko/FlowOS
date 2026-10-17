@@ -345,7 +345,7 @@ Queries:
 - ListConversations — the conversations a party is in, with the counterpart, the last activity, the unread count (computed from the read mark) and whether the thread is read-only
 - ListUserTemplates(Reader, Owner) (#7450) — the owner's templates by title, each with the substitution keys its body carries; a space's are read by its owner and administrators only
 - GetMessages — a page of messages, newest first; each carries its author and on behalf of whom it was written
-- ExportConversations (#7845) — what «Забрати копію даних» takes: the person's conversations and **their own** messages (never the counterpart's); read directly by the export assembler, like the trust history
+- ExportConversations (#7845) — what «Забрати копію даних» takes: the person's conversations, **their own** messages and **their own** templates (DEC-363, owner 2026-10-17 — a space's templates are the space's and are not read) (never the counterpart's); read directly by the export assembler, like the trust history
 
 ## Notifications
 
