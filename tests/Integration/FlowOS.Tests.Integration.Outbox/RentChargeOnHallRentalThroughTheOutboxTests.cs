@@ -40,7 +40,7 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
     private async Task SetTermsAsync(int freeCancelHours = 24, IEnumerable<Guid>? freeFor = null)
     {
         await using var ctx = Leasing();
-        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), TimeProvider.System).HandleAsync(
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), new NoLimit(), new TheHall(_hall), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
                 _landlord, _hall, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual,
                 freeCancelHours, (freeFor ?? []).ToList(), IsRentable: true),
@@ -311,5 +311,21 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
         var theirs = await check.RentCharges.AsNoTracking().SingleAsync(c => c.TenantId == other);
         Assert.Equal(RentChargeStatus.Due, theirs.Status);
         _ = otherChargeId;
+    }
+
+    // These tests are about rent, not the plan: no limit, and the studio's one hall is the hall the rental is for.
+    private sealed class NoLimit : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
+    {
+        public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
+            => Task.FromResult<int?>(null);
+
+        public Task<int?> LimitAsync(PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
+            => Task.FromResult<int?>(null);
+    }
+
+    private sealed class TheHall(Guid hall) : FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory
+    {
+        public Task<IReadOnlyList<Guid>> ListHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Guid>>([hall]);
     }
 }
