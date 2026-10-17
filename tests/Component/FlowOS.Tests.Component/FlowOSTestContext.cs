@@ -134,6 +134,9 @@ public abstract class FlowOSTestContext : BunitContext
             Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
         Services.AddSingleton<FlowOS.Web.Conversations.IConversationsClient>(new EmptyConversationsClient());
 
+        // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
+
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
         // attribute, §2's tri-state rule). bUnit's JSInterop defaults to Strict, so any of the many
         // settings/onboarding pages that now render it would fail on DI-adjacent grounds unrelated to
