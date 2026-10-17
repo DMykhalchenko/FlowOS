@@ -37,7 +37,19 @@ A teacher requests a window (`HallRentalRequest.Request`); the hall's `RentalTer
 
 ## 3a. Built for B-2 (#7884)
 
-`RentalTerms.Hours` is a `RentalHours` value: per weekday one span of whole minutes of the hall's local day, or closed. `RequestHallRentalHandler` refuses a window not wholly inside the span of its local day with `hall_rental.window_outside_rentable_hours` (uk and en in `DomainErrorLocalizer`). **Author's choices, not the owner's, open in #7884:** the key name; a window across midnight is not covered; existing rows migrate to «closed» (nothing requestable until the host states the hours) while staying `IsRentable`.
+`RentalTerms.Hours` is a `RentalHours` value: per weekday one span of whole minutes of the hall's local day, or closed. `RequestHallRentalHandler` refuses a window not wholly inside the span of its local day with `hall_rental.window_outside_rentable_hours` (uk and en in `DomainErrorLocalizer`). **Accepted by the owner on 2026-10-17 (§3b):** the key name; a window across midnight is not covered; existing rows migrate to «closed» (nothing requestable until the host states the hours) while staying `IsRentable`.
+
+## 3b. The owner's answers of 2026-10-17, evening (team chat §4; recorded here because an answer left only in chat does not count)
+
+| Question | Answer | Where it lands |
+|---|---|---|
+| B-2: the key `hall_rental.window_outside_rentable_hours`, a window across midnight, the existing rows | **Accepted as built.** A window across midnight is not supported — one line in the spec. A row without hours is not rented (B-1). | §3a above: the three «author's choices» are now the owner's. |
+| B-3: «the earliest» | **Yes, by the age of the hall** (`Hall.CreatedAt`), not by the date the rental was switched on. | Built in #7892; `RentableSince` stays data, never a ranking key. |
+| A long rental shows the hall «Rented» for the whole window | **A new P2 task:** a marker of the rental window in the rental event and a correct occupancy by the hour. | #7918 |
+| «The visit is restored» for a membership | **A new task to verify.** Until the consumer is found and covered by a test, the UI does not promise «повне повернення» to a membership holder. | #7919 |
+| #7393: an occurrence for a class without a studio | **`INullableTenantOwned`**, like `ActionItem`. Needs a DEC and a row in the scope register of `AGENTS.md`. Unique keys with an empty tenant use `NULLS NOT DISTINCT` (D24-Q15). | #7393 (taken out of `deferred`) |
+| #7480: a booking by the owner of the slot (a change of the DEC-119 axiom, privacy) | **Not now.** First a design note, in the way of A0: which 8 places, what changes in DEC-119, who sees what. Then a review by another agent and the owner's word. Code after. | #7480 — the note first |
+| The host's task in a rental (`ActionItem`, #7903) | **Accepted that it is deliberately not closed.** One separate line in the chain B epic. | §5 below |
 
 ## 4. The work that follows, in order
 
@@ -51,3 +63,5 @@ A teacher requests a window (`HallRentalRequest.Request`); the hall's `RentalTer
 ## 5. Not decided here
 
 The hall's physical opening hours (D16 does not model them); revenue share or any mixed model (DEC-228 rules them out); a Postgres exclusion constraint for overlapping confirmed windows (the advisory lock holds the rule today).
+
+The host's own task for a rental (`ActionItem`, #7903) is deliberately **not** closed by the cancel operation — the owner accepted that on 2026-10-17; it is a separate line of the chain B epic, not a gap of #7903.
