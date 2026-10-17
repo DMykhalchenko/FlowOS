@@ -65,7 +65,7 @@ Visual source: W10b-02 `Convo.html`, W10b-03 `ConvoTpl.html`, and the right-hand
 
 1. **Default tab** — always «Повідомлення» (built), or «Повідомлення» only with unread and «Події» otherwise (needs the list loaded before the first paint).
 2. **The class on a message.** D24-C1 puts a class card in the stream and D24-Q3 says a thread is per pair, the class inside it being «a label and a card» — `Message` has no reference to a class. Which messages carry one (those sent from a class sheet by «Написати записаним», #7451, are the obvious ones) and the field is a Conversations task before the card can be built.
-3. **The last-message line needs data the list query does not return.** `ConversationSummary` has the counterpart's *id*, the time and the unread count — no name, no last-message text, no author. The text and the author (and the on-behalf-of) come from Conversations; the **name and the role** («учениця») are not Conversations' to know (it references only the kernel) and are resolved in Web from Platform and CRM. The first A6 PR after this spec is that Conversations read-model addition.
+3. **The last-message line needs data the list query does not return.** `ConversationSummary` has the counterpart's *id*, the time and the unread count — no name, no last-message text, no author. The text and the author (and the on-behalf-of) come from Conversations; the **name and the relation caption** (no gender — D24 A-1, 2026-10-17) are not Conversations' to know (it references only the kernel) and are resolved in Web from Platform and CRM. The first A6 PR after this spec is that Conversations read-model addition.
 
 ## Component inventory
 
