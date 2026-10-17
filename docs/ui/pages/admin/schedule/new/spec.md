@@ -13,7 +13,104 @@
 | **Archetype** | Admin |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-SHELL-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | wizard design ratified (DEC-204), spec + mockup updated for #7317 — wizard not yet built; the sections below *Wizard* describe the shipped flat form |
+
+## Wizard — the target design (D13-W1…W5 = DEC-204; #7317)
+
+> **Status of this section: RATIFIED design, NOT YET BUILT.** The owner ratified the five-step wizard on 2026-10-12 (DEC-204) and the later decisions listed below refined it. The shipped page is still the flat `EditForm` described by every section from *Purpose* down; those sections stay accurate **for the shipped form** until the code of #7317 lands, and the table at the end of this section says which of them the wizard supersedes. The mockup (`./mockup.html`) now draws the wizard. The canvases it is drawn from are in `docs/ui/redesign/canvas/` — `EventForm`, `EventOrg`, `EventWhen`, `EventWhere*`, `EventWho`, `EventTeach`, `EventPayTerms`, `EventPayLocked`, `EventReview`, `EventOrgReq`.
+>
+> **One route, one wizard for create AND edit** (DEC-204 item 4; DEC-249 item 2 — one wizard replaces the two pages). The organiser choice is a row inside it, so `/practitioner/events/new` and `/practitioner/events/{SlotId}/edit` fold into this wizard; the route this spec names is the page file of the **studio** form today and the question of the final route is open (Q8).
+
+**Header and progress (D13-W2).** «Нове заняття · крок N з 5», then a five-segment progress (`role="progressbar"`; a tap on a segment jumps to that step), then the step title in Cormorant 24. Create only.
+
+### The five steps
+
+| # | Step | Rows, in order | Control (D13-W5) |
+|---|---|---|---|
+| 1 | **Що за заняття** | **Організатор** — «Простір Дихання · мій простір» (D21-O1, DEC-249) | pick row → sheet «Хто організовує» (the person · the studio's own space · foreign studios «за запитом») |
+| | | **Тип** — «Заняття · одне» | pick row |
+| | | **Складники практики** · «разом 110 хв» — one row per part (practice · who · minutes) and «+ Додати частину · звук, чай, медитація…» (D16-W1, DEC-226) | rows |
+| | | **Назва** | line-field |
+| | | **Що взяти з собою** — «килимок, вода, теплі шкарпетки» (DEC-274; see Q1) | line-field |
+| | | **Обкладинка** — «Додати фото», «інакше — лого» | upload |
+| 2 | **Коли** | **Дата** — a strip пн…нд of the week and «Інша дата» | underlined strip |
+| | | **Початок** — «19:00 · як у вівторок» | pick row (opens the time grid) |
+| | | **Тривалість** — «45 хв \| 60 хв \| 75 хв \| 90 хв», with the computed range «19:00 – 20:15» beside it | underlined segment |
+| | | **Повтор** — «Один раз \| Щотижня \| Свій» | underlined segment |
+| 3 | **Де** | **Формат** — «Офлайн \| Онлайн \| Онлайн + офлайн» (DEC-196); the **«Ліміт»** indicator sits right of the label and shows only when the format includes online (D17-Q2) | underlined segment |
+| | | **Місце** (offline formats) — «У просторі \| Інше місце» (D16-W2). «У просторі»: pick row **Зал** («Світлий зал · 14 місць») with the space's address beneath. «Інше місце»: «Обрати на мапі» and the field «Адреса або орієнтир» | segment · pick row · field |
+| | | **Посилання на зустріч** (online formats) — any link is accepted; the platform is recognised and named under the field («Google Meet ✓», D17-O1) | line-field |
+| | | Hybrid hint: «У залі — 14 місць. Онлайн — без ліміту місць.» | text |
+| | | **Quota panel** (D17-Q3): «Без Pro · 1 онлайн на тиждень», the week strip, «Pro — без ліміту. Офлайн — завжди без ліміту.» | panel |
+| 4 | **Хто й скільки** | for a **space** as organiser: **Розрахунок із простором** — «Безкоштовно · погоджено» (D16-W3) | read-out row |
+| | | **Веде** (not «Викладач», D21-N2) — «Марія Бондар» | pick row → sheet «Хто веде» (teachers with avatar; instructors with a dashed circle; «+ Додати інструктора») |
+| | | **Місць у залі** (see Q3) | field |
+| | | **Ціна, ₴** | field |
+| | | **Перше заняття безкоштовне** — «для нових учнів простору» | switch — a **read-out of the studio policy**, see *Domain not yet built* |
+| | | **Черга, коли повно** — «звільнене місце — першому в черзі» | switch |
+| | | for a **person as organiser** (D21-P1/P2, DEC-250): **Оплата** «Передоплата \| На місці», **Перше заняття** «Безкоштовно \| −50% \| Повна \| Своя» («Своя» opens «Знижка на перше заняття · %»), «Черга, коли повно» | segments · switch |
+| | | once the class has a booking (D21-P3): the payment segments are inert with the line «Умови оплати зафіксовано · 3 записи» | read-out |
+| 5 | **Перевірка** | the cover preview and the class title, then five rows each with «Змінити»: **Що** · **Коли** · **Де** · **Хто** · **Місця й ціна**; the footnote ««Чернетка» є на кожному кроці й зберігає без публікації. «Створити» — одразу в розкладі.» | rows |
+| | | for a **foreign studio** as organiser (D21-O3): the row «Організатор · потрібне підтвердження» and the note «Студія побачить запит у «Потребує дії». Заняття зʼявиться в її розкладі після підтвердження.» | note |
+
+### Control vocabulary (D13-W5)
+
+Three control types, **no pills**: a single choice among **2–4 short options** is an **underlined segment** (format, duration, repeat, payment, place); a value out of a **long list** is a **pick row** «label · value · ›» (organiser, type, start, leader, hall); on/off is a **switch**. Pill chips exist only for *multiple* choice inside filter cards. **A segment label wraps to a second line, it is never truncated** — measured on the mockup at 390 px: three segments leave about 120 px each, and «Онлайн + офлайн» was cut to «Онлайн + о…» with an ellipsis. The review step's «Змінити» is drawn as a 13 px text link in the mockup; its **hit area is ≥ 44 px** in the build (touch-target rule), the glyph stays small. The «Організатор» control is therefore **a pick row** (D21-O1 — DEC-195's two-segment `FlowSegmented` and the `OptionPicker` names are both superseded; the D13 note in `component-canon.md` §4a-event, which calls it a segment, is superseded on this point by D21-O1).
+
+### Docks (D13-W3, D13-W4)
+
+The wizard uses `FlowDock`'s *contextual, morphed keys* mode (Mode 3 of [`FlowDock`](../../../../components/FlowDock/spec.md)) — one key set per step, nothing new in the component.
+
+| Mode | Step | Keys |
+|---|---|---|
+| create | 1 | «Скасувати · Чернетка · Далі» |
+| create | 2, 3, 4 | «Назад · Чернетка · Далі» |
+| create | 3 when the week's online quota is taken (D17-Q4) | «Назад · Чернетка · Активувати Pro» |
+| create | 5 | «Назад · Чернетка · Створити» |
+| create | 5, foreign studio as organiser (D21-O3) | «Назад · Чернетка · Надіслати студії» |
+| edit | overview (opens here) | «Скасувати · Зберегти» |
+| edit | one step, opened by «Змінити» | «Назад · Зберегти» |
+
+**«Чернетка» is on every create step** and saves without publishing (an incomplete draft needs `ScheduleSlot.CreateDraft`, #7306, shipped). **Edit** is the same wizard opened on the overview (step 5, titled with the class title): no progress, no «Чернетка», no «крок N з 5». A change of **time, place or price** shows the hint that the booked will be notified. The format is fixed at creation (INV-SCH-011) and the payment terms lock after the first booking.
+
+**Wide screens (D13-A7):** from 1024 px three columns — the steps list · the fields · a live card preview.
+
+### Domain not yet built — the wizard shows a read-out, it does not invent a field
+
+- **Hybrid** («Онлайн + офлайн», #7308): the third segment and its hint are drawn; the link/venue rules need the domain slice (DEC-196 item 3).
+- **«Перше заняття безкоштовне»** is today a **tenant policy** (Payments `TenantTrialPolicy`, Booking `TrialClassClaimed`), not a per-class field. For a space the switch is a **read-out of that policy** until the per-class `PaymentTerms` + `TrialOffer` of DEC-250 are built; Booking does not yet charge the discount (DEC-250 item 3). The UI implements no domain that is not there.
+- **Cancellation terms:** no per-class terms exist (the window lives on the owner — `Tenant.CancellationWindowHours` / `PractitionerProfile.CancellationWindowHours`, D26-K5) and no canvas draws a control for them, so the wizard shows none.
+- **«Пауза» (#7309)** is not part of the wizard: it is a dock key of the slot's detail sheet (D12-F2).
+- **Parts of a practice** (DEC-226 W1), the **D17 online quota**, **instructors** (DEC-254) and `SlotHostingRequest` (DEC-249 K1) may land after the wizard shell; each step draws its rows only when its domain exists.
+
+### What the wizard supersedes in the sections below
+
+| In the shipped-form text below | Becomes |
+|---|---|
+| *Component inventory*: one `EditForm`, `FlowForm` with `FlowField`s | five steps inside the wizard shell |
+| *Drift note* order Дисципліна · Назва · Початок/Кінець · Простір · Викладач · Місткість/Ціна, then Опис, Обкладинка | the step table above. **Викладач → «Веде» moves to step 4**; **Дисципліна → «Складники практики»** (D16-W1); **Опис** has no row in any canvas (Q7) |
+| *Organiser choice (#6615 → #7208)*: two-segment `FlowSegmented`, `EventCreateModeSwitch` navigating between two pages | a **pick row** with the sheet «Хто організовує»; one wizard (DEC-249) |
+| *The event TYPE … `FlowSelect`* offering Заняття · Серія · Майстер-клас | pick row «Тип»; **Серія** is now «Повтор» in step 2 (Q5) |
+| *#3659* `cs-save-as-draft` link, create-only | «Чернетка» key on every create step |
+| *#5606* item 1 (header-edited name) and the `FlowAccordion`s Учасники / Оформлення (#5844) | not in the wizard; the cover is step 1 (Q7) |
+| *Behaviour*: Тривалість `FlowSelect` 30…120 with «змінити вручну»; Початок as `TimeOnlyMode` | underlined segment 45/60/75/90 + range; pick row «Початок» |
+| Формат: two segments with a Pro-locked «Онлайн» + «Pro» badge | three segments + «Ліміт» + the key «Активувати Pro» (D17-Q4; Q4) |
+| Space picker as `OptionPicker` chips with an add sheet | pick row «Зал» |
+
+**Kept as they are:** *Event ownership* (DEC-094; it governs step 4's settlement row), *Behaviour on studio-zone time*, the past-start `Min` (#3351), *Clone* (`?from=`), *Required states*, and the URL-prefill block. **Validation** moves from "all at once on Save" (#7208) to **per step with a final pass on «Створити»** (D45); the all-missing-fields-in-one-status-line rule of #7208 holds for the final pass.
+
+### Open questions — the canvases and the decisions disagree; nothing below is decided here
+
+1. **Q1 — «Що взяти з собою».** DEC-274 (D26-K7) puts it in a *collapsed* «Додатково» block of step 1; `EventForm.html` draws it as a visible field and has no «Додатково» row.
+2. **Q2 — абонементи.** D13-W1 lists memberships in step 4; `EventWho` and `EventPayTerms` have no row for them. Deferred, or missing from the canvas?
+3. **Q3 — «Місць у залі».** Stepper or typed number? What becomes of the hall-derived cap with its «Змінити» override (shipped `spec.md` *Місткість*) and of the Individual type's locked single seat and an online class's capacity? Absent from the canvases.
+4. **Q4 — the Pro lock.** DEC-163 rule 5 gates *online as a whole* on Pro; D17-Q1 allows one free online class a week. Does the «Pro» badge with the plan-naming line survive beside the «Ліміт» indicator, or is the dock key «Активувати Pro» the only signal?
+5. **Q5 — event types.** D13-W1 lists «Тип» as «Заняття · одне» and the canvas shows no way to choose Майстер-клас or Індивідуальне; Серія moved into «Повтор». Where do Майстер-клас and Індивідуальне go?
+6. **Q6 — the create key's wording.** D12-F3 says «Створити заняття»; D13-W3 and the canvas say «Створити». This spec uses «Створити».
+7. **Q7 — Опис and Учасники.** Neither has a row in any step or in the review. Where do the description and the pre-filled participants (shipped *Учасники*) go?
+8. **Q8 — the route.** D12-I4 says one form on `/events/new`; this page is `/admin/schedule/new`. Which route does the folded wizard live on?
+9. **Q9 — Series in edit.** A series cannot be retyped (shipped *Series stays shown, never offered*); D13-W4 does not say whether the «Повтор» control is hidden in edit.
+10. **Q10 — decided by reading, for the record:** `FlowDock` already has the *contextual, morphed keys* mode (`DockKey`) that per-step «Назад / Далі» keys need, so no new dock mode is proposed.
 
 ## Purpose
 
