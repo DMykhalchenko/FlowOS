@@ -46,6 +46,63 @@ public sealed class ReadSideTests
     private static async Task<string> KeyOfAsync(Func<Task> act) =>
         (await Assert.ThrowsAsync<InvalidOperationException>(act)).Message;
 
+    // The list's «last message» line (A6): the newest message, who wrote it and as whom, and a preview cut to what a row draws.
+    [Fact]
+    public async Task TheListCarriesTheNewestMessage_WithItsAuthorAndTheSideItWasWrittenAs()
+    {
+        await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "First"), default);
+        _time.Now = _time.Now.AddMinutes(5);
+        await Sender().HandleAsync(new SendMessageCommand(_student, Student, StudioA, "Newest, from the student"), default);
+
+        var row = Assert.Single(await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_adminA, StudioA), default));
+
+        Assert.NotNull(row.Last);
+        Assert.Equal("Newest, from the student", row.Last.Text);
+        Assert.Equal(_student, row.Last.Author);
+        Assert.Equal(Student, row.Last.OnBehalfOf);
+        Assert.False(row.Last.IsRedacted);
+    }
+
+    [Fact]
+    public async Task AMessageWrittenForASpace_NamesTheAdministratorWhoWroteIt()
+    {
+        await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "Nagadayu pro oplatu"), default);
+
+        var row = Assert.Single(await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_student, Student), default));
+
+        Assert.Equal(_adminA, row.Last!.Author);
+        Assert.Equal(StudioA, row.Last.OnBehalfOf);
+    }
+
+    [Fact]
+    public async Task TheLastMessageIsCutToThePreviewLength_ByTextElements_NotInTheMiddleOfOne()
+    {
+        var text = string.Concat(Enumerable.Repeat("a", LastMessage.PreviewLength - 1)) + "\u0301" + new string('b', 50);
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, text), default);
+
+        var row = Assert.Single(await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_teacher, Teacher), default));
+
+        Assert.Equal(LastMessage.PreviewLength, new System.Globalization.StringInfo(row.Last!.Text).LengthInTextElements);
+        Assert.EndsWith("\u0301b", row.Last.Text);
+        Assert.StartsWith("aaa", row.Last.Text);
+    }
+
+    [Fact]
+    public async Task AConversationsLastMessageIsTheNewestOne_PerConversation()
+    {
+        var other = PlatformActorId.New();
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Teacher to student, one"), default);
+        _time.Now = _time.Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Teacher to student, two"), default);
+        await Sender().HandleAsync(new SendMessageCommand(_student, Student, ConversationParty.Person(other), "To someone else"), default);
+
+        var rows = await new ListConversationsHandler(_store, Access()).HandleAsync(new ListConversationsQuery(_student, Student), default);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal("Teacher to student, two", rows.Single(r => r.Counterpart == Teacher).Last!.Text);
+        Assert.Equal("To someone else", rows.Single(r => r.Counterpart != Teacher).Last!.Text);
+    }
+
     // Tenant isolation: studio B reads nothing of studio A, and studio A reads only what is its own.
     [Fact]
     public async Task ASpaceReadsOnlyItsOwnConversations()

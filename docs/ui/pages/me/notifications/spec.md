@@ -6,20 +6,65 @@
 
 | field | value |
 |---|---|
-| **Route** | `/me/notifications` |
+| **Route** | `/me/notifications` — the inbox (two tabs) · `/me/notifications/c/{conversationId}` — one conversation (route chosen by the owner, 2026-10-17, #7459) |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor` |
 | **Layout** | MainLayout (root `_Imports.razor`, no override) — despite the `/me/` prefix this is **not** a `StudentMeLayout` page: no `.me-tabs` strip, no facet-specific chrome. It lives in `docs/ui/pages/me/` only because the *URL path* starts with `/me/`, matching every other `docs/ui/pages/**` directory (path-based); `docs/ui/sitemap.md` groups it under "Top-level authenticated — MainLayout" (layout-based) alongside `/calendar` and `/discover` — the two grouping schemes disagree here on purpose, do not "fix" the sitemap placement to match the folder. |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Bell/inbox — a personal notification list, not a Feed (§ below) and not a Settings ring tab. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | N/A |
-| **Status** | scaffolded — spec written retroactively (2026-07-11), page already shipped |
+| **Status** | «Події» (the notification list below) shipped; **«Повідомлення» and the conversation specified 2026-10-17 for A6 (#7459), not yet built** — the sections «Вхідні after D24» and «The conversation» are the spec, spec-first |
 
 ## Purpose
 
 The envelope icon in `MainLayout.razor`'s top-bar (`<a href="/me/notifications">`, `FlowIcon Name="inbox"` — was `bell` until #7181; `bell` now means only an alert/notification type in settings rows, and the empty state follows the header) opens the current actor's own notification list — `RecipientRef`-filtered, not the tenant-wide admin queue (`/admin/notifications`, a different page entirely). Shipped via #1964 ("Notifications: personal in-app surface"), whose own acceptance criteria explicitly call for "a non-admin-gated route/page" — a standalone page was the deliberate, ratified shape, not an oversight.
 
 **Why a standalone page and not a Стрічка feed group.** `page-canon.md:77` states the general architectural principle that domain modules (CRM, Bookings, Payments, Memberships, Notifications) are "projection providers into the feed — not standalone table screens." Notifications *is* one of the modules named there — but the principle describes *domain events* (a booking confirmed, a membership expiring) projecting into Стрічка as actionable next-move items; it does not require the *notification-delivery-record inbox itself* to be presented as a feed. A bell → dedicated inbox is the standard, distinct pattern from an activity feed (the inbox is a record of *what was sent to you*, not *what needs your attention now*), and #1964's acceptance criteria ratify it explicitly. Not a discrepancy.
+
+## «Вхідні» after D24 — the two tabs (A6, #7459 · D24-I1…I4, DEC-262, DEC-286)
+
+Visual source: the canvas boards W10b-01 `InboxMsgs.html` (phone), W13-05 `DeskInbox.html` (desktop 1440), W13-17 `TabletInbox.html` (834); the empty state D29-E3/E6. **Everything the notification list below says stays true of «Події»** — the day groups, the one card per event, the delivery caption, the mark-all-read. What D24 adds is a tab bar above it and a second tab before it.
+
+- **Header and tabs.** Title «Вхідні» (it was «Сповіщення»; the route and the file keep their names). Two tabs, **«Повідомлення»** first and **«Події»** second (D24-I1). The **unread counter is in the tab's own title** («Повідомлення · 2») and, at **zero, no number is shown** (D29-E6). The same count is the bell badge in the top bar, and it comes from **the same authority-filtered query as the list** (A0 note, Q14): a removed administrator must never see a number larger than the list they can read. The active tab is the one whose route or query says so; the default is «Повідомлення» when it has unread, else «Події» — *proposed, not in D24; the owner may rule* (listed in Open questions).
+- **A conversation row (D24-I2):** avatar · name · context · the last message · time · the dot.
+  - **Avatar** — initials in a circle for a person; for a space, the space's square monogram. A client with **no account** gets a dashed circle (board DeskInbox, row «Леся Коваленко») — that row is not a conversation at all (D24-K3: no account, no message, no fallback channel): it reads «без облікового запису · не отримає · Запросити». It belongs to «Написати записаним» (#7451) and is **not built in A6**.
+  - **Name** — the counterpart's display name (never an id). **Context** — the class (`Mat Pilates`, `Вечірня віньяса`) when the thread is about one, otherwise the role (`учениця`). Both are labels, not a second line of text on phone; at ≥ 768 the board puts the context on its own line.
+  - **Last message** — one line, ellipsis. Prefix **«Ви: »** for your own; **«пише Анна М.: »** when a person wrote on behalf of a space and the reader is on the other side or another administrator (D24-I4: *who* wrote is always visible, in the list as in the thread).
+  - **Time** — `HH:mm` today, «вчора», then the short weekday, then the date. **Unread is a dot at the right, never bold** (D14-I3): the board shows every name in the same weight, and the unread marker is the dot alone.
+  - **Order:** newest message first, ties by id. Paged by 50.
+- **Whose conversations the list shows.** The reader is always a **person**. A person who is an **owner or administrator of a space** (today: a Host account of the tenant) also reads that **space's** conversations, with the space as the participant — two lists merged, each row labelled with the space's name where it is the space's (D24-Q13: a teacher who is also the host has two threads with the same student, because they are two different pairs). A space is shown only after `ISpaceAuthority` says the person is in it (**once per space per request**, never trusted from the client).
+- **Empty «Повідомлення» (DEC-286, D29-E3):** three ways in, **no action button** — «написати учневі з його картки · написати записаним зі шторки заняття · учні пишуть вам, якщо ви пов'язані». The tab counter is not shown.
+- **Live.** The list and the badge subscribe to the `InboxChanged` and `ConversationMessage` signals (ADR-0026) through `LiveComponentBase`: a new message moves its row to the top and lights the dot without a reload, and a reconnect re-reads. The signal carries no data; the screen re-queries.
+- **Desktop and tablet (≥ 768): master-detail.** The conversation list is the fixed narrow column (≈ 440 px on 1440) and the selected conversation fills the pane to its right, the selected row tinted (boards DeskInbox, TabletInbox; page-canon §8 «Wider → master-detail» — a conversation *is* a genuine detail). The route `/me/notifications/c/{id}` on a wide screen renders the same split with that row selected; on a phone it is the full-screen conversation. «Події» has no detail pane and stays a single column (§8, the same family as the management lists).
+
+## The conversation (`/me/notifications/c/{conversationId}`) — A6, #7459 · D24-C1, C2, C3
+
+Visual source: W10b-02 `Convo.html`, W10b-03 `ConvoTpl.html`, and the right-hand pane of DeskInbox.
+
+- **Header:** avatar · counterpart's name · a sub-line with **who and in what relation** — «учениця · Простір Дихання». When the reader is acting for a space, the sub-line adds «пишуть власник і адміністратори» (board DeskInbox). On desktop a «Картка учня» button opens the student's card (the other way in, from the card, is the same conversation: **a conversation opens from the list and from a student card**).
+- **The stream.** Day separators («Вчора», «Сьогодні», then «пн, 12 жовтня»); **bubbles** — the other side's on the left in paper, **your own on the right, tinted** — each with a small caption «Ірина · 18:40». **A message written on behalf of a space always shows its author:** «Анна М. від Простору Дихання · 18:52» (D24-I4, acceptance criterion 2) — on **both** sides' screens. Newest at the bottom; opening a thread scrolls to the newest; older messages load on scrolling up by the `(SentAt, Id)` cursor of `GetMessages` (no message is lost on a page boundary).
+- **The class card (D24-C1, board «10:00 Mat Pilates · вт, 13 жовт. / Камерний зал · записана ›»).** A message that belongs to a class shows its card inline; tapping opens the class. **A message has no class reference today** (`Message` carries author, on-behalf-of, text, time — A2) — so the card is **specified and not built in A6's first PRs**; it needs a context reference on `Message` (backlog below).
+- **The input replaces the dock (D24-C2).** Back · «Шаблони» · the text field · send. The field's placeholder says who the message goes **as**: «Повідомлення» for a person, «Повідомлення від Простору Дихання» when acting for a space. Send is disabled while empty; **the limit is the domain's** (2000 text elements and 8000 UTF-16 units, `MessageText`), shown only near it. A message that fails to send keeps the text in the field and shows **`FlowGeneralError`** above the input with the trace id and a retry that does not double-send (#7651, D45-V7; the plate is wired in the page that rewrites each surface, D24 §5c). The server's own refusals are the localized `conversations.*` messages — «Писати тут більше не можна: звʼязку між вами вже немає» (`no_basis`), «Діяти від імені простору можуть лише власник і адміністратори», «Напишіть повідомлення» — and replace the plate's default line.
+- **Read-only.** When a participant has deleted their account the thread stays readable and **the input row is replaced by one line**: «Співрозмовник видалив обліковий запис. Розмова лишається для читання» (`conversations.participant_deleted`; the erased person's own texts are already redacted by #7845). When the basis is gone (`no_basis`) the same line states it.
+- **Read mark.** Opening the thread and seeing the newest message marks it read, up to *now* (the mark never moves backwards and is clamped to the present). For a space the mark is **the space's**, one for all its administrators (D24-Q2) — an administrator reading it clears the dot for the others.
+- **Templates (D24-C3, board ConvoTpl): «Шаблони» opens a bottom sheet** — title «Шаблони», sub «стають чернеткою — можна змінити», rows (title + the first words), «+ Новий шаблон», «Назад». **A chosen template is poured into the field as a draft with its substitutions, editable before sending; nothing is sent by choosing it.** The user-template entity does not exist yet (**#7450**), so until it lands **the «Шаблони» key is not rendered at all** — not a disabled key, not an empty sheet. The manual send by channel (`SendNotificationSheet`) goes away with #7450, not here.
+
+### Required states of the two surfaces
+
+| State | «Повідомлення» | The conversation |
+|---|---|---|
+| loading | skeleton rows with the final row height (no layout shift) | skeleton bubbles; the input row is already there but disabled |
+| empty | the three-ways text above, no action | a thread with no messages cannot exist (the first message creates it); a new conversation from a card opens with an empty stream and the field focused |
+| error (load) | `FlowErrorState` — crest, title, body, **Retry** that re-runs the load | the same |
+| error (send) | — | `FlowGeneralError` above the input, text kept, retry (see above) |
+| read-only | — | the one-line notice replaces the input |
+| not a participant | — | `conversations.not_a_participant`: the screen answers «not found» exactly as a thread that does not exist — **not found and not yours are the same answer** (INV-PRIV-003) |
+
+### Open questions (not in D24 — flagged, not decided)
+
+1. **Default tab** — «Повідомлення» with unread, else «Події» (proposed above), or always «Повідомлення».
+2. **The class on a message.** D24-C1 puts a class card in the stream and D24-Q3 says a thread is per pair, the class inside it being «a label and a card» — `Message` has no reference to a class. Which messages carry one (those sent from a class sheet by «Написати записаним», #7451, are the obvious ones) and the field is a Conversations task before the card can be built.
+3. **The last-message line needs data the list query does not return.** `ConversationSummary` has the counterpart's *id*, the time and the unread count — no name, no last-message text, no author. The text and the author (and the on-behalf-of) come from Conversations; the **name and the role** («учениця») are not Conversations' to know (it references only the kernel) and are resolved in Web from Platform and CRM. The first A6 PR after this spec is that Conversations read-model addition.
 
 ## Component inventory
 
@@ -65,3 +110,5 @@ Entirely bespoke markup (`.mn-*` classes in `NotificationsPage.razor.css`) — d
 - **No error-state retry action** — same gap already documented on `/me/bookings`/`/me/history`; not re-derived in depth here.
 - ~~**No drill-in** — a notification row is inert.~~ **RESOLVED (#2864)** — cards now tap-to-open (mark read + deep-link) with an explicit per-item mark-read control. ~~One follow-up remains: the deep-link is surface-level, not the exact record.~~ **RESOLVED (#6345)** — the `CorrelationKey` is still the source aggregate's id and cannot name the slot, so the exact route is not resolved from the row: it is stored by the dispatching handler, which holds the slot (above). Rows written before remain surface-level.
 - **Entirely bespoke markup**, not reusing any existing list/card pattern (`FlowFeed`, `.me-card`, or the Settings ring's row style) — not necessarily wrong (this is a different kind of surface, see Purpose), but means any future list-pattern refresh (e.g. `component-canon.md` list-row conventions) won't automatically reach this page.
+- **A6 (#7459) — what the first PRs do and do not build.** Built in order: the Conversations read-model for the list (last message, author) · the Web client over `ListConversations` / `GetMessages` / `SendMessage` / `MarkConversationRead` (scope-isolated, ADR-0014) · the «Повідомлення» tab and the conversation screen, with the live signals. **Not built until their own tasks land:** «Шаблони» (#7450), the rows for clients without an account and «Написати записаним» (#7451), the class card (needs a context on `Message`), the bell badge in `MainLayout` (a hot file, announced when A6 reaches it), and the action rows in «Події» (the closed `ActionItem`s as informational rows, D14-I2).
+

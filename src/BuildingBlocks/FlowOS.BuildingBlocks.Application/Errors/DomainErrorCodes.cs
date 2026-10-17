@@ -118,6 +118,21 @@ public static class DomainErrorCodes
         public const string WindowTooFar = "host_lease.window_too_far";
     }
 
+    // #7337 / DEC-228 item 1 — the refusals of a teacher's request for a window of a hall that a person can meet. The
+    // programmer errors of the aggregate (an empty requester or hall, a negative price, a blank reason) are not here: nothing
+    // a user does reaches them.
+    public static class HallRental
+    {
+        public const string HallNotRentable = "hall_rental.hall_not_rentable";
+        public const string WindowTaken = "hall_rental.window_taken";
+        public const string WindowInPast = "hall_rental.window_in_past";
+        public const string InvalidWindow = "hall_rental.invalid_window";
+        public const string NotFound = "hall_rental.not_found";
+        public const string NotPending = "hall_rental.not_pending";
+        public const string AlreadyTerminal = "hall_rental.already_terminal";
+        public const string NotTheRequester = "hall_rental.not_the_requester";
+    }
+
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";
