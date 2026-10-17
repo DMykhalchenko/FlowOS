@@ -78,6 +78,7 @@ public sealed class LeasingDbContext : DbContext
             b.Property<List<Guid>>("_freeFor").HasColumnName("free_for_actor_ids");
             b.Ignore(t => t.FreeForActorIds);
             b.Property(t => t.IsRentable).HasColumnName("is_rentable");
+            b.Property(t => t.RentableSince).HasColumnName("rentable_since");
             b.Property(t => t.UpdatedAt).HasColumnName("updated_at");
             b.Ignore(t => t.DomainEvents);
 

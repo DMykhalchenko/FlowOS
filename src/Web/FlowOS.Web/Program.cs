@@ -429,6 +429,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRe
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
+// #7342 — Leasing asks which halls a studio holds (to count the rentable ones against its plan); Scheduling answers.
+builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory, FlowOS.Web.Leasing.StudioHallDirectory>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 // #6362 — add a person to a class by their phone + a code they say aloud (canon: EventDetail → Adding a person by phone).

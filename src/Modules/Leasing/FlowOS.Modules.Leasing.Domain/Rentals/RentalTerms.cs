@@ -50,6 +50,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public IReadOnlyList<Guid> FreeForActorIds => _freeFor;
 
     public bool IsRentable { get; private set; }
+
+    // When this hall (or the studio's default) was last turned for rent; null while it is not. The plan quota (#7342) keeps the
+    // halls that were offered FIRST when a lowered limit no longer covers them all, so the moment IsRentable turned on is state,
+    // not something to reconstruct: UpdatedAt moves on every save and cannot say it.
+    public DateTimeOffset? RentableSince { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -171,6 +176,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
         _freeFor = freeFor;
+        RentableSince = isRentable ? RentableSince ?? now : null;
         IsRentable = isRentable;
         UpdatedAt = now;
 

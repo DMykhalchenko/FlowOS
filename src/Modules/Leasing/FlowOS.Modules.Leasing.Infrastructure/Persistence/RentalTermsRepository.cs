@@ -25,6 +25,9 @@ public sealed class RentalTermsRepository : IRentalTermsRepository
         return rows.FirstOrDefault(t => t.HallId is not null) ?? rows.FirstOrDefault();
     }
 
+    public async Task<IReadOnlyList<RentalTerms>> ListForTenantAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        => await _db.RentalTerms.Where(t => t.TenantId == landlordTenantId).ToListAsync(cancellationToken);
+
     public Task AddAsync(RentalTerms terms, CancellationToken cancellationToken)
     {
         _db.RentalTerms.Add(terms);

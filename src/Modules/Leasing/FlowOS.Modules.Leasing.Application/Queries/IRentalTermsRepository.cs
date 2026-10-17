@@ -13,6 +13,9 @@ public interface IRentalTermsRepository
     // null (the studio never set any). A null hall resolves to the default row only.
     Task<RentalTerms?> ResolveAsync(TenantId landlordTenantId, Guid? hallId, CancellationToken cancellationToken);
 
+    // Every row of one studio (its default and its per-hall rows) — what the rentable-halls quota counts over.
+    Task<IReadOnlyList<RentalTerms>> ListForTenantAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
+
     Task AddAsync(RentalTerms terms, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
