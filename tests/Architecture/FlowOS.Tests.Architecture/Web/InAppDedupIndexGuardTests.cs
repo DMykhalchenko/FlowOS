@@ -2,6 +2,8 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
 namespace FlowOS.Tests.Architecture.Web;
@@ -23,6 +25,8 @@ namespace FlowOS.Tests.Architecture.Web;
 // Model metadata only, no connection: EF builds the model offline, so this stays a unit test.
 public sealed class InAppDedupIndexGuardTests
 {
+    private const string NullsDistinctAnnotation = "Npgsql:NullsDistinct";
+
     [Fact]
     public void TheInAppCorrelationIndex_ExistsAndIgnoresStatus()
     {
@@ -39,9 +43,13 @@ public sealed class InAppDedupIndexGuardTests
         Assert.DoesNotContain("status", index.GetFilter() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
         Assert.Equal(
-            [nameof(NotificationRequest.TenantId), nameof(NotificationRequest.RecipientRef),
+            [nameof(NotificationRequest.TenantIdOrNull), nameof(NotificationRequest.RecipientRef),
              nameof(NotificationRequest.CorrelationKey), nameof(NotificationRequest.TemplateKey)],
             index.Properties.Select(p => p.Name));
+
+        // DEC-366 — the tenant may be NULL, and a unique index treats NULLs as distinct, so without this a request with no studio would be
+        // deduplicated by nothing. The behavioural proof is NotificationRequestStudioLessTests, on a real PostgreSQL.
+        Assert.Equal(false, index.FindAnnotation(NullsDistinctAnnotation)?.Value);
     }
 
     // The control, and the reason the assertion above is about a DISTINCTION rather than a name: the
@@ -57,6 +65,7 @@ public sealed class InAppDedupIndexGuardTests
 
         Assert.True(index.IsUnique);
         Assert.Equal($"status = {(int)NotificationDeliveryStatus.Requested}", index.GetFilter());
+        Assert.Equal(false, index.FindAnnotation(NullsDistinctAnnotation)?.Value);
     }
 
     private static IEnumerable<Microsoft.EntityFrameworkCore.Metadata.IIndex> IndexesOf<TEntity>()
@@ -69,6 +78,7 @@ public sealed class InAppDedupIndexGuardTests
             .Options;
 
         using var context = new NotificationsDbContext(options);
-        return context.Model.FindEntityType(typeof(TEntity))!.GetIndexes().ToList();
+        // The DESIGN-time model: the runtime one drops provider annotations, and NULLS NOT DISTINCT is one.
+        return context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(TEntity))!.GetIndexes().ToList();
     }
 }

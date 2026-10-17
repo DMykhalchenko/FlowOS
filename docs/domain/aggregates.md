@@ -359,6 +359,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ### Aggregate: NotificationRequest
 - Purpose: track delivery intent and result safely.
+- Scope: `INullableTenantOwned` (DEC-366) — a class with no studio has no tenant to send its reminder and closed-class email under. Stored as `TenantIdOrNull`; the `TenantId` view throws for a request with no tenant. A null tenant is legal only with an `actor:` recipient (slice d). **Built: the nullable tenant, the migration and both unique indexes `NULLS NOT DISTINCT` (#7955); nothing creates a request with no tenant yet.** The studio-scoped readers never return one — it is the recipient's.
 - Invariants:
   - same business event should not produce unintended duplicate delivery
   - valid channel/template selection required

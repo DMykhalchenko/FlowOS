@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -7,13 +8,24 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Notifications.Domain.Entities;
 
-public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
+public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
     private readonly HashSet<string> _processedAttemptKeys = new(StringComparer.OrdinalIgnoreCase);
 
     public NotificationId Id { get; private set; }
-    public TenantId TenantId { get; private set; }
+    // Nullable, EF-mapped storage — null only for a notification of a class with no studio (DEC-366, chain of #7393). The same shape as
+    // ActOccurrence.TenantIdOrNull (DEC-364) and Booking.TenantIdOrNull (DEC-119).
+    public TenantId? TenantIdOrNull { get; private set; }
+
+    // The view every tenant-scoped consumer reads, which is every consumer today: nothing creates a request with no tenant yet (Create still
+    // takes a TenantId), so this cannot throw. It throws loudly — rather than returning a default tenant — for the studio-less request the later
+    // slices will create, so a consumer that has not been made null-aware fails visibly instead of writing under the wrong tenant.
+    [JsonIgnore]
+    public TenantId TenantId => TenantIdOrNull
+        ?? throw new InvalidOperationException("notification.tenant_id_not_applicable_for_studioless_request");
+
+    TenantId? INullableTenantOwned.TenantId => TenantIdOrNull;
     public NotificationChannel Channel { get; private set; }
     public string TemplateKey { get; private set; } = string.Empty;
     public string RecipientRef { get; private set; } = string.Empty;
@@ -83,7 +95,7 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         IReadOnlyDictionary<string, string> parameters)
     {
         Id = id;
-        TenantId = tenantId;
+        TenantIdOrNull = tenantId;
         Channel = channel;
         TemplateKey = templateKey;
         RecipientRef = recipientRef;

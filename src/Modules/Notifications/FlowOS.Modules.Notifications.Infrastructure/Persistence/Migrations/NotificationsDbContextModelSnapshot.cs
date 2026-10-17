@@ -530,7 +530,7 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("template_key");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid?>("TenantIdOrNull")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
@@ -542,24 +542,28 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId")
+                    b.HasIndex("TenantIdOrNull")
                         .HasDatabaseName("ix_notification_requests_tenant_id");
 
-                    b.HasIndex("TenantId", "CorrelationKey")
+                    b.HasIndex("TenantIdOrNull", "CorrelationKey")
                         .HasDatabaseName("ix_notification_requests_tenant_correlation");
 
-                    b.HasIndex("TenantId", "IsRead")
+                    b.HasIndex("TenantIdOrNull", "IsRead")
                         .HasDatabaseName("ix_notification_requests_tenant_unread");
 
-                    b.HasIndex("TenantId", "RecipientRef", "CorrelationKey", "TemplateKey")
+                    b.HasIndex("TenantIdOrNull", "RecipientRef", "CorrelationKey", "TemplateKey")
                         .IsUnique()
                         .HasDatabaseName("ux_notification_requests_inapp_correlation")
                         .HasFilter("channel = 4");
 
-                    b.HasIndex("TenantId", "RecipientRef", "CorrelationKey", "Channel", "TemplateKey")
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantIdOrNull", "RecipientRef", "CorrelationKey", "TemplateKey"), false);
+
+                    b.HasIndex("TenantIdOrNull", "RecipientRef", "CorrelationKey", "Channel", "TemplateKey")
                         .IsUnique()
                         .HasDatabaseName("ux_notification_requests_pending_correlation")
                         .HasFilter("status = 1");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantIdOrNull", "RecipientRef", "CorrelationKey", "Channel", "TemplateKey"), false);
 
                     b.ToTable("notification_requests", "notifications");
                 });

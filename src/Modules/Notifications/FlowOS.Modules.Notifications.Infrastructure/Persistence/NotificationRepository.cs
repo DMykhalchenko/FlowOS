@@ -16,18 +16,18 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     public NotificationRepository(NotificationsDbContext db) => _db = db;
 
     public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken cancellationToken)
-        => _db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.TenantId == tenantId, cancellationToken);
+        => _db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.TenantIdOrNull == tenantId, cancellationToken);
 
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Notifications
-              .Where(n => n.TenantId == tenantId && n.Status == NotificationDeliveryStatus.Requested)
+              .Where(n => n.TenantIdOrNull == tenantId && n.Status == NotificationDeliveryStatus.Requested)
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
 
     public async Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Notifications
-            .Where(n => n.TenantId == tenantId && n.RequestedAtUtc >= from && n.RequestedAtUtc <= to)
+            .Where(n => n.TenantIdOrNull == tenantId && n.RequestedAtUtc >= from && n.RequestedAtUtc <= to)
             .OrderByDescending(n => n.RequestedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -60,14 +60,14 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
         TenantId tenantId, NotificationChannel channel, string templateKey,
         DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken)
         => await _db.Notifications
-            .Where(n => n.TenantId == tenantId && n.Channel == channel && n.TemplateKey == templateKey
+            .Where(n => n.TenantIdOrNull == tenantId && n.Channel == channel && n.TemplateKey == templateKey
                 && !n.IsRead && n.RequestedAtUtc >= requestedFromUtc && n.RequestedAtUtc < requestedToUtc)
             .OrderBy(n => n.RequestedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _db.Notifications.CountAsync(n => n.TenantId == tenantId && !n.IsRead, cancellationToken);
+        => _db.Notifications.CountAsync(n => n.TenantIdOrNull == tenantId && !n.IsRead, cancellationToken);
 
     public Task<bool> ExistsForCorrelationAsync(
         TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
@@ -88,14 +88,14 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
         // sweeper resends on its very next tick.
         => channel == NotificationChannel.InApp || OneShotReminderTemplates.Contains(templateKey)
             ? _db.Notifications.AnyAsync(n =>
-                n.TenantId == tenantId
+                n.TenantIdOrNull == tenantId
                 && n.RecipientRef == recipientRef
                 && n.CorrelationKey == correlationKey
                 && n.Channel == channel
                 && n.TemplateKey == templateKey,
                 cancellationToken)
             : _db.Notifications.AnyAsync(n =>
-                n.TenantId == tenantId
+                n.TenantIdOrNull == tenantId
                 && n.RecipientRef == recipientRef
                 && n.CorrelationKey == correlationKey
                 && n.Channel == channel
@@ -106,7 +106,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     public Task<bool> ExistsAnyStatusForCorrelationAsync(
         TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
         => _db.Notifications.AnyAsync(n =>
-            n.TenantId == tenantId
+            n.TenantIdOrNull == tenantId
             && n.RecipientRef == recipientRef
             && n.CorrelationKey == correlationKey
             && n.Channel == channel
@@ -115,7 +115,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
 
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications
-              .Where(n => n.TenantId == tenantId && !n.IsRead)
+              .Where(n => n.TenantIdOrNull == tenantId && !n.IsRead)
               .ExecuteUpdateAsync(s => s
                   .SetProperty(n => n.IsRead, true)
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),
@@ -144,7 +144,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
 
         var keyedEvents = await unread
             .Where(n => n.CorrelationKey != "")
-            .Select(n => new { n.TenantId, n.TemplateKey, n.CorrelationKey })
+            .Select(n => new { n.TenantIdOrNull, n.TemplateKey, n.CorrelationKey })
             .Distinct()
             .CountAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -176,7 +176,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     {
         var row = await _db.Notifications
             .Where(n => n.Id == id && recipientRefs.Contains(n.RecipientRef))
-            .Select(n => new { n.TenantId, n.TemplateKey, n.CorrelationKey })
+            .Select(n => new { n.TenantIdOrNull, n.TemplateKey, n.CorrelationKey })
             .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
         if (row is null)
@@ -185,7 +185,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
         var copies = row.CorrelationKey == ""
             ? _db.Notifications.Where(n => n.Id == id)
             : _db.Notifications.Where(n =>
-                n.TenantId == row.TenantId && n.TemplateKey == row.TemplateKey && n.CorrelationKey == row.CorrelationKey);
+                n.TenantIdOrNull == row.TenantIdOrNull && n.TemplateKey == row.TemplateKey && n.CorrelationKey == row.CorrelationKey);
 
         return await copies
             .Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef))
@@ -203,12 +203,12 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     {
         var rows = await _db.Notifications
             .Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef) && templateKeys.Contains(n.TemplateKey))
-            .Select(n => new { n.Id, n.TenantId, n.TemplateKey, n.CorrelationKey, n.Parameters })
+            .Select(n => new { n.Id, n.TenantIdOrNull, n.TemplateKey, n.CorrelationKey, n.Parameters })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return [.. rows.Select(r => new UnreadNotificationRef(
-            r.Id.Value, r.TenantId.Value, r.TemplateKey, r.CorrelationKey,
+            r.Id.Value, r.TenantIdOrNull?.Value ?? throw new InvalidOperationException("notification.tenant_id_not_applicable_for_studioless_request"), r.TemplateKey, r.CorrelationKey,
             r.Parameters?.GetValueOrDefault(NotificationParameterKeys.TargetRoute)))];
     }
 
