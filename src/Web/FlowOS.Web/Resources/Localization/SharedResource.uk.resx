@@ -2175,4 +2175,25 @@ Email: {Email}
   <data name="Wizard.StepAria" xml:space="preserve">
     <value>Крок {0} з {1}: {2}</value>
   </data>
+  <data name="Wizard.Event.Eyebrow" xml:space="preserve">
+    <value>Нове заняття</value>
+  </data>
+  <data name="Wizard.Event.Finish" xml:space="preserve">
+    <value>Створити заняття</value>
+  </data>
+  <data name="Wizard.Event.Step1" xml:space="preserve">
+    <value>Що за заняття</value>
+  </data>
+  <data name="Wizard.Event.Step2" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Wizard.Event.Step3" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Wizard.Event.Step4" xml:space="preserve">
+    <value>Хто й скільки</value>
+  </data>
+  <data name="Wizard.Event.Step5" xml:space="preserve">
+    <value>Перевірка</value>
+  </data>
 </root>

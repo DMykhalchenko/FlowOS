@@ -10,8 +10,10 @@
    validation of a step, the draft and the move from one step to the next are the page's — the shell raises a callback and the page moves `Step`.
    The dock is FlowDock's «contextual, morphed keys» mode (a `DockContext.Keys` list), the same mechanism FlowCreatePanel uses; no new mode. *@
 
-<div class="wiz" data-mode="@Mode">
-    <div class="wiz-head">
+@* The frame is the one every form already has (app.css «FlowCreatePanel — create/edit form shell»): a head and a scrolling body, the same 20px sides, the same centred
+   column and the same reserve under the content for the dock. A wizard that drew its own frame would sit a few pixels off every other form — and did, on the first run. *@
+<div class="flow-create-view wiz" data-mode="@Mode">
+    <div class="flow-create-head wiz-head">
         <p class="wiz-eyebrow">@EyebrowText</p>
         @if (Mode == WizardMode.Create)
         {
@@ -29,8 +31,10 @@
         }
         <h1 class="wiz-title" id="@_titleId" tabindex="-1" @ref="_titleRef">@HeadingText</h1>
     </div>
-    <div class="wiz-body" role="group" aria-labelledby="@_titleId">
-        @ChildContent
+    <div class="flow-create-body wiz-body" role="group" aria-labelledby="@_titleId">
+        <div class="flow-create-form">
+            @ChildContent
+        </div>
     </div>
 </div>
 

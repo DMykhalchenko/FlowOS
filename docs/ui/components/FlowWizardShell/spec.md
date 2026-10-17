@@ -5,13 +5,15 @@
 | field | value |
 |---|---|
 | **Type** | `FlowWizardShell` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowWizardShell.razor` *(not built yet — spec first, #7317 slice 2)* |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowWizardShell.razor` — built in #7317 slice 2; its first caller is `EventWizardHost`, mounted by `CreateSlotPage` behind `Release.Scheduling.EventWizard` (default off) |
 | **Canon** | [`../../pages/admin/schedule/new/spec.md`](../../pages/admin/schedule/new/spec.md) → *Wizard* (the steps and the dock sets) · [`../../component-canon.md`](../../component-canon.md) §4a-event · [`FlowDock`](../FlowDock/spec.md) Mode 3 (*contextual, morphed keys*) |
 | **Vocabulary** | *(form chrome)* — sibling of [`FlowCreatePanel`](../FlowCreatePanel/spec.md), which stays the chrome of the single-screen forms |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
 ## What it draws
+
+**The frame is the one every form already has** — `app.css` «FlowCreatePanel — create/edit form shell»: `flow-create-view` / `-head` / `-body` / `-form` (the 20 px sides, the centred 640 px column, the reserve under the content for the dock). The wizard draws no frame of its own; a first version that did sat a few pixels off every other form, found by looking at it at 390 px.
 
 **Create** (a wizard of N steps, five for the event wizard):
 
