@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.wtb { display: flex; flex-direction: column; gap: 10px; }
+.wtb-to { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.wtb-to-label { font: 600 12px var(--sans); color: var(--sumi-3); text-transform: uppercase; letter-spacing: .04em; }
+.wtb-to-count { font: 600 16px var(--sans); color: var(--sumi); }
+.wtb-hint, .wtb-noaccount, .wtb-empty { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--sumi-3); }
+.wtb-noaccount { padding: 8px 12px; background: var(--paper-1); border: 1px dashed var(--line-1); border-radius: 10px; color: var(--sumi-2); }
+.wtb-field {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px 14px;
+    background: var(--paper-1);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    font: 400 16px/1.4 var(--sans);
+    color: var(--sumi);
+    resize: vertical;
+}
+.wtb-field:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
+.wtb-outcome { margin: 0; font: 600 15px/1.4 var(--sans); color: var(--sumi); }
+.wtb-outcome--partial { font-weight: 400; font-size: 13px; color: var(--sumi-3); }
+.wtb-error { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--sumi); }

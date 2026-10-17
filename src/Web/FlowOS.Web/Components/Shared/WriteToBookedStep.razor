@@ -1,0 +1,175 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7451 (D24-C4/K3) — «Написати записаним», the body of the step EventDetail opens from the host's dock. «Кому · N людей» (every booked
+   person), who WILL get the message and who will not (a CRM client with no account gets nothing, there is no spare channel), the text, and
+   the outcome. The dock owns «Надіслати M людям» (a step's confirm lives on the dock, component-canon §6b): EventDetail asks this component to
+   send through `SendAsync` and hears `OnCanSendChanged`. Everything is read and written through ISendToBookedClient, which answers NotFound
+   to anyone who is not the owner or an administrator of the space — so this body can never show names to anyone else (K7). *@
+@using System.Diagnostics
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Conversations
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Security
+@inject ISendToBookedClient Client
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="wtb" aria-busy="@(_state == StepState.Loading ? "true" : "false")">
+    @if (_state == StepState.Loading)
+    {
+        <FlowSkeleton Lines="3" />
+    }
+    else if (_state == StepState.Error)
+    {
+        <FlowErrorState Title="@Shared["MyNotifications.ErrorTitle"]" Body="@Shared["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+    }
+    else if (_view is { } view)
+    {
+        <div class="wtb-to">
+            <span class="wtb-to-label">@Localizer["Detail.WriteToBooked.To"]</span>
+            <span class="wtb-to-count">@ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.People", view.WithAccount + view.WithoutAccount)</span>
+        </div>
+        <p class="wtb-hint">@Localizer["Detail.WriteToBooked.OwnConversation"]</p>
+
+        @if (view.WithoutAccount > 0)
+        {
+            @* One line, no action: there is nothing the host can do from here for a person with no account (the board's «Запросити» has no
+               function behind it yet, and a link that does nothing is a lie). *@
+            <p class="wtb-noaccount" role="note">@Localizer["Detail.WriteToBooked.NoAccount", view.WithoutAccount]</p>
+        }
+
+        @if (_outcome is { } outcome)
+        {
+            <p class="wtb-outcome" role="status">@ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.Sent", outcome.Sent)</p>
+            @if (outcome.Refused.Count > 0)
+            {
+                <p class="wtb-outcome wtb-outcome--partial" role="status">@ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.NotDelivered", outcome.Refused.Count)</p>
+            }
+        }
+        else if (view.WithAccount == 0)
+        {
+            <p class="wtb-empty">@Localizer["Detail.WriteToBooked.Nobody"]</p>
+        }
+        else
+        {
+            <textarea class="wtb-field" rows="4" value="@_text" @oninput="OnTextInput" disabled="@_sending"
+                      placeholder="@Localizer["Detail.WriteToBooked.Placeholder"]" aria-label="@Localizer["Detail.WriteToBooked.Placeholder"]"></textarea>
+            @if (_failureKey is { Length: > 0 })
+            {
+                <p class="wtb-error" role="alert">@FailureText()</p>
+            }
+            else if (_sendFailed)
+            {
+                <FlowGeneralError TraceId="@_traceId" Busy="_sending" OnRetry="SendAsync" />
+            }
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    // Raised whenever the dock's confirm should turn on or off, with the number it would write to for its label.
+    [Parameter] public EventCallback<int> OnReadyChanged { get; set; }
+
+    private enum StepState { Loading, Ready, Error }
+
+    private StepState _state = StepState.Loading;
+    private BookedRecipientsView? _view;
+    private SendToBookedOutcome? _outcome;
+    private Guid _actorId;
+    private string _text = string.Empty;
+    private bool _sending;
+    private bool _sendFailed;
+    private string? _failureKey;
+    private string? _traceId;
+
+    // How many people a send would reach right now; 0 turns the dock key off (empty text, nobody with an account, already sent, in flight).
+    public int ReadyCount => _view is { WithAccount: > 0 } view && _outcome is null && !_sending && !string.IsNullOrWhiteSpace(_text) ? view.WithAccount : 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationStateTask is null ? new ClaimsPrincipal(new ClaimsIdentity()) : (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out _actorId))
+        {
+            _state = StepState.Error;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = StepState.Loading;
+        try
+        {
+            var result = await Client.PreviewAsync(_actorId, TenantId, SlotId, CancellationToken.None);
+            _view = result.Kind == ConversationsResultKind.Success ? result.Value : null;
+            _state = _view is null ? StepState.Error : StepState.Ready;
+        }
+        catch (Exception)
+        {
+            _state = StepState.Error;
+        }
+
+        await OnReadyChanged.InvokeAsync(ReadyCount);
+    }
+
+    // The dock's key follows the text as it is typed — on the input itself, not on a key event a touch keyboard may never raise.
+    private Task OnTextInput(ChangeEventArgs e)
+    {
+        _text = e.Value?.ToString() ?? string.Empty;
+        return OnReadyChanged.InvokeAsync(ReadyCount);
+    }
+
+    // Called by the dock's confirm key. A second press while the first is in flight, or after it landed, is not a second message
+    // (the client itself is not idempotent): `ReadyCount` is 0 in both states and the guard below is the same rule.
+    public async Task SendAsync()
+    {
+        if (ReadyCount == 0)
+            return;
+
+        _sending = true;
+        _sendFailed = false;
+        _failureKey = null;
+        await OnReadyChanged.InvokeAsync(0);
+        StateHasChanged();
+        try
+        {
+            var result = await Client.SendAsync(_actorId, TenantId, SlotId, _text, CancellationToken.None);
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _outcome = result.Value;
+                    break;
+                case ConversationsResultKind.Refused:
+                    _failureKey = result.Message;
+                    break;
+                default:
+                    _state = StepState.Error;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            // The text stays in the field and the plate offers the same send again; nobody was told twice because nothing is reported as sent.
+            _traceId = Activity.Current?.TraceId.ToString();
+            _sendFailed = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+
+        await OnReadyChanged.InvokeAsync(ReadyCount);
+        StateHasChanged();
+    }
+
+    private string FailureText() =>
+        _failureKey is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Detail.WriteToBooked.SendFailed"].Value;
+}

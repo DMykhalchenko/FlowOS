@@ -879,6 +879,16 @@
            filtered here to slots with room for every selected participant. Once a transfer has run,
            _transferResults replaces the picker with the per-participant outcome, BY NAME (acceptance
            criteria) rather than one pass/fail line for the whole batch. *@
+        @* #7451 (D24-C4) — «Написати записаним»: the host's one message to everyone booked, into each person's own conversation. A step like
+           the others (§6b): the body is the text, the dock is «Надіслати M людям». The step reads and writes through ISendToBookedClient, which
+           is NotFound to anyone but the owner and administrators of the space, so it needs no gate of its own beyond the dock key's. *@
+        @if (_step == Step.WriteToBooked && _model?.TenantId is { } writeTenant)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.WriteToBooked.Aria"]" @ref="_stepRef">
+                <WriteToBookedStep @ref="_writeToBooked" TenantId="writeTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady" />
+            </div>
+        }
+
         @if (_step == Step.Transfer)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.TransferStepAria"]" @ref="_stepRef">
@@ -1222,7 +1232,7 @@
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -1723,6 +1733,13 @@
                 // #6125 — no dock confirm key, same shape as Step.Pay above: each pick books immediately
                 // via AddParticipantFromClient, so there is nothing left for a batch confirm to do.
             }
+            else if (_step == Step.WriteToBooked)
+            {
+                // #7451 — «Надіслати M людям»: the count is the people it will reach (a client with no account is not one of them), and
+                // the key is off with an empty text, with nobody to reach, while it is in flight and once it has landed.
+                keys.Add(new DockKey(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.Send", _writeToBookedReady), "send", EventCallback.Factory.Create(this, SendToBookedFromDock),
+                    DockKeyKind.Primary, Enabled: _writeToBookedReady > 0 && !_busy));
+            }
             else if (_step == Step.Transfer)
             {
                 // #6223 — the target-slot picker's confirm, same shape as Reschedule's own key three
@@ -1798,6 +1815,14 @@
             if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
             {
                 keys.Add(new DockKey(Localizer["Detail.AddParticipant"].Value, "plus", EventCallback.Factory.Create(this, OpenAddParticipantFromDock), Enabled: !_busy));
+            }
+
+            // #7451 (D24-C4) — «Написати записаним»: same ownership gate as «Редагувати» (_canEdit), not withheld once the class began and not for
+            // a cancelled one (there is nobody to tell about a class that is not happening... except that they should be told it is not; that
+            // is a notification the cancel already sends, not this key).
+            if (_canEdit && _model.Status != "Cancelled")
+            {
+                keys.Add(new DockKey(Localizer["Detail.WriteToBooked"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
 
             // #6608 — «Дублювати»: same audience as «Редагувати» (_canEdit) but NOT time-gated and not withheld
@@ -2065,6 +2090,33 @@
     // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
     // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
     // matching every other entrypoint in this file.
+    private WriteToBookedStep? _writeToBooked;
+    private int _writeToBookedReady;
+
+    // Host-only, never on a cancelled class; unlike «Додати запис» it is NOT time-gated: telling the people booked into a class that
+    // already began (or finished) is a legitimate message.
+    private Task OpenWriteToBooked()
+    {
+        if (_busy || _model is null || !_canEdit || _model.TenantId is null)
+            return Task.CompletedTask;
+        _writeToBookedReady = 0;
+        EnterStep(Step.WriteToBooked);
+        return Task.CompletedTask;
+    }
+
+    private Task OnWriteToBookedReady(int count)
+    {
+        if (_writeToBookedReady != count)
+        {
+            _writeToBookedReady = count;
+            RefreshDock();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task SendToBookedFromDock() => _writeToBooked is { } step ? step.SendAsync() : Task.CompletedTask;
+
     private Task OpenAddParticipantFromDock()
     {
         if (_busy || _model is null || !_canEdit || _model.StartUtc <= DateTimeOffset.UtcNow)
@@ -2320,6 +2372,8 @@
         // transfer has actually run, and the next row's «Перенести запис» resets it.
         _selectedTransferSlotId = null;
         _transferResults = null;
+        _writeToBooked = null;
+        _writeToBookedReady = 0;
         RefreshDock();
         StateHasChanged();
     }

@@ -618,6 +618,117 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Add booking");
     }
 
+    // ── #7451 (D24-C4) — «Написати записаним»: the host's key, the step it opens, and the dock's «Надіслати M людям».
+    private sealed class FakeSendToBooked(int withAccount, int withoutAccount) : FlowOS.Web.Conversations.ISendToBookedClient
+    {
+        public string? LastText { get; private set; }
+        public int Sends { get; private set; }
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.BookedRecipientsView>> PreviewAsync(
+            Guid actorId, Guid tenantId, Guid slotId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.BookedRecipientsView>.Success(
+                new FlowOS.Web.Conversations.BookedRecipientsView(
+                    withAccount, withoutAccount, [.. Enumerable.Range(0, withAccount).Select(i => new FlowOS.Web.Conversations.BookedRecipient(Guid.NewGuid(), $"Person {i}"))])));
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.SendToBookedOutcome>> SendAsync(
+            Guid actorId, Guid tenantId, Guid slotId, string? text, CancellationToken cancellationToken)
+        {
+            Sends++;
+            LastText = text;
+            return Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.SendToBookedOutcome>.Success(
+                new FlowOS.Web.Conversations.SendToBookedOutcome(withAccount, withoutAccount, [])));
+        }
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen")
+    {
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null));
+        ActivateHostFacet();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+    }
+
+    [Fact]
+    public void HostOfThisTenant_SeesTheWriteToBookedKey_OnAFutureClass()
+    {
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+    }
+
+    // Unlike «Додати запис», it is not time-gated: telling the people booked into a class that has begun is a legitimate message.
+    [Fact]
+    public void HostOfThisTenant_SeesTheWriteToBookedKey_OnABegunClass()
+    {
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Start);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+    }
+
+    [Fact]
+    public void ACancelledClass_HasNoWriteToBookedKey()
+    {
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming, status: "Cancelled");
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Message those booked");
+    }
+
+    [Fact]
+    public async Task WriteToBookedKey_OpensTheStep_CountsWhoWillGetIt_AndTheDockSendsOnlyOnceThereIsText()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var fake = new FakeSendToBooked(withAccount: 2, withoutAccount: 1);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("3 people", cut.Find(".wtb-to-count").TextContent);
+            Assert.Contains("1 without an account", cut.Find(".wtb-noaccount").TextContent);
+            var send = dock.Current!.Keys!.First(k => k.Label == "Send to 0 people");
+            Assert.False(send.Enabled);
+        });
+
+        cut.Find(".wtb-field").Input("Завтра беремо килимки");
+
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Sent to 2 people", cut.Find(".wtb-outcome").TextContent));
+        Assert.Equal(("Завтра беремо килимки", 1), (fake.LastText, fake.Sends));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label.StartsWith("Send to") && k.Enabled);
+    }
+
+    [Fact]
+    public async Task WhenNoOneBookedHasAnAccount_TheStepSaysSo_AndThereIsNothingToSend()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 0, withoutAccount: 2));
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("none of those booked has an account", cut.Find(".wtb-empty").TextContent);
+            Assert.Empty(cut.FindAll(".wtb-field"));
+        });
+    }
+
     [Fact]
     public void HostOfThisTenant_OnBegunClass_SeesNoAddParticipantKey()
     {
