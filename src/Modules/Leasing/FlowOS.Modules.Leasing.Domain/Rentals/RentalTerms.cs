@@ -15,13 +15,12 @@ namespace FlowOS.Modules.Leasing.Domain.Rentals;
 // bare Guid, never that module's type.
 //
 // The terms are read at two moments and are a SNAPSHOT at both: the price when a request is confirmed
-// (#7337 — a later change must not reprice it), and the free-cancel window when a class is cancelled.
+// (#7337 — a later change must not reprice it), and the free-cancel window when a class is cancelled. A studio with NO terms has no window: the domain carries no default (DEC-362 B-1);
+// the 24 hours the premises wizard offers is a pre-fill the host saves explicitly.
 public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
 {
     // 17:00 until the host sets another hour (D19 §2a, owner ruling 2026-10-12).
     public static readonly TimeOnly DefaultEveningFrom = new(17, 0);
-
-    public const int DefaultFreeCancelHours = 24;
 
     // A month. A longer free window would make "late" unreachable for any class booked a normal way ahead.
     public const int MaxFreeCancelHours = 24 * 30;
@@ -112,7 +111,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public bool IsFreeToCancel(DateTimeOffset classStartUtc, DateTimeOffset cancelledAtUtc)
         => IsCancellationFree(FreeCancelHours, classStartUtc, cancelledAtUtc);
 
-    // The same rule for a studio that has set no terms at all: it gets DefaultFreeCancelHours.
+    // The rule on a bare number: a rental applies the window it SNAPSHOT at the request (DEC-362 B-4), not the terms in force now.
     public static bool IsCancellationFree(int freeCancelHours, DateTimeOffset classStartUtc, DateTimeOffset cancelledAtUtc)
         => cancelledAtUtc <= classStartUtc - TimeSpan.FromHours(freeCancelHours);
 

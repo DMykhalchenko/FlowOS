@@ -59,7 +59,7 @@ public sealed class HostLeaseEmptinessProbeTests : IClassFixture<OutboxFixture>
         var requester = PlatformActorId.New();
         var now = DateTimeOffset.UtcNow;
         var request = FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest.Request(
-            new TenantId(Guid.NewGuid()), requester, Guid.NewGuid(), now.AddDays(2), now.AddDays(2).AddHours(1), now);
+            new TenantId(Guid.NewGuid()), requester, Guid.NewGuid(), now.AddDays(2), now.AddDays(2).AddHours(1), 24, now);
         request.Cancel(FlowOS.Modules.Leasing.Domain.Rentals.RentalParty.Requester, "changed_mind", now);
 
         await using (var db = Db())

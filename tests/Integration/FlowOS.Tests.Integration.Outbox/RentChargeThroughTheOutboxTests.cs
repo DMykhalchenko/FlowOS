@@ -154,11 +154,12 @@ public sealed class RentChargeThroughTheOutboxTests : IClassFixture<OutboxFixtur
     }
 
     // DEC-228 item 4 — the other side of the window, against the real slot read: a class that starts in six
-    // hours and is cancelled now is inside the default 24 h, so the obligation stays.
+    // hours and is cancelled now is inside the studio's 24 h, so the obligation stays.
     [Fact]
     public async Task CancellingInsideTheFreeCancelWindow_LeavesTheChargeDue()
     {
         await GrantAsync(rateKopecks: 50_000);
+        await SaveTermsAsync(hallId: null, freeCancelHours: 24);
         var slotId = await CreateClassAsync(SlotOwner.Practitioner(_teacher), DateTimeOffset.UtcNow.AddHours(6));
         await DrainAsync();
 
