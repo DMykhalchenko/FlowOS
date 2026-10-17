@@ -27,6 +27,69 @@ public sealed class RentChargeRepository : IRentChargeRepository
             .OrderByDescending(c => c.RecordedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<RentChargeListPage> QueryForLandlordAsync(
+        TenantId landlordTenantId,
+        RentChargeStatus? status,
+        DateTimeOffset? monthFromUtc,
+        DateTimeOffset? monthToUtc,
+        int skip,
+        int take,
+        CancellationToken cancellationToken)
+    {
+        var mine = _db.RentCharges.AsNoTracking().Where(c => c.TenantId == landlordTenantId);
+
+        // «Чекає» is every Due charge, whenever it arose; «отримано» is what was settled inside the month's window.
+        var dueTotal = await mine.Where(c => c.Status == RentChargeStatus.Due)
+            .SumAsync(c => (long?)c.AmountKopecks, cancellationToken).ConfigureAwait(false) ?? 0;
+
+        var settledInMonth = monthFromUtc is { } from && monthToUtc is { } to
+            ? await mine.Where(c => c.Status == RentChargeStatus.Settled && c.SettledAt >= from && c.SettledAt < to)
+                .SumAsync(c => (long?)c.AmountKopecks, cancellationToken).ConfigureAwait(false) ?? 0
+            : 0;
+
+        var rows = mine;
+        if (status is { } wanted)
+            rows = rows.Where(c => c.Status == wanted);
+
+        // The moment a row is ABOUT: when it was settled / waived / cancelled, or recorded for a Due one.
+        if (monthFromUtc is { } start && monthToUtc is { } end)
+        {
+            rows = rows.Where(c =>
+                (c.Status == RentChargeStatus.Due && c.RecordedAt >= start && c.RecordedAt < end)
+                || (c.Status == RentChargeStatus.Settled && c.SettledAt >= start && c.SettledAt < end)
+                || (c.Status == RentChargeStatus.Waived && c.WaivedAt >= start && c.WaivedAt < end)
+                || (c.Status == RentChargeStatus.Cancelled && c.CancelledAt >= start && c.CancelledAt < end));
+        }
+
+        var total = await rows.CountAsync(cancellationToken).ConfigureAwait(false);
+
+        var page = await rows
+            .Select(c => new
+            {
+                Charge = c,
+                About = c.Status == RentChargeStatus.Settled ? c.SettledAt
+                    : c.Status == RentChargeStatus.Waived ? c.WaivedAt
+                    : c.Status == RentChargeStatus.Cancelled ? c.CancelledAt
+                    : c.RecordedAt,
+            })
+            .OrderByDescending(x => x.About)
+            .ThenByDescending(x => x.Charge.RecordedAt)
+            .ThenBy(x => x.Charge.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return new RentChargeListPage(
+            [.. page.Select(x => new RentChargeRowDto(
+                x.Charge.Id, x.Charge.Payer, x.Charge.OccurrenceRef, x.Charge.AmountKopecks, x.Charge.Status,
+                x.Charge.RecordedAt, x.About ?? x.Charge.RecordedAt, x.Charge.LateCancelledAt,
+                x.Charge.LateCancellationReasonCode, x.Charge.TerminalReasonCode))],
+            total,
+            dueTotal,
+            settledInMonth);
+    }
+
     public async Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(
         TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken)
         => await _db.RentCharges

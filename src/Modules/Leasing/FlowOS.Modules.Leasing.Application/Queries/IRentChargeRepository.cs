@@ -16,6 +16,17 @@ public interface IRentChargeRepository
     // The LANDLORD's receivables — what this studio is owed, newest first.
     Task<IReadOnlyList<RentCharge>> ListForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
 
+    // The landlord's list for «Оплати → Оренда»: the filtered, paged rows and the two figures (see ListRentChargesForLandlordQuery). The month
+    // arrives already turned into a UTC window [fromUtc, toUtc) in the studio's zone, so the repository does no zone arithmetic.
+    Task<RentChargeListPage> QueryForLandlordAsync(
+        TenantId landlordTenantId,
+        RentChargeStatus? status,
+        DateTimeOffset? monthFromUtc,
+        DateTimeOffset? monthToUtc,
+        int skip,
+        int take,
+        CancellationToken cancellationToken);
+
     // #6315 — every charge raised under ONE lease, for the lease sheet's «use» block. Scoped by the
     // landlord's tenant as well as the lease id: a lease id alone is a Guid a caller supplies, and the
     // tenant is what keeps one studio from reading another's receivables by guessing one.

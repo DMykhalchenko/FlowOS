@@ -46,6 +46,7 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<WaiveRentChargeHandler>();
         services.AddScoped<CancelRentChargeHandler>();
         services.AddScoped<MarkRentChargeLateCancelledHandler>();
+        services.AddScoped<ListRentChargesForLandlordHandler>();
 
         return services;
     }

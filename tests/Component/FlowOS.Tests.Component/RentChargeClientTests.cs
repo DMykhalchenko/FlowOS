@@ -159,6 +159,11 @@ public sealed class RentChargeClientTests
         public Task<IReadOnlyList<RentCharge>> ListForPayerAsync(RentPayer payer, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<RentChargeListPage> QueryForLandlordAsync(
+            TenantId landlordTenantId, RentChargeStatus? status, DateTimeOffset? monthFromUtc, DateTimeOffset? monthToUtc, int skip, int take,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<IReadOnlyList<RentCharge>> ListForLeaseAsync(TenantId landlordTenantId, HostLeaseId leaseId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<RentCharge>>(
                 [.. charges.Where(c => c.TenantId == landlordTenantId && c.LeaseId == leaseId)]);
