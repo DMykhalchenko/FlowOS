@@ -140,6 +140,25 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
     }
 
+    // #7328 — a walk-in admission that failed after its booking: the host who tried it was told on the spot. The control
+    // beside it, the same recipient with an ordinary reason, proves the silence is the reason and not a broken setup.
+    [Theory]
+    [InlineData("walk_in_admission_failed", 0)]
+    [InlineData("client_request", 2)]
+    public async Task HandleAsync_WalkInAdmissionFailed_TellsTheHostNothing_AnOrdinaryCancellationStillDoes(string reasonCode, int expectedRequests)
+    {
+        var tenantId = TenantId.New();
+        var instructor = StudioInstructor.Create(tenantId, "Instructor Name");
+        instructor.LinkActor(new PlatformActorId(Guid.NewGuid()));
+        var slot = ASlot(tenantId, instructor.Id);
+        var built = Build(slot, instructor, hostFallback: null);
+
+        await built.Handler.HandleAsync(
+            ACancellationMessage(tenantId, Guid.NewGuid(), slot.Id.Value, reasonCode), CancellationToken.None);
+
+        Assert.Equal(expectedRequests, built.Attempted.Count);
+    }
+
     // #3890 — the client's name and the class title flow through as request-time Parameters, the same
     // dict for every channel of the one raise.
     [Fact]

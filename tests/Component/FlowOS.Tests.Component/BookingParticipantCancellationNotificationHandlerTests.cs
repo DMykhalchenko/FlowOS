@@ -180,6 +180,7 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
     [InlineData("payment_expired")]
     [InlineData("payment_failed")]
     [InlineData("payment_never_started")]
+    [InlineData("walk_in_admission_failed")]
     public async Task HandleAsync_SelfOrLapseReasonCode_RequestsNothing(string reasonCode)
     {
         var tenantId = TenantId.New();
