@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Payments.Application.Audit;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -39,6 +40,9 @@ public sealed class RedeliveryIdempotencyTests : IClassFixture<OutboxFixture>
 
         public Task<IReadOnlyList<LeasedHostGrant>> ListForActorAsync(TenantId t, PlatformActorId a, DateTimeOffset at, CancellationToken ct)
             => real.ListForActorAsync(t, a, at, ct);
+
+        public Task<IReadOnlyList<LeasedHostGrant>> ListForHallAsync(TenantId t, HallId h, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => real.ListForHallAsync(t, h, from, to, ct);
 
         public Task<LeasedHostGrant?> FindAsync(Guid id, CancellationToken ct)
         {

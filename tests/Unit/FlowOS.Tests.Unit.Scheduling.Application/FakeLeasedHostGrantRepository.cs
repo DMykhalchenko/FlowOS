@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
 
@@ -22,6 +23,15 @@ internal sealed class FakeLeasedHostGrantRepository : ILeasedHostGrantRepository
                             && g.EndedAtUtc is null
                             && g.EffectiveFromUtc <= asOfUtc
                             && asOfUtc < g.EffectiveToUtc).ToList());
+
+    public Task<IReadOnlyList<LeasedHostGrant>> ListForHallAsync(
+        TenantId tenantId, HallId hallId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<LeasedHostGrant>>(
+            _grants.Where(g => g.TenantId == tenantId
+                            && g.HallId == hallId
+                            && g.EndedAtUtc is null
+                            && g.EffectiveFromUtc < toUtc
+                            && fromUtc < g.EffectiveToUtc).ToList());
 
     public Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken)
         => Task.FromResult(_grants.FirstOrDefault(g => g.HostLeaseId == hostLeaseId));
