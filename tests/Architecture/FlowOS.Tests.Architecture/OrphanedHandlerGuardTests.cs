@@ -264,6 +264,7 @@ public sealed class OrphanedHandlerGuardTests
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
         ["AcceptWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that takes the held seat is not yet built (this task, #7322, is its blocker)",
         ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
+        ["MarkAllPresentHandler"] = "#7327 — the «Усі прийшли» key in the dock of «Хто прийшов» is not yet built (D14-T5); this task adds the command it will call",
     };
 
     [Fact]
