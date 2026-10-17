@@ -71,6 +71,7 @@ The issue asks that the tenant-scoped readers *see such a booking and give the h
 | `SendToBookedClient` (#7451) | branches on subject kind | to be checked: the studio must not be offered the people of a rented class |
 | `PersonalDataActorResolver` / `PersonalDataEraser` | branch on subject kind | the erasure of a person must reach a tenant-scoped `PlatformActor` booking |
 | `PersonalDataProjectionBackfillJob` | splits tenant-scoped vs not | same |
+| `WalkInPaymentClient.ConfirmedBookingIdForAsync` + `WalkInBookingMatch` (#7908) | keep only `SubjectKind == Client` bookings (`WalkInPaymentClient.cs:453`) and key the match by CRM client (`WalkInBookingMatch.cs:5`) | *Added after the review of QA.* A rented-class booking by an actor would match no walk-in and the person would pay by their part — the double-order shape #7908 closed for client bookings. The match must learn the actor subject |
 
 ## 6. What changes in DEC-119
 
@@ -99,4 +100,4 @@ Order matters: **the readers (d) are made safe before the route (e) is opened**,
 1. **Q1.** Is "the studio sees only a number in the day of the hall" (D18) the whole of what the studio host may know about a rented class's bookings — or may the hall owner see the *count of the class*, as the roster slice 3 of #7674 assumes? (This note assumes the count of the class, no names.)
 2. **Q2.** A guest who books a teacher's rented class: the issue says they must get an account. Is a phone-proof guest (today an *unlinked* host `Client`, `WidgetBookingClient:275`) allowed to book a rented class at all before registering?
 3. **Q3.** May a membership of a studio pay for a booking of a practitioner's class in that studio's hall? I did not find where the code answers this today (`MembershipPurchaseClient:187` only mints the studio `Client` that buys the membership); the rule should be written.
-4. **Q4.** Do you want the studio notified of a booking in a rented class (the host's «нова запис» is suppressed for walk-ins by your 2026-10-17 ruling), or is that the practitioner's alone?
+4. **Q4.** Do you want the studio notified of a booking in a rented class, or is that the practitioner's alone? Your 2026-10-17 ruling that suppresses the host's «нова запис» for a walk-in rested on *«the host admitted it themselves»*; for a rented class the **studio** is not the one who admitted, so that ruling does not decide this.
