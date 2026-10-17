@@ -156,13 +156,12 @@
                 <a class="cc-row-val cc-row-link" href="tel:@Card.Phone" aria-label="@Localizer["ClientCard.ActionCall"]">@Card.Phone</a>
             </div>
         }
-        @if (Card.IsTelegramConnected && OnMessageClick.HasDelegate)
+        @* #7961 — Telegram mirrors notifications (D22-M1): the row states the fact and does nothing; the card's one action is «Написати». *@
+        @if (Card.IsTelegramConnected)
         {
             <div class="cc-row">
                 <FlowIcon Name="send" Size="16" />
-                <button class="cc-row-val cc-row-link cc-row-link-button"
-                        aria-label="@Localizer["ClientCard.ActionTelegram"]"
-                        @onclick="@(async () => await OnMessageClick.InvokeAsync())">Telegram</button>
+                <span class="cc-row-val">Telegram</span>
             </div>
         }
     </div>

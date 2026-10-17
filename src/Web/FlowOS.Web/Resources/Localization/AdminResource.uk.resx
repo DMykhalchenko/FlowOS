@@ -196,9 +196,6 @@
   <data name="ClientCard.ActionCall" xml:space="preserve">
     <value>Подзвонити</value>
   </data>
-  <data name="ClientCard.ActionTelegram" xml:space="preserve">
-    <value>Написати в Telegram</value>
-  </data>
   <data name="ClientCard.SectionNote" xml:space="preserve">
     <value>Приватна нотатка</value>
   </data>
