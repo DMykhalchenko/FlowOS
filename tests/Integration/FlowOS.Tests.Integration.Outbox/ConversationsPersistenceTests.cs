@@ -369,4 +369,78 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(_student, default));
         Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
     }
+
+    // #7450 (DEC-363) — user templates against the real table: the unique (owner, title) index, reads BY OWNER, the probe, the erasure.
+    private UserMessageTemplate NewTemplate(ConversationParty owner, string title, string body = "Привіт, {{name}}") =>
+        UserMessageTemplate.Create(owner, title, body, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public async Task ATemplate_RoundTrips_AndIsReadOnlyByItsOwner()
+    {
+        await using (var write = NewContext())
+        {
+            var repo = new EfUserMessageTemplateRepository(write);
+            await repo.AddAsync(NewTemplate(Teacher, "Нагадування", "Чекаємо на {{class}}"), default);
+            await repo.AddAsync(NewTemplate(StudioA, "Нагадування"), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        await using var read = NewContext();
+        var reader = new EfUserMessageTemplateRepository(read);
+        var mine = Assert.Single(await reader.ListAsync(Teacher, default));
+        var spaces = Assert.Single(await reader.ListAsync(StudioA, default));
+        var nobody = await reader.ListAsync(Student, default);
+
+        Assert.Equal("Чекаємо на {{class}}", mine.Body);
+        Assert.NotEqual(mine.Id, spaces.Id);
+        Assert.Empty(nobody);
+        Assert.Null(await reader.FindAsync(mine.Id, StudioA, default));
+        Assert.NotNull(await reader.FindAsync(mine.Id, Teacher, default));
+    }
+
+    [Fact]
+    public async Task TheUniqueIndexRefusesASecondTitleForTheOwner_WithoutCase_AndTheContextStaysUsable()
+    {
+        await using (var first = NewContext())
+        {
+            var repo = new EfUserMessageTemplateRepository(first);
+            await repo.AddAsync(NewTemplate(Teacher, "Нагадування"), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        await using var second = NewContext();
+        var repo2 = new EfUserMessageTemplateRepository(second);
+        await repo2.AddAsync(NewTemplate(Teacher, "  нагадування"), default);
+
+        await Assert.ThrowsAsync<TemplateTitleAlreadyTakenException>(() => repo2.SaveChangesAsync(default));
+
+        Assert.Equal(1, await repo2.CountAsync(Teacher, default));
+        Assert.True(await repo2.TitleTakenAsync(Teacher, TemplateTitle.Create("НАГАДУВАННЯ").Key, null, default));
+    }
+
+    [Fact]
+    public async Task TheProbe_ReadsAPersonWithOnlyATemplateAsNonZero_UntilTheErasureHasDeletedIt()
+    {
+        var person = PlatformActorId.New();
+        await using (var write = NewContext())
+        {
+            var repo = new EfUserMessageTemplateRepository(write);
+            await repo.AddAsync(NewTemplate(ConversationParty.Person(person), "Моє"), default);
+            await repo.AddAsync(NewTemplate(StudioA, "Простору"), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        await using (var read = NewContext())
+            Assert.Equal(ProbeAnswer.NonZero, await new ConversationsEmptinessProbe(read).ProbeAsync(person, default));
+
+        await using (var erase = NewContext())
+        {
+            await new ErasePersonHandler(new EfConversationRepository(erase), new EfUserMessageTemplateRepository(erase))
+                .HandleAsync(new ErasePersonCommand(person), default);
+        }
+
+        await using var after = NewContext();
+        Assert.Equal(ProbeAnswer.Zero, await new ConversationsEmptinessProbe(after).ProbeAsync(person, default));
+        Assert.Single(await new EfUserMessageTemplateRepository(after).ListAsync(StudioA, default));
+    }
 }

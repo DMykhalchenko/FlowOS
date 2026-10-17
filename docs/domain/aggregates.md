@@ -417,6 +417,23 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 - Events:
   - MessageSent (names the people, never the body; carries personal data). Carries the `Context` too when there is one — not text, optional and trailing, so an event written before the field existed deserialises with none
 
+
+### Aggregate: UserMessageTemplate
+- Purpose: a text a person or a space keeps to start a message from — a DRAFT: choosing one puts its text in the input field to be edited and sent as an ordinary message; it never sends anything (D24-C3, DEC-262 item 12, DEC-363).
+- Scope: **no marker** — the owner is a `ConversationParty` (`Person` or `Space`), as a conversation's parties are. A space's templates are what its owner and administrators see; every read and write is by owner.
+- Invariants:
+  - an owner, a title and a body; the title trimmed, not empty, at most 60 signs (`conversations.template_title_empty`, `conversations.template_title_too_long`)
+  - the body is what a message may be — trimmed, not empty, at most 2000 characters and 8000 UTF-16 units (`conversations.message_empty`, `conversations.message_too_long`) — so a draft can always be sent as it stands
+  - a substitution is `{{key}}` with `key` one of `name`, `space`, `class`, `time`; any other is refused when SAVED (`conversations.template_substitution_unknown`); double braces that are not a token are plain text
+  - a title is unique per owner, compared without case (`conversations.template_title_taken`; the database's unique `(owner, title_key)` index is the last word); an owner keeps at most 50 (`conversations.template_limit_reached`)
+  - a template of another owner is not found (`conversations.template_not_found`) — the same answer as a missing one
+  - **erasure (D24-Q7):** a deleted account deletes the templates it owned; a space's stay
+- Behaviors: create; edit (title and body together; a failed edit changes nothing); delete; fill (substitutions the context knows are put in, an unknown one stays as written)
+- Events: none — nothing subscribes to a draft being saved.
+
+### Storage (schema `conversations`, table `user_message_templates`)
+- The owner is **one column**, `Kind:Id`, as a conversation's party is (`PartyColumn`); the unique index `ux_user_message_templates_owner_title` is on `(owner, title_key)`, `title_key` being the lower-cased title. `body` is unbounded `text`; the limits live in the domain.
+
 ---
 
 ## Commerce
