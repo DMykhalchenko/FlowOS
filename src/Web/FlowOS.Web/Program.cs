@@ -429,6 +429,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRe
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leasing.RentChargeClient>();
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
+// #7337 — Leasing asks whether a hall's window is free of the studio's own classes; Scheduling answers (Web composes both).
+builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallWindowAvailability, FlowOS.Web.Leasing.HallWindowAvailability>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 // #6362 — add a person to a class by their phone + a code they say aloud (canon: EventDetail → Adding a person by phone).

@@ -123,6 +123,29 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
         return lease;
     }
 
+    // #7337 / DEC-228 — a grant that BOTH sides already agreed to: the teacher asked for the window (HallRentalRequest) and the
+    // landlord confirmed it, so there is no separate offer to accept. Proposed and Accepted in one step, which raises both
+    // events as a proposal followed by an acceptance would; the Scheduling projection hears HostLeaseActivated and the
+    // teacher may create a class in the window. The rate is carried by the request, not by this lease (see
+    // HallRentalRequest.Confirm), so it is zero here: a rented window is billed ONCE, as a charge on the window (D18-C1,
+    // DEC-237), and a per-class rate on this lease would bill the same hour again at ScheduleCreated.
+    public static HostLease GrantForRental(
+        TenantId tenantId,
+        PlatformActorId granteeActorId,
+        Guid hallId,
+        DateTimeOffset windowFromUtc,
+        DateTimeOffset windowToUtc,
+        DateTimeOffset now,
+        TimeZoneInfo? studioZone = null)
+    {
+        if (hallId == Guid.Empty)
+            throw new InvalidOperationException("host_lease.hall_required");
+
+        var lease = Propose(tenantId, granteeActorId, hallId, windowFromUtc, windowToUtc, rateKopecks: 0, now, studioZone);
+        lease.Accept(now);
+        return lease;
+    }
+
     // How far ahead a lease may reach, counted on the studio calendar (#6843, owner ruling 2026-10-02).
     private const int MaxHorizonMonths = 6;
 
@@ -130,7 +153,7 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
     // today» starts at the studio's start of day, which is already behind `now`, and must stay legal.
     // The zone is the caller's (the domain holds none — DEC-094 keeps one studio zone, StudioTime), and
     // null reads days as UTC days.
-    private static void EnsureWindowIsWithinReach(
+    internal static void EnsureWindowIsWithinReach(
         DateTimeOffset fromUtc, DateTimeOffset toUtc, DateTimeOffset now, TimeZoneInfo zone)
     {
         var today = TimeZoneInfo.ConvertTime(now, zone).Date;

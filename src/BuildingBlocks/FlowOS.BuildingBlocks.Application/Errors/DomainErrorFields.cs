@@ -149,6 +149,15 @@ public static class DomainErrorFields
         // HostLease
         [DomainErrorCodes.HostLease.WindowInPast] = Names.Time,
         [DomainErrorCodes.HostLease.WindowTooFar] = Names.Time,
+        // #7337 — the window is the booking's time; the rest are state refusals about the whole request.
+        [DomainErrorCodes.HallRental.WindowInPast] = Names.Time,
+        [DomainErrorCodes.HallRental.InvalidWindow] = Names.Time,
+        [DomainErrorCodes.HallRental.HallNotRentable] = Names.General,
+        [DomainErrorCodes.HallRental.WindowTaken] = Names.General,
+        [DomainErrorCodes.HallRental.NotFound] = Names.General,
+        [DomainErrorCodes.HallRental.NotPending] = Names.General,
+        [DomainErrorCodes.HallRental.AlreadyTerminal] = Names.General,
+        [DomainErrorCodes.HallRental.NotTheRequester] = Names.General,
 
         // Booking
         [DomainErrorCodes.Booking.ClassIsFull] = Names.General,
