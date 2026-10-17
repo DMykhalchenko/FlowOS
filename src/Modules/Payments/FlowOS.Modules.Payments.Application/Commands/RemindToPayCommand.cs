@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+
+namespace FlowOS.Modules.Payments.Application.Commands;
+
+// #7329 (A7) — the host's manual «Нагадати» for ONE unpaid order. The order is named by the subject reference the caller already holds
+// ("booking-<guid>" for a booking), the way every other path here reaches it, and it is read in the tenant the caller supplies: that
+// tenant must come from the signed-in session, never from a request field, which is the whole of "a host reminds only their own
+// students" (the rows are tenant-owned, so the studio's tenant is the enforcement). `RequestedBy` is the host, kept on the event for audit.
+//
+// It never moves money and sends nothing itself: it records that a reminder was asked (the rate limit, per order) and announces it; the
+// Notifications handler in Web turns the announcement into the message to the payer.
+public sealed record RemindToPayCommand(TenantId TenantId, string SubjectRef, PlatformActorId RequestedBy);
+
+public sealed class RemindToPayHandler
+{
+    private readonly IOrderRepository _orders;
+    private readonly IPaymentRepository _payments;
+    private readonly TimeProvider _clock;
+
+    public RemindToPayHandler(IOrderRepository orders, IPaymentRepository payments, TimeProvider clock)
+    {
+        _orders = orders;
+        _payments = payments;
+        _clock = clock;
+    }
+
+    public async Task HandleAsync(RemindToPayCommand command, CancellationToken cancellationToken)
+    {
+        var order = await _orders.FindBySubjectRefAsync(command.TenantId, command.SubjectRef, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.order_not_found");
+
+        var settlements = await _payments.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+
+        order.RequestReminder(settlements.Select(SettlementLine.From), command.RequestedBy, _clock.GetUtcNow());
+
+        await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

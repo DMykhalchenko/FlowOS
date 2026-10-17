@@ -247,13 +247,9 @@ public sealed class RentChargeOnClassCancelledHandler : IOutboxEventHandler
                 .ResolveAsync(landlord, slot.HallId?.Value, cancellationToken)
                 .ConfigureAwait(false);
 
-            var isFree = terms is not null
-                ? terms.IsFreeToCancel(classRange.StartUtc, payload.CancelledAtUtc)
-                : RentalTerms.IsCancellationFree(
-                    RentalTerms.DefaultFreeCancelHours, classRange.StartUtc, payload.CancelledAtUtc);
-
-            // Too late: the obligation stands.
-            if (!isFree)
+            // No terms, no window (DEC-362 B-1): a studio that never set any asked for no free-cancel rule, and the domain
+            // does not invent one, so the charge is cancelled as it was before the window existed.
+            if (terms is not null && !terms.IsFreeToCancel(classRange.StartUtc, payload.CancelledAtUtc))
                 return;
         }
 

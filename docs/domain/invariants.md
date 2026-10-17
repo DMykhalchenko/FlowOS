@@ -827,6 +827,13 @@ This is a source of truth for:
 - Error Code: n/a (a missing deadline is a state, never an error)
 - Note: The deadline is a ceiling, not a promise. An online attempt that lapses earlier still ends the action through `PaymentExpired`, and `PaymentExpirySeatPolicy` decides what that costs the seat; the attempt's own lapse is not folded in because no attempt exists when the obligation arises. It rides the event and is not stored on the order. Resolution and lapse already exist (`PaymentCompleted`/`PaymentAccepted`, `PaymentExpired`).
 
+### INV-PAY-026
+- Context: Payments (enforced — `Order.RequestReminder`, #7329; A7)
+- Rule: The host's manual reminder to a payer is asked **at most once per order per 24 hours**, and only while something is still owed: not for a paid order (or one that owes nothing), a voided one, one whose window lapsed, one with money returned (a refund row, `RefundOwed` or `Refunded`), or one whose every online attempt expired with none live (the link the payer was given is dead). A refused request does not use up the interval. The request records the instant on the order (`LastReminderRequestedAt`) and announces it (`PaymentReminderRequested`); it sends nothing and moves no money.
+- Severity: Medium
+- Error Code: `payment.order_already_settled`, `payment.order_voided`, `payment.order_lapsed`, `payment.order_refunded`, `payment.order_attempt_expired`, `payment.reminder_too_soon`, `payment.reminder_requester_required`
+- Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
+
 ---
 
 ## Notifications

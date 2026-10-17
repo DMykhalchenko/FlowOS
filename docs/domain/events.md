@@ -352,9 +352,10 @@ the latter.
   than transitioned again, which the aggregate would refuse and so would wedge the drain on that row.
 - A class inside a RENTED WINDOW touches no rent charge (#7387, DEC-237): the window's charge is keyed `rental-<requestId>` and raised at
   `HallRentalConfirmed`, the class-level path looks for `slot-<id>`, and the lease a confirmation creates carries a zero per-class rate. The
-  free-cancel rule for a rental runs on `HallRentalCancelled` (`RentChargeOnHallRentalCancelledHandler`): cancelled no later than the hall's
-  `FreeCancelHours` before the window → the charge is Cancelled; later → it stays Due and is marked late (`RentChargeLateCancelled`); a
-  cancellation by the LANDLORD always cancels the charge; withdrawing an unanswered request touches nothing.
+  free-cancel rule for a rental runs on `HallRentalCancelled` (`RentChargeOnHallRentalCancelledHandler`): cancelled no later than the request's
+  `FreeCancelHours` (a SNAPSHOT of the terms taken when the request was made, carried on the event — DEC-362 B-4) before the window → the charge is Cancelled; later → it stays Due and is marked late (`RentChargeLateCancelled`); a
+  cancellation by the LANDLORD always cancels the charge; withdrawing an unanswered request touches nothing. A class cancelled under a per-class lease in a studio with NO `RentalTerms` has no window
+  (DEC-362 B-1): its charge is cancelled at any hour — the domain carries no default.
 - `WasBookingOpen` (#4530) is the one fact a follow-up query CANNOT recover, which is why it is on the
   event rather than left to the consumer: `Cancel()` overwrites `Status`, so afterwards nothing
   distinguishes a cancelled DRAFT — a class the studio never published — from a cancelled open one.
@@ -815,6 +816,16 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by OrderId — `LapseWithoutAttempt` records `AttemptLapsedAt` and returns early on a repeat, so the 15-minute sweep raises no second event. That marker is a **one-way door**: a subject whose prefix is not in the sweep's announced set is never announced at all, and a row marked before its subscriber existed stays invisible to it (#4000 cleared exactly that residue by data migration).
 - Note: the sweep is **scoped** to subject prefixes that have a subscriber, supplied from `Program.cs` (#3991). Adding a consumer here means adding its prefix there in the same change — `UnattemptedSweepScopeCoversEverySubscriberTests` fails the build otherwise.
+
+### PaymentReminderRequested
+- Classification: Domain Event
+- Description: The host asked for ONE reminder to the payer of an order that is still owed (#7329, A7 — the manual «Нагадати»). Raised by `Order.RequestReminder` from `RemindToPayHandler`; it announces the request and does not send anything or move money. The order records `LastReminderRequestedAt`, which is what limits the next request to one per `Order.ReminderInterval` (24 h).
+- Producer Context: Payments
+- Consumer Contexts: Notifications (Web handler — slice 2 of #7329, not built yet): turns it into the message to the payer, resolving who that is from `ClientId`
+- Required Data: TenantId, OrderId, ClientId, SubjectRef, OutstandingKopecks, RequestedBy, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: none needed beyond the order's own mark — a repeat inside the interval is refused (`payment.reminder_too_soon`), so a replay of the command raises nothing.
+- Note: `RequestedBy` is the host, kept for audit; the payer's name and the amount's wording are the subscriber's.
 
 ### StoredPaymentMethodSaved
 - Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.

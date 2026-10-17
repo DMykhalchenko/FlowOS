@@ -164,7 +164,7 @@ else
     {
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
-            parts.Add(Localizer["Inbox.Role.Student"]);
+            parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
         if (row.ActingForSpaceName is { Length: > 0 } space)
             parts.Add(space);
 

@@ -371,6 +371,10 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("decided_at");
 
+                    b.Property<int>("FreeCancelHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("free_cancel_hours");
+
                     b.Property<Guid>("HallId")
                         .HasColumnType("uuid")
                         .HasColumnName("hall_id");

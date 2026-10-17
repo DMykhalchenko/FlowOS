@@ -120,6 +120,7 @@ public sealed class LeasingDbContext : DbContext
             b.Property(r => r.HallId).HasColumnName("hall_id");
             b.Property(r => r.WindowStartUtc).HasColumnName("window_start_utc");
             b.Property(r => r.WindowEndUtc).HasColumnName("window_end_utc");
+            b.Property(r => r.FreeCancelHours).HasColumnName("free_cancel_hours");
             // Ordinals (HallRentalStatus / RentalParty are append-only), like RentCharge.Status.
             b.Property(r => r.Status).HasColumnName("status");
             b.Property(r => r.PriceKopecks).HasColumnName("price_kopecks");

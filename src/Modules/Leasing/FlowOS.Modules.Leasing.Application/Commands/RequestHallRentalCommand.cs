@@ -71,7 +71,7 @@ public sealed class RequestHallRentalHandler
 
         var request = HallRentalRequest.Request(
             command.LandlordTenantId, command.RequesterActorId, command.HallId,
-            command.WindowStartUtc, command.WindowEndUtc, now, zone);
+            command.WindowStartUtc, command.WindowEndUtc, terms.FreeCancelHours, now, zone);
 
         await _availability
             .EnsureFreeAsync(command.LandlordTenantId, command.HallId, command.WindowStartUtc, command.WindowEndUtc, cancellationToken)

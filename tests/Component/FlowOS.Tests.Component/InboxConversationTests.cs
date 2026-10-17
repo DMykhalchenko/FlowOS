@@ -64,7 +64,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("Ірина Мороз", cut.Find(".ic-name").TextContent);
-            Assert.Equal("student · Flow Studio", cut.Find(".ic-relation").TextContent);
+            Assert.Equal("studies with you · Flow Studio", cut.Find(".ic-relation").TextContent);
         });
     }
 

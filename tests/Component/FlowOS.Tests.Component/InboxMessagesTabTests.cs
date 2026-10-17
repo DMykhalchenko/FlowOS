@@ -156,7 +156,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Equal("student · Простір Дихання", cut.Find(".ib-context").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("studies with you · Простір Дихання", cut.Find(".ib-context").TextContent));
     }
 
     [Fact]

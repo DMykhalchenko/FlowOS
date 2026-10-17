@@ -219,6 +219,14 @@ public static class DomainErrorCodes
         // #3443 — the ORDER's balance is already covered, whatever this particular reference has on it.
         // Distinct from OrderIdExists, which is about a duplicate provider-facing key, not about money.
         public const string OrderAlreadySettled = "payment.order_already_settled";
+        // #7329 — the host's manual «Нагадати» (RequestReminder). Each names why there is nothing to remind about, or why not yet.
+        public const string OrderNotFound = "payment.order_not_found";
+        public const string OrderVoided = "payment.order_voided";
+        public const string OrderLapsed = "payment.order_lapsed";
+        public const string OrderRefunded = "payment.order_refunded";
+        public const string OrderAttemptExpired = "payment.order_attempt_expired";
+        public const string ReminderTooSoon = "payment.reminder_too_soon";
+        public const string ReminderRequesterRequired = "payment.reminder_requester_required";
         // #5880 — a checkout asked for more than the order still owes.
         public const string AmountExceedsOutstanding = "payment.amount_exceeds_outstanding";
         // #4671 — a row already exists under this order reference, refusing a SECOND settlement of it.

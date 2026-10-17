@@ -123,6 +123,7 @@ public static class PaymentsInfrastructureExtensions
         // #3988 — the third sweep on that same tick: the orders that never got a payment row at all, which
         // neither predicate above can reach.
         services.AddScoped<LapseUnattemptedOrdersHandler>();
+        services.AddScoped<RemindToPayHandler>();
         services.AddHeartbeatWorker<PaymentExpiryWorker>(
             "payments-expiry", PaymentExpiryWorker.SweepInterval);
         // #2872/#6407/#6424 — the in-person charge START handlers now have their caller: the Web-layer desk charge

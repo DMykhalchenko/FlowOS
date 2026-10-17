@@ -48,10 +48,10 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
     }
 
     // A confirmed rental, as the confirmation handler leaves it: the request, its lease, and the events both raised.
-    private async Task<HallRentalRequest> ConfirmedRentalAsync(TimeSpan startsIn, long price = 52_500)
+    private async Task<HallRentalRequest> ConfirmedRentalAsync(TimeSpan startsIn, long price = 52_500, int freeCancelHours = 24)
     {
         var start = In(startsIn);
-        var request = HallRentalRequest.Request(_landlord, _teacher, _hall, start, start.AddMinutes(90), DateTimeOffset.UtcNow.AddMinutes(-1));
+        var request = HallRentalRequest.Request(_landlord, _teacher, _hall, start, start.AddMinutes(90), freeCancelHours, DateTimeOffset.UtcNow.AddMinutes(-1));
         var lease = HostLease.GrantForRental(_landlord, _teacher, _hall, start, start.AddMinutes(90), DateTimeOffset.UtcNow.AddMinutes(-1));
         request.Confirm(price, lease.Id, DateTimeOffset.UtcNow.AddMinutes(-1) is var at && at < start ? at : start.AddSeconds(-1));
 
@@ -189,6 +189,26 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
         Assert.Equal(1, await log.Messages.CountAsync(m => m.TenantId == _landlord && m.EventType.EndsWith("RentChargeLateCancelled")));
     }
 
+    // DEC-362 B-4 — the window is the one the teacher agreed to at the request. The studio shortening it afterwards must not turn
+    // a late cancellation into a free one, and lengthening it must not turn a free one late.
+    [Fact]
+    public async Task TheWindowOfTheRequest_RulesNotTheTermsInForceAtTheCancellation()
+    {
+        await SetTermsAsync(freeCancelHours: 1);
+        var late = await ConfirmedRentalAsync(TimeSpan.FromHours(5), freeCancelHours: 24);
+        var free = await ConfirmedRentalAsync(TimeSpan.FromHours(5), freeCancelHours: 2);
+        await DrainAsync();
+
+        await CancelAsync(late.Id, RentalParty.Requester);
+        await CancelAsync(free.Id, RentalParty.Requester);
+        await DrainAsync();
+
+        var charges = await ChargesAsync();
+        Assert.Equal(2, charges.Count);
+        Assert.Single(charges, c => c.Status == RentChargeStatus.Due && c.LateCancelledAt is not null);
+        Assert.Single(charges, c => c.Status == RentChargeStatus.Cancelled);
+    }
+
     // The mark survives Settle, and Settle and Waive keep working: the status never moved.
     [Fact]
     public async Task ALateCancelledCharge_CanStillBeSettled_AndKeepsItsMark()
@@ -249,7 +269,7 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
     {
         await SetTermsAsync();
         var start = In(TimeSpan.FromDays(3));
-        var pending = HallRentalRequest.Request(_landlord, _teacher, _hall, start, start.AddHours(1), DateTimeOffset.UtcNow);
+        var pending = HallRentalRequest.Request(_landlord, _teacher, _hall, start, start.AddHours(1), 24, DateTimeOffset.UtcNow);
         pending.Cancel(RentalParty.Requester, "changed_mind", DateTimeOffset.UtcNow);
         await using (var ctx = Leasing())
         {
