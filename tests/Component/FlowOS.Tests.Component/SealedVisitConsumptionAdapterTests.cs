@@ -108,6 +108,45 @@ public sealed class SealedVisitConsumptionAdapterTests
         Assert.Equal(booking.Id, call.BookingId);
     }
 
+    // #7919 / #7385 — «a booking cancelled as moved_online gives the visit back». The visit is drawn when the occurrence SEALS (#3120, owner
+    // ruling 2026-07-20) and only for a confirmed booking, never when the booking is made, so a booking cancelled before the class has drawn nothing
+    // and there is nothing to restore. This pins that: of two membership holders on one slot, the one whose booking was cancelled is not drawn on,
+    // even if they are in the room, and the confirmed one — the control — is, so the zero is the rule and not an adapter that draws on nobody.
+    [Fact]
+    public async Task ABookingCancelledBeforeTheClass_NeverDrawsTheMembership_ButTheConfirmedOneBesideItDoes()
+    {
+        var slotId = Guid.NewGuid();
+        var cancelledActor = Guid.NewGuid();
+        var confirmedActor = Guid.NewGuid();
+        var cancelledClient = Guid.NewGuid();
+        var confirmedClient = Guid.NewGuid();
+        var cancelledMembership = Guid.NewGuid();
+        var confirmedMembership = Guid.NewGuid();
+        var cancelled = new BookingDto(
+            Guid.NewGuid(), cancelledClient, slotId, "Cancelled", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, cancelledMembership);
+        var confirmed = new BookingDto(
+            Guid.NewGuid(), confirmedClient, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, confirmedMembership);
+
+        var (port, consumed) = BuildWith(
+            [cancelled, confirmed],
+            new Dictionary<Guid, ClientDto?>
+            {
+                [cancelledClient] = ALinkedClient(cancelledClient, cancelledActor),
+                [confirmedClient] = ALinkedClient(confirmedClient, confirmedActor),
+            });
+
+        await port.ConsumeAsync(Tenant, slotId,
+            [
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(cancelledActor))),
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(confirmedActor))),
+            ],
+            CancellationToken.None);
+
+        var call = Assert.Single(consumed.Calls);
+        Assert.Equal(confirmedMembership, call.MembershipId);
+        Assert.DoesNotContain(consumed.Calls, c => c.MembershipId == cancelledMembership);
+    }
+
     [Fact]
     public async Task APayPerClassBooking_DrawsNothing()
     {
