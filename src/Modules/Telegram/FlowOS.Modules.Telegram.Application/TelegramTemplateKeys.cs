@@ -40,6 +40,8 @@ public static class TelegramTemplateKeys
     // venue-less event's teacher) cancels a booking that was theirs. Distinct from BookingCancelled below,
     // which is the CLIENT's own confirmation that THEIR OWN cancellation went through.
     public const string BookingParticipantCancelled = "telegram.booking.participant_cancelled";
+    // #7902 — told to everyone booked into a class that was moved from a hall to online.
+    public const string ClassMovedOnline = "telegram.booking.class_moved_online";
     // #6126 — the roster analogue of the two booking-host keys above: a host-added walk-in with a phone
     // number, told to the studio side.
     public const string AttendanceHostRegisteredParticipant = "telegram.attendance.host_registered_participant";
