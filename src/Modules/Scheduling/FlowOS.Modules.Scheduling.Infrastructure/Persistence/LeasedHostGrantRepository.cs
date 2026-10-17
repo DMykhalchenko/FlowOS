@@ -3,7 +3,6 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
-using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,16 +31,6 @@ public sealed class LeasedHostGrantRepository : ILeasedHostGrantRepository
                      && g.EndedAtUtc == null
                      && g.EffectiveFromUtc <= asOfUtc
                      && asOfUtc < g.EffectiveToUtc)
-            .ToListAsync(cancellationToken);
-
-    public async Task<IReadOnlyList<LeasedHostGrant>> ListForHallAsync(
-        TenantId tenantId, HallId hallId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
-        => await _db.LeasedHostGrants
-            .Where(g => g.TenantId == tenantId
-                     && g.HallId == hallId
-                     && g.EndedAtUtc == null
-                     && g.EffectiveFromUtc < toUtc
-                     && fromUtc < g.EffectiveToUtc)
             .ToListAsync(cancellationToken);
 
     // #4652 — DbSet.FindAsync, not FirstOrDefaultAsync: it consults the CHANGE TRACKER before the
