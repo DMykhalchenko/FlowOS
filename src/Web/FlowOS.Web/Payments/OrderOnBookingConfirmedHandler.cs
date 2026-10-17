@@ -152,9 +152,11 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         DateTimeOffset? payByUtc = null;
         if (amountDueKopecks > 0 && slotForOwner?.TimeRange is { } classRange)
         {
-            var timing = (await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))
-                ?.TimingPolicy ?? PaymentTimingPolicy.Off;
-            payByUtc = OrderPayBy.For(timing, amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
+            var paymentPolicy = await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            payByUtc = OrderPayBy.For(
+                paymentPolicy?.TimingPolicy ?? PaymentTimingPolicy.Off,
+                paymentPolicy?.ExpirySeatPolicy ?? PaymentExpirySeatPolicy.ReleaseOnExpiry,
+                amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
         }
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
