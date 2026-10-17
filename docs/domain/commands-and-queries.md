@@ -116,6 +116,17 @@ Use this template when defining or refining any query:
 
 ---
 
+## Leasing
+
+### ListRentChargesForLandlord
+- Owning Context: Leasing (#7388, DEC-235 item 7, D18-H4..H6) — «Оплати → Оренда»
+- Purpose: the landlord's rent charges with the two figures the screen leads with: **«Чекає»** — the sum of EVERY Due charge, whenever it arose — and **«отримано за місяць»** — the sum of charges Settled inside the month asked, by `SettledAt`. Rows are filtered by status and by month, newest first, paged (default 50, at most 100).
+- The month filter selects a row by the moment it is ABOUT: settled / waived / cancelled at, or recorded at for a Due one, so the list of a month and its «отримано» agree. The «Потребує дії» block is `Status = Due` with no month.
+- The month is the STUDIO's: its first instant to the first instant of the next, read in the studio's `TimeZoneId` (a settlement at 23:30 on the 31st local belongs to that month whatever UTC says).
+- A Due charge that stayed Due after a late cancellation is told apart from a plain one by `LateCancelledAt` / `LateCancellationReasonCode` (D18-LC); the mark survives Settle. `RentChargeStatus` has no value for it.
+- Tenant scope: the landlord is the tenant the caller supplies, and the Web layer must take it from the signed-in session, never from a request field. The payer's own list is a different read (`ListForPayer`); a teacher has no door to the landlord's rows from here. Payer NAMES are not in Leasing (a payer is an opaque subject): Web composes them.
+- Error Codes: `rent_charge.month_incomplete`, `rent_charge.month_invalid`, `rent_charge.page_invalid`.
+
 ## Scheduling
 
 ### Commands
