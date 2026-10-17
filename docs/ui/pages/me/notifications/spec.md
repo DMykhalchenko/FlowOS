@@ -6,7 +6,7 @@
 
 | field | value |
 |---|---|
-| **Route** | `/me/notifications` — the inbox (two tabs) · `/me/notifications/c/{conversationId}` — one conversation (route chosen by the owner, 2026-10-17, #7459) |
+| **Route** | `/me/notifications` — the inbox (two tabs) · `/me/notifications/c/{conversationId}` — one conversation (route chosen by the owner, 2026-10-17, #7459) · **proposed, awaiting the owner (#7450 slice 3):** `/me/notifications/c/new?with={personId}&as={spaceId}` — a conversation that does not exist yet |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor` |
 | **Layout** | MainLayout (root `_Imports.razor`, no override) — despite the `/me/` prefix this is **not** a `StudentMeLayout` page: no `.me-tabs` strip, no facet-specific chrome. It lives in `docs/ui/pages/me/` only because the *URL path* starts with `/me/`, matching every other `docs/ui/pages/**` directory (path-based); `docs/ui/sitemap.md` groups it under "Top-level authenticated — MainLayout" (layout-based) alongside `/calendar` and `/discover` — the two grouping schemes disagree here on purpose, do not "fix" the sitemap placement to match the folder. |
 | **Auth** | auth (base `[Authorize]`, no policy) |
@@ -37,6 +37,15 @@ Visual source: the canvas boards W10b-01 `InboxMsgs.html` (phone), W13-05 `DeskI
 - **Empty «Повідомлення» (DEC-286, D29-E3):** three ways in, **no action button** — «написати учневі з його картки · написати записаним зі шторки заняття · учні пишуть вам, якщо ви пов'язані». The tab counter is not shown.
 - **Live.** The list and the badge subscribe to the `InboxChanged` and `ConversationMessage` signals (ADR-0026) through `LiveComponentBase`: a new message moves its row to the top and lights the dot without a reload, and a reconnect re-reads. The signal carries no data; the screen re-queries.
 - **Desktop and tablet (≥ 768): master-detail.** The conversation list is the fixed narrow column (≈ 440 px on 1440) and the selected conversation fills the pane to its right, the selected row tinted (boards DeskInbox, TabletInbox; page-canon §8 «Wider → master-detail» — a conversation *is* a genuine detail). The route `/me/notifications/c/{id}` on a wide screen renders the same split with that row selected; on a phone it is the full-screen conversation. «Події» has no detail pane and stays a single column (§8, the same family as the management lists).
+
+## A new conversation from a card (`/me/notifications/c/new`) — PROPOSED, #7450 slice 3
+
+**Status: a proposal for the owner, not canon.** The empty-state text names «написати учневі з його картки» as a way in and the table below says a new conversation from a card opens with an empty stream and the field focused, but no route was ever named for a conversation that does not exist yet (the first message creates it). Nothing is built on this until the owner answers (canon-request posted 2026-10-17, team chat).
+
+- **Route:** `/me/notifications/c/new?with={personId}&as={spaceId}` — the same page and master-detail as `/c/{id}`; `as` is the space the host writes for (the card is the studio's client, so the studio is the default), absent means as themselves. It cannot clash with `/c/{ConversationId:guid}`: the guid constraint refuses the literal `new`.
+- **Entry:** the «Написати» key of the client card (`ClientDetail`) — **only for a client with an account** (`LinkedActorId`, D24-K3); for the rest the key is not rendered, there is no fallback channel. If the pair already has a thread, the key opens that thread (`/c/{id}`) instead; it never starts a second one (D24-Q3).
+- **The pane:** header with the counterpart's name, an empty stream, the field focused, the «Шаблони» key as in any thread. The first send creates the thread (`SendMessage` by counterpart already does) and replaces the URL with `/c/{id}`; a refusal shows the server's own words and the pane stays empty, nothing is created.
+- **Then** `SendNotificationSheet` and the feed's «Надіслати» row are removed — the DoD of #7450 says only after this works end to end.
 
 ## The conversation (`/me/notifications/c/{conversationId}`) — A6, #7459 · D24-C1, C2, C3
 
