@@ -119,9 +119,9 @@ public sealed class OpenDraftSlotHandlerTests
         Assert.Equal("schedule.instructor_unavailable", ex.Message);
     }
 
-    // The Pro gate on an online class is asked FIRST, of the studio that owns the class — before the discipline.
+    // The online quota is asked FIRST, of the studio that owns the class — before the discipline.
     [Fact]
-    public async Task AnOnlineDraftOfAStudioWithoutPro_IsRefusedWithProRequired_BeforeAnythingElse()
+    public async Task AnOnlineDraftOfAStudioOverItsQuota_IsRefused_BeforeAnythingElse()
     {
         var (repo, halls, _) = await WorldAsync();
         var slot = Draft(null, discipline: "NotInTheTaxonomy", format: ClassFormat.Online, link: "https://meet.example.test/r");
@@ -130,7 +130,7 @@ public sealed class OpenDraftSlotHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             OpenAsync(Handler(repo, halls, known: false, pro: false), slot));
 
-        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Equal("platform.quota_exceeded.online_classes", ex.Message);
         Assert.Equal(ScheduleSlotStatus.Draft, slot.Status);
     }
 

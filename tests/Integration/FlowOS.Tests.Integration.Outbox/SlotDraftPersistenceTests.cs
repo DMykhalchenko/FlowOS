@@ -29,9 +29,9 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
         .UseNpgsql(_db.ConnectionString).Options);
 
-    // The handler as the container builds it: hall, taxonomy and the Pro query all supplied (a draft fails closed without).
+    // The handler as the container builds it: hall, taxonomy and the quota query all supplied (a draft fails closed without).
     private static OpenSlotForBookingHandler Opener(SchedulingDbContext db) =>
-        new(new ScheduleSlotRepository(db), new HallRepository(db), new EveryDisciplineIsKnown(), new NobodyIsPro());
+        new(new ScheduleSlotRepository(db), new HallRepository(db), new EveryDisciplineIsKnown(), new NoOnlineClasses());
 
     private sealed class EveryDisciplineIsKnown : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader
     {
@@ -44,12 +44,11 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
         public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetAll() => [];
     }
 
-    private sealed class NobodyIsPro : FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery
+    // A plan with no online classes at all (limit 0): the old «online is Pro-only» for a test that wants nothing online to open.
+    private sealed class NoOnlineClasses : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
-        public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<bool> IsProAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<bool> IsAtLeastAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<bool> IsAtLeastAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult<int?>(0);
+        public Task<int?> LimitAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken) => Task.FromResult<int?>(0);
     }
 
     private async Task<ScheduleSlotId> CreateTimelessDraftAsync(string title = "Чернетка")
@@ -146,6 +145,40 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal(ScheduleSlotStatus.BookingOpen, stored.Status);
         Assert.False(stored.CreationPending);
         Assert.NotNull(stored.TimeRange);
+    }
+
+    // #7905 / DEC-362 B-6 — a practitioner's draft has no studio: it is opened by its owner alone, through the real store, and a stranger changes nothing.
+    [Fact]
+    public async Task APractitionersVenuelessDraft_IsOpenedByItsOwner_AndByNobodyElse()
+    {
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var start = DateTimeOffset.UtcNow.AddDays(5);
+        ScheduleSlotId id;
+        await using (var scheduling = Scheduling())
+        {
+            var draft = ScheduleSlot.CreateDraft(
+                null, "Pop-up", SlotOwner.Practitioner(teacher), new TimeRange(start, start.AddHours(1)), 8, "Hatha");
+            scheduling.ScheduleSlots.Add(draft);
+            await scheduling.SaveChangesAsync();
+            id = draft.Id;
+        }
+
+        await using (var scheduling = Scheduling())
+        {
+            var stranger = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                Opener(scheduling).HandleAsync(
+                    new OpenSlotForBookingCommand(null, id, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()), CancellationToken.None));
+            Assert.Equal("schedule.slot_not_found", stranger.Message);
+        }
+
+        await using (var scheduling = Scheduling())
+            await Opener(scheduling).HandleAsync(new OpenSlotForBookingCommand(null, id, teacher), CancellationToken.None);
+
+        await using var read = Scheduling();
+        var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Equal(ScheduleSlotStatus.BookingOpen, stored.Status);
+        Assert.Null(stored.TenantId);
+        Assert.Equal(SlotOwner.Practitioner(teacher), stored.Owner);
     }
 
     // Capacity 30 in a 20-seat hall: the hall's capacity is only known to the open handler, which loads the hall.

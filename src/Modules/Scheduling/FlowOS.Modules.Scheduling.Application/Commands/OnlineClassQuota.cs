@@ -28,7 +28,8 @@ internal static class OnlineClassQuota
         TenantId? tenantId,
         PlatformActorId? actorId,
         IReadOnlyCollection<DateTimeOffset> startsUtc,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ScheduleSlotId? excludeSlotId = null)
     {
         var q = quota ?? throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
 
@@ -55,7 +56,7 @@ internal static class OnlineClassQuota
         // Every week the new classes touch is checked, so a series is refused when ANY of its weeks would go over, before anything is written.
         foreach (var week in startsUtc.GroupBy(start => WeekOf(start, zone)).OrderBy(g => g.Key.From))
         {
-            var existing = await slots.CountOnlineByOwnerAsync(owner, week.Key.From, week.Key.To, cancellationToken).ConfigureAwait(false);
+            var existing = await slots.CountOnlineByOwnerAsync(owner, week.Key.From, week.Key.To, cancellationToken, excludeSlotId).ConfigureAwait(false);
 
             if (existing + week.Count() > max)
                 throw new InvalidOperationException(DomainErrorCodes.Platform.QuotaExceededOnlineClasses);
