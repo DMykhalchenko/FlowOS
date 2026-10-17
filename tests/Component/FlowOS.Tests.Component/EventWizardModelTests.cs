@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7317 step 2 — the rules of «Коли», held by the model so they are tested without a page. Times are the studio's wall clock.
+public sealed class EventWizardModelTests
+{
+    private static readonly DateTime Now = new(2026, 10, 14, 17, 25, 40);
+
+    private static EventWizardModel Valid() => EventWizardModel.CreateDefault(Now);
+
+    [Fact]
+    public void TheDefaultIsTheNextFullHour_OnTheStudiosToday_AndIsNotRefused()
+    {
+        var model = Valid();
+
+        Assert.Equal(new DateOnly(2026, 10, 14), model.Date);
+        Assert.Equal(new TimeOnly(18, 0), model.Start);
+        Assert.Equal(EventWizardModel.DefaultDurationMinutes, model.DurationMinutes);
+        Assert.Equal(EventRepeat.Once, model.Repeat);
+        Assert.Empty(model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void AtTwentyThreeThirty_TheNextFullHourIsTomorrowAtMidnight_AndTheDateFollowsIt()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 23, 30, 0));
+
+        Assert.Equal(new DateOnly(2026, 10, 15), model.Date);
+        Assert.Equal(new TimeOnly(0, 0), model.Start);
+    }
+
+    [Fact]
+    public void AStartInThePast_IsRefused_ButTheCurrentMinuteIsNot()
+    {
+        var model = Valid();
+
+        model.Start = new TimeOnly(17, 24);
+        Assert.Equal([WhenError.StartInPast], model.ValidateWhen(Now));
+
+        model.Start = new TimeOnly(17, 25);
+        Assert.Empty(model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void AnEarlierDay_IsRefused_EvenWhenTheTimeOfDayIsLater()
+    {
+        var model = Valid();
+        model.MoveToDate(new DateOnly(2026, 10, 13));
+        model.Start = new TimeOnly(21, 0);
+
+        Assert.Equal([WhenError.StartInPast], model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void MovingTheDate_KeepsTheTimeOfDay_AndTheDuration()
+    {
+        var model = Valid();
+        model.DurationMinutes = 75;
+
+        model.MoveToDate(new DateOnly(2026, 10, 20));
+
+        Assert.Equal(new TimeOnly(18, 0), model.Start);
+        Assert.Equal(75, model.DurationMinutes);
+        Assert.Equal(new TimeOnly(19, 15), model.EndTime);
+    }
+
+    [Fact]
+    public void AClassThatRunsPastMidnight_SaysItEndsTheNextDay()
+    {
+        var model = Valid();
+        model.Start = new TimeOnly(23, 30);
+        model.DurationMinutes = 90;
+
+        Assert.Equal(new TimeOnly(1, 0), model.EndTime);
+        Assert.True(model.EndsNextDay);
+        Assert.False(Valid().EndsNextDay);
+    }
+
+    [Fact]
+    public void TheWeekIsMondayToSunday_AndASundayBelongsToTheWeekThatEndsOnIt()
+    {
+        var wednesday = EventWizardModel.WeekOf(new DateOnly(2026, 10, 14));
+        var sunday = EventWizardModel.WeekOf(new DateOnly(2026, 10, 18));
+
+        Assert.Equal(new DateOnly(2026, 10, 12), wednesday[0]);
+        Assert.Equal(new DateOnly(2026, 10, 18), wednesday[6]);
+        Assert.Equal(wednesday, sunday);
+        Assert.Equal(7, wednesday.Count);
+    }
+
+    [Fact]
+    public void ADateOutsideTheWeekOfToday_IsAnotherDate()
+    {
+        var model = Valid();
+        Assert.True(model.IsInWeekOf(new DateOnly(2026, 10, 14)));
+
+        model.MoveToDate(new DateOnly(2026, 10, 19));
+        Assert.False(model.IsInWeekOf(new DateOnly(2026, 10, 14)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    [InlineData(53)]
+    public void ACustomSeriesCount_OutsideOneToTheLimit_IsRefused(int count)
+    {
+        var model = Valid();
+        model.Repeat = EventRepeat.Custom;
+        model.SeriesCount = count;
+
+        Assert.Equal([WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void ACustomSeriesCount_ThatIsEmpty_IsRefused_AndTheLimitIsAccepted()
+    {
+        var model = Valid();
+        model.Repeat = EventRepeat.Custom;
+
+        model.SeriesCount = null;
+        Assert.Equal([WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
+
+        model.SeriesCount = EventWizardModel.MaxSeriesCount;
+        Assert.Empty(model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void AnUntilDate_BeforeTheFirstClass_OrMissing_IsRefused_AndTheSameDayIsAccepted()
+    {
+        var model = Valid();
+        model.Repeat = EventRepeat.Custom;
+        model.SeriesEnd = EventSeriesEnd.Until;
+
+        model.SeriesUntil = null;
+        Assert.Equal([WhenError.SeriesUntilInvalid], model.ValidateWhen(Now));
+
+        model.SeriesUntil = model.Date.AddDays(-1);
+        Assert.Equal([WhenError.SeriesUntilInvalid], model.ValidateWhen(Now));
+
+        model.SeriesUntil = model.Date;
+        Assert.Empty(model.ValidateWhen(Now));
+    }
+
+    [Fact]
+    public void TheSeriesFields_AreNotJudged_WhenTheClassIsNotACustomSeries()
+    {
+        var model = Valid();
+        model.SeriesCount = 0;
+        model.SeriesEnd = EventSeriesEnd.Until;
+        model.SeriesUntil = null;
+
+        model.Repeat = EventRepeat.Once;
+        Assert.Empty(model.ValidateWhen(Now));
+
+        model.Repeat = EventRepeat.Weekly;
+        Assert.Empty(model.ValidateWhen(Now));
+        Assert.True(model.IsSeries);
+    }
+
+    [Fact]
+    public void ThePastStartAndABadSeries_AreBothReported_SoEachMessageSitsUnderItsOwnField()
+    {
+        var model = Valid();
+        model.Start = new TimeOnly(9, 0);
+        model.Repeat = EventRepeat.Custom;
+        model.Frequency = RecurrenceFrequency.Monthly;
+        model.SeriesCount = 0;
+
+        Assert.Equal([WhenError.StartInPast, WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
+    }
+}

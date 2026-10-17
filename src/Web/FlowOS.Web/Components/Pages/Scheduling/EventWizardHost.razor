@@ -2,13 +2,16 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioClock
 
 @* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
    when the flag is on). It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of each step arrive in the next
-   slices of #7317, one step at a time, moved out of the flat form; until then each step body is empty on purpose and the flag stays dark — a half-built wizard
-   must never replace a working form. «Чернетка» and «Створити заняття» are in the dock (the shell draws them on every step, D13-W3) but are not wired yet:
+   slices of #7317, one step at a time; a step that is not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never
+   replace a working form. The state of the steps that exist is the EventWizardModel's (no field is added to the page), and so are the rules that stop a step
+   from being left; this host only asks the model and shows what it answers. «Чернетка» and «Створити заняття» are in the dock (the shell draws them on every step, D13-W3) but are not wired yet:
    saving belongs to the slice that has the rows to save. *@
 
 <FlowWizardShell Mode="WizardMode.Create"
@@ -22,7 +25,12 @@
                  OnNext="NextAsync"
                  OnDraft="NotYetAsync"
                  OnFinish="NotYetAsync"
-                 OnStepRequested="GoToAsync" />
+                 OnStepRequested="GoToAsync">
+    @if (_step == 2)
+    {
+        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" />
+    }
+</FlowWizardShell>
 
 @code {
     private const int StepCount = 5;
@@ -30,9 +38,17 @@
 
     private int _step = 1;
     private IReadOnlyList<string> _titles = [];
+    private EventWizardModel _model = default!;
+    private IReadOnlyList<WhenError> _whenErrors = [];
+
+    private DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
+
+    private DateOnly Today => DateOnly.FromDateTime(StudioNow);
 
     // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
-    protected override void OnInitialized() =>
+    protected override void OnInitialized()
+    {
+        _model = EventWizardModel.CreateDefault(StudioNow);
         _titles =
         [
             Shared["Wizard.Event.Step1"].Value,
@@ -41,6 +57,7 @@
             Shared["Wizard.Event.Step4"].Value,
             Shared["Wizard.Event.Step5"].Value,
         ];
+    }
 
     private Task CancelAsync()
     {
@@ -56,15 +73,41 @@
 
     private Task NextAsync()
     {
-        _step = Math.Min(StepCount, _step + 1);
+        if (CanLeave(_step))
+            _step = Math.Min(StepCount, _step + 1);
+
         return Task.CompletedTask;
     }
 
-    // A tap on a progress segment: the page decides. Nothing to validate yet — the steps have no rows — so it goes.
+    // A tap on a progress segment: going back is always allowed; going forward asks every step on the way, the same as «Далі» does, and stops at the first
+    // one that refuses — a jump must not be the way round a step's rules.
     private Task GoToAsync(int step)
     {
-        _step = Math.Clamp(step, 1, StepCount);
+        var target = Math.Clamp(step, 1, StepCount);
+        while (_step < target && CanLeave(_step))
+            _step++;
+
+        if (target < _step)
+            _step = target;
+
         return Task.CompletedTask;
+    }
+
+    // A step is left forward only when the model has nothing to refuse (D45: per step); what it refuses is shown under the field, and the key stays where it is.
+    private bool CanLeave(int step)
+    {
+        if (step != 2)
+            return true;
+
+        _whenErrors = _model.ValidateWhen(StudioNow);
+        return _whenErrors.Count == 0;
+    }
+
+    // An edit that fixes what was refused takes the message away at once, instead of leaving it until the next press.
+    private void WhenChanged()
+    {
+        if (_whenErrors.Count > 0)
+            _whenErrors = _model.ValidateWhen(StudioNow);
     }
 
     private static Task NotYetAsync() => Task.CompletedTask;

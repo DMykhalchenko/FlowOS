@@ -1,0 +1,192 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7317 step 2 «Коли» (docs/ui/pages/admin/schedule/new/spec.md → The five steps): the date as a strip of the week, the start as a pick row, the duration and the
+   repeat as underlined segments (D13-W5: a single choice among 2–4 short options). It holds no state of its own — everything is in the EventWizardModel the host
+   passes, and the rules that stop a step from being left are the model's. *@
+
+<div class="wzw">
+    <div class="wzw-group">
+        <span class="wzw-label" id="wzw-date-label">@Shared["Wizard.When.Date"]</span>
+        <div class="wzw-strip" role="radiogroup" aria-labelledby="wzw-date-label">
+            @foreach (var day in EventWizardModel.WeekOf(Today))
+            {
+                var d = day;
+                var on = Model.Date == d;
+                <button type="button" role="radio" class="wzw-day @(on ? "wzw-day--on" : "")" aria-checked="@(on ? "true" : "false")"
+                        disabled="@(d < Today)" @onclick="() => PickDayAsync(d)">@DayLabel(d)</button>
+            }
+            <button type="button" role="radio" class="wzw-day wzw-day--other @(OtherSelected ? "wzw-day--on" : "")" aria-checked="@(OtherSelected ? "true" : "false")"
+                    @onclick="ToggleOther">@Shared["Wizard.When.OtherDate"]</button>
+        </div>
+        @if (_otherOpen || OtherSelected)
+        {
+            @* A native date input: on a phone the OS picker is the right control (touch rule), and it works without a bespoke grid. *@
+            <input type="date" class="wzw-date" aria-label="@Shared["Wizard.When.OtherDate"]" min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   value="@Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="OnOtherDateChanged" />
+        }
+    </div>
+
+    <FlowTimeField Label="@Shared["Wizard.When.Start"].Value" Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)"
+                   ValueChanged="OnStartChanged" MinuteStep="5" />
+    @if (Has(WhenError.StartInPast))
+    {
+        <p class="wzw-err" role="alert">@Shared["Wizard.When.ErrStartInPast"]</p>
+    }
+
+    <div class="wzw-group">
+        <div class="wzw-head">
+            <span class="wzw-label">@Shared["Wizard.When.Duration"]</span>
+            <span class="wzw-range">@Range</span>
+        </div>
+        <FlowSegmented Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
+    </div>
+
+    <div class="wzw-group">
+        <div class="wzw-head"><span class="wzw-label">@Shared["Wizard.When.Repeat"]</span></div>
+        <FlowSegmented Items="_repeatLabels" AriaLabel="@Shared["Wizard.When.Repeat"].Value" ActiveIndex="(int)Model.Repeat" ActiveIndexChanged="OnRepeatChanged" />
+    </div>
+
+    @if (Model.Repeat == EventRepeat.Custom)
+    {
+        <div class="wzw-group">
+            <div class="wzw-head"><span class="wzw-label">@Shared["Wizard.When.Frequency"]</span></div>
+            <FlowSegmented Items="_frequencyLabels" AriaLabel="@Shared["Wizard.When.Frequency"].Value" ActiveIndex="(int)Model.Frequency" ActiveIndexChanged="OnFrequencyChanged" />
+        </div>
+        <div class="wzw-group">
+            <div class="wzw-head"><span class="wzw-label">@Shared["Wizard.When.EndMode"]</span></div>
+            <FlowSegmented Items="_endLabels" AriaLabel="@Shared["Wizard.When.EndMode"].Value" ActiveIndex="(int)Model.SeriesEnd" ActiveIndexChanged="OnEndModeChanged" />
+            @if (Model.SeriesEnd == EventSeriesEnd.Count)
+            {
+                <label class="wzw-label" for="wzw-count">@Shared["Wizard.When.Count"]</label>
+                <input id="wzw-count" type="number" class="wzw-date" inputmode="numeric" min="1" max="@EventWizardModel.MaxSeriesCount"
+                       value="@Model.SeriesCount" @onchange="OnCountChanged" />
+                @if (Has(WhenError.SeriesCountInvalid))
+                {
+                    <p class="wzw-err" role="alert">@string.Format(Shared["Wizard.When.ErrCount"].Value, EventWizardModel.MaxSeriesCount)</p>
+                }
+            }
+            else
+            {
+                <label class="wzw-label" for="wzw-until">@Shared["Wizard.When.Until"]</label>
+                <input id="wzw-until" type="date" class="wzw-date" min="@Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       value="@(Model.SeriesUntil?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" @onchange="OnUntilChanged" />
+                @if (Has(WhenError.SeriesUntilInvalid))
+                {
+                    <p class="wzw-err" role="alert">@Shared["Wizard.When.ErrUntil"]</p>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    // The studio's today — the strip starts on its week and its past days are not offered.
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    [Parameter] public IReadOnlyCollection<WhenError> Errors { get; set; } = [];
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool _otherOpen;
+    private string[] _durationLabels = [];
+    private string[] _repeatLabels = [];
+    private string[] _frequencyLabels = [];
+    private string[] _endLabels = [];
+
+    // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
+    protected override void OnInitialized()
+    {
+        _durationLabels = [.. EventWizardModel.DurationChoices.Select(m => string.Format(Shared["Wizard.When.Minutes"].Value, m))];
+        _repeatLabels = [Shared["Wizard.When.RepeatOnce"].Value, Shared["Wizard.When.RepeatWeekly"].Value, Shared["Wizard.When.RepeatCustom"].Value];
+        _frequencyLabels = [Shared["Wizard.When.FrequencyWeekly"].Value, Shared["Wizard.When.FrequencyMonthly"].Value];
+        _endLabels = [Shared["Wizard.When.EndCount"].Value, Shared["Wizard.When.EndUntil"].Value];
+    }
+
+    private bool OtherSelected => !Model.IsInWeekOf(Today);
+
+    private bool Has(WhenError error) => Errors.Contains(error);
+
+    private int DurationIndex => EventWizardModel.DurationChoices.ToList().IndexOf(Model.DurationMinutes);
+
+    private string Range =>
+        $"{Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)} – {Model.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)}"
+        + (Model.EndsNextDay ? $" {Shared["Wizard.When.NextDay"]}" : string.Empty);
+
+    private static string DayLabel(DateOnly day) => day.ToString("ddd d", CultureInfo.CurrentUICulture);
+
+    private async Task ChangedAsync() => await OnChanged.InvokeAsync();
+
+    private async Task PickDayAsync(DateOnly day)
+    {
+        _otherOpen = false;
+        Model.MoveToDate(day);
+        await ChangedAsync();
+    }
+
+    private void ToggleOther() => _otherOpen = !_otherOpen;
+
+    private async Task OnOtherDateChanged(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+        {
+            Model.MoveToDate(day);
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnStartChanged(string? value)
+    {
+        if (TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
+        {
+            Model.Start = start;
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnDurationChanged(int index)
+    {
+        if (index >= 0 && index < EventWizardModel.DurationChoices.Count)
+        {
+            Model.DurationMinutes = EventWizardModel.DurationChoices[index];
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnRepeatChanged(int index)
+    {
+        Model.Repeat = (EventRepeat)index;
+        await ChangedAsync();
+    }
+
+    private async Task OnFrequencyChanged(int index)
+    {
+        Model.Frequency = (RecurrenceFrequency)index;
+        await ChangedAsync();
+    }
+
+    private async Task OnEndModeChanged(int index)
+    {
+        Model.SeriesEnd = (EventSeriesEnd)index;
+        await ChangedAsync();
+    }
+
+    private async Task OnCountChanged(ChangeEventArgs e)
+    {
+        Model.SeriesCount = int.TryParse(e.Value?.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var count) ? count : null;
+        await ChangedAsync();
+    }
+
+    private async Task OnUntilChanged(ChangeEventArgs e)
+    {
+        Model.SeriesUntil = DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var until) ? until : null;
+        await ChangedAsync();
+    }
+}

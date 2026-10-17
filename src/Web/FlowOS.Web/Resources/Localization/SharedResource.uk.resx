@@ -2172,9 +2172,6 @@ Email: {Email}
   <data name="Wizard.Steps" xml:space="preserve">
     <value>Кроки</value>
   </data>
-  <data name="Wizard.StepValue" xml:space="preserve">
-    <value>Крок {0} з {1}</value>
-  </data>
   <data name="Wizard.StepAria" xml:space="preserve">
     <value>Крок {0} з {1}: {2}</value>
   </data>
@@ -2201,5 +2198,68 @@ Email: {Email}
   </data>
   <data name="Inbox.Card.Online" xml:space="preserve">
     <value>онлайн</value>
+  </data>
+  <data name="Wizard.When.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="Wizard.When.OtherDate" xml:space="preserve">
+    <value>Інша дата</value>
+  </data>
+  <data name="Wizard.When.Start" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="Wizard.When.Duration" xml:space="preserve">
+    <value>Тривалість</value>
+  </data>
+  <data name="Wizard.When.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="Wizard.When.NextDay" xml:space="preserve">
+    <value>(наступного дня)</value>
+  </data>
+  <data name="Wizard.When.Repeat" xml:space="preserve">
+    <value>Повтор</value>
+  </data>
+  <data name="Wizard.When.RepeatOnce" xml:space="preserve">
+    <value>Один раз</value>
+  </data>
+  <data name="Wizard.When.RepeatWeekly" xml:space="preserve">
+    <value>Щотижня</value>
+  </data>
+  <data name="Wizard.When.RepeatCustom" xml:space="preserve">
+    <value>Свій</value>
+  </data>
+  <data name="Wizard.When.Frequency" xml:space="preserve">
+    <value>Кожен</value>
+  </data>
+  <data name="Wizard.When.FrequencyWeekly" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Wizard.When.FrequencyMonthly" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Wizard.When.EndMode" xml:space="preserve">
+    <value>Закінчується</value>
+  </data>
+  <data name="Wizard.When.EndCount" xml:space="preserve">
+    <value>Після N занять</value>
+  </data>
+  <data name="Wizard.When.EndUntil" xml:space="preserve">
+    <value>У дату</value>
+  </data>
+  <data name="Wizard.When.Count" xml:space="preserve">
+    <value>Кількість занять</value>
+  </data>
+  <data name="Wizard.When.Until" xml:space="preserve">
+    <value>Останнє заняття</value>
+  </data>
+  <data name="Wizard.When.ErrStartInPast" xml:space="preserve">
+    <value>Початок уже минув. Оберіть пізніший час.</value>
+  </data>
+  <data name="Wizard.When.ErrCount" xml:space="preserve">
+    <value>Введіть число від 1 до {0}.</value>
+  </data>
+  <data name="Wizard.When.ErrUntil" xml:space="preserve">
+    <value>Оберіть дату не раніше першого заняття.</value>
   </data>
 </root>

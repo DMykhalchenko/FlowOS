@@ -17,7 +17,7 @@
         <p class="wiz-eyebrow">@EyebrowText</p>
         @if (Mode == WizardMode.Create)
         {
-            <ol class="wiz-progress" aria-label="@Shared["Wizard.Steps"]">
+            <ol class="wiz-progress" role="list" aria-label="@Shared["Wizard.Steps"]">
                 @for (var n = 1; n <= StepCount; n++)
                 {
                     var step = n;
