@@ -42,6 +42,20 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         await payments.Received(1).TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>());
     }
 
+    // #7385 / DEC-236 item 5 — leaving a class that was moved online is a cancellation like any other to the money: the full settled amount is owed
+    // back, because this handler asks nothing of the reason.
+    [Fact]
+    public async Task ACancellationBecauseTheClassMovedOnline_OwesTheWholeSettlementBack()
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.MovedOnline), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+    }
+
     [Fact]
     public async Task AcceptedPayment_TransitionsToRefundOwed()
     {
@@ -250,7 +264,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         return (payments, orders);
     }
 
-    private OutboxMessage CancellationMessage() =>
+    private OutboxMessage CancellationMessage(string reasonCode = "client.cancel") =>
         OutboxMessage.For(
             _tenant,
             "FlowOS.Modules.Booking.Domain.Events.BookingCancelled",
@@ -261,7 +275,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
                 ClientId = new { Value = Guid.NewGuid() },
                 SlotId = new { Value = Guid.NewGuid() },
                 OccurredAtUtc = DateTimeOffset.UtcNow,
-                ReasonCode = "client.cancel",
+                ReasonCode = reasonCode,
             }),
             DateTimeOffset.UtcNow);
 

@@ -35,7 +35,10 @@ public sealed record ScheduleSlotDto(
     bool ByInvitation = false,
     // #6978 — the FORMAT only. The meeting link is deliberately not a member of this shared DTO: every public
     // reader maps through it, and a link added here would reach all of them (DEC-163).
-    string Format = "InPerson")
+    string Format = "InPerson",
+    // DEC-236 item 5 / #7385 — when an in-person class was moved online, else null. A moment, not the link: it tells a student whether they booked a
+    // hall before it changed, and nothing else.
+    DateTimeOffset? MovedOnlineAtUtc = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -53,5 +56,6 @@ public sealed record ScheduleSlotDto(
         slot.IncludeInPublicFeed,
         PriceKopecks: slot.PriceKopecks,
         ByInvitation: slot.ByInvitation,
-        Format: slot.Format.ToString());
+        Format: slot.Format.ToString(),
+        MovedOnlineAtUtc: slot.MovedOnlineAtUtc);
 }

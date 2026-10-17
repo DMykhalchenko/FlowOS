@@ -61,6 +61,7 @@ public sealed class OnlineClassCountTests : IClassFixture<OutboxFixture>
         await using var read = Db();
         var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
         Assert.Equal(ClassFormat.Online, stored.Format);
+        Assert.NotNull(stored.MovedOnlineAtUtc);
         Assert.Null(stored.HallId);
         Assert.Equal(Room, stored.MeetingLink!.Value.Value);
         Assert.Equal(studio, stored.TenantId);

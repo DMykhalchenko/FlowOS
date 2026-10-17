@@ -38,6 +38,61 @@ public sealed class MoveSlotOnlineHandler
         _clock = clock ?? TimeProvider.System;
     }
 
+    // Several of one owner's classes at once, for the operation that cancels a rental (#7389): ONE choice for every class, and the quota asked about ALL of
+    // their weeks together BEFORE the first is changed — asking per class would let the first move and the second be refused, leaving the rental half
+    // done. A class already moved with this very link is skipped (it is already counted, and a retry must not be refused by its own place); one that
+    // cannot be moved at all (cancelled, started, online with another link) is refused by the aggregate, before the save, so nothing is written.
+    public async Task<IReadOnlyList<ScheduleSlotDto>> HandleManyAsync(
+        IReadOnlyCollection<ScheduleSlotId> slotIds, string meetingLink, TenantId? tenantId, PlatformActorId? requestingActorId, CancellationToken cancellationToken)
+    {
+        var slots = new List<Domain.Entities.ScheduleSlot>();
+        foreach (var id in slotIds.Distinct())
+            slots.Add(await FindOwnedAsync(id, tenantId, requestingActorId, cancellationToken).ConfigureAwait(false));
+
+        var link = MeetingLink.Create(meetingLink);
+        var toMove = slots
+            .Where(s => !(s.Format == ClassFormat.Online && s.MeetingLink == link))
+            .ToList();
+
+        if (toMove.Count > 0)
+        {
+            var owner = toMove[0].Owner;
+            if (toMove.Any(s => s.Owner != owner))
+                throw new InvalidOperationException("schedule.slot_not_found");
+
+            await OnlineClassQuota
+                .EnsureWithinAsync(
+                    _quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc,
+                    owner.Kind == SlotOwnerKind.Studio ? new TenantId(owner.Id) : null,
+                    owner.Kind == SlotOwnerKind.Practitioner ? new PlatformActorId(owner.Id) : null,
+                    [.. toMove.Select(s => s.TimeRange?.StartUtc ?? throw new InvalidOperationException("schedule.slot_time_required"))],
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        var now = _clock.GetUtcNow();
+        foreach (var slot in toMove)
+            slot.MoveOnline(meetingLink, now);
+
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return [.. slots.Select(ScheduleSlotDto.From)];
+    }
+
+    private async Task<Domain.Entities.ScheduleSlot> FindOwnedAsync(
+        ScheduleSlotId slotId, TenantId? tenantId, PlatformActorId? requestingActorId, CancellationToken cancellationToken)
+    {
+        var slot = await _repository.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false);
+
+        var yours = slot is not null && slot.Owner.Kind switch
+        {
+            SlotOwnerKind.Practitioner => requestingActorId is { } actor && slot.Owner.Id == actor.Value,
+            SlotOwnerKind.Studio => tenantId is { } tenant && slot.Owner.Id == tenant.Value,
+            _ => false,
+        };
+
+        return slot is not null && yours ? slot : throw new InvalidOperationException("schedule.slot_not_found");
+    }
+
     public async Task<ScheduleSlotDto> HandleAsync(MoveSlotOnlineCommand command, CancellationToken cancellationToken)
     {
         var slot = await _repository.FindByIdAsync(command.SlotId, cancellationToken).ConfigureAwait(false);
