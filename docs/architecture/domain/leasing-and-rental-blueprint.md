@@ -46,10 +46,18 @@ A teacher requests a window (`HallRentalRequest.Request`); the hall's `RentalTer
 | B-2: the key `hall_rental.window_outside_rentable_hours`, a window across midnight, the existing rows | **Accepted as built.** A window across midnight is not supported — one line in the spec. A row without hours is not rented (B-1). | §3a above: the three «author's choices» are now the owner's. |
 | B-3: «the earliest» | **Yes, by the age of the hall** (`Hall.CreatedAt`), not by the date the rental was switched on. | Built in #7892; `RentableSince` stays data, never a ranking key. |
 | A long rental shows the hall «Rented» for the whole window | **A new P2 task:** a marker of the rental window in the rental event and a correct occupancy by the hour. | #7918 |
-| «The visit is restored» for a membership | **A new task to verify.** Until the consumer is found and covered by a test, the UI does not promise «повне повернення» to a membership holder. | #7919 |
+| «The visit is restored» for a membership | **A new task to verify.** Until the consumer is found and covered by a test, the UI does not promise «повне повернення» to a membership holder. **If there is no consumer, it is a bug of severity S2:** the person loses a paid visit (owner, 2026-10-17 23:15). | #7919 |
 | #7393: an occurrence for a class without a studio | **`INullableTenantOwned`**, like `ActionItem`. Needs a DEC and a row in the scope register of `AGENTS.md`. Unique keys with an empty tenant use `NULLS NOT DISTINCT` (D24-Q15). | #7393 (taken out of `deferred`) |
 | #7480: a booking by the owner of the slot (a change of the DEC-119 axiom, privacy) | **Not now.** First a design note, in the way of A0: which 8 places, what changes in DEC-119, who sees what. Then a review by another agent and the owner's word. Code after. | #7480 — the note first |
 | The host's task in a rental (`ActionItem`, #7903) | **Accepted that it is deliberately not closed.** One separate line in the chain B epic. | §5 below |
+
+## 3c. The owner's answers of 2026-10-17, 23:15 (team chat; recorded here because an answer left only in chat does not count)
+
+| Question | Answer |
+|---|---|
+| Where do new chain B tasks hang? | On **#7633**, and its part V is opened at 90 sub-issues. **Not on #7209** — that is a different epic. (Both #7286 and #7402 are at the limit of 100.) |
+| The marker of the rental window in `HostLeaseActivated` | **Yes**, a P2 task (#7918). |
+| The membership visit | See the row for #7919 in §3b: no consumer means a bug S2. |
 
 ## 4. The work that follows, in order
 
