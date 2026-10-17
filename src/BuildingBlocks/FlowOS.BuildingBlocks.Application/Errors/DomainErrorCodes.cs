@@ -427,6 +427,8 @@ public static class DomainErrorCodes
         public const string ContextInvalid = "conversations.context_invalid";
         // #7874 — the sender has no right to the class they tried to attach. The same answer for a class that does not exist, so the key is no probe.
         public const string ContextNotPermitted = "conversations.context_not_permitted";
+        // #7451 — «Написати записаним» refused: a class holds more people than one send may reach (a stop for a mistake, not a feature).
+        public const string TooManyRecipients = "conversations.too_many_recipients";
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
