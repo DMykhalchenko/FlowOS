@@ -136,9 +136,46 @@ public sealed class ErasureAndExportTests
         _time.Now = _time.Now.AddMinutes(1);
         await Sender().HandleAsync(new SendMessageCommand(_student, Student, Teacher, "About the class", context), default);
 
-        var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(_student), default);
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_student), default);
 
         Assert.Equal(context, Assert.Single(export.Messages).Context);
+    }
+
+    // DEC-363 (owner, 2026-10-17): templates are part of «Забрати копію даних» — the person's OWN; a space's are the space's.
+    [Fact]
+    public async Task TheExport_CarriesThePersonsOwnTemplates_AndNotASpacesTheyMayActFor()
+    {
+        var creator = new CreateUserTemplateHandler(_templates, new PartyAccess(_authority), _time);
+        await creator.HandleAsync(new CreateUserTemplateCommand(_admin, ConversationParty.Person(_admin), "Моє", "Привіт, {{name}}!"), default);
+        await creator.HandleAsync(new CreateUserTemplateCommand(_admin, Studio, "Графік", "Чекаємо на {{class}}"), default);
+        await creator.HandleAsync(new CreateUserTemplateCommand(_teacher, Teacher, "Чуже", "Не моє"), default);
+
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_admin), default);
+
+        var mine = Assert.Single(export.Templates);
+        Assert.Equal(("Моє", "Привіт, {{name}}!"), (mine.Title, mine.Body));
+        Assert.False(export.IsEmpty);
+    }
+
+    [Fact]
+    public async Task ThePersonsWithTemplatesAndNothingElse_HasAnExportThatIsNotEmpty()
+    {
+        await new CreateUserTemplateHandler(_templates, new PartyAccess(_authority), _time)
+            .HandleAsync(new CreateUserTemplateCommand(_teacher, Teacher, "Моє", "Текст"), default);
+
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_teacher), default);
+
+        Assert.Empty(export.Conversations);
+        Assert.Empty(export.Messages);
+        Assert.False(export.IsEmpty);
+    }
+
+    [Fact]
+    public async Task APersonWithNoTemplates_ExportsNone()
+    {
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_student), default);
+
+        Assert.Empty(export.Templates);
     }
 
     [Fact]
@@ -161,7 +198,7 @@ public sealed class ErasureAndExportTests
         await SendAsync(_teacher, Teacher, Student, "The counterpart's words");
         await SendAsync(_student, Student, Teacher, "My words");
 
-        var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(_student), default);
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_student), default);
 
         var thread = Assert.Single(export.Conversations);
         Assert.Equal(Teacher, thread.Counterpart);
@@ -176,7 +213,7 @@ public sealed class ErasureAndExportTests
     {
         await SendAsync(_admin, Studio, Student, "For the space");
 
-        var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(_admin), default);
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_admin), default);
 
         Assert.Equal("For the space", Assert.Single(export.Messages).Text);
         Assert.Equal(Studio, Assert.Single(export.Messages).OnBehalfOf);
@@ -188,7 +225,7 @@ public sealed class ErasureAndExportTests
         await SendAsync(_student, Student, Teacher, "Words");
         await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
-        var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(_student), default);
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_student), default);
 
         Assert.Empty(export.Messages);
     }
@@ -198,7 +235,7 @@ public sealed class ErasureAndExportTests
     {
         await SendAsync(_teacher, Teacher, Student, "Hi");
 
-        var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(PlatformActorId.New()), default);
+        var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(PlatformActorId.New()), default);
 
         Assert.True(export.IsEmpty);
     }

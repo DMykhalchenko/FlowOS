@@ -131,7 +131,7 @@ public sealed class DataExportPackageAssembler
             if (!conversations.IsEmpty)
             {
                 Write(archive, ConversationsEntry, JsonSerializer.Serialize(RenderConversations(conversations), Json));
-                sections.Add(new SectionManifest("conversations.messages", conversations.Conversations.Count + conversations.Messages.Count));
+                sections.Add(new SectionManifest("conversations.messages", conversations.Conversations.Count + conversations.Messages.Count + conversations.Templates.Count));
             }
 
             if (trustHistory is not null)
@@ -172,6 +172,14 @@ public sealed class DataExportPackageAssembler
             on_behalf_of = new { kind = m.OnBehalfOf.Kind.ToString(), id = m.OnBehalfOf.Id },
             text = m.Text,
             sent_at = m.SentAt,
+        }),
+        templates = export.Templates.Select(t => new
+        {
+            id = t.Id.Value,
+            title = t.Title,
+            body = t.Body,
+            created_at = t.CreatedAt,
+            updated_at = t.UpdatedAt,
         }),
     };
 
