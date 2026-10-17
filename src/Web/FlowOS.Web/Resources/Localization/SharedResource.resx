@@ -2171,6 +2171,7 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Inbox.Convo.Templates" xml:space="preserve">
     <value>Templates</value>
+  </data>
   <data name="Notifications.Type.ClassMovedOnline" xml:space="preserve">
     <value>A class you booked is now online</value>
   </data>

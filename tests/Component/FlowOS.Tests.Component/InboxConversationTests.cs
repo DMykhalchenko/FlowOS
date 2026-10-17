@@ -21,6 +21,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
     private static readonly Guid Conversation = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
     private readonly FakeClient _client = new();
+    private readonly FakeTemplates _templates = new();
     private readonly LiveSignalBroker _broker = new(NullLogger<LiveSignalBroker>.Instance);
     private readonly ClaimsPrincipal _user;
 
@@ -29,6 +30,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
         _user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim("platform_actor_id", Actor.ToString()), new Claim("tenant_id", Studio.ToString())], "test"));
         Services.AddSingleton<IConversationsClient>(_client);
+        Services.AddSingleton<IUserTemplatesClient>(_templates);
         Services.AddSingleton<ILiveSignals>(_broker);
         Services.AddSingleton(new CircuitLiveSignals(_broker, new FixedUser(_user), NullLogger<CircuitLiveSignals>.Instance));
     }
@@ -124,6 +126,87 @@ public sealed class InboxConversationTests : FlowOSTestContext
         var cut = RenderPane();
 
         cut.WaitForAssertion(() => Assert.Equal("As the space", cut.Find("textarea").GetAttribute("placeholder")));
+    }
+
+    // D24-C3: choosing a template pours it into the field as a DRAFT with the context filled in; nothing is sent, the panel closes.
+    [Fact]
+    public void ChoosingATemplate_FillsTheFieldAsADraft_AndSendsNothing()
+    {
+        _templates.Rows.Add(new UserTemplateRow(Guid.NewGuid(), "Вітання", "Привіт, {{name}}! Вітає {{space}}. Клас: {{class}}", ["name", "space", "class"]));
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Вітання", cut.Find(".tp-row-title").TextContent));
+        cut.Find(".tp-pick").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Привіт, Ірина Мороз! Вітає Flow Studio. Клас: {{class}}", cut.Find("textarea.ic-field").GetAttribute("value")));
+        Assert.Empty(cut.FindAll(".tp"));
+        Assert.Null(_client.LastSend);
+        Assert.Null(cut.Find("button.ic-send").GetAttribute("disabled"));
+    }
+
+    // A conversation as a space shows THAT space's templates; as a person, the person's own.
+    [Fact]
+    public void TheTemplatesListedAreThoseOfTheSideTheReaderIsOn()
+    {
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var asSpace = RenderPane();
+        asSpace.WaitForAssertion(() => Assert.NotEmpty(asSpace.FindAll("button.ic-tpl")));
+        asSpace.Find("button.ic-tpl").Click();
+        asSpace.WaitForAssertion(() => Assert.Equal(Studio, _templates.LastListedForSpace));
+    }
+
+    [Fact]
+    public void ThePersonsOwnConversation_ListsThePersonsOwnTemplates()
+    {
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+        _templates.Rows.Add(new UserTemplateRow(Guid.NewGuid(), "Моє", "Текст", []));
+
+        cut.Find("button.ic-tpl").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Моє", cut.Find(".tp-row-title").TextContent));
+        Assert.Null(_templates.LastListedForSpace);
+    }
+
+    [Fact]
+    public void ANewTemplate_IsMadeInThePanel_AndAppearsInTheList()
+    {
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-empty")));
+
+        cut.Find(".tp-foot .tp-act--primary").Click();
+        cut.Find("#tp-title").Input("Нагадування");
+        cut.Find("#tp-body").Input("Завтра о {{time}}");
+        cut.Find(".tp-acts .tp-act--primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Нагадування", cut.Find(".tp-row-title").TextContent));
+        Assert.Equal(("Нагадування", "Завтра о {{time}}", (Guid?)null), _templates.Created);
+    }
+
+    [Fact]
+    public void ARefusedTemplate_ShowsTheServersWords_AndStaysInTheForm()
+    {
+        _templates.RefuseWith = "conversations.template_title_taken";
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-foot")));
+        cut.Find(".tp-foot .tp-act--primary").Click();
+        cut.Find("#tp-title").Input("Моє");
+        cut.Find("#tp-body").Input("Текст");
+
+        cut.Find(".tp-acts .tp-act--primary").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find(".tp-error").TextContent));
+        Assert.NotEmpty(cut.FindAll("#tp-title"));
     }
 
     [Fact]
@@ -453,6 +536,39 @@ public sealed class InboxConversationTests : FlowOSTestContext
     private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(user));
+    }
+
+    private sealed class FakeTemplates : IUserTemplatesClient
+    {
+        public List<UserTemplateRow> Rows { get; } = [];
+        public Guid? LastListedForSpace { get; private set; }
+        public (string? Title, string? Body, Guid? Space)? Created { get; private set; }
+        public string? RefuseWith { get; set; }
+
+        public Task<ConversationsResult<IReadOnlyList<UserTemplateRow>>> ListAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)
+        {
+            LastListedForSpace = actingForSpaceId;
+            return Task.FromResult(ConversationsResult<IReadOnlyList<UserTemplateRow>>.Success([.. Rows]));
+        }
+
+        public Task<ConversationsResult<Guid>> CreateAsync(Guid actorId, Guid? actingForSpaceId, string? title, string? body, CancellationToken cancellationToken)
+        {
+            if (RefuseWith is { } key)
+                return Task.FromResult(ConversationsResult<Guid>.Refused(key));
+            Created = (title, body, actingForSpaceId);
+            var id = Guid.NewGuid();
+            Rows.Add(new UserTemplateRow(id, title ?? string.Empty, body ?? string.Empty, []));
+            return Task.FromResult(ConversationsResult<Guid>.Success(id));
+        }
+
+        public Task<ConversationsResult<bool>> UpdateAsync(Guid actorId, Guid? actingForSpaceId, Guid templateId, string? title, string? body, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<bool>.Success(true));
+
+        public Task<ConversationsResult<bool>> DeleteAsync(Guid actorId, Guid? actingForSpaceId, Guid templateId, CancellationToken cancellationToken)
+        {
+            Rows.RemoveAll(r => r.Id == templateId);
+            return Task.FromResult(ConversationsResult<bool>.Success(true));
+        }
     }
 
     private sealed class FakeClient : IConversationsClient
