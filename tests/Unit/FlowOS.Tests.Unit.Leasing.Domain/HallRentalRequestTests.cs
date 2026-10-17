@@ -19,7 +19,28 @@ public sealed class HallRentalRequestTests
     private static DateTimeOffset Start => Now.AddDays(2);
 
     private static HallRentalRequest Pending() =>
-        HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), Now);
+        HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), 24, Now);
+
+    [Fact]
+    public void Request_TakesTheFreeCancelWindowAsASnapshot_AndCarriesItOnTheCancellation()
+    {
+        var request = HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), 12, Now);
+        request.Cancel(RentalParty.Requester, "changed_mind", Now);
+
+        Assert.Equal(12, request.FreeCancelHours);
+        Assert.Equal(12, request.DomainEvents.OfType<HallRentalCancelled>().Single().FreeCancelHours);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(RentalTerms.MaxFreeCancelHours + 1)]
+    public void Request_RefusesAWindowNoTermsCouldHold(int hours)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddHours(1), hours, Now));
+
+        Assert.Equal("hall_rental.free_cancel_hours_invalid", ex.Message);
+    }
 
     [Fact]
     public void Request_IsPending_OwnedByTheLandlord_AndRaisesTheFact()
@@ -46,10 +67,10 @@ public sealed class HallRentalRequestTests
     {
         var ex = Assert.Throws<InvalidOperationException>(() => what switch
         {
-            "requester" => HallRentalRequest.Request(Landlord, new PlatformActorId(Guid.Empty), Hall, Start, Start.AddHours(1), Now),
-            "hall" => HallRentalRequest.Request(Landlord, Teacher, Guid.Empty, Start, Start.AddHours(1), Now),
-            "window" => HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start, Now),
-            _ => HallRentalRequest.Request(Landlord, Teacher, Hall, Now.AddMinutes(-5), Now.AddHours(1), Now),
+            "requester" => HallRentalRequest.Request(Landlord, new PlatformActorId(Guid.Empty), Hall, Start, Start.AddHours(1), 24, Now),
+            "hall" => HallRentalRequest.Request(Landlord, Teacher, Guid.Empty, Start, Start.AddHours(1), 24, Now),
+            "window" => HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start, 24, Now),
+            _ => HallRentalRequest.Request(Landlord, Teacher, Hall, Now.AddMinutes(-5), Now.AddHours(1), 24, Now),
         });
 
         Assert.Equal(error, ex.Message);
@@ -63,7 +84,7 @@ public sealed class HallRentalRequestTests
         var far = Now.AddMonths(8);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            HallRentalRequest.Request(Landlord, Teacher, Hall, far, far.AddHours(1), Now));
+            HallRentalRequest.Request(Landlord, Teacher, Hall, far, far.AddHours(1), 24, Now));
 
         Assert.Equal("host_lease.window_too_far", ex.Message);
     }
