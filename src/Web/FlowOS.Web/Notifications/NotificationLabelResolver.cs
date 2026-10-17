@@ -65,6 +65,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
             // #6553 — the participant's own half of BookingCancelled.
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = "Notifications.Type.BookingParticipantCancelled",
+            // #7902 — the class a person booked in a hall was moved online.
+            [ClassMovedOnlineNotificationHandler.TemplateKey] = "Notifications.Type.ClassMovedOnline",
 
             // #5625 — the client-facing counterpart: an online checkout started and never completed.
             ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",

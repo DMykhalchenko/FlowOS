@@ -2144,5 +2144,19 @@ Email: {Email}
   </data>
   <data name="Inbox.Convo.Templates" xml:space="preserve">
     <value>Шаблони</value>
+  <data name="Notifications.Type.ClassMovedOnline" xml:space="preserve">
+    <value>Заняття, на яке ви записані, тепер онлайн</value>
+  </data>
+  <data name="Notifications.Type.ClassMovedOnline.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» тепер онлайн</value>
+  </data>
+  <data name="Email.booking.class_moved_online.Subject" xml:space="preserve">
+    <value>Ваше заняття тепер онлайн</value>
+  </data>
+  <data name="Email.booking.class_moved_online.Body" xml:space="preserve">
+    <value>Заняття, на яке ви записані, тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
+    <value>Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
   </data>
 </root>

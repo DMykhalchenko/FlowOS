@@ -2171,5 +2171,19 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Inbox.Convo.Templates" xml:space="preserve">
     <value>Templates</value>
+  <data name="Notifications.Type.ClassMovedOnline" xml:space="preserve">
+    <value>A class you booked is now online</value>
+  </data>
+  <data name="Notifications.Type.ClassMovedOnline.Templated" xml:space="preserve">
+    <value>{ClassName} is now online</value>
+  </data>
+  <data name="Email.booking.class_moved_online.Subject" xml:space="preserve">
+    <value>Your class is now online</value>
+  </data>
+  <data name="Email.booking.class_moved_online.Body" xml:space="preserve">
+    <value>A class you booked is now online. The way in shows on the class page shortly before it starts. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
+  </data>
+  <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
+    <value>{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
   </data>
 </root>
