@@ -450,6 +450,18 @@ carries the `SessionFormat` the student chose. Acknowledging it creates nothing 
 the existing create form, prefilled, and saving it books the student. The hand-off is composed in `src/Web`;
 Relationships holds no reference to Scheduling and records only the session id that answers the request.
 
+## Walk-in booking — «Прийшла без запису» (#7328, DEC-211 item 6)
+
+The conductor admits a person who came without a booking, on a class that may already be under way: **one action** that makes a confirmed booking, the presence mark and, when asked, takes the money on the spot. «A payment is always bound to a booking» holds. It is **composed in Web** (`WalkInAdmissionClient`), not by one module calling another; Booking, CRM, Attendance and Payments each keep their own `DbContext`, so the guarantee is **order plus compensation**, not one transaction.
+
+- **Booking.** `Booking.CreateForWalkIn` skips only the «class already started» guard of `Create`. It keeps suspension, the instructor rule, slot-open, and (through `Confirm`) capacity and duplicates; it is never a trial; the email/phone-confirmation gates and the public-intake switch are self-service concerns and do not apply (**owner, 2026-10-17: a walk-in through the cabinet is always allowed — `tenantBookingClosed` closes self-service only**). The booking states `Source = WalkIn` (aggregate, `BookingCreated`, column `source`, ordinal, default 0 = `SelfService`).
+- **Compensation.** If the presence mark is refused after the booking was made, `Booking.CancelBecauseWalkInAdmissionFailed` withdraws it: window-free, only for a booking of `Source = WalkIn` confirmed within 5 minutes (otherwise `booking.walk_in_rollback_not_allowed`), idempotent, with its own reason `walk_in_admission_failed`. Money is taken **last**, so a payment can never exist without its booking; a refused payment leaves the person booked and present with the unpaid mark.
+- **Presence stays `CommitKind.WalkIn`**, not `Booked`: a `Booked` part would hand the conductor trust edges for a booking they made a moment ago. Walk-in trust edges stay dormant until the person confirms.
+- **Payment is on the booking's order** (`WalkInBookingMatch`, keyed by the CRM client); `ClassPaymentSubject.WalkIn(partId)` stays only for a walk-in with no booking (the phone door, #6362). The roster shows one row per person.
+- **Notifications.** A walk-in is not told «you are booked» (a `Source` fact on `BookingCreated`; Notifications decides); the rollback reason tells nobody. **Owner, 2026-10-17: the host's «нова запис» notification is also suppressed for a walk-in — the host admitted it themselves.** (Not yet built: the first PR suppressed only the client's message, #7908; the host's handler follows.)
+- **Payment is not presence** (owner, 2026-10-17). A payment — online or cash — does **not** mark a person present. Presence is set by the conductor or confirmed by the person (D20-T4). So the online payment of a booked walk-in, which settles the booking's order rather than the part's, does not corroborate the part, and that is **right and stays**. The screen states it in one line of its spec.
+- **A booking left without a presence mark after a process death** (owner, 2026-10-17): **no auto-rollback — money may be involved.** A follow-up task **(P2)** looks for `Source = WalkIn` bookings with no presence mark 10 minutes after creation and creates the host an `ActionItem` «Walk-in без відмітки» with the actions «Відмітити · Скасувати».
+
 ## References
 
 - [Domain Design Process](../domain-design-process.md)
