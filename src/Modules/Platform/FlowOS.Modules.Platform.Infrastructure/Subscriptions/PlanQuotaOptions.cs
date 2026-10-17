@@ -2,7 +2,8 @@
 namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 
 // The limits a subject WITHOUT Pro lives under (DEC-221 item 3, DEC-231). Configuration, not constants: the
-// numbers are a commercial decision the owner changes without a release, and no handler holds one. The defaults
+// numbers are a commercial decision the owner changes by editing configuration (the stand's environment, read at
+// start, so a restart applies it) rather than code, and no handler holds one. The defaults
 // below are the ratified ones and apply when the section is absent; the configuration key for the online limit
 // says "PerWeek" because the unit is a week (D17-Q1), and a key that said "PerMonth" is what DEC-222 got wrong.
 public sealed class PlanQuotaOptions
