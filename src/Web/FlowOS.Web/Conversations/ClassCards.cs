@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -14,7 +16,11 @@ namespace FlowOS.Web.Conversations;
 
 // What the conversation screen draws for a message that is about a class (D24-C1). A card is what ONE reader may see of the class — never a
 // copy of the class, never what the sender could see.
-public sealed record ClassCard(Guid ClassId, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Place, bool IsCancelled);
+// `Place` is the hall (or the typed location) and `SpaceName` the studio, both for the line «зал · простір»; an online class has neither — the
+// screen says «онлайн» for it (owner, 2026-10-17: the card carries the set of a feed row, and no price).
+public sealed record ClassCard(
+    Guid ClassId, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Place, bool IsCancelled,
+    bool IsOnline = false, string? SpaceName = null);
 
 // `Class` null is the unavailable-class label: one answer for a class that does not exist, that is a draft, that is by invitation to
 // somebody else, or that this reader has no right to — so the card cannot be used to find out which of those it was.
@@ -60,9 +66,12 @@ public static class ClassCardAccess
         if (!mayShow)
             return null;
 
+        // An online class has no hall: its `Location` is the literal «Online» the domain falls back to, which is no place to draw.
+        var online = slot.Format == ClassFormat.Online;
         return new ClassCard(
             slot.Id.Value, slot.Title, slot.TimeRange?.StartUtc, slot.TimeRange?.EndUtc,
-            await PlaceOfAsync(sp, slot, cancellationToken).ConfigureAwait(false), slot.Status == ScheduleSlotStatus.Cancelled);
+            online ? null : await PlaceOfAsync(sp, slot, cancellationToken).ConfigureAwait(false), slot.Status == ScheduleSlotStatus.Cancelled,
+            online, await SpaceNameOfAsync(sp, slot, cancellationToken).ConfigureAwait(false));
     }
 
     public static async Task<bool> SenderMayAttachAsync(
@@ -112,6 +121,12 @@ public static class ClassCardAccess
             SlotOwnerKind.Practitioner => slot.Owner.Id == person.Value,
             _ => false,
         };
+
+    // The studio's public name — what the page of the class itself shows to anyone who may see the class, which is who reaches this line.
+    private static async Task<string?> SpaceNameOfAsync(IServiceProvider sp, ScheduleSlot slot, CancellationToken cancellationToken) =>
+        slot.TenantId is { } tenant
+            ? (await sp.GetRequiredService<ITenantRepository>().FindAsync(tenant, cancellationToken).ConfigureAwait(false))?.Name
+            : null;
 
     private static async Task<string?> PlaceOfAsync(IServiceProvider sp, ScheduleSlot slot, CancellationToken cancellationToken)
     {

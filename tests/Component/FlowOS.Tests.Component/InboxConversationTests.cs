@@ -399,6 +399,35 @@ public sealed class InboxConversationTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheCardsPlaceLine_IsHallAndSpace_AndOnlineSaysOnlineAndNothingElse()
+    {
+        Thread(Header(), Msg("Очно", card: new MessageCard("class",
+            new ClassCard(Guid.NewGuid(), "Mat Pilates", DateTimeOffset.UtcNow.AddDays(1), null, "Камерний зал", false, SpaceName: "Простір Дихання"))),
+            Msg("Онлайн", card: new MessageCard("class",
+            new ClassCard(Guid.NewGuid(), "Хатха", DateTimeOffset.UtcNow.AddDays(2), null, null, false, IsOnline: true, SpaceName: "Простір Дихання"))));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            var lines = cut.FindAll(".ic-class-place").Select(e => e.TextContent).ToArray();
+            Assert.Equal(["Камерний зал · Простір Дихання", "online"], lines);
+        });
+    }
+
+    [Fact]
+    public void ASpaceWithNoHallOrPlace_StillShowsItsName_AndNoPriceIsEverShown()
+    {
+        Thread(Header(), Msg("Привіт", card: new MessageCard("class",
+            new ClassCard(Guid.NewGuid(), "Mat Pilates", DateTimeOffset.UtcNow.AddDays(1), null, null, false, SpaceName: "Простір Дихання"))));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання", cut.Find(".ic-class-place").TextContent));
+        Assert.DoesNotContain("грн", cut.Find("a.ic-class").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void ACancelledClass_SaysSo_AndAPlaceIsOptional()
     {
         Thread(Header(), Msg("Скасовано", card: new MessageCard("class",

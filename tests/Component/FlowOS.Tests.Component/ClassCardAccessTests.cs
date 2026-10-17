@@ -1,9 +1,12 @@
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -29,6 +32,7 @@ public sealed class ClassCardAccessTests
     private readonly IHallRepository _halls = Substitute.For<IHallRepository>();
     private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
     private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+    private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
     private readonly PlatformActorId _stranger = PlatformActorId.New();
 
     private IServiceProvider Services()
@@ -38,6 +42,7 @@ public sealed class ClassCardAccessTests
         services.AddSingleton(_halls);
         services.AddSingleton(_bookings);
         services.AddSingleton(_clients);
+        services.AddSingleton(_tenants);
         return services.BuildServiceProvider();
     }
 
@@ -97,6 +102,34 @@ public sealed class ClassCardAccessTests
         var card = await ReadAsync(slot.Id.Value);
 
         Assert.Equal("Зал «Лотос»", card!.Place);
+    }
+
+    // Owner, 2026-10-17: the card carries the set of a feed row — the hall AND the space, and for an online class just «онлайн».
+    [Fact]
+    public async Task TheSpacesNameComesWithTheCard_ForTheLineHallAndSpace()
+    {
+        _tenants.FindAsync(Studio, Arg.Any<CancellationToken>()).Returns(Tenant.Create(Studio, "Простір Дихання", "dyhannia"));
+        var slot = Stored();
+
+        var card = await ReadAsync(slot.Id.Value);
+
+        Assert.Equal("Простір Дихання", card!.SpaceName);
+        Assert.False(card.IsOnline);
+    }
+
+    [Fact]
+    public async Task AnOnlineClass_IsMarkedOnline_AndHasNoHallOrTypedPlace()
+    {
+        var slot = ScheduleSlot.Create(
+            Studio, "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), 10, "Yoga", null,
+            format: ClassFormat.Online, meetingLink: "https://meet.example.com/room");
+        slot.OpenBooking();
+        _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+
+        var card = await ReadAsync(slot.Id.Value);
+
+        Assert.True(card!.IsOnline);
+        Assert.Null(card.Place);
     }
 
     [Fact]
