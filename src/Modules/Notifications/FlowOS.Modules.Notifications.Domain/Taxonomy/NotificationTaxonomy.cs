@@ -67,6 +67,11 @@ public static class NotificationTaxonomy
         ["payment.client_checkout_abandoned"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         ["payment.client_checkout_abandoned_final"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #7329 (A7) - the host pressed «Нагадати»: one reminder to the payer of an order that is still owed. A prompt to act, not a receipt, so
+        // Operational (opt-out-able) at Normal urgency, like the automatic checkout reminders it sits beside. NOT a one-shot template
+        // (OneShotReminderTemplates): a second reminder a day later is a legitimate new request, and its correlation key carries the request's time.
+        ["payment.client_payment_reminder"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),

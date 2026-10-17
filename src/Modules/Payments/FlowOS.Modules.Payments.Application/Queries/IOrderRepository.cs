@@ -13,6 +13,14 @@ public interface IOrderRepository
     // the subject reference is opaque to Payments, so this is a string match and nothing more.
     Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken);
 
+    // #7329 (A7) - serialises the decisions about ONE order by its subject, so «at most one manual reminder per order per 24 hours» holds when
+    // two hosts press «Нагадати» at the same moment (or one host taps twice): both would read «not asked yet» and both would announce it.
+    // Call it BEFORE reading the order: it opens the unit of work if there is none and takes a transaction-scoped lock on (tenant, subject),
+    // held until SaveChangesAsync commits, so the second request waits and then sees the first. A provider with no such lock (the in-memory
+    // fakes) keeps this no-op default. The lock lives as long as the scope's context, so a refusal that throws after it releases it when that
+    // per-operation scope ends - which is how the Web layer resolves this repository.
+    Task LockSubjectAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken) => Task.CompletedTask;
+
     // #3478 — the orders opened inside a window, for the money view that must show what is OWED and not
     // only what was received. Returned whole (settled ones included) because outstanding-ness is DERIVED
     // from the order's settlements (ADR-0017: paid-state is never stored), so it cannot be a WHERE clause

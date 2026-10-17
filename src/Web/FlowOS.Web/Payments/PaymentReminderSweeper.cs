@@ -183,7 +183,7 @@ public sealed class PaymentReminderSweeper
                 return 0;
         }
 
-        var recipient = ResolveRecipient(fresh.ClientId);
+        var recipient = PaymentPayerRecipient.Of(fresh.ClientId);
         if (recipient is null)
         {
             _logger.LogWarning("Payment {PaymentId} has no resolvable recipient for its checkout reminder.", payment.Id);
@@ -220,12 +220,4 @@ public sealed class PaymentReminderSweeper
             return 0;
         }
     }
-
-    // #4638-shaped branch (AGENTS.md: PaymentClientId is a discriminated (Kind, Guid), never a bare CRM
-    // guid) — the payer of a booking is ordinarily a CRM client, but a platform actor (someone with no
-    // studio-local CRM row) is a legitimate payer too, and the two need different RecipientRef kinds.
-    private static string? ResolveRecipient(PaymentClientId clientId) =>
-        clientId.AsCrmClientId is { } crmClientId ? RecipientRef.ForClient(crmClientId).ToString()
-        : clientId.AsPlatformActorId is { } actorId ? RecipientRef.ForActor(actorId.Value).ToString()
-        : null;
 }
