@@ -5,11 +5,11 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // One sealed act, anywhere, that still wants this person's reflection (#2601). TenantId travels with it
 // because the act belongs to a studio even though the person does not: whoever renders the row needs it
-// to name the studio and to resolve the slot back in Scheduling.
+// to name the studio and to resolve the slot back in Scheduling. Null for a studio-less act (DEC-364).
 public sealed record PendingReflectionDto(
     Guid OccurrenceId,
     Guid SlotId,
-    Guid TenantId,
+    Guid? TenantId,
     DateTimeOffset SealedAt,
     string? Discipline);
 
@@ -48,7 +48,7 @@ public sealed class GetPendingReflectionsForSubjectQueryHandler
             .Select(o => new PendingReflectionDto(
                 o.Id.Value,
                 o.SlotId.Value,
-                o.TenantId.Value,
+                o.TenantIdOrNull?.Value,
                 o.SealedAt!.Value,
                 o.Discipline))
             .OrderByDescending(o => o.SealedAt)

@@ -168,6 +168,28 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
 
     private static PlatformActorId AnActor() => PlatformActorId.New();
 
+    // DEC-364 item 4 — a reminder is a tenant notification resolved through the studio's roster, so a studio-less overdue class is skipped, not thrown
+    // on; the tenanted overdue class beside it is still reminded, so the zero for the studio-less one is the skip and not an empty sweep.
+    [Fact]
+    public async Task AStudioLessOverdueOccurrence_IsSkipped_WithoutStoppingTheSweepForTheRest()
+    {
+        var tenantId = TenantId.New();
+        var instructorActorId = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenantId, "Instructor");
+        instructor.LinkActor(instructorActorId);
+        var slot = ScheduleSlot.Create(tenantId, "Class", AFutureRange, 10, "yoga", HallId.New(), instructor.Id);
+
+        var h = new Harness(slot, instructor, hostFallback: null);
+        h.Store.Add(ActOccurrence.OpenOnSchedule(null, new AttSlotId(Guid.NewGuid()), TrustSubjectRef.From(AnActor()), Now.AddHours(-3)));
+        var tenanted = OpenOnScheduleAt(tenantId, slot.Id.Value, AnActor(), Now.AddHours(-3));
+        h.Store.Add(tenanted);
+
+        var sent = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, sent);
+        Assert.Equal(tenanted.Id.Value.ToString(), Assert.Single(h.Attempted).CorrelationKey);
+    }
+
     private static ActOccurrence OpenOnScheduleAt(TenantId tenantId, Guid slotId, PlatformActorId host, DateTimeOffset expectedEndAt)
         => ActOccurrence.OpenOnSchedule(tenantId, new AttSlotId(slotId), TrustSubjectRef.From(host), expectedEndAt);
 
@@ -205,7 +227,7 @@ public sealed class UnclosedOccurrenceReminderSweeperTests
                     return (IReadOnlyList<OpenOccurrenceRef>)Store
                         .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
                             && o.ExpectedEndAt <= cutoff)
-                        .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantId.Value))
+                        .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantIdOrNull?.Value))
                         .ToList();
                 });
             occurrences.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())

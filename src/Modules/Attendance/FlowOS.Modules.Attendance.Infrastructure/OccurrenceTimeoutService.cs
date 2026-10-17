@@ -69,7 +69,8 @@ internal sealed class OccurrenceTimeoutService : PeriodicWorker
             try
             {
                 await handler.HandleAsync(
-                    new TimeoutSealActOccurrenceCommand(new TenantId(occurrence.TenantId), new ActOccurrenceId(occurrence.OccurrenceId)),
+                    new TimeoutSealActOccurrenceCommand(
+                        occurrence.TenantId is { } tenantGuid ? new TenantId(tenantGuid) : null, new ActOccurrenceId(occurrence.OccurrenceId)),
                     cancellationToken).ConfigureAwait(false);
                 timedOut++;
             }

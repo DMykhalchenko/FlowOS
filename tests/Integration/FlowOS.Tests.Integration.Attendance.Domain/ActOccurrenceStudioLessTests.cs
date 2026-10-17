@@ -113,53 +113,86 @@ public sealed class ActOccurrenceStudioLessTests(SharedPostgresContainer postgre
         Assert.Equal(2, await ctx.ActOccurrences.CountAsync(o => o.Id == first || o.Id == second));
     }
 
+    // DEC-364 / #7938 — the timeout sweep now returns the studio-less occurrence with a null tenant, and the control is the occurrence WITH a
+    // tenant, which must still come back with its own: an «includes it» that dropped every tenanted row would pass for the wrong reason.
     [Fact]
-    public async Task TheCrossTenantSweepsLeaveAStudioLessOccurrenceAlone_NotThrowOnIt()
+    public async Task TheTimeoutSweep_ReturnsAStudioLessOccurrenceWithANullTenant_AndATenantedOneWithItsOwn()
     {
-        var (first, _, _) = await TwoOccurrencesOfOneSlotAsync();
+        var (first, second, _) = await TwoOccurrencesOfOneSlotAsync();
         await DropTheTenantOfAsync(first);
-        var repository = () => new ActOccurrenceRepository(new AttendanceDbContext(Options()));
+        var repository = new ActOccurrenceRepository(new AttendanceDbContext(Options()));
 
-        // The timeout sweep needs a tenant to address its command; the studio-less one is timed out in a later slice (DEC-364 item 3). It must not
-        // take the sweep for every other tenant down with it.
-        var open = await repository().FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddDays(30), CancellationToken.None);
+        var open = await repository.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddDays(30), CancellationToken.None);
 
-        Assert.DoesNotContain(open, o => o.OccurrenceId == first.Value);
-        Assert.NotEmpty(open);
+        Assert.Null(open.Single(o => o.OccurrenceId == first.Value).TenantId);
+        Assert.NotNull(open.Single(o => o.OccurrenceId == second.Value).TenantId);
     }
 
-    // #7932 — the pending-reflections feed of a person must keep answering when one of the acts they were at has no studio. The control is the same
-    // person's act WITH a tenant: it must still be offered, or an empty answer would pass for the wrong reason.
+    // #7932 / #7938 — the pending-reflections feed of a person answers with BOTH acts when one has no studio; the studio-less one carries a null
+    // tenant instead of taking the whole feed down. The control is the tenanted act, which must still be offered with its tenant.
     [Fact]
-    public async Task APersonsPendingReflections_StillAnswer_WhenOneOfTheirActsHasNoStudio()
+    public async Task APersonsPendingReflections_OfferTheStudioLessAct_WithANullTenant()
+    {
+        var (withTenant, withoutTenant, student) = await TwoSealedActsOfOneStudentAsync();
+        await DropTheTenantOfAsync(withoutTenant);
+
+        await using var read = new AttendanceDbContext(Options());
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(new ActOccurrenceRepository(read))
+            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.NotNull(pending.Single(p => p.OccurrenceId == withTenant.Value).TenantId);
+        Assert.Null(pending.Single(p => p.OccurrenceId == withoutTenant.Value).TenantId);
+    }
+
+    [Fact]
+    public async Task TheProfileLists_IncludeAStudioLessSealedAct_WithANullTenant()
+    {
+        var (withTenant, withoutTenant, student) = await TwoSealedActsOfOneStudentAsync();
+        await DropTheTenantOfAsync(withoutTenant);
+
+        await using var read = new AttendanceDbContext(Options());
+        var attended = await new ActOccurrenceRepository(read).ListAttendedBySubjectAsync(student, 12, CancellationToken.None);
+
+        Assert.Equal(2, attended.Count);
+        Assert.Single(attended, r => r.TenantId is null);
+        Assert.Single(attended, r => r.TenantId is not null);
+        _ = withTenant;
+    }
+
+    [Fact]
+    public async Task TheConductedList_IncludesAStudioLessSealedAct_WithANullTenant()
     {
         var host = Host();
         var teacher = Host();
         var student = Host();
-        ActOccurrenceId withTenant;
-        ActOccurrenceId withoutTenant;
+        ActOccurrenceId studioLess;
         await using (var ctx = new AttendanceDbContext(Options()))
         {
-            var a = SealedAct(TenantId.New(), host, teacher, student);
-            var b = SealedAct(TenantId.New(), host, teacher, student);
-            ctx.ActOccurrences.AddRange(a, b);
+            var act = SealedAct(TenantId.New(), host, teacher, student);
+            ctx.ActOccurrences.Add(act);
             await ctx.SaveChangesAsync();
-            withTenant = a.Id;
-            withoutTenant = b.Id;
+            studioLess = act.Id;
         }
 
-        await DropTheTenantOfAsync(withoutTenant);
+        await DropTheTenantOfAsync(studioLess);
 
         await using var read = new AttendanceDbContext(Options());
-        var repository = new ActOccurrenceRepository(read);
-        var found = await repository.FindSealedWithinReflectionWindowForSubjectAsync(student, DateTimeOffset.UtcNow, CancellationToken.None);
+        var conducted = await new ActOccurrenceRepository(read).ListConductedBySubjectAsync(teacher, 12, CancellationToken.None);
 
-        Assert.Contains(found, o => o.Id == withTenant);
-        Assert.DoesNotContain(found, o => o.Id == withoutTenant);
+        Assert.Null(Assert.Single(conducted).TenantId);
+    }
 
-        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repository)
-            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student, DateTimeOffset.UtcNow), CancellationToken.None);
-        Assert.DoesNotContain(pending, p => p.OccurrenceId == withoutTenant.Value);
+    private async Task<(ActOccurrenceId WithTenant, ActOccurrenceId WithoutTenant, TrustSubjectRef Student)> TwoSealedActsOfOneStudentAsync()
+    {
+        var host = Host();
+        var teacher = Host();
+        var student = Host();
+        await using var ctx = new AttendanceDbContext(Options());
+        var a = SealedAct(TenantId.New(), host, teacher, student);
+        var b = SealedAct(TenantId.New(), host, teacher, student);
+        ctx.ActOccurrences.AddRange(a, b);
+        await ctx.SaveChangesAsync();
+        return (a.Id, b.Id, student);
     }
 
     private static ActOccurrence SealedAct(TenantId tenant, TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student)
