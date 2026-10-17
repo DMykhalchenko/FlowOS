@@ -15,7 +15,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
 
     public NotificationRepository(NotificationsDbContext db) => _db = db;
 
-    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken cancellationToken)
+    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken cancellationToken)
         => _db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.TenantIdOrNull == tenantId, cancellationToken);
 
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -70,7 +70,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
         => _db.Notifications.CountAsync(n => n.TenantIdOrNull == tenantId && !n.IsRead, cancellationToken);
 
     public Task<bool> ExistsForCorrelationAsync(
-        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
+        TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
         // On a DISPATCHED channel only a still-pending (Requested) row counts as a duplicate — a terminal
         // Sent/Failed row must not permanently block a later, deliberate resend under the same correlation
         // key. This in-memory check is a fast-path only; the DB's filtered unique index is the real guard
@@ -104,7 +104,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
                 cancellationToken);
 
     public Task<bool> ExistsAnyStatusForCorrelationAsync(
-        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
+        TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
         => _db.Notifications.AnyAsync(n =>
             n.TenantIdOrNull == tenantId
             && n.RecipientRef == recipientRef

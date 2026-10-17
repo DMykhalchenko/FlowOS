@@ -113,7 +113,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
                 "Telegram notification {NotificationId} failed: {FailureCode}",
                 notification.Id, DomainErrorCodes.Notification.RecipientNotResolved);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 DomainErrorCodes.Notification.RecipientNotResolved, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),
                 cancellationToken);
             return false;
@@ -121,8 +121,12 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
 
         // #3893 — shared with the REQUEST side (HostChannelReachability), so a handler cannot go back to
         // asking a weaker question than this one and writing rows that could only fail.
-        var binding = await NotificationRecipientReach.DeliverableTelegramBindingAsync(
-            notification.TenantId, actor.Value, bindings, cancellationToken);
+        //
+        // DEC-366 — a Telegram binding here is a STUDIO's (its bot, its chat). A request with no studio has none, so it takes the same
+        // «known person, no address on this channel» branch below instead of reaching for a tenant it does not have.
+        var binding = notification.TenantIdOrNull is { } studio
+            ? await NotificationRecipientReach.DeliverableTelegramBindingAsync(studio, actor.Value, bindings, cancellationToken)
+            : null;
         if (binding?.TelegramChatId is not { } chatId)
         {
             // #6412 — the person IS known; they simply have no Telegram address bound. Same shape as
@@ -131,7 +135,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
                 "Telegram notification {NotificationId} is undeliverable: {ReasonCode}",
                 notification.Id, DomainErrorCodes.Notification.RecipientHasNoAddress);
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 DomainErrorCodes.Notification.RecipientHasNoAddress, DateTimeOffset.UtcNow),
                 cancellationToken);
             return false;
@@ -144,7 +148,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         if (result.Success)
         {
             await markSent.HandleAsync(new MarkNotificationSentCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
                 cancellationToken);
             return true;
@@ -154,7 +158,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             "Telegram notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
             notification.Id, DomainErrorCodes.Notification.DeliveryFailed, willRetryOnPermanentFailure);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-            notification.Id, notification.TenantId, attemptKey,
+            notification.Id, notification.TenantIdOrNull, attemptKey,
             DomainErrorCodes.Notification.DeliveryFailed, DateTimeOffset.UtcNow, willRetryOnPermanentFailure),
             cancellationToken);
         return false;
@@ -174,7 +178,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             return null;
 
         return await NotificationRecipientReach
-            .ResolveActorAsync(notification.TenantId, recipient, clients, cancellationToken)
+            .ResolveActorAsync(notification.TenantIdOrNull, recipient, clients, cancellationToken)
             .ConfigureAwait(false);
     }
 }

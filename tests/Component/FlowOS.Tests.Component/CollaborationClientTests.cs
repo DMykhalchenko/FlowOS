@@ -335,15 +335,15 @@ public sealed class CollaborationClientTests
     {
         public List<NotificationRequest> Added { get; } = [];
 
-        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
 
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
-        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> ExistsForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => throw new NotSupportedException();
@@ -361,15 +361,15 @@ public sealed class CollaborationClientTests
 
     private sealed class ThrowingNotificationRepository : INotificationRepository
     {
-        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
 
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => throw new InvalidOperationException("Simulated Notifications module outage.");
-        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => throw new InvalidOperationException("Simulated Notifications module outage.");
+        public Task<bool> ExistsForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => throw new InvalidOperationException("Simulated Notifications module outage.");
+        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => throw new InvalidOperationException("Simulated Notifications module outage.");
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => throw new NotSupportedException();

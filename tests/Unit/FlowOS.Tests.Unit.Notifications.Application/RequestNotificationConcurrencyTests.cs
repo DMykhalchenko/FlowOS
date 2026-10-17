@@ -41,14 +41,14 @@ file sealed class ContextGate
 
 file sealed class GatedNotificationRepository(ContextGate gate) : INotificationRepository
 {
-    public async Task<bool> ExistsForCorrelationAsync(TenantId t, string r, string c, NotificationChannel ch, string tk, CancellationToken ct)
+    public async Task<bool> ExistsForCorrelationAsync(TenantId? t, string r, string c, NotificationChannel ch, string tk, CancellationToken ct)
     { await gate.GuardAsync(); return false; }
-    public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId t, string r, string c, NotificationChannel ch, string tk, CancellationToken ct) => Task.FromResult(false);
+    public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId? t, string r, string c, NotificationChannel ch, string tk, CancellationToken ct) => Task.FromResult(false);
     public async Task<bool> TryAddAsync(NotificationRequest n, CancellationToken ct)
     { await gate.GuardAsync(); return true; }
 
     // Not exercised by RequestNotificationHandler.
-    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId t, CancellationToken ct) => throw new NotSupportedException();
+    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? t, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId t, DateTimeOffset f, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId t, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel c, int m, int b, CancellationToken ct) => throw new NotSupportedException();

@@ -187,6 +187,8 @@ public static class DomainErrorCodes
         public const string DeliveryFailed = "notification.delivery_failed";
         public const string NotFound = "notification.not_found";
         public const string InvalidRecipientRef = "notification.invalid_recipient_ref";
+        // DEC-366 — a request with no studio is addressed to a person (`actor:`); a `client:` ref is a CRM row of a studio and has no meaning without one.
+        public const string StudioLessRequiresActorRecipient = "notification.studio_less_requires_actor_recipient";
         // #6412 — the recipient IS resolved; they simply have no address bound on this channel (no
         // Telegram binding, no active Messenger binding). Distinct from RecipientNotResolved, which
         // means the reference itself could not be resolved to anyone.

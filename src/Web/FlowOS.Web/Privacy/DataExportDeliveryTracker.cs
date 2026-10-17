@@ -68,8 +68,26 @@ public abstract class DataExportDeliveryTracker : IOutboxEventHandler
         // DEC-366 — a request with no studio has no tenant, and this handler fires for EVERY notification the platform delivers. The export-ready
         // message is sent under the platform tenant (TenantId.Platform, an empty Guid — a value, never null), so a null tenant is not one of ours:
         // returning is the answer, and throwing here would make the first studio-less delivery a poison row for every subscriber of its event.
+        //
+        // Two things look the same from the payload alone — a request that genuinely has no studio, and a payload that LOST its tenant (written by an
+        // older binary, a bad migration). The row tells them apart: asked for by (id, no tenant), it exists only if its tenant column really is NULL.
+        // Found: a studio-less request, not ours, nothing to say. Not found: the payload lost a tenant the row has (or the row is gone) — worth a
+        // warning, and still no throw, because a throw here is a poison row for every other subscriber of the event.
         if (payload.TenantId is null)
+        {
+            var studioLess = await _notifications
+                .FindAsync(
+                    new FlowOS.Modules.Notifications.Domain.ValueObjects.NotificationId(payload.NotificationId.Value),
+                    tenantId: null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (studioLess is null)
+                _logger.LogWarning(
+                    "A delivery verdict for notification {NotificationId} carries no tenant, and no studio-less request has that id; the payload lost its tenant or the row is gone.",
+                    payload.NotificationId.Value);
+
             return;
+        }
 
         if (!IsFinal(payload))
             return;

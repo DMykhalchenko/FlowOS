@@ -52,6 +52,20 @@ public sealed class DigestDispatchWorkerTests
         Assert.Contains("3", body);
     }
 
+    // DEC-366 — a digest may hold requests with no studio (a teacher's own class). The Mark commands carry a nullable tenant now; the group is sent
+    // and each row is marked Sent under its own tenant, null or not. The tenanted row beside it is the control: it is marked the same way.
+    [Fact]
+    public async Task ADigestHoldingARequestWithNoStudio_IsSent_AndEveryRowIsMarkedSent()
+    {
+        var items = new[] { Digest(null, "attendance.class.closed"), Digest(TenantId.New(), "booking.confirmed") };
+
+        await RunAsync(items, new FakeSender(ok: true));
+
+        Assert.All(items, n => Assert.Equal(NotificationDeliveryStatus.Sent, n.Status));
+        Assert.Null(items[0].TenantIdOrNull);
+        Assert.NotNull(items[1].TenantIdOrNull);
+    }
+
     // #4133 — the outcome recording, which until now lived in branches no test could reach.
     //
     // HALF A: SmtpEmailSender throws InvalidOperationException for a PERMANENT failure (a malformed
@@ -160,7 +174,7 @@ public sealed class DigestDispatchWorkerTests
             CancellationToken.None);
     }
 
-    private static NotificationRequest Digest(TenantId tenant, string templateKey) =>
+    private static NotificationRequest Digest(TenantId? tenant, string templateKey) =>
         NotificationRequest.Create(
             tenant, NotificationChannel.Email, templateKey, $"actor:{Guid.NewGuid()}", $"corr:{templateKey}",
             channelConfigured: true, duplicateRequest: false, deferUntilUtc: DateTimeOffset.UtcNow, isDigest: true);
@@ -195,8 +209,8 @@ public sealed class DigestDispatchWorkerTests
     // is present because it must be, and returns nothing rather than pretending to be a store.
     private sealed class FakeNotificationRepository(IReadOnlyList<NotificationRequest> seed) : INotificationRepository
     {
-        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) =>
-            Task.FromResult(seed.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken ct) =>
+            Task.FromResult(seed.FirstOrDefault(n => n.Id == id && n.TenantIdOrNull == tenantId));
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 
         public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
@@ -204,8 +218,8 @@ public sealed class DigestDispatchWorkerTests
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
         public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
-        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
-        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> ExistsForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
         public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
         public Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult(0);

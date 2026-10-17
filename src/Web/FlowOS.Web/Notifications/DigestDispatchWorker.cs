@@ -154,7 +154,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             if (ok)
             {
                 await markSent.HandleAsync(new MarkNotificationSentCommand(
-                    n.Id, n.TenantId, $"{n.Id}:digest", ProviderMessageId: $"digest:{n.TenantId}", DateTimeOffset.UtcNow),
+                    n.Id, n.TenantIdOrNull, $"{n.Id}:digest", ProviderMessageId: $"digest:{n.TenantIdOrNull}", DateTimeOffset.UtcNow),
                     cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -166,7 +166,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             logger.LogInformation(
                 "Digest notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})", n.Id, willRetry);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                n.Id, n.TenantId, $"{n.Id}:digest", "smtp_transient", DateTimeOffset.UtcNow,
+                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", "smtp_transient", DateTimeOffset.UtcNow,
                 WillRetry: willRetry),
                 cancellationToken).ConfigureAwait(false);
         }
@@ -212,7 +212,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
     {
         foreach (var n in items)
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                n.Id, n.TenantId, $"{n.Id}:digest", code, DateTimeOffset.UtcNow, willRetry),
+                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", code, DateTimeOffset.UtcNow, willRetry),
                 cancellationToken).ConfigureAwait(false);
     }
 
@@ -222,7 +222,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
     {
         foreach (var n in items)
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
-                n.Id, n.TenantId, $"{n.Id}:digest", code, DateTimeOffset.UtcNow),
+                n.Id, n.TenantIdOrNull, $"{n.Id}:digest", code, DateTimeOffset.UtcNow),
                 cancellationToken).ConfigureAwait(false);
     }
 
@@ -252,8 +252,12 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
             return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
         }
 
+        // DEC-366 — a client ref is a studio's row; a request with no studio is addressed by `actor:` only, so this is unreachable for one.
+        if (notification.TenantIdOrNull is not { } studio)
+            return null;
+
         var clients = sp.GetRequiredService<IClientRepository>();
-        var client = await clients.FindAsync(new ClientId(recipient.Id), notification.TenantId, cancellationToken).ConfigureAwait(false);
+        var client = await clients.FindAsync(new ClientId(recipient.Id), studio, cancellationToken).ConfigureAwait(false);
         return client is null || client.IsErased || string.IsNullOrWhiteSpace(client.Email) ? null : client.Email;
     }
 }

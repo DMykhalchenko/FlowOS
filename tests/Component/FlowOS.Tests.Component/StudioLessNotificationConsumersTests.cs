@@ -15,6 +15,7 @@ using FlowOS.Web.Feed;
 using FlowOS.Web.LiveSignals;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Privacy;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -44,7 +45,8 @@ public sealed class StudioLessNotificationConsumersTests
     }
 
     // The tracker is the consumer that used to throw on a null tenant. A recording subclass shows whether it ACTED.
-    private sealed class RecordingTracker(INotificationRepository notifications) : DataExportDeliveryTracker(notifications, NullLogger.Instance)
+    private sealed class RecordingTracker(INotificationRepository notifications, ILogger? logger = null)
+        : DataExportDeliveryTracker(notifications, logger ?? NullLogger.Instance)
     {
         public int Acted { get; private set; }
 
@@ -62,17 +64,51 @@ public sealed class StudioLessNotificationConsumersTests
             TenantId.Platform, NotificationChannel.Email, PrivacyNotificationTemplateKeys.ExportReady, $"actor:{Actor}", packageId.ToString(),
             channelConfigured: true, duplicateRequest: false);
 
-    [Fact]
-    public async Task TheDeliveryTracker_DoesNotThrow_OnAnyOfTheFourEventsWithoutATenant_AndActsOnNone()
+    private sealed class CapturingLogger : ILogger
     {
+        public List<LogLevel> Levels { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Levels.Add(logLevel);
+    }
+
+    // Slice (d) — the tracker tells the two shapes of «no tenant in the payload» apart by asking for the row without a tenant. A request that
+    // really has no studio is found: not an export, nothing to say. The control is the payload that lost its tenant: the row is not found without
+    // one, so the tracker warns — and neither case throws, because a throw is a poison row for every other subscriber of the event.
+    [Fact]
+    public async Task TheDeliveryTracker_DoesNotThrow_OnAnyOfTheFourEventsWithoutATenant_ActsOnNone_AndIsSilentWhenTheRequestReallyHasNoStudio()
+    {
+        var studioLess = NotificationRequest.Create(
+            null, NotificationChannel.Email, "attendance.class.closed", $"actor:{Actor}", "occ-1", channelConfigured: true, duplicateRequest: false);
         var notifications = Substitute.For<INotificationRepository>();
-        var tracker = new RecordingTracker(notifications);
+        notifications.FindAsync(Arg.Any<NotificationId>(), null, Arg.Any<CancellationToken>()).Returns(studioLess);
+        var logger = new CapturingLogger();
+        var tracker = new RecordingTracker(notifications, logger);
 
         foreach (var @event in TheFourEvents(tenant: null))
             await tracker.HandleAsync(MessageOf(@event, tenant: null), CancellationToken.None);
 
         Assert.Equal(0, tracker.Acted);
-        await notifications.DidNotReceiveWithAnyArgs().FindAsync(default, default, default);
+        Assert.DoesNotContain(LogLevel.Warning, logger.Levels);
+    }
+
+    [Fact]
+    public async Task TheDeliveryTracker_WarnsAndDoesNotThrow_WhenThePayloadLostATenantTheRowHas()
+    {
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.FindAsync(Arg.Any<NotificationId>(), null, Arg.Any<CancellationToken>()).Returns((NotificationRequest?)null);
+        var logger = new CapturingLogger();
+        var tracker = new RecordingTracker(notifications, logger);
+
+        foreach (var @event in TheFourEvents(tenant: null))
+            await tracker.HandleAsync(MessageOf(@event, tenant: null), CancellationToken.None);
+
+        Assert.Equal(0, tracker.Acted);
+        Assert.Equal(4, logger.Levels.Count(l => l == LogLevel.Warning));
     }
 
     // The control: an export-ready mail under the platform tenant reaches the same code and IS acted on, so the zero above is the null tenant and

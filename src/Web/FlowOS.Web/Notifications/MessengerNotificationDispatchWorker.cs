@@ -155,9 +155,12 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             }
         }
 
-        var candidates = await NotificationRecipientReach
-            .ActiveMessengerBindingsAsync(notification.TenantId, actor.Value, bindings, cancellationToken)
-            .ConfigureAwait(false);
+        // DEC-366 — the platform bot above is the only Messenger path for a person with no studio; the studio's own Pages and bindings need one.
+        IReadOnlyList<MessengerIdentityBinding> candidates = notification.TenantIdOrNull is { } studio
+            ? await NotificationRecipientReach
+                .ActiveMessengerBindingsAsync(studio, actor.Value, bindings, cancellationToken)
+                .ConfigureAwait(false)
+            : [];
         if (candidates.Count == 0)
         {
             if (platformFailure is not null)
@@ -231,7 +234,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
                 new MarkMessengerPageHealthyCommand(notification.TenantId, binding.PageId, binding.Surface),
                 cancellationToken);
             await markSent.HandleAsync(new MarkNotificationSentCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
                 cancellationToken);
             return true;
@@ -286,7 +289,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         if (result.Success)
         {
             await markSent.HandleAsync(new MarkNotificationSentCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 result.ProviderMessageId ?? notification.Id.ToString(), DateTimeOffset.UtcNow),
                 cancellationToken);
             return null;
@@ -346,7 +349,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             "Messenger notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
             notification.Id, failureCode, willRetry);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-            notification.Id, notification.TenantId, attemptKey, failureCode, DateTimeOffset.UtcNow, willRetry),
+            notification.Id, notification.TenantIdOrNull, attemptKey, failureCode, DateTimeOffset.UtcNow, willRetry),
             cancellationToken);
         return false;
     }
@@ -364,7 +367,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         logger.LogInformation(
             "Messenger notification {NotificationId} is undeliverable: {ReasonCode}", notification.Id, reasonCode);
         await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
-            notification.Id, notification.TenantId, attemptKey, reasonCode, DateTimeOffset.UtcNow),
+            notification.Id, notification.TenantIdOrNull, attemptKey, reasonCode, DateTimeOffset.UtcNow),
             cancellationToken);
         return false;
     }
@@ -380,7 +383,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
             return null;
 
         return await NotificationRecipientReach
-            .ResolveActorAsync(notification.TenantId, recipient, clients, cancellationToken)
+            .ResolveActorAsync(notification.TenantIdOrNull, recipient, clients, cancellationToken)
             .ConfigureAwait(false);
     }
 }

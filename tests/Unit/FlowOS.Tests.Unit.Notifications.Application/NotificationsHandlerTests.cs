@@ -13,14 +13,14 @@ namespace FlowOS.Tests.Unit.Notifications.Application;
 internal sealed class FakeNotificationRepository : INotificationRepository
 {
     private readonly List<NotificationRequest> _store = [];
-    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantIdOrNull == tenantId));
     public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store.Where(n => n.TenantId == tenantId && n.RequestedAtUtc >= from && n.RequestedAtUtc <= to).OrderByDescending(n => n.RequestedAtUtc).ToList());
+        => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store.Where(n => n.TenantIdOrNull == tenantId && n.RequestedAtUtc >= from && n.RequestedAtUtc <= to).OrderByDescending(n => n.RequestedAtUtc).ToList());
 
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationRequest>>(
-            _store.Where(n => n.TenantId == tenantId && n.Status == NotificationDeliveryStatus.Requested).ToList());
+            _store.Where(n => n.TenantIdOrNull == tenantId && n.Status == NotificationDeliveryStatus.Requested).ToList());
     public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(
         NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store
@@ -32,21 +32,21 @@ internal sealed class FakeNotificationRepository : INotificationRepository
             .ToList());
     public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct)
-        => Task.FromResult(_store.Count(n => n.TenantId == tenantId && !n.IsRead));
+        => Task.FromResult(_store.Count(n => n.TenantIdOrNull == tenantId && !n.IsRead));
     public Task<bool> ExistsForCorrelationAsync(
-        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
+        TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
         => Task.FromResult(_store.Any(n =>
-            n.TenantId == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
+            n.TenantIdOrNull == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
             && n.Channel == channel && n.TemplateKey == templateKey && n.Status == NotificationDeliveryStatus.Requested));
     // #6053 — status-agnostic mirror of ExistsForCorrelationAsync above, for the requeue-safe path.
     public Task<bool> ExistsAnyStatusForCorrelationAsync(
-        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
+        TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
         => Task.FromResult(_store.Any(n =>
-            n.TenantId == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
+            n.TenantIdOrNull == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
             && n.Channel == channel && n.TemplateKey == templateKey));
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct)
     {
-        foreach (var n in _store.Where(n => n.TenantId == tenantId && !n.IsRead))
+        foreach (var n in _store.Where(n => n.TenantIdOrNull == tenantId && !n.IsRead))
             n.MarkRead(readAtUtc);
         return Task.CompletedTask;
     }

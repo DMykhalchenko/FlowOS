@@ -209,6 +209,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.DeliveryFailed] = Names.General,
         [DomainErrorCodes.Notification.NotFound] = Names.General,
         [DomainErrorCodes.Notification.InvalidRecipientRef] = Names.General,
+        [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = Names.General,
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = Names.General,
 
         // Messenger

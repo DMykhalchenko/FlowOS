@@ -31,6 +31,38 @@ public sealed class TelegramNotificationDispatchWorkerTests
     private static Client MakeClient() =>
         Client.CreateLinked(Tenant, new PlatformActorId(Guid.NewGuid()), $"{Guid.NewGuid():N}@example.com");
 
+    // DEC-366 — a Telegram binding is a STUDIO's (its bot, its chat). A request with no studio has none: it is the «known person, no address on this
+    // channel» case — Undeliverable, never a throw on the missing tenant. The control: the same person WITH a binding in a studio is delivered
+    // (ProcessOneAsync_ResolvedRecipient_SendSucceeds_MarksSent below), so the answer here is the missing studio and not a worker that never sends.
+    [Fact]
+    public async Task ProcessOneAsync_ARequestWithNoStudio_IsUndeliverable_AndTheStudiosBindingIsNotConsulted()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var notification = NotificationRequest.Create(
+            null, NotificationChannel.Telegram, "attendance.present", $"actor:{actor.Value}", "corr-studio-less", true, false);
+        var notifications = new FakeNotificationRepository();
+        await notifications.TryAddAsync(notification, CancellationToken.None);
+        var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
+        binding.Activate(actor);
+        var sender = new FakeSender(new TelegramSendResult(true, "provider-msg-1"));
+
+        var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(binding),
+            new FakeClientRepository(),
+            sender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance,
+            CancellationToken.None);
+
+        Assert.False(result);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientHasNoAddress, notification.FailureCode);
+        Assert.Null(notification.TenantIdOrNull);
+    }
+
     [Fact]
     public async Task ProcessOneAsync_UnparseableRecipientRef_MarksFailedNotResolved_NoRetryConsumed()
     {
@@ -139,19 +171,19 @@ public sealed class TelegramNotificationDispatchWorkerTests
     {
         private readonly List<NotificationRequest> _store = [];
 
-        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) =>
-            Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken ct) =>
+            Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantIdOrNull == tenantId));
         public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
 
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantId == tenantId)]);
+            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantIdOrNull == tenantId)]);
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.Channel == channel)]);
         public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
-        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
+        public Task<bool> ExistsForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
             Task.FromResult(false);
-        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
+        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
             Task.FromResult(false);
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
         public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) =>

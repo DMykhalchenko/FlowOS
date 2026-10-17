@@ -153,6 +153,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.DeliveryFailed] = "Не вдалося доставити сповіщення.",
         [DomainErrorCodes.Notification.NotFound] = "Сповіщення не знайдено.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього способу сповіщення.",
+        [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "Сповіщення без студії можна надіслати лише людині, а не клієнту студії.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього способу сповіщення.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "Сторінку Facebook або Instagram не підключено.",
@@ -496,6 +497,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.DeliveryFailed] = "Failed to deliver the notification.",
         [DomainErrorCodes.Notification.NotFound] = "Notification not found.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
+        [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "A notification without a studio can only be sent to a person, not to a studio's client.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "The recipient has no address on this notification channel.",
 
         [DomainErrorCodes.Messenger.PageNotConnected] = "No Facebook or Instagram Page is connected.",
