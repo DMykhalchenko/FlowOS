@@ -7,6 +7,9 @@ using FlowOS.Modules.Conversations.Application.Commands;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Conversations.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
@@ -168,14 +171,83 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         using var _ = world_.Factory;
         var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
 
-        var notIn = await world_.Client.SendAsync(PlatformActorId.New().Value, world_.Studio.Value, id.Value, "Hi", default);
-        var admin = await world_.Client.SendAsync(world_.Host.Value, world_.Studio.Value, id.Value, "Друге повідомлення", default);
+        var notIn = await world_.Client.SendAsync(PlatformActorId.New().Value, world_.Studio.Value, id.Value, "Hi", null, default);
+        var admin = await world_.Client.SendAsync(world_.Host.Value, world_.Studio.Value, id.Value, "Друге повідомлення", null, default);
 
         Assert.Equal(ConversationsResultKind.NotFound, notIn.Kind);
         Assert.Equal(ConversationsResultKind.Success, admin.Kind);
 
         var thread = await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default);
         Assert.Equal(["Привіт", "Друге повідомлення"], thread.Value!.Messages.Select(m => m.Text));
+    }
+
+    private static async Task<Guid> SeedClassAsync(IServiceProvider services, TenantId studio, bool byInvitation)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        var start = DateTimeOffset.UtcNow.AddDays(3);
+        var slot = ScheduleSlot.Create(
+            studio, byInvitation ? "Особисте заняття" : "Вечірня віньяса", new TimeRange(start, start.AddHours(1)), byInvitation ? 1 : 12, "Yoga", null,
+            eventType: byInvitation ? ScheduleEventType.Individual : ScheduleEventType.Class, byInvitation: byInvitation);
+        slot.OpenBooking();
+        db.ScheduleSlots.Add(slot);
+        await db.SaveChangesAsync();
+        return slot.Id.Value;
+    }
+
+    // #7874 (INV-PRIV-003) — a class is attached only by somebody with a right to it, and a missing class and a class the sender has no right
+    // to are ONE refusal; nothing is stored for a refused send.
+    [Fact]
+    public async Task AClassTheSenderHasNoRightTo_IsRefusedWithOneKey_WhetherOrNotItExists_AndNothingIsStored()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+        var existing = await SeedClassAsync(world_.Services, world_.Studio, byInvitation: false);
+
+        var notBooked = await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "Дивись", new ConversationContextRef("class", existing), default);
+        var missing = await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "Дивись", new ConversationContextRef("class", Guid.NewGuid()), default);
+        var unknownKind = await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "Дивись", new ConversationContextRef("order", existing), default);
+
+        Assert.Equal((ConversationsResultKind.Refused, "conversations.context_not_permitted"), (notBooked.Kind, notBooked.Message));
+        Assert.Equal((notBooked.Kind, notBooked.Message), (missing.Kind, missing.Message));
+        Assert.Equal((ConversationsResultKind.Refused, "conversations.context_invalid"), (unknownKind.Kind, unknownKind.Message));
+        var thread = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!;
+        Assert.Equal(["Привіт"], thread.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task TheSpaceAttachesItsOwnClass_AndTheStudentSeesItsCard_WhenItIsPublic()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+        var classId = await SeedClassAsync(world_.Services, world_.Studio, byInvitation: false);
+
+        var sent = await world_.Client.SendAsync(world_.Host.Value, world_.Studio.Value, id.Value, "Чекаємо вас", new ConversationContextRef("class", classId), default);
+
+        Assert.Equal(ConversationsResultKind.Success, sent.Kind);
+        var forStudent = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!.Messages[^1];
+        Assert.Equal("class", forStudent.Card!.Kind);
+        Assert.Equal("Вечірня віньяса", forStudent.Card.Class!.Title);
+        Assert.Null((await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!.Messages[0].Card);
+    }
+
+    [Fact]
+    public async Task AnInvitationOnlyClassAttachedBytheSpace_IsTheUnavailableLabelToAStudentNotBookedInIt_AndACardToTheSpace()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+        var classId = await SeedClassAsync(world_.Services, world_.Studio, byInvitation: true);
+        await world_.Client.SendAsync(world_.Host.Value, world_.Studio.Value, id.Value, "Для вас", new ConversationContextRef("class", classId), default);
+
+        var student = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!.Messages[^1];
+        var host = (await world_.Client.OpenAsync(world_.Host.Value, [world_.Studio.Value], id.Value, null, default)).Value!.Messages[^1];
+
+        Assert.NotNull(student.Card);
+        Assert.Null(student.Card.Class);
+        Assert.Equal("Особисте заняття", host.Card!.Class!.Title);
     }
 
     [Fact]
@@ -185,7 +257,7 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         using var _ = world_.Factory;
         var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
 
-        var result = await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "   ", default);
+        var result = await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "   ", null, default);
 
         Assert.Equal(ConversationsResultKind.Refused, result.Kind);
         Assert.Equal("conversations.message_empty", result.Message);
@@ -197,7 +269,7 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         var world_ = await BuildAsync();
         using var _ = world_.Factory;
         var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Від простору");
-        await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "Від учениці", default);
+        await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "Від учениці", null, default);
 
         var thread = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!;
 
