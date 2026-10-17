@@ -350,6 +350,11 @@ the latter.
   **Cancel, never Waive**: a waiver forgives a real debt and keeps what was given up visible. A charge
   that is already terminal (redelivery, or one the landlord has settled or waived) is left alone rather
   than transitioned again, which the aggregate would refuse and so would wedge the drain on that row.
+- A class inside a RENTED WINDOW touches no rent charge (#7387, DEC-237): the window's charge is keyed `rental-<requestId>` and raised at
+  `HallRentalConfirmed`, the class-level path looks for `slot-<id>`, and the lease a confirmation creates carries a zero per-class rate. The
+  free-cancel rule for a rental runs on `HallRentalCancelled` (`RentChargeOnHallRentalCancelledHandler`): cancelled no later than the hall's
+  `FreeCancelHours` before the window → the charge is Cancelled; later → it stays Due and is marked late (`RentChargeLateCancelled`); a
+  cancellation by the LANDLORD always cancels the charge; withdrawing an unanswered request touches nothing.
 - `WasBookingOpen` (#4530) is the one fact a follow-up query CANNOT recover, which is why it is on the
   event rather than left to the consumer: `Cancel()` overwrites `Status`, so afterwards nothing
   distinguishes a cancelled DRAFT — a class the studio never published — from a cancelled open one.
