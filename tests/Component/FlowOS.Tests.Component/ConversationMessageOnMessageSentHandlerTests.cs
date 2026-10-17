@@ -7,7 +7,6 @@ using FlowOS.Modules.Conversations.Domain.Events;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Web.LiveSignals;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -91,11 +90,15 @@ public sealed class ConversationMessageOnMessageSentHandlerTests
     [Fact]
     public async Task APublisherThatFails_IsSwallowed_TheOutboxMessageIsNotPoisoned()
     {
-        var broken = Substitute.For<ILiveSignals>();
-        broken.PublishAsync(Arg.Any<LiveSignalScope>(), Arg.Any<LiveSignal>(), Arg.Any<CancellationToken>())
-            .Returns<ValueTask>(_ => throw new InvalidOperationException("boom"));
+        await Handler(new BrokenSignals()).HandleAsync(Sent(Teacher, ConversationParty.Person(Teacher), ConversationParty.Person(Student)), default);
+    }
 
-        await Handler(broken).HandleAsync(Sent(Teacher, ConversationParty.Person(Teacher), ConversationParty.Person(Student)), default);
+    private sealed class BrokenSignals : ILiveSignals
+    {
+        public ValueTask PublishAsync(LiveSignalScope scope, LiveSignal signal, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("boom");
+
+        public IDisposable Subscribe(LiveSignalScope scope, Func<LiveSignal, Task> onSignal) => throw new NotSupportedException();
     }
 
     [Fact]
