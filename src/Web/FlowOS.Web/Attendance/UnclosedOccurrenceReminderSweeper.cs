@@ -99,7 +99,12 @@ public sealed class UnclosedOccurrenceReminderSweeper
     private async Task<int> RemindOneAsync(
         OpenOccurrenceRef occurrenceRef, string templateKey, bool includeHost, CancellationToken cancellationToken)
     {
-        var tenantId = new TenantId(occurrenceRef.TenantId);
+        // DEC-364 item 4 — the reminder is a tenant notification and resolves the teacher through the studio's
+        // roster; a studio-less class has neither, so it is skipped rather than thrown on.
+        if (occurrenceRef.TenantId is not { } tenantGuid)
+            return 0;
+
+        var tenantId = new TenantId(tenantGuid);
         var occurrence = await _occurrences
             .FindAsync(new ActOccurrenceId(occurrenceRef.OccurrenceId), tenantId, cancellationToken)
             .ConfigureAwait(false);

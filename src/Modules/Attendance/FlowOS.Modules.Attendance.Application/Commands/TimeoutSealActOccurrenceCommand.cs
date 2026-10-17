@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // OccurrenceTimeoutService after the 24h grace window when the host never confirmed. Distinct from the
 // host command at the API surface (never reachable from a user action) — which command ran IS the audit
 // signal for "sealed by system", so no separate flag is needed on the command itself.
-public sealed record TimeoutSealActOccurrenceCommand(TenantId TenantId, ActOccurrenceId OccurrenceId);
+public sealed record TimeoutSealActOccurrenceCommand(TenantId? TenantId, ActOccurrenceId OccurrenceId);
 
 public sealed class TimeoutSealActOccurrenceHandler
 {
@@ -55,15 +55,21 @@ public sealed class TimeoutSealActOccurrenceHandler
 
         // Only parts a host actually marked Present survive the resolve above, so this charges for
         // recorded attendance and never for a class that simply timed out.
+        //
+        // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in and no tenant CRM to write
+        // into (INV-REL-002): both tenant-bound steps below are skipped, the seal above stands.
+        if (command.TenantId is not { } tenantId)
+            return;
+
         await _visitConsumption
-            .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+            .ConsumeAsync(tenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
 
         // #3145 — the timeout close is exactly when the prompt matters most: no host was there to tell
         // anyone the class is over and awaiting their confirmation. #3164 — and this is the path that
         // produces NO student parts, so slotId is what reaches the confirmed bookers who never checked in.
         await _closedNotification
-            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
+            .NotifyClosedAsync(tenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), ParticipantActorIds.PresentOf(occurrence), cancellationToken)
             .ConfigureAwait(false);
     }
 }

@@ -236,7 +236,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         // RowAvatarRef has always taken that branch — against a field nothing ever wrote, so every such
         // row fell back to a monogram for a studio whose logo the public pages render.
         var studios = new Dictionary<Guid, (string Name, string? LogoRef)>();
-        foreach (var tenantId in refs.Select(r => r.TenantId).Distinct())
+        foreach (var tenantId in refs.Select(r => r.TenantId).OfType<Guid>().Distinct())
         {
             var tenant = await tenants.FindAsync(new TenantId(tenantId), ct).ConfigureAwait(false);
             studios[tenantId] = (tenant?.Name ?? string.Empty, tenant?.LogoRef);
@@ -275,7 +275,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 ? avatarRef
                 : null;
 
-            var studio = studios.GetValueOrDefault(r.TenantId, (string.Empty, null));
+            var studio = r.TenantId is { } studioTenant ? studios.GetValueOrDefault(studioTenant, (string.Empty, null)) : (Name: string.Empty, LogoRef: (string?)null);
 
             items.Add(new ProfileEventItemDto(
                 SlotId: r.SlotId,

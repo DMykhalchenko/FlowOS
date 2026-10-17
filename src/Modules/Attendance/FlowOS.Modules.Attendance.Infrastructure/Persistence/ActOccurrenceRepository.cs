@@ -108,7 +108,6 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             // handler makes the precise per-act decision (pending edges vs self-attestable vs neither).
             .Where(o => o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt >= windowOpensAfter
-                && o.TenantIdOrNull != null // DEC-364: the handler puts the tenant in PendingReflectionDto; a studio-less occurrence joins this read when that DTO is null-aware (slice (c) of #7393) — until then it must not take the whole feed down (#7932)
                 && o.Parts.Any(p => p.Subject == self))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -186,7 +185,6 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var rows = await _db.ActOccurrences
             .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.TenantIdOrNull != null // DEC-364: a studio-less occurrence joins these reads when SealedOccurrenceRef is null-aware (slice (c) of #7393)
                 && o.Parts.Any(p => p.Subject == subject
                     && p.Fulfilment == PartFulfilment.Present
                     && p.Role == ActRole.Student))
@@ -202,7 +200,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantIdOrNull!.Value.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantIdOrNull?.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
     }
 
     // Newest sealed occurrences the subject conducted as Teacher or Host. Mirrors CountConducted.
@@ -210,7 +208,6 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var rows = await _db.ActOccurrences
             .Where(o => o.Status == OccurrenceStatus.Sealed
-                && o.TenantIdOrNull != null // DEC-364: a studio-less occurrence joins these reads when SealedOccurrenceRef is null-aware (slice (c) of #7393)
                 && o.Parts.Any(p => p.Subject == subject
                     && p.Fulfilment == PartFulfilment.Present
                     && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
@@ -226,7 +223,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantIdOrNull!.Value.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantIdOrNull?.Value, r.SealedAt!.Value, r.PresentCount)).ToList();
     }
 
     // DEC-059 — feeds OccurrenceTimeoutService. System-wide (no TenantId filter — the sweep runs once
@@ -243,13 +240,12 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     {
         var rows = await _db.ActOccurrences
             .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
-                && o.ExpectedEndAt <= cutoff
-                && o.TenantIdOrNull != null) // DEC-364: the timeout command needs a tenant; a studio-less occurrence is timed out in slice (d) of #7393
+                && o.ExpectedEndAt <= cutoff)
             .Select(o => new { o.Id, o.TenantIdOrNull })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantIdOrNull!.Value.Value)).ToList();
+        return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantIdOrNull?.Value)).ToList();
     }
 
     // #6092, DEC-137 §4 — same no-TenantId reasoning as CountConductedBySubjectAsync above. Sealed and

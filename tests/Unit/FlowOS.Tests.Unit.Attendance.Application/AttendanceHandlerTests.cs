@@ -526,6 +526,43 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
         Assert.DoesNotContain(occ.Parts, p => p.Fulfilment == PartFulfilment.Pending);
     }
 
+    // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in or to notify through: it is sealed, and neither tenant-bound port is called.
+    [Fact]
+    public async Task Timeout_OfAStudioLessOccurrence_Seals_AndCallsNeitherTenantBoundPort()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = ActOccurrence.Open(null, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, ASubject());
+        await repo.AddAsync(occ, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+        var notification = new RecordingClosedNotificationPort();
+
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption, notification)
+            .HandleAsync(new TimeoutSealActOccurrenceCommand(null, occ.Id), CancellationToken.None);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+        Assert.Equal(0, consumption.Calls);
+        Assert.Equal(0, notification.Calls);
+    }
+
+    // The control: the same occurrence WITH a tenant reaches both ports, so the zero above is the skip and not a port that never fires.
+    [Fact]
+    public async Task Timeout_OfATenantedOccurrence_CallsBothTenantBoundPorts()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, ASubject());
+        await repo.AddAsync(occ, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+        var notification = new RecordingClosedNotificationPort();
+
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption, notification)
+            .HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occ.Id), CancellationToken.None);
+
+        Assert.Equal(1, consumption.Calls);
+        Assert.Equal(1, notification.Calls);
+    }
+
     [Fact]
     public async Task Timeout_OccurrenceNotFound_Throws()
     {
