@@ -412,6 +412,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("meeting_link");
 
+                    b.Property<DateTimeOffset?>("MovedOnlineAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("moved_online_at_utc");
+
                     b.Property<long?>("PriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("price_kopecks");

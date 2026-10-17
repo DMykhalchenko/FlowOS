@@ -142,6 +142,9 @@ public static class DomainErrorCodes
         public const string DuplicateActiveBooking = "booking.duplicate_active_booking";
         public const string InvalidTransition = "booking.invalid_transition";
         public const string CancellationWindowExpired = "booking.cancellation_window_expired";
+        // DEC-236 item 5 (#7385) — leaving a class that was moved online.
+        public const string ClassNotMovedOnline = "booking.class_not_moved_online";
+        public const string BookedAfterClassMovedOnline = "booking.booked_after_class_moved_online";
         public const string NotFound = "booking.not_found";
         public const string StudentNoteTooLong = "booking.student_note_too_long";
         public const string StudentNoteNotAllowed = "booking.student_note_not_allowed";
