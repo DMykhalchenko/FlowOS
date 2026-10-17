@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.Rentals;
@@ -17,6 +18,8 @@ internal static class HallRentalConfirmation
         IRentalTermsRepository terms,
         IHostLeaseRepository leases,
         IHallWindowAvailability availability,
+        IStudioHallDirectory directory,
+        IPlanQuotaQuery quota,
         DateTimeOffset now,
         TimeZoneInfo? studioZone,
         CancellationToken cancellationToken)
@@ -24,6 +27,11 @@ internal static class HallRentalConfirmation
         var hallTerms = await terms.ResolveAsync(request.TenantId, request.HallId, cancellationToken).ConfigureAwait(false);
         if (hallTerms is not { IsRentable: true })
             throw new InvalidOperationException("hall_rental.hall_not_rentable");
+
+        // A hall beyond the plan's rentable-halls limit takes no new confirmation (#7342); what was already confirmed is untouched.
+        await RentableHallQuota
+            .EnsureHallIsWithinQuotaAsync(request.TenantId, request.HallId, terms, directory, quota, cancellationToken)
+            .ConfigureAwait(false);
 
         await availability
             .EnsureFreeAsync(request.TenantId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, cancellationToken)
