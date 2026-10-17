@@ -39,7 +39,7 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     private static SetRentalTermsCommand Command(
         Guid? hallId, long hour = 35_000, IReadOnlyCollection<Guid>? freeFor = null, TenantId? landlord = null) =>
         new(landlord ?? Landlord, hallId, hour, 45_000, new TimeOnly(18, 30), ConfirmationMode.Auto, 48,
-            freeFor ?? [], IsRentable: true);
+            freeFor ?? [], RentalHours.AllDay, IsRentable: true);
 
     private async Task SetAsync(SetRentalTermsCommand command)
     {
@@ -87,7 +87,7 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
 
         await using var ctx = new LeasingDbContext(Options());
         ctx.RentalTerms.Add(RentalTerms.Create(
-            Landlord, null, 1, 1, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], true, DateTimeOffset.UtcNow));
+            Landlord, null, 1, 1, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, true, DateTimeOffset.UtcNow));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
     }

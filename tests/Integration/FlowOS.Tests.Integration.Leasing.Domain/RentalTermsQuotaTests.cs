@@ -48,7 +48,7 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, _halls, TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                studio ?? Studio, hall, hour, hour, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], rentable),
+                studio ?? Studio, hall, hour, hour, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, rentable),
             CancellationToken.None);
     }
 

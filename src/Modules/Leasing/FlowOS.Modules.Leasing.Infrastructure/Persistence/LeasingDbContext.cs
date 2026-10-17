@@ -78,6 +78,12 @@ public sealed class LeasingDbContext : DbContext
             // uuid[] through the private backing list; the public view of it is a read-only projection.
             b.Property<List<Guid>>("_freeFor").HasColumnName("free_for_actor_ids");
             b.Ignore(t => t.FreeForActorIds);
+            // Seven segments, Sunday first; an empty column is a studio that has stated no hours (RentalHours.Closed).
+            b.Property(t => t.Hours)
+             .HasConversion(h => h.Encode(), raw => RentalHours.Decode(raw))
+             .HasColumnName("rental_hours")
+             .HasMaxLength(100)
+             .HasDefaultValue(RentalHours.Closed);
             b.Property(t => t.IsRentable).HasColumnName("is_rentable");
             b.Property(t => t.RentableSince).HasColumnName("rentable_since");
             b.Property(t => t.UpdatedAt).HasColumnName("updated_at");

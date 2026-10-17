@@ -153,6 +153,7 @@ public static class DomainErrorFields
         // #7337 — the window is the booking's time; the rest are state refusals about the whole request.
         [DomainErrorCodes.HallRental.WindowInPast] = Names.Time,
         [DomainErrorCodes.HallRental.InvalidWindow] = Names.Time,
+        [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = Names.Time,
         [DomainErrorCodes.HallRental.HallNotRentable] = Names.General,
         [DomainErrorCodes.HallRental.WindowTaken] = Names.General,
         [DomainErrorCodes.HallRental.NotFound] = Names.General,
