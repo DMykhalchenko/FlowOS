@@ -2118,4 +2118,58 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Card.Cancelled" xml:space="preserve">
     <value>cancelled</value>
   </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Templates</value>
+  </data>
+  <data name="Templates.Sub" xml:space="preserve">
+    <value>they become a draft — you can change it</value>
+  </data>
+  <data name="Templates.Empty" xml:space="preserve">
+    <value>No templates yet. Make the first — it becomes the draft of a message.</value>
+  </data>
+  <data name="Templates.New" xml:space="preserve">
+    <value>+ New template</value>
+  </data>
+  <data name="Templates.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Templates.Edit" xml:space="preserve">
+    <value>Edit template</value>
+  </data>
+  <data name="Templates.TitleLabel" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Templates.BodyLabel" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Templates.Insert" xml:space="preserve">
+    <value>Insert a substitution</value>
+  </data>
+  <data name="Templates.Sub.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Templates.Sub.space" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Templates.Sub.class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Templates.Sub.time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Templates.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Templates.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Templates.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Templates.Failed" xml:space="preserve">
+    <value>Could not do that — try again</value>
+  </data>
+  <data name="Inbox.Convo.Templates" xml:space="preserve">
+    <value>Templates</value>
+  </data>
 </root>

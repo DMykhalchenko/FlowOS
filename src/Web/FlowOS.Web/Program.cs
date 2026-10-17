@@ -490,6 +490,7 @@ builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsCl
 // #7459 (A6) — the «Вхідні» conversations, composed with names and the space's authority.
 builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS.Web.Conversations.ConversationsClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient, FlowOS.Web.Conversations.SendToBookedClient>();
+builder.Services.AddScoped<FlowOS.Web.Conversations.IUserTemplatesClient, FlowOS.Web.Conversations.UserTemplatesClient>();
 builder.Services.AddScoped<NotificationReadSignal>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).

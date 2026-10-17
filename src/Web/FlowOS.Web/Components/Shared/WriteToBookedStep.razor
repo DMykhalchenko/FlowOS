@@ -53,6 +53,15 @@
         }
         else
         {
+            <div class="wtb-tools">
+                <button type="button" class="wtb-tpl" @onclick="() => _templatesOpen = !_templatesOpen" disabled="@_sending"
+                        aria-expanded="@(_templatesOpen ? "true" : "false")">@Shared["Templates.Title"]</button>
+            </div>
+            @if (_templatesOpen)
+            {
+                @* The people written to are many, so «{{name}}» stays as written for the host to edit; the class and the space are known. *@
+                <TemplatesPanel ActingForSpaceId="TenantId" SpaceName="@SpaceName" About="About" When="WhenOf" OnChosen="UseTemplate" OnClose="CloseTemplates" />
+            }
             <textarea class="wtb-field" rows="4" value="@_text" @oninput="OnTextInput" disabled="@_sending"
                       placeholder="@Localizer["Detail.WriteToBooked.Placeholder"]" aria-label="@Localizer["Detail.WriteToBooked.Placeholder"]"></textarea>
             @if (_failureKey is { Length: > 0 })
@@ -73,6 +82,11 @@
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
+    // What the templates fill «{{class}}», «{{time}}» and «{{space}}» from: the class this step is on and the studio it belongs to.
+    [Parameter] public ClassCard? About { get; set; }
+    [Parameter] public string? SpaceName { get; set; }
+    [Parameter] public Func<DateTimeOffset, string> WhenOf { get; set; } = start => start.ToString("g");
+
     // Raised whenever the dock's confirm should turn on or off, with the number it would write to for its label.
     [Parameter] public EventCallback<int> OnReadyChanged { get; set; }
 
@@ -84,6 +98,7 @@
     private Guid _actorId;
     private string _text = string.Empty;
     private bool _sending;
+    private bool _templatesOpen;
     private bool _sendFailed;
     private string? _failureKey;
     private string? _traceId;
@@ -118,6 +133,16 @@
         }
 
         await OnReadyChanged.InvokeAsync(ReadyCount);
+    }
+
+    private void CloseTemplates() => _templatesOpen = false;
+
+    // A chosen template is a DRAFT: poured into the field, the panel closed, nothing sent (D24-C3). The dock's key follows the new text.
+    private Task UseTemplate(string draft)
+    {
+        _text = draft;
+        _templatesOpen = false;
+        return OnReadyChanged.InvokeAsync(ReadyCount);
     }
 
     // The dock's key follows the text as it is typed — on the input itself, not on a key event a touch keyboard may never raise.

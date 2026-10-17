@@ -103,7 +103,21 @@
                 <p class="ic-refusal" role="alert">@_refusal</p>
             }
 
+            @if (_templatesOpen)
+            {
+                <div class="ic-templates">
+                    <TemplatesPanel ActingForSpaceId="thread.Header.ActingForSpaceId"
+                                    RecipientName="@thread.Header.CounterpartName"
+                                    SpaceName="@thread.Header.ActingForSpaceName"
+                                    About="NewestClass(thread)"
+                                    When="WhenOf"
+                                    OnChosen="UseTemplate"
+                                    OnClose="CloseTemplates" />
+                </div>
+            }
+
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+                <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")">@Localizer["Inbox.Convo.Templates"]</button>
                 <textarea class="ic-field" rows="1" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
                           placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
                 <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
@@ -135,6 +149,7 @@
     private bool _loadingOlder;
     private string? _refusal;
     private string? _traceId;
+    private bool _templatesOpen;
 
     protected override async Task OnInitializedAsync()
     {
@@ -262,6 +277,23 @@
         ReadSignal.Raise();
         await OnRead.InvokeAsync();
     }
+
+    private void OpenTemplates() => _templatesOpen = !_templatesOpen;
+
+    private void CloseTemplates() => _templatesOpen = false;
+
+    // A chosen template is poured into the field as a DRAFT and the panel closes; nothing is sent (D24-C3).
+    private void UseTemplate(string draft)
+    {
+        _draft = draft;
+        _templatesOpen = false;
+    }
+
+    // The class the thread is about, for «{{class}}» and «{{time}}»: the newest class card THIS reader may see — an unavailable one fills nothing.
+    private static ClassCard? NewestClass(ConversationThread thread) =>
+        thread.Messages.LastOrDefault(m => m.Card?.Class is not null)?.Card!.Class;
+
+    private string WhenOf(DateTimeOffset start) => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture);
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
