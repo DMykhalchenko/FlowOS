@@ -229,6 +229,39 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
     }
 
+    // #7327 (D14-T5) — «Усі прийшли»: every STUDENT part still waiting for an answer becomes Present in one step. Returns how many it
+    // marked. It is the bulk of RecordStudentPresent and raises the same ParticipantMarkedPresent per part, so the trust-edge and
+    // mastery handlers that listen for it need no change.
+    //
+    // Deliberately narrower than "every Pending part":
+    //  * only STUDENT parts - the host's and the teacher's parts are not an attendance list. The host speaks for their own part
+    //    (ConfirmOwnPresence), a conducting teacher may not rule on it either way (DEC-147), and the teacher is recorded by
+    //    RecordTeacherPresent. A bulk that swept them in would hand the host a Space edge on the teacher's say-so;
+    //  * only PENDING parts - a part already Present is left alone, and so is one already NotFulfilled (a no-show the host
+    //    ruled on, a disputed presence, a timeout): «Усі прийшли» does not overrule an absence somebody decided;
+    //  * a part keeps the commit kind it was laid with (a booked student stays Booked), because the host is confirming a roster, not
+    //    changing what each person came as.
+    // Idempotent: a second call finds nothing pending and marks nothing. It allows Closing - the moment the roster is being
+    // reconciled, which is when the button is pressed - and refuses Sealed and Abandoned, like every roster edit (EnsureOpen).
+    public int RecordAllStudentsPresent(TrustSubjectRef recordedBy)
+    {
+        EnsureOpen();
+        EnsureConductor(recordedBy);
+
+        var now = DateTimeOffset.UtcNow;
+        var marked = 0;
+        foreach (var pending in _parts.Where(p =>
+                     p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Pending && p.Subject.HasValue).ToList())
+        {
+            var student = pending.Subject!.Value;
+            pending.MarkPresent(student, pending.CommitKind, recordedBy);
+            _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, pending.CommitKind, now));
+            marked++;
+        }
+
+        return marked;
+    }
+
     // DEC-148 rule 1 (#6362, proposed) — a person the conductor adds by phone, who CONFIRMED the code sent to
     // that phone. The code is theirs to give, not the conductor's: saying it aloud is the person's own act, the
     // same standing ConfirmOwnPresence gives, so the part is stamped self-attested at the moment they confirmed
