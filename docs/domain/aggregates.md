@@ -484,6 +484,30 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 
 ---
 
+## Leasing
+
+### Aggregate: RentCharge
+- Purpose: the obligation a teacher owes a studio for hall time; FlowOS RECORDS it and never moves the money (DEC-096).
+- Invariants:
+  - one charge per occurrence (`OccurrenceRef`), held by a unique index; an amount of zero is no charge
+  - `Due` is left once: Settled (by the landlord), Waived, or Cancelled
+  - the late-cancellation mark does not change the status: a charge cancelled late stays Due, carries `LateCancelledAt` and `LateCancellationReasonCode`, and the mark survives Settle and Waive (D18-LC, DEC-237, #7387)
+- Behaviors:
+  - record (per class, `slot-<id>`, under a proposed lease) · record for a rental (`rental-<requestId>`, once, at confirmation, for the price snapshot) · settle · waive · cancel · mark late-cancelled
+- Events:
+  - RentChargeRecorded, RentChargeSettled, RentChargeWaived, RentChargeCancelled, RentChargeLateCancelled
+
+### Aggregate: HallRentalRequest
+- Purpose: a teacher asks for a window of a studio's hall; the studio confirms, declines, or the hall's terms confirm it (#7337, DEC-228 item 1).
+- Invariants:
+  - `Pending → Confirmed / Declined / Cancelled`; Cancelled from Pending or Confirmed; anything ended is final
+  - a window that has begun can be neither requested nor confirmed; the lease's six-month horizon applies at the door
+  - confirming records the price snapshot and the lease it created; no other CONFIRMED request of the hall overlaps the window (decisions about one hall are serialised)
+- Events:
+  - HallRentalRequested, HallRentalConfirmed, HallRentalDeclined, HallRentalCancelled
+
+---
+
 ## Automation
 
 ### Aggregate: WorkflowExecution

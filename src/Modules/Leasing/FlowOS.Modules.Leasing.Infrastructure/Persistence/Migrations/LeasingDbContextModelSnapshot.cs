@@ -279,6 +279,15 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
 
+                    b.Property<string>("LateCancellationReasonCode")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("late_cancellation_reason_code");
+
+                    b.Property<DateTimeOffset?>("LateCancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("late_cancelled_at");
+
                     b.Property<Guid>("LeaseId")
                         .HasColumnType("uuid")
                         .HasColumnName("lease_id");

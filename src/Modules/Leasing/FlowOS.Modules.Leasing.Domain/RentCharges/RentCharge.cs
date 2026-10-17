@@ -51,6 +51,12 @@ public sealed class RentCharge : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? CancelledAt { get; private set; }
     public string? TerminalReasonCode { get; private set; }
 
+    // Set when the rental this charge is for was cancelled AFTER its free-cancel window (D18-LC, DEC-237): the charge stays Due, so
+    // the status says nothing about it, and Settle and Waive keep working. The mark survives both — a settled late cancellation is
+    // still a late cancellation in the landlord's history. Null on every other charge.
+    public DateTimeOffset? LateCancelledAt { get; private set; }
+    public string? LateCancellationReasonCode { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -107,6 +113,38 @@ public sealed class RentCharge : ITenantOwned, IHasDomainEvents
             charge.Id, landlordTenantId, payer, leaseId, occurrenceRef, amountKopecks, now));
 
         return charge;
+    }
+
+    // The charge for a rented WINDOW (D18-C1, DEC-237): raised once, when the rental is confirmed, for the price snapshot taken then, and
+    // keyed by the rental — not by the first class — so a class inside the window raises nothing. The ref is minted here and nowhere else,
+    // so the raiser and the canceller cannot disagree about it; Leasing still never parses it.
+    public static string RentalOccurrenceRef(Guid hallRentalRequestId) => $"rental-{hallRentalRequestId}";
+
+    public static RentCharge RecordForRental(
+        TenantId landlordTenantId,
+        RentPayer payer,
+        HostLeaseId leaseId,
+        Guid hallRentalRequestId,
+        long priceKopecks,
+        DateTimeOffset now)
+        => Record(landlordTenantId, payer, leaseId, RentalOccurrenceRef(hallRentalRequestId), priceKopecks, now);
+
+    // The rental was cancelled too late to be free: the obligation stays, and says why. Only a charge that is still Due can be marked —
+    // one already Settled or Waived asserts something the landlord has said, and a late cancellation does not rewrite it. Marking twice
+    // changes nothing (the outbox delivers at least once).
+    public void MarkLateCancelled(string reasonCode, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(reasonCode))
+            throw new InvalidOperationException("rent_charge.reason_code_required");
+
+        RequireDue();
+
+        if (LateCancelledAt is not null)
+            return;
+
+        LateCancelledAt = now;
+        LateCancellationReasonCode = reasonCode;
+        AddDomainEvent(new RentChargeLateCancelled(Id, TenantId, Payer, reasonCode, now, now));
     }
 
     // Only the LANDLORD settles (DEC-096). The money arrives at the studio, so only the studio can
