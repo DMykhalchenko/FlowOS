@@ -20,7 +20,8 @@ public sealed record ExportedMessage(
     ConversationId ConversationId,
     ConversationParty OnBehalfOf,
     string Text,
-    DateTimeOffset SentAt);
+    DateTimeOffset SentAt,
+    MessageContext? Context = null);
 
 public sealed record ConversationsExport(
     IReadOnlyList<ExportedConversation> Conversations,
@@ -60,7 +61,7 @@ public sealed class ExportConversationsHandler
             var page = await _conversations.GetMessagesByAuthorAsync(query.Person, skip, PageSize, cancellationToken).ConfigureAwait(false);
             // A message the person's own erasure already redacted has no text left to hand over.
             messages.AddRange(page.Where(m => !m.IsRedacted)
-                .Select(m => new ExportedMessage(m.Id, m.ConversationId, m.OnBehalfOf, m.Text, m.SentAt)));
+                .Select(m => new ExportedMessage(m.Id, m.ConversationId, m.OnBehalfOf, m.Text, m.SentAt, m.Context)));
             if (page.Count < PageSize)
                 break;
         }

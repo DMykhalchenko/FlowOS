@@ -74,6 +74,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Conversations.MessageEmpty] = "Напишіть повідомлення.",
         [DomainErrorCodes.Conversations.MessageTooLong] = "Повідомлення довше за 2000 символів.",
+        [DomainErrorCodes.Conversations.ContextInvalid] = "Не вдалося прикріпити заняття до повідомлення.",
         [DomainErrorCodes.Conversations.NoBasis] = "Писати тут більше не можна: звʼязку між вами вже немає.",
         [DomainErrorCodes.Conversations.ParticipantDeleted] = "Співрозмовник видалив обліковий запис. Розмова лишається для читання.",
         [DomainErrorCodes.Conversations.InvalidParties] = "Розмова можлива лише між двома людьми або між людиною і простором.",
@@ -396,6 +397,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Conversations.MessageEmpty] = "Write a message.",
         [DomainErrorCodes.Conversations.MessageTooLong] = "The message is longer than 2,000 characters.",
+        [DomainErrorCodes.Conversations.ContextInvalid] = "The class could not be attached to the message.",
         [DomainErrorCodes.Conversations.NoBasis] = "You can't write here any more: you're no longer connected.",
         [DomainErrorCodes.Conversations.ParticipantDeleted] = "This person deleted their account. The conversation is read-only.",
         [DomainErrorCodes.Conversations.InvalidParties] = "A conversation is between two people, or between a person and a space.",

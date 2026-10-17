@@ -71,6 +71,10 @@ public sealed class ConversationsDbContext : DbContext
             b.Property(m => m.Text).HasColumnName("text");
             b.Property(m => m.SentAt).HasColumnName("sent_at");
             b.Property(m => m.IsRedacted).HasColumnName("is_redacted");
+            // What the message is about (D24-C1): an opaque kind and id, both set or both null. Never resolved here.
+            b.Property(m => m.ContextKind).HasColumnName("context_kind").HasMaxLength(MessageContext.MaxKindLength);
+            b.Property(m => m.ContextId).HasColumnName("context_id");
+            b.Ignore(m => m.Context);
             b.Ignore(m => m.DomainEvents);
 
             // A message belongs to a conversation of this module: referential integrity, and no cascade — nothing deletes a thread.

@@ -156,6 +156,22 @@ public sealed class ReadSideTests
     }
 
     // D24-I4 — the messages of a space's conversation show who wrote them.
+    // #7865 / D24-C1 — GetMessages returns the context the sender attached, and null for a message that has none.
+    [Fact]
+    public async Task TheMessages_CarryTheirContext_WhenTheSenderAttachedOne()
+    {
+        var context = new MessageContext("class", Guid.NewGuid());
+        var sent = await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "About the class", context), default);
+        _time.Now = _time.Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_adminA, StudioA, Student, "No context"), default);
+
+        var page = await new GetMessagesHandler(_store, Access())
+            .HandleAsync(new GetMessagesQuery(_student, Student, sent.ConversationId), default);
+
+        Assert.Equal(context, page.Single(m => m.Text == "About the class").Context);
+        Assert.Null(page.Single(m => m.Text == "No context").Context);
+    }
+
     [Fact]
     public async Task TheMessages_ShowTheirAuthor_AndOnBehalfOfWhom()
     {

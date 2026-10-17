@@ -415,6 +415,7 @@ public static class DomainErrorCodes
     {
         public const string MessageEmpty = "conversations.message_empty";
         public const string MessageTooLong = "conversations.message_too_long";
+        public const string ContextInvalid = "conversations.context_invalid";
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";

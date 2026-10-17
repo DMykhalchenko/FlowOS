@@ -297,7 +297,7 @@ Use this template when defining or refining any query:
 Reading is **by participant**: every query takes the party the caller acts as and returns nothing for a conversation that party is not in (ADR-0025, INV-PRIV-003). A person acts only as themselves; a space is acted for by its owner or an administrator (`ISpaceAuthority`, DEC-257), checked before anything is looked up.
 
 Commands:
-- SendMessage — a person writes as themselves, or writes for a space; the basis is decided by `WriteBasisPolicy` from the two kernel contracts (`IPlatformWriteBasis`, `ITenantWriteBasis`) and asked on every send; a refused send stores nothing; two first sends of one pair race into one conversation
+- SendMessage — optionally with a `MessageContext` (a kind and an id, e.g. a class — #7865, D24-C1) that is stored and returned by `GetMessages` and the export but never resolved here; a person writes as themselves, or writes for a space; the basis is decided by `WriteBasisPolicy` from the two kernel contracts (`IPlatformWriteBasis`, `ITenantWriteBasis`) and asked on every send; a refused send stores nothing; two first sends of one pair race into one conversation
 - MarkConversationRead — advances the read mark of a party (one mark per space)
 - ErasePerson (#7845) — a deleted account: the texts of the messages written on the person's own behalf are removed and every thread they were in becomes read-only; idempotent, driven by the outbox (`PrivacyRequestCompleted`, `AccountDeletion`)
 

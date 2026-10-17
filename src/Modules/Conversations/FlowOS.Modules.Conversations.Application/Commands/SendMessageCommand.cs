@@ -9,12 +9,14 @@ namespace FlowOS.Modules.Conversations.Application.Commands;
 /// <summary>
 /// <paramref name="Author"/> writes <paramref name="Text"/> on behalf of <paramref name="OnBehalfOf"/> to
 /// <paramref name="Counterpart"/>: a person writes as themselves, a space is written for by its owner or an administrator.
+/// <paramref name="Context"/> is what the message is about (a class, D24-C1), set by the sender and stored unresolved.
 /// </summary>
 public sealed record SendMessageCommand(
     PlatformActorId Author,
     ConversationParty OnBehalfOf,
     ConversationParty Counterpart,
-    string? Text);
+    string? Text,
+    MessageContext? Context = null);
 
 public sealed record SendMessageResult(ConversationId ConversationId, MessageId MessageId);
 
@@ -52,7 +54,7 @@ public sealed class SendMessageHandler
             // A refused send stores nothing: Send throws before anything is added, so a refused first message leaves no
             // empty conversation behind.
             var conversation = existing ?? Conversation.Start(command.OnBehalfOf, command.Counterpart, now);
-            var message = conversation.Send(command.Author, command.OnBehalfOf, command.Text, basis, now);
+            var message = conversation.Send(command.Author, command.OnBehalfOf, command.Text, basis, now, command.Context);
 
             if (existing is null)
                 await _conversations.AddAsync(conversation, cancellationToken).ConfigureAwait(false);

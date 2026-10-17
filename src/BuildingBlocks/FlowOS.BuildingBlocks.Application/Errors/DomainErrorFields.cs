@@ -102,6 +102,7 @@ public static class DomainErrorFields
         // Conversations
         [DomainErrorCodes.Conversations.MessageEmpty] = Names.Body,
         [DomainErrorCodes.Conversations.MessageTooLong] = Names.Body,
+        [DomainErrorCodes.Conversations.ContextInvalid] = Names.General,
         [DomainErrorCodes.Conversations.NoBasis] = Names.General,
         [DomainErrorCodes.Conversations.ParticipantDeleted] = Names.General,
         [DomainErrorCodes.Conversations.InvalidParties] = Names.General,

@@ -151,6 +151,32 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal((1, 1), await OutboxCountsAsync());
     }
 
+    // #7865 / D24-C1 — the reference a message carries is stored in its own two columns, comes back from the database, and rides the
+    // MessageSent row in the outbox; a message without one stores NULLs and its event reads null.
+    [Fact]
+    public async Task AMessageContext_RoundTripsThroughTheDatabase_AndTheOutbox()
+    {
+        var context = new MessageContext("class", Guid.NewGuid());
+        await using var db = NewContext();
+
+        var withContext = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "About the class", context), default);
+        var without = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Nothing attached"), default);
+
+        await using var read = NewContext();
+        var stored = await read.Messages.SingleAsync(m => m.Id == withContext.MessageId);
+        Assert.Equal("class", stored.ContextKind);
+        Assert.Equal(context.Id, stored.ContextId);
+        Assert.Equal(context, stored.Context);
+        Assert.Null((await read.Messages.SingleAsync(m => m.Id == without.MessageId)).Context);
+
+        await using var log = Log();
+        var events = (await log.Messages.Where(m => m.EventType == typeof(MessageSent).FullName).ToListAsync())
+            .Select(m => System.Text.Json.JsonSerializer.Deserialize<MessageSent>(m.Payload)!)
+            .ToList();
+        Assert.Equal(context, events.Single(e => e.MessageId == withContext.MessageId).Context);
+        Assert.Null(events.Single(e => e.MessageId == without.MessageId).Context);
+    }
+
     // Zenbook's review of #7838: «discarding the pending adds» must mean the OUTBOX ROWS too. The loser's save fails on the unique
     // index AFTER the interceptor has already drained its events into the tracker as Added outbox rows; if they stay, the retry's
     // successful save writes a phantom ConversationStarted and MessageSent for things that never existed.
