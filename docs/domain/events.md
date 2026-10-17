@@ -822,7 +822,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: The host asked for ONE reminder to the payer of an order that is still owed (#7329, A7 — the manual «Нагадати»). Raised by `Order.RequestReminder` from `RemindToPayHandler`; it announces the request and does not send anything or move money. The order records `LastReminderRequestedAt`, which is what limits the next request to one per `Order.ReminderInterval` (24 h).
 - Producer Context: Payments
-- Consumer Contexts: Notifications (Web handler — slice 2 of #7329, not built yet): turns it into the message to the payer, resolving who that is from `ClientId`
+- Consumer Contexts: Notifications (Web `PaymentReminderRequestedHandler`, #7329): turns it into the email `payment.client_payment_reminder` to the payer, resolving who that is from `ClientId` (a CRM client or a platform actor), with the amount still owed and a link to the class; nothing is sent for a booking that is gone or no longer confirmed, or for a subject that is not a booking. Its correlation key is the order and the instant of the request, so a redelivery is refused as a duplicate and a reminder a day later is a new message
 - Required Data: TenantId, OrderId, ClientId, SubjectRef, OutstandingKopecks, RequestedBy, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: none needed beyond the order's own mark — a repeat inside the interval is refused (`payment.reminder_too_soon`), so a replay of the command raises nothing.
