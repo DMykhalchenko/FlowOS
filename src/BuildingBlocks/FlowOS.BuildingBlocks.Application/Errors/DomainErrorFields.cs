@@ -104,6 +104,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.MessageTooLong] = Names.Body,
         [DomainErrorCodes.Conversations.ContextInvalid] = Names.General,
         [DomainErrorCodes.Conversations.ContextNotPermitted] = Names.General,
+        [DomainErrorCodes.Conversations.TooManyRecipients] = Names.General,
         [DomainErrorCodes.Conversations.NoBasis] = Names.General,
         [DomainErrorCodes.Conversations.ParticipantDeleted] = Names.General,
         [DomainErrorCodes.Conversations.InvalidParties] = Names.General,
