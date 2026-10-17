@@ -469,6 +469,35 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         Touch();
     }
 
+    // DEC-362 B-5 / #7904 — a practitioner who rents a studio's hall owns the class (SlotOwner is the person) while the hall is the studio's by
+    // lease: the draft is placed in the studio's hall and the venue becomes the studio, WITHOUT the owner changing — so it opens as the practitioner's
+    // draft and the studio sees only the hall's occupancy (D18). The method does not know the lease; the caller that checked it (Application, from the
+    // projection of Leasing's grants) is what makes this true. Only an unopened, in-person draft owned by a practitioner that has no place yet; the
+    // same placement again is a no-op, a different one is refused.
+    public void PlaceInLeasedHall(TenantId studio, HallId hall)
+    {
+        if (!CreationPending || Status != ScheduleSlotStatus.Draft)
+            throw new InvalidOperationException("schedule.slot_not_a_draft");
+
+        if (Owner.Kind != SlotOwnerKind.Practitioner)
+            throw new InvalidOperationException("schedule.draft_owner_not_practitioner");
+
+        if (Format == ClassFormat.Online)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (TenantId.HasValue || HallId.HasValue)
+        {
+            if (TenantId == studio && HallId == hall)
+                return;
+
+            throw new InvalidOperationException("schedule.draft_already_placed");
+        }
+
+        TenantId = studio;
+        HallId = hall;
+        Touch();
+    }
+
     // DEC-031: substitution — changes the instructor on an existing slot.
     public void AssignInstructor(StudioInstructorId instructorId)
     {

@@ -177,3 +177,48 @@ internal sealed class FakeConversationRepository : IConversationRepository
 
     public void Seed(Conversation conversation) => _conversations.Add(conversation);
 }
+
+internal sealed class FakeUserMessageTemplateRepository : IUserMessageTemplateRepository
+{
+    private readonly List<UserMessageTemplate> _stored = [];
+
+    public IReadOnlyList<UserMessageTemplate> Stored => _stored;
+
+    /// <summary>When set, the next save fails the way the database's unique (owner, title) index would.</summary>
+    public bool FailNextSaveWithTitleTaken { get; set; }
+
+    public Task<UserMessageTemplate?> FindAsync(UserMessageTemplateId id, ConversationParty owner, CancellationToken cancellationToken) =>
+        Task.FromResult(_stored.FirstOrDefault(t => t.Id == id && t.Owner == owner));
+
+    public Task<IReadOnlyList<UserMessageTemplate>> ListAsync(ConversationParty owner, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<UserMessageTemplate>>([.. _stored.Where(t => t.Owner == owner).OrderBy(t => t.TitleKey)]);
+
+    public Task<int> CountAsync(ConversationParty owner, CancellationToken cancellationToken) =>
+        Task.FromResult(_stored.Count(t => t.Owner == owner));
+
+    public Task<bool> TitleTakenAsync(ConversationParty owner, string titleKey, UserMessageTemplateId? exceptId, CancellationToken cancellationToken) =>
+        Task.FromResult(_stored.Any(t => t.Owner == owner && t.TitleKey == titleKey && (exceptId is null || t.Id != exceptId.Value)));
+
+    public Task AddAsync(UserMessageTemplate template, CancellationToken cancellationToken)
+    {
+        _stored.Add(template);
+        return Task.CompletedTask;
+    }
+
+    public void Remove(UserMessageTemplate template) => _stored.Remove(template);
+
+    public Task RemoveAllOfAsync(ConversationParty owner, CancellationToken cancellationToken)
+    {
+        _stored.RemoveAll(t => t.Owner == owner);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        if (!FailNextSaveWithTitleTaken)
+            return Task.CompletedTask;
+
+        FailNextSaveWithTitleTaken = false;
+        throw new TemplateTitleAlreadyTakenException();
+    }
+}

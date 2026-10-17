@@ -12,10 +12,14 @@ public sealed class ConversationsDbContext : DbContext
     /// <summary>One conversation per unordered pair, held by the database: two first sends can both pass the application's read.</summary>
     public const string PairIndexName = "ux_conversations_pair";
 
+    /// <summary>One title per owner, case-insensitively, held by the database: two saves of one title can both pass the application's read.</summary>
+    public const string TemplateTitleIndexName = "ux_user_message_templates_owner_title";
+
     public ConversationsDbContext(DbContextOptions<ConversationsDbContext> options) : base(options) { }
 
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<UserMessageTemplate> UserMessageTemplates => Set<UserMessageTemplate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -51,6 +55,26 @@ public sealed class ConversationsDbContext : DbContext
             b.HasIndex(c => new { c.PartyA, c.PartyB }).IsUnique().HasDatabaseName(PairIndexName);
             // «The conversations this party is in» is asked from either side of the pair; the unique index serves side A.
             b.HasIndex(c => c.PartyB).HasDatabaseName("ix_conversations_party_b");
+        });
+
+        builder.Entity<UserMessageTemplate>(b =>
+        {
+            b.ToTable("user_message_templates", "conversations");
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Id)
+             .HasConversion(id => id.Value, raw => new UserMessageTemplateId(raw))
+             .HasColumnName("id");
+            // The owner is one column like a conversation's party; every read of this table is BY OWNER, so the owner leads the indexes.
+            b.Property(t => t.Owner).HasConversion(PartyColumn.Converter).HasColumnName("owner").HasMaxLength(PartyColumn.MaxLength);
+            b.Property(t => t.Title).HasColumnName("title").HasMaxLength(TemplateTitle.MaxTextElements * 4);
+            b.Property(t => t.TitleKey).HasColumnName("title_key").HasMaxLength(TemplateTitle.MaxTextElements * 4);
+            // Unbounded `text`: the limit lives in the domain (TemplateBody, which is MessageText's), where it counts what a person sees.
+            b.Property(t => t.Body).HasColumnName("body");
+            b.Property(t => t.CreatedAt).HasColumnName("created_at");
+            b.Property(t => t.UpdatedAt).HasColumnName("updated_at");
+            b.Ignore(t => t.DomainEvents);
+
+            b.HasIndex(t => new { t.Owner, t.TitleKey }).IsUnique().HasDatabaseName(TemplateTitleIndexName);
         });
 
         builder.Entity<Message>(b =>
