@@ -47,7 +47,7 @@ public sealed class OccurrenceSealedTeacherClientActHandler : IOutboxEventHandle
         using var scope = _scopeFactory.CreateScope();
         var sp = scope.ServiceProvider;
 
-        var tenantId = new TenantId(payload.TenantId.Value);
+        var tenantId = payload.TenantId;
         var occurrence = await sp.GetRequiredService<GetActOccurrenceQueryHandler>()
             .HandleAsync(new GetActOccurrenceQuery(tenantId, new ActOccurrenceId(payload.OccurrenceId.Value)), cancellationToken)
             .ConfigureAwait(false);
@@ -84,9 +84,11 @@ public sealed class OccurrenceSealedTeacherClientActHandler : IOutboxEventHandle
                 // record for this occurrence, never cached beyond TeacherClientProfile's one-time
                 // snapshot. Null (no label) degrades gracefully to the count-only display the design
                 // already treats as acceptable.
-                var client = await clientRepository
-                    .FindByLinkedActorAsync(tenantId, clientActorId, cancellationToken)
-                    .ConfigureAwait(false);
+                // A class with no studio has no tenant CRM to look in, and the attendance of such a class is never written into one (INV-REL-002,
+                // DEC-364): the act is platform-scoped, so only this best-effort label is skipped, never the act.
+                var client = tenantId is { } studio
+                    ? await clientRepository.FindByLinkedActorAsync(studio, clientActorId, cancellationToken).ConfigureAwait(false)
+                    : null;
 
                 await appendHandler.HandleAsync(
                     new AppendTeacherClientActCommand(
@@ -105,5 +107,5 @@ public sealed class OccurrenceSealedTeacherClientActHandler : IOutboxEventHandle
             occurrence.OccurrenceId, actingSides.Count * clientSides.Count);
     }
 
-    private sealed record OccurrenceSealedPayload(ActOccurrenceId OccurrenceId, TenantId TenantId, DateTimeOffset OccurredAtUtc);
+    private sealed record OccurrenceSealedPayload(ActOccurrenceId OccurrenceId, TenantId? TenantId, DateTimeOffset OccurredAtUtc);
 }

@@ -12,6 +12,6 @@ namespace FlowOS.Modules.Attendance.Domain.Events;
 public sealed record OccurrenceAbandoned(
     ActOccurrenceId OccurrenceId,
     SlotId SlotId,
-    TenantId TenantId,
+    TenantId? TenantId,
     string ReasonCode,
     DateTimeOffset OccurredAtUtc);

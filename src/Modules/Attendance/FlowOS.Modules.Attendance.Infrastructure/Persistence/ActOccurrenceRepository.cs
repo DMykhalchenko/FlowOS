@@ -26,7 +26,9 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // already unique — hence their OrderBy(Id).
     private IQueryable<ActOccurrence> Aggregates => _db.ActOccurrences.Include(o => o.Parts).AsSplitQuery();
 
-    public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken cancellationToken)
+    // A null tenant asks for the occurrence of a class with no studio (DEC-364): it is NULL = NULL here, never 'any tenant', so a tenant-scoped
+    // caller still cannot reach one and a studio-less caller cannot reach a studio's.
+    public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId? tenantId, CancellationToken cancellationToken)
         => Aggregates
             .Where(o => o.Id == id && o.TenantIdOrNull == tenantId)
             .OrderBy(o => o.Id)
