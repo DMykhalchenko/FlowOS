@@ -56,6 +56,7 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
     public const string NameRequired = "walk_in.name_required";
     public const string ClientNotFound = "walk_in.client_not_found";
     public const string NotOpen = "act.occurrence_not_open";
+    public const string PaymentFailed = "walk_in.payment_failed";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IAttendanceAdminClient _attendance;
@@ -166,9 +167,22 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
         // charged; a payment that is then refused leaves the admission standing — the person is in the room, and the roster's
         // «не оплачено» mark and «Прийняти» are how the rest is taken.
         var subjectForPayment = ClassPaymentSubject.Booking(bookingId);
-        var state = await _payments.RequestAsync(admission.SlotId, subjectForPayment, conductor, cancellationToken).ConfigureAwait(false);
-        if (state.Kind == WalkInPaymentKind.Payable)
-            state = await _payments.RecordCashAsync(admission.SlotId, subjectForPayment, conductor, admission.CashKopecks.Value, cancellationToken).ConfigureAwait(false);
+        WalkInPaymentState state;
+        try
+        {
+            state = await _payments.RequestAsync(admission.SlotId, subjectForPayment, conductor, cancellationToken).ConfigureAwait(false);
+            if (state.Kind == WalkInPaymentKind.Payable)
+                state = await _payments.RecordCashAsync(admission.SlotId, subjectForPayment, conductor, admission.CashKopecks.Value, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The booking and the presence mark are already written and stay: an exception here must reach the caller as a refused
+            // PAYMENT on a successful admission, never as a failed admission over a live booking (review of #7908, Zenbook).
+            _logger.LogError(
+                ex, "Walk-in admission: booking {BookingId} on tenant {TenantId} was admitted but taking the cash threw. The person stays booked and present.",
+                bookingId, tenant.Value);
+            state = WalkInPaymentState.Refused(PaymentFailed);
+        }
 
         return new WalkInAdmissionResult(true, bookingId, clientId, partId, displayName, state);
     }

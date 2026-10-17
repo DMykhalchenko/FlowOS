@@ -153,6 +153,20 @@ public sealed class WalkInAdmissionClientTests
         Assert.Single(h.Occurrence.Parts, p => p.Role == ActRole.Student);
     }
 
+    // Review of #7908: a throw in the cash step must not turn a written admission into a failed call.
+    [Fact]
+    public async Task ACashStepThatThrows_IsAReportedPaymentFailure_NotAFailedAdmission()
+    {
+        var h = new Harness(cashThrows: true);
+
+        var result = await h.Client.AdmitAsync(h.Admit(first: "Олена", last: "Коваль", cash: 25000), h.Conductor, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(WalkInAdmissionClient.PaymentFailed, result.Payment!.ErrorCode);
+        Assert.Equal(BookingStatus.Confirmed, Assert.Single(h.StoredBookings).Status);
+        Assert.Single(h.Occurrence.Parts, p => p.Role == ActRole.Student);
+    }
+
     [Fact]
     public async Task SomeoneWhoDoesNotConduct_IsRefused_AndNothingIsWritten()
     {
@@ -218,7 +232,7 @@ public sealed class WalkInAdmissionClientTests
 
         public Harness(
             int capacity = 10, int alreadyBooked = 0, int? countUnderLock = null, bool mayConduct = true, bool occurrenceOpened = true,
-            bool bookingsCannotBeFoundAgain = false, string? cashRefusedWith = null)
+            bool bookingsCannotBeFoundAgain = false, string? cashRefusedWith = null, bool cashThrows = false)
         {
             var start = DateTimeOffset.UtcNow.AddMinutes(-10);
             var slot = ScheduleSlot.CreateHistoricalFixture(
@@ -265,6 +279,10 @@ public sealed class WalkInAdmissionClientTests
                 .Returns(new WalkInPaymentState(WalkInPaymentKind.Payable, OutstandingKopecks: 25000));
             Payments.RecordCashAsync(SlotId, Arg.Any<ClassPaymentSubject>(), Arg.Any<PlatformActorId>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
                 .Returns(cashRefusedWith is null ? new WalkInPaymentState(WalkInPaymentKind.Settled) : WalkInPaymentState.Refused(cashRefusedWith));
+
+            if (cashThrows)
+                Payments.RecordCashAsync(SlotId, Arg.Any<ClassPaymentSubject>(), Arg.Any<PlatformActorId>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+                    .Returns<WalkInPaymentState>(_ => throw new InvalidOperationException("boom"));
 
             Crm.CreateClientAsync(Tenant, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(ci => new ClientDto(Guid.NewGuid(), ci.ArgAt<string>(1), ci.ArgAt<string>(2), null, null, "Active", true, false));
