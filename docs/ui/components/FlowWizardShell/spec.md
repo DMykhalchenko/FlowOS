@@ -65,7 +65,7 @@ The shell publishes them through `ShellDockState` as *contextual, morphed keys* 
 
 ## Accessibility
 
-the list is an `ol` with `aria-label` «Кроки» (the position is said by the eyebrow «крок N з M» and by `aria-current`); each segment a `button` in an `li` with `aria-label` «Крок N з M: <title>» and `aria-current="step"` on the current one; the step body is a `role="group"` labelled by the step title; the focus moves to the step title on a step change. Touch targets: a segment's **hit area ≥ 44 px** (the drawn bar is 3 px).
+the list is an `ol` (`role="list"` stated, because Safari drops the list role from an `ol` with `list-style: none`) with `aria-label` «Кроки» (the position is said by the eyebrow «крок N з M» and by `aria-current`); each segment a `button` in an `li` with `aria-label` «Крок N з M: <title>» and `aria-current="step"` on the current one; the step body is a `role="group"` labelled by the step title; the focus moves to the step title on a step change. Touch targets: a segment's **hit area ≥ 44 px** (the drawn bar is 3 px).
 
 ## Not in the shell
 

@@ -74,7 +74,7 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
 <body>
 <div class="toolbar">
   <div class="grp" role="group" aria-label="Екран">
-    <button data-s="1" aria-pressed="true">1 Що</button><button data-s="2" aria-pressed="false">2 Коли</button><button data-s="3" aria-pressed="false">3 Де</button><button data-s="3q" aria-pressed="false">3 · квота</button><button data-s="4" aria-pressed="false">4 Хто</button><button data-s="5" aria-pressed="false">5 Перевірка</button><button data-s="e0" aria-pressed="false">Правка: огляд</button><button data-s="e3" aria-pressed="false">Правка: «Де»</button>
+    <button data-s="1" aria-pressed="true">1 Що</button><button data-s="2" aria-pressed="false">2 Коли</button><button data-s="2c" aria-pressed="false">2 · Свій повтор</button><button data-s="2e" aria-pressed="false">2 · Помилка</button><button data-s="3" aria-pressed="false">3 Де</button><button data-s="3q" aria-pressed="false">3 · квота</button><button data-s="4" aria-pressed="false">4 Хто</button><button data-s="5" aria-pressed="false">5 Перевірка</button><button data-s="e0" aria-pressed="false">Правка: огляд</button><button data-s="e3" aria-pressed="false">Правка: «Де»</button>
   </div>
   <div class="grp"><button data-theme="light" aria-pressed="true">Light</button><button data-theme="dark" aria-pressed="false">Dark</button></div>
 </div>
@@ -107,6 +107,31 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
     <div class="row pick"><span class="lbl">Початок</span><span class="val">19:00<small>як у вівторок</small></span></div>
     <div class="seggrp"><div class="lbl"><span>Тривалість</span><span>19:00 – 20:15</span></div><div class="seg" role="radiogroup"><span>45 хв</span><span>60 хв</span><span class="on">75 хв</span><span>90 хв</span></div></div>
     <div class="seggrp"><div class="lbl"><span>Повтор</span></div><div class="seg" role="radiogroup"><span class="on">Один раз</span><span>Щотижня</span><span>Свій</span></div></div>
+  </section>
+
+  <section data-screen="2c">
+    <div class="eyebrow">Нове заняття · крок 2 з 5</div>
+    <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2"><i class="done"></i><i class="on"></i><i></i><i></i><i></i></div>
+    <h1 class="step-title">Коли</h1>
+    <div class="strip" role="radiogroup" aria-label="Дата"><span>пн 12</span><span>вт 13</span><span class="on">ср 14</span><span>чт 15</span><span>пт 16</span><span>сб 17</span><span>нд 18</span><span>Інша дата</span></div>
+    <div class="row pick"><span class="lbl">Початок</span><span class="val">19:00</span></div>
+    <div class="seggrp"><div class="lbl"><span>Тривалість</span><span>19:00 – 20:15</span></div><div class="seg" role="radiogroup"><span>45 хв</span><span>60 хв</span><span class="on">75 хв</span><span>90 хв</span></div></div>
+    <div class="seggrp"><div class="lbl"><span>Повтор</span></div><div class="seg" role="radiogroup"><span>Один раз</span><span>Щотижня</span><span class="on">Свій</span></div></div>
+    <div class="seggrp"><div class="lbl"><span>Кожен</span></div><div class="seg" role="radiogroup"><span class="on">Тиждень</span><span>Місяць</span></div></div>
+    <div class="seggrp"><div class="lbl"><span>Закінчується</span></div><div class="seg" role="radiogroup"><span class="on">Після N занять</span><span>У дату</span></div><div class="field"><input value="8" aria-label="Кількість занять"></div></div>
+    <p class="note">«Свій» відкриває ті два вибори, які серія вже має: щотижня або щомісяця, і кінець — кількість занять (1–52) або дата.</p>
+  </section>
+
+  <section data-screen="2e">
+    <div class="eyebrow">Нове заняття · крок 2 з 5</div>
+    <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2"><i class="done"></i><i class="on"></i><i></i><i></i><i></i></div>
+    <h1 class="step-title">Коли</h1>
+    <div class="strip" role="radiogroup" aria-label="Дата"><span>пн 12</span><span>вт 13</span><span class="on">ср 14</span><span>чт 15</span><span>пт 16</span><span>сб 17</span><span>нд 18</span><span>Інша дата</span></div>
+    <div class="row pick"><span class="lbl">Початок</span><span class="val">09:00</span></div>
+    <p class="note" style="color:var(--ouchre)">Початок уже минув. Оберіть пізніший час.</p>
+    <div class="seggrp"><div class="lbl"><span>Тривалість</span><span>09:00 – 10:00</span></div><div class="seg" role="radiogroup"><span>45 хв</span><span class="on">60 хв</span><span>75 хв</span><span>90 хв</span></div></div>
+    <div class="seggrp"><div class="lbl"><span>Повтор</span></div><div class="seg" role="radiogroup"><span class="on">Один раз</span><span>Щотижня</span><span>Свій</span></div></div>
+    <p class="note">Помилка стоїть під своїм полем і прибирається, щойно значення виправлено. «Далі» лишається на місці й не пускає далі (D45).</p>
   </section>
 
   <section data-screen="3">

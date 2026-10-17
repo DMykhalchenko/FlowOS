@@ -65,6 +65,61 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Equal("Who and how many", cut.Find("h1").TextContent);
     }
 
+    private static string DateIn(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(days).ToString("yyyy-MM-dd");
+
+    private async Task SetOtherDateAsync(IRenderedComponent<EventWizardHost> cut, string date)
+    {
+        await cut.InvokeAsync(() => cut.Find(".wzw-day--other").Click());
+        await cut.InvokeAsync(() => cut.Find("input.wzw-date").Change(date));
+    }
+
+    [Fact]
+    public async Task StepTwo_ShowsItsBody_AndTheDefaultIsAStartThatMayBeLeft()
+    {
+        var cut = Render<EventWizardHost>();
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal(7, cut.FindAll(".wzw-day:not(.wzw-day--other)").Count);
+        Assert.Empty(cut.FindAll(".wzw-err"));
+        await PressAsync(cut, 2);
+        Assert.Equal("Where", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task AStartInThePast_StopsNext_ShowsWhy_AndFixingItClearsTheMessageAndLetsTheStepGo()
+    {
+        var cut = Render<EventWizardHost>();
+        await PressAsync(cut, 2);
+        await SetOtherDateAsync(cut, DateIn(-21));
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal("When", cut.Find("h1").TextContent);
+        Assert.Single(cut.FindAll(".wzw-err"));
+        Assert.Equal(["Back", "Draft", "Next"], KeyLabels());
+
+        await SetOtherDateAsync(cut, DateIn(21));
+        Assert.Empty(cut.FindAll(".wzw-err"));
+        await PressAsync(cut, 2);
+        Assert.Equal("Where", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task AJumpForward_CannotGoRoundAStepThatRefuses_ButBackIsAlwaysFree()
+    {
+        var cut = Render<EventWizardHost>();
+        await PressAsync(cut, 2);
+        await SetOtherDateAsync(cut, DateIn(-21));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
+        Assert.Equal("When", cut.Find("h1").TextContent);
+        Assert.Single(cut.FindAll(".wzw-err"));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[0].Click());
+        Assert.Equal("What kind of class", cut.Find("h1").TextContent);
+    }
+
     [Fact]
     public async Task CancelOnStepOne_LeavesForTheSchedule()
     {

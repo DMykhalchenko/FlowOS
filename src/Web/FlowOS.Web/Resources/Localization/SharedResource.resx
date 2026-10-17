@@ -2199,9 +2199,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Steps" xml:space="preserve">
     <value>Steps</value>
   </data>
-  <data name="Wizard.StepValue" xml:space="preserve">
-    <value>Step {0} of {1}</value>
-  </data>
   <data name="Wizard.StepAria" xml:space="preserve">
     <value>Step {0} of {1}: {2}</value>
   </data>
@@ -2228,5 +2225,68 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Inbox.Card.Online" xml:space="preserve">
     <value>online</value>
+  </data>
+  <data name="Wizard.When.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Wizard.When.OtherDate" xml:space="preserve">
+    <value>Other date</value>
+  </data>
+  <data name="Wizard.When.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Wizard.When.Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Wizard.When.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Wizard.When.NextDay" xml:space="preserve">
+    <value>(next day)</value>
+  </data>
+  <data name="Wizard.When.Repeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="Wizard.When.RepeatOnce" xml:space="preserve">
+    <value>Once</value>
+  </data>
+  <data name="Wizard.When.RepeatWeekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="Wizard.When.RepeatCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Wizard.When.Frequency" xml:space="preserve">
+    <value>Every</value>
+  </data>
+  <data name="Wizard.When.FrequencyWeekly" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Wizard.When.FrequencyMonthly" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Wizard.When.EndMode" xml:space="preserve">
+    <value>Ends</value>
+  </data>
+  <data name="Wizard.When.EndCount" xml:space="preserve">
+    <value>After N classes</value>
+  </data>
+  <data name="Wizard.When.EndUntil" xml:space="preserve">
+    <value>On a date</value>
+  </data>
+  <data name="Wizard.When.Count" xml:space="preserve">
+    <value>Number of classes</value>
+  </data>
+  <data name="Wizard.When.Until" xml:space="preserve">
+    <value>Last date</value>
+  </data>
+  <data name="Wizard.When.ErrStartInPast" xml:space="preserve">
+    <value>The start has already passed. Pick a later time.</value>
+  </data>
+  <data name="Wizard.When.ErrCount" xml:space="preserve">
+    <value>Enter a number from 1 to {0}.</value>
+  </data>
+  <data name="Wizard.When.ErrUntil" xml:space="preserve">
+    <value>Pick a date on or after the first class.</value>
   </data>
 </root>
