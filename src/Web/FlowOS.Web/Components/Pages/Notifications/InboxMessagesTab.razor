@@ -14,12 +14,7 @@
 
 @if (_state == TabState.Loading)
 {
-    <ul class="ib-list" aria-busy="true" aria-label="@Localizer["MyNotifications.Loading"]">
-        @for (var i = 0; i < 3; i++)
-        {
-            <li class="ib-row ib-row--skeleton" aria-hidden="true"></li>
-        }
-    </ul>
+    <FlowSkeleton Lines="3" />
 }
 else if (_state == TabState.Error)
 {
@@ -143,14 +138,18 @@ else
 
     private string Initials(ConversationRow row)
     {
+        // The first TEXT ELEMENT of a word, not its first char: a name that starts with a surrogate pair (an emoji, some scripts) would
+        // otherwise yield half of one.
         var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return parts.Length switch
         {
             0 => "?",
-            1 => char.ToUpperInvariant(parts[0][0]).ToString(),
-            _ => string.Concat(char.ToUpperInvariant(parts[0][0]), char.ToUpperInvariant(parts[^1][0])),
+            1 => FirstLetter(parts[0]),
+            _ => FirstLetter(parts[0]) + FirstLetter(parts[^1]),
         };
     }
+
+    private static string FirstLetter(string word) => StringInfo.GetNextTextElement(word).ToUpperInvariant();
 
     // The relation the counterpart has to the space the reader acts for, and the space's name where the row belongs to a space's
     // list (D24-Q13: two threads with one student when the reader is also the host — they must be told apart).

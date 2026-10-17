@@ -114,6 +114,36 @@ public sealed class InboxTabsPageTests : FlowOSTestContext
         Assert.Single(onEvents.FindAll("button.mn-mark-all"));
     }
 
+    [Fact]
+    public void OnlyTheSelectedTabIsInTheTabOrder_AndTheArrowsMoveBetweenThem()
+    {
+        var cut = RenderPage();
+        Assert.Equal("0", cut.Find("#mn-tab-messages").GetAttribute("tabindex"));
+        Assert.Equal("-1", cut.Find("#mn-tab-events").GetAttribute("tabindex"));
+
+        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+
+        Assert.True(IsShown(cut, "mn-panel-events"));
+        Assert.Equal("-1", cut.Find("#mn-tab-messages").GetAttribute("tabindex"));
+        Assert.Equal("0", cut.Find("#mn-tab-events").GetAttribute("tabindex"));
+
+        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Home" });
+        Assert.True(IsShown(cut, "mn-panel-messages"));
+
+        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "End" });
+        Assert.True(IsShown(cut, "mn-panel-events"));
+    }
+
+    [Fact]
+    public void AKeyThatIsNotATabKey_ChangesNothing()
+    {
+        var cut = RenderPage();
+
+        cut.Find("[role=tablist]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" });
+
+        Assert.True(IsShown(cut, "mn-panel-messages"));
+    }
+
     private sealed class CountingClient : IConversationsClient
     {
         public IReadOnlyList<ConversationRow> Rows { get; set; } = [];

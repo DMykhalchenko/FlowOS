@@ -15,7 +15,6 @@
     text-decoration: none;
 }
 .ib-row--selected { background: var(--take-lo); }
-.ib-row--skeleton { min-height: 64px; background: linear-gradient(90deg, var(--paper-1) 0, var(--paper) 50%, var(--paper-1) 100%); opacity: .6; }
 .ib-row:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 @media (hover: hover) {

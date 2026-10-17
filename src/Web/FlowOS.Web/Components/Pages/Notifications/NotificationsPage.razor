@@ -32,8 +32,9 @@
 
     @* D24-I1 — two tabs. The unread count is in the title of «Повідомлення» and is not shown at zero (D29-E6); both panels stay
        mounted so the count keeps living while «Події» is open — the hidden one is only not shown. *@
-    <div class="mn-tabs" role="tablist" aria-label="@Localizer["MyNotifications.Title"]">
+    <div class="mn-tabs" role="tablist" aria-label="@Localizer["MyNotifications.Title"]" @onkeydown="OnTabKeyDown">
         <button type="button" role="tab" id="mn-tab-messages" class="mn-tab" aria-selected="@(_tab == InboxTab.Messages ? "true" : "false")"
+                tabindex="@(_tab == InboxTab.Messages ? 0 : -1)" @ref="_messagesTab"
                 aria-controls="mn-panel-messages" @onclick="() => SelectTab(InboxTab.Messages)">
             @Localizer["Inbox.Tab.Messages"]@if (_unreadConversations > 0)
             {
@@ -41,6 +42,7 @@
             }
         </button>
         <button type="button" role="tab" id="mn-tab-events" class="mn-tab" aria-selected="@(_tab == InboxTab.Events ? "true" : "false")"
+                tabindex="@(_tab == InboxTab.Events ? 0 : -1)" @ref="_eventsTab"
                 aria-controls="mn-panel-events" @onclick="() => SelectTab(InboxTab.Events)">
             @Localizer["Inbox.Tab.Events"]
         </button>
@@ -171,6 +173,27 @@
     protected override void OnParametersSet()
     {
         _tab = string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
+    }
+
+    // The ARIA tabs pattern: one tab is in the tab order, the arrows move between them (and Home/End jump), the selected tab follows focus.
+    private ElementReference _messagesTab;
+    private ElementReference _eventsTab;
+
+    private async Task OnTabKeyDown(KeyboardEventArgs e)
+    {
+        InboxTab? target = e.Key switch
+        {
+            "ArrowRight" or "ArrowLeft" => _tab == InboxTab.Messages ? InboxTab.Events : InboxTab.Messages,
+            "Home" => InboxTab.Messages,
+            "End" => InboxTab.Events,
+            _ => null,
+        };
+
+        if (target is not { } next)
+            return;
+
+        SelectTab(next);
+        await (next == InboxTab.Messages ? _messagesTab : _eventsTab).FocusAsync();
     }
 
     private void SelectTab(InboxTab tab)

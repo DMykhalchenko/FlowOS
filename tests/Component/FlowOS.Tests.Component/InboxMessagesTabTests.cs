@@ -122,6 +122,34 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheInitialsOfANameThatStartsWithASurrogatePair_AreWholeLetters_NotHalfAPair()
+    {
+        _client.Rows = [Row(name: "\U0001F33F Лотос", last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var initials = cut.Find(".ib-avatar").TextContent;
+            Assert.Equal("\U0001F33F\u041B", initials);
+            Assert.DoesNotContain('\uFFFD', initials);
+        });
+    }
+
+    [Fact]
+    public void WhileItLoads_ItShowsTheSharedSkeleton_NotABespokeOne()
+    {
+        var gate = new TaskCompletionSource();
+        _client.Gate = gate.Task;
+
+        var cut = RenderTab();
+
+        Assert.NotEmpty(cut.FindAll(".flow-skeleton"));
+        gate.SetResult();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".flow-skeleton")));
+    }
+
+    [Fact]
     public void TheContextNamesTheRelationAndTheSpaceTheRowBelongsTo()
     {
         _client.Rows = [Row(relation: ConversationRelation.StudentOfThisSpace, space: Studio, spaceName: "Простір Дихання", last: Msg("Привіт"))];
@@ -254,18 +282,21 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     {
         public IReadOnlyList<ConversationRow> Rows { get; set; } = [];
         public bool Fail { get; set; }
+        public Task? Gate { get; set; }
         public Guid? LastActor { get; private set; }
         public IReadOnlyCollection<Guid> LastSpaces { get; private set; } = [];
 
-        public Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(
+        public async Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(
             Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
         {
             LastActor = actorId;
             LastSpaces = spaceIds;
+            if (Gate is not null)
+                await Gate;
             if (Fail)
                 throw new InvalidOperationException("boom");
 
-            return Task.FromResult(ConversationsResult<IReadOnlyList<ConversationRow>>.Success(Rows));
+            return ConversationsResult<IReadOnlyList<ConversationRow>>.Success(Rows);
         }
 
         public Task<ConversationsResult<int>> UnreadAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
