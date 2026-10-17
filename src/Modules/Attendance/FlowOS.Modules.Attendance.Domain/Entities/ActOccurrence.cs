@@ -4,14 +4,17 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
+using System.Text.Json.Serialization;
 
 namespace FlowOS.Modules.Attendance.Domain.Entities;
 
 // Aggregate root for a single physical gathering and all its role-signatures (DEC-039).
 // One occurrence per ScheduleSlot; consistency boundary for presence-key assembly and
-// the role-in-act independence invariant (EDGE-001). ITenantOwned — the act physically
-// happens inside a studio and is income-relevant to the Host (DEC-039).
-public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
+// the role-in-act independence invariant (EDGE-001). INullableTenantOwned (DEC-364) — the act
+// usually happens inside a studio and is income-relevant to the Host (DEC-039), but an independent
+// teacher's class has no studio and so no tenant (#4952). Nothing opens such an occurrence yet: the
+// aggregate only gained the shape (slice 2 of #7393); the events and the sweeper follow.
+public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
 {
     // Reflection stays meaningful only while the act is fresh; after this window the inbox
     // closes and no new signal may be issued (T3b).
@@ -28,7 +31,18 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     private readonly List<ComposedTrustLedgerEdge> _composedLedgerEdges = [];
 
     public ActOccurrenceId Id { get; private set; }
-    public TenantId TenantId { get; private set; }
+    // Nullable, EF-mapped storage — present unless the class has no studio (DEC-364). The same shape as Booking.TenantIdOrNull (DEC-119).
+    public TenantId? TenantIdOrNull { get; private set; }
+
+    // Backward-compatible view for every tenant-scoped consumer, which is every consumer today: nothing opens an occurrence with no tenant
+    // yet, so this cannot throw. It throws loudly — rather than returning a default tenant — for the studio-less occurrence the later
+    // slices of #7393 will open, so a consumer that has not been made null-aware fails visibly instead of writing under the wrong tenant.
+    [JsonIgnore]
+    public TenantId TenantId => TenantIdOrNull
+        ?? throw new InvalidOperationException("attendance.tenant_id_not_applicable_for_studioless_occurrence");
+
+    TenantId? INullableTenantOwned.TenantId => TenantIdOrNull;
+
     public SlotId SlotId { get; private set; }
     // Denormalized from Scheduling.ScheduleSlot.Discipline at Open() (#2093) — mirrors the SlotId
     // correlation pattern: a plain taxonomy slug, never a cross-module type reference. Feeds
@@ -69,7 +83,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         ActOccurrenceId id, TenantId tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline, TrustSubjectRef? conductor)
     {
         Id = id;
-        TenantId = tenantId;
+        TenantIdOrNull = tenantId;
         SlotId = slotId;
         Discipline = discipline;
         ExpectedEndAt = expectedEndAt;
