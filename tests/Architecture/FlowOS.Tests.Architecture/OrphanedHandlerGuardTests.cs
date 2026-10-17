@@ -257,6 +257,10 @@ public sealed class OrphanedHandlerGuardTests
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
         ["CreateScheduleSlotDraftHandler"] = "#7317 — the event wizard's «Чернетка» key is the first caller; the aggregate and the transition that enforces the invariants are built here (#7306)",
         ["SetRentalTermsHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen (and the premises wizard, #7502) is the first caller; the terms are read by the rent handlers already",
+        ["RequestHallRentalHandler"] = "#7360 — the teacher's «Знайти зал і шторка оренди» (#7361) is the first caller; the aggregate, the handlers and the lease a confirmation creates are built here (#7337)",
+        ["ConfirmHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
+        ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
+        ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
         ["AcceptWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that takes the held seat is not yet built (this task, #7322, is its blocker)",
         ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
     };
