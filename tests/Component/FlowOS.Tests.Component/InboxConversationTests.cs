@@ -151,6 +151,8 @@ public sealed class InboxConversationTests : FlowOSTestContext
         // Asked for after the render, because `autofocus` does not fire when the pane is mounted by a client-side navigation.
         var focused = JSInterop.VerifyFocusAsyncInvoke();
         Assert.Equal(cut.Find("textarea.ic-field").GetAttribute("blazor:elementreference"), ((ElementReference)focused.Arguments[0]!).Id);
+        // Without preventScroll a phone scrolls the pane's ancestor and the header goes off the top.
+        Assert.Equal(true, focused.Arguments[1]);
     }
 
     [Fact]

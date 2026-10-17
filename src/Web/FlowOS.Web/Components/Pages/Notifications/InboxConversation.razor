@@ -378,7 +378,9 @@
             return;
 
         _focusField = false;
-        await _field.FocusAsync();
+        // preventScroll: on a phone the pane is taller than the space the shell leaves it, and a plain focus() scrolls that ancestor to bring the
+        // field into view — the header (back, name, relation) ended up above the screen with nothing to scroll back (#7450, measured at 390 px).
+        await _field.FocusAsync(preventScroll: true);
     }
 
     private void OpenTemplates() => _templatesOpen = !_templatesOpen;
