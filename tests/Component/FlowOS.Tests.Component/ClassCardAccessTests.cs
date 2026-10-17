@@ -52,14 +52,15 @@ public sealed class ClassCardAccessTests
         return slot;
     }
 
-    private void Booked(ScheduleSlot slot, PlatformActorId person)
+    private void Booked(ScheduleSlot slot, PlatformActorId person, bool confirmed = true)
     {
         var client = Client.CreateLinked(Studio, person, "a@example.com", "Олена");
         _clients.GetByLinkedActorAcrossTenantsAsync(person, Arg.Any<CancellationToken>()).Returns([client]);
         var booking = BookingAggregate.Create(
             Studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: DateTimeOffset.UtcNow);
-        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        if (confirmed)
+            booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
         _bookings.FindByActorSubjectAsync(person, Arg.Any<CancellationToken>()).Returns([]);
         _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([booking]);
     }
@@ -166,6 +167,30 @@ public sealed class ClassCardAccessTests
 
         Assert.True(forTheBooked!.IsCancelled);
         Assert.Null(forAStranger);
+    }
+
+    // Cancelling a class cancels its bookings, so a test for a CONFIRMED booking would hide the cancellation from the people it was cancelled on.
+    [Fact]
+    public async Task ACancelledClass_IsStillToldToSomebodyWhoseBookingIsNoLongerConfirmed()
+    {
+        var slot = Stored();
+        slot.Cancel("host_cancelled", DateTimeOffset.UtcNow);
+        var formerlyBooked = PlatformActorId.New();
+        Booked(slot, formerlyBooked, confirmed: false);
+
+        var card = await ReadAsync(slot.Id.Value, formerlyBooked);
+
+        Assert.True(card!.IsCancelled);
+    }
+
+    [Fact]
+    public async Task AnOpenInvitationOnlyClass_IsNotShownOnAnUnconfirmedBooking()
+    {
+        var slot = Stored(byInvitation: true);
+        var requested = PlatformActorId.New();
+        Booked(slot, requested, confirmed: false);
+
+        Assert.Null(await ReadAsync(slot.Id.Value, requested));
     }
 
     [Fact]

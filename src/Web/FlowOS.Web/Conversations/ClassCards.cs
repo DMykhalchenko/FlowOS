@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Conversations;
 
@@ -40,14 +43,20 @@ public static class ClassCardAccess
         if (slot is null || slot.Status == ScheduleSlotStatus.Draft)
             return null;
 
-        var hasStanding = IsStaff(slot, reader, readingAs)
-            || await OnlineJoinClient.IsConfirmedParticipantAsync(sp, slot, reader, cancellationToken).ConfigureAwait(false);
+        var cancelled = slot.Status == ScheduleSlotStatus.Cancelled;
+        var isStaff = IsStaff(slot, reader, readingAs);
 
-        // A cancelled class is told to the people it concerned — staff and the booked — and nobody else: to a stranger it is as gone as one
-        // that never was.
-        var mayShow = slot.Status == ScheduleSlotStatus.Cancelled
-            ? hasStanding
-            : hasStanding || !slot.ByInvitation;
+        // A cancelled class is told to the people it concerned — staff and everyone who held a booking — and nobody else: to a stranger it is as
+        // gone as one that never was. «Held a booking» is ANY status, not Confirmed: cancelling a class cancels its bookings
+        // (CancelBookingsForCancelledSlot), so a test for a confirmed one would hide the cancellation from exactly the people it was
+        // cancelled on.
+        var booked = isStaff
+            ? true
+            : cancelled
+                ? await HeldABookingAsync(sp, slot, reader, cancellationToken).ConfigureAwait(false)
+                : await OnlineJoinClient.IsConfirmedParticipantAsync(sp, slot, reader, cancellationToken).ConfigureAwait(false);
+
+        var mayShow = cancelled ? booked : booked || !slot.ByInvitation;
         if (!mayShow)
             return null;
 
@@ -65,6 +74,30 @@ public static class ClassCardAccess
 
         return IsStaff(slot, author, writingAs)
             || await OnlineJoinClient.IsConfirmedParticipantAsync(sp, slot, author, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The same two ways a booking is keyed as `OnlineJoinClient` reads them (a CRM client linked to the person, or the person itself for a
+    // venue-less class) — with no status filter.
+    private static async Task<bool> HeldABookingAsync(
+        IServiceProvider sp, ScheduleSlot slot, PlatformActorId person, CancellationToken cancellationToken)
+    {
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var slotGuid = slot.Id.Value;
+
+        var own = await bookings.FindByActorSubjectAsync(person, cancellationToken).ConfigureAwait(false);
+        if (own.Any(b => b.SlotId.Value == slotGuid))
+            return true;
+
+        var clients = await sp.GetRequiredService<IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(person, cancellationToken).ConfigureAwait(false);
+        foreach (var client in clients)
+        {
+            var theirs = await bookings.GetByClientAcrossTenantsAsync(new BookingClientId(client.Id.Value), cancellationToken).ConfigureAwait(false);
+            if (theirs.Any(b => b.SlotId.Value == slotGuid))
+                return true;
+        }
+
+        return false;
     }
 
     private static Task<ScheduleSlot?> FindAsync(IServiceProvider sp, Guid classId, CancellationToken cancellationToken) =>
