@@ -89,7 +89,8 @@ public sealed class Conversation : IHasDomainEvents
         ConversationParty onBehalfOf,
         string? text,
         WriteBasis basis,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        MessageContext? context = null)
     {
         // D24-Q7: an erased participant closes the thread before any other answer — it is not a lost relationship.
         if (IsReadOnly)
@@ -109,7 +110,7 @@ public sealed class Conversation : IHasDomainEvents
 
         var recipient = onBehalfOf == PartyA ? PartyB : PartyA;
         LastMessageAt = now;
-        return Message.Create(Id, author, onBehalfOf, recipient, messageText, now);
+        return Message.Create(Id, author, onBehalfOf, recipient, messageText, now, context);
     }
 
     /// <summary>Advances a party's read mark. It only moves forward; an older mark changes nothing and raises nothing.</summary>

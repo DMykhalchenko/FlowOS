@@ -35,6 +35,20 @@ public sealed class SendMessageHandlerTests
     private static async Task<string> KeyOfAsync(Func<Task> act) =>
         (await Assert.ThrowsAsync<InvalidOperationException>(act)).Message;
 
+    // #7865 / D24-C1 — the context the sender attaches is stored with the message, unresolved; a send without one is unchanged.
+    [Fact]
+    public async Task ASendWithAContext_StoresItOnTheMessage_AndAnotherWithoutOneStoresNone()
+    {
+        _platform.State = ChannelState.Open;
+        var context = new MessageContext("class", Guid.NewGuid());
+
+        var withContext = await Handler().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "See the class", context), default);
+        var without = await Handler().HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "No class"), default);
+
+        Assert.Equal(context, _store.StoredMessages.Single(m => m.Id == withContext.MessageId).Context);
+        Assert.Null(_store.StoredMessages.Single(m => m.Id == without.MessageId).Context);
+    }
+
     [Fact]
     public async Task FirstSend_CreatesTheConversation_AndStoresTheMessage()
     {

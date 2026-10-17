@@ -24,7 +24,8 @@ public sealed class Message : IHasDomainEvents
         PlatformActorId author,
         ConversationParty onBehalfOf,
         MessageText text,
-        DateTimeOffset sentAt)
+        DateTimeOffset sentAt,
+        MessageContext? context)
     {
         Id = id;
         ConversationId = conversationId;
@@ -32,6 +33,8 @@ public sealed class Message : IHasDomainEvents
         OnBehalfOf = onBehalfOf;
         Text = text.Value;
         SentAt = sentAt;
+        ContextKind = context?.Kind;
+        ContextId = context?.Id;
     }
 
     public MessageId Id { get; private set; }
@@ -49,6 +52,14 @@ public sealed class Message : IHasDomainEvents
     /// </summary>
     public bool IsRedacted { get; private set; }
 
+    // What the message is about (D24-C1): two columns, both set or both null. Stored as given and never resolved here.
+    public string? ContextKind { get; private set; }
+    public Guid? ContextId { get; private set; }
+
+    /// <summary>The reference the sender attached, or null. Gone with the text when the message is redacted.</summary>
+    public MessageContext? Context =>
+        ContextKind is { } kind && ContextId is { } id ? new MessageContext(kind, id) : null;
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -58,6 +69,10 @@ public sealed class Message : IHasDomainEvents
     {
         Text = string.Empty;
         IsRedacted = true;
+
+        // The class a message pointed at says what its author was writing about; it goes with the words (D38-D1).
+        ContextKind = null;
+        ContextId = null;
     }
 
     // Only a conversation stores a message: every rule about who may write, and when, is checked there.
@@ -67,10 +82,11 @@ public sealed class Message : IHasDomainEvents
         ConversationParty onBehalfOf,
         ConversationParty recipient,
         MessageText text,
-        DateTimeOffset sentAt)
+        DateTimeOffset sentAt,
+        MessageContext? context = null)
     {
-        var message = new Message(MessageId.New(), conversationId, author, onBehalfOf, text, sentAt);
-        message._domainEvents.Add(new MessageSent(conversationId, message.Id, author, onBehalfOf, recipient, sentAt));
+        var message = new Message(MessageId.New(), conversationId, author, onBehalfOf, text, sentAt, context);
+        message._domainEvents.Add(new MessageSent(conversationId, message.Id, author, onBehalfOf, recipient, sentAt, context));
         return message;
     }
 }

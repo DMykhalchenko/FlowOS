@@ -413,8 +413,9 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - **erasure (D24-Q7, D38-D1, #7845):** when its author's account is deleted, a message written on that person's OWN behalf is **redacted** — the text is removed (`IsRedacted`), the record stays: when, by whom (an account reference without a name), on behalf of whom. What a person wrote **for a space** is the space's and is not redacted; the thread of the deleted participant becomes read-only (`Conversation.MarkParticipantErased`)
   - immutable; text trimmed, not empty, at most 2000 characters (Unicode text elements) and 8000 UTF-16 units (`conversations.message_empty`, `conversations.message_too_long`, D24-Q8)
   - the author — always a person — is always stored; on behalf of a space it is whoever wrote for it (DEC-257, D24-I4)
+  - **context (#7865, D24-C1, D24-Q3):** a message may carry what it is about — `MessageContext`, a `Kind` (a lower-case slug, at most 32 characters, `"class"` first) and an `Id`. The sender sets it (the class sheet, «Написати записаним»); Conversations **stores it and never resolves it** (it references only the kernel), and Web draws the card. A malformed kind or an empty id is `conversations.context_invalid`; an unknown kind is not this module's to refuse. Stored in two nullable columns, `context_kind` and `context_id`. It goes with the text when the message is redacted — the class a person wrote about is part of what they wrote
 - Events:
-  - MessageSent (names the people, never the body; carries personal data)
+  - MessageSent (names the people, never the body; carries personal data). Carries the `Context` too when there is one — not text, optional and trailing, so an event written before the field existed deserialises with none
 
 ---
 
