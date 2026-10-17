@@ -288,10 +288,10 @@
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
-    // Who the message goes AS: the person themselves, or the space they act for.
+    // Who the message goes AS: the person themselves, or the space they act for. Short on purpose — the space's name is long and the header already carries it.
     private string Placeholder(ConversationRow row) =>
-        row.ActingForSpaceName is { Length: > 0 } space
-            ? Localizer["Inbox.Convo.PlaceholderAsSpace", space]
+        row.ActingForSpaceName is { Length: > 0 }
+            ? Localizer["Inbox.Convo.PlaceholderAsSpace"]
             : Localizer["Inbox.Convo.Placeholder"];
 
     // D24-I4 — a message written FOR a space always says who wrote it, on both sides' screens.

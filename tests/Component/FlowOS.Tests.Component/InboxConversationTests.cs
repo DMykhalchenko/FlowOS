@@ -121,7 +121,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
 
         var cut = RenderPane();
 
-        cut.WaitForAssertion(() => Assert.Equal("Message from Flow Studio", cut.Find("textarea").GetAttribute("placeholder")));
+        cut.WaitForAssertion(() => Assert.Equal("As the space", cut.Find("textarea").GetAttribute("placeholder")));
     }
 
     [Fact]

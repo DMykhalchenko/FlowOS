@@ -2083,7 +2083,7 @@ Submitted: {SubmittedAt}</value>
     <value>Message</value>
   </data>
   <data name="Inbox.Convo.PlaceholderAsSpace" xml:space="preserve">
-    <value>Message from {0}</value>
+    <value>As the space</value>
   </data>
   <data name="Inbox.Convo.Send" xml:space="preserve">
     <value>Send</value>

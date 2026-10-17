@@ -2056,7 +2056,7 @@ Email: {Email}
     <value>Повідомлення</value>
   </data>
   <data name="Inbox.Convo.PlaceholderAsSpace" xml:space="preserve">
-    <value>Повідомлення від {0}</value>
+    <value>Від простору</value>
   </data>
   <data name="Inbox.Convo.Send" xml:space="preserve">
     <value>Надіслати</value>
