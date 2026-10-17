@@ -69,6 +69,8 @@ public static class DomainErrorCodes
         public const string ClassCancelled = "schedule.class_cancelled";
         // DEC-236 item 3 (#7384) — moving a class online is not a general format change.
         public const string ClassAlreadyOnline = "schedule.class_already_online";
+        // DEC-362 B-5 (#7904) — placing a practitioner's draft in a studio's hall.
+        public const string NoLeaseForHall = "schedule.no_lease_for_hall";
         // #6978 / DEC-163 — online classes (a room link instead of a hall).
         public const string OnlineLinkRequired = "schedule.online_link_required";
         public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
