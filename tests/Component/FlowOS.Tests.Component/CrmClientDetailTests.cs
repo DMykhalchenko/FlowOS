@@ -372,16 +372,19 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TelegramRowRenders_OnlyWhenConnectedAndOnMessageClickWired()
+    public void TelegramRow_IsAFactNotAnAction_RendersWhenConnectedWithOrWithoutOnMessageClick()
     {
         var connectedNoHandler = Render<CrmClientDetail>(p => p.Add(c => c.Card,
             MakeCard("Active", isErased: false, isTelegramConnected: true)));
-        Assert.DoesNotContain("Telegram", connectedNoHandler.Markup);
+        Assert.Contains("Telegram", connectedNoHandler.Markup);
+        Assert.Empty(connectedNoHandler.FindAll(".cc-plate button.cc-ak-prim"));
 
         var connectedWithHandler = Render<CrmClientDetail>(p => p
             .Add(c => c.Card, MakeCard("Active", isErased: false, isTelegramConnected: true))
             .Add(c => c.OnMessageClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { })));
-        Assert.Contains("Telegram", connectedWithHandler.Markup);
+        var row = connectedWithHandler.FindAll(".cc-row").Single(r => r.TextContent.Contains("Telegram"));
+        Assert.Empty(row.QuerySelectorAll("button, a"));
+        Assert.Single(connectedWithHandler.FindAll(".cc-plate .cc-ak-prim"));
 
         var notConnected = Render<CrmClientDetail>(p => p
             .Add(c => c.Card, MakeCard("Active", isErased: false, isTelegramConnected: false))
