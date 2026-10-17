@@ -51,4 +51,27 @@ public sealed class HostLeaseEmptinessProbeTests : IClassFixture<OutboxFixture>
 
         Assert.Equal(ProbeAnswer.Zero, answer);
     }
+
+    // #7337 — the same control for a rental request: any status counts, the requester is the actor.
+    [Fact]
+    public async Task HallRentalRequestProbe_ReturnsNonZero_ForARequester_AndZeroForAnotherActor()
+    {
+        var requester = PlatformActorId.New();
+        var now = DateTimeOffset.UtcNow;
+        var request = FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest.Request(
+            new TenantId(Guid.NewGuid()), requester, Guid.NewGuid(), now.AddDays(2), now.AddDays(2).AddHours(1), now);
+        request.Cancel(FlowOS.Modules.Leasing.Domain.Rentals.RentalParty.Requester, "changed_mind", now);
+
+        await using (var db = Db())
+        {
+            db.HallRentalRequests.Add(request);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var probe = new HallRentalRequestEmptinessProbe(read);
+
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(requester, default));
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
 }

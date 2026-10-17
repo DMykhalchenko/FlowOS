@@ -1,0 +1,368 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Leasing.Domain;
+
+// #7337 / DEC-228 item 1, against a REAL database: the request lifecycle through the real handlers and repositories, the
+// lease a confirmation creates, and the overlap rule. The one double is IHallWindowAvailability, which in production is
+// answered from Scheduling by the Web layer; here it can be told to refuse so the handlers' reaction to a refusal is seen.
+[Trait("Category", "RequiresContainer")]
+[Collection(LeasingPostgresCollection.Name)]
+public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private static readonly TenantId Landlord = TenantId.New();
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+    private static readonly Guid Hall = Guid.NewGuid();
+
+    private string _connectionString = "";
+    private readonly Availability _availability = new();
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"leasing_rental_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = new LeasingDbContext(Options());
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private DbContextOptions<LeasingDbContext> Options() =>
+        new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;
+
+    private static DateTimeOffset Start(int hours = 0) => DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(10 + hours) is var d
+        ? new DateTimeOffset(d, TimeSpan.Zero) : default;
+
+    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), TimeProvider.System).HandleAsync(
+            new SetRentalTermsCommand(
+                Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], IsRentable: rentable),
+            CancellationToken.None);
+    }
+
+    private async Task<HallRentalRequest> RequestAsync(DateTimeOffset start, int minutes = 90, PlatformActorId? by = null, TenantId? landlord = null)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        return await new RequestHallRentalHandler(
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, TimeProvider.System)
+            .HandleAsync(
+                new RequestHallRentalCommand(landlord ?? Landlord, by ?? Teacher, Hall, start, start.AddMinutes(minutes)),
+                CancellationToken.None);
+    }
+
+    private async Task ConfirmAsync(HallRentalRequestId id, TenantId? landlord = null)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        await new ConfirmHallRentalHandler(
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, TimeProvider.System)
+            .HandleAsync(new ConfirmHallRentalCommand(landlord ?? Landlord, id), CancellationToken.None);
+    }
+
+    private async Task<HallRentalRequest> ReloadAsync(HallRentalRequestId id)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        return await ctx.HallRentalRequests.AsNoTracking().SingleAsync(r => r.Id == id);
+    }
+
+    [Fact]
+    public async Task UnderManualTerms_TheRequestWaits_AndConfirmingCreatesTheLeaseAndTheSnapshot()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hour: 35_000);
+        var start = Start();
+
+        var pending = await RequestAsync(start, minutes: 90);
+        var stored = await ReloadAsync(pending.Id);
+        Assert.Equal(HallRentalStatus.Pending, stored.Status);
+        Assert.Null(stored.HostLeaseId);
+
+        await ConfirmAsync(pending.Id);
+
+        var confirmed = await ReloadAsync(pending.Id);
+        Assert.Equal(HallRentalStatus.Confirmed, confirmed.Status);
+        // 1.5 h at 350 ₴, all before the evening threshold: the figure of D18-C1.
+        Assert.Equal(52_500, confirmed.PriceKopecks);
+        await using var ctx = new LeasingDbContext(Options());
+        var lease = await ctx.HostLeases.AsNoTracking().SingleAsync(l => l.Id == confirmed.HostLeaseId);
+        Assert.Equal(HostLeaseStatus.Active, lease.Status);
+        Assert.Equal(0, lease.RateKopecks);
+        Assert.Equal(Teacher, lease.GranteeActorId);
+        Assert.Equal(Hall, lease.HallId);
+        Assert.Equal(start, lease.EffectiveFromUtc);
+    }
+
+    [Fact]
+    public async Task UnderAutoTerms_TheRequestIsConfirmedAtOnce_WithItsLease()
+    {
+        await SetTermsAsync(ConfirmationMode.Auto);
+
+        var request = await RequestAsync(Start());
+
+        var stored = await ReloadAsync(request.Id);
+        Assert.Equal(HallRentalStatus.Confirmed, stored.Status);
+        Assert.NotNull(stored.HostLeaseId);
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Equal(1, await ctx.HostLeases.CountAsync(l => l.TenantId == Landlord));
+    }
+
+    // The control for the next test: the same hall, the same call, with terms that say it is for rent.
+    [Fact]
+    public async Task AHallThatIsNotForRent_CannotBeAskedFor()
+    {
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start()));
+        Assert.Equal("hall_rental.hall_not_rentable", none.Message);
+
+        await SetTermsAsync(ConfirmationMode.Manual, rentable: false);
+        var off = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start()));
+        Assert.Equal("hall_rental.hall_not_rentable", off.Message);
+
+        await SetTermsAsync(ConfirmationMode.Manual, rentable: true);
+        Assert.Equal(HallRentalStatus.Pending, (await RequestAsync(Start())).Status);
+    }
+
+    [Fact]
+    public async Task ASecondConfirmationOfAnOverlappingWindow_IsRefused_ButAbuttingWindowsBothConfirm()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var first = await RequestAsync(Start(0), minutes: 60);
+        var overlapping = await RequestAsync(Start(0).AddMinutes(30), minutes: 60, by: PlatformActorId.New());
+        var abutting = await RequestAsync(Start(0).AddMinutes(60), minutes: 60, by: PlatformActorId.New());
+
+        await ConfirmAsync(first.Id);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmAsync(overlapping.Id));
+        await ConfirmAsync(abutting.Id);
+
+        Assert.Equal("hall_rental.window_taken", ex.Message);
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(overlapping.Id)).Status);
+        Assert.Equal(HallRentalStatus.Confirmed, (await ReloadAsync(abutting.Id)).Status);
+    }
+
+    // Under Auto the overlap is refused at the request itself, and nothing is left behind.
+    [Fact]
+    public async Task UnderAutoTerms_ARequestOverTakenWindow_IsRefused_AndLeavesNothing()
+    {
+        await SetTermsAsync(ConfirmationMode.Auto);
+        await RequestAsync(Start(), minutes: 60);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RequestAsync(Start().AddMinutes(15), minutes: 60, by: PlatformActorId.New()));
+
+        Assert.Equal("hall_rental.window_taken", ex.Message);
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Equal(1, await ctx.HallRentalRequests.CountAsync(r => r.TenantId == Landlord));
+        Assert.Equal(1, await ctx.HostLeases.CountAsync(l => l.TenantId == Landlord));
+    }
+
+    // Scheduling says the studio's own class fills the window: nothing is stored.
+    [Fact]
+    public async Task WhenTheStudiosOwnClassFillsTheWindow_TheRequestIsRefused_AndNothingIsStored()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        _availability.Refuse = "schedule.hall_unavailable";
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start()));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Equal(0, await ctx.HallRentalRequests.CountAsync(r => r.TenantId == Landlord));
+    }
+
+    // A class the studio put there AFTER the request was made is still caught at confirmation.
+    [Fact]
+    public async Task ConfirmationRechecksTheWindow_AgainstWhatHappenedSinceTheRequest()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var request = await RequestAsync(Start());
+        _availability.Refuse = "schedule.hall_unavailable";
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmAsync(request.Id));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(request.Id)).Status);
+    }
+
+    [Fact]
+    public async Task TheSnapshotIsNotRepriced_WhenTheTermsChangeAfterConfirmation()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hour: 35_000);
+        var request = await RequestAsync(Start(), minutes: 60);
+        await ConfirmAsync(request.Id);
+
+        await SetTermsAsync(ConfirmationMode.Manual, hour: 90_000);
+
+        Assert.Equal(35_000, (await ReloadAsync(request.Id)).PriceKopecks);
+    }
+
+    [Fact]
+    public async Task Declining_LeavesNoLease()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var request = await RequestAsync(Start());
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            await new DeclineHallRentalHandler(new HallRentalRequestRepository(ctx), TimeProvider.System)
+                .HandleAsync(new DeclineHallRentalCommand(Landlord, request.Id, "busy"), CancellationToken.None);
+        }
+
+        Assert.Equal(HallRentalStatus.Declined, (await ReloadAsync(request.Id)).Status);
+        await using var check = new LeasingDbContext(Options());
+        Assert.Equal(0, await check.HostLeases.CountAsync(l => l.TenantId == Landlord));
+    }
+
+    private async Task CancelAsync(HallRentalRequestId id, RentalParty by, PlatformActorId? caller = null)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        await new CancelHallRentalHandler(new HallRentalRequestRepository(ctx), new HostLeaseRepository(ctx), TimeProvider.System)
+            .HandleAsync(new CancelHallRentalCommand(Landlord, id, by, caller, "changed_mind"), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task CancellingAConfirmedRental_EndsTheLease_SoTheWindowIsFreeAgain()
+    {
+        await SetTermsAsync(ConfirmationMode.Auto);
+        var request = await RequestAsync(Start());
+
+        await CancelAsync(request.Id, RentalParty.Requester, Teacher);
+
+        var stored = await ReloadAsync(request.Id);
+        Assert.Equal(HallRentalStatus.Cancelled, stored.Status);
+        await using var ctx = new LeasingDbContext(Options());
+        var lease = await ctx.HostLeases.AsNoTracking().SingleAsync(l => l.Id == stored.HostLeaseId);
+        Assert.Equal(HostLeaseStatus.Ended, lease.Status);
+        // Free again: the same window can be requested and confirmed by someone else.
+        Assert.Equal(HallRentalStatus.Confirmed, (await RequestAsync(Start(), by: PlatformActorId.New())).Status);
+    }
+
+    [Fact]
+    public async Task OnlyTheRequesterMayCancelAsTheRequester()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var request = await RequestAsync(Start());
+
+        var stranger = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CancelAsync(request.Id, RentalParty.Requester, PlatformActorId.New()));
+        var nobody = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CancelAsync(request.Id, RentalParty.Requester));
+
+        Assert.Equal("hall_rental.not_the_requester", stranger.Message);
+        Assert.Equal("hall_rental.not_the_requester", nobody.Message);
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(request.Id)).Status);
+        // And the control: the requester themselves may.
+        await CancelAsync(request.Id, RentalParty.Requester, Teacher);
+        Assert.Equal(HallRentalStatus.Cancelled, (await ReloadAsync(request.Id)).Status);
+    }
+
+    [Fact]
+    public async Task AnotherStudiosRequest_IsNotFoundForThisStudio()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var request = await RequestAsync(Start());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmAsync(request.Id, TenantId.New()));
+
+        Assert.Equal("hall_rental.not_found", ex.Message);
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(request.Id)).Status);
+    }
+
+    [Fact]
+    public async Task TheRequestersListCrossesStudios_TheStudiosListDoesNot()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var mine = await RequestAsync(Start(), by: Teacher);
+        await RequestAsync(Start(5), by: PlatformActorId.New());
+
+        await using var ctx = new LeasingDbContext(Options());
+        var repo = new HallRentalRequestRepository(ctx);
+
+        Assert.Equal(mine.Id, Assert.Single(await repo.ListForRequesterAsync(Teacher, CancellationToken.None)).Id);
+        Assert.Equal(2, (await repo.ListForLandlordAsync(Landlord, CancellationToken.None)).Count);
+        Assert.Empty(await repo.ListForLandlordAsync(TenantId.New(), CancellationToken.None));
+    }
+
+    // QA, review of #7867 — «no other confirmed request overlaps this window» is a read followed by a write. Under Auto terms several
+    // teachers asking for the same hour at the same moment must end with exactly ONE confirmed rental and one lease, however the
+    // reads interleave: the per-hall lock makes the decisions take turns. Each attempt has its own context, as in production, and
+    // the attempts are released together; repeated, because a race that happens to lose once proves nothing.
+    [Fact]
+    public async Task ConcurrentAutoRequestsForTheSameWindow_ConfirmExactlyOne()
+    {
+        await SetTermsAsync(ConfirmationMode.Auto);
+        const int Attempts = 8;
+
+        for (var round = 0; round < 3; round++)
+        {
+            var start = Start(round * 3);
+            using var gate = new ManualResetEventSlim(false);
+
+            var tasks = Enumerable.Range(0, Attempts).Select(_ => Task.Run(async () =>
+            {
+                gate.Wait();
+                try
+                {
+                    await RequestAsync(start, minutes: 60, by: PlatformActorId.New());
+                    return true;
+                }
+                catch (InvalidOperationException ex) when (ex.Message == "hall_rental.window_taken")
+                {
+                    return false;
+                }
+            })).ToList();
+
+            gate.Set();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Equal(1, results.Count(confirmed => confirmed));
+        }
+
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Equal(3, await ctx.HallRentalRequests.CountAsync(r => r.TenantId == Landlord && r.Status == HallRentalStatus.Confirmed));
+        Assert.Equal(3, await ctx.HostLeases.CountAsync(l => l.TenantId == Landlord));
+    }
+
+    [Fact]
+    public async Task APendingRequestWhoseWindowHasBegun_CannotBeConfirmed_AndGetsNoLease()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var request = await RequestAsync(Start());
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            // The host answers after the window began: the clock moved on, the request did not.
+            var late = new LateClock(Start().AddMinutes(5));
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new ConfirmHallRentalHandler(
+                    new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, late)
+                    .HandleAsync(new ConfirmHallRentalCommand(Landlord, request.Id), CancellationToken.None));
+
+            Assert.Equal("hall_rental.window_in_past", ex.Message);
+        }
+
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(request.Id)).Status);
+        await using var check = new LeasingDbContext(Options());
+        Assert.Equal(0, await check.HostLeases.CountAsync(l => l.TenantId == Landlord));
+    }
+
+    private sealed class LateClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class Availability : IHallWindowAvailability
+    {
+        public string? Refuse { get; set; }
+
+        public Task EnsureFreeAsync(
+            TenantId landlordTenantId, Guid hallId, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
+            => Refuse is null ? Task.CompletedTask : throw new InvalidOperationException(Refuse);
+    }
+}
