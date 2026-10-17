@@ -2199,4 +2199,7 @@ Email: {Email}
   <data name="Wizard.Event.Step5" xml:space="preserve">
     <value>Перевірка</value>
   </data>
+  <data name="Inbox.Card.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
 </root>
