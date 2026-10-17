@@ -173,9 +173,11 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
 
     private int _adds;
 
-    public Task<int> CountOnlineByOwnerAsync(SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+    public Task<int> CountOnlineByOwnerAsync(
+        SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken, ScheduleSlotId? excludeSlotId = null)
         => Task.FromResult(_store.Count(s =>
             s.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online
+            && (excludeSlotId is null || s.Id != excludeSlotId)
             && s.Status != ScheduleSlotStatus.Cancelled
             && s.Owner.Kind == owner.Kind
             && s.Owner.Id == owner.Id
