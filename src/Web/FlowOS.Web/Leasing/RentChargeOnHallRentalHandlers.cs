@@ -135,8 +135,13 @@ public sealed class RentChargeOnHallRentalCancelledHandler : IOutboxEventHandler
             return;
         }
 
+        // A row written before the snapshot existed carries no window; the agreed conditions are unknown, so nothing is judged
+        // and the charge is left as it is rather than decided by a number nobody agreed to.
+        if (payload.FreeCancelHours is not { } freeCancelHours)
+            return;
+
         // The window the tenant agreed to at the request, not the terms in force now (DEC-362 B-4).
-        if (RentalTerms.IsCancellationFree(payload.FreeCancelHours, payload.WindowStartUtc, payload.OccurredAt))
+        if (RentalTerms.IsCancellationFree(freeCancelHours, payload.WindowStartUtc, payload.OccurredAt))
         {
             await _cancel.HandleAsync(new CancelRentChargeCommand(landlord, charge.Id, InTimeReasonCode), cancellationToken)
                 .ConfigureAwait(false);
@@ -158,7 +163,7 @@ public sealed class RentChargeOnHallRentalCancelledHandler : IOutboxEventHandler
     private const int MaxReasonCodeLength = 256;
 
     private sealed record CancelledPayload(
-        GuidValue? RequestId, GuidValue? TenantId, Guid HallId, DateTimeOffset WindowStartUtc, int FreeCancelHours, RentalParty By,
+        GuidValue? RequestId, GuidValue? TenantId, Guid HallId, DateTimeOffset WindowStartUtc, int? FreeCancelHours, RentalParty By,
         bool WasConfirmed, string? ReasonCode, DateTimeOffset OccurredAt);
 
     private sealed record GuidValue(Guid Value);
