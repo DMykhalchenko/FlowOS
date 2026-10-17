@@ -279,7 +279,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
     private OrderOnBookingConfirmedHandler Handler(
         IOrderRepository orders, ScheduleSlot? slot, Client? client = null, ITenantTrialPolicyRepository? trialPolicies = null,
-        PaymentTimingPolicy? timingPolicy = null)
+        PaymentTimingPolicy? timingPolicy = null, PaymentExpirySeatPolicy seatPolicy = PaymentExpirySeatPolicy.ReleaseOnExpiry)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(slot);
@@ -290,7 +290,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         var paymentPolicies = Substitute.For<ITenantPaymentPolicyRepository>();
         if (timingPolicy is { } timing)
         {
-            var policy = TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow);
+            var policy = TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow, seatPolicy);
             paymentPolicies.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>()).Returns(policy);
         }
 
@@ -400,7 +400,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
     // #7323 — the «Оплатіть до» deadline rides OrderCreated. The control is the same booking under each other
     // policy: only Required, with something owed and a class still ahead, gets one.
     [Fact]
-    public async Task RequiredPolicy_PricedClass_OrderCreatedCarriesTheClassStartAsPayBy()
+    public async Task RequiredPolicy_PricedClass_ReleaseOnExpiry_PayByIsThirtyMinutesBeforeTheStart()
     {
         var orders = OrderRepository();
         var slot = PricedSlot(25000)!;
@@ -408,8 +408,23 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await Handler(orders, slot, timingPolicy: PaymentTimingPolicy.Required).HandleAsync(Message(), CancellationToken.None);
 
         var created = Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>());
-        Assert.Equal(slot.ScheduledRange.StartUtc, created.PayByUtc);
+        Assert.Equal(slot.ScheduledRange.StartUtc.AddMinutes(-30), created.PayByUtc);
         Assert.Equal(BookingPaymentOrderId.For(_bookingId), created.SubjectRef);
+    }
+
+    // Owner C-1: without ReleaseOnExpiry the seat is held, so the deadline is the start of the class itself.
+    [Theory]
+    [InlineData(PaymentExpirySeatPolicy.HoldUntilClassStart)]
+    [InlineData(PaymentExpirySeatPolicy.NotifyHostOnly)]
+    public async Task RequiredPolicy_PricedClass_WithTheSeatHeld_PayByIsTheClassStart(PaymentExpirySeatPolicy seatPolicy)
+    {
+        var orders = OrderRepository();
+        var slot = PricedSlot(25000)!;
+
+        await Handler(orders, slot, timingPolicy: PaymentTimingPolicy.Required, seatPolicy: seatPolicy)
+            .HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(slot.ScheduledRange.StartUtc, Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
     }
 
     [Theory]
