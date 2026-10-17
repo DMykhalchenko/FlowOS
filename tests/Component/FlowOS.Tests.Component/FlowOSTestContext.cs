@@ -123,6 +123,17 @@ public abstract class FlowOSTestContext : BunitContext
         // Assert.Throws<WaitForFailedException>, no catch around a WaitForAssertion, zero occurrences.
         DefaultWaitTimeout = TimeSpan.FromSeconds(10);
 
+        // #7459 (A6) — «Вхідні» hosts a live tab (LiveComponentBase) that reads IConversationsClient. Every page that renders the
+        // inbox needs both, and a page test that does not care about conversations should get an empty inbox, not a missing
+        // service. A test that does care registers its own after this (last registration wins).
+        var liveBroker = new FlowOS.Web.LiveSignals.LiveSignalBroker(Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.LiveSignalBroker>.Instance);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals>(liveBroker);
+        Services.AddSingleton(new FlowOS.Web.LiveSignals.CircuitLiveSignals(
+            liveBroker,
+            new NoSignedInUser(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
+        Services.AddSingleton<FlowOS.Web.Conversations.IConversationsClient>(new EmptyConversationsClient());
+
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
         // attribute, §2's tri-state rule). bUnit's JSInterop defaults to Strict, so any of the many
         // settings/onboarding pages that now render it would fail on DI-adjacent grounds unrelated to
@@ -1394,5 +1405,34 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<FlowOS.Web.Feeds.PublicCalendarFeedResult> DisableStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+    }
+
+    private sealed class NoSignedInUser : Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider
+    {
+        public override Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    private sealed class EmptyConversationsClient : FlowOS.Web.Conversations.IConversationsClient
+    {
+        public Task<FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.ConversationRow>>> ListAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.ConversationRow>>.Success([]));
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<int>> UnreadAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<int>.Success(0));
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.ConversationThread>> OpenAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.ConversationThread>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> SendAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> MarkReadAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<bool>.NotFound());
     }
 }
