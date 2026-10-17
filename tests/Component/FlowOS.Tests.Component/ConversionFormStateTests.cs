@@ -18,10 +18,26 @@ public sealed class ConversionFormStateTests : FlowOSTestContext
         Assert.NotNull(cut.Find("input[name=Name]"));
         Assert.NotNull(cut.Find("input[name=Email]"));
         Assert.NotNull(cut.Find("input[name=City]"));
-        Assert.NotNull(cut.Find("select[name=Discipline]"));
+        Assert.Empty(cut.FindAll("select"));
+        Assert.Equal(4, cut.FindAll("fieldset legend ~ .cf-chips input[type=radio][name=Discipline]").Count);
+        Assert.Empty(cut.FindAll("input[name=Discipline][checked]"));
         Assert.NotNull(cut.Find("#cf-submit"));
         Assert.Empty(cut.FindAll(".cf-err"));
         Assert.Empty(cut.FindAll(".cf-done"));
+    }
+
+    [Fact]
+    public void Error_ChecksTheChipTheVisitorHadPicked_AndOnlyThatOne()
+    {
+        Navigate("/bring-flowos");
+        var values = Render<ConversionFormPage>().FindAll("input[name=Discipline]").Select(i => i.GetAttribute("value")!).ToArray();
+        var picked = values[1];
+
+        Navigate($"/bring-flowos?error=name&discipline={Uri.EscapeDataString(picked)}");
+        var cut = Render<ConversionFormPage>();
+
+        var checkedValues = cut.FindAll("input[name=Discipline][checked]").Select(i => i.GetAttribute("value")!).ToArray();
+        Assert.Equal([picked], checkedValues);
     }
 
     [Fact]

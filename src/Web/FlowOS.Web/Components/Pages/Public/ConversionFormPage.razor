@@ -76,16 +76,18 @@
             </div>
             <p id="cf-city-hint" class="cf-hint">@L["Conversion.CityHint"]</p>
 
-            <div class="cf-field">
-                <label for="cf-discipline">@L["Conversion.DisciplineLabel"]</label>
-                <select id="cf-discipline" name="Discipline" autocomplete="off">
-                    <option value="" selected="@(string.IsNullOrEmpty(Discipline))">@L["Conversion.DisciplinePlaceholder"]</option>
+            <fieldset class="cf-field cf-group">
+                <legend>@L["Conversion.DisciplineLabel"]</legend>
+                <div class="cf-chips">
                     @foreach (var option in DisciplineOptions)
                     {
-                        <option value="@option" selected="@(string.Equals(Discipline, option, StringComparison.Ordinal))">@option</option>
+                        <label class="cf-chip">
+                            <input type="radio" name="Discipline" value="@option" checked="@(string.Equals(Discipline, option, StringComparison.Ordinal))" />
+                            <span>@option</span>
+                        </label>
                     }
-                </select>
-            </div>
+                </div>
+            </fieldset>
 
             <div class="cf-dock">
                 <button id="cf-submit" type="submit" data-submit-label="@L["Conversion.Submit"]" data-loading-label="@L["Conversion.Submitting"]">
