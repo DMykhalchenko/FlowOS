@@ -20,11 +20,15 @@ public sealed class PlatformAdminNotificationRepository : IPlatformAdminNotifica
         // FailureCode), so this never double-counts a retried-then-delivered request.
         var rows = await _context.Notifications
             .Where(n => n.Status == NotificationDeliveryStatus.Failed
-                && n.FailedAtUtc != null && n.FailedAtUtc >= fromUtc && n.FailedAtUtc <= toUtc)
-            .GroupBy(n => new { n.TenantId, n.Channel, n.FailureCode })
+                && n.FailedAtUtc != null && n.FailedAtUtc >= fromUtc && n.FailedAtUtc <= toUtc
+                // DEC-366: this board groups failures per STUDIO. A request with no studio belongs to its recipient, not to a studio's board, and
+                // NotificationFailureGroup carries a tenant — it joins when that record is null-aware (slice (c) of the studio-less notifications
+                // chain). Until then it must not take the whole board down.
+                && n.TenantIdOrNull != null)
+            .GroupBy(n => new { n.TenantIdOrNull, n.Channel, n.FailureCode })
             .Select(g => new
             {
-                g.Key.TenantId,
+                g.Key.TenantIdOrNull,
                 g.Key.Channel,
                 FailureCode = g.Key.FailureCode!,
                 Count = g.Count(),
@@ -35,7 +39,7 @@ public sealed class PlatformAdminNotificationRepository : IPlatformAdminNotifica
 
         return rows
             .Select(r => new NotificationFailureGroup(
-                r.TenantId.Value, r.Channel, r.FailureCode, r.Count, r.LastFailedAtUtc))
+                r.TenantIdOrNull!.Value.Value, r.Channel, r.FailureCode, r.Count, r.LastFailedAtUtc))
             .ToList();
     }
 }

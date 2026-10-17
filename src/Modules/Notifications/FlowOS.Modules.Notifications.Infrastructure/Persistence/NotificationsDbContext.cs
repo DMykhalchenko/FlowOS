@@ -80,8 +80,8 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.Id)
              .HasConversion(id => id.Value, raw => new NotificationId(raw))
              .HasColumnName("id");
-            b.Property(n => n.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
+            b.Property(n => n.TenantIdOrNull)
+             .HasConversion(id => id!.Value.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             b.Property(n => n.Channel).HasColumnName("channel");
             b.Property(n => n.TemplateKey).HasColumnName("template_key").HasMaxLength(128);
@@ -129,20 +129,21 @@ public sealed class NotificationsDbContext : DbContext
                  v => v.ToDictionary(kv => kv.Key, kv => kv.Value)));
             b.Ignore(n => n.DomainEvents);
 
-            b.HasIndex(nameof(NotificationRequest.TenantId)).HasDatabaseName("ix_notification_requests_tenant_id");
-            b.HasIndex(nameof(NotificationRequest.TenantId), nameof(NotificationRequest.CorrelationKey))
+            b.HasIndex(nameof(NotificationRequest.TenantIdOrNull)).HasDatabaseName("ix_notification_requests_tenant_id");
+            b.HasIndex(nameof(NotificationRequest.TenantIdOrNull), nameof(NotificationRequest.CorrelationKey))
              .HasDatabaseName("ix_notification_requests_tenant_correlation");
-            b.HasIndex(nameof(NotificationRequest.TenantId), nameof(NotificationRequest.IsRead))
+            b.HasIndex(nameof(NotificationRequest.TenantIdOrNull), nameof(NotificationRequest.IsRead))
              .HasDatabaseName("ix_notification_requests_tenant_unread");
             // Duplicate-request guard, enforced at the DB level (a check-then-insert in application
             // code alone can't close the race between two concurrent requests for the same key —
             // #1966 code review). Filtered to Status = Requested (1) only, so a terminal Sent/Failed
             // row never blocks a legitimate later resend under the same correlation key.
             b.HasIndex(
-                nameof(NotificationRequest.TenantId), nameof(NotificationRequest.RecipientRef),
+                nameof(NotificationRequest.TenantIdOrNull), nameof(NotificationRequest.RecipientRef),
                 nameof(NotificationRequest.CorrelationKey), nameof(NotificationRequest.Channel),
                 nameof(NotificationRequest.TemplateKey))
              .IsUnique()
+             .AreNullsDistinct(false)
              .HasFilter("status = 1")
              .HasDatabaseName("ux_notification_requests_pending_correlation");
 
@@ -169,9 +170,10 @@ public sealed class NotificationsDbContext : DbContext
             // shape; that catches "someone removed it", which is the likely failure, and cannot catch a
             // subtly wrong filter. The behavioural test is tracked and blocked on #3692.
             b.HasIndex(
-                nameof(NotificationRequest.TenantId), nameof(NotificationRequest.RecipientRef),
+                nameof(NotificationRequest.TenantIdOrNull), nameof(NotificationRequest.RecipientRef),
                 nameof(NotificationRequest.CorrelationKey), nameof(NotificationRequest.TemplateKey))
              .IsUnique()
+             .AreNullsDistinct(false)
              .HasFilter($"channel = {(int)NotificationChannel.InApp}")
              .HasDatabaseName("ux_notification_requests_inapp_correlation");
         });

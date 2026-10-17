@@ -11416,3 +11416,17 @@ broken one (#4788).
 - Refines: DEC-245 item 10 (D20-T10), DEC-109 (a further type of the nullable-tenant shape).
 - Impacted Docs: `docs/domain/aggregates.md` (Attendance), `AGENTS.md` (the scope text, `INullableTenantOwned`), `docs/architecture/domain/act-and-presence-blueprint.md`.
 - Next Action: slice (b) of #7393 — the aggregate, the migration and the index.
+
+## DEC-366
+- Title: Notifications — `NotificationRequest` is `INullableTenantOwned`; a request with no tenant is addressed to a person (`actor:`) and deduplicated by `NULLS NOT DISTINCT` keys (the reminder and closed-class emails of a class with no studio, chain of #7393)
+- Status: **RATIFIED BY THE OWNER 2026-10-17** (team chat, 23:15 and 23:20: «`NotificationRequest` без тенанта — по образцу `ActionItem` (`INullableTenantOwned`, D24-Q15)»; «Твой инвариант "null tenant допустим только с получателем `actor:`" — принят, нужен тест. Уникальные индексы — с `NULLS NOT DISTINCT` (D24-Q15)»). **Items 1 to 3 are the owner's; item 4 is the author's design of the slices, for review.**
+- Owner: Danylo
+- Related: DEC-364, DEC-361, D24-Q15, D42-W3, D42-K-C2, D42-K-E2, #7950, #7955
+- Decision:
+  1. **`NotificationRequest` is `INullableTenantOwned`, not `ITenantOwned`.** A class with no studio has no tenant to send its reminder and its closed-class email under, and the owner ruled that shipping the studio-less occurrence without them is not accepted (DEC-364 item 7). The shape is the one of `ActionItem` (DEC-361) and `ActOccurrence` (DEC-364); it is guarded by `TenantOwnershipCoverageTests` like them. Stored as `TenantIdOrNull`; the `TenantId` view throws for a request with no tenant, so a consumer that has not been made null-aware fails visibly instead of writing under the wrong tenant.
+  2. **The two unique indexes are `NULLS NOT DISTINCT`:** `ux_notification_requests_pending_correlation` and `ux_notification_requests_inapp_correlation`. A unique index treats NULLs as distinct, so for a request with no tenant an at-least-once redelivery would insert a second one. The tests run on a real PostgreSQL and carry their own control (the same index without the clause lets the duplicate in).
+  3. **A null tenant is legal only with an `actor:` recipient.** A `client:` ref is a CRM row of a studio and has no meaning without one; `Create` refuses the pair with a typed error (slice d). Such a request is read by its recipient and by nobody else: the studio-scoped readers keep a non-null tenant and never return it.
+  4. *(Author's design.)* **Slices, in order:** (a)+(b) this decision, the nullable tenant, the migration and the two indexes (#7955); (c) the four events and their consumers null-aware, including erasure and export and the digest worker (#7956); (d) `RequestNotificationCommand` and the repository, with the invariant of item 3 (#7957); (e) the two producers and the sender rules, D42-W3 (#7958). The studio-less opening of `ActOccurrence` stays behind `Release.Attendance.StudioLessOccurrence` until (e) is done and checked on staging.
+- Refines: DEC-364 item 7.
+- Impacted Docs: `docs/architecture/domain/studio-less-notifications-design-note.md`, `AGENTS.md` (the scope text, `INullableTenantOwned`).
+- Next Action: slice (c) of the chain (#7956) — the events and their consumers.
