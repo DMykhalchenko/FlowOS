@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Modules.Booking.Application.Commands;
+
+// #7328 / DEC-211 item 6 — the booking a conductor makes for a person who came without one, on a class that
+// may already be under way. The slot facts are reported by the Web caller (Booking cannot see Scheduling), as
+// for CreateBookingCommand — but there is no SlotStartUtc here: the start is exactly what this door does not
+// ask about. Who may conduct the class is the caller's check, not the domain's.
+public sealed record CreateWalkInBookingCommand(
+    TenantId TenantId,
+    ClientId ClientId,
+    SlotId SlotId,
+    int SlotCapacity,
+    bool TenantSuspended,
+    bool BookerIsSlotInstructor,
+    bool SlotStatusIsBookingOpen,
+    Guid? MembershipId = null);
+
+public sealed class CreateWalkInBookingHandler
+{
+    private readonly IBookingRepository _repository;
+    private readonly IMembershipValidationPort? _membershipValidation;
+    private readonly TimeProvider _clock;
+
+    public CreateWalkInBookingHandler(
+        IBookingRepository repository,
+        IMembershipValidationPort? membershipValidation = null,
+        TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _membershipValidation = membershipValidation;
+        _clock = clock ?? TimeProvider.System;
+    }
+
+    public async Task<BookingDto> HandleAsync(CreateWalkInBookingCommand command, CancellationToken cancellationToken)
+    {
+        if (_membershipValidation is not null)
+        {
+            await _membershipValidation.ValidateForBookingAsync(command.TenantId, command.MembershipId, command.SlotId.Value, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        // #6178 — the count and the save it justifies must not be separable by another booker.
+        return await _repository.ExecuteUnderSlotCapacityLockAsync(command.SlotId, async ct =>
+        {
+            var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
+                command.TenantId, command.ClientId, command.SlotId, ct).ConfigureAwait(false);
+
+            var confirmedCount = await _repository.CountConfirmedForSlotAsync(
+                command.TenantId, command.SlotId, ct).ConfigureAwait(false);
+
+            var booking = BookingAggregate.CreateForWalkIn(
+                command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended,
+                command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, _clock.GetUtcNow(), command.MembershipId);
+            booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
+
+            await _repository.AddAsync(booking, ct).ConfigureAwait(false);
+            await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
+
+            return BookingDto.From(booking);
+        }, cancellationToken).ConfigureAwait(false);
+    }
+}

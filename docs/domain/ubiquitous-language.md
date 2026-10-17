@@ -129,6 +129,13 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Must not be confused with: Instructor.
 - Example: "Receptionist created walk-in booking."
 
+## Walk-in booking («Прийшла без запису»)
+- Meaning: a confirmed booking the conductor makes, at or after the start of a class, for a person who came without one — in the same action as the presence mark and, when asked, the money taken on the spot (DEC-211 item 6, #7328). It states `Source = WalkIn` on the booking and on `BookingCreated`.
+- Context: Booking (the booking), Attendance (the presence mark), Payments (the cash), composed in Web.
+- Related terms: Booking, Presence mark, `CommitKind.WalkIn`.
+- Must not be confused with: `CommitKind.WalkIn`, which is a property of a presence PART (how presence was committed, and what keeps its trust edges dormant until the person confirms) — a walk-in booking has both. Nor with the phone door's walk-in (#6362), which is a part with no booking and keeps paying by its part.
+- Example: "The conductor admitted Olena as a walk-in: one booking, one present mark, 250 ₴ cash on the booking's order."
+
 ## Class
 - Meaning: concrete class session intent (what happens in a scheduled session).
 - Context: Scheduling, Booking.

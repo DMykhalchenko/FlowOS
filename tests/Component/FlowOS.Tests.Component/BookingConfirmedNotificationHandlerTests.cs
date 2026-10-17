@@ -292,6 +292,47 @@ public sealed class BookingConfirmedNotificationHandlerTests
         Assert.Empty(attempted);
     }
 
+    // #7328 / DEC-211 — the REAL events, serialized by the aggregate that raises them, so the test proves the wire shape the
+    // handler reads ("Source":"WalkIn") and not what its author assumed it to be.
+    private static OutboxMessage ARealBookingCreatedMessage(TenantId tenantId, Guid clientId, bool walkIn)
+    {
+        var slot = new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(Guid.NewGuid());
+        var booking = walkIn
+            ? FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForWalkIn(
+                tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(clientId), slot, tenantSuspended: false,
+                bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow)
+            : FlowOS.Modules.Booking.Domain.Entities.Booking.Create(
+                tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(clientId), slot, tenantSuspended: false,
+                bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow);
+
+        var created = Assert.Single(booking.DomainEvents.OfType<FlowOS.Modules.Booking.Domain.Events.BookingCreated>());
+        return OutboxMessage.For(tenantId, "FlowOS.Modules.Booking.Domain.Events.BookingCreated", JsonSerializer.Serialize(created), DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WalkInBooking_RequestsNothing_BecauseThePersonIsStandingAtTheDesk()
+    {
+        var tenantId = TenantId.New();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId));
+
+        await handler.HandleAsync(ARealBookingCreatedMessage(tenantId, clientId, walkIn: true), CancellationToken.None);
+
+        Assert.Empty(attempted);
+    }
+
+    [Fact]
+    public async Task HandleAsync_SelfServiceBooking_StillNotifies_SoTheWalkInSuppressionIsNotAGlobalOff()
+    {
+        var tenantId = TenantId.New();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId));
+
+        await handler.HandleAsync(ARealBookingCreatedMessage(tenantId, clientId, walkIn: false), CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+    }
+
     // #6554 / DEC-119 — the REAL event, serialized, for a venue-less booking: TenantId and ClientId come out
     // as JSON null (an anonymous object with nulls would prove only what the test author assumed).
     private static OutboxMessage AVenuelessBookingCreatedMessage() =>

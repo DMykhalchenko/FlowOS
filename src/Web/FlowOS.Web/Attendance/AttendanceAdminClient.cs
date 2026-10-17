@@ -368,7 +368,13 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 student.DisplayName,
                 part?.Fulfilment ?? PartFulfilment.Pending,
                 part?.CommitKind ?? CommitKind.Booked,
-                part?.SelfAttested ?? false));
+                part?.SelfAttested ?? false,
+                // #7328 — a walk-in admitted WITH a booking is a booked student whose part is a walk-in part: the row carries the
+                // part (the surface keys «Оплата» by it) and the booking (the client pays THAT order, see WalkInPaymentClient).
+                part?.PartId ?? default,
+                part?.OwnPaymentRequested ?? false,
+                part?.OwnPaymentSettled ?? false,
+                BookingId: student.BookingId));
         }
 
         // #3932 — the walk-ins. Every student part the loop above did NOT cover, which is exactly the set of
@@ -379,6 +385,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // Ask the OCCURRENCE for the subject, then CRM for the name — never the reverse. A client row is not
         // a person (ADR-0016, #2719).
         var bookedActorIds = students.Select(s => s.ActorId).ToHashSet();
+        var mergedBookingIds = new HashSet<Guid>();
         foreach (var part in occurrence.Parts.Where(p =>
                      p.Role == ActRole.Student && p.Subject is { } s && !bookedActorIds.Contains(s)))
         {
@@ -403,12 +410,25 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                     + "(missing or erased). Shown as an unnamed walk-in; the host can still remove it.",
                     slotId, actorId);
 
+            // #7328 — a surrogate part (the subject IS the CRM client) whose client also holds a confirmed booking here is ONE
+            // person: the row carries the booking, and the booking's own «no account» entry below is dropped so the person
+            // is listed once. A platform-rooted part reaching this loop matched no booked student, so it has no booking.
+            var bookingId = part.IsPlatformRooted
+                ? null
+                : WalkInBookingMatch.BookingIdFor(
+                    unlinkedStudents.Where(u => u.ClientId is not null && u.BookingId is not null)
+                        .Select(u => new ConfirmedSlotBooking(u.BookingId!.Value, u.ClientId!.Value)),
+                    actorId);
+            if (bookingId is not null)
+                mergedBookingIds.Add(bookingId.Value);
+
             rows.Add(new RosterRowDto(ActRole.Student, actorId, displayName, part.Fulfilment, part.CommitKind, part.SelfAttested,
-                part.PartId, part.OwnPaymentRequested, part.OwnPaymentSettled));
+                part.PartId, part.OwnPaymentRequested, part.OwnPaymentSettled, bookingId));
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
-        return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudents, unlinkedTeacherName);
+        var stillUnlinked = unlinkedStudents.Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b)).ToList();
+        return new RosterDto(state, occurrence.OccurrenceId, rows, stillUnlinked, unlinkedTeacherName);
     }
 
     public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
@@ -695,12 +715,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     // One pass over the slot's confirmed bookings, splitting them by whether the person behind the booking
     // can be a trust subject at all. Both halves come from the same reads — #3126 names the unlinked half
     // instead of counting it, and needed no new query to do so.
-    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName)> Linked,
+    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId)> Linked,
                        IReadOnlyList<UnlinkedParticipantDto> Unlinked)> ResolveConfirmedStudentsAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
     {
         var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        var linked = new List<(Guid, Guid, string)>();
+        var linked = new List<(Guid, Guid, string, Guid)>();
         var unlinked = new List<UnlinkedParticipantDto>();
 
         foreach (var booking in bookings.Where(b => b.Status == "Confirmed"))
@@ -712,7 +732,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 // no name to render, but skipping it silently drops a body that was in the room from the
                 // roster ENTIRELY, where the count this replaced at least included it (review 2026-07-20).
                 // Named-as-unknown on the roster AND logged with the booking id so an operator can repair.
-                unlinked.Add(new UnlinkedParticipantDto(string.Empty, booking.MembershipId is not null, ClientRecordMissing: true));
+                unlinked.Add(new UnlinkedParticipantDto(string.Empty, booking.MembershipId is not null, ClientRecordMissing: true, ClientId: booking.ClientId, BookingId: booking.Id));
                 _logger.LogWarning(
                     "Roster for slot {SlotId}: confirmed booking {BookingId} references CRM client {ClientId}, "
                     + "which did not resolve (hard-deleted or cross-tenant). Shown on the roster as an unnamed "
@@ -729,11 +749,13 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 continue;
 
             if (client.LinkedActorId is { } actorId)
-                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}"));
+                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}", booking.Id));
             else
                 unlinked.Add(new UnlinkedParticipantDto(
                     $"{client.FirstName} {client.LastName}",
-                    booking.MembershipId is not null));
+                    booking.MembershipId is not null,
+                    ClientId: client.Id,
+                    BookingId: booking.Id));
         }
 
         return (linked, unlinked);
@@ -811,12 +833,14 @@ public sealed record RosterRowDto(
     bool SelfAttested = false,
     Guid PartId = default,
     bool OwnPaymentRequested = false,
-    bool OwnPaymentSettled = false)
+    bool OwnPaymentSettled = false,
+    Guid? BookingId = null)
 {
     // DEC-148 rule 2 — once the conductor asked a walk-in to pay, money may land on its order at any moment, so
     // the part is not removable (act.walk_in_with_own_payment_not_removable); the surface must not offer a key
     // the aggregate refuses.
-    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested && !OwnPaymentRequested && !OwnPaymentSettled;
+    // #7328 — a walk-in who holds a booking is not removed: deleting the part would leave a confirmed booking behind. «Не з'явився» retracts it.
+    public bool IsRemovableWalkIn => CommitKind == CommitKind.WalkIn && !SelfAttested && !OwnPaymentRequested && !OwnPaymentSettled && BookingId is null;
 }
 
 // A person the host may add as a walk-in. Carries the ACTOR id, not the client id: the roster records a
@@ -843,7 +867,9 @@ public sealed record WalkInCandidateDto(Guid ActorId, string DisplayName);
 public sealed record UnlinkedParticipantDto(
     string DisplayName,
     bool HoldsUnchargedMembership,
-    bool ClientRecordMissing = false);
+    bool ClientRecordMissing = false,
+    Guid? ClientId = null,
+    Guid? BookingId = null);
 
 public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null)
 {
