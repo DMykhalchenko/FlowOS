@@ -17,17 +17,18 @@
         <p class="wiz-eyebrow">@EyebrowText</p>
         @if (Mode == WizardMode.Create)
         {
-            <div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="@StepCount" aria-valuenow="@Step"
-                 aria-valuetext="@Shared["Wizard.StepValue", Step, StepCount]">
+            <ol class="wiz-progress" aria-label="@Shared["Wizard.Steps"]">
                 @for (var n = 1; n <= StepCount; n++)
                 {
                     var step = n;
-                    <button type="button" class="wiz-seg @SegmentClass(step)" aria-label="@SegmentLabel(step)"
-                            aria-current="@(step == Step ? "step" : null)" @onclick="() => OnStepRequested.InvokeAsync(step)">
-                        <i></i>
-                    </button>
+                    <li>
+                        <button type="button" class="wiz-seg @SegmentClass(step)" aria-label="@SegmentLabel(step)"
+                                aria-current="@(step == Step ? "step" : null)" @onclick="() => OnStepRequested.InvokeAsync(step)">
+                            <i></i>
+                        </button>
+                    </li>
                 }
-            </div>
+            </ol>
         }
         <h1 class="wiz-title" id="@_titleId" tabindex="-1" @ref="_titleRef">@HeadingText</h1>
     </div>

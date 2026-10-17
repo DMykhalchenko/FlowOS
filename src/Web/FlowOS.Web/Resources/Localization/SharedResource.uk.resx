@@ -2169,6 +2169,9 @@ Email: {Email}
   <data name="Wizard.StepOf" xml:space="preserve">
     <value>крок {0} з {1}</value>
   </data>
+  <data name="Wizard.Steps" xml:space="preserve">
+    <value>Кроки</value>
+  </data>
   <data name="Wizard.StepValue" xml:space="preserve">
     <value>Крок {0} з {1}</value>
   </data>

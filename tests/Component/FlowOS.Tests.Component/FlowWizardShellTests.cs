@@ -144,9 +144,9 @@ public sealed class FlowWizardShellTests : FlowOSTestContext
     {
         var cut = RenderShell(step: 3);
 
-        var bar = cut.Find("[role=progressbar]");
-        Assert.Equal("3", bar.GetAttribute("aria-valuenow"));
-        Assert.Equal("5", bar.GetAttribute("aria-valuemax"));
+        Assert.Empty(cut.FindAll("[role=progressbar]"));
+        Assert.Equal(5, cut.FindAll("ol.wiz-progress > li > button.wiz-seg").Count);
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find("ol.wiz-progress").GetAttribute("aria-label")));
         var segments = cut.FindAll(".wiz-seg");
         Assert.Equal(5, segments.Count);
         Assert.Equal("step", segments[2].GetAttribute("aria-current"));
@@ -173,7 +173,7 @@ public sealed class FlowWizardShellTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
 
         Assert.Equal(5, requested);
-        Assert.Equal("2", cut.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[1].GetAttribute("aria-current"));
     }
 
     // A forward key that is not ready stays in the dock (never silently gone) — the page says what is missing when it is pressed.

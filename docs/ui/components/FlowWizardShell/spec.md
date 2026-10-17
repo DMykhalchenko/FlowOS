@@ -18,7 +18,7 @@
 **Create** (a wizard of N steps, five for the event wizard):
 
 1. the **eyebrow** — «Нове заняття · крок 3 з 5» (the consumer gives «Нове заняття»; the shell adds «· крок N з M»);
-2. the **progress** — N segments, `role="progressbar"` (`aria-valuemin="1"`, `aria-valuemax="N"`, `aria-valuenow="step"`); a segment is a button — **a tap raises `OnStepRequested(step)`** (D13-W2: «тап — переход к шагу») and the page decides whether to go (it may validate first, or save the draft);
+2. the **progress** — N segments in an ordered list (`ol` labelled «Кроки»; **not** `role="progressbar"` — ARIA 1.2 makes a progressbar's children presentational, so a screen reader may hide the step buttons, #7941 review); a segment is a button — **a tap raises `OnStepRequested(step)`** (D13-W2: «тап — переход к шагу») and the page decides whether to go (it may validate first, or save the draft);
 3. the **step title** in Cormorant 24 (`h1`), given by `StepTitles[step - 1]`;
 4. the step body (`ChildContent`);
 5. the **dock** of the step (below).
@@ -65,7 +65,7 @@ The shell publishes them through `ShellDockState` as *contextual, morphed keys* 
 
 ## Accessibility
 
-`role="progressbar"` with `aria-valuetext` «Крок N з M»; each segment a `button` with `aria-label` «Крок N з M: <title>» and `aria-current="step"` on the current one; the step body is a `role="group"` labelled by the step title; the focus moves to the step title on a step change. Touch targets: a segment's **hit area ≥ 44 px** (the drawn bar is 3 px).
+the list is an `ol` with `aria-label` «Кроки» (the position is said by the eyebrow «крок N з M» and by `aria-current`); each segment a `button` in an `li` with `aria-label` «Крок N з M: <title>» and `aria-current="step"` on the current one; the step body is a `role="group"` labelled by the step title; the focus moves to the step title on a step change. Touch targets: a segment's **hit area ≥ 44 px** (the drawn bar is 3 px).
 
 ## Not in the shell
 
