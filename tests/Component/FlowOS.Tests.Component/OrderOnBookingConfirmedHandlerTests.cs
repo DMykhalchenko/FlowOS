@@ -16,6 +16,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using PaymentsOrderCreated = FlowOS.Modules.Payments.Domain.Events.OrderCreated;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -277,7 +278,8 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             DateTimeOffset.UtcNow);
 
     private OrderOnBookingConfirmedHandler Handler(
-        IOrderRepository orders, ScheduleSlot? slot, Client? client = null, ITenantTrialPolicyRepository? trialPolicies = null)
+        IOrderRepository orders, ScheduleSlot? slot, Client? client = null, ITenantTrialPolicyRepository? trialPolicies = null,
+        PaymentTimingPolicy? timingPolicy = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(slot);
@@ -285,9 +287,17 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         var clients = Substitute.For<IClientRepository>();
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(client);
 
+        var paymentPolicies = Substitute.For<ITenantPaymentPolicyRepository>();
+        if (timingPolicy is { } timing)
+        {
+            var policy = TenantPaymentPolicy.Create(_tenant, timing, DateTimeOffset.UtcNow);
+            paymentPolicies.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>()).Returns(policy);
+        }
+
         return new OrderOnBookingConfirmedHandler(
             orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
             trialPolicies ?? Substitute.For<ITenantTrialPolicyRepository>(),
+            paymentPolicies,
             clients,
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
     }
@@ -385,5 +395,63 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
         var order = Captured(orders);
         Assert.Null(order.ClientDisplayName);
+    }
+
+    // #7323 — the «Оплатіть до» deadline rides OrderCreated. The control is the same booking under each other
+    // policy: only Required, with something owed and a class still ahead, gets one.
+    [Fact]
+    public async Task RequiredPolicy_PricedClass_OrderCreatedCarriesTheClassStartAsPayBy()
+    {
+        var orders = OrderRepository();
+        var slot = PricedSlot(25000)!;
+
+        await Handler(orders, slot, timingPolicy: PaymentTimingPolicy.Required).HandleAsync(Message(), CancellationToken.None);
+
+        var created = Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>());
+        Assert.Equal(slot.ScheduledRange.StartUtc, created.PayByUtc);
+        Assert.Equal(BookingPaymentOrderId.For(_bookingId), created.SubjectRef);
+    }
+
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Off)]
+    [InlineData(PaymentTimingPolicy.Optional)]
+    public async Task OffOrOptionalPolicy_OrderCreatedHasNoPayBy(PaymentTimingPolicy policy)
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000), timingPolicy: policy).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Null(Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
+    }
+
+    [Fact]
+    public async Task NoPolicyRow_ReadsAsOff_NoPayBy()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Null(Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
+    }
+
+    [Fact]
+    public async Task RequiredPolicy_FreeClass_OrderCreatedHasNoPayBy()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(null), timingPolicy: PaymentTimingPolicy.Required).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Null(Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
+    }
+
+    [Fact]
+    public async Task RequiredPolicy_MembershipVisit_OrderCreatedHasNoPayBy()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000), timingPolicy: PaymentTimingPolicy.Required)
+            .HandleAsync(Message(membershipId: Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Null(Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
     }
 }

@@ -788,6 +788,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Producer Context: Payments
 - Consumer Contexts: none yet
 - Required Data: TenantId, OrderId, ClientId, SubjectRef, AmountDueKopecks, Description, OccurredAt
+- Optional Data: PayByUtc (#7323, INV-PAY-025) — the pay-by deadline for a booking order under `Required` timing; null otherwise. The booking and its slot are reached through `SubjectRef` (`BookingPaymentOrderId`), not carried, because Payments names neither module.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by OrderId — an order is created once, and a repeat provisioning of the same subject reference returns the existing order instead of creating a second one
 

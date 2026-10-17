@@ -72,7 +72,8 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     }
 
     public static Order Create(TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
-        long amountDueKopecks, string description, DateTimeOffset now, string? clientDisplayName = null)
+        long amountDueKopecks, string description, DateTimeOffset now, string? clientDisplayName = null,
+        DateTimeOffset? payByUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
@@ -97,7 +98,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.amount_invalid");
 
         var order = new Order(OrderId.New(), tenantId, payee, clientId, subjectRef, amountDueKopecks, description, clientDisplayName, now);
-        order._events.Add(new OrderCreated(tenantId, order.Id, clientId, subjectRef, amountDueKopecks, description, now));
+        order._events.Add(new OrderCreated(tenantId, order.Id, clientId, subjectRef, amountDueKopecks, description, now, payByUtc));
         return order;
     }
 
