@@ -330,12 +330,11 @@ public sealed class BookingPageTests : FlowOSTestContext
         await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237002"), Arg.Any<CancellationToken>());
     }
 
-    // #6230, the incident (flowos-ops#2085): a pre-#5135 account holds the number under an email key. It is
-    // refused at the PHONE step — no code sent, so none can be burned — and the refusal carries a sign-in
-    // link that keeps this booking as the return URL and names the refusal, so /account/sign-in opens its
-    // email sheet (#5523).
+    // DEC-365 (#7378) — a pre-#5135 account holds the number under an email key. It is NO LONGER refused at the phone step (flowos-ops#2085 did that, and it
+    // told anyone who typed a number, before any code, that an email account held it — which the main door never did): it behaves like a keyed number, so the
+    // sign-in code goes out and the code step opens. The branch — the claim letter, or a refusal — is the register door's, AFTER the code.
     [Fact]
-    public async Task GuestForm_NumberHeldByAnEmailKeyedAccount_IsRefusedBeforeAnyCodeIsSent()
+    public async Task GuestForm_NumberHeldByAnEmailKeyedAccount_SendsTheSameSignInCode_AsAKeyedNumber()
     {
         var (cut, _) = RenderGuestForm();
         var legacy = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380509990001"), "legacy@example.com");
@@ -345,13 +344,35 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         await SubmitPhoneAsync(cut, "+380671237003");
 
-        cut.WaitForAssertion(() => Assert.Contains("signs in with email", cut.Markup, StringComparison.Ordinal));
-        var href = cut.Find(".bk-error-box a").GetAttribute("href");
-        Assert.Contains("error=phone_held_by_another_sign_in", href, StringComparison.Ordinal);
-        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), href, StringComparison.Ordinal);
-        Assert.Single(cut.FindAll("input[name=phone]"));
-        Assert.Empty(cut.FindAll("input[name=Code], input[name=code], input[name=fullname]"));
-        await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        Assert.Contains("This number has an account", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("signs in with email", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        Assert.Empty(cut.FindAll("input[name=fullname]"));
+        await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237003"), Arg.Any<CancellationToken>());
+    }
+
+    // DEC-365 — the page says the same thing for a keyed number and for a number held by an email account: nothing before the code tells them apart.
+    [Fact]
+    public async Task GuestForm_KeyedAndEmailHeldNumbers_ShowTheSamePhoneStepAnswer()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SeedAsync(FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671237020")));
+        var legacy = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380509990002"), "legacy2@example.com");
+        legacy.UserName = "legacy2@example.com";
+        legacy.PhoneNumber = "+380671237021";
+        await SeedAsync(legacy);
+
+        await SubmitPhoneAsync(cut, "+380671237020");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        var keyed = cut.Find(".bk-guest-form").TextContent.Replace("+380671237020", "N");
+
+        await cut.Find(".bk-guest-form button.bk-back-link").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237021");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        var held = cut.Find(".bk-guest-form").TextContent.Replace("+380671237021", "N");
+
+        Assert.Equal(keyed, held);
     }
 
     // #6230 review — a name typed on a Details step the visitor backed out of must not ride along on a
@@ -427,6 +448,41 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("signs in with email", cut.Markup, StringComparison.Ordinal));
         Assert.Single(cut.FindAll("input[name=phone]"));
         Assert.Empty(cut.FindAll("input[name=Code]"));
+    }
+
+    // DEC-365 (#7378) — the register door proved the code and sent the claim letter: the fresh circuit its redirect lands on says so, once, with the MASKED
+    // address, as a status and not an error, and rebuilds the phone step (the code is spent).
+    [Fact]
+    public void DoorClaimSent_SaysALetterWentToTheMaskedAddress_AsAStatus()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=phone_claim_sent&guestClaimTo={Uri.EscapeDataString("m•••@gmail.com")}");
+
+        var box = cut.WaitForElement(".bk-error-box");
+        Assert.Equal("status", box.GetAttribute("role"));
+        Assert.Contains("bk-error-box--info", box.ClassName, StringComparison.Ordinal);
+        Assert.Contains("We sent a letter to m•••@gmail.com", box.TextContent, StringComparison.Ordinal);
+        Assert.Single(cut.FindAll("input[name=phone]"));
+        Assert.Empty(cut.FindAll("input[name=Code]"));
+    }
+
+    // The masked address is a query value, so anybody can write one. A value that is not the exact shape the door writes (first character, three dots, a
+    // domain) never reaches the sentence — «we sent a letter to <anything>» would be a phishing line.
+    [Theory]
+    [InlineData("support@evil.example")]
+    [InlineData("m•••@evil.example/pay now")]
+    [InlineData("<b>x</b>•••@x.y")]
+    [InlineData("")]
+    public void DoorClaimSent_WithAnAddressThatIsNotAMask_SaysNoSuchSentence(string claimTo)
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=phone_claim_sent&guestClaimTo={Uri.EscapeDataString(claimTo)}");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=phone]")));
+        Assert.DoesNotContain("We sent a letter to", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("evil.example", cut.Markup, StringComparison.Ordinal);
     }
 
     // #6911 — a code that cannot be sent must leave the visitor a way forward: the refusal carries a link

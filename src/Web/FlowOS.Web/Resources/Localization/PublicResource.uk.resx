@@ -4960,4 +4960,81 @@
   <data name="Detail.WriteToBooked.SendFailed" xml:space="preserve">
     <value>Не вдалося надіслати — спробуйте ще раз</value>
   </data>
+  <data name="PhoneClaim.PageTitle" xml:space="preserve">
+    <value>Номер для входу</value>
+  </data>
+  <data name="PhoneClaim.Yes.Title" xml:space="preserve">
+    <value>Зробити номер способом входу?</value>
+  </data>
+  <data name="PhoneClaim.Yes.Text" xml:space="preserve">
+    <value>Номер {0} вказано у вашому профілі. Хтось щойно підтвердив його кодом із SMS. Якщо це ви — він стане способом входу.</value>
+  </data>
+  <data name="PhoneClaim.Yes.Key" xml:space="preserve">
+    <value>Так, це я</value>
+  </data>
+  <data name="PhoneClaim.No.Title" xml:space="preserve">
+    <value>Це не ваш номер?</value>
+  </data>
+  <data name="PhoneClaim.No.Text" xml:space="preserve">
+    <value>Ми приберемо номер {0} з вашого профілю. Увійти за email і паролем, як і раніше, можна.</value>
+  </data>
+  <data name="PhoneClaim.No.Key" xml:space="preserve">
+    <value>Прибрати номер</value>
+  </data>
+  <data name="PhoneClaim.Done.Title" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="PhoneClaim.DoneYes.Text" xml:space="preserve">
+    <value>Номер підтверджено — тепер у FlowOS можна входити за ним.</value>
+  </data>
+  <data name="PhoneClaim.DoneNo.Text" xml:space="preserve">
+    <value>Номер прибрано з профілю.</value>
+  </data>
+  <data name="PhoneClaim.Expired.Title" xml:space="preserve">
+    <value>Посилання застаріло</value>
+  </data>
+  <data name="PhoneClaim.Expired.Text" xml:space="preserve">
+    <value>Минуло 24 години. Введіть номер на вході ще раз — ми надішлемо новий лист.</value>
+  </data>
+  <data name="PhoneClaim.Used.Title" xml:space="preserve">
+    <value>Це посилання вже використано</value>
+  </data>
+  <data name="PhoneClaim.Used.Text" xml:space="preserve">
+    <value>На нього вже відповіли.</value>
+  </data>
+  <data name="PhoneClaim.Invalid.Title" xml:space="preserve">
+    <value>Посилання не діє</value>
+  </data>
+  <data name="PhoneClaim.Invalid.Text" xml:space="preserve">
+    <value>Можливо, ви запросили новий лист — відкрийте останній.</value>
+  </data>
+  <data name="Email.PhoneClaim.Subject" xml:space="preserve">
+    <value>Підтвердіть номер для входу у FlowOS</value>
+  </data>
+  <data name="Email.PhoneClaim.Body" xml:space="preserve">
+    <value>Хтось підтвердив номер {0}, вказаний у вашому профілі FlowOS, кодом із SMS.
+
+Якщо це ви і ви хочете входити за цим номером, відкрийте посилання:
+{1}
+
+Якщо це не ви, відкрийте це посилання — номер буде прибрано з вашого профілю:
+{2}
+
+Посилання діють 24 години, кожне — один раз. Поки ви не відповісте, з вашим акаунтом нічого не станеться.</value>
+  </data>
+  <data name="Email.PhoneClaim.Cta" xml:space="preserve">
+    <value>Так, це я</value>
+  </data>
+  <data name="SignIn.ClaimSent.Text" xml:space="preserve">
+    <value>Ми надіслали лист на пошту {0}. Підтвердіть там, що це ваш номер, і поверніться сюди.</value>
+  </data>
+  <data name="SignIn.ClaimSent.Hint" xml:space="preserve">
+    <value>Лист діє 24 години.</value>
+  </data>
+  <data name="SignIn.ClaimSent.Key" xml:space="preserve">
+    <value>Увійти за номером</value>
+  </data>
+  <data name="Booking.Guest.ClaimSent" xml:space="preserve">
+    <value>Ми надіслали лист на пошту {0}. Підтвердіть там, що це ваш номер, і поверніться сюди, щоб записатися.</value>
+  </data>
 </root>

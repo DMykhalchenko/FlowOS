@@ -242,6 +242,7 @@ public sealed class BookingPhoneOtpWebFactory : WebApplicationFactory<Program>
     public CapturingSmsSender Sms { get; } = new();
     public CapturingTelegramBotSender Telegram { get; } = new();
     public FakePlatformTelegramBindingRepository TelegramBindings { get; } = new();
+    public CapturingEmailSender Email { get; } = new();
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings =
         new[]
@@ -284,6 +285,10 @@ public sealed class BookingPhoneOtpWebFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
+
+            // DEC-365 — see PhoneRecoveryWebFactory: unconfigured unless a test switches it on.
+            services.RemoveAll<FlowOS.Modules.Notifications.Application.IEmailSender>();
+            services.AddSingleton<FlowOS.Modules.Notifications.Application.IEmailSender>(Email);
 
             services.RemoveAll<IPlatformTelegramBotSender>();
             services.AddSingleton<IPlatformTelegramBotSender>(Telegram);

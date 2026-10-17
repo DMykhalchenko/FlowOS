@@ -4957,4 +4957,81 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.WriteToBooked.SendFailed" xml:space="preserve">
     <value>Could not send — try again</value>
   </data>
+  <data name="PhoneClaim.PageTitle" xml:space="preserve">
+    <value>Number for signing in</value>
+  </data>
+  <data name="PhoneClaim.Yes.Title" xml:space="preserve">
+    <value>Make this number a way to sign in?</value>
+  </data>
+  <data name="PhoneClaim.Yes.Text" xml:space="preserve">
+    <value>The number {0} is in your profile. Someone has just confirmed it with an SMS code. If that was you, it becomes a way to sign in.</value>
+  </data>
+  <data name="PhoneClaim.Yes.Key" xml:space="preserve">
+    <value>Yes, it's me</value>
+  </data>
+  <data name="PhoneClaim.No.Title" xml:space="preserve">
+    <value>Not your number?</value>
+  </data>
+  <data name="PhoneClaim.No.Text" xml:space="preserve">
+    <value>We will remove {0} from your profile. You can still sign in with your email and password.</value>
+  </data>
+  <data name="PhoneClaim.No.Key" xml:space="preserve">
+    <value>Remove the number</value>
+  </data>
+  <data name="PhoneClaim.Done.Title" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="PhoneClaim.DoneYes.Text" xml:space="preserve">
+    <value>The number is confirmed — you can now sign in to FlowOS with it.</value>
+  </data>
+  <data name="PhoneClaim.DoneNo.Text" xml:space="preserve">
+    <value>The number was removed from your profile.</value>
+  </data>
+  <data name="PhoneClaim.Expired.Title" xml:space="preserve">
+    <value>This link has expired</value>
+  </data>
+  <data name="PhoneClaim.Expired.Text" xml:space="preserve">
+    <value>24 hours have passed. Enter the number at the door again and we will send a new letter.</value>
+  </data>
+  <data name="PhoneClaim.Used.Title" xml:space="preserve">
+    <value>This link was already used</value>
+  </data>
+  <data name="PhoneClaim.Used.Text" xml:space="preserve">
+    <value>It has already been answered.</value>
+  </data>
+  <data name="PhoneClaim.Invalid.Title" xml:space="preserve">
+    <value>This link does not work</value>
+  </data>
+  <data name="PhoneClaim.Invalid.Text" xml:space="preserve">
+    <value>You may have asked for a newer letter — open the latest one.</value>
+  </data>
+  <data name="Email.PhoneClaim.Subject" xml:space="preserve">
+    <value>Confirm the number for signing in to FlowOS</value>
+  </data>
+  <data name="Email.PhoneClaim.Body" xml:space="preserve">
+    <value>Someone has confirmed the number {0}, listed in your FlowOS profile, with an SMS code.
+
+If that was you and you want to sign in with this number, open this link:
+{1}
+
+If it was not you, open this link — the number will be removed from your profile:
+{2}
+
+The links work for 24 hours, each of them once. Nothing happens to your account until you answer.</value>
+  </data>
+  <data name="Email.PhoneClaim.Cta" xml:space="preserve">
+    <value>Yes, it's me</value>
+  </data>
+  <data name="SignIn.ClaimSent.Text" xml:space="preserve">
+    <value>We sent a letter to {0}. Confirm there that this is your number, then come back here.</value>
+  </data>
+  <data name="SignIn.ClaimSent.Hint" xml:space="preserve">
+    <value>The letter is valid for 24 hours.</value>
+  </data>
+  <data name="SignIn.ClaimSent.Key" xml:space="preserve">
+    <value>Sign in with the number</value>
+  </data>
+  <data name="Booking.Guest.ClaimSent" xml:space="preserve">
+    <value>We sent a letter to {0}. Confirm there that this is your number, then come back here to book.</value>
+  </data>
 </root>

@@ -184,6 +184,21 @@ public sealed class FlowOSUser : IdentityUser<Guid>
             Attribution = attribution
         };
 
+    // DEC-365 (#7378) — «Це не я»: the number somebody typed into this profile is not the owner's. It is taken out and is free again; `UserName` is left
+    // alone (it is not the number). Idempotent: an account that no longer holds it has nothing to release.
+    public void ReleaseClaimedPhone(AccountPhoneKey phone)
+    {
+        if (!HoldsPhone(phone))
+            return;
+
+        PhoneNumber = null;
+        PhoneNumberConfirmed = false;
+    }
+
+    // The stored spelling may be a local form (two production rows were, #5405), so the comparison is canonical, not textual.
+    public bool HoldsPhone(AccountPhoneKey phone) =>
+        AccountPhoneKey.TryCreate(PhoneNumber, out var held) && held == phone;
+
     private static string? NormalizeOptionalEmail(string? email) =>
         string.IsNullOrWhiteSpace(email) ? null : email;
 

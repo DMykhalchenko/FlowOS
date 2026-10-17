@@ -35,6 +35,14 @@
         <div class="auth-error" role="alert">@ErrorMessage</div>
     }
 
+    @* DEC-365 (#7378) — the number was proved and an email-keyed account holds it: a letter went to that account's email. Said once, above the ordinary
+       phone step, which is the way back in after the answer. The masked address is shown only when it has the exact shape the door writes (first character,
+       three dots, the domain): a query value is anybody's, and a sentence «we sent a letter to …» with free text in it is a phishing line. *@
+    @if (_claimSentTo is { } claimTo)
+    {
+        <p class="auth-hint" role="status">@string.Format(Localizer["SignIn.ClaimSent.Text"].Value, claimTo) @Localizer["SignIn.ClaimSent.Hint"]</p>
+    }
+
     @if (!_codePhase && !string.IsNullOrWhiteSpace(Invite))
     {
         @* #2168 — a person arriving from an invite link is not registering into nothing: they are joining a
@@ -284,6 +292,19 @@
 
     [SupplyParameterFromQuery(Name = "phase")]
     public string? Phase { get; set; }
+
+    // DEC-365 — `?claim=sent&to=<masked email>`.
+    [SupplyParameterFromQuery(Name = "claim")]
+    public string? Claim { get; set; }
+
+    [SupplyParameterFromQuery(Name = "to")]
+    public string? ClaimTo { get; set; }
+
+    private static readonly System.Text.RegularExpressions.Regex MaskedEmailShape =
+        new(@"^[^\s@•]?•••@[A-Za-z0-9.-]{1,100}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private string? _claimSentTo =>
+        string.Equals(Claim, "sent", StringComparison.Ordinal) && ClaimTo is { Length: <= 120 } to && MaskedEmailShape.IsMatch(to) ? to : null;
 
     [SupplyParameterFromQuery(Name = RegistrationIntentCookie.QueryKey)]
     public string? Intent { get; set; }

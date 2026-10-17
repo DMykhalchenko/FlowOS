@@ -89,3 +89,7 @@ buttons; only the provider sheet grows.
 5. Honour the contrast floor (TRC-UI-LIGHTNESS-001): the confirm accent (take tone) and field lines must
    stay legible on a weak Android screen.
 6. `prefers-reduced-motion`: underline-grow and any sheet animation go static/instant.
+
+## A number held by an email account (DEC-365, #7378)
+
+A phone proved by SMS that an unconfirmed, email-keyed account holds is claimed by a letter to that account's email, and both doors answer only after the code. Screens: [`sign-in/spec.md`](../ui/pages/account/sign-in/spec.md) (`?claim=sent`), [`phone-claim/spec.md`](../ui/pages/account/phone-claim/spec.md) (the letter's links).

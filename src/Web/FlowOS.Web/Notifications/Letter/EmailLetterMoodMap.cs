@@ -25,12 +25,14 @@ internal static class EmailLetterMoodMap
     /// `IEmailTemplateResolver`. Their "template key" is the resx prefix, not a notification key.
     internal const string PasswordResetKey = "Email.PasswordReset";
     internal const string ConfirmEmailKey = "Email.ConfirmEmail";
+    internal const string PhoneClaimKey = "Email.PhoneClaim";
 
     private static readonly Dictionary<string, EmailLetterMood> Moods = new(StringComparer.Ordinal)
     {
         // 1 · КЛЮЧ — the link is the message. Both carry their own absolute URL as `{0}`.
         [PasswordResetKey] = EmailLetterMood.Key,
         [ConfirmEmailKey] = EmailLetterMood.Key,
+        [PhoneClaimKey] = EmailLetterMood.Key,
 
         // 2 · ЗВЕРШЕНО — a finished thing. No CTA, whatever the resolver says.
         ["booking.confirmed"] = EmailLetterMood.Settled,

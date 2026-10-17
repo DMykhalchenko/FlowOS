@@ -543,6 +543,7 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
     public FakePlatformTelegramBindingRepository TelegramBindings { get; } = new();
     public SwitchableTimeProvider Clock { get; } = new();
     public RecordingDeferredWork Deferred { get; } = new();
+    public CapturingEmailSender Email { get; } = new();
 
     /// Runs everything the door deferred, exactly where the real queue would have run it — after the
     /// response. Holding the work instead of running it inline is what lets these tests assert BOTH
@@ -606,6 +607,11 @@ public sealed class PhoneRecoveryWebFactory : WebApplicationFactory<Program>
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
 
+            // DEC-365 — unconfigured by default, so every test that predates the claim letter still meets the transport it always met (none); the claim tests
+            // switch it on.
+            services.RemoveAll<FlowOS.Modules.Notifications.Application.IEmailSender>();
+            services.AddSingleton<FlowOS.Modules.Notifications.Application.IEmailSender>(Email);
+
             // #5249 — the door hands its whole send (binding lookup, Telegram, SMS fallback) to
             // IDeferredWork so the response's DURATION stops answering "does this number have an
             // account". Held here rather than run, so a test can see what the REQUEST did apart from
@@ -650,6 +656,23 @@ public sealed class SwitchableTimeProvider : TimeProvider
     public DateTimeOffset? FixedNow { get; set; }
 
     public override DateTimeOffset GetUtcNow() => FixedNow ?? base.GetUtcNow();
+}
+
+/// DEC-365 — records the letters. <c>Configured</c> is false until a test says otherwise: an SMTP host is a deployment fact, and the claim door must
+/// answer the old refusal when there is none.
+public sealed class CapturingEmailSender : FlowOS.Modules.Notifications.Application.IEmailSender
+{
+    public List<FlowOS.Modules.Notifications.Application.EmailMessage> Sent { get; } = [];
+
+    public bool Configured { get; set; }
+
+    public bool IsConfigured => Configured;
+
+    public Task<bool> SendAsync(FlowOS.Modules.Notifications.Application.EmailMessage message, CancellationToken cancellationToken)
+    {
+        Sent.Add(message);
+        return Task.FromResult(true);
+    }
 }
 
 /// Records what would have been texted. <c>IsConfigured</c> is true because a false there makes

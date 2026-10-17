@@ -1,0 +1,95 @@
+<!-- Mockup for docs/ui/pages/account/phone-claim/spec.md — /account/phone-claim -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/phone-claim</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 0 20px; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
+.account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
+.account-card-body { padding:8px 0 0; text-align:center; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 12px; }
+.body-copy { color:var(--sumi-2); font-size:var(--text-sm); line-height:1.6; margin:0 0 16px; }
+.body-copy.is-error { color:var(--rose); }
+.body-copy.is-success { color:var(--take); }
+.key { min-height:44px; padding:0 22px; border:1px solid var(--take); background:var(--take-lo); color:var(--take-ink); border-radius:var(--r-pill); font:15px var(--sans); cursor:pointer; margin:0 0 12px; }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); display:block; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:400px;">
+    <div class="state-tabs" style="flex-wrap:wrap">
+      <button data-state="qyes" aria-pressed="true" onclick="showState('qyes')">question · yes</button>
+      <button data-state="qno" aria-pressed="false" onclick="showState('qno')">question · no</button>
+      <button data-state="dyes" aria-pressed="false" onclick="showState('dyes')">done · yes</button>
+      <button data-state="dno" aria-pressed="false" onclick="showState('dno')">done · no</button>
+      <button data-state="expired" aria-pressed="false" onclick="showState('expired')">expired</button>
+      <button data-state="used" aria-pressed="false" onclick="showState('used')">used</button>
+      <button data-state="invalid" aria-pressed="false" onclick="showState('invalid')">invalid</button>
+    </div>
+  <div class="account-card">
+    <a class="account-brand" href="#">flowOS</a>
+    <div class="account-card-body">
+
+      <div class="state-panel is-active" data-state="qyes">
+        <h1 class="page-title">Зробити номер способом входу?</h1>
+        <p class="body-copy">Номер <strong>+380 •• ••• 12 34</strong> вказано у вашому профілі. Хтось щойно підтвердив його кодом із SMS. Якщо це ви — він стане способом входу.</p>
+        <form><button class="key" type="button">Так, це я</button></form>
+        <a class="flow-link" href="#">Назад до входу</a>
+      </div>
+      <div class="state-panel" data-state="qno">
+        <h1 class="page-title">Це не ваш номер?</h1>
+        <p class="body-copy">Ми приберемо номер <strong>+380 •• ••• 12 34</strong> з вашого профілю. Увійти за email і паролем, як і раніше, можна.</p>
+        <form><button class="key" type="button">Прибрати номер</button></form>
+      </div>
+      <div class="state-panel" data-state="dyes">
+        <h1 class="page-title">Готово</h1>
+        <p class="body-copy is-success">Номер +380 •• ••• 12 34 тепер — ваш спосіб входу.</p>
+        <a class="flow-link" href="../sign-in/mockup.html">Увійти</a>
+      </div>
+      <div class="state-panel" data-state="dno">
+        <h1 class="page-title">Готово</h1>
+        <p class="body-copy is-success">Номер прибрано з профілю.</p>
+        <a class="flow-link" href="#">На головну</a>
+      </div>
+      <div class="state-panel" data-state="expired">
+        <h1 class="page-title">Посилання застаріло</h1>
+        <p class="body-copy is-error">Минуло 24 години. Введіть номер на вході ще раз — ми надішлемо новий лист.</p>
+        <a class="flow-link" href="../sign-in/mockup.html">Увійти</a>
+      </div>
+      <div class="state-panel" data-state="used">
+        <h1 class="page-title">Це посилання вже використано</h1>
+        <p class="body-copy is-error">На нього вже відповіли.</p>
+        <a class="flow-link" href="../sign-in/mockup.html">Увійти</a>
+      </div>
+      <div class="state-panel" data-state="invalid">
+        <h1 class="page-title">Посилання не діє</h1>
+        <p class="body-copy is-error">Можливо, ви запросили новий лист — відкрийте останній.</p>
+        <a class="flow-link" href="../sign-in/mockup.html">Увійти</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>
