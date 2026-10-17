@@ -267,7 +267,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
 
         RenderPane(b => b.Add(x => x.OnRead, EventCallback.Factory.Create(this, () => reads++)));
 
-        Assert.Equal(1, _client.Marks.Count);
+        Assert.Single(_client.Marks);
         Assert.Equal((Studio, newest), (_client.Marks[0].Space!.Value, _client.Marks[0].ReadUpTo));
         Assert.Equal(1, reads);
     }
