@@ -78,7 +78,8 @@ public interface IConversationsClient
     // The SAME authority-filtered reads as ListAsync, so the number cannot exceed the list (A0 note, Q14).
     Task<ConversationsResult<int>> UnreadAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
 
-    // `olderThanToken` is the token a previous page returned; null is the newest page. NotFound is also what «not yours» answers.
+    // `olderThanToken` is the token a previous page returned; null is the newest page, and so is a token that is not one (it is client
+    // input). NotFound is also what «not yours» answers.
     Task<ConversationsResult<ConversationThread>> OpenAsync(
         Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken);
 
@@ -161,7 +162,7 @@ public sealed class ConversationsClient : IConversationsClient
                     m.OnBehalfOf == party,
                     m.OnBehalfOf.IsSpace ? m.OnBehalfOf.Id : null,
                     m.OnBehalfOf.IsSpace ? await names.SpaceAsync(new TenantId(m.OnBehalfOf.Id)).ConfigureAwait(false) : null,
-                    m.Text, m.Text.Length == 0, m.SentAt));
+                    m.Text, m.IsRedacted, m.SentAt));
             }
 
             var hasOlder = page.Count > PageSize;
@@ -339,9 +340,11 @@ public sealed class ConversationsClient : IConversationsClient
         if (string.IsNullOrEmpty(token))
             return null;
 
+        // The token comes back from the client, so it is input: a value that is not a valid instant is no cursor, not an exception.
         var parts = token.Split('.', 2);
         return parts.Length == 2
             && long.TryParse(parts[0], System.Globalization.NumberStyles.HexNumber, null, out var ticks)
+            && ticks >= 0 && ticks <= DateTimeOffset.MaxValue.Ticks
             && Guid.TryParseExact(parts[1], "N", out var id)
                 ? new MessageCursor(new DateTimeOffset(ticks, TimeSpan.Zero), new MessageId(id))
                 : null;

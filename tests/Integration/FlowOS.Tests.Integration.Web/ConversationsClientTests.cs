@@ -82,7 +82,7 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         }
 
         var studio = TenantId.New();
-        var phoneTail = Random.Shared.Next(1_000_000, 9_999_999);
+        var phoneTail = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000, 9_999_999);
         var host = await SeedHostAsync(factory.Services, studio, $"+38067{phoneTail}");
         var student = PlatformActorId.New();
         await LinkStudentAsync(factory.Services, studio, student);
@@ -210,6 +210,43 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.True(thread.Messages[1].IsMine);
         Assert.True(thread.Messages[1].FromMySide);
         Assert.False(thread.HasOlder);
+    }
+
+    // The page token comes back from the browser, so it is input. One out of range used to throw out of the constructor of an
+    // instant; none of these may throw, and each gives the newest page.
+    [Theory]
+    [InlineData("garbage")]
+    [InlineData("")]
+    [InlineData("ffffffffffffffff.0123456789abcdef0123456789abcdef")]
+    [InlineData("-1.0123456789abcdef0123456789abcdef")]
+    [InlineData("1.not-a-guid")]
+    public async Task ABadPageToken_IsNoCursor_NotAnException(string token)
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var thread = await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, token, default);
+
+        Assert.Equal(ConversationsResultKind.Success, thread.Kind);
+        Assert.Equal(["Привіт"], thread.Value!.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task ARedactedMessage_IsMarkedRedacted_NotGuessedFromAnEmptyText()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Це буде затерто");
+        await using (var scope = world_.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.IConversationRepository>()
+                .RedactMessagesOnBehalfOfAsync(ConversationParty.Space(world_.Studio), default);
+
+        var thread = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!;
+
+        var message = Assert.Single(thread.Messages);
+        Assert.True(message.IsRedacted);
+        Assert.Equal(string.Empty, message.Text);
     }
 
     [Fact]
