@@ -127,6 +127,33 @@ public sealed class ErasureAndExportTests
         Assert.Empty(_store.StoredConversations);
     }
 
+    // #7865 / D24-C1 — the reference a message carried goes into the copy of their data too.
+    [Fact]
+    public async Task TheExport_CarriesTheContextOfTheirOwnMessage()
+    {
+        var context = new MessageContext("class", Guid.NewGuid());
+        _time.Now = _time.Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_student, Student, Teacher, "About the class", context), default);
+
+        var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(_student), default);
+
+        Assert.Equal(context, Assert.Single(export.Messages).Context);
+    }
+
+    [Fact]
+    public async Task ErasingAPerson_TakesTheContextOfTheirMessagesWithTheText()
+    {
+        var context = new MessageContext("class", Guid.NewGuid());
+        _time.Now = _time.Now.AddMinutes(1);
+        await Sender().HandleAsync(new SendMessageCommand(_student, Student, Teacher, "About the class", context), default);
+
+        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_student), default);
+
+        var message = Assert.Single(_store.StoredMessages);
+        Assert.True(message.IsRedacted);
+        Assert.Null(message.Context);
+    }
+
     [Fact]
     public async Task TheExport_HoldsTheirOwnMessagesOnly_AndNamesTheCounterpartByPartyAlone()
     {

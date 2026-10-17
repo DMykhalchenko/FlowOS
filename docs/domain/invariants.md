@@ -88,6 +88,7 @@ This is a source of truth for:
 - Severity: High (privacy)
 - Error Code: n/a (a presentation and read-contract rule)
 - Notes: DEC-243 (D19-F6, 2026-10-13). Until now the rule lived in the spec of `EventDetail` («Who sees what», #6709) and in the code of `PastClassClient.CanSeeNames` (#6364); there is no structural guard yet. «Знайомі ходять сюди» with avatars is withdrawn.
+- Message context (#7865, D24-C1; carried by #7874): a message may reference a class, chosen by the SENDER and stored unresolved. Two rules keep that reference from becoming a way to read a class the reader may not see: **(1)** the card resolver (Web) authorises per **reader**, never per sender — it shows only what that reader may already see of the class, and a class they may not see (another studio's, a draft, an invitation-only one) renders as the same «unavailable» label as a class that does not exist; **(2)** the send path checks the sender's right to the referenced class (staff of its space, or booked in it) before calling `SendMessage` — Conversations stays ignorant of classes. Neither is built yet; no screen may draw a card from a context until #7874 is done.
 
 ### INV-SIGN-001
 - Context: Platform / Subscriptions

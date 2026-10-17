@@ -266,6 +266,15 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("author_id");
 
+                    b.Property<Guid?>("ContextId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("context_id");
+
+                    b.Property<string>("ContextKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("context_kind");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
@@ -298,7 +307,10 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true, true)
                         .HasDatabaseName("ix_messages_conversation_page");
 
-                    b.ToTable("messages", "conversations");
+                    b.ToTable("messages", "conversations", t =>
+                        {
+                            t.HasCheckConstraint("ck_messages_context_both_or_neither", "(context_kind IS NULL) = (context_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.Message", b =>

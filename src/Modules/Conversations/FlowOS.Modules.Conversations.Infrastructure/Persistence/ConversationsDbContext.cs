@@ -55,7 +55,9 @@ public sealed class ConversationsDbContext : DbContext
 
         builder.Entity<Message>(b =>
         {
-            b.ToTable("messages", "conversations");
+            // The two context columns are set together or not at all; the domain builds them that way and the database holds it too.
+            b.ToTable("messages", "conversations", t => t.HasCheckConstraint(
+                "ck_messages_context_both_or_neither", "(context_kind IS NULL) = (context_id IS NULL)"));
             b.HasKey(m => m.Id);
             b.Property(m => m.Id)
              .HasConversion(id => id.Value, raw => new MessageId(raw))
@@ -71,6 +73,10 @@ public sealed class ConversationsDbContext : DbContext
             b.Property(m => m.Text).HasColumnName("text");
             b.Property(m => m.SentAt).HasColumnName("sent_at");
             b.Property(m => m.IsRedacted).HasColumnName("is_redacted");
+            // What the message is about (D24-C1): an opaque kind and id, both set or both null. Never resolved here.
+            b.Property(m => m.ContextKind).HasColumnName("context_kind").HasMaxLength(MessageContext.MaxKindLength);
+            b.Property(m => m.ContextId).HasColumnName("context_id");
+            b.Ignore(m => m.Context);
             b.Ignore(m => m.DomainEvents);
 
             // A message belongs to a conversation of this module: referential integrity, and no cascade — nothing deletes a thread.
