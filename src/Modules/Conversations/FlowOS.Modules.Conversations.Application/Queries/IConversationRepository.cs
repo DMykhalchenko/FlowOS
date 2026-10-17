@@ -30,6 +30,12 @@ public interface IConversationRepository
     /// The newest message of each of these conversations, in ONE query (the list's «last message» line): by (SentAt, Id), the
     /// same total order the pages use, so two messages in one instant give a stable answer. A conversation with no message
     /// is absent from the result.
+    /// <para>
+    /// <b>Not scoped to a reader.</b> Unlike the reads above it takes no participant: the caller passes the ids of conversations it
+    /// has ALREADY read by participant (<c>ListForParticipantAsync</c>), and must pass nothing else. The guarantee of INV-PRIV-003
+    /// is kept by the handler, not by this method. The whole message is read and the preview is cut by the caller, by text
+    /// elements — a few kilobytes at most per row (the 8000-unit ceiling), traded for not splitting a sequence in SQL.
+    /// </para>
     /// </summary>
     Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
         IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken);

@@ -221,7 +221,7 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
     }
 
     [Fact]
-    public async Task LastMessages_IsOneQuery_TheNewestPerConversation_AndTiesBreakById()
+    public async Task LastMessages_AreTheNewestPerConversation_NotTheFirst()
     {
         var other = PlatformActorId.New();
         await using var db = NewContext();
