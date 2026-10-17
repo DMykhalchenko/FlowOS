@@ -106,6 +106,64 @@ public sealed class LiveComponentBaseTests : BunitContext
         cut.WaitForAssertion(() => Assert.Equal("reads=2", cut.Find("p").TextContent));
     }
 
+    // Found by driving the real screen (A6, #7459): a signal is published by the OUTBOX DRAIN, whose thread carries the process's default culture
+    // — not the circuit's. The reload ran on the circuit but under that ambient culture, so after the first live update every localized
+    // string on the screen turned English in the middle of a Ukrainian session. The component must render in the culture it was opened in.
+    [Fact]
+    public async Task AReloadTriggeredFromAnotherThread_RendersInTheCultureTheScreenWasOpenedIn()
+    {
+        var before = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
+        var uk = System.Globalization.CultureInfo.GetCultureInfo("uk-UA");
+        System.Globalization.CultureInfo.CurrentCulture = uk;
+        System.Globalization.CultureInfo.CurrentUICulture = uk;
+        try
+        {
+            var cut = Render<CultureProbe>();
+            Assert.Equal("uk-UA", cut.Find("p").TextContent);
+
+            // The publisher's thread: another culture, as the drain worker's is.
+            await Task.Run(async () =>
+            {
+                var en = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+                System.Globalization.CultureInfo.CurrentCulture = en;
+                System.Globalization.CultureInfo.CurrentUICulture = en;
+                await Publish(LiveSignalKind.InboxChanged);
+            });
+
+            cut.WaitForAssertion(() => Assert.Equal("uk-UA|reloaded", cut.Find("p").TextContent));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentUICulture = before.CurrentUICulture;
+        }
+    }
+
+    private sealed class CultureProbe : LiveComponentBase
+    {
+        private string _text = string.Empty;
+
+        protected override async Task OnInitializedAsync()
+        {
+            _text = System.Globalization.CultureInfo.CurrentUICulture.Name;
+            await ReloadOnAsync(LiveSignalKind.InboxChanged, ReloadAsync);
+        }
+
+        // What a screen does on a signal: re-read, and build its strings while rendering — under whatever culture is ambient.
+        private Task ReloadAsync()
+        {
+            _text = System.Globalization.CultureInfo.CurrentUICulture.Name + "|reloaded";
+            return Task.CompletedTask;
+        }
+
+        protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, _text);
+            builder.CloseElement();
+        }
+    }
+
     private sealed class Counter : LiveComponentBase
     {
         [Parameter]

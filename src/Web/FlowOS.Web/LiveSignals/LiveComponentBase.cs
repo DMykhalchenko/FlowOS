@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,9 @@ namespace FlowOS.Web.LiveSignals;
 //    the same as on the first load. Nothing is rendered from the signal itself.
 //  · A signal arrives on the broker's thread; the reload is marshalled onto the circuit with InvokeAsync and the
 //    component re-rendered.
+//  · The reload and the render after it run under the culture the screen was opened in. The signal's thread is the outbox
+//    drain's and carries the process default, so without this every localized string turned English after the first live
+//    update of a Ukrainian session.
 //  · After a circuit reconnect the same reload runs once, because the signals published during the outage are lost
 //    (D22-L4). The screen is therefore correct WITHOUT any signal; the signal only makes it faster.
 //  · Disposal unsubscribes; a signal that races the disposal is dropped, never delivered to a dead component.
@@ -21,6 +25,8 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
 {
     private readonly List<IDisposable> _subscriptions = [];
     private bool _disposed;
+    private CultureInfo _culture = CultureInfo.CurrentCulture;
+    private CultureInfo _uiCulture = CultureInfo.CurrentUICulture;
 
     [Inject]
     private CircuitLiveSignals Live { get; set; } = default!;
@@ -33,6 +39,7 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
     protected async Task ReloadOnAsync(LiveSignalKind kind, Func<Task> reload)
     {
         ArgumentNullException.ThrowIfNull(reload);
+        RememberCulture();
         Track(await Live.SubscribeAsync(kind, () => RunAsync(reload)));
     }
 
@@ -40,7 +47,15 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
     protected async Task ReloadOnTenantSignalAsync(LiveSignalKind kind, Func<Task> reload)
     {
         ArgumentNullException.ThrowIfNull(reload);
+        RememberCulture();
         Track(await Live.SubscribeToOwnTenantAsync(kind, () => RunAsync(reload)));
+    }
+
+    // Taken while the component is still on its circuit, where the request's culture is applied.
+    private void RememberCulture()
+    {
+        _culture = CultureInfo.CurrentCulture;
+        _uiCulture = CultureInfo.CurrentUICulture;
     }
 
     private void Track(IDisposable subscription)
@@ -77,8 +92,17 @@ public abstract class LiveComponentBase : ComponentBase, IDisposable
                 if (_disposed)
                     return;
 
-                await reload().ConfigureAwait(true);
-                StateHasChanged();
+                var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+                (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (_culture, _uiCulture);
+                try
+                {
+                    await reload().ConfigureAwait(true);
+                    StateHasChanged();
+                }
+                finally
+                {
+                    (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+                }
             }).ConfigureAwait(false);
         }
         catch (Exception ex)
