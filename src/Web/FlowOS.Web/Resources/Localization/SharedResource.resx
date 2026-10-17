@@ -2187,4 +2187,40 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
   </data>
+  <data name="Wizard.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Wizard.Finish" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Wizard.StepOf" xml:space="preserve">
+    <value>step {0} of {1}</value>
+  </data>
+  <data name="Wizard.StepValue" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="Wizard.StepAria" xml:space="preserve">
+    <value>Step {0} of {1}: {2}</value>
+  </data>
+  <data name="Wizard.Event.Eyebrow" xml:space="preserve">
+    <value>New class</value>
+  </data>
+  <data name="Wizard.Event.Finish" xml:space="preserve">
+    <value>Create class</value>
+  </data>
+  <data name="Wizard.Event.Step1" xml:space="preserve">
+    <value>What kind of class</value>
+  </data>
+  <data name="Wizard.Event.Step2" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Wizard.Event.Step3" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Wizard.Event.Step4" xml:space="preserve">
+    <value>Who and how many</value>
+  </data>
+  <data name="Wizard.Event.Step5" xml:space="preserve">
+    <value>Review</value>
+  </data>
 </root>

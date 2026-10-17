@@ -1,0 +1,71 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
+   when the flag is on). It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of each step arrive in the next
+   slices of #7317, one step at a time, moved out of the flat form; until then each step body is empty on purpose and the flag stays dark — a half-built wizard
+   must never replace a working form. «Чернетка» and «Створити заняття» are in the dock (the shell draws them on every step, D13-W3) but are not wired yet:
+   saving belongs to the slice that has the rows to save. *@
+
+<FlowWizardShell Mode="WizardMode.Create"
+                 Step="_step"
+                 StepCount="StepCount"
+                 StepTitles="_titles"
+                 Eyebrow="@Shared["Wizard.Event.Eyebrow"].Value"
+                 FinishLabel="@Shared["Wizard.Event.Finish"].Value"
+                 OnCancel="CancelAsync"
+                 OnBack="BackAsync"
+                 OnNext="NextAsync"
+                 OnDraft="NotYetAsync"
+                 OnFinish="NotYetAsync"
+                 OnStepRequested="GoToAsync" />
+
+@code {
+    private const int StepCount = 5;
+    private const string ScheduleHref = "/admin/schedule";
+
+    private int _step = 1;
+    private IReadOnlyList<string> _titles = [];
+
+    // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
+    protected override void OnInitialized() =>
+        _titles =
+        [
+            Shared["Wizard.Event.Step1"].Value,
+            Shared["Wizard.Event.Step2"].Value,
+            Shared["Wizard.Event.Step3"].Value,
+            Shared["Wizard.Event.Step4"].Value,
+            Shared["Wizard.Event.Step5"].Value,
+        ];
+
+    private Task CancelAsync()
+    {
+        Navigation.NavigateTo(ScheduleHref);
+        return Task.CompletedTask;
+    }
+
+    private Task BackAsync()
+    {
+        _step = Math.Max(1, _step - 1);
+        return Task.CompletedTask;
+    }
+
+    private Task NextAsync()
+    {
+        _step = Math.Min(StepCount, _step + 1);
+        return Task.CompletedTask;
+    }
+
+    // A tap on a progress segment: the page decides. Nothing to validate yet — the steps have no rows — so it goes.
+    private Task GoToAsync(int step)
+    {
+        _step = Math.Clamp(step, 1, StepCount);
+        return Task.CompletedTask;
+    }
+
+    private static Task NotYetAsync() => Task.CompletedTask;
+}

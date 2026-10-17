@@ -3,7 +3,7 @@
      Drawn from docs/ui/redesign/canvas/Event*.html and the owner's answers of 2026-10-17 (spec → Wizard → Owner's answers): Q1 «Що взяти з собою» under the
      collapsed «Опис»; Q2 абонементи in step 4 (a space as organiser only); Q3 «Місць у залі» number + stepper; Q4 no «Pro» badge by «Ліміт»; Q5 the type choice;
      Q6 «Створити заняття»; Q7 «Опис» collapsed, «Учасники» in step 4.
-     Open canon-requests, drawn as the spec reads them: CR-1 the type choice is an underlined segment (the owner wrote «чипами»); CR-2 no «Активувати Pro» dock key.
+     Owner's answers of 20:10 (spec → Owner's second answers): the type choice is an underlined segment; the dock key «Активувати Pro» (D17-Q4) is the only one — screen «3 · квота» shows it.
      Controls follow D13-W5: underlined segment (2-4 short options), pick row (long list), switch. No pills. -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
@@ -74,7 +74,7 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
 <body>
 <div class="toolbar">
   <div class="grp" role="group" aria-label="Екран">
-    <button data-s="1" aria-pressed="true">1 Що</button><button data-s="2" aria-pressed="false">2 Коли</button><button data-s="3" aria-pressed="false">3 Де</button><button data-s="4" aria-pressed="false">4 Хто</button><button data-s="5" aria-pressed="false">5 Перевірка</button><button data-s="e0" aria-pressed="false">Правка: огляд</button><button data-s="e3" aria-pressed="false">Правка: «Де»</button>
+    <button data-s="1" aria-pressed="true">1 Що</button><button data-s="2" aria-pressed="false">2 Коли</button><button data-s="3" aria-pressed="false">3 Де</button><button data-s="3q" aria-pressed="false">3 · квота</button><button data-s="4" aria-pressed="false">4 Хто</button><button data-s="5" aria-pressed="false">5 Перевірка</button><button data-s="e0" aria-pressed="false">Правка: огляд</button><button data-s="e3" aria-pressed="false">Правка: «Де»</button>
   </div>
   <div class="grp"><button data-theme="light" aria-pressed="true">Light</button><button data-theme="dark" aria-pressed="false">Dark</button></div>
 </div>
@@ -119,6 +119,15 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
     <div class="field"><label>Посилання на зустріч</label><input value="https://meet.google.com/abc-defg-hij"><div class="help">Google Meet ✓</div></div>
     <p class="hint">У залі — 14 місць. Онлайн — без ліміту місць.</p>
     <p class="note">Без Pro · 1 онлайн на тиждень. Pro — без ліміту. Офлайн — завжди без ліміту.</p>
+  </section>
+
+  <section data-screen="3q">
+    <div class="eyebrow">Нове заняття · крок 3 з 5</div>
+    <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="3"><i class="done"></i><i class="done"></i><i class="on"></i><i></i><i></i></div>
+    <h1 class="step-title">Де</h1>
+    <div class="seggrp"><div class="lbl"><span>Формат</span><span>Ліміт · зайнято</span></div><div class="seg" role="radiogroup"><span>Офлайн</span><span class="on">Онлайн</span><span>Онлайн + офлайн</span></div></div>
+    <p class="note"><b>Без Pro · 1 онлайн на тиждень.</b> Цього тижня (13–19) уже є одне онлайн-заняття. Pro — без ліміту. Офлайн — завжди без ліміту.</p>
+    <p class="hint">[примітка макета: у розгорнутому ліміті немає кнопки — єдиний «Активувати Pro» на доці]</p>
   </section>
 
   <section data-screen="4">
@@ -175,6 +184,7 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
   <div class="flow-plate" data-dock="1" class="is-active"><button class="flow-key">Скасувати</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
   <div class="flow-plate" data-dock="2"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
   <div class="flow-plate" data-dock="3"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
+  <div class="flow-plate" data-dock="3q"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Активувати Pro</button></div>
   <div class="flow-plate" data-dock="4"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
   <div class="flow-plate" data-dock="5"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Створити заняття</button></div>
   <div class="flow-plate" data-dock="e0"><button class="flow-key">Скасувати</button><button class="flow-key lit">Зберегти</button></div>
