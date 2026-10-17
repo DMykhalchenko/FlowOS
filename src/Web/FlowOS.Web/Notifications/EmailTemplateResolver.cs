@@ -32,6 +32,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // address is resolved at send time regardless (EmailNotificationDispatchWorker.ResolveAddressAsync) —
         // this field is display-only, and this template does not need to restate where it was sent.
         ["booking.participant_cancelled"] = ["ClassName", "When", "Where"],
+        ["booking.class_moved_online"] = ["ClassName", "When"],
         ["booking.host_notified"] = ["Name", "ClassName"],
         ["booking.host_cancelled"] = ["Name", "ClassName"],
         ["booking.host_seat_released"] = ["Name", "ClassName"],

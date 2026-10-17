@@ -821,6 +821,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         {
             AddDomainEvent(new ScheduleUpdated(
                 TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, Location, Owner, Format));
+            // #7902 — the fact the people booked need told (ScheduleUpdated reaches no person), with no link.
+            AddDomainEvent(new ClassMovedOnline(TenantId, Id, nowUtc));
         }
     }
 

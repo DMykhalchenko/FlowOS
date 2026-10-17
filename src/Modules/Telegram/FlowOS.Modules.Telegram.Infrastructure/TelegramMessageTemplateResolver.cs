@@ -14,6 +14,7 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingParticipantCancelled] = ["ClassName"],
+        [TelegramTemplateKeys.ClassMovedOnline] = ["ClassName", "When"],
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = ["Name", "ClassName"],
         [TelegramTemplateKeys.PaymentHostReceived] = ["Name", "Price"],
         // #5886 — the refund-owed twin of the entry directly above.
@@ -161,6 +162,13 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Ваш запис скасовано.",
             ["uk-UA"] = "Ваш запис скасовано.",
         },
+        // #7902 — the class a person booked in a hall is now online (the plain form, when the request lacks the class).
+        [TelegramTemplateKeys.ClassMovedOnline] = new()
+        {
+            ["en"] = "A class you booked is now online. You can leave it before it starts.",
+            ["uk"] = "Заняття, на яке ви записані, тепер онлайн. До початку ви можете від нього відмовитися.",
+            ["uk-UA"] = "Заняття, на яке ви записані, тепер онлайн. До початку ви можете від нього відмовитися.",
+        },
         // #6126 — the roster analogue of the two entries above: a host added a walk-in with a phone number.
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
         {
@@ -274,6 +282,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "Your booking for {ClassName} was cancelled.",
             ["uk"] = "Скасовано ваш запис на «{ClassName}».",
             ["uk-UA"] = "Скасовано ваш запис на «{ClassName}».",
+        },
+        [TelegramTemplateKeys.ClassMovedOnline] = new()
+        {
+            ["en"] = "{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts; you can leave it before then.",
+            ["uk"] = "Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку; до цього ви можете відмовитися.",
+            ["uk-UA"] = "Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку; до цього ви можете відмовитися.",
         },
         [TelegramTemplateKeys.AttendanceHostRegisteredParticipant] = new()
         {
