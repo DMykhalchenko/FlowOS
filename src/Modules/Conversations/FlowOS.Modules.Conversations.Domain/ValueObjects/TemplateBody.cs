@@ -33,6 +33,13 @@ public readonly partial record struct TemplateBody
         return new TemplateBody(text);
     }
 
+    /// <summary>
+    /// A body read back from storage: NOT validated again. What was saved was valid when it was saved; the list of substitutions may have
+    /// changed since, and a template a person wrote must never become unreadable — the picker would break for everyone who used it — because a
+    /// key left the list. An unknown token in a stored body is simply left as written when it is filled.
+    /// </summary>
+    public static TemplateBody FromStored(string stored) => new(stored);
+
     /// <summary>The substitution keys the body uses, in order of first use.</summary>
     public IReadOnlyList<string> Substitutions =>
         [.. Token().Matches(Value).Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal)];

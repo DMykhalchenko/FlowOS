@@ -29,7 +29,7 @@ public sealed class ListUserTemplatesHandler
         return
         [
             .. templates.Select(t => new UserTemplateView(
-                t.Id, t.Title, t.Body, TemplateBody.Create(t.Body).Substitutions, t.UpdatedAt)),
+                t.Id, t.Title, t.Body, TemplateBody.FromStored(t.Body).Substitutions, t.UpdatedAt)),
         ];
     }
 }

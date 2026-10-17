@@ -67,6 +67,6 @@ public sealed class UserMessageTemplate : IHasDomainEvents
         UpdatedAt = now;
     }
 
-    /// <summary>The body with the substitutions the context knows put in; the rest stay as written (see <see cref="TemplateBody.Fill"/>).</summary>
-    public string Fill(IReadOnlyDictionary<string, string> values) => TemplateBody.Create(Body).Fill(values);
+    /// <summary>The body with the substitutions the context knows put in; the rest stay as written (see <see cref="TemplateBody.Fill"/>). Reading does not re-validate: see <see cref="TemplateBody.FromStored"/>.</summary>
+    public string Fill(IReadOnlyDictionary<string, string> values) => TemplateBody.FromStored(Body).Fill(values);
 }

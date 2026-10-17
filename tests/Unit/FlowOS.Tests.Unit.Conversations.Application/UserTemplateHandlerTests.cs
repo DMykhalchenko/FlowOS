@@ -54,6 +54,17 @@ public sealed class UserTemplateHandlerTests
     }
 
     [Fact]
+    public async Task TheList_StillReadsATemplateWhoseKeyHasSinceLeftTheList()
+    {
+        await CreateAsync(_teacher, Teacher, "Старий", "Привіт, {{name}}");
+        typeof(UserMessageTemplate).GetProperty(nameof(UserMessageTemplate.Body))!.SetValue(_store.Stored[0], "Привіт, {{name}} {{retired}}");
+
+        var list = await Lister().HandleAsync(new ListUserTemplatesQuery(_teacher, Teacher), default);
+
+        Assert.Equal(["name", "retired"], Assert.Single(list).Substitutions);
+    }
+
+    [Fact]
     public async Task APersonCannotActAsAnotherPerson_ForTheirTemplates()
     {
         var stranger = PlatformActorId.New();

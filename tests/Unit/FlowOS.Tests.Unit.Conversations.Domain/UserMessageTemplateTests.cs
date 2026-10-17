@@ -101,6 +101,19 @@ public sealed class UserMessageTemplateTests
         Assert.Equal("{{class}}, {{class}}!", filled);
     }
 
+    // A key can leave the list after a template was saved with it; the template must stay readable and usable, not become a template nobody can open.
+    [Fact]
+    public void ABodyStoredWithAKeyThatHasSinceLeftTheList_IsStillReadable_AndFillsWhatItCan()
+    {
+        var template = UserMessageTemplate.Create(Owner, "Старий", "Привіт, {{name}}", Now);
+        typeof(UserMessageTemplate).GetProperty(nameof(UserMessageTemplate.Body))!.SetValue(template, "Привіт, {{name}}! {{retired}}");
+
+        var filled = template.Fill(new Dictionary<string, string> { ["name"] = "Ірина" });
+
+        Assert.Equal("Привіт, Ірина! {{retired}}", filled);
+        Assert.Equal(["name", "retired"], TemplateBody.FromStored(template.Body).Substitutions);
+    }
+
     [Fact]
     public void Editing_ReplacesTitleAndBody_AndMovesOnlyTheUpdatedTime()
     {

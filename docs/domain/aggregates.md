@@ -425,6 +425,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - an owner, a title and a body; the title trimmed, not empty, at most 60 signs (`conversations.template_title_empty`, `conversations.template_title_too_long`)
   - the body is what a message may be — trimmed, not empty, at most 2000 characters and 8000 UTF-16 units (`conversations.message_empty`, `conversations.message_too_long`) — so a draft can always be sent as it stands
   - a substitution is `{{key}}` with `key` one of `name`, `space`, `class`, `time`; any other is refused when SAVED (`conversations.template_substitution_unknown`); double braces that are not a token are plain text
+  - **reading does not re-validate:** a stored body is read as it was saved (`TemplateBody.FromStored`), so a key that later leaves the list never makes a template unreadable; only create and edit validate
   - a title is unique per owner, compared without case (`conversations.template_title_taken`; the database's unique `(owner, title_key)` index is the last word); an owner keeps at most 50 (`conversations.template_limit_reached`)
   - a template of another owner is not found (`conversations.template_not_found`) — the same answer as a missing one
   - **erasure (D24-Q7):** a deleted account deletes the templates it owned; a space's stay
