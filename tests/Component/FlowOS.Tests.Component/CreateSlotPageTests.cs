@@ -1770,6 +1770,40 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             .AddChildContent<CreateSlotPage>(child => child.Add(p => p.SlotId, slotId)));
     }
 
+    // #7317 — the five-step wizard is dark behind Release.Scheduling.EventWizard. Both states are tested, because users meet the OFF one in production
+    // until the owner flips it: off (the default) the flat form is unchanged; on, a CREATE shows the wizard instead; an EDIT keeps the flat form until its slice.
+    [Fact]
+    public void EventWizardFlag_Off_ShowsTheFlatForm_AndNoWizard()
+    {
+        var cut = RenderPage();
+
+        Assert.NotEmpty(cut.FindAll("form"));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    [Fact]
+    public void EventWizardFlag_On_ACreateShowsTheWizard_NotTheFlatForm()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
+
+        var cut = RenderPage();
+
+        Assert.NotEmpty(cut.FindAll(".wiz"));
+        Assert.Empty(cut.FindAll("form"));
+    }
+
+    [Fact]
+    public void EventWizardFlag_On_AnEditKeepsTheFlatForm_UntilTheEditSlice()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
+
+        var cut = RenderEditPage(Guid.NewGuid());
+
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
     private readonly Guid _tenantId = Guid.NewGuid();
 
     // #2507 — a discipline is now required to create/edit a class; select one via the real washi

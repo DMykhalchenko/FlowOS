@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: Apache-2.0
+using Bunit;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7317 (D13-W2…W4) — the shell of the wizard: the dock of every state, the progress, and what the shell does NOT do (it never moves the step).
+// The dock set is asserted from the real ShellDockState, the way FlowCreatePanelTests asserts the sibling panel.
+public sealed class FlowWizardShellTests : FlowOSTestContext
+{
+    private static readonly string[] Titles = ["Що за заняття", "Коли", "Де", "Хто й скільки", "Перевірка"];
+    private static readonly RenderFragment Body = b => b.AddMarkupContent(0, "<p class=\"step-body\">body</p>");
+
+    private ShellDockState Dock => Services.GetRequiredService<ShellDockState>();
+
+    private IRenderedComponent<FlowWizardShell> RenderShell(
+        WizardMode mode = WizardMode.Create, int step = 1, bool canNext = true, string? title = null, string? finish = null,
+        EventCallback<int> onStepRequested = default, EventCallback onNext = default, string? nextLabel = null)
+        => Render<FlowWizardShell>(p => p
+            .Add(c => c.Mode, mode)
+            .Add(c => c.Step, step)
+            .Add(c => c.StepTitles, Titles)
+            .Add(c => c.Eyebrow, mode == WizardMode.Create ? "Нове заняття" : "Зміна заняття")
+            .Add(c => c.Title, title)
+            .Add(c => c.CanNext, canNext)
+            .Add(c => c.FinishLabel, finish)
+            .Add(c => c.NextLabel, nextLabel)
+            .Add(c => c.OnStepRequested, onStepRequested)
+            .Add(c => c.OnNext, onNext.HasDelegate ? onNext : EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnBack, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnCancel, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnDraft, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnFinish, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.OnSave, EventCallback.Factory.Create(this, () => { }))
+            .Add(c => c.ChildContent, Body));
+
+    private string[] KeyLabels() => Dock.Current!.Keys!.Select(k => k.Label).ToArray();
+
+    [Fact]
+    public void CreateStep1_OffersCancel_Draft_Next()
+    {
+        RenderShell(step: 1);
+
+        Assert.Equal(["Cancel", "Draft", "Next"], KeyLabels());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void CreateMiddleSteps_OfferBack_Draft_Next(int step)
+    {
+        RenderShell(step: step);
+
+        Assert.Equal(["Back", "Draft", "Next"], KeyLabels());
+    }
+
+    [Fact]
+    public void CreateLastStep_OffersBack_Draft_AndTheFinishLabel()
+    {
+        RenderShell(step: 5, finish: "Створити заняття");
+
+        Assert.Equal(["Back", "Draft", "Створити заняття"], KeyLabels());
+    }
+
+    // D17-Q4 (owner, 2026-10-17 20:10): step 3 with the week's online quota taken says «Активувати Pro» on the forward key — and nothing else on the dock changes.
+    [Fact]
+    public void ANextLabel_ReplacesTheForwardKeyOnAMiddleStep_AndOnlyThat()
+    {
+        RenderShell(step: 3, nextLabel: "Активувати Pro");
+
+        Assert.Equal(["Back", "Draft", "Активувати Pro"], KeyLabels());
+        Assert.Equal(DockKeyKind.Primary, Dock.Current!.Keys![2].Kind);
+    }
+
+    [Fact]
+    public void ANextLabel_DoesNotReachTheLastStep_WhichKeepsItsFinishKey()
+    {
+        RenderShell(step: 5, nextLabel: "Активувати Pro", finish: "Створити заняття");
+
+        Assert.Equal(["Back", "Draft", "Створити заняття"], KeyLabels());
+    }
+
+    [Fact]
+    public void CreateLastStep_WithNoFinishLabel_SaysCreate()
+    {
+        RenderShell(step: 5);
+
+        Assert.Equal("Create", KeyLabels()[2]);
+    }
+
+    // D13-W3: «Чернетка» is on every create step — and only there.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void Draft_IsOnEveryCreateStep(int step)
+    {
+        RenderShell(step: step);
+
+        Assert.Contains("Draft", KeyLabels());
+    }
+
+    [Fact]
+    public void EditOverview_OffersCancel_Save_AndNoProgressNoDraft()
+    {
+        var cut = RenderShell(WizardMode.EditOverview, title: "Вечірня віньяса");
+
+        Assert.Equal(["Cancel", "Save"], KeyLabels());
+        Assert.Empty(cut.FindAll("[role=progressbar]"));
+        Assert.Equal("Вечірня віньяса", cut.Find("h1").TextContent);
+        Assert.Equal("Зміна заняття", cut.Find(".wiz-eyebrow").TextContent);
+    }
+
+    [Fact]
+    public void EditStep_OffersBack_Save_AndNoProgressNoDraft_AndNamesTheThing()
+    {
+        var cut = RenderShell(WizardMode.EditStep, step: 3, title: "Вечірня віньяса");
+
+        Assert.Equal(["Back", "Save"], KeyLabels());
+        Assert.Empty(cut.FindAll("[role=progressbar]"));
+        Assert.Equal("Де", cut.Find("h1").TextContent);
+        Assert.Equal("Зміна заняття · Вечірня віньяса", cut.Find(".wiz-eyebrow").TextContent);
+    }
+
+    [Fact]
+    public void TheForwardKey_IsTheLitOne_AndTheOthersAreNot()
+    {
+        RenderShell(step: 2);
+
+        var keys = Dock.Current!.Keys!;
+        Assert.Equal(DockKeyKind.Primary, keys[2].Kind);
+        Assert.All(keys.Take(2), k => Assert.Equal(DockKeyKind.Default, k.Kind));
+    }
+
+    [Fact]
+    public void Progress_FollowsTheStep_WithOneSegmentPerStep_AndMarksTheCurrentOne()
+    {
+        var cut = RenderShell(step: 3);
+
+        var bar = cut.Find("[role=progressbar]");
+        Assert.Equal("3", bar.GetAttribute("aria-valuenow"));
+        Assert.Equal("5", bar.GetAttribute("aria-valuemax"));
+        var segments = cut.FindAll(".wiz-seg");
+        Assert.Equal(5, segments.Count);
+        Assert.Equal("step", segments[2].GetAttribute("aria-current"));
+        Assert.All(segments.Where((_, i) => i != 2), s => Assert.Null(s.GetAttribute("aria-current")));
+        Assert.Equal(2, cut.FindAll(".wiz-seg--done").Count);
+    }
+
+    [Fact]
+    public void EyebrowSaysTheStep_AndTheTitleIsTheStepsOwn()
+    {
+        var cut = RenderShell(step: 2);
+
+        Assert.Equal("Нове заняття · step 2 of 5", cut.Find(".wiz-eyebrow").TextContent);
+        Assert.Equal("Коли", cut.Find("h1").TextContent);
+    }
+
+    // D13-W2 — a tap on a segment asks to go; the shell does not go by itself (the page may validate or save the draft first).
+    [Fact]
+    public async Task TappingASegment_RaisesTheRequest_AndDoesNotMoveTheStep()
+    {
+        int? requested = null;
+        var cut = RenderShell(step: 2, onStepRequested: EventCallback.Factory.Create<int>(this, n => requested = n));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
+
+        Assert.Equal(5, requested);
+        Assert.Equal("2", cut.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+    }
+
+    // A forward key that is not ready stays in the dock (never silently gone) — the page says what is missing when it is pressed.
+    [Fact]
+    public void ANotReadyForwardKey_StaysInTheDock_Disabled()
+    {
+        RenderShell(step: 2, canNext: false);
+
+        var next = Dock.Current!.Keys![2];
+        Assert.Equal("Next", next.Label);
+        Assert.False(next.Enabled);
+    }
+
+    [Fact]
+    public async Task PressingNext_RaisesOnNextOnce_AndKeepsEveryKeyOffWhileItRuns()
+    {
+        var release = new TaskCompletionSource();
+        var calls = 0;
+        var cut = RenderShell(step: 2, onNext: EventCallback.Factory.Create(this, async () => { calls++; if (calls == 1) await release.Task; }));
+
+        // A dock key runs on the renderer's dispatcher, as FlowDock's own click handler does.
+        var press = cut.InvokeAsync(() => Dock.Current!.Keys![2].OnClick.InvokeAsync());
+        Assert.Equal(1, calls);
+        Assert.All(Dock.Current!.Keys!, k => Assert.False(k.Enabled));
+
+        // A second press while the first is running does not run it again. (Only the first call blocks, so a broken guard fails this assert instead of hanging the run.)
+        await cut.InvokeAsync(() => Dock.Current.Keys![2].OnClick.InvokeAsync());
+        Assert.Equal(1, calls);
+
+        release.SetResult();
+        await press;
+        Assert.Equal(1, calls);
+        Assert.All(Dock.Current!.Keys!, k => Assert.True(k.Enabled));
+    }
+
+    [Fact]
+    public void ChangingTheStep_PublishesTheNewKeys()
+    {
+        var cut = RenderShell(step: 1);
+        Assert.Equal("Cancel", KeyLabels()[0]);
+
+        cut.Render(p => p.Add(c => c.Step, 2));
+
+        Assert.Equal("Back", KeyLabels()[0]);
+    }
+
+    [Fact]
+    public async Task Disposing_ReleasesTheDock()
+    {
+        RenderShell(step: 1);
+        Assert.True(Dock.ContextActive);
+
+        await DisposeComponentsAsync();
+
+        Assert.False(Dock.ContextActive);
+    }
+}

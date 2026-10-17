@@ -44,8 +44,18 @@
    Reused rather than copied: two spellings of «Майстер-клас» is exactly the drift this fold removes. *@
 @inject IStringLocalizer<PublicResource> Public
 @inject ILogger<CreateSlotPage> Logger
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
+
+@* #7317 — behind `Release.Scheduling.EventWizard` (default-off): a CREATE shows the five-step wizard instead of the flat form below. The wizard is built in slices and
+   merges dark; the flat form is deleted with the flag once all five steps and the overview are done. Edit keeps the flat form until its own slice. *@
+@if (UseWizard)
+{
+    <EventWizardHost />
+}
+else
+{
 
 @* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
    Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
@@ -600,7 +610,11 @@
     <QuickAddHallSheet TenantId="addHallTenant.Value" OnCreated="OnHallAdded" OnClose="@(() => { _addHallOpen = false; })" />
 }
 
+}
+
 @code {
+    private bool UseWizard => !IsEdit && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+
     private string? _pendingTime;   // a time picked before any date survives the date pick (#7170)
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }

@@ -38,5 +38,16 @@ public static class ReleaseFlags
         purpose: "The embeddable booking widget's framed page /embed/s/{slug} (ADR-0024, #7250). Dark — the frame is "
             + "refused for every studio — until the loader script (#7251) exists and the flow is verified from a cross-site page.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget];
+    /// <summary>The five-step event wizard that replaces the flat create form «Нове заняття» (D13-W1…W5 = DEC-204, #7317). It is built in slices —
+    /// the shell, then the rows of each step — and each slice merges dark: a half-built wizard must never replace a working form in front of a
+    /// studio. Flipped on by the owner once all five steps and the edit overview are done and verified on staging with the real action; the
+    /// flat form is then deleted with this flag.</summary>
+    public static readonly ReleaseFlag SchedulingEventWizard = new(
+        name: "Release.Scheduling.EventWizard",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 1, 31),
+        purpose: "The five-step event wizard (#7317, D13-W1…W5) in place of the flat create form. Dark until all five steps are built and "
+            + "the create flow is verified on staging with the real action; then the flat form goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard];
 }
