@@ -96,6 +96,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // #6978 — present iff Format is Online (INV-SCH-008/009). Never travels in an event, a shared DTO or a
     // log line; the only readers are the host's edit read and the guarded join-link query.
     public MeetingLink? MeetingLink { get; private set; }
+
+    // DEC-236 item 5 / #7385 — set by MoveOnline, null on a class that was online from the start (or never moved). A booking made BEFORE this
+    // instant was made for a hall; one made after knew. Booking cannot see this module, so the caller reads it here and hands it over.
+    public DateTimeOffset? MovedOnlineAtUtc { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
@@ -747,6 +751,48 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         MeetingLink = link;
         Touch(nowUtc);
         AddDomainEvent(new SlotMeetingLinkChanged(TenantId, Id, nowUtc));
+    }
+
+    // DEC-236 item 3 / INV-SCH-011's one narrow exception — an in-person class becomes online, and only as a part of cancelling the hall rental
+    // it sits in (the caller, an operation composed in Web, is what makes that true; the aggregate cannot know). Before the start, never on a
+    // cancelled class. The hall, the typed address and the GPS point go (INV-SCH-010); the link follows INV-SCH-012. TenantId and Owner do NOT
+    // change (D18-T4): the class stays the owner's, only its venue is gone. Bookings are not touched — the class is the same class.
+    //
+    // A repeat with the SAME link on a class already moved is a no-op, so a retry after a failure further along the operation is safe; any other
+    // online class is refused, because this is not a general format change (the edit form keeps EnsureFormatUnchanged). `nowUtc` is passed, not read.
+    public void MoveOnline(string? meetingLink, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        var link = FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
+
+        if (Format == ClassFormat.Online)
+        {
+            if (MeetingLink == link)
+                return;
+
+            throw new InvalidOperationException("schedule.class_already_online");
+        }
+
+        if (TimeRange is not { } range)
+            throw new InvalidOperationException("schedule.slot_time_required");
+
+        if (nowUtc >= range.StartUtc)
+            throw new InvalidOperationException("schedule.slot_already_started");
+
+        Format = ClassFormat.Online;
+        MovedOnlineAtUtc = nowUtc;
+        HallId = null;
+        GeoLocation = null;
+        Location = ResolveLocation(null);
+        MeetingLink = link;
+        Touch(nowUtc);
+
+        if (!CreationPending)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, Location, Owner, Format));
+        }
     }
 
     // #6978 — the join window as a pure rule. Says only whether the link MAY be shown now; whether this

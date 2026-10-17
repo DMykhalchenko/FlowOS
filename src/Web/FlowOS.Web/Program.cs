@@ -250,6 +250,7 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 // #3058 — the single answer to "what does 19:00 mean". Singleton because it is one configured zone,
 // not per-request state; see StudioTime for why it is not a per-tenant lookup.
 builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
+builder.Services.AddSingleton<FlowOS.Modules.Scheduling.Application.Commands.IScheduleTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
@@ -431,6 +432,7 @@ builder.Services.AddScoped<FlowOS.Web.Leasing.IRentChargeClient, FlowOS.Web.Leas
 builder.Services.AddScoped<FlowOS.Web.Leasing.IHostLeaseClient, FlowOS.Web.Leasing.HostLeaseClient>();
 // #7342 — Leasing asks which halls a studio holds (to count the rentable ones against its plan); Scheduling answers.
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory, FlowOS.Web.Leasing.StudioHallDirectory>();
+builder.Services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();
 // #7337 — Leasing asks whether a hall's window is free of the studio's own classes; Scheduling answers (Web composes both).
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallWindowAvailability, FlowOS.Web.Leasing.HallWindowAvailability>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
@@ -487,6 +489,7 @@ builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>(
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #7459 (A6) — the «Вхідні» conversations, composed with names and the space's authority.
 builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS.Web.Conversations.ConversationsClient>();
+builder.Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient, FlowOS.Web.Conversations.SendToBookedClient>();
 builder.Services.AddScoped<NotificationReadSignal>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
@@ -718,6 +721,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 // DEC-069 (#3415) — cancelling a paid booking now records a refund-owed obligation instead of leaving
 // the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();
 // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to
 // come back.
 //

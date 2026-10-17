@@ -892,6 +892,9 @@
   <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
     <value>Your payment still isn't complete</value>
   </data>
+  <data name="Notifications.Type.PaymentReminder" xml:space="preserve">
+    <value>Payment reminder</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
@@ -1181,6 +1184,15 @@
   </data>
   <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
     <value>Your class starts soon and your online payment of {Price} still has not gone through. Complete it in FlowOS to keep your seat.</value>
+  </data>
+  <data name="Email.payment.client_payment_reminder.Subject" xml:space="preserve">
+    <value>Payment reminder</value>
+  </data>
+  <data name="Email.payment.client_payment_reminder.Body" xml:space="preserve">
+    <value>The studio is reminding you about the payment for a class you booked. Complete the payment in FlowOS or get in touch with the studio.</value>
+  </data>
+  <data name="Email.payment.client_payment_reminder.Body.Templated" xml:space="preserve">
+    <value>The studio is reminding you about the payment of {Price} for a class you booked. Complete the payment in FlowOS or get in touch with the studio.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>A subscription charge failed</value>

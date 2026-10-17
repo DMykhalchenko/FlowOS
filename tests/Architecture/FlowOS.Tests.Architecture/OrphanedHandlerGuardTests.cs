@@ -187,6 +187,7 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-COLLAB-RECOMMEND-001 (#6775) — the collaboration-recommendation command layer, landed ahead of the
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
+        ["CancelBookingMovedOnlineHandler"] = "#7385 — the student cancel sheet that offers «перенесено онлайн» when the window has passed is the UI follow-up (#7361/#7353); the handler is ready for it",
         ["SetSlotMeetingLinkHandler"] = "#6978 — online-class link repair; the class edit form that calls it is slice 4 of DEC-163, remove this entry when it lands",
 
         // #4577 shipped the teacher-facing READ/toggle surface (now PeopleSettingsBody, via

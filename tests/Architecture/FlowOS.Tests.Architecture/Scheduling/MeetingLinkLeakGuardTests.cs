@@ -40,6 +40,10 @@ public sealed class MeetingLinkLeakGuardTests
         // #6978 slice 5 — the series create is an INPUT that carries the link in, exactly like the single-class create.
         typeof(CreateSlotSeriesCommand).FullName!,
         typeof(SetSlotMeetingLinkCommand).FullName!,
+        // #7384 — moving a class online carries the link IN, like the repair above; nothing reads it back out.
+        typeof(MoveSlotOnlineCommand).FullName!,
+        // #7389 — the cancel-a-rental operation carries the teacher's link IN to MoveSlotOnline; it is a command, nothing reads it back.
+        typeof(FlowOS.Web.Leasing.CancelHallRentalOperationCommand).FullName!,
         // #6978 slice 4 — the guarded join-link read's result: the one shape a link leaves OnlineJoinClient in, and
         // only for a confirmed participant inside the join window or for the class's host staff.
         typeof(FlowOS.Web.Booking.OnlineJoinResult).FullName!,

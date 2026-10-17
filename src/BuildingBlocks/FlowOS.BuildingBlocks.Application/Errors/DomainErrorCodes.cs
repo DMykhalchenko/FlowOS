@@ -67,6 +67,8 @@ public static class DomainErrorCodes
         public const string SlotStartInPast = "schedule.slot_start_in_past";
         public const string CapacityInvalid = "schedule.capacity_invalid";
         public const string ClassCancelled = "schedule.class_cancelled";
+        // DEC-236 item 3 (#7384) — moving a class online is not a general format change.
+        public const string ClassAlreadyOnline = "schedule.class_already_online";
         // #6978 / DEC-163 — online classes (a room link instead of a hall).
         public const string OnlineLinkRequired = "schedule.online_link_required";
         public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
@@ -132,6 +134,7 @@ public static class DomainErrorCodes
         public const string NotPending = "hall_rental.not_pending";
         public const string AlreadyTerminal = "hall_rental.already_terminal";
         public const string NotTheRequester = "hall_rental.not_the_requester";
+        public const string LandlordCannotMoveOnline = "hall_rental.landlord_cannot_move_online";
     }
 
     public static class Booking
@@ -140,6 +143,9 @@ public static class DomainErrorCodes
         public const string DuplicateActiveBooking = "booking.duplicate_active_booking";
         public const string InvalidTransition = "booking.invalid_transition";
         public const string CancellationWindowExpired = "booking.cancellation_window_expired";
+        // DEC-236 item 5 (#7385) — leaving a class that was moved online.
+        public const string ClassNotMovedOnline = "booking.class_not_moved_online";
+        public const string BookedAfterClassMovedOnline = "booking.booked_after_class_moved_online";
         public const string NotFound = "booking.not_found";
         public const string StudentNoteTooLong = "booking.student_note_too_long";
         public const string StudentNoteNotAllowed = "booking.student_note_not_allowed";
@@ -427,6 +433,8 @@ public static class DomainErrorCodes
         public const string ContextInvalid = "conversations.context_invalid";
         // #7874 — the sender has no right to the class they tried to attach. The same answer for a class that does not exist, so the key is no probe.
         public const string ContextNotPermitted = "conversations.context_not_permitted";
+        // #7451 — «Написати записаним» refused: a class holds more people than one send may reach (a stop for a mistake, not a feature).
+        public const string TooManyRecipients = "conversations.too_many_recipients";
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";

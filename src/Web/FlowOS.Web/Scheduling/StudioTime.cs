@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Scheduling.Application.Commands;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -43,7 +44,7 @@ namespace FlowOS.Web.Scheduling;
 /// declined. When that day comes, this class is the seam to change — nothing else calls
 /// <c>ToLocalTime()</c> on a slot any more.</para>
 /// </summary>
-public sealed class StudioTime
+public sealed class StudioTime : IScheduleTimeZone
 {
     /// <summary>
     /// Kyiv, because that is where the studios are. Overridable via <c>Scheduling:TimeZoneId</c>.
@@ -70,6 +71,9 @@ public sealed class StudioTime
     }
 
     public string Id => _zone.Id;
+
+    /// <summary>#7341 — the zone the weeks of the online-class quota are drawn in; the studio's, like everything else on this clock.</summary>
+    public TimeZoneInfo Zone => _zone;
 
     /// <summary>
     /// Renders a true UTC instant for a human. Replaces <c>ToLocalTime()</c>, which answered with the

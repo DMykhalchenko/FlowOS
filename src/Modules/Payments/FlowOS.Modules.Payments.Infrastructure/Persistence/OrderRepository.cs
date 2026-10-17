@@ -10,7 +10,24 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
 public sealed class OrderRepository : IOrderRepository
 {
     private readonly PaymentsDbContext _db;
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _ownedTransaction;
+
     public OrderRepository(PaymentsDbContext db) => _db = db;
+
+    public async Task LockSubjectAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken)
+    {
+        if (!_db.Database.IsNpgsql())
+            return;
+
+        // The lock lives as long as a transaction, so one must exist: use the caller's, or open one that SaveChangesAsync commits.
+        if (_db.Database.CurrentTransaction is null)
+            _ownedTransaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        var key = $"order-subject:{tenantId.Value}:{subjectRef}";
+        await _db.Database
+            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.TenantId == tenantId, cancellationToken);
@@ -105,6 +122,15 @@ public sealed class OrderRepository : IOrderRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_ownedTransaction is not null)
+        {
+            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+            _ownedTransaction = null;
+        }
+    }
 }

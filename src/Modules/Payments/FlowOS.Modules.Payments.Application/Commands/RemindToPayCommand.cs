@@ -30,6 +30,10 @@ public sealed class RemindToPayHandler
 
     public async Task HandleAsync(RemindToPayCommand command, CancellationToken cancellationToken)
     {
+        // The 24 h limit is a read followed by a write: take the order's lock first, so two requests at the same moment take turns and the
+        // second sees the first (a double tap, or two hosts).
+        await _orders.LockSubjectAsync(command.TenantId, command.SubjectRef, cancellationToken).ConfigureAwait(false);
+
         var order = await _orders.FindBySubjectRefAsync(command.TenantId, command.SubjectRef, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.order_not_found");
 

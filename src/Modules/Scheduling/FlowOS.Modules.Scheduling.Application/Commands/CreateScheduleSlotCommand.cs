@@ -73,7 +73,8 @@ public sealed class CreateScheduleSlotHandler
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly ILeasedHostGrantRepository _grants;
-    private readonly IProEntitlementQuery? _pro;
+    private readonly IPlanQuotaQuery? _quota;
+    private readonly IScheduleTimeZone? _zone;
 
     // `pro` is optional only so the ~35 existing construction sites keep compiling; DI always supplies it.
     // An online create with no query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
@@ -82,22 +83,27 @@ public sealed class CreateScheduleSlotHandler
         IHallRepository halls,
         IDisciplineTaxonomyReader taxonomy,
         ILeasedHostGrantRepository grants,
-        IProEntitlementQuery? pro = null)
+        IPlanQuotaQuery? quota = null,
+        IScheduleTimeZone? zone = null)
     {
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
         _grants = grants;
-        _pro = pro;
+        _quota = quota;
+        _zone = zone;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(
         CreateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
-        // #6978 — the first guard, before any domain validation (the #3179 convention).
+        // #6978 / #7341 — the first guard, before any domain validation (the #3179 convention): an online class counts against the owner's
+        // weekly quota (DEC-222), which Pro does not have.
         if (command.Format == ClassFormat.Online)
-            await EnsureOwnerIsProAsync(command, cancellationToken).ConfigureAwait(false);
+            await OnlineClassQuota
+                .EnsureWithinAsync(_quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, command.TenantId, command.CreatedByActorId, [command.StartUtc], cancellationToken)
+                .ConfigureAwait(false);
 
         // #2507: required — the aggregate enforces it too, but failing here keeps the error at the
         // boundary the caller can act on. #2093: it must also belong to the declared taxonomy —
@@ -179,22 +185,6 @@ public sealed class CreateScheduleSlotHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);
-    }
-
-    // #6978 / DEC-163 — DEC-094 rules 3/7: the subject is the slot's OWNER. A studio's online class is gated on
-    // the studio's Pro, a practitioner's own on theirs; never "Pro if either is".
-    private async Task EnsureOwnerIsProAsync(CreateScheduleSlotCommand command, CancellationToken cancellationToken)
-    {
-        var pro = _pro ?? throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
-
-        var entitled = command.TenantId is { } tenantId
-            ? await pro.IsProAsync(tenantId, cancellationToken).ConfigureAwait(false)
-            : command.CreatedByActorId is { } actorId
-                ? await pro.IsProAsync(actorId, cancellationToken).ConfigureAwait(false)
-                : throw new InvalidOperationException("schedule.slot_owner_required");
-
-        if (!entitled)
-            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
     }
 
     // DEC-094 rule 2 (#4626) — see HostLeaseOwnership for the shared rule; CreateSlotSeriesCommand

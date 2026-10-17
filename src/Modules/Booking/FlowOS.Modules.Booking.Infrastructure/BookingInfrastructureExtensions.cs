@@ -36,6 +36,7 @@ public static class BookingInfrastructureExtensions
         // deserializing the handler itself as the body, not with a clean "not registered" error.
         services.AddScoped<CreateVenuelessBookingHandler>();
         services.AddScoped<CancelBookingHandler>();
+        services.AddScoped<CancelBookingMovedOnlineHandler>();
         // #7675 — the student's note for the class leader: set, read (leader only), erase.
         services.AddScoped<SetBookingStudentNoteHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();

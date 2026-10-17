@@ -892,6 +892,9 @@
   <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
     <value>Вашу оплату досі не завершено</value>
   </data>
+  <data name="Notifications.Type.PaymentReminder" xml:space="preserve">
+    <value>Нагадування про оплату</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Заняття завершено</value>
   </data>
@@ -1173,6 +1176,15 @@
   </data>
   <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
     <value>Ваше заняття скоро почнеться, а онлайн-оплату {Price} досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
+  </data>
+  <data name="Email.payment.client_payment_reminder.Subject" xml:space="preserve">
+    <value>Нагадування про оплату</value>
+  </data>
+  <data name="Email.payment.client_payment_reminder.Body" xml:space="preserve">
+    <value>Студія нагадує про оплату заняття, яке ви забронювали. Завершіть оплату у FlowOS або зверніться до студії.</value>
+  </data>
+  <data name="Email.payment.client_payment_reminder.Body.Templated" xml:space="preserve">
+    <value>Студія нагадує про оплату {Price} за заняття, яке ви забронювали. Завершіть оплату у FlowOS або зверніться до студії.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>Не вдалося списати кошти за підписку</value>
