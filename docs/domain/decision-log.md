@@ -11397,7 +11397,7 @@ broken one (#4788).
 - Consequences: a new table `conversations.user_message_templates` (migration `AddUserMessageTemplates`), the handlers `Create/Update/DeleteUserTemplate` and `ListUserTemplates`, a probe and erasure arm, and the register row. The Web client, the «Шаблони» picker with «+ Новий шаблон» and the removal of `SendNotificationSheet` are the next slices of #7450 — until the client exists the four handlers are in `KnownOrphans` of `OrphanedHandlerGuardTests` with that named.
 - Impacted Docs: `docs/domain/aggregates.md` (Conversations), `docs/domain/commands-and-queries.md` (Conversations), `AGENTS.md` (the register).
 - Owner confirmation (2026-10-17, evening, team chat §5): **the numbers are accepted as written here** — at most 50 templates per author, a title of at most 60 characters, a body by the message limit (2000, D24-Q8) — **and templates go into «Забрати копію даних»** (the personal data export). The export of a person's templates is a consequence of this answer and is not built yet (see Next Action).
-- Next Action: Web client + picker (slice 2, #7915); the export of a person's own templates into «Забрати копію даних»; the system templates as drafts; removal of `SendNotificationSheet` (slice 3).
+- Next Action: the picker (slice 2, #7915) and the export of a person's own templates (#7927) are on main; slice 3 — «Написати» from a client's card (`/me/notifications/c/new`, owner 2026-10-17) and the removal of `SendNotificationSheet` — is #7450's last step; the system templates as drafts remain.
 
 ## DEC-364
 - Title: Attendance — `ActOccurrence` is `INullableTenantOwned`, unique per (slot, tenant) with a `NULLS NOT DISTINCT` key (D20-T10, #7393)

@@ -12,6 +12,7 @@
 @using FlowOS.Web.Conversations
 @using FlowOS.Web.Notifications
 @inject IConversationsClient Conversations
+@inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
@@ -118,7 +119,7 @@
 
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
                 <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")">@Localizer["Inbox.Convo.Templates"]</button>
-                <textarea class="ic-field" rows="1" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
+                <textarea class="ic-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
                           placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
                 <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
                         aria-label="@Localizer["Inbox.Convo.Send"]">→</button>
@@ -131,7 +132,11 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    [Parameter, EditorRequired] public Guid ConversationId { get; set; }
+    // Empty in «new» mode (#7450 slice 3): a conversation that does not exist yet, started from a card — `NewWith` is the person written to and
+    // `NewAs` the space written for (a HINT from the URL: the client decides whether this person may act as it).
+    [Parameter] public Guid ConversationId { get; set; }
+    [Parameter] public Guid? NewWith { get; set; }
+    [Parameter] public Guid? NewAs { get; set; }
 
     // Raised after the conversation was marked read, so the list beside it can drop its dot and the tab its number.
     [Parameter] public EventCallback OnRead { get; set; }
@@ -142,7 +147,7 @@
     private ConversationThread? _thread;
     private Guid? _actorId;
     private IReadOnlyCollection<Guid> _spaceIds = [];
-    private Guid? _loaded;
+    private string? _loaded;
     private string _draft = string.Empty;
     private bool _sending;
     private bool _sendFailed;
@@ -150,6 +155,8 @@
     private string? _refusal;
     private string? _traceId;
     private bool _templatesOpen;
+    private ElementReference _field;
+    private bool _focusField;
 
     protected override async Task OnInitializedAsync()
     {
@@ -172,10 +179,11 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_loaded == ConversationId || _actorId is null)
+        var key = $"{ConversationId}|{NewWith}|{NewAs}";
+        if (_loaded == key || _actorId is null)
             return;
 
-        _loaded = ConversationId;
+        _loaded = key;
         _markedUpTo = DateTimeOffset.MinValue;
         _draft = string.Empty;
         _sendFailed = false;
@@ -192,6 +200,12 @@
 
         // The screen can move to another conversation while this read is in flight: an answer for the one that was asked is dropped,
         // never drawn over the one that is open now.
+        if (IsNew)
+        {
+            await PrepareNewAsync(actor);
+            return;
+        }
+
         var asked = ConversationId;
         try
         {
@@ -219,6 +233,84 @@
         {
             if (asked == ConversationId)
                 _state = PaneState.Error;
+        }
+    }
+
+    private bool IsNew => ConversationId == Guid.Empty && NewWith is not null;
+
+    // «Написати» from a card: a pair that already has a thread opens it (never a second one, D24-Q3); a pair the reader may not write to, or
+    // may not act for, is NotFound — the same answer as a missing conversation. Otherwise the pane opens empty, the field focused.
+    private async Task PrepareNewAsync(Guid actor)
+    {
+        var asked = $"{NewWith}|{NewAs}";
+        try
+        {
+            var result = await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
+            if (asked != $"{NewWith}|{NewAs}")
+                return;
+
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success when result.Value!.ExistingConversationId is { } existing:
+                    Nav.NavigateTo($"/me/notifications/c/{existing}", replace: true);
+                    break;
+                case ConversationsResultKind.Success:
+                    var view = result.Value!;
+                    _thread = new ConversationThread(
+                        new ConversationRow(
+                            Guid.Empty, ConversationCounterpartKind.Person, NewWith.Value, view.CounterpartName,
+                            NewAs is null ? ConversationRelation.None : ConversationRelation.StudentOfThisSpace,
+                            NewAs, view.SpaceName, null, 0, false, null),
+                        [], false, null);
+                    _state = PaneState.Ready;
+                    _focusField = true;
+                    break;
+                case ConversationsResultKind.NotFound:
+                    _thread = null;
+                    _state = PaneState.NotFound;
+                    break;
+                default:
+                    _state = PaneState.Error;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            _state = PaneState.Error;
+        }
+    }
+
+    // The first send of a pair: the thread is created only when the message is accepted, and the URL is replaced by the thread's own.
+    private async Task StartAsync(Guid actor)
+    {
+        _sending = true;
+        _sendFailed = false;
+        _refusal = null;
+        try
+        {
+            var result = await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _draft = string.Empty;
+                    Nav.NavigateTo($"/me/notifications/c/{result.Value}", replace: true);
+                    break;
+                case ConversationsResultKind.Refused:
+                    _refusal = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Inbox.Convo.SendFailed"].Value;
+                    break;
+                default:
+                    _state = PaneState.NotFound;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            _traceId = Activity.Current?.TraceId.ToString();
+            _sendFailed = true;
+        }
+        finally
+        {
+            _sending = false;
         }
     }
 
@@ -278,6 +370,17 @@
         await OnRead.InvokeAsync();
     }
 
+    // A «new» conversation opens with the field focused (D24-C2). The `autofocus` attribute is read once, on a full page load, and not when the pane
+    // is mounted by a client-side navigation — which is how the card's key gets here — so the focus is asked for after the render.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusField)
+            return;
+
+        _focusField = false;
+        await _field.FocusAsync();
+    }
+
     private void OpenTemplates() => _templatesOpen = !_templatesOpen;
 
     private void CloseTemplates() => _templatesOpen = false;
@@ -305,6 +408,12 @@
     {
         if (_actorId is not { } actor || _thread is not { } thread || _sending || string.IsNullOrWhiteSpace(_draft))
             return;
+
+        if (IsNew)
+        {
+            await StartAsync(actor);
+            return;
+        }
 
         _sending = true;
         _sendFailed = false;

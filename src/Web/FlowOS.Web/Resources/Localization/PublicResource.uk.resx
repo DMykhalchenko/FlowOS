@@ -1620,9 +1620,6 @@
   <data name="Feed.NotificationsEmpty" xml:space="preserve">
     <value>За цей період повідомлень немає.</value>
   </data>
-  <data name="Feed.NotificationsSend" xml:space="preserve">
-    <value>Надіслати повідомлення</value>
-  </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>У черзі</value>
   </data>

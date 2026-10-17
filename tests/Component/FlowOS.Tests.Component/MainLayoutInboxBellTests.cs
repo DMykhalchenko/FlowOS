@@ -149,6 +149,12 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
     private sealed class FakeConversations : IConversationsClient
     {
+        public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<Guid>> StartAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
         public int Unread { get; set; }
         public (Guid Actor, IReadOnlyCollection<Guid> Spaces)? LastAsked { get; private set; }
 

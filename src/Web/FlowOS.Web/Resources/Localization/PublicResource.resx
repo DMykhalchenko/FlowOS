@@ -1617,9 +1617,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.NotificationsEmpty" xml:space="preserve">
     <value>No messages in this period.</value>
   </data>
-  <data name="Feed.NotificationsSend" xml:space="preserve">
-    <value>Send message</value>
-  </data>
   <data name="NotificationStatus.Requested" xml:space="preserve">
     <value>Queued</value>
   </data>

@@ -137,14 +137,13 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<ClientDetail>()));
     }
 
-    // #5239 — `OnMessageClick` was declared on `CrmClientDetail` since #1631 but never forwarded past
-    // `ClientDetail`, so the FlowPlate «Написати» button rendered nothing for any client (HasDelegate
-    // permanently false). This is the regression: the button must now exist and open SendNotificationSheet
-    // with THIS client locked in, the same hand-off «Оплата» already gets via RecordPaymentSheet (#4797).
+    // #5239 / #7450 slice 3 — the FlowPlate «Написати» key exists only for a client WITH an account (D24-K3) and takes the host to a new
+    // conversation with THAT person, written for THIS studio. The manual send sheet it used to open is gone.
     [Fact]
-    public void TappingWriteAction_OpensSendNotificationSheet_WithClientPreset()
+    public void TappingWriteAction_OpensANewConversation_WithTheClientsAccount_ForThisStudio()
     {
-        var client = Client("Дарія", "Коваль");
+        var person = Guid.NewGuid();
+        var client = Client("Дарія", "Коваль") with { LinkedActorId = person };
         var cut = RenderFeed(client);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
@@ -154,12 +153,21 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc-ak-prim")));
         cut.Find(".cc-ak-prim").Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SendNotificationSheet>()));
-        var sheet = cut.FindComponent<SendNotificationSheet>();
-        Assert.Equal(client, sheet.Instance.PresetClient);
-        Assert.Contains($"{client.FirstName} {client.LastName}", cut.Markup, StringComparison.Ordinal);
-        // The locked recipient replaces the picker entirely — never both on screen at once.
-        Assert.Empty(cut.FindComponents<FlowClientPicker>());
+        Assert.EndsWith($"/me/notifications/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AClientWithNoAccount_HasNoWriteKey_ThereIsNoFallbackChannel()
+    {
+        var client = Client("Дарія", "Коваль");
+        var cut = RenderFeed(client);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-plate .cc-ak")));
+        Assert.Empty(cut.FindAll(".cc-ak-prim"));
     }
 
     // #5245 — the same class of bug #5239 already fixed once for «Написати»: OnEnrolClick was declared as
