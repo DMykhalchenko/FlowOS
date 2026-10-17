@@ -63,6 +63,9 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     public DateTimeOffset? CancelledAtUtc { get; private set; }
     public string? CancellationReasonCode { get; private set; }
 
+    // #7328 — how the booking came to exist; SelfService (0) for every row that predates the column.
+    public BookingSource Source { get; private set; }
+
     // First-touch UTM/referrer attribution captured client-side on the booking visitor's first
     // landing, threaded through to the moment of conversion (docs/architecture/
     // seo-analytics-attribution.md). Null when the visitor arrived with no campaign context.
@@ -271,6 +274,34 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         return booking;
     }
 
+    // #7328 / DEC-211 item 6 — «Прийшла без запису»: the conductor admits a person to a class that is already
+    // under way, so the one guard Create() holds that cannot apply here is the start-time one. A separate,
+    // named factory rather than a flag on Create() (the #3067 lesson): the opt-out is visible at every call
+    // site. What stays is what is a property of the slot or the studio — suspension, the instructor rule,
+    // the slot being open; capacity and duplicates are Confirm()'s. What goes is what describes a SELF-service
+    // booker: the email/phone confirmation gates, the public-intake switch and the trial claim. The conductor
+    // acts for a person who may have no account at all.
+    public static Booking CreateForWalkIn(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset nowUtc, Guid? membershipId = null)
+    {
+        if (tenantSuspended)
+        {
+            throw new InvalidOperationException("tenant.suspended");
+        }
+
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
+
+        if (!slotStatusIsBookingOpen)
+        {
+            throw new InvalidOperationException("booking.slot_not_open_for_booking");
+        }
+
+        var subject = BookingSubject.OfClient(clientId);
+        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution: null, membershipId) { Source = BookingSource.WalkIn };
+        booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc, BookingSource.WalkIn));
+
+        return booking;
+    }
+
     // DEC-119/#5158 — the venue-less (DEC-107/hoteling) counterpart to Create() above. Deliberately a
     // separate, much smaller factory rather than a parameter added to Create(): tenant-suspended,
     // tenant-booking-closed, trial eligibility, membership and email/phone confirmation are all tenant
@@ -408,6 +439,31 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         CancelledAtUtc = nowUtc;
         CancellationReasonCode = BookingCancellationReasons.ClassCancelled;
         AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.ClassCancelled));
+    }
+
+    // #7328 — the compensation for a walk-in admission that failed after its booking was made (the presence
+    // mark was refused). Window-free like CancelBecauseClassCancelled, because the walk-in's own moment is
+    // past any cancellation deadline — and for that reason NOT a general bypass: it answers only for a
+    // booking confirmed a moment ago AND made as a walk-in, so it cannot be used to undo an ordinary booking.
+    // Idempotent. A distinct reason code lets consumers tell it from a person cancelling.
+    public static readonly TimeSpan WalkInRollbackWindow = TimeSpan.FromMinutes(5);
+
+    public void CancelBecauseWalkInAdmissionFailed(DateTimeOffset nowUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (Source != BookingSource.WalkIn || Status != BookingStatus.Confirmed || ConfirmedAtUtc is not { } confirmedAt || nowUtc - confirmedAt > WalkInRollbackWindow)
+        {
+            throw new InvalidOperationException("booking.walk_in_rollback_not_allowed");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.WalkInAdmissionFailed;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.WalkInAdmissionFailed));
     }
 
     // #6311 — the venue-less counterpart of Cancel: a booking with no studio has nobody to cancel it but
