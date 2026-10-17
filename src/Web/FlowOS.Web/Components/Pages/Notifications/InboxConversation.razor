@@ -126,7 +126,7 @@
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
         _spaceIds = Guid.TryParse(tenant, out var space) ? [space] : [];
 
-        // A message in THIS conversation re-reads it; the signal carries only the conversation id, so another thread's message is ignored here.
+        // The signal is data-free: it names no conversation, so ANY message to this person re-reads this one (through the ordinary query).
         await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
         if (_spaceIds.Count > 0)
             await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
@@ -152,13 +152,19 @@
         if (_actorId is not { } actor)
             return;
 
+        // The screen can move to another conversation while this read is in flight: an answer for the one that was asked is dropped,
+        // never drawn over the one that is open now.
+        var asked = ConversationId;
         try
         {
-            var result = await Conversations.OpenAsync(actor, _spaceIds, ConversationId, null, CancellationToken.None);
+            var result = await Conversations.OpenAsync(actor, _spaceIds, asked, null, CancellationToken.None);
+            if (asked != ConversationId)
+                return;
+
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:
-                    _thread = result.Value;
+                    _thread = KeepOlderPages(_thread, result.Value!);
                     _state = PaneState.Ready;
                     await MarkReadAsync();
                     break;
@@ -173,8 +179,22 @@
         }
         catch (Exception)
         {
-            _state = PaneState.Error;
+            if (asked == ConversationId)
+                _state = PaneState.Error;
         }
+    }
+
+    // A live re-read returns the newest page only; the older pages the person already pulled in stay where they are.
+    private static ConversationThread KeepOlderPages(ConversationThread? shown, ConversationThread fresh)
+    {
+        if (shown is null || shown.Header.ConversationId != fresh.Header.ConversationId || fresh.Messages.Count == 0)
+            return fresh;
+
+        var firstFresh = fresh.Messages[0].SentAt;
+        var older = shown.Messages.Where(m => m.SentAt < firstFresh).ToList();
+        return older.Count == 0
+            ? fresh
+            : fresh with { Messages = [.. older, .. fresh.Messages], HasOlder = shown.HasOlder, OlderBeforeToken = shown.OlderBeforeToken };
     }
 
     private async Task LoadOlderAsync()
@@ -182,12 +202,14 @@
         if (_actorId is not { } actor || _thread is not { OlderBeforeToken: { } token } thread)
             return;
 
+        var asked = thread.Header.ConversationId;
         _loadingOlder = true;
         try
         {
-            var result = await Conversations.OpenAsync(actor, _spaceIds, ConversationId, token, CancellationToken.None);
-            if (result is { Kind: ConversationsResultKind.Success, Value: { } older })
-                _thread = thread with { Messages = [.. older.Messages, .. thread.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
+            var result = await Conversations.OpenAsync(actor, _spaceIds, asked, token, CancellationToken.None);
+            if (asked == ConversationId && _thread is { } now && now.Header.ConversationId == asked
+                && result is { Kind: ConversationsResultKind.Success, Value: { } older })
+                _thread = now with { Messages = [.. older.Messages, .. now.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
         }
         finally
         {
@@ -208,7 +230,7 @@
         if (newest.FromMySide || newest.SentAt <= _markedUpTo)
             return;
 
-        var result = await Conversations.MarkReadAsync(actor, thread.Header.ActingForSpaceId, ConversationId, newest.SentAt, CancellationToken.None);
+        var result = await Conversations.MarkReadAsync(actor, thread.Header.ActingForSpaceId, thread.Header.ConversationId, newest.SentAt, CancellationToken.None);
         if (result.Kind != ConversationsResultKind.Success)
             return;
 
@@ -228,10 +250,16 @@
             return;
 
         _sending = true;
+        _sendFailed = false;
         _refusal = null;
         try
         {
-            var result = await Conversations.SendAsync(actor, thread.Header.ActingForSpaceId, ConversationId, _draft, CancellationToken.None);
+            // Into the conversation the person is READING (the thread on screen), never into whatever the route parameter says by now.
+            var target = thread.Header.ConversationId;
+            var result = await Conversations.SendAsync(actor, thread.Header.ActingForSpaceId, target, _draft, CancellationToken.None);
+            if (target != ConversationId)
+                return;
+
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:
