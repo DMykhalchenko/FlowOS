@@ -38,6 +38,18 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // DEC-364 — the sweeper opens occurrences with no studio. Forcing tenant_id back to NOT NULL with a zero-Guid
+            // default would silently file such a row under a tenant that does not exist; refuse instead.
+            migrationBuilder.Sql(
+                """
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM attendance.act_occurrences WHERE tenant_id IS NULL) THEN
+                        RAISE EXCEPTION 'attendance.act_occurrences holds studio-less rows (tenant_id IS NULL); this migration cannot be rolled back';
+                    END IF;
+                END $$;
+                """);
+
             migrationBuilder.DropIndex(
                 name: "uq_act_occurrences_tenant_slot",
                 schema: "attendance",

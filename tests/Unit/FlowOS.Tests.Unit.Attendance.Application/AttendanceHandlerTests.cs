@@ -58,8 +58,8 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
 
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId? tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantIdOrNull == tenantId));
-    public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantId == tenantId));
+    public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId));
     public Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
         IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(_store

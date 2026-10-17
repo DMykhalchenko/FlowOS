@@ -4,6 +4,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
@@ -67,14 +68,29 @@ public sealed class ClassLifecycleSweeper
         var opened = 0;
         foreach (var slot in candidates)
         {
-            // #4952 — attendance occurrence anchoring is tenant-scoped end to end (host resolution
-            // included); a venue-less (tenantless) slot has no tenant to anchor on. Out of this issue's
-            // scope (AC only requires booking/settlement/entitlement to read SlotOwner) — skip rather than
-            // guess at a tenantless attendance model.
-            if (slot.TenantId is not { } slotTenantId)
-                continue;
-
             var slotId = new AttendanceSlotId(slot.Id.Value);
+
+            // DEC-364 — a slot with no venue tenant is an independent teacher's class (#4952): there is no studio, so
+            // no Host account to resolve and no studio roster. The host part is the teacher themself (the slot's
+            // practitioner owner), Pending until they confirm, and they conduct it. Its attendance is platform-scoped
+            // and never written into a tenant CRM (INV-REL-002) — every consumer skips a null tenant (slice c).
+            if (slot.TenantId is not { } slotTenantId)
+            {
+                if (slot.Owner.Kind != SlotOwnerKind.Practitioner)
+                    continue;
+
+                var existingStudioLess = await _occurrences.FindBySlotAsync(slotId, null, cancellationToken).ConfigureAwait(false);
+                if (existingStudioLess is not null)
+                    continue;
+
+                var teacher = TrustSubjectRef.From(new PlatformActorId(slot.Owner.Id));
+                await _open.HandleAsync(
+                    new OpenOccurrenceOnScheduleCommand(
+                        null, slotId, teacher, slot.ScheduledRange.EndUtc, slot.Discipline, Conductor: teacher),
+                    cancellationToken).ConfigureAwait(false);
+                opened++;
+                continue;
+            }
 
             // Cheap pre-check so a slot a host already opened (or a prior sweep opened) costs no host
             // resolution. The command is idempotent regardless (belt and suspenders), but this avoids the

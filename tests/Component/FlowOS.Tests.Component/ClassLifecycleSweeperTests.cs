@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.Entities;
@@ -123,10 +124,63 @@ public sealed class ClassLifecycleSweeperTests
             Now - TimeSpan.FromHours(24), Now, Arg.Any<CancellationToken>());
     }
 
+    // DEC-364 — an independent teacher's class has no venue tenant. The clock opens it with no studio: the host part is the teacher
+    // themself, Pending, and they conduct it. The host resolver is never asked (there is no studio to resolve a host in).
+    [Fact]
+    public async Task AStudioLessClass_IsOpened_WithTheTeacherAsPendingHostAndConductor_AndNoTenant()
+    {
+        var teacher = AnActor();
+        var slot = StudioLessSlotStartedAt(Now.AddMinutes(-10), teacher);
+        var h = new Harness(enabled: true, candidates: [slot], host: null);
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, opened);
+        var occ = Assert.Single(h.Store);
+        Assert.Null(occ.TenantIdOrNull);
+        Assert.Equal(slot.ScheduledRange.EndUtc, occ.ExpectedEndAt);
+        var host = Assert.Single(occ.Parts, p => p.Role == ActRole.Host);
+        Assert.Equal(PartFulfilment.Pending, host.Fulfilment);
+        Assert.Equal(TrustSubjectRef.From(teacher), host.Subject);
+        Assert.Equal(TrustSubjectRef.From(teacher), occ.Conductor);
+    }
+
+    // The sweep runs again over the same slot (at-least-once): the studio-less class must not be opened twice.
+    [Fact]
+    public async Task AStudioLessClass_IsNotOpenedTwice_BySecondSweep()
+    {
+        var slot = StudioLessSlotStartedAt(Now.AddMinutes(-10), AnActor());
+        var h = new Harness(enabled: true, candidates: [slot], host: null);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        var second = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, second);
+        Assert.Single(h.Store);
+    }
+
+    // The control for both: a studio-owned class beside it is still opened under its own tenant, so the studio-less branch did not swallow it.
+    [Fact]
+    public async Task AStudioLessClass_DoesNotStopTheStudioClassBesideIt()
+    {
+        var studioSlot = SlotStartedAt(Now.AddMinutes(-10));
+        var h = new Harness(enabled: true, candidates: [StudioLessSlotStartedAt(Now.AddMinutes(-10), AnActor()), studioSlot], host: AnActor());
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(2, opened);
+        Assert.Equal(studioSlot.TenantId, Assert.Single(h.Store, o => o.TenantIdOrNull is not null).TenantId);
+    }
+
     private static PlatformActorId AnActor() => PlatformActorId.New();
 
     private static ScheduleSlot SlotStartedAt(DateTimeOffset start)
         => ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Morning Vinyasa", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New());
+
+    private static ScheduleSlot StudioLessSlotStartedAt(DateTimeOffset start, PlatformActorId teacher)
+        => ScheduleSlot.CreateHistoricalFixture(
+            null, "Online class", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", null,
+            ownedBy: SlotOwner.Practitioner(teacher), format: ClassFormat.Online, meetingLink: "https://meet.example/class");
 
     private sealed class Harness
     {
@@ -147,8 +201,8 @@ public sealed class ClassLifecycleSweeperTests
             Slots = slots;
 
             var occurrences = Substitute.For<IActOccurrenceRepository>();
-            occurrences.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-                .Returns(ci => Store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantId == ci.Arg<TenantId>()));
+            occurrences.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId?>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantIdOrNull == ci.Arg<TenantId?>()));
             occurrences.When(r => r.AddAsync(Arg.Any<ActOccurrence>(), Arg.Any<CancellationToken>()))
                 .Do(ci => Store.Add(ci.Arg<ActOccurrence>()));
             occurrences.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
