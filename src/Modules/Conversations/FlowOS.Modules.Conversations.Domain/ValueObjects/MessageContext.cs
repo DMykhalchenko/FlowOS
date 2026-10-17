@@ -16,15 +16,30 @@ public readonly record struct MessageContext
     [JsonConstructor]
     public MessageContext(string kind, Guid id)
     {
-        if (!IsSlug(kind) || id == Guid.Empty)
+        if (!IsValid(kind, id))
             throw new InvalidOperationException("conversations.context_invalid");
 
         Kind = kind;
         Id = id;
     }
 
+    /// <summary>The same rule without the exception, for a reader of stored data that must not fail on a row it did not write.</summary>
+    public static bool TryCreate(string? kind, Guid id, out MessageContext context)
+    {
+        if (IsValid(kind, id))
+        {
+            context = new MessageContext(kind!, id);
+            return true;
+        }
+
+        context = default;
+        return false;
+    }
+
     public string Kind { get; }
     public Guid Id { get; }
+
+    private static bool IsValid(string? kind, Guid id) => IsSlug(kind) && id != Guid.Empty;
 
     // A letter first, then lower-case letters, digits and underscores: the kind is persisted and logged, so it stays a plain token.
     private static bool IsSlug(string? kind) =>

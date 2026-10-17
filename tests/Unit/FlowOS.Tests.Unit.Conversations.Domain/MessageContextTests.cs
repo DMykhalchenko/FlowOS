@@ -126,6 +126,40 @@ public sealed class MessageContextTests
     }
 
     [Fact]
+    public void TryCreate_FollowsTheSameRule_WithoutThrowing()
+    {
+        Assert.True(MessageContext.TryCreate("class", Guid.NewGuid(), out var ok));
+        Assert.Equal("class", ok.Kind);
+        Assert.False(MessageContext.TryCreate("Class!", Guid.NewGuid(), out _));
+        Assert.False(MessageContext.TryCreate(null, Guid.NewGuid(), out _));
+        Assert.False(MessageContext.TryCreate("class", Guid.Empty, out _));
+    }
+
+    // The drain reads rows it did not write, and a row it cannot read is retried and then poisoned for every other consumer too.
+    // A payload whose context is not valid is an event with no context, not an exception.
+    [Theory]
+    [InlineData("""{"Kind":"Class!","Id":"11111111-1111-1111-1111-111111111111"}""")]
+    [InlineData("""{"Kind":"class","Id":"not-a-guid"}""")]
+    [InlineData("""{"Kind":"class","Id":"00000000-0000-0000-0000-000000000000"}""")]
+    [InlineData("""{"Kind":7,"Id":"11111111-1111-1111-1111-111111111111"}""")]
+    [InlineData("""{"Id":"11111111-1111-1111-1111-111111111111"}""")]
+    [InlineData("\"a string\"")]
+    [InlineData("null")]
+    public void AnEventWhoseStoredContextIsNotValid_StillDeserialises_WithNoContext(string storedContext)
+    {
+        var conversation = Conversation.Start(Teacher, Student, Now);
+        var sent = Assert.Single(conversation.Send(_teacher, Teacher, "Hello", WriteBasis.Platform, Now, new MessageContext("class", Guid.NewGuid())).DomainEvents.OfType<MessageSent>());
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(sent));
+        var json = JsonSerializer.Serialize(document.RootElement.EnumerateObject().Where(p => p.Name != nameof(MessageSent.Context)).ToDictionary(p => p.Name, p => p.Value));
+        json = json[..^1] + $",\"Context\":{storedContext}}}";
+
+        var back = JsonSerializer.Deserialize<MessageSent>(json)!;
+
+        Assert.Null(back.Context);
+        Assert.Equal(sent.MessageId, back.MessageId);
+    }
+
+    [Fact]
     public void AStoredContextThatIsNotValid_IsNotReadBackAsOne()
     {
         // The deserialiser goes through the validating constructor: a hand-edited payload cannot smuggle in a malformed kind.

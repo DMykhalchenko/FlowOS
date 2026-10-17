@@ -177,6 +177,21 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Null(events.Single(e => e.MessageId == without.MessageId).Context);
     }
 
+    // The two context columns are set together or not at all; the domain builds them that way and the database holds it too, so a
+    // hand-written UPDATE that sets one cannot leave a half reference behind.
+    [Fact]
+    public async Task HalfAContext_IsRefusedByTheDatabase()
+    {
+        await using var db = NewContext();
+        var sent = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Plain"), default);
+
+        await using var write = NewContext();
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => write.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE conversations.messages SET context_kind = 'class' WHERE id = {sent.MessageId.Value}"));
+
+        Assert.Contains("ck_messages_context_both_or_neither", ex.ToString(), StringComparison.Ordinal);
+    }
+
     // Zenbook's review of #7838: «discarding the pending adds» must mean the OUTBOX ROWS too. The loser's save fails on the unique
     // index AFTER the interceptor has already drained its events into the tracker as Added outbox rows; if they stay, the retry's
     // successful save writes a phantom ConversationStarted and MessageSent for things that never existed.

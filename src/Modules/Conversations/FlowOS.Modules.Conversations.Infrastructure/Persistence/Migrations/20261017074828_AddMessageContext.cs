@@ -26,11 +26,22 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                 type: "character varying(32)",
                 maxLength: 32,
                 nullable: true);
+
+            migrationBuilder.AddCheckConstraint(
+                name: "ck_messages_context_both_or_neither",
+                schema: "conversations",
+                table: "messages",
+                sql: "(context_kind IS NULL) = (context_id IS NULL)");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropCheckConstraint(
+                name: "ck_messages_context_both_or_neither",
+                schema: "conversations",
+                table: "messages");
+
             migrationBuilder.DropColumn(
                 name: "context_id",
                 schema: "conversations",

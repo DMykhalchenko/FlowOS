@@ -55,7 +55,9 @@ public sealed class ConversationsDbContext : DbContext
 
         builder.Entity<Message>(b =>
         {
-            b.ToTable("messages", "conversations");
+            // The two context columns are set together or not at all; the domain builds them that way and the database holds it too.
+            b.ToTable("messages", "conversations", t => t.HasCheckConstraint(
+                "ck_messages_context_both_or_neither", "(context_kind IS NULL) = (context_id IS NULL)"));
             b.HasKey(m => m.Id);
             b.Property(m => m.Id)
              .HasConversion(id => id.Value, raw => new MessageId(raw))

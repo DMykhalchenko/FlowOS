@@ -307,7 +307,10 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true, true)
                         .HasDatabaseName("ix_messages_conversation_page");
 
-                    b.ToTable("messages", "conversations");
+                    b.ToTable("messages", "conversations", t =>
+                        {
+                            t.HasCheckConstraint("ck_messages_context_both_or_neither", "(context_kind IS NULL) = (context_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Conversations.Domain.Aggregates.Message", b =>

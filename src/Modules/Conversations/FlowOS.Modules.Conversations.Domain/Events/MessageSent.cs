@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
@@ -19,7 +20,7 @@ public sealed record MessageSent(
     ConversationParty OnBehalfOf,
     ConversationParty Recipient,
     DateTimeOffset OccurredAtUtc,
-    MessageContext? Context = null) : ICarriesPersonalData
+    [property: JsonConverter(typeof(MessageContextJsonConverter))] MessageContext? Context = null) : ICarriesPersonalData
 {
     public void Describe(IPersonalDataWriter writer)
     {
