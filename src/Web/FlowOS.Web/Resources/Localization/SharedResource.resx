@@ -2196,6 +2196,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.StepOf" xml:space="preserve">
     <value>step {0} of {1}</value>
   </data>
+  <data name="Wizard.Steps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
   <data name="Wizard.StepValue" xml:space="preserve">
     <value>Step {0} of {1}</value>
   </data>

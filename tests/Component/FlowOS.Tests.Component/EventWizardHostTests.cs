@@ -52,7 +52,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         Assert.Equal("Review", cut.Find("h1").TextContent);
         Assert.Equal(["Back", "Draft", "Create class"], KeyLabels());
-        Assert.Equal("5", cut.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[4].GetAttribute("aria-current"));
     }
 
     [Fact]
