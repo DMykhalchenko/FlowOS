@@ -434,7 +434,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
             return Task.FromResult(Thread is null ? ConversationsResult<ConversationThread>.NotFound() : ConversationsResult<ConversationThread>.Success(Thread));
         }
 
-        public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken)
+        public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, FlowOS.Web.Conversations.ConversationContextRef? context, CancellationToken cancellationToken)
         {
             if (SendThrows)
                 throw new InvalidOperationException("boom");

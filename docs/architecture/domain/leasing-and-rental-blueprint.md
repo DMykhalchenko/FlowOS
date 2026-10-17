@@ -35,6 +35,10 @@ A teacher requests a window (`HallRentalRequest.Request`); the hall's `RentalTer
 | B-6 | A practitioner's draft with no tenant, and the Pro gate | **A new P1 task:** the path that opens it and the gate through `IPlanQuotaQuery` by the person's plan. Until it exists such a draft is not put on a screen. |
 | B-7 | The date of the month filter | **The moment the row is about** (the start of the rental window), as built. `RecordedAt` goes into the row's details. |
 
+## 3a. Built for B-2 (#7884)
+
+`RentalTerms.Hours` is a `RentalHours` value: per weekday one span of whole minutes of the hall's local day, or closed. `RequestHallRentalHandler` refuses a window not wholly inside the span of its local day with `hall_rental.window_outside_rentable_hours` (uk and en in `DomainErrorLocalizer`). **Author's choices, not the owner's, open in #7884:** the key name; a window across midnight is not covered; existing rows migrate to «closed» (nothing requestable until the host states the hours) while staying `IsRentable`.
+
 ## 4. The work that follows, in order
 
 1. **Prod blockers (B-1, B-2, B-4):** terms mandatory and the pre-fill separated from the domain; the weekly hours in `RentalTerms` with the refusal and its texts; the `FreeCancelHours` snapshot on the request and the cancel rule reading it.

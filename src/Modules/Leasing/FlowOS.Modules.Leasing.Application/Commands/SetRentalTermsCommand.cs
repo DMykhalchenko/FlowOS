@@ -15,6 +15,7 @@ public sealed record SetRentalTermsCommand(
     ConfirmationMode Confirmation,
     int FreeCancelHours,
     IReadOnlyCollection<Guid> FreeForActorIds,
+    RentalHours Hours,
     bool IsRentable);
 
 public sealed class SetRentalTermsHandler
@@ -65,7 +66,7 @@ public sealed class SetRentalTermsHandler
         {
             existing.Update(
                 command.HourPriceKopecks, command.EveningPriceKopecks, command.EveningFrom, command.Confirmation,
-                command.FreeCancelHours, command.FreeForActorIds, command.IsRentable, now);
+                command.FreeCancelHours, command.FreeForActorIds, command.Hours, command.IsRentable, now);
             await _terms.SaveChangesAsync(cancellationToken);
             return existing;
         }
@@ -73,7 +74,7 @@ public sealed class SetRentalTermsHandler
         var created = RentalTerms.Create(
             command.LandlordTenantId, command.HallId, command.HourPriceKopecks, command.EveningPriceKopecks,
             command.EveningFrom, command.Confirmation, command.FreeCancelHours, command.FreeForActorIds,
-            command.IsRentable, now);
+            command.Hours, command.IsRentable, now);
 
         await _terms.AddAsync(created, cancellationToken);
         await _terms.SaveChangesAsync(cancellationToken);
