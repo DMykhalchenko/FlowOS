@@ -749,6 +749,47 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         AddDomainEvent(new SlotMeetingLinkChanged(TenantId, Id, nowUtc));
     }
 
+    // DEC-236 item 3 / INV-SCH-011's one narrow exception — an in-person class becomes online, and only as a part of cancelling the hall rental
+    // it sits in (the caller, an operation composed in Web, is what makes that true; the aggregate cannot know). Before the start, never on a
+    // cancelled class. The hall, the typed address and the GPS point go (INV-SCH-010); the link follows INV-SCH-012. TenantId and Owner do NOT
+    // change (D18-T4): the class stays the owner's, only its venue is gone. Bookings are not touched — the class is the same class.
+    //
+    // A repeat with the SAME link on a class already moved is a no-op, so a retry after a failure further along the operation is safe; any other
+    // online class is refused, because this is not a general format change (the edit form keeps EnsureFormatUnchanged). `nowUtc` is passed, not read.
+    public void MoveOnline(string? meetingLink, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        var link = FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
+
+        if (Format == ClassFormat.Online)
+        {
+            if (MeetingLink == link)
+                return;
+
+            throw new InvalidOperationException("schedule.class_already_online");
+        }
+
+        if (TimeRange is not { } range)
+            throw new InvalidOperationException("schedule.slot_time_required");
+
+        if (nowUtc >= range.StartUtc)
+            throw new InvalidOperationException("schedule.slot_already_started");
+
+        Format = ClassFormat.Online;
+        HallId = null;
+        GeoLocation = null;
+        Location = ResolveLocation(null);
+        MeetingLink = link;
+        Touch(nowUtc);
+
+        if (!CreationPending)
+        {
+            AddDomainEvent(new ScheduleUpdated(
+                TenantId, Id, nowUtc, Title, range.StartUtc, range.EndUtc, Location, Owner, Format));
+        }
+    }
+
     // #6978 — the join window as a pure rule. Says only whether the link MAY be shown now; whether this
     // viewer is a confirmed participant is Booking's fact and is composed in the Web layer (Scheduling
     // cannot reference Booking). The host and instructor read the link through the edit read instead,

@@ -67,6 +67,8 @@ public static class DomainErrorCodes
         public const string SlotStartInPast = "schedule.slot_start_in_past";
         public const string CapacityInvalid = "schedule.capacity_invalid";
         public const string ClassCancelled = "schedule.class_cancelled";
+        // DEC-236 item 3 (#7384) — moving a class online is not a general format change.
+        public const string ClassAlreadyOnline = "schedule.class_already_online";
         // #6978 / DEC-163 — online classes (a room link instead of a hall).
         public const string OnlineLinkRequired = "schedule.online_link_required";
         public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";

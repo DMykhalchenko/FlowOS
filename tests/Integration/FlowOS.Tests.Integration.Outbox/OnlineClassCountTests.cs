@@ -30,6 +30,43 @@ public sealed class OnlineClassCountTests : IClassFixture<OutboxFixture>
             ownedBy: tenant is null ? SlotOwner.Practitioner(actor!.Value) : null,
             format: ClassFormat.Online, meetingLink: Room);
 
+    // #7384 — the move persists: format, venue cleared, link stored, owner and tenant untouched.
+    [Fact]
+    public async Task AMovedClass_IsStoredAsOnline_WithoutItsHall_AndKeepsItsOwnerAndTenant()
+    {
+        var studio = TenantId.New();
+        var teacher = PlatformActorId.New();
+        var start = DateTimeOffset.UtcNow.AddDays(9);
+        ScheduleSlotId id;
+
+        await using (var db = Db())
+        {
+            var hall = Hall.Create(studio, "Зал", 10);
+            db.Halls.Add(hall);
+            var slot = ScheduleSlot.Create(
+                studio, "Хатха", new TimeRange(start, start.AddHours(1)), 8, "yoga", hall.Id,
+                ownedBy: SlotOwner.Practitioner(teacher), location: hall.Name);
+            db.ScheduleSlots.Add(slot);
+            await db.SaveChangesAsync();
+            id = slot.Id;
+        }
+
+        await using (var db = Db())
+        {
+            var slot = await db.ScheduleSlots.SingleAsync(s => s.Id == id);
+            slot.MoveOnline(Room, DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = Db();
+        var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Equal(ClassFormat.Online, stored.Format);
+        Assert.Null(stored.HallId);
+        Assert.Equal(Room, stored.MeetingLink!.Value.Value);
+        Assert.Equal(studio, stored.TenantId);
+        Assert.Equal(SlotOwner.Practitioner(teacher), stored.Owner);
+    }
+
     [Fact]
     public async Task CountsTheOwnersLiveOnlineClassesInTheWindow_AndNothingElse()
     {
