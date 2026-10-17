@@ -331,6 +331,18 @@ the latter.
   `SaveChanges`, so consuming the later one loses nothing. `OpenBooking()` has no idempotence guard, so a
   second open on an already-open slot re-announces.
 
+### ClassMovedOnline
+- Classification: Domain Event
+- Description: An in-person class became an online one — `ScheduleSlot.MoveOnline`, as part of cancelling the hall rental it sat in (#7384, #7389, DEC-236). The class keeps its owner, its tenant and its bookings; its hall, address and GPS point go. `ScheduleUpdated` (with `Format = Online`) is raised beside it, but nothing that reaches people consumes that one — this event exists for them (#7902).
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `ClassMovedOnlineNotificationHandler`, #7902 — every person holding a CONFIRMED booking made BEFORE the move is told once: the class is online, the way in shows on the class page from the join window, and they may leave before it starts)
+- Required Data: TenantId, SlotId, MovedOnlineAtUtc
+- Tenant Requirements: TenantId nullable like every class event (DEC-109), though a class that was in a hall has a venue and so a tenant; the consumer does nothing for an event with none.
+- Carries **no link** (INV-SCH-012) — the architecture guard enforces it for every Scheduling event. The notice names none either.
+- Raised once per move; a repeat with the same link is a no-op and raises nothing; a draft that is still being created raises nothing (nobody is booked into it).
+- Idempotency Considerations: one notification per booking and channel, keyed on the booking id — a redelivery is refused as a duplicate by Notifications' own dedup and is not an error. A booking made after the move knew what it was (`RequestedAtUtc` at or after the event's moment) and is not told; a cancelled or unconfirmed one has nothing to be told about.
+- Wording: the notice **promises no refund**. A booking paid by a membership has no money to return, and the consumer that restores its visit does not exist yet; the refund of a paid booking happens on the cancel path (#7385), not in this text.
+
 ### ClassCancelled
 - Classification: Domain Event
 - Description: Scheduled class cancelled.

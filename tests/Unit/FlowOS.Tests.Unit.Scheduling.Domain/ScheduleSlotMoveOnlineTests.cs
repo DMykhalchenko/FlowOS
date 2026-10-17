@@ -58,6 +58,35 @@ public sealed class ScheduleSlotMoveOnlineTests
         Assert.Empty(slot.DomainEvents.OfType<SlotMeetingLinkChanged>());
     }
 
+    // #7902 — the fact the people booked need told: ScheduleUpdated reaches no person. Raised once per move, with no link.
+    [Fact]
+    public void AMove_RaisesClassMovedOnlineOnce_NamingTheSlotAndTheMoment_AndNoLink()
+    {
+        var tenant = TenantId.New();
+        var slot = InPerson(tenant);
+        slot.ClearDomainEvents();
+        var now = DateTimeOffset.UtcNow;
+
+        slot.MoveOnline(Room, now);
+
+        var moved = Assert.Single(slot.DomainEvents.OfType<ClassMovedOnline>());
+        Assert.Equal((tenant, slot.Id, now), (moved.TenantId, moved.SlotId, moved.MovedOnlineAtUtc));
+        Assert.DoesNotContain(Room, moved.ToString());
+    }
+
+    // A draft nobody can be booked into has nobody to tell (and, like ScheduleUpdated, is announced by the creation when it opens).
+    [Fact]
+    public void ADraftThatIsStillBeingCreated_RaisesNoClassMovedOnline()
+    {
+        var slot = ScheduleSlot.CreateDraft(
+            TenantId.New(), "Хатха", timeRange: new TimeRange(Start, Start.AddHours(1)), capacity: 10, discipline: "yoga", hallId: HallId.New());
+        slot.ClearDomainEvents();
+
+        slot.MoveOnline(Room, DateTimeOffset.UtcNow);
+
+        Assert.Empty(slot.DomainEvents.OfType<ClassMovedOnline>());
+    }
+
     [Fact]
     public void ARepeatWithTheSameLink_IsANoOp_AndRaisesNothing()
     {
