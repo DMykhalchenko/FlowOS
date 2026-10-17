@@ -9,6 +9,13 @@ public interface IHallRentalRequestRepository
 {
     Task<HallRentalRequest?> FindAsync(TenantId landlordTenantId, HallRentalRequestId id, CancellationToken cancellationToken);
 
+    // Serialises the decisions about ONE hall of ONE studio. «No other confirmed request overlaps this window» is a read followed by
+    // a write, and two decisions made at the same moment (two teachers under Auto terms, or two clicks) would both read «nothing
+    // confirmed» and both confirm. Call this BEFORE the overlap read: it opens the unit of work if there is none and takes a
+    // transaction-scoped lock on (studio, hall), held until SaveChangesAsync commits, so the second decision waits and then sees the
+    // first. Reentrant for the same unit of work. A provider with no such lock (the in-memory fakes) makes it a no-op.
+    Task LockHallAsync(TenantId landlordTenantId, Guid hallId, CancellationToken cancellationToken);
+
     // The CONFIRMED requests of one hall whose window overlaps [startUtc, endUtc) — what a new confirmation must not clash
     // with. `excludeId` leaves the request being confirmed out of its own comparison.
     Task<IReadOnlyList<HallRentalRequest>> ListConfirmedOverlappingAsync(
@@ -18,7 +25,8 @@ public interface IHallRentalRequestRepository
     // The landlord's side: every request for this studio's halls, newest first.
     Task<IReadOnlyList<HallRentalRequest>> ListForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
 
-    // The requester's side — crosses tenants by construction (a teacher rents from several studios).
+    // The requester's side — crosses tenants by construction (a teacher rents from several studios). It is the one read here with no tenant
+    // predicate, so its callers are the requester's OWN screen only, and the actor must come from the session, never from a request field.
     Task<IReadOnlyList<HallRentalRequest>> ListForRequesterAsync(PlatformActorId requesterActorId, CancellationToken cancellationToken);
 
     Task AddAsync(HallRentalRequest request, CancellationToken cancellationToken);

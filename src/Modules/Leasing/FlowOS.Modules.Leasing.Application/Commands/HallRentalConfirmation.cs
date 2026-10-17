@@ -29,6 +29,9 @@ internal static class HallRentalConfirmation
             .EnsureFreeAsync(request.TenantId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, cancellationToken)
             .ConfigureAwait(false);
 
+        // The overlap read below and the write that follows must be one decision about this hall (see LockHallAsync).
+        await requests.LockHallAsync(request.TenantId, request.HallId, cancellationToken).ConfigureAwait(false);
+
         var taken = await requests
             .ListConfirmedOverlappingAsync(
                 request.TenantId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, request.Id, cancellationToken)

@@ -6,7 +6,7 @@ using FlowOS.Modules.Leasing.Domain.Rentals;
 
 namespace FlowOS.Modules.Leasing.Application.Commands;
 
-// HallId is a raw Guid for the reason ProposeHostLeaseCommand's is. The studio's zone reads «past» and the six-month horizon on
+// RequesterActorId must come from the signed-in session, never from a request field. HallId is a raw Guid for the reason ProposeHostLeaseCommand's is. The studio's zone reads «past» and the six-month horizon on
 // the studio's calendar days and prices the evening threshold on the hall's wall clock; null reads UTC.
 public sealed record RequestHallRentalCommand(
     TenantId LandlordTenantId,
@@ -57,6 +57,9 @@ public sealed class RequestHallRentalHandler
         await _availability
             .EnsureFreeAsync(command.LandlordTenantId, command.HallId, command.WindowStartUtc, command.WindowEndUtc, cancellationToken)
             .ConfigureAwait(false);
+
+        // The same decision as a confirmation: serialise it with every other decision about this hall (LockHallAsync).
+        await _requests.LockHallAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
 
         var taken = await _requests
             .ListConfirmedOverlappingAsync(

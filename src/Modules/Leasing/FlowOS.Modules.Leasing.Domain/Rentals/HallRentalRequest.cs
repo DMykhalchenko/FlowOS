@@ -105,6 +105,12 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
         if (priceKopecks < 0)
             throw new InvalidOperationException("hall_rental.price_negative");
 
+        // A Manual request can wait days for the host, and HostLease deliberately tolerates «from today». Without this a host could
+        // confirm a window that began hours ago and give the teacher a price and an active lease on the past. Request asks the same
+        // question at the door; this asks it again at the moment it matters, for the studio's click and for Auto alike.
+        if (WindowStartUtc <= now)
+            throw new InvalidOperationException("hall_rental.window_in_past");
+
         Status = HallRentalStatus.Confirmed;
         PriceKopecks = priceKopecks;
         HostLeaseId = hostLeaseId;

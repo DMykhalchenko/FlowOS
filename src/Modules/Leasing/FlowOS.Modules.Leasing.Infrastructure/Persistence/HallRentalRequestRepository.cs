@@ -10,8 +10,24 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence;
 public sealed class HallRentalRequestRepository : IHallRentalRequestRepository
 {
     private readonly LeasingDbContext _db;
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _ownedTransaction;
 
     public HallRentalRequestRepository(LeasingDbContext db) => _db = db;
+
+    public async Task LockHallAsync(TenantId landlordTenantId, Guid hallId, CancellationToken cancellationToken)
+    {
+        if (!_db.Database.IsNpgsql())
+            return;
+
+        // The lock lives as long as a transaction, so one must exist: use the caller's, or open one that SaveChangesAsync commits.
+        if (_db.Database.CurrentTransaction is null)
+            _ownedTransaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        var key = $"hall-rental:{landlordTenantId.Value}:{hallId}";
+        await _db.Database
+            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public Task<HallRentalRequest?> FindAsync(TenantId landlordTenantId, HallRentalRequestId id, CancellationToken cancellationToken)
         => _db.HallRentalRequests.FirstOrDefaultAsync(r => r.Id == id && r.TenantId == landlordTenantId, cancellationToken);
@@ -47,5 +63,15 @@ public sealed class HallRentalRequestRepository : IHallRentalRequestRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_ownedTransaction is not null)
+        {
+            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+            _ownedTransaction = null;
+        }
+    }
 }

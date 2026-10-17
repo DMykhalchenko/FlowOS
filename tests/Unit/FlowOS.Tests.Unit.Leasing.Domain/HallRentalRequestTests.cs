@@ -97,6 +97,21 @@ public sealed class HallRentalRequestTests
             answered.Confirm(1, HostLeaseId.New(), Now)).Message);
     }
 
+    // QA, review of #7867 — a Manual request can wait for days; confirming it after the window began would give the teacher a price
+    // and an active lease on the past.
+    [Fact]
+    public void Confirm_AfterTheWindowHasBegun_IsRefused_AndLeavesTheRequestPending()
+    {
+        var request = Pending();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            request.Confirm(1_000, HostLeaseId.New(), Start.AddMinutes(1)));
+
+        Assert.Equal("hall_rental.window_in_past", ex.Message);
+        Assert.Equal(HallRentalStatus.Pending, request.Status);
+        Assert.Null(request.HostLeaseId);
+    }
+
     [Fact]
     public void Decline_NeedsAReason_AndIsFinal()
     {

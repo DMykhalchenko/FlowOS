@@ -8,7 +8,8 @@ using FlowOS.Modules.Leasing.Domain.Rentals;
 namespace FlowOS.Modules.Leasing.Application.Commands;
 
 // Either party cancels. When it is the REQUESTER the command names the acting actor and the handler refuses a request that is
-// not theirs — the row is tenant-owned by the studio, so tenant scope alone cannot say «the teacher who asked» (the check
+// not theirs. `By` and `CallerActorId` must be derived by the caller from the session and the studio membership, NEVER taken from a request
+// field: a caller that passes `Landlord` for a teacher skips the actor check, and the tenant scope is the studio side's only enforcement. The row is tenant-owned by the studio, so tenant scope alone cannot say «the teacher who asked» (the check
 // AcceptHostLease makes for its grantee). The studio's side needs no actor: the tenant is that enforcement.
 public sealed record CancelHallRentalCommand(
     TenantId LandlordTenantId,
