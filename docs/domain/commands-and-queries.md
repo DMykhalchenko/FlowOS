@@ -127,6 +127,14 @@ Use this template when defining or refining any query:
 - Tenant scope: the landlord is the tenant the caller supplies, and the Web layer must take it from the signed-in session, never from a request field. The payer's own list is a different read (`ListForPayer`); a teacher has no door to the landlord's rows from here. Payer NAMES are not in Leasing (a payer is an opaque subject): Web composes them.
 - Error Codes: `rent_charge.month_incomplete`, `rent_charge.month_invalid`, `rent_charge.page_invalid`.
 
+### CancelHallRentalOperation
+- Owning Context: Leasing, composed in Web (#7389, DEC-236 items 2/6/7, D18-T1/T2/T5/T7) — "cancel a rental" as ONE operation, because modules meet only through events and contracts.
+- Order (DEC-236): the teacher's live in-person classes of this hall that start inside the window are found by (hall, the teacher as owner, the window); then ONE choice for all of them — `MoveOnline` (`MoveSlotOnline.HandleMany`, on the teacher's link) or the ordinary `CancelSlot` of each; then `CancelHallRental` (→ `HallRentalCancelled`, the lease ends). None found → the request is cancelled alone.
+- Checked before the first class is touched: who may do it (the requester must be the teacher; a stranger changes nothing), the link, and the owner's weekly online quota for ALL the classes' weeks together (`platform.quota_exceeded.online_classes`) — so a refusal leaves everything as it was. The studio cancelling cannot move a teacher's class online (`hall_rental.landlord_cannot_move_online`); it can cancel them.
+- Idempotent: a class already cancelled or moved is no longer found / is skipped; a request already cancelled is a no-op; a repeat after a partial run finishes the rest.
+- `Preview` returns what the teacher is shown first (DEC-237): the classes the choice reaches and whether the window is free to cancel (the request's `FreeCancelHours` snapshot, B-4) or the price stays.
+- Not here: telling the booked that the class moved online (a follow-up task — nothing consumes `ScheduleUpdated` for people today), and the host's `ActionItem` for a rental request (no handler creates one yet, so there is none to close).
+
 ## Scheduling
 
 ### GetHallOccupancy

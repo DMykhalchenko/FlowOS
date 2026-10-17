@@ -158,6 +158,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallRental.InvalidWindow] = Names.Time,
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = Names.Time,
         [DomainErrorCodes.HallRental.HallNotRentable] = Names.General,
+        [DomainErrorCodes.HallRental.LandlordCannotMoveOnline] = Names.General,
         [DomainErrorCodes.HallRental.WindowTaken] = Names.General,
         [DomainErrorCodes.HallRental.NotFound] = Names.General,
         [DomainErrorCodes.HallRental.NotPending] = Names.General,
