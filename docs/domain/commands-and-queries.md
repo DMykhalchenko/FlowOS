@@ -184,6 +184,8 @@ Use this template when defining or refining any query:
 - RequestBooking
 - ConfirmBooking
 - CancelBooking
+- CreateWalkInBooking (#7328 — «Прийшла без запису»: a confirmed booking made by the conductor for a person who came without one, on a class that may be under way. Skips only the "class already started" guard of `CreateBooking`; keeps suspension, the instructor rule, slot-open, capacity and duplicates. Never a trial; the email/phone-confirmation gates and the public-intake switch are self-service concerns and do not apply. Orchestrated in Web with the presence mark and the optional cash — `WalkInAdmissionClient` — not by one module calling another.)
+- CancelWalkInBooking (#7328 — the compensation for the above when the presence mark is refused: window-free, only for a booking of `Source = WalkIn` confirmed within the last 5 minutes, otherwise `booking.walk_in_rollback_not_allowed`)
 - JoinWaitlist
 - LeaveWaitlist
 - PromoteFromWaitlist

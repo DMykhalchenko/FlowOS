@@ -388,6 +388,7 @@ the latter.
 - Producer Context: Booking
 - Consumer Contexts: Attendance, Notifications, Analytics
 - Required Data: TenantId, BookingId, ClientId, SlotId, CreatedAtUtc
+- Optional Data (#7328): `Source` (`SelfService` | `WalkIn`, serialised by name; absent on an older payload and read as `SelfService`). A fact the aggregate states, not a switch for one consumer: `WalkIn` means the conductor admitted a person who came without a booking, on a class that may be under way. What a listener does with it is the listener's — Notifications sends no «you are booked» for a `WalkIn` (the person is standing at the desk); the payment confirmation (D42-C2) is a different handler and still goes out.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by BookingId or unique booking key
 - Cross-module addressing (#3648/#3645): Booking must not reference Scheduling, so the event does not carry instructor/studio identity directly. A consumer that needs to address the studio side (`BookingHostNotifiedNotificationHandler`) resolves it at handler time by joining the event's own `SlotId` against `ScheduleSlot.InstructorId` → `StudioInstructor.LinkedActorId`, falling back to `ITenantHostResolver` (DEC-032). `SlotId` already present on `BookingCreated`/`BookingCancelled` is the only join key this pattern needs — do not extend the payload with a foreign module's identity space to solve a new addressing need; resolve it by query instead.
@@ -410,6 +411,7 @@ the latter.
   event that says a place opened up, which is why OpenPlaceAvailable hangs here and not on any
   Scheduling event; announced only when the class was full and the seat was not offered to the queue)
 - Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
+- Reason `walk_in_admission_failed` (#7328): the compensation for a walk-in admission whose presence mark was refused after its booking was made. It tells no one — the participant and host notifications, the waitlist offer and the studio's «a place is open» announcement all skip it; the refund handler needs no skip (no payment exists yet, so the order is simply voided). Like `class_cancelled` it is window-free; unlike it, it answers only for a fresh `Source = WalkIn` booking.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per booking
 
