@@ -307,6 +307,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Legal.TranslationConflict] = "Текст цією мовою щойно змінив хтось інший. Оновіть сторінку й спробуйте ще раз.",
 
         [DomainErrorCodes.Platform.ProRequired] = "Ця функція доступна лише на тарифі Pro.",
+        [DomainErrorCodes.Platform.QuotaExceededRentableHalls] = "Ви досягли ліміту залів для оренди на безкоштовному тарифі. Перейдіть на Pro, щоб здавати більше.",
+        [DomainErrorCodes.Platform.QuotaExceededOnlineClasses] = "Ви досягли ліміту онлайн-занять на тиждень на безкоштовному тарифі. Перейдіть на Pro, щоб проводити більше.",
         [DomainErrorCodes.Subscription.PlanNotPurchasable] = "Цей план не можна придбати цим способом.",
         [DomainErrorCodes.Subscription.AlreadyExists] = "У вас уже є підписка — перевірте її стан у розділі «Підписка».",
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Онлайн-оплата тимчасово недоступна. Спробуйте пізніше.",
@@ -618,6 +620,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Legal.TranslationConflict] = "Someone else just changed the text in this language. Reload the page and try again.",
 
         [DomainErrorCodes.Platform.ProRequired] = "This feature is available on the Pro plan only.",
+        [DomainErrorCodes.Platform.QuotaExceededRentableHalls] = "You have reached the limit of halls for rent on the free plan. Upgrade to Pro to offer more.",
+        [DomainErrorCodes.Platform.QuotaExceededOnlineClasses] = "You have reached the limit of online classes per week on the free plan. Upgrade to Pro to hold more.",
         [DomainErrorCodes.Subscription.PlanNotPurchasable] = "This plan can't be purchased this way.",
         [DomainErrorCodes.Subscription.AlreadyExists] = "You already have a subscription — check its state under «Subscription».",
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Online payment is temporarily unavailable. Try again later.",

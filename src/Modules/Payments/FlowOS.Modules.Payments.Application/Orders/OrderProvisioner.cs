@@ -28,7 +28,8 @@ public sealed class OrderProvisioner
 
     public async Task<Order> EnsureAsync(
         TenantId tenantId, ConnectionOwner payee, PaymentClientId clientId, string subjectRef,
-        long amountDueKopecks, string description, CancellationToken cancellationToken, string? clientDisplayName = null)
+        long amountDueKopecks, string description, CancellationToken cancellationToken, string? clientDisplayName = null,
+        DateTimeOffset? payByUtc = null)
     {
         // An existing order is returned AS IT STANDS — the amount due is fixed when the order is created
         // and a later settlement attempt does not restate it. Changing what is owed is a decision, not a
@@ -37,7 +38,7 @@ public sealed class OrderProvisioner
         if (existing is not null)
             return existing;
 
-        var order = Order.Create(tenantId, payee, clientId, subjectRef, amountDueKopecks, description, DateTimeOffset.UtcNow, clientDisplayName);
+        var order = Order.Create(tenantId, payee, clientId, subjectRef, amountDueKopecks, description, DateTimeOffset.UtcNow, clientDisplayName, payByUtc);
         await _orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
         return order;
     }

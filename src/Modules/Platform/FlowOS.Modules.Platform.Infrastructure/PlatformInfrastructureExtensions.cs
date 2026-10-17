@@ -313,6 +313,11 @@ public static class PlatformInfrastructureExtensions
         // #3179 — the cross-module Pro-entitlement gate (BuildingBlocks contract, Platform reads GrantsPro).
         services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProEntitlementQuery>();
+        // #7340 — the count limits that go with it; the numbers are configuration (PlanQuotaOptions), none in a handler.
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.Subscriptions.PlanQuotaOptions>(
+            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.Subscriptions.PlanQuotaOptions.SectionName));
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.PlanQuotaQuery>();
 
         // #5423 — which accounts are the platform's own, for every surface that lists people.
         services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IInternalActorDirectory,

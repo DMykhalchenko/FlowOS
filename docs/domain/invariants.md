@@ -819,6 +819,13 @@ This is a source of truth for:
 - Error Code: n/a (a refused or unreadable status leaves the attempt unchanged, never an error to the caller)
 - Note: The refund's deeplink is keyed on the **original charge's** `rrn` (monobank's `paymentType=refund&rrn=…`), which is filled in only once the statement is built — the same field INV-PAY-023 explicitly says settlement never depends on. `StartMonobankTerminalRefundHandler` fetches it fresh at refund-initiation time and refuses inline (`payment.terminal_refund_rrn_unavailable`) if it is not yet available, rather than polling for it or persisting it speculatively — there is no documented SLA for when monobank fills it.
 
+### INV-PAY-025
+- Context: Payments (enforced — `OrderPayBy`, raised on `OrderCreated` by `OrderOnBookingConfirmedHandler`, #7323; D14-P1)
+- Rule: An order for a confirmed booking carries a **pay-by deadline** (`OrderCreated.PayByUtc`) only when the tenant's `PaymentTimingPolicy` is `Required`, something is owed (amount > 0) and the class has not started; the deadline is the **class start**. Under `Off` and `Optional` there is none — an unpaid booking is a legal state there (pay at the studio), so a deadline would invent an obligation the studio never imposed. A free class, a membership visit, a trial and an unreadable slot have none either.
+- Severity: Medium
+- Error Code: n/a (a missing deadline is a state, never an error)
+- Note: The deadline is a ceiling, not a promise. An online attempt that lapses earlier still ends the action through `PaymentExpired`, and `PaymentExpirySeatPolicy` decides what that costs the seat; the attempt's own lapse is not folded in because no attempt exists when the obligation arises. It rides the event and is not stored on the order. Resolution and lapse already exist (`PaymentCompleted`/`PaymentAccepted`, `PaymentExpired`).
+
 ---
 
 ## Notifications

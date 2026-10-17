@@ -651,5 +651,10 @@ public static class DomainErrorCodes
         // invisible to this file's own reflection-based localizer coverage guard — which is exactly how
         // it shipped with no en/uk translation and showed a studio-admin the raw "Error: platform.pro_required".
         public const string ProRequired = "platform.pro_required";
+
+        // #7340 / DEC-221 item 3 — a plan's count limit was reached. Raised by the CONSUMER that counts (Leasing
+        // for rentable halls, Scheduling for online classes), never by Platform, which only states the limit.
+        public const string QuotaExceededRentableHalls = "platform.quota_exceeded.rentable_halls";
+        public const string QuotaExceededOnlineClasses = "platform.quota_exceeded.online_classes";
     }
 }
