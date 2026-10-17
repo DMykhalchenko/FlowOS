@@ -1,0 +1,112 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.LiveSignals;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Conversations.Domain.Events;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using FlowOS.Web.LiveSignals;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7459 (A6) — a message was sent: the screens of the recipient, and of the sender's side, are told WHICH conversation changed and
+// nothing else. Fed the event exactly as the outbox stores it, so a party the serialiser cannot round-trip shows here.
+public sealed class ConversationMessageOnMessageSentHandlerTests
+{
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+    private static readonly PlatformActorId Student = PlatformActorId.New();
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly ConversationId Conversation = ConversationId.New();
+
+    private readonly LiveSignalBroker _broker = new(NullLogger<LiveSignalBroker>.Instance);
+    private readonly List<(LiveSignalScope Scope, LiveSignal Signal)> _heard = [];
+
+    private ConversationMessageOnMessageSentHandler Handler(ILiveSignals? signals = null) =>
+        new(signals ?? _broker, NullLogger<ConversationMessageOnMessageSentHandler>.Instance);
+
+    private void Listen(LiveSignalScope scope) =>
+        _broker.Subscribe(scope, s => { _heard.Add((scope, s)); return Task.CompletedTask; });
+
+    private static OutboxMessage Sent(PlatformActorId author, ConversationParty onBehalfOf, ConversationParty recipient) => OutboxMessage.For(
+        null,
+        typeof(MessageSent).FullName!,
+        JsonSerializer.Serialize(new MessageSent(Conversation, MessageId.New(), author, onBehalfOf, recipient, DateTimeOffset.UtcNow)),
+        DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void ItReadsTheEventThatSaysAMessageWasSent() =>
+        Assert.Equal("FlowOS.Modules.Conversations.Domain.Events.MessageSent", Handler().EventType);
+
+    [Fact]
+    public async Task APersonToAPerson_SignalsTheRecipientAndTheSendersOwnScreens_WithOnlyTheConversationId()
+    {
+        Listen(LiveSignalScope.ForActor(Student));
+        Listen(LiveSignalScope.ForActor(Teacher));
+
+        await Handler().HandleAsync(Sent(Teacher, ConversationParty.Person(Teacher), ConversationParty.Person(Student)), default);
+
+        Assert.Equal(2, _heard.Count);
+        Assert.All(_heard, h => Assert.Equal(new LiveSignal(LiveSignalKind.ConversationMessage, Conversation.Value), h.Signal));
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Student));
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Teacher));
+    }
+
+    // The recipient is a space: every administrator's screen, through the tenant scope (blueprint 6.2a).
+    [Fact]
+    public async Task ToASpace_TheTenantScopeIsSignalled_SoEveryAdministratorSees()
+    {
+        Listen(LiveSignalScope.ForTenant(Studio));
+
+        await Handler().HandleAsync(Sent(Student, ConversationParty.Person(Student), ConversationParty.Space(Studio)), default);
+
+        Assert.Equal(LiveSignalScope.ForTenant(Studio), Assert.Single(_heard).Scope);
+    }
+
+    // A message written FOR a space: the other administrators see who wrote it arrive — the space's own scope is told as well.
+    [Fact]
+    public async Task WrittenForASpace_TheSpacesScopeIsSignalled_AndTheStudentToo()
+    {
+        Listen(LiveSignalScope.ForTenant(Studio));
+        Listen(LiveSignalScope.ForActor(Student));
+
+        await Handler().HandleAsync(Sent(Teacher, ConversationParty.Space(Studio), ConversationParty.Person(Student)), default);
+
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForTenant(Studio));
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Student));
+    }
+
+    [Fact]
+    public async Task EachScopeIsTold_OnlyOnce_WhenTheSenderIsAlsoOnBehalfOfThemselves()
+    {
+        Listen(LiveSignalScope.ForActor(Teacher));
+
+        await Handler().HandleAsync(Sent(Teacher, ConversationParty.Person(Teacher), ConversationParty.Person(Student)), default);
+
+        Assert.Single(_heard, h => h.Scope == LiveSignalScope.ForActor(Teacher));
+    }
+
+    [Fact]
+    public async Task APublisherThatFails_IsSwallowed_TheOutboxMessageIsNotPoisoned()
+    {
+        await Handler(new BrokenSignals()).HandleAsync(Sent(Teacher, ConversationParty.Person(Teacher), ConversationParty.Person(Student)), default);
+    }
+
+    private sealed class BrokenSignals : ILiveSignals
+    {
+        public ValueTask PublishAsync(LiveSignalScope scope, LiveSignal signal, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("boom");
+
+        public IDisposable Subscribe(LiveSignalScope scope, Func<LiveSignal, Task> onSignal) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task APayloadItCannotReadChangesNothing_AndDoesNotThrow()
+    {
+        await Handler().HandleAsync(OutboxMessage.For(null, typeof(MessageSent).FullName!, "null", DateTimeOffset.UtcNow), default);
+        await Handler().HandleAsync(OutboxMessage.For(null, typeof(MessageSent).FullName!, "{not json", DateTimeOffset.UtcNow), default);
+
+        Assert.Empty(_heard);
+    }
+}
