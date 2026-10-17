@@ -4900,4 +4900,64 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Widget.Refusal.Generic" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>
+  <data name="Detail.WriteToBooked" xml:space="preserve">
+    <value>Message those booked</value>
+  </data>
+  <data name="Detail.WriteToBooked.Aria" xml:space="preserve">
+    <value>Message to those booked</value>
+  </data>
+  <data name="Detail.WriteToBooked.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Detail.WriteToBooked.People.One" xml:space="preserve">
+    <value>{0} person</value>
+  </data>
+  <data name="Detail.WriteToBooked.People.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Detail.WriteToBooked.People.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Detail.WriteToBooked.OwnConversation" xml:space="preserve">
+    <value>Everyone gets the message in their own conversation — nobody else sees it.</value>
+  </data>
+  <data name="Detail.WriteToBooked.NoAccount" xml:space="preserve">
+    <value>{0} without an account · will not get the message</value>
+  </data>
+  <data name="Detail.WriteToBooked.Nobody" xml:space="preserve">
+    <value>Nobody to send to: none of those booked has an account.</value>
+  </data>
+  <data name="Detail.WriteToBooked.Placeholder" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Detail.WriteToBooked.Send.One" xml:space="preserve">
+    <value>Send to {0} person</value>
+  </data>
+  <data name="Detail.WriteToBooked.Send.Few" xml:space="preserve">
+    <value>Send to {0} people</value>
+  </data>
+  <data name="Detail.WriteToBooked.Send.Many" xml:space="preserve">
+    <value>Send to {0} people</value>
+  </data>
+  <data name="Detail.WriteToBooked.Sent.One" xml:space="preserve">
+    <value>Sent to {0} person</value>
+  </data>
+  <data name="Detail.WriteToBooked.Sent.Few" xml:space="preserve">
+    <value>Sent to {0} people</value>
+  </data>
+  <data name="Detail.WriteToBooked.Sent.Many" xml:space="preserve">
+    <value>Sent to {0} people</value>
+  </data>
+  <data name="Detail.WriteToBooked.NotDelivered.One" xml:space="preserve">
+    <value>Could not send to {0} person — they cannot be written to.</value>
+  </data>
+  <data name="Detail.WriteToBooked.NotDelivered.Few" xml:space="preserve">
+    <value>Could not send to {0} people — they cannot be written to.</value>
+  </data>
+  <data name="Detail.WriteToBooked.NotDelivered.Many" xml:space="preserve">
+    <value>Could not send to {0} people — they cannot be written to.</value>
+  </data>
+  <data name="Detail.WriteToBooked.SendFailed" xml:space="preserve">
+    <value>Could not send — try again</value>
+  </data>
 </root>
