@@ -408,7 +408,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await Handler(orders, slot, timingPolicy: PaymentTimingPolicy.Required).HandleAsync(Message(), CancellationToken.None);
 
         var created = Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>());
-        Assert.Equal(slot.TimeRange.StartUtc, created.PayByUtc);
+        Assert.Equal(slot.ScheduledRange.StartUtc, created.PayByUtc);
         Assert.Equal(BookingPaymentOrderId.For(_bookingId), created.SubjectRef);
     }
 

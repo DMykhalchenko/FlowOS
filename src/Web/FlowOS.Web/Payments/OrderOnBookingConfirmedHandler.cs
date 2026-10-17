@@ -150,11 +150,11 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // is the moment the obligation arises, and the class start and the policy are both known. A slot that
         // cannot be read leaves no deadline rather than an invented one.
         DateTimeOffset? payByUtc = null;
-        if (amountDueKopecks > 0 && slotForOwner is not null)
+        if (amountDueKopecks > 0 && slotForOwner?.TimeRange is { } classRange)
         {
             var timing = (await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))
                 ?.TimingPolicy ?? PaymentTimingPolicy.Off;
-            payByUtc = OrderPayBy.For(timing, amountDueKopecks, slotForOwner.TimeRange.StartUtc, DateTimeOffset.UtcNow);
+            payByUtc = OrderPayBy.For(timing, amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
         }
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
