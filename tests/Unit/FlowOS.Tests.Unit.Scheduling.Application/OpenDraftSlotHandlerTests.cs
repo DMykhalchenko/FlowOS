@@ -192,4 +192,61 @@ public sealed class OpenDraftSlotHandlerTests
         Assert.Equal("schedule.discipline_unknown", ex.Message);
         Assert.Equal("BookingOpen", opened.Status);
     }
+
+    // QA, review of #7863 — Create resolves the studio's own space for an in-person class named without one and compares
+    // against THAT hall. A draft saved without a hall gets the same space at open, and does not open hall-less.
+    [Fact]
+    public async Task AnInPersonDraftWithNoHall_IsGivenTheStudiosSpace_AndOpens()
+    {
+        var (repo, halls, hall) = await WorldAsync();
+        var slot = Draft(null);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var dto = await OpenAsync(Handler(repo, halls), slot);
+
+        Assert.Equal("BookingOpen", dto.Status);
+        Assert.Equal(hall.Id, slot.HallId);
+    }
+
+    [Fact]
+    public async Task AnInPersonDraftWithNoHall_OverlappingAnOpenClassInTheStudiosOnlyHall_IsRefused()
+    {
+        var (repo, halls, hall) = await WorldAsync();
+        var existing = ScheduleSlot.Create(Tenant, "Вже є", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", hall.Id);
+        existing.OpenBooking();
+        await repo.AddAsync(existing, CancellationToken.None);
+        var slot = Draft(null, start: Start.AddMinutes(30));
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => OpenAsync(Handler(repo, halls), slot));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.Draft, slot.Status);
+    }
+
+    [Fact]
+    public async Task AnInPersonDraftWithNoHall_OverTheStudiosSpaceCapacity_IsRefused()
+    {
+        var (repo, halls, _) = await WorldAsync();
+        var slot = ScheduleSlot.CreateDraft(
+            Tenant, "P", timeRange: new TimeRange(Start, Start.AddHours(1)), capacity: 30, discipline: "Hatha");
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => OpenAsync(Handler(repo, halls), slot));
+
+        Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+    }
+
+    [Fact]
+    public async Task AnInPersonDraftOfAStudioWithNoSpace_IsRefused()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = Draft(null);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            OpenAsync(Handler(repo, new FakeHallRepository()), slot));
+
+        Assert.Equal("schedule.studio_has_no_space", ex.Message);
+    }
 }

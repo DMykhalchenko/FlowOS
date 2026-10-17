@@ -93,6 +93,16 @@ public sealed class OpenSlotForBookingHandler
                 throw new InvalidOperationException("schedule.discipline_unknown");
         }
 
+        // Create resolves the studio's own space for an in-person class named without one (#2534) and compares against
+        // THAT hall; a draft opened without a hall is given the same space first, so the capacity and overlap checks
+        // below have a hall to use and the class does not open hall-less. A studio with none is the same refusal.
+        if (slot.Format == ClassFormat.InPerson && slot.HallId is null && slot.TenantId is not null)
+        {
+            var halls = _halls ?? throw new InvalidOperationException("schedule.studio_has_no_space");
+            var spaces = await halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            slot.AssignSpace((spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space")).Id);
+        }
+
         if (slot.TimeRange is not { } range)
             return;
 

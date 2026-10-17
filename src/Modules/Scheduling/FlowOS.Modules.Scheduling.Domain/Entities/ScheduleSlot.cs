@@ -443,6 +443,28 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         return resolvedOwner;
     }
 
+    // #7860 — the place of an in-person draft that was saved without one. Create never lets a tenant's in-person class go
+    // hall-less (the studio's own space is the default, #2534), so a draft opened without a hall is given that space
+    // here, by the caller that resolved it, before anything is compared against the hall. Only an unopened,
+    // in-person, tenant-owned draft that has none; anything else already has its place or must not have one.
+    public void AssignSpace(HallId hallId)
+    {
+        if (!CreationPending || Status != ScheduleSlotStatus.Draft)
+            throw new InvalidOperationException("schedule.slot_not_a_draft");
+
+        if (!TenantId.HasValue)
+            throw new InvalidOperationException("schedule.hall_requires_tenant");
+
+        if (Format == ClassFormat.Online)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+
+        if (HallId.HasValue)
+            return;
+
+        HallId = hallId;
+        Touch();
+    }
+
     // DEC-031: substitution — changes the instructor on an existing slot.
     public void AssignInstructor(StudioInstructorId instructorId)
     {

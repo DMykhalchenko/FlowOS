@@ -312,4 +312,29 @@ public sealed class ScheduleSlotDraftTests
 
         Assert.Equal(ScheduleSlotStatus.BookingOpen, slot.Status);
     }
+
+    [Fact]
+    public void AssignSpace_GivesAnInPersonDraftItsPlace_AndLeavesAnExistingOneAlone()
+    {
+        var bare = ScheduleSlot.CreateDraft(TenantId.New(), "P");
+        bare.AssignSpace(Space);
+        Assert.Equal(Space, bare.HallId);
+
+        var placed = ScheduleSlot.CreateDraft(TenantId.New(), "P", hallId: Space);
+        placed.AssignSpace(HallId.New());
+        Assert.Equal(Space, placed.HallId);
+    }
+
+    [Fact]
+    public void AssignSpace_IsRefusedForAnOnlineDraft_ForAVenuelessOne_AndForASlotThatIsNotADraft()
+    {
+        var online = ScheduleSlot.CreateDraft(TenantId.New(), "P", format: ClassFormat.Online);
+        Assert.Equal("schedule.online_class_has_no_venue", Assert.Throws<InvalidOperationException>(() => online.AssignSpace(Space)).Message);
+
+        var venueless = ScheduleSlot.CreateDraft(null, "P", SlotOwner.Practitioner(PlatformActorId.New()));
+        Assert.Equal("schedule.hall_requires_tenant", Assert.Throws<InvalidOperationException>(() => venueless.AssignSpace(Space)).Message);
+
+        var whole = ScheduleSlot.Create(TenantId.New(), "P", Range(), 10, "Hatha", Space);
+        Assert.Equal("schedule.slot_not_a_draft", Assert.Throws<InvalidOperationException>(() => whole.AssignSpace(Space)).Message);
+    }
 }
