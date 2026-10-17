@@ -816,6 +816,16 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Idempotency Considerations: dedupe by OrderId — `LapseWithoutAttempt` records `AttemptLapsedAt` and returns early on a repeat, so the 15-minute sweep raises no second event. That marker is a **one-way door**: a subject whose prefix is not in the sweep's announced set is never announced at all, and a row marked before its subscriber existed stays invisible to it (#4000 cleared exactly that residue by data migration).
 - Note: the sweep is **scoped** to subject prefixes that have a subscriber, supplied from `Program.cs` (#3991). Adding a consumer here means adding its prefix there in the same change — `UnattemptedSweepScopeCoversEverySubscriberTests` fails the build otherwise.
 
+### PaymentReminderRequested
+- Classification: Domain Event
+- Description: The host asked for ONE reminder to the payer of an order that is still owed (#7329, A7 — the manual «Нагадати»). Raised by `Order.RequestReminder` from `RemindToPayHandler`; it announces the request and does not send anything or move money. The order records `LastReminderRequestedAt`, which is what limits the next request to one per `Order.ReminderInterval` (24 h).
+- Producer Context: Payments
+- Consumer Contexts: Notifications (Web handler — slice 2 of #7329, not built yet): turns it into the message to the payer, resolving who that is from `ClientId`
+- Required Data: TenantId, OrderId, ClientId, SubjectRef, OutstandingKopecks, RequestedBy, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: none needed beyond the order's own mark — a repeat inside the interval is refused (`payment.reminder_too_soon`), so a replay of the command raises nothing.
+- Note: `RequestedBy` is the host, kept for audit; the payer's name and the amount's wording are the subscriber's.
+
 ### StoredPaymentMethodSaved
 - Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.
 - Classification: Domain Event
