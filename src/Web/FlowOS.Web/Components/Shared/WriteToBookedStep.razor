@@ -2,7 +2,7 @@
 @* #7451 (D24-C4/K3) — «Написати записаним», the body of the step EventDetail opens from the host's dock. «Кому · N людей» (every booked
    person), who WILL get the message and who will not (a CRM client with no account gets nothing, there is no spare channel), the text, and
    the outcome. The dock owns «Надіслати M людям» (a step's confirm lives on the dock, component-canon §6b): EventDetail asks this component to
-   send through `SendAsync` and hears `OnCanSendChanged`. Everything is read and written through ISendToBookedClient, which answers NotFound
+   send through `SendAsync` and hears `OnReadyChanged`. Everything is read and written through ISendToBookedClient, which answers NotFound
    to anyone who is not the owner or an administrator of the space — so this body can never show names to anyone else (K7). *@
 @using System.Diagnostics
 @using System.Security.Claims
