@@ -2073,4 +2073,10 @@ Email: {Email}
   <data name="Inbox.Convo.ReadOnly" xml:space="preserve">
     <value>Розмова лишається для читання</value>
   </data>
+  <data name="Inbox.Card.Unavailable" xml:space="preserve">
+    <value>Заняття недоступне</value>
+  </data>
+  <data name="Inbox.Card.Cancelled" xml:space="preserve">
+    <value>скасовано</value>
+  </data>
 </root>
