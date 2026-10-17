@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Payments;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
+using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+using Booking = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using IActOccurrenceRepository = FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository;
+using IBookingRepository = FlowOS.Modules.Booking.Application.Queries.IBookingRepository;
+
+namespace FlowOS.Tests.Component;
+
+// #7328 / DEC-211 — «a payment is always bound to a booking», on the REAL payment client. A walk-in the conductor admitted is
+// a presence part AND a confirmed booking; the roster's «Оплата» keys by the part, and the client must charge the BOOKING's
+// order. Each case is asserted by which order was asked for and which was never touched, not by a status word.
+public sealed class WalkInPaymentClientWalkInWithBookingTests
+{
+    [Fact]
+    public async Task AWalkInWhoHoldsABooking_IsChargedOnTheBookingsOrder_AndTheParts_IsNeverTouched()
+    {
+        var h = new Harness(withBooking: true);
+
+        var state = await h.Client.RequestAsync(h.SlotId, ClassPaymentSubject.WalkIn(h.PartId), h.Conductor, CancellationToken.None);
+
+        Assert.Equal("walk_in_pay.order_pending", state.ErrorCode);
+        await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, BookingPaymentOrderId.For(h.BookingId), Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AWalkInWithNoBooking_StillPaysByItsPart()
+    {
+        var h = new Harness(withBooking: false);
+
+        // The part path goes on to read membership and stamp the request — services this harness does not wire. What is asserted
+        // is the first thing it does, which is to ask for the PART's order.
+        await Record.ExceptionAsync(() => h.Client.RequestAsync(h.SlotId, ClassPaymentSubject.WalkIn(h.PartId), h.Conductor, CancellationToken.None));
+
+        await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, Arg.Is<string>(s => s.StartsWith("booking-")), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ACancelledBooking_IsNotTheWalkInsDebt_SoThePartKeepsItsOwnOrder()
+    {
+        var h = new Harness(withBooking: true, bookingCancelled: true);
+
+        await Record.ExceptionAsync(() => h.Client.RequestAsync(h.SlotId, ClassPaymentSubject.WalkIn(h.PartId), h.Conductor, CancellationToken.None));
+
+        await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, BookingPaymentOrderId.For(h.BookingId), Arg.Any<CancellationToken>());
+    }
+
+    // The roster's «Очікує оплату» / «Оплата» read the same fact keyed by the PART: what a walk-in owes is the booking's order.
+    [Fact]
+    public async Task TheRostersOwedRead_ForAWalkInWhoHoldsABooking_AsksTheBookingsOrder()
+    {
+        var h = new Harness(withBooking: true);
+
+        await h.Client.GetRosterAsync(h.SlotId, [h.PartId], h.Conductor, CancellationToken.None);
+
+        await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, BookingPaymentOrderId.For(h.BookingId), Arg.Any<CancellationToken>());
+        await h.Orders.DidNotReceive().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheRostersOwedRead_ForAWalkInWithNoBooking_AsksThePartsOrder()
+    {
+        var h = new Harness(withBooking: false);
+
+        await h.Client.GetRosterAsync(h.SlotId, [h.PartId], h.Conductor, CancellationToken.None);
+
+        await h.Orders.Received().FindBySubjectRefAsync(h.Tenant, WalkInPaymentOrderId.For(h.PartId), Arg.Any<CancellationToken>());
+    }
+
+    private sealed class Harness
+    {
+        public TenantId Tenant { get; } = TenantId.New();
+        public Guid SlotId { get; }
+        public Guid PartId { get; }
+        public Guid BookingId { get; private set; }
+        public PlatformActorId Conductor { get; } = PlatformActorId.New();
+        public IOrderRepository Orders { get; } = Substitute.For<IOrderRepository>();
+        public WalkInPaymentClient Client { get; }
+
+        public Harness(bool withBooking, bool bookingCancelled = false)
+        {
+            var start = DateTimeOffset.UtcNow.AddMinutes(-10);
+            var slot = ScheduleSlot.CreateHistoricalFixture(
+                Tenant, "Вечірня Виньяса", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New(), priceKopecks: 25000);
+            SlotId = slot.Id.Value;
+
+            // The walk-in is DEC-057's surrogate: the part's subject IS the CRM client id, the same id the booking carries.
+            var clientId = Guid.NewGuid();
+            var host = TrustSubjectRef.From(Conductor);
+            var occurrence = ActOccurrence.OpenOnSchedule(Tenant, new AttendanceSlotId(SlotId), host, start.AddHours(1));
+            var surrogate = TrustSubjectRef.From(Tenant, new AttendanceClientId(clientId));
+            occurrence.RecordStudentPresent(surrogate, host, CommitKind.WalkIn);
+            PartId = occurrence.Parts.Single(p => p.Subject == surrogate).Id.Value;
+
+            var bookings = Substitute.For<IBookingRepository>();
+            var held = new List<Booking>();
+            if (withBooking)
+            {
+                var booking = Booking.CreateForWalkIn(
+                    Tenant, new BookingClientId(clientId), new BookingSlotId(SlotId), tenantSuspended: false, bookerIsSlotInstructor: false,
+                    slotStatusIsBookingOpen: true, DateTimeOffset.UtcNow);
+                booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+                if (bookingCancelled)
+                    booking.CancelBecauseWalkInAdmissionFailed(DateTimeOffset.UtcNow);
+                BookingId = booking.Id.Value;
+                bookings.FindAsync(booking.Id, Tenant, Arg.Any<CancellationToken>()).Returns(booking);
+                held.Add(booking);
+            }
+
+            bookings.GetBySlotAsync(Tenant, new BookingSlotId(SlotId), Arg.Any<CancellationToken>()).Returns(held);
+
+            var occurrences = Substitute.For<IActOccurrenceRepository>();
+            occurrences.FindByPartAsync(new ParticipantPartId(PartId), Tenant, Arg.Any<CancellationToken>()).Returns(occurrence);
+
+            var attendance = Substitute.For<IAttendanceAdminClient>();
+            attendance.MayConductAsync(Tenant.Value, SlotId, Conductor.Value, Arg.Any<CancellationToken>()).Returns(true);
+
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+            var instructors = Substitute.For<IStudioInstructorRepository>();
+            instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+                .Returns((IReadOnlyList<StudioInstructor>)[]);
+            var hosts = Substitute.For<ITenantHostResolver>();
+            hosts.IsHostOfTenantAsync(Arg.Any<TenantId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(true);
+
+            var services = new ServiceCollection()
+                .AddSingleton(slots)
+                .AddSingleton(instructors)
+                .AddSingleton(Substitute.For<IHallRepository>())
+                .AddScoped<GetEventDetailHandler>()
+                .AddSingleton(hosts)
+                .AddSingleton(bookings)
+                .AddSingleton(occurrences)
+                .AddSingleton(Orders)
+                .AddSingleton(Substitute.For<IPaymentRepository>())
+                .AddScoped<GetPaymentStatusByOrderIdQueryHandler>()
+                .BuildServiceProvider();
+
+            Client = new WalkInPaymentClient(
+                services.GetRequiredService<IServiceScopeFactory>(), attendance, new ImmediateTimeProvider(), NullLogger<WalkInPaymentClient>.Instance);
+        }
+    }
+
+    // Every delay elapses at once, so the bounded wait for the booking's order runs its polls without real time passing.
+    private sealed class ImmediateTimeProvider : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            callback(state);
+            return new DoneTimer();
+        }
+
+        private sealed class DoneTimer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => false;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+}
