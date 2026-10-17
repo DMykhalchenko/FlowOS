@@ -124,6 +124,7 @@ Layering: Domain → Application → Infrastructure → UI.
   | `Payments…PaymentProviderConnection` | the connection's subject may be a person rather than a studio | DEC-095/ADR-0019 |
   | `Conversations…Conversation` | one conversation has a person (`PlatformActorId`) on one side and may have a space (`TenantId`) on the other — a participant discriminator «person or space», never one scope (domain built in A2, #7449) | DEC-262, DEC-360, ADR-0025 |
   | `Conversations…Message` | one message of a conversation, its own aggregate root (a thread is read a page at a time); it declares no marker and takes its scope from its `Conversation` | DEC-360, D24-Q15 |
+  | `Conversations…UserMessageTemplate` | a text a person OR a space keeps to start a message from — its owner is the same participant discriminator as a conversation's (`Person` / `Space`), never one scope; read only by owner, a space's by its owner and administrators | DEC-262, DEC-363 |
   | `Platform…Subscriptions.DocumentSigningRequest` | the qualified-signature counterparty is a `SubscriptionSubject` — studio or practitioner, same as `Subscription` | DEC-125, #4507 |
 
   A new marker-less aggregate needs a DEC entry naming it and a row here in the same change. Adopting one of the four markers needs neither — the marker is the declaration, and its guard is the enforcement. **A hard invariant with undocumented exceptions is not an invariant — it is a habit.**
