@@ -111,6 +111,10 @@ public sealed class BookingCancelledStudioAnnouncementHandler : IOutboxEventHand
                 return;
             }
 
+            // #7328 — no «a place is open» for a seat a walk-in held for a moment on a class already under way.
+            if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.WalkInAdmissionFailed)
+                return;
+
             var tenantId = new TenantId(payload.TenantId.Value);
             var slotId = new SlotId(payload.SlotId.Value);
 

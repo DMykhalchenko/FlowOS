@@ -95,6 +95,9 @@ public sealed class BookingDbContext : DbContext
             // #3249 — recorded trial marker. Non-nullable, default false: every existing row was a normal
             // booking, so the migration backfills false (a truthful claim about history — none were trials).
             b.Property(x => x.IsTrial).HasColumnName("is_trial");
+            // #7328 — how the booking came to exist, by ordinal (BookingSource is append-only). Non-nullable, default 0 =
+            // SelfService: every existing row was made by the person or booked ahead by a host, which is what 0 states.
+            b.Property(x => x.Source).HasColumnName("source").HasDefaultValue(BookingSource.SelfService);
             // #7675 — the student's note for the class leader. Nullable, no backfill: every existing booking
             // genuinely had none. Personal data — carried by BookingStudentNoteSet into the export, cleared by
             // the erasure handlers, and read by no query the space or another student reaches.

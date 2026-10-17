@@ -26,7 +26,10 @@ public sealed record BookingCreated(
     BookingId BookingId,
     BookingSubject Subject,
     SlotId SlotId,
-    DateTimeOffset OccurredAtUtc) : ICarriesPersonalData
+    DateTimeOffset OccurredAtUtc,
+    // #7328 — trailing and defaulted: a payload written before this field read back as SelfService. Serialised as its NAME, so a
+    // consumer's own payload record can say "WalkIn" without sharing this enum's numbers.
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] BookingSource Source = BookingSource.SelfService) : ICarriesPersonalData
 {
     [JsonIgnore]
     public TenantId TenantId => TenantIdOrNull
