@@ -29,6 +29,29 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
         .UseNpgsql(_db.ConnectionString).Options);
 
+    // The handler as the container builds it: hall, taxonomy and the Pro query all supplied (a draft fails closed without).
+    private static OpenSlotForBookingHandler Opener(SchedulingDbContext db) =>
+        new(new ScheduleSlotRepository(db), new HallRepository(db), new EveryDisciplineIsKnown(), new NobodyIsPro());
+
+    private sealed class EveryDisciplineIsKnown : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader
+    {
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            element = "Wood";
+            return !string.IsNullOrWhiteSpace(disciplineName);
+        }
+
+        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetAll() => [];
+    }
+
+    private sealed class NobodyIsPro : FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery
+    {
+        public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> IsProAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> IsAtLeastAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> IsAtLeastAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.ProTier minimumTier, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
     private async Task<ScheduleSlotId> CreateTimelessDraftAsync(string title = "Чернетка")
     {
         await using var scheduling = Scheduling();
@@ -107,7 +130,7 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
 
         await using (var scheduling = Scheduling())
         {
-            await new OpenSlotForBookingHandler(new ScheduleSlotRepository(scheduling), new HallRepository(scheduling))
+            await Opener(scheduling)
                 .HandleAsync(new OpenSlotForBookingCommand(_tenant, id), CancellationToken.None);
         }
 
@@ -143,7 +166,7 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
 
         await using var open = Scheduling();
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OpenSlotForBookingHandler(new ScheduleSlotRepository(open), new HallRepository(open))
+            Opener(open)
                 .HandleAsync(new OpenSlotForBookingCommand(_tenant, id), CancellationToken.None));
 
         Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
@@ -168,7 +191,7 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
 
         await using var open = Scheduling();
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new OpenSlotForBookingHandler(new ScheduleSlotRepository(open), new HallRepository(open))
+            Opener(open)
                 .HandleAsync(new OpenSlotForBookingCommand(_tenant, id), CancellationToken.None));
 
         Assert.Equal("schedule.hall_not_found", ex.Message);
