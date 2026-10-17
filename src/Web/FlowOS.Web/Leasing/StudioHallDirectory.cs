@@ -14,5 +14,7 @@ public sealed class StudioHallDirectory : IStudioHallDirectory
     public StudioHallDirectory(IHallRepository halls) => _halls = halls;
 
     public async Task<IReadOnlyList<Guid>> ListHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
-        => [.. (await _halls.GetByTenantAsync(landlordTenantId, cancellationToken).ConfigureAwait(false)).Select(h => h.Id.Value)];
+        => [.. (await _halls.GetByTenantAsync(landlordTenantId, cancellationToken).ConfigureAwait(false))
+            .OrderBy(h => h.CreatedAtUtc).ThenBy(h => h.Name, StringComparer.Ordinal).ThenBy(h => h.Id.Value)
+            .Select(h => h.Id.Value)];
 }
