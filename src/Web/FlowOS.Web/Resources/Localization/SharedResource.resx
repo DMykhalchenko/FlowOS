@@ -2061,8 +2061,8 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>User</value>
   </data>
-  <data name="Inbox.Role.Student" xml:space="preserve">
-    <value>student</value>
+  <data name="Inbox.Relation.StudiesWithYourSpace" xml:space="preserve">
+    <value>studies with you</value>
   </data>
   <data name="Inbox.Time.Yesterday" xml:space="preserve">
     <value>yesterday</value>
