@@ -205,6 +205,7 @@ Use this template when defining or refining any query:
 - SealActOccurrence
 - RecordNoShow
 - RemoveAttendance
+- MarkAllPresent(TenantId, OccurrenceId, RecordedBy) — #7327 (D14-T5, «Усі прийшли»): marks every **student** part of one occurrence that is still Pending as Present, in one transaction, and returns how many it marked. Raises the same `ParticipantMarkedPresent` per part as the one-at-a-time path, so the trust-edge and mastery handlers need no change. Leaves untouched a part already Present and one already NotFulfilled (a ruled no-show, a dispute, a timeout) — it never overrules an absence somebody decided — and the host's and teacher's parts (not an attendance list; DEC-147 forbids a conducting teacher to rule on the host's part). A part keeps the commit kind it was laid with. Idempotent: zero is an answer, not an error. Allowed while the occurrence is Open or Closing (the roster is reconciled when the class is over, #3087); refused Sealed (`act.occurrence_already_sealed`) and Abandoned (`act.occurrence_abandoned`); only the conductor (`act.not_conductor`); `act.occurrence_not_found` for an occurrence outside the caller's tenant.
 
 ### Queries
 - GetAttendanceByClass
