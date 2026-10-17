@@ -797,6 +797,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.LeasedHostGra
 // half, because a cancelled occurrence never happened and so was never owed for (DEC-096).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnScheduleCreatedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnClassCancelledHandler>();
+// #7387 / DEC-237 — a rental is billed once, for its window, at confirmation; the free-cancel rule runs on the rental's cancellation.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnHallRentalConfirmedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.RentChargeOnHallRentalCancelledHandler>();
 // #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
 // ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
