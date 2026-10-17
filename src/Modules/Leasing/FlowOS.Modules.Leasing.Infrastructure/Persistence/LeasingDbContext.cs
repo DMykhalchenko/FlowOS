@@ -164,6 +164,8 @@ public sealed class LeasingDbContext : DbContext
             b.Property(c => c.WaivedAt).HasColumnName("waived_at");
             b.Property(c => c.CancelledAt).HasColumnName("cancelled_at");
             b.Property(c => c.TerminalReasonCode).HasColumnName("terminal_reason_code").HasMaxLength(256);
+            b.Property(c => c.LateCancelledAt).HasColumnName("late_cancelled_at");
+            b.Property(c => c.LateCancellationReasonCode).HasColumnName("late_cancellation_reason_code").HasMaxLength(256);
             // Mapping hygiene (#3187): a List<object> is not a column. The outbox interceptor reads the
             // events off the tracked instance at SaveChanges, so ignoring the column still publishes them.
             b.Ignore(c => c.DomainEvents);

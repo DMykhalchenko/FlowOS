@@ -187,4 +187,80 @@ public sealed class RentChargeTests
         Assert.Equal(3, (int)RentChargeStatus.Cancelled);
         Assert.Equal(4, Enum.GetValues<RentChargeStatus>().Length);
     }
+
+    // #7387 / DEC-237 — the charge for a rented WINDOW is keyed by the rental, not by a class.
+    [Fact]
+    public void RecordForRental_IsKeyedByTheRental_AtTheSnapshotPrice()
+    {
+        var rental = Guid.NewGuid();
+
+        var charge = RentCharge.RecordForRental(Landlord, RentPayer.Practitioner(Teacher), Lease, rental, 52_500, Now);
+
+        Assert.Equal($"rental-{rental}", charge.OccurrenceRef);
+        Assert.Equal(RentCharge.RentalOccurrenceRef(rental), charge.OccurrenceRef);
+        Assert.Equal(52_500, charge.AmountKopecks);
+        Assert.Equal(RentChargeStatus.Due, charge.Status);
+    }
+
+    [Fact]
+    public void RecordForRental_OfAFreeWindow_IsRefusedLikeAnyZeroCharge()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RentCharge.RecordForRental(Landlord, RentPayer.Practitioner(Teacher), Lease, Guid.NewGuid(), 0, Now));
+
+        Assert.Equal("rent_charge.amount_must_be_positive", ex.Message);
+    }
+
+    // The status does not change: the charge is still Due, and says it was late.
+    [Fact]
+    public void MarkLateCancelled_KeepsTheChargeDue_AndRaisesTheFactOnce()
+    {
+        var charge = Record();
+        charge.ClearDomainEvents();
+
+        charge.MarkLateCancelled("changed_mind", Now.AddHours(1));
+        charge.MarkLateCancelled("changed_mind", Now.AddHours(2));
+
+        Assert.Equal(RentChargeStatus.Due, charge.Status);
+        Assert.Equal(Now.AddHours(1), charge.LateCancelledAt);
+        Assert.Equal("changed_mind", charge.LateCancellationReasonCode);
+        var raised = Assert.IsType<RentChargeLateCancelled>(Assert.Single(charge.DomainEvents));
+        Assert.Equal(Now.AddHours(1), raised.LateCancelledAt);
+    }
+
+    [Fact]
+    public void MarkLateCancelled_NeedsAReason()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Record().MarkLateCancelled(" ", Now));
+        Assert.Equal("rent_charge.reason_code_required", ex.Message);
+    }
+
+    [Fact]
+    public void ALateMark_SurvivesSettle_AndWaive()
+    {
+        var settled = Record();
+        settled.MarkLateCancelled("late", Now.AddHours(1));
+        settled.Settle(Now.AddHours(2));
+        Assert.Equal(RentChargeStatus.Settled, settled.Status);
+        Assert.NotNull(settled.LateCancelledAt);
+
+        var waived = Record();
+        waived.MarkLateCancelled("late", Now.AddHours(1));
+        waived.Waive("goodwill", Now.AddHours(2));
+        Assert.Equal(RentChargeStatus.Waived, waived.Status);
+        Assert.NotNull(waived.LateCancelledAt);
+    }
+
+    // A charge the landlord already settled asserts something they said; a late cancellation does not rewrite it.
+    [Fact]
+    public void MarkLateCancelled_OnASettledCharge_IsRefused()
+    {
+        var charge = Record();
+        charge.Settle(Now.AddHours(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => charge.MarkLateCancelled("late", Now.AddHours(2)));
+
+        Assert.Equal("rent_charge.already_terminal", ex.Message);
+        Assert.Null(charge.LateCancelledAt);
+    }
 }
