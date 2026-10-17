@@ -410,6 +410,46 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.ClassCancelled));
     }
 
+    // DEC-236 item 5 / #7385 — the class this booking was made for was an in-person one in a hall and has since been moved online. The student may
+    // leave, outside the ordinary participant window, because what they signed up for changed; the refund and the restored visit follow from
+    // the BookingCancelled every consumer already reads, under a reason code they can tell apart.
+    //
+    // Offered only to a booking made BEFORE the move (someone who booked the online class knew what it was), only while it stands, and only before the
+    // class starts. Booking cannot see Scheduling, so the caller reports when the slot was moved (`null` = it never was) and the aggregate decides — the
+    // split Cancel makes for the class start. Idempotent: outbox and double-tap deliveries are at least once.
+    public void CancelBecauseClassMovedOnline(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, DateTimeOffset? slotMovedOnlineAtUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (slotMovedOnlineAtUtc is not { } movedAt)
+        {
+            throw new InvalidOperationException("booking.class_not_moved_online");
+        }
+
+        if (Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
+
+        if (RequestedAtUtc >= movedAt)
+        {
+            throw new InvalidOperationException("booking.booked_after_class_moved_online");
+        }
+
+        if (nowUtc >= classStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.MovedOnline;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.MovedOnline));
+    }
+
     // #6311 — the venue-less counterpart of Cancel: a booking with no studio has nobody to cancel it but
     // the teacher who owns the slot (SlotOwner.Practitioner). Booking cannot see Scheduling, so the caller
     // reports who the slot's owner is and the aggregate decides — the same split Cancel already makes for

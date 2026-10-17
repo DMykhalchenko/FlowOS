@@ -410,6 +410,7 @@ the latter.
   event that says a place opened up, which is why OpenPlaceAvailable hangs here and not on any
   Scheduling event; announced only when the class was full and the seat was not offered to the queue)
 - Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
+- Reason codes with a consumer-visible meaning: `class_cancelled` (the host cancelled the class and each booking followed it, #6591) and `moved_online` (the student left a class that was moved online after they booked it, outside the participant window, #7385 / DEC-236 item 5 — the money is owed back in full like for any cancellation)
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per booking
 

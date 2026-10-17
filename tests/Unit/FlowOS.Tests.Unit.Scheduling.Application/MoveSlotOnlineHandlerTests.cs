@@ -98,6 +98,51 @@ public sealed class MoveSlotOnlineHandlerTests
         Assert.Equal(ClassFormat.Online, slot.Format);
     }
 
+    // #7389 — several classes at once: the quota is asked about ALL of their weeks before the first changes.
+    [Fact]
+    public async Task SeveralClasses_AreRefusedTogether_WhenTheyWouldOverfillTheWeek_AndNoneMoves()
+    {
+        await OnlineAsync(Monday.AddDays(2));
+        var first = await InPersonAsync(Monday);
+        var second = await InPersonAsync(Monday.AddHours(2));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 2))
+                .HandleManyAsync([first.Id, second.Id], Room, null, _teacher, default));
+
+        Assert.Equal("platform.quota_exceeded.online_classes", ex.Message);
+        Assert.Equal(ClassFormat.InPerson, first.Format);
+        Assert.Equal(ClassFormat.InPerson, second.Format);
+    }
+
+    [Fact]
+    public async Task SeveralClasses_MoveTogether_WhenTheyFit_AndARepeatSkipsTheOnesAlreadyMoved()
+    {
+        var first = await InPersonAsync(Monday);
+        var second = await InPersonAsync(Monday.AddHours(2));
+        var handler = Handler(new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 2));
+
+        await handler.HandleManyAsync([first.Id, second.Id], Room, null, _teacher, default);
+        await handler.HandleManyAsync([first.Id, second.Id], Room, null, _teacher, default);
+
+        Assert.Equal(ClassFormat.Online, first.Format);
+        Assert.Equal(ClassFormat.Online, second.Format);
+    }
+
+    [Fact]
+    public async Task SeveralClasses_OneOfWhichIsNotTheCallers_AreAllRefused_AndNoneMoves()
+    {
+        var mine = await InPersonAsync(Monday);
+        var notMine = await InPersonAsync(Monday.AddHours(2), owner: PlatformActorId.New());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(new FakeProEntitlementQuery(actorIsPro: true))
+                .HandleManyAsync([mine.Id, notMine.Id], Room, null, _teacher, default));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        Assert.Equal(ClassFormat.InPerson, mine.Format);
+    }
+
     [Fact]
     public async Task ABadLink_IsRefused_BeforeTheQuotaIsAsked()
     {

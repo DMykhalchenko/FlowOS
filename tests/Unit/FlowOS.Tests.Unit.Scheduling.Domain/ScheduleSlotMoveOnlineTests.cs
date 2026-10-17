@@ -29,9 +29,11 @@ public sealed class ScheduleSlotMoveOnlineTests
         slot.ClearDomainEvents();
         var sequence = slot.Sequence;
 
-        slot.MoveOnline(Room, DateTimeOffset.UtcNow);
+        var movedAt = DateTimeOffset.UtcNow;
+        slot.MoveOnline(Room, movedAt);
 
         Assert.Equal(ClassFormat.Online, slot.Format);
+        Assert.Equal(movedAt, slot.MovedOnlineAtUtc);
         Assert.Null(slot.HallId);
         Assert.Null(slot.GeoLocation);
         Assert.Equal("Online", slot.Location);

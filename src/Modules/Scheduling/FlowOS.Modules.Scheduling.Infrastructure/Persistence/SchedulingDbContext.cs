@@ -99,6 +99,7 @@ public sealed class SchedulingDbContext : DbContext
             // are all in-person, which is the default the migration backfills.
             b.Property(s => s.Format).HasColumnName("format").HasConversion<string>().HasMaxLength(16)
              .HasDefaultValue(ClassFormat.InPerson);
+            b.Property(s => s.MovedOnlineAtUtc).HasColumnName("moved_online_at_utc");
             b.Property(s => s.MeetingLink)
              .HasConversion(
                  v => v.HasValue ? v.Value.Value : null,
