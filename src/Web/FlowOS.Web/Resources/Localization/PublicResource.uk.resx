@@ -3241,8 +3241,8 @@
   <data name="Conversion.DisciplineLabel" xml:space="preserve">
     <value>Практика</value>
   </data>
-  <data name="Conversion.DisciplinePlaceholder" xml:space="preserve">
-    <value>Оберіть напрям</value>
+  <data name="Conversion.DisciplineNone" xml:space="preserve">
+    <value>Не вказувати</value>
   </data>
   <data name="Conversion.DisciplineYoga" xml:space="preserve">
     <value>Йога</value>

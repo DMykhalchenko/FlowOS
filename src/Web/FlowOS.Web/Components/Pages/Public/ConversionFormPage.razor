@@ -79,6 +79,10 @@
             <fieldset class="cf-field cf-group">
                 <legend>@L["Conversion.DisciplineLabel"]</legend>
                 <div class="cf-chips">
+                    <label class="cf-chip">
+                        <input type="radio" name="Discipline" value="" checked="@string.IsNullOrEmpty(Discipline)" />
+                        <span>@L["Conversion.DisciplineNone"]</span>
+                    </label>
                     @foreach (var option in DisciplineOptions)
                     {
                         <label class="cf-chip">

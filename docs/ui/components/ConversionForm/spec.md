@@ -50,8 +50,8 @@ Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title
 
 A `fieldset` with a `legend` («Практика»), one `input type="radio" name="Discipline"` per option inside a `label` drawn as a chip; the selected chip carries the ✓ of D47-L2 and the take colour. Rules, all from the decision:
 
-- **Optional, and a radio cannot be un-picked.** Nothing is selected on arrival; picking one is a choice the visitor can change but not clear. The server already treats an absent `Discipline` as empty, so no option is needed for «none».
-- **Four options today** (Йога · Пілатес · Коучинг · Інше). **More than eight needs a separate owner decision** (D47-L4) — this is a small curated set on purpose (a low-friction lead, not a profile).
+- **Optional, and a radio cannot be un-picked — so «none» is a chip.** The group opens on a fifth chip **«Не вказувати»** (`value=""`, first in the row, selected by default and after an error round-trip with no `?discipline=`). A native `select` had an empty option for this; a radio group has no way back to «nothing» without JS, so a visitor who tapped a practice by mistake would be stuck with it. The server already reads an empty `Discipline` as «not given», so nothing changes there.
+- **Four practices today** (Йога · Пілатес · Коучинг · Інше), plus the «none» chip above. **More than eight needs a separate owner decision** (D47-L4) — this is a small curated set on purpose (a low-friction lead, not a profile).
 - **The error round-trip keeps the choice:** `?discipline=` re-checks the chip whose value matches.
 - **Touch target ≥ 44 px** per chip; keyboard: arrows move within the group, the focus ring is `:focus-visible`; the chips never wrap in a way that hides one (they wrap onto the next line).
 - **No JS.** The native radio group is the whole mechanism.
