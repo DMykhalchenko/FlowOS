@@ -16,6 +16,7 @@ public sealed class LeasingDbContext : DbContext
     public DbSet<RentCharge> RentCharges => Set<RentCharge>();
     public DbSet<HostLease> HostLeases => Set<HostLease>();
     public DbSet<RentalTerms> RentalTerms => Set<RentalTerms>();
+    public DbSet<HallRentalRequest> HallRentalRequests => Set<HallRentalRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -93,6 +94,45 @@ public sealed class LeasingDbContext : DbContext
              .IsUnique()
              .HasFilter("hall_id IS NULL")
              .HasDatabaseName("uq_rental_terms_tenant_default");
+        });
+
+        builder.Entity<HallRentalRequest>(b =>
+        {
+            b.ToTable("hall_rental_requests", "leasing");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new HallRentalRequestId(raw))
+             .HasColumnName("id");
+            // The LANDLORD, as on RentCharge, HostLease and RentalTerms.
+            b.Property(r => r.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(r => r.RequesterActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("requester_actor_id");
+            // Opaque: Scheduling's HallId as a bare Guid.
+            b.Property(r => r.HallId).HasColumnName("hall_id");
+            b.Property(r => r.WindowStartUtc).HasColumnName("window_start_utc");
+            b.Property(r => r.WindowEndUtc).HasColumnName("window_end_utc");
+            // Ordinals (HallRentalStatus / RentalParty are append-only), like RentCharge.Status.
+            b.Property(r => r.Status).HasColumnName("status");
+            b.Property(r => r.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(r => r.HostLeaseId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new HostLeaseId(raw.Value) : (HostLeaseId?)null)
+             .HasColumnName("host_lease_id");
+            b.Property(r => r.RequestedAt).HasColumnName("requested_at");
+            b.Property(r => r.DecidedAt).HasColumnName("decided_at");
+            b.Property(r => r.CancelledAt).HasColumnName("cancelled_at");
+            b.Property(r => r.CancelledBy).HasColumnName("cancelled_by");
+            b.Property(r => r.ReasonCode).HasColumnName("reason_code").HasMaxLength(256);
+            b.Ignore(r => r.DomainEvents);
+
+            // The landlord's list, and the overlap read of a hall's confirmed windows.
+            b.HasIndex(r => new { r.TenantId, r.HallId, r.Status }).HasDatabaseName("ix_hall_rental_requests_tenant_hall_status");
+            // The requester's own list, which crosses tenants by construction.
+            b.HasIndex(r => r.RequesterActorId).HasDatabaseName("ix_hall_rental_requests_requester_actor_id");
         });
 
         builder.Entity<RentCharge>(b =>

@@ -344,6 +344,76 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                     b.ToTable("rent_charges", "leasing");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<int?>("CancelledBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("cancelled_by");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("HallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hall_id");
+
+                    b.Property<Guid?>("HostLeaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("host_lease_id");
+
+                    b.Property<long?>("PriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_kopecks");
+
+                    b.Property<string>("ReasonCode")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("reason_code");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequesterActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester_actor_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("WindowEndUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_end_utc");
+
+                    b.Property<DateTimeOffset>("WindowStartUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_start_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequesterActorId")
+                        .HasDatabaseName("ix_hall_rental_requests_requester_actor_id");
+
+                    b.HasIndex("TenantId", "HallId", "Status")
+                        .HasDatabaseName("ix_hall_rental_requests_tenant_hall_status");
+
+                    b.ToTable("hall_rental_requests", "leasing");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.Rentals.RentalTerms", b =>
                 {
                     b.Property<Guid>("Id")
