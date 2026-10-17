@@ -432,7 +432,7 @@ This is a source of truth for:
 - Rule: #6978 — `Format` is fixed at creation; a host cancels and recreates. Changing it on a class that may already have bookings changes what clients signed up for.
 - Severity: Medium
 - Error Code: `schedule.format_locked`
-- Notes: DEC-236 (D18-C2, 2026-10-12) — one **narrow exception**: `MoveOnline(link)` changes `InPerson → Online`, only as part of cancelling a hall rental, only before the start and on a slot that is not cancelled; it clears the hall, address and coordinates (INV-SCH-010) and applies the link rules of INV-SCH-012. `EnsureFormatUnchanged` and the edit form are unchanged. Not implemented yet.
+- Notes: DEC-236 (D18-C2, 2026-10-12) — one **narrow exception**: `MoveOnline(link)` changes `InPerson → Online`, only as part of cancelling a hall rental, only before the start and on a slot that is not cancelled; it clears the hall, address and coordinates (INV-SCH-010) and applies the link rules of INV-SCH-012. `EnsureFormatUnchanged` and the edit form are unchanged. Implemented by #7384: `ScheduleSlot.MoveOnline` and `MoveSlotOnline` (owner-only; the owner's weekly online quota is checked first; a repeat with the same link is a no-op, any other online class is `schedule.class_already_online`).
 
 ### INV-SCH-012
 - Context: Scheduling
