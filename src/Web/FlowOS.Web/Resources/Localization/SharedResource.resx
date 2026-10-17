@@ -2112,4 +2112,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Convo.ReadOnly" xml:space="preserve">
     <value>The conversation stays readable</value>
   </data>
+  <data name="Inbox.Card.Unavailable" xml:space="preserve">
+    <value>Class unavailable</value>
+  </data>
+  <data name="Inbox.Card.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
 </root>

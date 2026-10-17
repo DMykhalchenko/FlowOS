@@ -44,6 +44,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();
         services.AddScoped<RecordStudentPresentHandler>();
+        services.AddScoped<MarkAllPresentHandler>();
         services.AddScoped<AttachConfirmedWalkInHandler>();
         services.AddScoped<RecordOwnPaymentRequestedHandler>();
         // #3932 — slice c finally landed, so this is registered in the same commit that consumes it (#3096

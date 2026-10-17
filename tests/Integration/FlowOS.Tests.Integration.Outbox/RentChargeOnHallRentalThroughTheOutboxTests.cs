@@ -43,7 +43,7 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), new NoLimit(), new TheHall(_hall), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
                 _landlord, _hall, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual,
-                freeCancelHours, (freeFor ?? []).ToList(), IsRentable: true),
+                freeCancelHours, (freeFor ?? []).ToList(), RentalHours.AllDay, IsRentable: true),
             CancellationToken.None);
     }
 

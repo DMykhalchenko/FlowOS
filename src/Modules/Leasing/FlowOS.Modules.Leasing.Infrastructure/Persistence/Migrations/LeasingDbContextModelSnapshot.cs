@@ -457,6 +457,14 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("hour_price_kopecks");
 
+                    b.Property<string>("Hours")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue(";;;;;;")
+                        .HasColumnName("rental_hours");
+
                     b.Property<bool>("IsRentable")
                         .HasColumnType("boolean")
                         .HasColumnName("is_rentable");

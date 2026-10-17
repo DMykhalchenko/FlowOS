@@ -503,6 +503,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 - Invariants:
   - `Pending → Confirmed / Declined / Cancelled`; Cancelled from Pending or Confirmed; anything ended is final
   - a window that has begun can be neither requested nor confirmed; the lease's six-month horizon applies at the door
+  - the request is made only inside the terms' «Години для оренди» (`RentalHours`, per weekday, read on the studio's clock; a window across midnight is not covered; a studio with no hours offers nothing) — otherwise `hall_rental.window_outside_rentable_hours` (DEC-362 B-2)
   - confirming records the price snapshot and the lease it created; no other CONFIRMED request of the hall overlaps the window (decisions about one hall are serialised)
 - Events:
   - HallRentalRequested, HallRentalConfirmed, HallRentalDeclined, HallRentalCancelled

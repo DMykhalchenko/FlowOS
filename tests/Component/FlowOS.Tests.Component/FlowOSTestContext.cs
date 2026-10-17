@@ -1428,7 +1428,7 @@ public abstract class FlowOSTestContext : BunitContext
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.ConversationThread>.NotFound());
 
         public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> SendAsync(
-            Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken) =>
+            Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, FlowOS.Web.Conversations.ConversationContextRef? context, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
 
         public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> MarkReadAsync(

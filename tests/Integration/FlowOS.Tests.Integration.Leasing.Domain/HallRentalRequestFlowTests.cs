@@ -46,22 +46,22 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private static DateTimeOffset Start(int hours = 0) => DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(10 + hours) is var d
         ? new DateTimeOffset(d, TimeSpan.Zero) : default;
 
-    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null)
+    private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null)
     {
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], IsRentable: rentable),
+                Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
             CancellationToken.None);
     }
 
-    private async Task<HallRentalRequest> RequestAsync(DateTimeOffset start, int minutes = 90, PlatformActorId? by = null, TenantId? landlord = null)
+    private async Task<HallRentalRequest> RequestAsync(DateTimeOffset start, int minutes = 90, PlatformActorId? by = null, TenantId? landlord = null, string? zone = null)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await new RequestHallRentalHandler(
             new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(_hallOrder), _plan, TimeProvider.System)
             .HandleAsync(
-                new RequestHallRentalCommand(landlord ?? Landlord, by ?? Teacher, Hall, start, start.AddMinutes(minutes)),
+                new RequestHallRentalCommand(landlord ?? Landlord, by ?? Teacher, Hall, start, start.AddMinutes(minutes), zone),
                 CancellationToken.None);
     }
 
@@ -77,6 +77,59 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await ctx.HallRentalRequests.AsNoTracking().SingleAsync(r => r.Id == id);
+    }
+
+    private static RentalHours EveryDay(int fromMinutes, int toMinutes) =>
+        RentalHours.Of(Enumerable.Range(0, 7).Select(d => ((DayOfWeek)d, fromMinutes, toMinutes)));
+
+    // DEC-362 B-2 — the hours are the condition of renting. Inside them the request stands; outside, or on a day with no span, it is
+    // refused with the module-prefixed key and nothing is stored.
+    [Fact]
+    public async Task AWindowInsideTheRentalHours_IsAccepted()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hours: EveryDay(9 * 60, 18 * 60));
+
+        var request = await RequestAsync(Start(), minutes: 90);
+
+        Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(request.Id)).Status);
+    }
+
+    [Theory]
+    [InlineData(-90)]
+    [InlineData(480)]
+    public async Task AWindowOutsideTheRentalHours_IsRefused_AndNothingIsStored(int shiftMinutes)
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hours: EveryDay(10 * 60, 12 * 60));
+        var start = Start().AddMinutes(shiftMinutes);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(start, minutes: 90));
+
+        Assert.Equal("hall_rental.window_outside_rentable_hours", ex.Message);
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Empty(await ctx.HallRentalRequests.AsNoTracking().ToListAsync());
+    }
+
+    [Fact]
+    public async Task AStudioThatStatedNoHours_OffersNothing()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hours: RentalHours.Closed);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start()));
+
+        Assert.Equal("hall_rental.window_outside_rentable_hours", ex.Message);
+    }
+
+    // The hours are read on the STUDIO's clock: 10:00-11:30 UTC is 13:00-14:30 in Kyiv in summer and 12:00-13:30 in winter, so
+    // hours of 09:00-12:00 pass in UTC and are missed in Kyiv.
+    [Fact]
+    public async Task TheHoursAreReadOnTheStudiosClock()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hours: EveryDay(9 * 60, 12 * 60));
+
+        await RequestAsync(Start(), minutes: 90);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start(), minutes: 90, zone: "Europe/Kyiv"));
+
+        Assert.Equal("hall_rental.window_outside_rentable_hours", ex.Message);
     }
 
     [Fact]
@@ -454,7 +507,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], IsRentable: true),
+                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, IsRentable: true),
             CancellationToken.None);
     }
 

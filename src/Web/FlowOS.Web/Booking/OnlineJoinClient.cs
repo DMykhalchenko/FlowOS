@@ -47,11 +47,11 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
     private static bool IsPractitionerOwner(ScheduleSlot slot, PlatformActorId viewer) =>
         slot.Owner.Kind == SlotOwnerKind.Practitioner && slot.Owner.Id == viewer.Value;
 
-    // A booking is keyed either by a CRM client (a studio's class — the person's client rows are found through
+    // Also asked by the conversation class card (#7874), so internal. A booking is keyed either by a CRM client (a studio's class — the person's client rows are found through
     // Client.LinkedActorId, across tenants because one person is a client of several studios) or by the platform
     // actor itself (a venue-less class). Only a CONFIRMED booking counts: a requested one has not been granted a
     // seat, and a cancelled one has lost it — so cancelling revokes access on the very next read.
-    private static async Task<bool> IsConfirmedParticipantAsync(
+    internal static async Task<bool> IsConfirmedParticipantAsync(
         IServiceProvider sp, ScheduleSlot slot, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         var bookings = sp.GetRequiredService<IBookingRepository>();
