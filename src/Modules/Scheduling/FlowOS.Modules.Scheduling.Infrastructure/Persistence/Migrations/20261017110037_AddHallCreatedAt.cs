@@ -28,10 +28,16 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                 BEGIN
                     IF to_regclass('flowos.outbox_messages') IS NOT NULL THEN
                         UPDATE scheduling.halls h
-                        SET created_at_utc = m.occurred_at_utc
-                        FROM flowos.outbox_messages m
-                        WHERE m.event_type LIKE '%Scheduling.Domain.Events.HallCreated'
-                          AND (m.payload::jsonb -> 'HallId' ->> 'Value')::uuid = h.id;
+                        SET created_at_utc = f.first_at_utc
+                        FROM (
+                            SELECT (CASE WHEN m.event_type LIKE '%Scheduling.Domain.Events.HallCreated'
+                                         THEN m.payload::jsonb -> 'HallId' ->> 'Value' END)::uuid AS hall_id,
+                                   MIN(m.occurred_at_utc) AS first_at_utc
+                            FROM flowos.outbox_messages m
+                            WHERE m.event_type LIKE '%Scheduling.Domain.Events.HallCreated'
+                            GROUP BY 1
+                        ) f
+                        WHERE f.hall_id = h.id;
                     END IF;
                 END $$;");
         }
