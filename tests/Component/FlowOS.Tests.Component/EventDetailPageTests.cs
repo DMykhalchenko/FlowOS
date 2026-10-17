@@ -619,7 +619,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // ── #7451 (D24-C4) — «Написати записаним»: the host's key, the step it opens, and the dock's «Надіслати M людям».
-    private sealed class FakeSendToBooked(int withAccount, int withoutAccount) : FlowOS.Web.Conversations.ISendToBookedClient
+    private sealed class FakeSendToBooked(int withAccount, int withoutAccount, int failFirst = 0) : FlowOS.Web.Conversations.ISendToBookedClient
     {
         public string? LastText { get; private set; }
         public int Sends { get; private set; }
@@ -635,6 +635,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         {
             Sends++;
             LastText = text;
+            if (Sends <= failFirst)
+                throw new InvalidOperationException("the send itself failed");
             return Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.SendToBookedOutcome>.Success(
                 new FlowOS.Web.Conversations.SendToBookedOutcome(withAccount, withoutAccount, [])));
         }
@@ -708,6 +710,88 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Sent to 2 people", cut.Find(".wtb-outcome").TextContent));
         Assert.Equal(("Завтра беремо килимки", 1), (fake.LastText, fake.Sends));
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label.StartsWith("Send to") && k.Enabled);
+    }
+
+    // K7: the key is the host's alone — a student looking at the same class, and a host of ANOTHER studio, are not offered it.
+    [Fact]
+    public void AStudent_IsNotOfferedTheWriteToBookedKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Message those booked");
+    }
+
+    [Fact]
+    public void AHostOfAnotherStudio_IsNotOfferedTheWriteToBookedKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Message those booked");
+    }
+
+    // A failed send keeps the text, says it did not go, and offers the SAME send again; the retry then goes through exactly once.
+    [Fact]
+    public async Task AFailedSend_KeepsTheText_AndTheRetrySendsItOnce()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var fake = new FakeSendToBooked(withAccount: 2, withoutAccount: 0, failFirst: 1);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-field")));
+        cut.Find(".wtb-field").Input("Завтра беремо килимки");
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wtb-outcome")));
+        Assert.Equal("Завтра беремо килимки", cut.Find(".wtb-field").GetAttribute("value"));
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Sent to 2 people", cut.Find(".wtb-outcome").TextContent));
+        Assert.Equal(2, fake.Sends);
+    }
+
+    // After the outcome the key is dead: a second press of the same key sends nothing.
+    [Fact]
+    public async Task APressAfterTheOutcome_SendsNothingMore()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var fake = new FakeSendToBooked(withAccount: 2, withoutAccount: 0);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-field")));
+        cut.Find(".wtb-field").Input("Привіт");
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").Enabled));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Send to 2 people");
+
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-outcome")));
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.Equal(1, fake.Sends);
     }
 
     [Fact]
