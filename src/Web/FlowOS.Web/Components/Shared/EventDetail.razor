@@ -885,7 +885,10 @@
         @if (_step == Step.WriteToBooked && _model?.TenantId is { } writeTenant)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.WriteToBooked.Aria"]" @ref="_stepRef">
-                <WriteToBookedStep @ref="_writeToBooked" TenantId="writeTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady" />
+                <WriteToBookedStep @ref="_writeToBooked" TenantId="writeTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
+                                   About="@(new FlowOS.Web.Conversations.ClassCard(SlotId, _model.Title, _model.StartUtc, _model.EndUtc, null, false))"
+                                   SpaceName="@_model.StudioName"
+                                   WhenOf="@(start => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm"))" />
             </div>
         }
 

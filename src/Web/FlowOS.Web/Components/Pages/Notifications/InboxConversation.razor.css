@@ -143,3 +143,20 @@ a.ic-class:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; 
 .ic-class-place { font: 400 12px var(--sans); color: var(--sumi-3); }
 .ic-class--cancelled .ic-class-title { text-decoration: line-through; color: var(--sumi-3); }
 .ic-class--gone { font: 400 13px var(--sans); color: var(--sumi-3); border-style: dashed; justify-content: center; }
+
+/* «Шаблони» (D24-C3): a button at the start of the input row, and the panel that rises over the thread. */
+.ic-pane { position: relative; }
+.ic-templates { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; max-height: 78%; }
+.ic-tpl {
+    flex-shrink: 0;
+    align-self: center;
+    min-height: 40px;
+    padding: 0 12px;
+    background: none;
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-pill, 100px);
+    font: 600 13px var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+.ic-tpl:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
