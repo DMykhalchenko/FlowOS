@@ -97,6 +97,13 @@ internal sealed class FakeConversationRepository : IConversationRepository
             .Take(take)
             .ToList());
 
+    public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<ConversationId, Message>>(conversations
+            .Select(id => _messages.Where(m => m.ConversationId == id).OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id.Value).FirstOrDefault())
+            .Where(m => m is not null)
+            .ToDictionary(m => m!.ConversationId, m => m!));
+
     public Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
         ConversationParty reader,
         IReadOnlyCollection<ConversationId> conversations,
