@@ -16,7 +16,7 @@ public sealed class RentalTermsTests
         IEnumerable<Guid>? freeFor = null, bool rentable = true, Guid? hallId = null) =>
         RentalTerms.Create(
             _landlord, hallId, hour, evening, eveningFrom ?? RentalTerms.DefaultEveningFrom,
-            ConfirmationMode.Manual, freeCancelHours, freeFor ?? [], rentable, Now);
+            ConfirmationMode.Manual, freeCancelHours, freeFor ?? [], RentalHours.AllDay, rentable, Now);
 
     [Fact]
     public void Create_StoresEveryField_AndRaisesTermsSet()
@@ -45,7 +45,7 @@ public sealed class RentalTermsTests
         var terms = Terms();
         var later = Now.AddDays(1);
 
-        terms.Update(10_000, 12_000, new TimeOnly(18, 30), ConfirmationMode.Auto, 6, [], isRentable: false, later);
+        terms.Update(10_000, 12_000, new TimeOnly(18, 30), ConfirmationMode.Auto, 6, [], RentalHours.AllDay, isRentable: false, later);
 
         Assert.Equal(10_000, terms.HourPriceKopecks);
         Assert.Equal(new TimeOnly(18, 30), terms.EveningFrom);

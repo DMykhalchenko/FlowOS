@@ -124,6 +124,7 @@ public static class DomainErrorCodes
     public static class HallRental
     {
         public const string HallNotRentable = "hall_rental.hall_not_rentable";
+        public const string WindowOutsideRentableHours = "hall_rental.window_outside_rentable_hours";
         public const string WindowTaken = "hall_rental.window_taken";
         public const string WindowInPast = "hall_rental.window_in_past";
         public const string InvalidWindow = "hall_rental.invalid_window";

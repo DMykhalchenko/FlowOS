@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
@@ -56,6 +57,11 @@ public sealed class RequestHallRentalHandler
         var terms = await _terms.ResolveAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
         if (terms is not { IsRentable: true })
             throw new InvalidOperationException("hall_rental.hall_not_rentable");
+
+        // The studio lets the hall only inside its «Години для оренди» (DEC-362 B-2), on the studio's own clock. Asked before anything else
+        // about the window, so a request nobody could ever confirm says so at the door.
+        if (!terms.Hours.Covers(command.WindowStartUtc, command.WindowEndUtc, zone ?? TimeZoneInfo.Utc))
+            throw new InvalidOperationException(DomainErrorCodes.HallRental.WindowOutsideRentableHours);
 
         // A hall beyond the plan's rentable-halls limit takes no new request (#7342): a lowered quota stops new use and keeps what was
         // already confirmed. Asked after the terms say it is for rent, so a hall that is not for rent still says so.

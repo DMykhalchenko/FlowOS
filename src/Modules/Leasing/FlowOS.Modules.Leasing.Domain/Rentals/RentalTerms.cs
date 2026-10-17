@@ -49,6 +49,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // PlatformActorIds of the teachers who rent for nothing («Безкоштовно для»).
     public IReadOnlyList<Guid> FreeForActorIds => _freeFor;
 
+    // «Години для оренди» (DEC-362 B-2). A studio that has not stated them offers nothing: a request outside them is refused.
+    public RentalHours Hours { get; private set; }
+
     public bool IsRentable { get; private set; }
 
     // When this hall (or the studio's default) was last turned for rent; null while it is not. The plan quota (#7342) keeps the
@@ -73,6 +76,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
+        RentalHours hours,
         bool isRentable,
         DateTimeOffset now)
     {
@@ -87,7 +91,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         };
 
         terms.Apply(
-            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, isRentable, now);
+            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, hours, isRentable, now);
 
         return terms;
     }
@@ -100,10 +104,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
+        RentalHours hours,
         bool isRentable,
         DateTimeOffset now)
         => Apply(
-            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, isRentable, now);
+            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, hours, isRentable, now);
 
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
@@ -144,6 +149,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
+        RentalHours hours,
         bool isRentable,
         DateTimeOffset now)
     {
@@ -176,6 +182,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
         _freeFor = freeFor;
+        Hours = hours;
         RentableSince = isRentable ? RentableSince ?? now : null;
         IsRentable = isRentable;
         UpdatedAt = now;
