@@ -12,7 +12,7 @@ namespace FlowOS.Modules.Attendance.Domain.Events;
 // participant identity under it would change what a trust signal was issued about, after the fact.
 public sealed record ParticipantSubjectReassignedOnMerge(
     ActOccurrenceId OccurrenceId,
-    TenantId TenantId,
+    TenantId? TenantId,
     PlatformActorId SurvivorActorId,
     PlatformActorId RetiredActorId,
     DateTimeOffset OccurredAtUtc);

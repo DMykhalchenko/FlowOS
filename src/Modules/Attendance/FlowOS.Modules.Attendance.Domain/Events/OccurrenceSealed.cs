@@ -7,6 +7,6 @@ namespace FlowOS.Modules.Attendance.Domain.Events;
 public sealed record OccurrenceSealed(
     ActOccurrenceId OccurrenceId,
     SlotId SlotId,
-    TenantId TenantId,
+    TenantId? TenantId,
     bool PresenceKeyAssembled,
     DateTimeOffset OccurredAtUtc);

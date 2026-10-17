@@ -7,7 +7,7 @@ namespace FlowOS.Modules.Attendance.Domain.Events;
 public sealed record ActOccurrenceOpened(
     ActOccurrenceId OccurrenceId,
     SlotId SlotId,
-    TenantId TenantId,
+    TenantId? TenantId,
     // #3087 — when the class was meant to END, carried so a subscriber never has to ask Scheduling.
     DateTimeOffset ExpectedEndAt,
     DateTimeOffset OccurredAtUtc,

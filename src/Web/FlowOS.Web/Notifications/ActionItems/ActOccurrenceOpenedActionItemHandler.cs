@@ -11,7 +11,8 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // end and the conductor (D24-A0-4), so nothing here asks Scheduling.
 //
 // A conductor who is a platform actor gets a personal item. With none named the host conducts, and the item belongs to the
-// space — shown to the people of the studio on read (D24-Q9a).
+// space — shown to the people of the studio on read (D24-Q9a). A class with no studio (DEC-364) has no tenant: its item is the
+// conductor's own, with no tenant (ActionItem is INullableTenantOwned, DEC-361).
 internal sealed class ActOccurrenceOpenedActionItemHandler : ActionItemOutboxHandler<ActOccurrenceOpened>
 {
     public override string EventType => typeof(ActOccurrenceOpened).FullName!;
@@ -27,9 +28,13 @@ internal sealed class ActOccurrenceOpenedActionItemHandler : ActionItemOutboxHan
 
     protected override async Task HandleAsync(ActOccurrenceOpened domainEvent, CancellationToken cancellationToken)
     {
-        var recipient = domainEvent.Conductor is { IsPlatformRooted: true } conductor
-            ? ActionItemRecipient.From(RecipientRef.ForActor(conductor.Opaque))
-            : ActionItemRecipient.ForSpace(domainEvent.TenantId);
+        ActionItemRecipient recipient;
+        if (domainEvent.Conductor is { IsPlatformRooted: true } conductor)
+            recipient = ActionItemRecipient.From(RecipientRef.ForActor(conductor.Opaque));
+        else if (domainEvent.TenantId is { } space)
+            recipient = ActionItemRecipient.ForSpace(space);
+        else
+            return; // DEC-364: a class with no studio and no named person has nobody to address — a space needs a tenant
 
         await _create.HandleAsync(
             new CreateActionItemCommand(

@@ -5,7 +5,7 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 namespace FlowOS.Modules.Attendance.Domain.Events;
 
 public sealed record AttendanceMarked(
-    TenantId TenantId,
+    TenantId? TenantId,
     AttendanceId AttendanceId,
     BookingId BookingId,
     ClientId ClientId,
@@ -24,7 +24,7 @@ public sealed record AttendanceMarked(
     // rather than filing an empty-history entry for nobody. Attendance history before that migration's
     // date is absent from exports; there was nowhere truthful to file it.
     public void Describe(IPersonalDataWriter writer) =>
-        writer.About(PersonalDataSubject.Client(TenantId, ClientId.Value), "attendance.attendance_record")
+        writer.About(new PersonalDataSubject(PersonalDataSubjectKind.Client, ClientId.Value, TenantId), "attendance.attendance_record")
               .Field("booking_id", BookingId.Value.ToString())
               .Field("status", Status.ToString())
               .Field("occurred_at", OccurredAtUtc);
