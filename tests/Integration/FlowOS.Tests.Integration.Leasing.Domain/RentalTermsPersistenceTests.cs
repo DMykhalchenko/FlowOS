@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Domain.Rentals;
@@ -43,7 +44,7 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     private async Task SetAsync(SetRentalTermsCommand command)
     {
         await using var ctx = new LeasingDbContext(Options());
-        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), TimeProvider.System)
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), new NoLimit(), new Halls(_halls), TimeProvider.System)
             .HandleAsync(command, CancellationToken.None);
     }
 
@@ -95,6 +96,7 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
     public async Task AHallsOwnRowWinsOverTheStudiosDefault_AndAnotherHallFallsBackToIt()
     {
         var hall = Guid.NewGuid();
+        _halls.Add(hall);
         await SetAsync(Command(hallId: null, hour: 10_000));
         await SetAsync(Command(hallId: hall, hour: 99_000));
 
@@ -114,5 +116,23 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
         var other = await new RentalTermsRepository(ctx).ResolveAsync(TenantId.New(), null, CancellationToken.None);
 
         Assert.Null(other);
+    }
+
+    // These tests are about persistence, not the plan: no limit, and any hall id is the studio's.
+    private sealed class NoLimit : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
+    {
+        public Task<int?> LimitAsync(TenantId tenant, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
+            => Task.FromResult<int?>(null);
+
+        public Task<int?> LimitAsync(PlatformActorId actor, FlowOS.BuildingBlocks.Application.Entitlements.QuotaKind kind, CancellationToken cancellationToken)
+            => Task.FromResult<int?>(null);
+    }
+
+    private readonly List<Guid> _halls = [];
+
+    private sealed class Halls(List<Guid> halls) : FlowOS.Modules.Leasing.Application.Queries.IStudioHallDirectory
+    {
+        public Task<IReadOnlyList<Guid>> ListHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Guid>>([.. halls]);
     }
 }

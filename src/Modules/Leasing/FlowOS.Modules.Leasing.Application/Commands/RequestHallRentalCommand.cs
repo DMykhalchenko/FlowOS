@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
@@ -22,6 +23,8 @@ public sealed class RequestHallRentalHandler
     private readonly IRentalTermsRepository _terms;
     private readonly IHostLeaseRepository _leases;
     private readonly IHallWindowAvailability _availability;
+    private readonly IStudioHallDirectory _directory;
+    private readonly IPlanQuotaQuery _quota;
     private readonly TimeProvider _clock;
 
     public RequestHallRentalHandler(
@@ -29,12 +32,16 @@ public sealed class RequestHallRentalHandler
         IRentalTermsRepository terms,
         IHostLeaseRepository leases,
         IHallWindowAvailability availability,
+        IStudioHallDirectory directory,
+        IPlanQuotaQuery quota,
         TimeProvider clock)
     {
         _requests = requests;
         _terms = terms;
         _leases = leases;
         _availability = availability;
+        _directory = directory;
+        _quota = quota;
         _clock = clock;
     }
 
@@ -49,6 +56,12 @@ public sealed class RequestHallRentalHandler
         var terms = await _terms.ResolveAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
         if (terms is not { IsRentable: true })
             throw new InvalidOperationException("hall_rental.hall_not_rentable");
+
+        // A hall beyond the plan's rentable-halls limit takes no new request (#7342): a lowered quota stops new use and keeps what was
+        // already confirmed. Asked after the terms say it is for rent, so a hall that is not for rent still says so.
+        await RentableHallQuota
+            .EnsureHallIsWithinQuotaAsync(command.LandlordTenantId, command.HallId, _terms, _directory, _quota, cancellationToken)
+            .ConfigureAwait(false);
 
         var request = HallRentalRequest.Request(
             command.LandlordTenantId, command.RequesterActorId, command.HallId,
@@ -73,7 +86,7 @@ public sealed class RequestHallRentalHandler
 
         if (terms.Confirmation == ConfirmationMode.Auto)
             await HallRentalConfirmation
-                .ConfirmAsync(request, _requests, _terms, _leases, _availability, now, zone, cancellationToken)
+                .ConfirmAsync(request, _requests, _terms, _leases, _availability, _directory, _quota, now, zone, cancellationToken)
                 .ConfigureAwait(false);
 
         await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

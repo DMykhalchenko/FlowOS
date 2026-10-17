@@ -9,8 +9,24 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence;
 public sealed class RentalTermsRepository : IRentalTermsRepository
 {
     private readonly LeasingDbContext _db;
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _ownedTransaction;
 
     public RentalTermsRepository(LeasingDbContext db) => _db = db;
+
+    public async Task LockStudioAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+    {
+        if (!_db.Database.IsNpgsql())
+            return;
+
+        // The lock lives as long as a transaction, so one must exist: use the caller's, or open one that SaveChangesAsync commits.
+        if (_db.Database.CurrentTransaction is null)
+            _ownedTransaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        var key = $"rentable-halls:{landlordTenantId.Value}";
+        await _db.Database
+            .ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public Task<RentalTerms?> FindExactAsync(TenantId landlordTenantId, Guid? hallId, CancellationToken cancellationToken)
         => _db.RentalTerms.FirstOrDefaultAsync(
@@ -25,12 +41,24 @@ public sealed class RentalTermsRepository : IRentalTermsRepository
         return rows.FirstOrDefault(t => t.HallId is not null) ?? rows.FirstOrDefault();
     }
 
+    public async Task<IReadOnlyList<RentalTerms>> ListForTenantAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        => await _db.RentalTerms.Where(t => t.TenantId == landlordTenantId).ToListAsync(cancellationToken);
+
     public Task AddAsync(RentalTerms terms, CancellationToken cancellationToken)
     {
         _db.RentalTerms.Add(terms);
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_ownedTransaction is not null)
+        {
+            await _ownedTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await _ownedTransaction.DisposeAsync().ConfigureAwait(false);
+            _ownedTransaction = null;
+        }
+    }
 }
