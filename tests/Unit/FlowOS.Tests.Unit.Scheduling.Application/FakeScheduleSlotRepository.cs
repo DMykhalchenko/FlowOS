@@ -173,6 +173,15 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
 
     private int _adds;
 
+    public Task<int> CountOnlineByOwnerAsync(SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Count(s =>
+            s.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online
+            && s.Status != ScheduleSlotStatus.Cancelled
+            && s.Owner.Kind == owner.Kind
+            && s.Owner.Id == owner.Id
+            && s.ScheduledRange.StartUtc >= fromUtc
+            && s.ScheduledRange.StartUtc < toUtc));
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         if (AddFailure?.Invoke(++_adds) is { } failure) throw failure;

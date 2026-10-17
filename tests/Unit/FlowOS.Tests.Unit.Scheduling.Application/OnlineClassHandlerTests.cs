@@ -9,7 +9,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
 
-// #6978 / DEC-163 — creating, editing and repairing an online class, and the Pro gate on creating one.
+// #6978 / DEC-163 — creating, editing and repairing an online class, and (#7341, DEC-222) the weekly quota on creating one, which Pro lifts.
 public sealed class OnlineClassHandlerTests
 {
     private const string Room = "https://zoom.us/j/123456789?room=main";
@@ -54,7 +54,7 @@ public sealed class OnlineClassHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Create(repo, new FakeProEntitlementQuery(studioIsPro: false)).HandleAsync(OnlineCommand(Studio), CancellationToken.None));
 
-        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Equal("platform.quota_exceeded.online_classes", ex.Message);
         Assert.Empty(await repo.GetByTenantAsync(Studio, 0, 10, CancellationToken.None));
     }
 
@@ -92,7 +92,7 @@ public sealed class OnlineClassHandlerTests
         var dto = await Create(repo, new FakeProEntitlementQuery(actorIsPro: true))
             .HandleAsync(OnlineCommand(actor: actor), CancellationToken.None);
 
-        Assert.Equal("platform.pro_required", refused.Message);
+        Assert.Equal("platform.quota_exceeded.online_classes", refused.Message);
         Assert.Null(dto.TenantId);
         var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
         Assert.Equal(SlotOwner.Practitioner(actor), stored!.Owner);
@@ -361,7 +361,7 @@ public sealed class OnlineClassHandlerTests
             CreateSeries(repo, new FakeProEntitlementQuery(studioIsPro: false))
                 .HandleAsync(OnlineSeries(Studio), CancellationToken.None));
 
-        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Equal("platform.quota_exceeded.online_classes", ex.Message);
         Assert.Empty(await repo.GetByTenantAsync(Studio, 0, 10, CancellationToken.None));
     }
 
@@ -386,7 +386,7 @@ public sealed class OnlineClassHandlerTests
             CreateSeries(new FakeScheduleSlotRepository(), pro)
                 .HandleAsync(OnlineSeries(tenant: null, actor: actor), CancellationToken.None));
 
-        Assert.Equal("platform.pro_required", ex.Message);
+        Assert.Equal("platform.quota_exceeded.online_classes", ex.Message);
         Assert.Equal([actor], pro.ActorsAsked);
         Assert.Empty(pro.StudiosAsked);
     }

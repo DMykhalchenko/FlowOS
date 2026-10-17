@@ -62,32 +62,31 @@ public sealed class CreateSlotSeriesHandler
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly ILeasedHostGrantRepository _grants;
-    private readonly IProEntitlementQuery? _pro;
+    private readonly IPlanQuotaQuery? _quota;
+    private readonly IScheduleTimeZone? _zone;
 
-    // `pro` is optional only so the existing construction sites keep compiling; DI always supplies it.
-    // An online series with no query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
+    // `quota` and `zone` are optional only so the existing construction sites keep compiling; DI always supplies them.
+    // An online series with no quota query FAILS CLOSED (platform.pro_required) rather than skipping the gate.
     public CreateSlotSeriesHandler(
         IScheduleSlotRepository repository,
         IHallRepository halls,
         IDisciplineTaxonomyReader taxonomy,
         ILeasedHostGrantRepository grants,
-        IProEntitlementQuery? pro = null)
+        IPlanQuotaQuery? quota = null,
+        IScheduleTimeZone? zone = null)
     {
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
         _grants = grants;
-        _pro = pro;
+        _quota = quota;
+        _zone = zone;
     }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> HandleAsync(
         CreateSlotSeriesCommand command,
         CancellationToken cancellationToken)
     {
-        // #6978 — the first guard, before any domain validation (the #3179 convention).
-        if (command.Format == ClassFormat.Online)
-            await EnsureOwnerIsProAsync(command, cancellationToken).ConfigureAwait(false);
-
         // #2093: same taxonomy invariant as the single-slot create path.
         if (string.IsNullOrWhiteSpace(command.Discipline))
             throw new InvalidOperationException("schedule.discipline_required");
@@ -218,6 +217,15 @@ public sealed class CreateSlotSeriesHandler
             slots.Add(slot);
         }
 
+        // #7341 / DEC-222 — an online series counts against its OWNER's weekly quota, every week of its window, before anything is written
+        // (the series itself is built first only because its occurrences are what the weeks are taken from).
+        if (command.Format == ClassFormat.Online)
+            await OnlineClassQuota
+                .EnsureWithinAsync(
+                    _quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, command.TenantId, command.CreatedByActorId,
+                    [.. slots.Select(s => s.ScheduledRange.StartUtc)], cancellationToken)
+                .ConfigureAwait(false);
+
         // #4599 — a lone occurrence announces itself exactly as CreateScheduleSlotCommand's single slot
         // does; two or more open SILENTLY and the first raises ONE SlotSeriesOpened for the whole group,
         // so a studio's Telegram groups hear "N classes scheduled" instead of N separate messages.
@@ -237,22 +245,6 @@ public sealed class CreateSlotSeriesHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. slots.Select(ScheduleSlotDto.From)];
-    }
-
-    // #6978 / DEC-163 — DEC-094 rules 3/7: the subject is the series' OWNER, never the caller and never
-    // "Pro if either is". Mirrors CreateScheduleSlotHandler.EnsureOwnerIsProAsync.
-    private async Task EnsureOwnerIsProAsync(CreateSlotSeriesCommand command, CancellationToken cancellationToken)
-    {
-        var pro = _pro ?? throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
-
-        var entitled = command.TenantId is { } tenantId
-            ? await pro.IsProAsync(tenantId, cancellationToken).ConfigureAwait(false)
-            : command.CreatedByActorId is { } actorId
-                ? await pro.IsProAsync(actorId, cancellationToken).ConfigureAwait(false)
-                : throw new InvalidOperationException("schedule.slot_owner_required");
-
-        if (!entitled)
-            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
     }
 
     // Anchor-relative: occurrence i is computed from the ORIGINAL anchor, never from occurrence i-1.
