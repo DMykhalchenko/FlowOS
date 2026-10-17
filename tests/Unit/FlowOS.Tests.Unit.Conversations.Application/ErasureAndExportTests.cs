@@ -15,6 +15,7 @@ public sealed class ErasureAndExportTests
     private static readonly DateTimeOffset Now = new(2026, 10, 16, 14, 0, 0, TimeSpan.Zero);
 
     private readonly FakeConversationRepository _store = new();
+    private readonly FakeUserMessageTemplateRepository _templates = new();
     private readonly FakePlatformWriteBasis _platform = new() { State = ChannelState.Open };
     private readonly FakeTenantWriteBasis _tenant = new() { Linked = true };
     private readonly FakeSpaceAuthority _authority = new();
@@ -49,7 +50,7 @@ public sealed class ErasureAndExportTests
         await SendAsync(_teacher, Teacher, Student, "Teacher words");
         await SendAsync(_student, Student, Teacher, "Student words");
 
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_student), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
         var student = Assert.Single(_store.StoredMessages, m => m.Author == _student);
         var teacher = Assert.Single(_store.StoredMessages, m => m.Author == _teacher);
@@ -68,7 +69,7 @@ public sealed class ErasureAndExportTests
         await SendAsync(other, ConversationParty.Person(other), Student, "Two");
         await SendAsync(_admin, Studio, Student, "From the studio");
 
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_student), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
         Assert.Equal(3, _store.StoredConversations.Count);
         Assert.All(_store.StoredConversations, c => Assert.True(c.IsReadOnly && c.IsErased(Student)));
@@ -85,7 +86,7 @@ public sealed class ErasureAndExportTests
         await SendAsync(a, ConversationParty.Person(a), ConversationParty.Person(b), "Between others");
         await SendAsync(_teacher, Teacher, Student, "Mine");
 
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_student), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
         var others = _store.StoredConversations.Single(c => c.Includes(ConversationParty.Person(a)));
         Assert.False(others.IsReadOnly);
@@ -99,7 +100,7 @@ public sealed class ErasureAndExportTests
     {
         await SendAsync(_admin, Studio, Student, "The studio's words");
 
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_admin), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_admin), default);
 
         Assert.False(_store.StoredMessages.Single().IsRedacted);
         Assert.False(_store.StoredConversations.Single().IsReadOnly);
@@ -110,7 +111,7 @@ public sealed class ErasureAndExportTests
     public async Task ErasingTwice_ChangesNothingTheSecondTime()
     {
         await SendAsync(_student, Student, Teacher, "Words");
-        var handler = new ErasePersonHandler(_store);
+        var handler = new ErasePersonHandler(_store, _templates);
 
         await handler.HandleAsync(new ErasePersonCommand(_student), default);
         await handler.HandleAsync(new ErasePersonCommand(_student), default);
@@ -122,7 +123,7 @@ public sealed class ErasureAndExportTests
     [Fact]
     public async Task ErasingAPersonWithNothing_IsANoOp()
     {
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(PlatformActorId.New()), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(PlatformActorId.New()), default);
 
         Assert.Empty(_store.StoredConversations);
     }
@@ -147,7 +148,7 @@ public sealed class ErasureAndExportTests
         _time.Now = _time.Now.AddMinutes(1);
         await Sender().HandleAsync(new SendMessageCommand(_student, Student, Teacher, "About the class", context), default);
 
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_student), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
         var message = Assert.Single(_store.StoredMessages);
         Assert.True(message.IsRedacted);
@@ -185,7 +186,7 @@ public sealed class ErasureAndExportTests
     public async Task TheExport_OfAnErasedPerson_HasNoTextsLeftToHandOver()
     {
         await SendAsync(_student, Student, Teacher, "Words");
-        await new ErasePersonHandler(_store).HandleAsync(new ErasePersonCommand(_student), default);
+        await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
         var export = await new ExportConversationsHandler(_store).HandleAsync(new ExportConversationsQuery(_student), default);
 

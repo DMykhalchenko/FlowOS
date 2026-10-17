@@ -332,11 +332,18 @@ Commands:
 - MarkConversationRead — advances the read mark of a party (one mark per space)
 - ErasePerson (#7845) — a deleted account: the texts of the messages written on the person's own behalf are removed and every thread they were in becomes read-only; idempotent, driven by the outbox (`PrivacyRequestCompleted`, `AccountDeletion`)
 
+User templates (#7450, DEC-363) — each asks `PartyAccess` FIRST (a person only as themselves, a space only by its owner and administrators):
+- CreateUserTemplate(Author, Owner, Title, Body) → the id; refused over 50 per owner (`conversations.template_limit_reached`) or for a title the owner already has (`conversations.template_title_taken`, also when a second request took it first), and for a bad title or body with the keys of the aggregate.
+- UpdateUserTemplate(Author, Owner, Id, Title, Body) — by owner: another owner's template is `conversations.template_not_found`.
+- DeleteUserTemplate(Author, Owner, Id) — the same.
+- ErasePerson also deletes the templates the person owned.
+
 Web compositions (not module commands — Conversations does not know classes, bookings or CRM):
 - SendToBooked (#7451, D24-C4/K3/K7, «Написати записаним») — `ISendToBookedClient.PreviewAsync` / `SendAsync(actor, tenant, slot, text)`. The recipients are the **confirmed** bookings of one class of the space (Booking) whose CRM client has an account (CRM); each gets an ordinary `SendMessage` **as the space** into their own conversation, in a scope of its own so a person who cannot be written to (`conversations.no_basis`, `conversations.participant_deleted`) is reported and does not stop the rest; a client without an account is only counted and receives nothing (there is no spare channel). Only the owner or an administrator of the space may ask, for a class of that space — anyone else and a class that is not the space's are the same `NotFound`, so the names (`Recipients`) go to nobody else (INV-PRIV-003). An empty or too-long text is refused once, before anyone is written to; more than 500 recipients is `conversations.too_many_recipients`. Not idempotent: a second call writes a second message — the sheet must guard against a double press.
 
 Queries:
 - ListConversations — the conversations a party is in, with the counterpart, the last activity, the unread count (computed from the read mark) and whether the thread is read-only
+- ListUserTemplates(Reader, Owner) (#7450) — the owner's templates by title, each with the substitution keys its body carries; a space's are read by its owner and administrators only
 - GetMessages — a page of messages, newest first; each carries its author and on behalf of whom it was written
 - ExportConversations (#7845) — what «Забрати копію даних» takes: the person's conversations and **their own** messages (never the counterpart's); read directly by the export assembler, like the trust history
 
