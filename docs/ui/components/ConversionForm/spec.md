@@ -24,7 +24,7 @@ Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title
 
 ## Behaviour
 
-- **Fields:** name (required), email (required, validated), **city/locale** (required — the capture key), discipline (select; optional). No studio/business/payment fields.
+- **Fields:** name (required), email (required, validated), **city/locale** (required — the capture key), discipline (a group of **radio chips**, D47-L4; optional). No studio/business/payment fields.
 - **Submit** creates a **platform-owned lead record** (locale + practitioner contact + discipline) and attaches the **first-touch attribution** already captured by #2634 (`AttributionCookie` — UTM/referrer), the same first-touch context attached to `FlowOSUser`/`Booking`. Attribution is read server-side from the cookie, never a form field.
 - **Submitted confirmation** is **locale-density-specific**, not a generic «thanks»: it tells the practitioner they are *first in their locale* and FlowOS reaches out when density is near — because that is the true next step, and a generic thanks would misrepresent the offer.
 - **Idempotency / abuse:** a public unauthenticated POST, guarded on two axes. **Dedupe** by `(email, lower(city))` (below). **Rate-limit (#2886):** the endpoint carries a dedicated per-IP throttle — the `"conversion"` rate-limiter policy (`SecurityExtensions`), default **5 requests / 10-minute window per IP**, far below the 60/min anonymous browsing limit — so a genuine practitioner leaving one contact is never blocked, while a source flooding UNIQUE `(email, city)` rows past the dedupe index is rejected (429, surfaced as a redirect to `/error/429`) before the handler runs, persisting nothing. Config-driven and toggleable via `RateLimiting:Conversion:{Enabled,PermitLimit,WindowMinutes}`.
@@ -44,7 +44,17 @@ Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title
 
 - ≤ ~560px column; body ≥ 16px (no iOS zoom); touch targets ≥ 44px; submit in the thumb-zone.
 - AA contrast in **both** themes (tokens only — no hardcoded hex); status by text + colour, never colour alone.
-- Native `<input type="email">` / native select on touch. No hover-only affordance.
+- Native `<input type="email">` on touch. **No native `<select>`** (D47-L1, L4): the page is a static SSR form with no circuit, so the discipline is a group of radio chips that works without JS. No hover-only affordance.
+
+### The discipline field — D47-L4 (decided 2026-10-16, the remainder of #7662)
+
+A `fieldset` with a `legend` («Практика»), one `input type="radio" name="Discipline"` per option inside a `label` drawn as a chip; the selected chip carries the ✓ of D47-L2 and the take colour. Rules, all from the decision:
+
+- **Optional, and a radio cannot be un-picked.** Nothing is selected on arrival; picking one is a choice the visitor can change but not clear. The server already treats an absent `Discipline` as empty, so no option is needed for «none».
+- **Four options today** (Йога · Пілатес · Коучинг · Інше). **More than eight needs a separate owner decision** (D47-L4) — this is a small curated set on purpose (a low-friction lead, not a profile).
+- **The error round-trip keeps the choice:** `?discipline=` re-checks the chip whose value matches.
+- **Touch target ≥ 44 px** per chip; keyboard: arrows move within the group, the focus ring is `:focus-visible`; the chips never wrap in a way that hides one (they wrap onto the next line).
+- **No JS.** The native radio group is the whole mechanism.
 - Verified at 390px and 1440px, both themes (screenshots in the PR).
 
 ## Canon cross-reference
