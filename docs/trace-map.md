@@ -98,6 +98,7 @@ defeat provenance.
 | `architecture/domain/scheduling-booking-blueprint.md` | TRC-BOOKING-BACKEND-001, TRC-INDIVIDUAL-001 | Booking/scheduling backend; individual (one-to-one) sessions |
 | `architecture/domain/notification-pipeline-blueprint.md` | TRC-NOTIFICATION-PIPELINE-001 | Notification pipeline |
 | `architecture/domain/conversations-and-live-signals-blueprint.md` | TRC-CONVERSATIONS-LIVE-SIGNALS-001 | Conversations, write contract, live signals, ActionItem — design note for chain A |
+| `architecture/domain/leasing-and-rental-blueprint.md` | TRC-LEASING-RENTAL-001 | Leasing and the rental of a hall — design note for chain B, with the owner's answers of 2026-10-17 (DEC-362) |
 | `architecture/domain/practitioner-first-blueprint.md` | TRC-PRACTITIONER-FIRST-001 | Practitioner-first model |
 | `architecture/domain/practitioner-infrastructure-spec.md` | TRC-PRACTITIONER-INFRA-001 | Practitioner infrastructure spec |
 | `architecture/domain/content-hub-blueprint.md` | TRC-CONTENT-HUB-001 | Content hub blueprint |

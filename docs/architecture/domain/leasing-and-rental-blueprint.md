@@ -1,6 +1,6 @@
 # Leasing and the Rental of a Hall — Design Note for Chain B
 
-Trace ID: TRC-ARCH-LEASING-RENTAL-001
+Trace ID: TRC-LEASING-RENTAL-001
 
 Status: living note; the owner's answers of 2026-10-17 are recorded in DEC-362 and repeated in section 3. Sources: DEC-094/096/098, DEC-221, DEC-228, DEC-235..237, DEC-284, D16, D18, D28.
 
