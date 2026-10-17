@@ -2040,4 +2040,37 @@ Email: {Email}
   <data name="Inbox.Time.Yesterday" xml:space="preserve">
     <value>вчора</value>
   </data>
+  <data name="Inbox.Convo.Label" xml:space="preserve">
+    <value>Розмова</value>
+  </data>
+  <data name="Inbox.Convo.NotFound" xml:space="preserve">
+    <value>Розмову не знайдено</value>
+  </data>
+  <data name="Inbox.Convo.Back" xml:space="preserve">
+    <value>До вхідних</value>
+  </data>
+  <data name="Inbox.Convo.Older" xml:space="preserve">
+    <value>Раніше</value>
+  </data>
+  <data name="Inbox.Convo.Placeholder" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Inbox.Convo.PlaceholderAsSpace" xml:space="preserve">
+    <value>Повідомлення від {0}</value>
+  </data>
+  <data name="Inbox.Convo.Send" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Inbox.Convo.SendFailed" xml:space="preserve">
+    <value>Не вдалося надіслати — спробуйте ще раз</value>
+  </data>
+  <data name="Inbox.Convo.You" xml:space="preserve">
+    <value>Ви</value>
+  </data>
+  <data name="Inbox.Convo.By" xml:space="preserve">
+    <value>{0} від {1}</value>
+  </data>
+  <data name="Inbox.Convo.ReadOnly" xml:space="preserve">
+    <value>Розмова лишається для читання</value>
+  </data>
 </root>

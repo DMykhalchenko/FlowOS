@@ -1,0 +1,351 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7459 (A6) — one conversation: who with and in what relation, the stream (day separators, bubbles, the author of every message written for
+   a space), and the input that replaces the dock (D24-C1, C2). Spec: docs/ui/pages/me/notifications/spec.md, «The conversation».
+   It reads and writes through IConversationsClient only; whether this person may act as a space is decided there, not here. *@
+@inherits FlowOS.Web.LiveSignals.LiveComponentBase
+@using System.Diagnostics
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.LiveSignals
+@using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
+@inject IConversationsClient Conversations
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+<section class="ic-pane" aria-label="@Localizer["Inbox.Convo.Label"]">
+    @if (_state == PaneState.Loading)
+    {
+        <FlowSkeleton Lines="4" />
+    }
+    else if (_state == PaneState.Error)
+    {
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
+                        Body="@Localizer["MyNotifications.ErrorBody"]"
+                        OnRetry="LoadAsync" />
+    }
+    else if (_state == PaneState.NotFound)
+    {
+        @* «Not found» and «not yours» are one answer (INV-PRIV-003): nothing here says whether the conversation exists. *@
+        <FlowEmptyState Icon="inbox" Message="@Localizer["Inbox.Convo.NotFound"]" />
+        <a class="ic-back-link" href="/me/notifications">@Localizer["Inbox.Convo.Back"]</a>
+    }
+    else if (_thread is { } thread)
+    {
+        <header class="ic-head">
+            <a class="ic-back" href="/me/notifications" aria-label="@Localizer["Inbox.Convo.Back"]">‹</a>
+            <span class="ic-avatar @(thread.Header.CounterpartKind == ConversationCounterpartKind.Space ? "ic-avatar--space" : "")" aria-hidden="true">@Initials(thread.Header)</span>
+            <span class="ic-who">
+                <span class="ic-name">@NameOf(thread.Header)</span>
+                @if (RelationOf(thread.Header) is { } relation)
+                {
+                    <span class="ic-relation">@relation</span>
+                }
+            </span>
+        </header>
+
+        <div class="ic-stream" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
+            @if (thread.HasOlder)
+            {
+                <button type="button" class="ic-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
+            }
+
+            @foreach (var day in Days(thread.Messages))
+            {
+                <div class="ic-day">@day.Label</div>
+                @foreach (var m in day.Items)
+                {
+                    <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")">
+                        <div class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</div>
+                        <div class="ic-by">@CaptionOf(m)</div>
+                    </div>
+                }
+            }
+        </div>
+
+        @if (thread.Header.IsReadOnly)
+        {
+            @* The thread stays readable; the input row is replaced by one line (spec, «Read-only»). *@
+            <div class="ic-readonly" role="status">@ReadOnlyNotice()</div>
+        }
+        else
+        {
+            @if (_sendFailed)
+            {
+                <FlowGeneralError TraceId="@_traceId" Busy="_sending" OnRetry="SendAsync" />
+            }
+            else if (_refusal is { Length: > 0 })
+            {
+                <p class="ic-refusal" role="alert">@_refusal</p>
+            }
+
+            <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+                <textarea class="ic-field" rows="1" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
+                          placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
+                <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
+                        aria-label="@Localizer["Inbox.Convo.Send"]">→</button>
+            </form>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter, EditorRequired] public Guid ConversationId { get; set; }
+
+    // Raised after the conversation was marked read, so the list beside it can drop its dot and the tab its number.
+    [Parameter] public EventCallback OnRead { get; set; }
+
+    private DateTimeOffset _markedUpTo = DateTimeOffset.MinValue;
+
+    private PaneState _state = PaneState.Loading;
+    private ConversationThread? _thread;
+    private Guid? _actorId;
+    private IReadOnlyCollection<Guid> _spaceIds = [];
+    private Guid? _loaded;
+    private string _draft = string.Empty;
+    private bool _sending;
+    private bool _sendFailed;
+    private bool _loadingOlder;
+    private string? _refusal;
+    private string? _traceId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await GetUserAsync();
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+        {
+            _state = PaneState.Error;
+            return;
+        }
+
+        _actorId = actorId;
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        _spaceIds = Guid.TryParse(tenant, out var space) ? [space] : [];
+
+        // A message in THIS conversation re-reads it; the signal carries only the conversation id, so another thread's message is ignored here.
+        await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+        if (_spaceIds.Count > 0)
+            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == ConversationId || _actorId is null)
+            return;
+
+        _loaded = ConversationId;
+        _markedUpTo = DateTimeOffset.MinValue;
+        _draft = string.Empty;
+        _sendFailed = false;
+        _refusal = null;
+        _state = PaneState.Loading;
+        _thread = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            var result = await Conversations.OpenAsync(actor, _spaceIds, ConversationId, null, CancellationToken.None);
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _thread = result.Value;
+                    _state = PaneState.Ready;
+                    await MarkReadAsync();
+                    break;
+                case ConversationsResultKind.NotFound:
+                    _thread = null;
+                    _state = PaneState.NotFound;
+                    break;
+                default:
+                    _state = PaneState.Error;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            _state = PaneState.Error;
+        }
+    }
+
+    private async Task LoadOlderAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { OlderBeforeToken: { } token } thread)
+            return;
+
+        _loadingOlder = true;
+        try
+        {
+            var result = await Conversations.OpenAsync(actor, _spaceIds, ConversationId, token, CancellationToken.None);
+            if (result is { Kind: ConversationsResultKind.Success, Value: { } older })
+                _thread = thread with { Messages = [.. older.Messages, .. thread.Messages], HasOlder = older.HasOlder, OlderBeforeToken = older.OlderBeforeToken };
+        }
+        finally
+        {
+            _loadingOlder = false;
+        }
+    }
+
+    // Seeing the newest message marks the conversation read, as the side the reader is on (for a space: the space's one mark, D24-Q2).
+    // The server clamps the instant to now; the mark never moves backwards.
+    private async Task MarkReadAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { Messages: { Count: > 0 } messages } thread)
+            return;
+
+        // Only when the newest message came from the other side, and only once per newest message: a re-read after a signal that brought
+        // nothing new must not write again.
+        var newest = messages[^1];
+        if (newest.FromMySide || newest.SentAt <= _markedUpTo)
+            return;
+
+        var result = await Conversations.MarkReadAsync(actor, thread.Header.ActingForSpaceId, ConversationId, newest.SentAt, CancellationToken.None);
+        if (result.Kind != ConversationsResultKind.Success)
+            return;
+
+        _markedUpTo = newest.SentAt;
+        await OnRead.InvokeAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e is { Key: "Enter", CtrlKey: true } or { Key: "Enter", MetaKey: true })
+            await SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        if (_actorId is not { } actor || _thread is not { } thread || _sending || string.IsNullOrWhiteSpace(_draft))
+            return;
+
+        _sending = true;
+        _refusal = null;
+        try
+        {
+            var result = await Conversations.SendAsync(actor, thread.Header.ActingForSpaceId, ConversationId, _draft, CancellationToken.None);
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _draft = string.Empty;
+                    _sendFailed = false;
+                    await LoadAsync();
+                    break;
+                case ConversationsResultKind.Refused:
+                    // The server's own words (`no_basis`, `not authorised for the space`, …), never the key.
+                    _refusal = result.Message is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Inbox.Convo.SendFailed"].Value;
+                    break;
+                default:
+                    _state = PaneState.NotFound;
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            // The text stays in the field and the plate offers the same send again (FlowGeneralError, #7651).
+            _traceId = Activity.Current?.TraceId.ToString();
+            _sendFailed = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private string NameOf(ConversationRow row) =>
+        string.IsNullOrWhiteSpace(row.CounterpartName) ? Localizer["Inbox.Row.UnknownName"].Value : row.CounterpartName!;
+
+    private string Initials(ConversationRow row)
+    {
+        var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => FirstLetter(parts[0]),
+            _ => FirstLetter(parts[0]) + FirstLetter(parts[^1]),
+        };
+    }
+
+    private static string FirstLetter(string word) => StringInfo.GetNextTextElement(word).ToUpperInvariant();
+
+    // «who, and in what relation»: the student's relation to the space the reader acts for, and the space's name.
+    private string? RelationOf(ConversationRow row)
+    {
+        var parts = new List<string>(2);
+        if (row.Relation == ConversationRelation.StudentOfThisSpace)
+            parts.Add(Localizer["Inbox.Role.Student"]);
+        if (row.ActingForSpaceName is { Length: > 0 } space)
+            parts.Add(space);
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    // Who the message goes AS: the person themselves, or the space they act for.
+    private string Placeholder(ConversationRow row) =>
+        row.ActingForSpaceName is { Length: > 0 } space
+            ? Localizer["Inbox.Convo.PlaceholderAsSpace", space]
+            : Localizer["Inbox.Convo.Placeholder"];
+
+    // D24-I4 — a message written FOR a space always says who wrote it, on both sides' screens.
+    private string CaptionOf(ConversationMessage m)
+    {
+        var time = StudioTime.ToDisplay(m.SentAt).ToString("HH:mm", CultureInfo.CurrentCulture);
+        if (m.WrittenForSpaceId is null)
+            return m.IsMine ? time : $"{Short(m.AuthorName)} · {time}";
+
+        var who = m.IsMine ? Localizer["Inbox.Convo.You"].Value : Short(m.AuthorName);
+        return $"{Localizer["Inbox.Convo.By", who, m.WrittenForSpaceName ?? Localizer["Inbox.Row.UnknownName"].Value]} · {time}";
+    }
+
+    private string Short(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => Localizer["Inbox.Row.UnknownName"],
+            1 => parts[0],
+            _ => $"{parts[0]} {FirstLetter(parts[^1])}.",
+        };
+    }
+
+    private string ReadOnlyNotice() =>
+        DomainErrorLocalizer.TryLocalize(DomainErrorCodes.Conversations.ParticipantDeleted, out var words)
+            ? words
+            : Localizer["Inbox.Convo.ReadOnly"].Value;
+
+    private IEnumerable<DayGroup> Days(IReadOnlyList<ConversationMessage> messages)
+    {
+        var today = StudioTime.Today.Date;
+        foreach (var group in messages.GroupBy(m => StudioTime.ToDisplay(m.SentAt).Date))
+        {
+            var days = (today - group.Key).Days;
+            var label = days switch
+            {
+                0 => Localizer["MyNotifications.Today"].Value,
+                1 => Localizer["MyNotifications.Yesterday"].Value,
+                _ => group.Key.ToString("ddd, d MMMM", CultureInfo.CurrentCulture),
+            };
+            yield return new DayGroup(label, [.. group]);
+        }
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private sealed record DayGroup(string Label, IReadOnlyList<ConversationMessage> Items);
+
+    private enum PaneState { Loading, Ready, NotFound, Error }
+}

@@ -2067,4 +2067,37 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Time.Yesterday" xml:space="preserve">
     <value>yesterday</value>
   </data>
+  <data name="Inbox.Convo.Label" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="Inbox.Convo.NotFound" xml:space="preserve">
+    <value>Conversation not found</value>
+  </data>
+  <data name="Inbox.Convo.Back" xml:space="preserve">
+    <value>Back to the inbox</value>
+  </data>
+  <data name="Inbox.Convo.Older" xml:space="preserve">
+    <value>Earlier</value>
+  </data>
+  <data name="Inbox.Convo.Placeholder" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Inbox.Convo.PlaceholderAsSpace" xml:space="preserve">
+    <value>Message from {0}</value>
+  </data>
+  <data name="Inbox.Convo.Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Inbox.Convo.SendFailed" xml:space="preserve">
+    <value>Could not send — try again</value>
+  </data>
+  <data name="Inbox.Convo.You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Inbox.Convo.By" xml:space="preserve">
+    <value>{0} for {1}</value>
+  </data>
+  <data name="Inbox.Convo.ReadOnly" xml:space="preserve">
+    <value>The conversation stays readable</value>
+  </data>
 </root>

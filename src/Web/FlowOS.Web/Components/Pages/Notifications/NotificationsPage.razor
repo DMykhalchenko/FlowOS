@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/notifications"
+@page "/me/notifications/c/{ConversationId:guid}"
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
@@ -15,7 +16,9 @@
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
-<div class="mn-shell">
+<div class="mn-shell @(ConversationId is not null ? "mn-shell--convo" : "")">
+    <div class="mn-split">
+    <div class="mn-master">
     <header class="mn-header">
         <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
         @* #4760 — the predicate is "something is still unread", not "the list is non-empty". Marking all
@@ -49,7 +52,7 @@
     </div>
 
     <div id="mn-panel-messages" role="tabpanel" aria-labelledby="mn-tab-messages" hidden="@(_tab != InboxTab.Messages)">
-        <InboxMessagesTab OnUnreadChanged="OnUnreadChanged" />
+        <InboxMessagesTab @ref="_messagesList" SelectedId="ConversationId" OnUnreadChanged="OnUnreadChanged" />
     </div>
 
     <div id="mn-panel-events" role="tabpanel" aria-labelledby="mn-tab-events" hidden="@(_tab != InboxTab.Events)">
@@ -141,6 +144,15 @@
         }
     }
     </div>
+    </div>
+
+    @if (ConversationId is { } conversation)
+    {
+        <div class="mn-detail">
+            <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
+        </div>
+    }
+    </div>
 </div>
 
 @code {
@@ -151,6 +163,17 @@
     // in the spec, and the simpler of its two answers is what is built.
     [SupplyParameterFromQuery(Name = "tab")]
     private string? TabQuery { get; set; }
+
+    // Set by the second route: the conversation open beside the list (a wide screen) or instead of it (a phone).
+    [Parameter] public Guid? ConversationId { get; set; }
+
+    private InboxMessagesTab? _messagesList;
+
+    private async Task RefreshListAsync()
+    {
+        if (_messagesList is not null)
+            await _messagesList.RefreshAsync();
+    }
 
     private InboxTab _tab = InboxTab.Messages;
     private int _unreadConversations;
@@ -172,7 +195,8 @@
     // person is addressed by, in every studio that addresses them.
     protected override void OnParametersSet()
     {
-        _tab = string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
+        // An open conversation is always on «Повідомлення» — the events tab has no detail to show.
+        _tab = ConversationId is null && string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
     }
 
     // The ARIA tabs pattern: one tab is in the tab order, the arrows move between them (and Home/End jump), the selected tab follows focus.

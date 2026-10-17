@@ -1,0 +1,372 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.LiveSignals;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Components.Pages.Notifications;
+using FlowOS.Web.Conversations;
+using FlowOS.Web.LiveSignals;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace FlowOS.Tests.Component;
+
+// #7459 (A6) — the conversation: the header, the stream, who wrote for a space, the input that replaces the dock, the refusals in the
+// server's own words, the plate with a retry when a send fails, read-only, not-found, the read mark, and a live re-read.
+public sealed class InboxConversationTests : FlowOSTestContext
+{
+    private static readonly Guid Actor = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid Studio = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private static readonly Guid Conversation = Guid.Parse("44444444-4444-4444-4444-444444444444");
+
+    private readonly FakeClient _client = new();
+    private readonly LiveSignalBroker _broker = new(NullLogger<LiveSignalBroker>.Instance);
+    private readonly ClaimsPrincipal _user;
+
+    public InboxConversationTests()
+    {
+        _user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("platform_actor_id", Actor.ToString()), new Claim("tenant_id", Studio.ToString())], "test"));
+        Services.AddSingleton<IConversationsClient>(_client);
+        Services.AddSingleton<ILiveSignals>(_broker);
+        Services.AddSingleton(new CircuitLiveSignals(_broker, new FixedUser(_user), NullLogger<CircuitLiveSignals>.Instance));
+    }
+
+    private static ConversationRow Header(Guid? forSpace = null, string? spaceName = null, bool readOnly = false,
+        ConversationRelation relation = ConversationRelation.None) =>
+        new(Conversation, ConversationCounterpartKind.Person, Guid.NewGuid(), "Ірина Мороз", relation, forSpace, spaceName,
+            DateTimeOffset.UtcNow, 0, readOnly, null);
+
+    private static ConversationMessage Msg(string text, bool mine = false, bool fromMySide = false, Guid? forSpace = null, string? spaceName = null,
+        string? author = "Анна Мельник", bool redacted = false, DateTimeOffset? at = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), author, mine, fromMySide || mine, forSpace, spaceName, text, redacted, at ?? DateTimeOffset.UtcNow);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPane(Action<ComponentParameterCollectionBuilder<InboxConversation>>? more = null) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(_user)))
+            .AddChildContent<InboxConversation>(b =>
+            {
+                b.Add(x => x.ConversationId, Conversation);
+                more?.Invoke(b);
+            }));
+
+    private void Thread(ConversationRow header, params ConversationMessage[] messages) =>
+        _client.Thread = new ConversationThread(header, messages, false, null);
+
+    [Fact]
+    public void ItShowsWhoTheConversationIsWith_AndInWhatRelation()
+    {
+        Thread(Header(Studio, "Flow Studio", relation: ConversationRelation.StudentOfThisSpace), Msg("Привіт"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Ірина Мороз", cut.Find(".ic-name").TextContent);
+            Assert.Equal("student · Flow Studio", cut.Find(".ic-relation").TextContent);
+        });
+    }
+
+    [Fact]
+    public void TheStreamIsOldestFirst_WithADaySeparator_AndMyBubblesMarked()
+    {
+        Thread(Header(), Msg("перше"), Msg("моє", mine: true));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".ic-bubble");
+            Assert.Equal(["перше", "моє"], bubbles.Select(b => b.TextContent));
+            Assert.Single(cut.FindAll(".ic-msg--mine"));
+            Assert.Equal("Today", cut.Find(".ic-day").TextContent);
+        });
+    }
+
+    [Fact]
+    public void AMessageWrittenForASpace_AlwaysNamesTheAuthor_OnBothSides()
+    {
+        Thread(Header(), Msg("від простору", forSpace: Studio, spaceName: "Flow Studio", author: "Анна Мельник"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Contains("Анна М. for Flow Studio", cut.Find(".ic-by").TextContent));
+    }
+
+    [Fact]
+    public void MyOwnMessageWrittenForASpace_SaysYouForTheSpace()
+    {
+        Thread(Header(Studio, "Flow Studio"), Msg("моє від простору", mine: true, forSpace: Studio, spaceName: "Flow Studio"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Contains("You for Flow Studio", cut.Find(".ic-by").TextContent));
+    }
+
+    [Fact]
+    public void ARedactedMessage_SaysItWasDeleted()
+    {
+        Thread(Header(), Msg(string.Empty, redacted: true));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal("Message deleted", cut.Find(".ic-bubble").TextContent));
+    }
+
+    [Fact]
+    public void TheInputSaysWhoTheMessageGoesAs()
+    {
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal("Message from Flow Studio", cut.Find("textarea").GetAttribute("placeholder")));
+    }
+
+    [Fact]
+    public void SendIsOffWhileTheFieldIsEmpty_AndOnceThereIsText()
+    {
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button.ic-send").GetAttribute("disabled")));
+
+        cut.Find("textarea").Input("Привіт");
+
+        Assert.Null(cut.Find("button.ic-send").GetAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Sending_GoesAsTheSideTheReaderIsOn_ClearsTheField_AndReadsAgain()
+    {
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        cut.Find("textarea").Input("Чекаємо на вас");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal((Actor, (Guid?)Studio, "Чекаємо на вас"), (_client.LastSend!.Value.Actor, _client.LastSend.Value.Space, _client.LastSend.Value.Text));
+            Assert.Equal(string.Empty, cut.Find("textarea").GetAttribute("value") ?? string.Empty);
+            Assert.True(_client.Opens >= 2);
+        });
+    }
+
+    [Fact]
+    public void ControlEnterSends_AndPlainEnterDoesNot()
+    {
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        cut.Find("textarea").Input("Привіт");
+
+        cut.Find("textarea").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Null(_client.LastSend);
+
+        cut.Find("textarea").KeyDown(new KeyboardEventArgs { Key = "Enter", CtrlKey = true });
+        cut.WaitForAssertion(() => Assert.NotNull(_client.LastSend));
+    }
+
+    [Fact]
+    public void ARefusal_IsShownInTheServersWords_AndTheTextStaysInTheField()
+    {
+        Thread(Header(), Msg("a"));
+        _client.SendResult = ConversationsResult<Guid>.Refused("conversations.no_basis");
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        cut.Find("textarea").Input("Привіт");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("no longer connected", cut.Find(".ic-refusal").TextContent);
+            Assert.DoesNotContain("conversations.no_basis", cut.Markup);
+            Assert.Equal("Привіт", cut.Find("textarea").GetAttribute("value"));
+        });
+    }
+
+    [Fact]
+    public void AFailedSend_ShowsThePlateWithRetry_KeepsTheText_AndRetrySendsTheSameText()
+    {
+        Thread(Header(), Msg("a"));
+        _client.SendThrows = true;
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        cut.Find("textarea").Input("Привіт");
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("[role=alert]"));
+            Assert.Equal("Привіт", cut.Find("textarea").GetAttribute("value"));
+        });
+
+        _client.SendThrows = false;
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Привіт", _client.LastSend!.Value.Text);
+            Assert.Empty(cut.FindAll("[role=alert]"));
+        });
+    }
+
+    [Fact]
+    public void WhenTheThreadIsReadOnly_TheInputIsReplacedByOneLine()
+    {
+        Thread(Header(readOnly: true), Msg("a"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("textarea"));
+            Assert.Empty(cut.FindAll("button.ic-send"));
+            Assert.Contains("read-only", cut.Find(".ic-readonly").TextContent);
+        });
+    }
+
+    [Fact]
+    public void ANotFoundConversation_SaysSo_AndOffersNoInput()
+    {
+        _client.Thread = null;
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Conversation not found", cut.Markup);
+            Assert.Empty(cut.FindAll("textarea"));
+        });
+    }
+
+    [Fact]
+    public void AFailedLoad_ShowsTheErrorStateWithRetry()
+    {
+        _client.OpenThrows = true;
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Contains("Retry", cut.Markup, StringComparison.OrdinalIgnoreCase));
+
+        _client.OpenThrows = false;
+        Thread(Header(), Msg("a"));
+        cut.Find("button").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+    }
+
+    [Fact]
+    public void OpeningAConversationWhoseNewestMessageIsTheOtherSides_MarksItRead_OnceAndTellsTheList()
+    {
+        var newest = DateTimeOffset.UtcNow.AddMinutes(-2);
+        Thread(Header(Studio, "Flow Studio"), Msg("a", at: newest.AddMinutes(-5)), Msg("b", at: newest));
+        var reads = 0;
+
+        RenderPane(b => b.Add(x => x.OnRead, EventCallback.Factory.Create(this, () => reads++)));
+
+        Assert.Equal(1, _client.Marks.Count);
+        Assert.Equal((Studio, newest), (_client.Marks[0].Space!.Value, _client.Marks[0].ReadUpTo));
+        Assert.Equal(1, reads);
+    }
+
+    [Fact]
+    public void WhenTheNewestMessageIsMine_NothingIsMarked()
+    {
+        Thread(Header(), Msg("a"), Msg("моє", mine: true));
+
+        RenderPane();
+
+        Assert.Empty(_client.Marks);
+    }
+
+    [Fact]
+    public async Task ASignal_ReadsAgain_AndTheNewMessageAppears_WithoutAGapInTheMarks()
+    {
+        Thread(Header(), Msg("перше", at: DateTimeOffset.UtcNow.AddMinutes(-9)));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+
+        Thread(Header(), Msg("перше", at: DateTimeOffset.UtcNow.AddMinutes(-9)), Msg("нове", at: DateTimeOffset.UtcNow.AddMinutes(-1)));
+        await _broker.PublishAsync(
+            LiveSignalScope.ForActor(new PlatformActorId(Actor)), new LiveSignal(LiveSignalKind.ConversationMessage, Conversation), CancellationToken.None);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ic-bubble").Count));
+        Assert.Equal(2, _client.Marks.Count);
+    }
+
+    [Fact]
+    public void WhenThereAreOlderMessages_AButtonLoadsThemAndPutsThemFirst()
+    {
+        _client.Thread = new ConversationThread(Header(), [Msg("нове")], true, "token-1");
+        _client.Older = new ConversationThread(Header(), [Msg("старе")], false, null);
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+
+        cut.Find("button.ic-older").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["старе", "нове"], cut.FindAll(".ic-bubble").Select(b => b.TextContent));
+            Assert.Empty(cut.FindAll("button.ic-older"));
+            Assert.Equal("token-1", _client.LastOlderToken);
+        });
+    }
+
+    private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(user));
+    }
+
+    private sealed class FakeClient : IConversationsClient
+    {
+        public ConversationThread? Thread { get; set; }
+        public ConversationThread? Older { get; set; }
+        public bool OpenThrows { get; set; }
+        public bool SendThrows { get; set; }
+        public ConversationsResult<Guid>? SendResult { get; set; }
+        public int Opens { get; private set; }
+        public string? LastOlderToken { get; private set; }
+        public (Guid Actor, Guid? Space, string Text)? LastSend { get; private set; }
+        public List<(Guid? Space, DateTimeOffset ReadUpTo)> Marks { get; } = [];
+
+        public Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<IReadOnlyList<ConversationRow>>.Success([]));
+
+        public Task<ConversationsResult<int>> UnreadAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<int>.Success(0));
+
+        public Task<ConversationsResult<ConversationThread>> OpenAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken)
+        {
+            Opens++;
+            if (OpenThrows)
+                throw new InvalidOperationException("boom");
+
+            if (olderThanToken is not null)
+            {
+                LastOlderToken = olderThanToken;
+                return Task.FromResult(ConversationsResult<ConversationThread>.Success(Older!));
+            }
+
+            return Task.FromResult(Thread is null ? ConversationsResult<ConversationThread>.NotFound() : ConversationsResult<ConversationThread>.Success(Thread));
+        }
+
+        public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken)
+        {
+            if (SendThrows)
+                throw new InvalidOperationException("boom");
+
+            LastSend = (actorId, actingForSpaceId, text ?? string.Empty);
+            return Task.FromResult(SendResult ?? ConversationsResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        public Task<ConversationsResult<bool>> MarkReadAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken)
+        {
+            Marks.Add((actingForSpaceId, readUpTo));
+            return Task.FromResult(ConversationsResult<bool>.Success(true));
+        }
+    }
+}

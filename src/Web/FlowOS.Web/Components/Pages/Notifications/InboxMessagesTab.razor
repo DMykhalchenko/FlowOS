@@ -130,6 +130,13 @@ else
         }
     }
 
+    // The page asks for a re-read when the conversation beside the list was marked read (no signal says it: reading is not a message).
+    public async Task RefreshAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
     private static string RouteOf(ConversationRow row) => $"/me/notifications/c/{row.ConversationId}";
 
     // A person with no profile name has none to show; the screen says so in words and never prints an id (§8).
