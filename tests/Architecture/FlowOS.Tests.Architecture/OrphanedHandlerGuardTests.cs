@@ -187,6 +187,8 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-COLLAB-RECOMMEND-001 (#6775) — the collaboration-recommendation command layer, landed ahead of the
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
         ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
+        ["CancelBookingMovedOnlineHandler"] = "#7385 — the student cancel sheet that offers «перенесено онлайн» when the window has passed is the UI follow-up (#7361/#7353); the handler is ready for it",
+        ["PlaceDraftInLeasedHallHandler"] = "#7904 — the event wizard step where a practitioner picks a hall they rent (#7359/#7361) is not yet built; the handler is ready for it",
         ["SetSlotMeetingLinkHandler"] = "#6978 — online-class link repair; the class edit form that calls it is slice 4 of DEC-163, remove this entry when it lands",
 
         // #4577 shipped the teacher-facing READ/toggle surface (now PeopleSettingsBody, via
@@ -265,6 +267,10 @@ public sealed class OrphanedHandlerGuardTests
         ["AcceptWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that takes the held seat is not yet built (this task, #7322, is its blocker)",
         ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
         ["MarkAllPresentHandler"] = "#7327 — the «Усі прийшли» key in the dock of «Хто прийшов» is not yet built (D14-T5); this task adds the command it will call",
+        ["CreateUserTemplateHandler"] = "#7450 — the Web client behind «Шаблони» and «+ Новий шаблон» (slice 2) is the first caller; the aggregate, the rules and the store are built here (DEC-363)",
+        ["UpdateUserTemplateHandler"] = "#7450 — the Web client behind «Шаблони» and «+ Новий шаблон» (slice 2) is the first caller; the aggregate, the rules and the store are built here (DEC-363)",
+        ["DeleteUserTemplateHandler"] = "#7450 — the Web client behind «Шаблони» and «+ Новий шаблон» (slice 2) is the first caller; the aggregate, the rules and the store are built here (DEC-363)",
+        ["ListUserTemplatesHandler"] = "#7450 — the Web client behind «Шаблони» and «+ Новий шаблон» (slice 2) is the first caller; the aggregate, the rules and the store are built here (DEC-363)",
         ["RemindToPayHandler"] = "#7329 — slice 2 (Web): the host «Нагадати» button on the «Оплати» item and the client that calls this are not yet built",
         ["GetHallOccupancyHandler"] = "#7339 — the Web composition that passes RentalTerms.Hours as OfferedHours and the screens that draw the day of a hall (#7361, #7359) are not yet built",
     };

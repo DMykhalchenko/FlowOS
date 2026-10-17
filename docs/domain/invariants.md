@@ -426,13 +426,20 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `schedule.online_class_has_no_venue`
 
+### INV-SCH-013
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7904 / DEC-362 B-5 — a class a practitioner holds in a studio's hall is the PRACTITIONER's: `Owner` is the person and `TenantId` is the venue (the studio). `PlaceInLeasedHall` gives a venue-less practitioner draft that venue without touching the owner; it is allowed only on an unopened in-person practitioner-owned draft with no place yet, and the Application layer is what proves the lease.
+- Severity: High (ownership)
+- Error Code: `schedule.draft_owner_not_practitioner`, `schedule.draft_already_placed`, `schedule.no_lease_for_hall`
+
 ### INV-SCH-011
 - Context: Scheduling
 - Aggregate: ScheduleSlot
 - Rule: #6978 — `Format` is fixed at creation; a host cancels and recreates. Changing it on a class that may already have bookings changes what clients signed up for.
 - Severity: Medium
 - Error Code: `schedule.format_locked`
-- Notes: DEC-236 (D18-C2, 2026-10-12) — one **narrow exception**: `MoveOnline(link)` changes `InPerson → Online`, only as part of cancelling a hall rental, only before the start and on a slot that is not cancelled; it clears the hall, address and coordinates (INV-SCH-010) and applies the link rules of INV-SCH-012. `EnsureFormatUnchanged` and the edit form are unchanged. Not implemented yet.
+- Notes: DEC-236 (D18-C2, 2026-10-12) — one **narrow exception**: `MoveOnline(link)` changes `InPerson → Online`, only as part of cancelling a hall rental, only before the start and on a slot that is not cancelled; it clears the hall, address and coordinates (INV-SCH-010) and applies the link rules of INV-SCH-012. `EnsureFormatUnchanged` and the edit form are unchanged. Implemented by #7384: `ScheduleSlot.MoveOnline` and `MoveSlotOnline` (owner-only; the owner's weekly online quota is checked first; a repeat with the same link is a no-op, any other online class is `schedule.class_already_online`).
 
 ### INV-SCH-012
 - Context: Scheduling
@@ -834,7 +841,7 @@ This is a source of truth for:
 - Rule: The host's manual reminder to a payer is asked **at most once per order per 24 hours**, and only while something is still owed: not for a paid order (or one that owes nothing), a voided one, one whose window lapsed, one with money returned (a refund row, `RefundOwed` or `Refunded`), or one whose every online attempt expired with none live (the link the payer was given is dead). A refused request does not use up the interval. The request records the instant on the order (`LastReminderRequestedAt`) and announces it (`PaymentReminderRequested`); it sends nothing and moves no money.
 - Severity: Medium
 - Error Code: `payment.order_already_settled`, `payment.order_voided`, `payment.order_lapsed`, `payment.order_refunded`, `payment.order_attempt_expired`, `payment.reminder_too_soon`, `payment.reminder_requester_required`
-- Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
+- Note: The 24 h interval and the "every attempt expired" refusal are the author's choices, not owner rulings - to be confirmed. The automatic sweep (`PaymentReminderSweeper`) has its own schedule and does not count against this limit. The limit is a read followed by a write, so `RemindToPayHandler` takes a per-order advisory lock (`IOrderRepository.LockSubjectAsync`) before it reads; two requests at the same moment take turns, and exactly one asks (tested against PostgreSQL, 8 concurrent requests x 3 rounds). The order is read in the host's own tenant (the tenant comes from the session), so another studio's host reaches nothing.
 
 ---
 

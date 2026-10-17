@@ -47,6 +47,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // last resort, same discipline as every other entry in this table.
         ["payment.client_checkout_abandoned"] = ["Price"],
         ["payment.client_checkout_abandoned_final"] = ["Price"],
+        ["payment.client_payment_reminder"] = ["Price"],
 
         // #5502 — the requester's email, resolved as-of-now by the arrival handler
         // (`PrivacyRequestArrivedNotificationHandler`). Missing exactly when the account no longer

@@ -26,6 +26,8 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
+        services.AddScoped<CreateWalkInBookingHandler>();
+        services.AddScoped<CancelWalkInBookingHandler>();
         // #5200 review: missing from this list entirely. VenuelessBookingEndpoints resolves this from
         // DI, and every existing test constructed it directly (`new CreateVenuelessBookingHandler(...)`),
         // bypassing registration — so nothing caught it. Minimal API's parameter-binding inference then
@@ -34,6 +36,7 @@ public static class BookingInfrastructureExtensions
         // deserializing the handler itself as the body, not with a clean "not registered" error.
         services.AddScoped<CreateVenuelessBookingHandler>();
         services.AddScoped<CancelBookingHandler>();
+        services.AddScoped<CancelBookingMovedOnlineHandler>();
         // #7675 — the student's note for the class leader: set, read (leader only), erase.
         services.AddScoped<SetBookingStudentNoteHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();

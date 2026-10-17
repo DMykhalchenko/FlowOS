@@ -69,6 +69,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #5625 — the client-facing counterpart: an online checkout started and never completed.
             ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",
             ["payment.client_checkout_abandoned_final"] = "Notifications.Type.PaymentCheckoutAbandonedFinal",
+            ["payment.client_payment_reminder"] = "Notifications.Type.PaymentReminder",
 
             // #3883 — the privacy request types. Registered with the handlers that dispatch them rather
             // than after the fact: an unmapped key does not fail, it degrades to the generic title, which

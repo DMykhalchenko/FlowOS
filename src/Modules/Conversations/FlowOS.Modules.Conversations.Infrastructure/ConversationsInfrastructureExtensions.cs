@@ -30,6 +30,7 @@ public static class ConversationsInfrastructureExtensions
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<IConversationRepository, EfConversationRepository>();
+        services.AddScoped<IUserMessageTemplateRepository, EfUserMessageTemplateRepository>();
         services.AddScoped<IEmptinessProbe, ConversationsEmptinessProbe>();
 
         // The policy and the access check are the ONLY places a basis is decided and a party is acted for (guarded by tests).
@@ -42,6 +43,10 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<GetMessagesHandler>();
         services.AddScoped<ErasePersonHandler>();
         services.AddScoped<ExportConversationsHandler>();
+        services.AddScoped<CreateUserTemplateHandler>();
+        services.AddScoped<UpdateUserTemplateHandler>();
+        services.AddScoped<DeleteUserTemplateHandler>();
+        services.AddScoped<ListUserTemplatesHandler>();
 
         return services;
     }

@@ -127,6 +127,14 @@ Use this template when defining or refining any query:
 - Tenant scope: the landlord is the tenant the caller supplies, and the Web layer must take it from the signed-in session, never from a request field. The payer's own list is a different read (`ListForPayer`); a teacher has no door to the landlord's rows from here. Payer NAMES are not in Leasing (a payer is an opaque subject): Web composes them.
 - Error Codes: `rent_charge.month_incomplete`, `rent_charge.month_invalid`, `rent_charge.page_invalid`.
 
+### CancelHallRentalOperation
+- Owning Context: Leasing, composed in Web (#7389, DEC-236 items 2/6/7, D18-T1/T2/T5/T7) — "cancel a rental" as ONE operation, because modules meet only through events and contracts.
+- Order (DEC-236): the teacher's live in-person classes of this hall that start inside the window are found by (hall, the teacher as owner, the window); then ONE choice for all of them — `MoveOnline` (`MoveSlotOnline.HandleMany`, on the teacher's link) or the ordinary `CancelSlot` of each; then `CancelHallRental` (→ `HallRentalCancelled`, the lease ends). None found → the request is cancelled alone.
+- Checked before the first class is touched: who may do it (the requester must be the teacher; a stranger changes nothing), the link, and the owner's weekly online quota for ALL the classes' weeks together (`platform.quota_exceeded.online_classes`) — so a refusal leaves everything as it was. The studio cancelling cannot move a teacher's class online (`hall_rental.landlord_cannot_move_online`); it can cancel them.
+- Idempotent: a class already cancelled or moved is no longer found / is skipped; a request already cancelled is a no-op; a repeat after a partial run finishes the rest.
+- `Preview` returns what the teacher is shown first (DEC-237): the classes the choice reaches and whether the window is free to cancel (the request's `FreeCancelHours` snapshot, B-4) or the price stays.
+- Not here: telling the booked that the class moved online (a follow-up task — nothing consumes `ScheduleUpdated` for people today), and the host's `ActionItem` for a rental request (no handler creates one yet, so there is none to close).
+
 ## Scheduling
 
 ### GetHallOccupancy
@@ -184,6 +192,8 @@ Use this template when defining or refining any query:
 - RequestBooking
 - ConfirmBooking
 - CancelBooking
+- CreateWalkInBooking (#7328 — «Прийшла без запису»: a confirmed booking made by the conductor for a person who came without one, on a class that may be under way. Skips only the "class already started" guard of `CreateBooking`; keeps suspension, the instructor rule, slot-open, capacity and duplicates. Never a trial; the email/phone-confirmation gates and the public-intake switch are self-service concerns and do not apply. Orchestrated in Web with the presence mark and the optional cash — `WalkInAdmissionClient` — not by one module calling another.)
+- CancelWalkInBooking (#7328 — the compensation for the above when the presence mark is refused: window-free, only for a booking of `Source = WalkIn` confirmed within the last 5 minutes, otherwise `booking.walk_in_rollback_not_allowed`)
 - JoinWaitlist
 - LeaveWaitlist
 - PromoteFromWaitlist
@@ -322,11 +332,18 @@ Commands:
 - MarkConversationRead — advances the read mark of a party (one mark per space)
 - ErasePerson (#7845) — a deleted account: the texts of the messages written on the person's own behalf are removed and every thread they were in becomes read-only; idempotent, driven by the outbox (`PrivacyRequestCompleted`, `AccountDeletion`)
 
+User templates (#7450, DEC-363) — each asks `PartyAccess` FIRST (a person only as themselves, a space only by its owner and administrators):
+- CreateUserTemplate(Author, Owner, Title, Body) → the id; refused over 50 per owner (`conversations.template_limit_reached`) or for a title the owner already has (`conversations.template_title_taken`, also when a second request took it first), and for a bad title or body with the keys of the aggregate.
+- UpdateUserTemplate(Author, Owner, Id, Title, Body) — by owner: another owner's template is `conversations.template_not_found`.
+- DeleteUserTemplate(Author, Owner, Id) — the same.
+- ErasePerson also deletes the templates the person owned.
+
 Web compositions (not module commands — Conversations does not know classes, bookings or CRM):
 - SendToBooked (#7451, D24-C4/K3/K7, «Написати записаним») — `ISendToBookedClient.PreviewAsync` / `SendAsync(actor, tenant, slot, text)`. The recipients are the **confirmed** bookings of one class of the space (Booking) whose CRM client has an account (CRM); each gets an ordinary `SendMessage` **as the space** into their own conversation, in a scope of its own so a person who cannot be written to (`conversations.no_basis`, `conversations.participant_deleted`) is reported and does not stop the rest; a client without an account is only counted and receives nothing (there is no spare channel). Only the owner or an administrator of the space may ask, for a class of that space — anyone else and a class that is not the space's are the same `NotFound`, so the names (`Recipients`) go to nobody else (INV-PRIV-003). An empty or too-long text is refused once, before anyone is written to; more than 500 recipients is `conversations.too_many_recipients`. Not idempotent: a second call writes a second message — the sheet must guard against a double press.
 
 Queries:
 - ListConversations — the conversations a party is in, with the counterpart, the last activity, the unread count (computed from the read mark) and whether the thread is read-only
+- ListUserTemplates(Reader, Owner) (#7450) — the owner's templates by title, each with the substitution keys its body carries; a space's are read by its owner and administrators only
 - GetMessages — a page of messages, newest first; each carries its author and on behalf of whom it was written
 - ExportConversations (#7845) — what «Забрати копію даних» takes: the person's conversations and **their own** messages (never the counterpart's); read directly by the export assembler, like the trust history
 
@@ -905,13 +922,20 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
   `schedule.by_invitation_requires_individual` (INV-SCH-007 — `ByInvitation` is only for an `Individual` slot)
   `schedule.online_link_required` / `schedule.meeting_link_requires_online` / `schedule.online_class_has_no_venue` /
   `schedule.meeting_link_invalid` / `schedule.meeting_link_too_long` (INV-SCH-008..010 — online classes, #6978, DEC-163),
-  `platform.pro_required` (an online create is gated FIRST, on the slot's OWNER — the studio's Pro when a tenant is
-  named, the practitioner's otherwise, never the caller's; no entitlement query wired fails closed).
+  `platform.quota_exceeded.online_classes` (#7341, DEC-222 — an online create is gated FIRST, on the slot's OWNER: the studio when
+  a tenant is named, the practitioner otherwise, never the caller; a subject without Pro may hold `OnlineClassesPerWeek`
+  online classes in a Monday–Sunday week of the start, in the studio's zone, counting the owner's non-cancelled online
+  classes — a Draft counts; Pro has no limit; existing classes and bookings stay when a plan lapses), and `platform.pro_required`
+  only when no quota query is wired (fails closed).
   Online branch (`Format = Online`): no space is resolved, a named `HallId` is refused
   (`schedule.online_class_has_no_venue`), the owner is the studio (a host lease is hall-scoped), and only a named
   instructor can still double-book (`schedule.instructor_unavailable`).
-- `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same gate, asked ONCE for the whole series
-  and FIRST, on the series' owner; an online series names no hall (`schedule.online_class_has_no_venue`), every
+- `OpenSlotForBooking` (#7905, DEC-362 B-6): a studio opens a slot of its own by `TenantId`; a PRACTITIONER opens their own — a draft with no studio, or one placed in a leased hall — by `RequestingActorId` with no tenant (the slot's practitioner owner is checked; a stranger and a missing slot are the same `schedule.slot_not_found`). An online draft is counted against its OWNER's weekly online quota through `IPlanQuotaQuery` by the owner's plan (the person's for a practitioner, the studio's for a studio; Pro none), the draft itself left out of the count (it is already in it); this replaced the old studio-Pro gate on opening.
+- `PlaceDraftInLeasedHall` (#7904, DEC-362 B-5): a practitioner places their own venue-less draft in a studio's hall they rent. The OWNER stays the person (`SlotOwner.Practitioner`); only the venue becomes the studio (`ScheduleSlot.PlaceInLeasedHall`: an unopened, in-person, practitioner-owned draft with no place yet; the same placement again is a no-op, another is `schedule.draft_already_placed`). The lease is read from Scheduling's own projection of Leasing's grants and must cover the class (live, this studio and hall or every hall, and the whole class when the draft has a time) — otherwise `schedule.no_lease_for_hall` and nothing changes; the hall must be the studio's (`schedule.hall_not_found`); someone else's draft and a missing slot are the same `schedule.slot_not_found`. The studio then sees only the hall's occupancy (D18), and the class opens as the practitioner's through `OpenSlotForBooking` (B-6).
+- `MoveSlotOnline` (#7384, DEC-236 item 3 — the narrow exception to INV-SCH-011): an in-person class of the caller's becomes online as a part of cancelling its hall rental. Authorised by the slot's OWNER (the practitioner, or the studio); a stranger and a missing slot are the same `schedule.slot_not_found`. The link and the owner's weekly online quota (`platform.quota_exceeded.online_classes`, counted for the week of the start; Pro has none) are checked BEFORE anything is written. `ScheduleSlot.MoveOnline` clears the hall, address and GPS point, keeps TenantId and Owner, refuses a cancelled (`schedule.class_cancelled`) or started (`schedule.slot_already_started`) class and a class already online with another link (`schedule.class_already_online`), and raises `ScheduleUpdated` with `Format = Online` (never the link). A repeat with the same link is a no-op, not counted against the quota again. The move is recorded as `MovedOnlineAtUtc` on the slot (and in `ScheduleSlotDto`, never with the link) so Booking can tell a booking made before it from one made after (#7385).
+- `CancelBookingMovedOnline` (#7385, DEC-236 item 5 — Booking): a student leaves a class that was moved online after they booked it, outside the participant window. The caller hands over the slot's start and `MovedOnlineAtUtc` (`null` = never moved); the aggregate refuses a class never moved (`booking.class_not_moved_online`), a booking made after the move (`booking.booked_after_class_moved_online`), an unconfirmed booking (`booking.invalid_transition`) and a class that has started (`booking.class_already_started`), and raises the ordinary `BookingCancelled` under the reason `moved_online` — so the full refund (`PaymentRefundOwedOnBookingCancellationHandler` asks nothing of the reason) and the freed seat follow the existing paths. Idempotent.
+- `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same quota (#7341), asked ONCE for the whole series
+  on the series' owner for EVERY week its occurrences touch, before anything is written (a series is refused when any one week is over); an online series names no hall (`schedule.online_class_has_no_venue`), every
   occurrence is an online `Series` slot carrying the one link, and only a named instructor is checked for a clash.
 - `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
   `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).

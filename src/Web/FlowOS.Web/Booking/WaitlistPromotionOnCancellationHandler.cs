@@ -70,6 +70,11 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.ClassCancelled)
             return;
 
+        // #7328 — the withdrawn booking of a walk-in is on a class already under way: nobody on the waitlist is invited to a seat
+        // that was taken for a moment and given back while the class runs.
+        if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.WalkInAdmissionFailed)
+            return;
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var slotId = new SlotId(payload.SlotId.Value);
 

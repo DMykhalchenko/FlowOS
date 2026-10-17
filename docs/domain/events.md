@@ -388,6 +388,7 @@ the latter.
 - Producer Context: Booking
 - Consumer Contexts: Attendance, Notifications, Analytics
 - Required Data: TenantId, BookingId, ClientId, SlotId, CreatedAtUtc
+- Optional Data (#7328): `Source` (`SelfService` | `WalkIn`, serialised by name; absent on an older payload and read as `SelfService`). A fact the aggregate states, not a switch for one consumer: `WalkIn` means the conductor admitted a person who came without a booking, on a class that may be under way. What a listener does with it is the listener's — Notifications sends no «you are booked» for a `WalkIn` (the person is standing at the desk); the payment confirmation (D42-C2) is a different handler and still goes out.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by BookingId or unique booking key
 - Cross-module addressing (#3648/#3645): Booking must not reference Scheduling, so the event does not carry instructor/studio identity directly. A consumer that needs to address the studio side (`BookingHostNotifiedNotificationHandler`) resolves it at handler time by joining the event's own `SlotId` against `ScheduleSlot.InstructorId` → `StudioInstructor.LinkedActorId`, falling back to `ITenantHostResolver` (DEC-032). `SlotId` already present on `BookingCreated`/`BookingCancelled` is the only join key this pattern needs — do not extend the payload with a foreign module's identity space to solve a new addressing need; resolve it by query instead.
@@ -410,6 +411,8 @@ the latter.
   event that says a place opened up, which is why OpenPlaceAvailable hangs here and not on any
   Scheduling event; announced only when the class was full and the seat was not offered to the queue)
 - Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
+- Reason `walk_in_admission_failed` (#7328): the compensation for a walk-in admission whose presence mark was refused after its booking was made. It tells no one — the participant and host notifications, the waitlist offer and the studio's «a place is open» announcement all skip it; the refund handler needs no skip (no payment exists yet, so the order is simply voided). Like `class_cancelled` it is window-free; unlike it, it answers only for a fresh `Source = WalkIn` booking.
+- Reason codes with a consumer-visible meaning: `class_cancelled` (the host cancelled the class and each booking followed it, #6591) and `moved_online` (the student left a class that was moved online after they booked it, outside the participant window, #7385 / DEC-236 item 5 — the money is owed back in full like for any cancellation)
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per booking
 
@@ -822,7 +825,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: The host asked for ONE reminder to the payer of an order that is still owed (#7329, A7 — the manual «Нагадати»). Raised by `Order.RequestReminder` from `RemindToPayHandler`; it announces the request and does not send anything or move money. The order records `LastReminderRequestedAt`, which is what limits the next request to one per `Order.ReminderInterval` (24 h).
 - Producer Context: Payments
-- Consumer Contexts: Notifications (Web handler — slice 2 of #7329, not built yet): turns it into the message to the payer, resolving who that is from `ClientId`
+- Consumer Contexts: Notifications (Web `PaymentReminderRequestedHandler`, #7329): turns it into the email `payment.client_payment_reminder` to the payer, resolving who that is from `ClientId` (a CRM client or a platform actor), with the amount still owed and a link to the class; nothing is sent for a booking that is gone or no longer confirmed, or for a subject that is not a booking. Its correlation key is the order and the instant of the request, so a redelivery is refused as a duplicate and a reminder a day later is a new message
 - Required Data: TenantId, OrderId, ClientId, SubjectRef, OutstandingKopecks, RequestedBy, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: none needed beyond the order's own mark — a repeat inside the interval is refused (`payment.reminder_too_soon`), so a replay of the command raises nothing.

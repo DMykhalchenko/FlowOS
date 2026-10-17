@@ -355,9 +355,20 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var tenant = new TenantId(tenantGuid);
         var status = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
         var owed = new Dictionary<Guid, long>();
+        var occurrence = walkInPartIds.Count == 0
+            ? null
+            : await sp.GetRequiredService<IActOccurrenceRepository>()
+                .FindByPartAsync(new ParticipantPartId(walkInPartIds[0]), tenant, cancellationToken).ConfigureAwait(false);
         foreach (var partId in walkInPartIds)
         {
-            var view = await status.HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, WalkInPaymentOrderId.For(partId)), cancellationToken).ConfigureAwait(false);
+            // #7328 — keyed by the PART either way (that is what the roster row holds); a walk-in who holds a booking owes
+            // the booking's order, the one «Оплата» will charge.
+            var part = occurrence?.Parts.FirstOrDefault(p => p.Id.Value == partId);
+            var bookingId = part?.Subject is { } partSubject
+                ? await ConfirmedBookingIdForAsync(sp, tenant, slotId, partSubject, cancellationToken).ConfigureAwait(false)
+                : null;
+            var orderRef = bookingId is { } held ? BookingPaymentOrderId.For(held) : WalkInPaymentOrderId.For(partId);
+            var view = await status.HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, orderRef), cancellationToken).ConfigureAwait(false);
             if (view.OutstandingKopecks is { } outstanding)
                 owed[partId] = Math.Max(0, outstanding);
         }
@@ -411,9 +422,37 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             || part is not { Role: ActRole.Student, CommitKind: CommitKind.WalkIn, Subject: { } subject })
             return Context.Refuse("act.own_payment_only_for_walk_in");
 
+        // #7328 / DEC-211 — a payment is always bound to a booking. A walk-in the conductor admitted holds one, and then THAT
+        // order is the debt: charging the part as well would leave the booking's order owing forever beside a paid second one.
+        // Only a walk-in with no booking (the phone door, #6362) keeps its part's own order.
+        if (await ConfirmedBookingIdForAsync(sp, tenant, detail.SlotId, subject, cancellationToken).ConfigureAwait(false) is { } bookingId)
+            return await LoadBookingAsync(sp, detail, tenant, bookingId, actor, cancellationToken).ConfigureAwait(false);
+
         return subject.IsPlatformRooted
             ? new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), PlatformActorId.From(subject.Opaque), null, null, null)
             : new Context(detail, tenant, ClassPaymentSubject.WalkIn(partId), WalkInPaymentOrderId.For(partId), default, null, subject.Opaque, null);
+    }
+
+    // #7328 — the confirmed booking this part's person holds on the class, through the one rule that decides it
+    // (WalkInBookingMatch). The person is a CRM client either way: a surrogate part's subject IS the client id, and a platform
+    // actor resolves to the client linked to it.
+    private static async Task<Guid?> ConfirmedBookingIdForAsync(
+        IServiceProvider sp, TenantId tenant, Guid slotId, TrustSubjectRef subject, CancellationToken cancellationToken)
+    {
+        var clientId = subject.IsPlatformRooted
+            ? (await sp.GetRequiredService<FlowOS.Web.CRM.ICrmAdminClient>()
+                .GetClientByActorAsync(tenant, subject.Opaque, cancellationToken).ConfigureAwait(false))?.Id
+            : subject.Opaque;
+        if (clientId is null)
+            return null;
+
+        var bookings = await sp.GetRequiredService<IBookingRepository>()
+            .GetBySlotAsync(tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slotId), cancellationToken).ConfigureAwait(false);
+
+        return WalkInBookingMatch.BookingIdFor(
+            bookings.Where(b => b.Status == BookingStatus.Confirmed && b.SubjectKind == BookingSubjectKind.Client)
+                .Select(b => new ConfirmedSlotBooking(b.Id.Value, b.SubjectId)),
+            clientId);
     }
 
     // #6397 — a Host of the studio or the class's teacher, at any time, or the class's conductor; and a CONFIRMED booking

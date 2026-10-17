@@ -109,6 +109,7 @@ internal static class EmailLetterMoodMap
         // the class starts, never released automatically by this reminder).
         ["payment.client_checkout_abandoned"] = EmailLetterMood.Queue,
         ["payment.client_checkout_abandoned_final"] = EmailLetterMood.Queue,
+        ["payment.client_payment_reminder"] = EmailLetterMood.Queue,
 
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the
         // dunning limit is reached and the subscription is suspended (that terminal outcome has its own
