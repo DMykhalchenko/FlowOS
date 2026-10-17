@@ -84,7 +84,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _sendOpen || _sendPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -677,14 +677,9 @@
                    owes its client, so it sits above «зараз»; sent and failed are history below.
                    Rows are READ-ONLY (no OnOpen → no chevron): a requested notification is delivered by the
                    background sweep, not by the operator — there is nothing here to accept or cancel.
-                   The send form has no route of its own, so it becomes a group-level trigger + sheet (the
-                   «Записати» shape) rather than a new route invented inside a fold PR. It must stay
-                   reachable with an empty window. *@
+                   The manual send of a template through a channel is gone (#7450, D24-C3): a message is written
+                   from the client's card, in a conversation. *@
                 <div class="fd-ct">
-                    <AssistRow Icon="send"
-                               Title="@Localizer["Feed.NotificationsSend"]"
-                               Menu="true"
-                               OnClick="OpenSendSheet" />
                     @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
@@ -1491,7 +1486,7 @@
                    /admin/crm, which is why #2540 could ship the cell but not retire the screen. *@
                 <ClientDetail ClientId="clientItem.Client.Id" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                               OnChanged="ClientChanged" OnClose="ClearSelection"
-                              OnMessageClick="@(() => OpenSendFromClient(clientItem.Client))"
+                              OnMessageClick="@MessageFromClient(clientItem.Client)"
                               OnBookClick="@(() => Nav.NavigateTo($"/admin/bookings/new?clientId={clientItem.Client.Id}"))"
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))"
                               OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))"
@@ -1536,14 +1531,9 @@
                 <RecordPaymentSheet TenantId="@recTenant.Value" PresetClient="@_recordPresetClient"
                                     OnRecorded="SheetActionDone" OnClose="ClearSelection" />
             }
-            else if (_sendOpen && _tenantId is { } sendTenant)
-            {
-                <SendNotificationSheet TenantId="@sendTenant.Value" PresetClient="@_sendPresetClient"
-                                       OnSent="SheetActionDone" OnClose="ClearSelection" />
-            }
             else if (_enrolPresetClient is { } enrolClient && _tenantId is { } enrolTenant)
             {
-                @* #5245 — unlike RecordPaymentSheet/SendNotificationSheet, this sheet has no generic
+                @* #5245 — unlike RecordPaymentSheet, this sheet has no generic
                    trigger of its own: PresetClient is EditorRequired, so its presence alone is the open
                    condition (no separate _enrolOpen bool to keep in sync). *@
                 <EnrolSheet TenantId="@enrolTenant.Value" PresetClient="@enrolClient"
@@ -2986,7 +2976,7 @@
     // #5614 — ClearSelection() first, matching every generic-sheet opener (OpenRecordFromClient et al.):
     // «Записати платіж»/«Надіслати» stay open across an active-group change (RecordPaymentSheet reachable
     // from ClientDetail's own «Оплата» while _active is still Clients), so a client row click without this
-    // left _recordOpen/_sendOpen dangling true underneath the newly-opened ClientDetail — silently
+    // left _recordOpen dangling true underneath the newly-opened ClientDetail — silently
     // discarding a half-filled payment form with no warning, and leaving stale state for the next render.
     private void OpenClient(ClientFeedItem item)
     {
@@ -3104,29 +3094,13 @@
         _wlJoinOpen = true;
     }
 
-    // ── «Надіслати» — the notification send form (#2514), moved into SendNotificationSheet (#2964) ──
-    private bool _sendOpen;
-    // #5239 — the client, when opened from CrmClientDetail's «Написати» action. Null for the
-    // Notifications cell's own generic trigger, same split as _recordPresetClient above.
-    private ClientDto? _sendPresetClient;
-
-    private void OpenSendSheet()
-    {
-        if (_tenantId is null) return;
-        ClearSelection();
-        _sendOpen = true;
-    }
-
-    // #5239 — opened from a client's own detail («Написати» in its FlowPlate, or the Контакт section's
-    // Telegram row): that client already answered "who to message", so it goes in locked rather than
-    // through the sheet's own FlowClientPicker. Same reasoning as OpenRecordFromClient below.
-    private void OpenSendFromClient(ClientDto client)
-    {
-        if (_tenantId is null) return;
-        ClearSelection();
-        _sendPresetClient = client;
-        _sendOpen = true;
-    }
+    // #7450 slice 3 — «Написати» on a client's card (its FlowPlate, or the Контакт section's Telegram row) opens a conversation with that
+    // person: the card is the studio's client, so the studio is the side written for. Only a client WITH an account has one (D24-K3) — the
+    // key is not wired for the rest, so it is not rendered; there is no fallback channel. The server checks the right and the basis again.
+    private EventCallback MessageFromClient(ClientDto client) =>
+        client.LinkedActorId is { } person && _tenantId is { } tenant
+            ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/me/notifications/c/new?with={person}&as={tenant.Value}"))
+            : default;
 
     private void ClearSelection()
     {
@@ -3154,8 +3128,6 @@
         _selectedClient = null;
         _recordOpen = false;
         _recordPresetClient = null;
-        _sendOpen = false;
-        _sendPresetClient = null;
         _wlJoinOpen = false;
         _enrolPresetClient = null;
 

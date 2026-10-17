@@ -29,7 +29,7 @@ The cell reads a **90-day window** instead (`GetTenantNotificationsInWindowQuery
 | list **pending** requests | the **drum**, on the «зараз» axis, with **every status**: **requested above** (what the studio still owes its client), **sent and failed below** as history. Failed is not the same as sent, and the row says which. Status is what *places* the row — so the source must not filter by it. |
 | show a raw recipient ref | **a name.** The grid printed `client:8f3a…`; the cell resolves it through the CRM by-ids read (#2506). *A row that says `client:8f3a…` names nobody.* An unresolvable ref (a deleted client, or a non-client `actor:` ref, #2325) keeps its raw ref rather than going blank — better a technical string than a lie about who was contacted. |
 | show a raw template key + enum status | **localized labels.** The template's own `AdminResource` label key — the one the send form already used — is reused rather than a parallel key set invented. |
-| the **send form** (inline on the page) | a **group-level trigger + sheet** («Надіслати»). The form has no route of its own, and a fold PR is not where a new route gets invented; the sheet is the shape «Записати» established for payments (#2479). It stays reachable with an empty window. |
+| the **send form** (inline on the page) | **Removed (#7450 slice 3, D24-C3):** a message is written from the client's card, in a conversation (`/me/notifications/c/new`); the cell keeps no send trigger. |
 | **retry** a failed request | — see *Dropped*, below. |
 
 ## Dropped, on purpose and on the record

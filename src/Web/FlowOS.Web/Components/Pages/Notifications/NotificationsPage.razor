@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/me/notifications"
 @page "/me/notifications/c/{ConversationId:guid}"
+@page "/me/notifications/c/new"
 @attribute [Authorize]
 @using System.Globalization
 @using System.Security.Claims
@@ -16,7 +17,7 @@
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] — FlowOS</PageTitle>
 
-<div class="mn-shell @(ConversationId is not null ? "mn-shell--convo" : "")">
+<div class="mn-shell @(ConversationId is not null || With is not null ? "mn-shell--convo" : "")">
     <div class="mn-split">
     <div class="mn-master">
     <header class="mn-header">
@@ -152,6 +153,13 @@
             <InboxConversation ConversationId="conversation" OnRead="RefreshListAsync" />
         </div>
     }
+    else if (With is { } with)
+    {
+        @* «Написати» from a card (#7450 slice 3): a conversation that does not exist yet. `as` is a hint; the client decides. *@
+        <div class="mn-detail">
+            <InboxConversation NewWith="with" NewAs="As" OnRead="RefreshListAsync" />
+        </div>
+    }
     </div>
 </div>
 
@@ -166,6 +174,10 @@
 
     // Set by the second route: the conversation open beside the list (a wide screen) or instead of it (a phone).
     [Parameter] public Guid? ConversationId { get; set; }
+
+    // The third route, `/me/notifications/c/new?with=&as=`: who is written to, and the space written for (null: as themselves).
+    [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
+    [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
 
     private InboxMessagesTab? _messagesList;
 
@@ -196,7 +208,7 @@
     protected override void OnParametersSet()
     {
         // An open conversation is always on «Повідомлення» — the events tab has no detail to show.
-        _tab = ConversationId is null && string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
+        _tab = ConversationId is null && With is null && string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
     }
 
     // The ARIA tabs pattern: one tab is in the tab order, the arrows move between them (and Home/End jump), the selected tab follows focus.

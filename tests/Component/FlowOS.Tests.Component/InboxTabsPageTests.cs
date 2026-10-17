@@ -146,6 +146,12 @@ public sealed class InboxTabsPageTests : FlowOSTestContext
 
     private sealed class CountingClient : IConversationsClient
     {
+        public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<Guid>> StartAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
         public IReadOnlyList<ConversationRow> Rows { get; set; } = [];
 
         public Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>

@@ -337,4 +337,48 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Equal(list.Value!.Count(r => r.UnreadCount > 0), before.Value);
         Assert.Equal(0, after.Value);
     }
+
+    // #7450 slice 3 — «Написати» from a card, through the real host: the right to act for the space and the basis are the SERVER's, `as` is a hint.
+    [Fact]
+    public async Task APairWithNoThread_IsPrepared_WithTheNames_AndTheFirstSendCreatesTheThread()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+
+        var prepared = await world_.Client.PrepareNewAsync(world_.Host.Value, world_.Studio.Value, world_.Student.Value, default);
+        Assert.Equal(ConversationsResultKind.Success, prepared.Kind);
+        Assert.Null(prepared.Value!.ExistingConversationId);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+
+        var started = await world_.Client.StartAsync(world_.Host.Value, world_.Studio.Value, world_.Student.Value, "Привіт!", default);
+
+        Assert.Equal(ConversationsResultKind.Success, started.Kind);
+        var thread = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Equal(started.Value, thread.ConversationId);
+        var again = await world_.Client.PrepareNewAsync(world_.Host.Value, world_.Studio.Value, world_.Student.Value, default);
+        Assert.Equal(started.Value, again.Value!.ExistingConversationId);
+    }
+
+    [Fact]
+    public async Task AForgedSpaceHint_AStranger_AndAPersonWithNoBasis_AreOneAnswer_AndStoreNothing()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+        var nobody = PlatformActorId.New();
+
+        var notInTheSpace = await world_.Client.PrepareNewAsync(stranger.Value, world_.Studio.Value, world_.Student.Value, default);
+        var noBasis = await world_.Client.PrepareNewAsync(world_.Host.Value, world_.Studio.Value, nobody.Value, default);
+        var toSelf = await world_.Client.PrepareNewAsync(world_.Host.Value, null, world_.Host.Value, default);
+        var forged = await world_.Client.StartAsync(stranger.Value, world_.Studio.Value, world_.Student.Value, "Я від студії", default);
+        var noBasisStart = await world_.Client.StartAsync(world_.Host.Value, world_.Studio.Value, nobody.Value, "Привіт", default);
+
+        Assert.Equal(ConversationsResultKind.NotFound, notInTheSpace.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, noBasis.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, toSelf.Kind);
+        Assert.Equal(ConversationsResultKind.Refused, forged.Kind);
+        Assert.Equal(ConversationsResultKind.Refused, noBasisStart.Kind);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Empty((await world_.Client.ListAsync(world_.Student.Value, [], default)).Value!);
+    }
 }

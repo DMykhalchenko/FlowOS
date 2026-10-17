@@ -128,6 +128,83 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("As the space", cut.Find("textarea").GetAttribute("placeholder")));
     }
 
+    // #7450 slice 3 — «Написати» from a card: a conversation that does not exist yet.
+    private static readonly Guid Person = Guid.Parse("55555555-5555-5555-5555-555555555555");
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderNew(Guid? asSpace = null) =>
+        RenderPane(b => { b.Add(x => x.NewWith, Person); b.Add(x => x.NewAs, asSpace); }, Guid.Empty);
+
+    [Fact]
+    public void ANewConversation_OpensEmpty_WithTheCounterpartAndTheSpaceInTheHeader_AndTheFieldFocused()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Дарія Коваль", "Flow Studio"));
+
+        var cut = RenderNew(Studio);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Дарія Коваль", cut.Find(".ic-name").TextContent);
+            Assert.Contains("Flow Studio", cut.Find(".ic-relation").TextContent);
+            Assert.Empty(cut.FindAll(".ic-msg"));
+            Assert.NotNull(cut.Find("textarea.ic-field").GetAttribute("autofocus"));
+        });
+        Assert.Equal((Studio, Person), _client.LastPrepared);
+    }
+
+    [Fact]
+    public void ANewConversation_OfAPairThatAlreadyHasAThread_OpensThatThread_NeverASecond()
+    {
+        var existing = Guid.NewGuid();
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(existing, null, null));
+
+        RenderNew(Studio);
+
+        Assert.EndsWith($"/me/notifications/c/{existing}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANewConversation_ThatTheReaderMayNotStart_IsNotFound_LikeAMissingOne()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.NotFound();
+
+        var cut = RenderNew(Studio);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ic-back-link")));
+        Assert.Empty(cut.FindAll("textarea.ic-field"));
+    }
+
+    [Fact]
+    public void TheFirstSend_CreatesTheThread_AndTheUrlBecomesTheThreadsOwn()
+    {
+        var created = Guid.NewGuid();
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Дарія Коваль", "Flow Studio"));
+        _client.StartResult = ConversationsResult<Guid>.Success(created);
+        var cut = RenderNew(Studio);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea.ic-field")));
+
+        cut.Find("textarea.ic-field").Input("Привіт!");
+        cut.Find("form.ic-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.EndsWith($"/me/notifications/c/{created}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
+        Assert.Equal((Studio, Person, "Привіт!"), _client.LastStart);
+    }
+
+    [Fact]
+    public void ARefusedFirstSend_ShowsTheServersWords_KeepsTheText_AndCreatesNothing()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Дарія Коваль", null));
+        _client.StartResult = ConversationsResult<Guid>.Refused("conversations.no_basis");
+        var cut = RenderNew();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea.ic-field")));
+
+        cut.Find("textarea.ic-field").Input("Привіт!");
+        cut.Find("form.ic-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find(".ic-refusal").TextContent));
+        Assert.Equal("Привіт!", cut.Find("textarea.ic-field").GetAttribute("value"));
+        Assert.DoesNotContain("/c/", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
     // D24-C3: choosing a template pours it into the field as a DRAFT with the context filled in; nothing is sent, the panel closes.
     [Fact]
     public void ChoosingATemplate_FillsTheFieldAsADraft_AndSendsNothing()
@@ -573,6 +650,23 @@ public sealed class InboxConversationTests : FlowOSTestContext
 
     private sealed class FakeClient : IConversationsClient
     {
+        public ConversationsResult<NewConversationView>? PrepareResult { get; set; }
+        public ConversationsResult<Guid>? StartResult { get; set; }
+        public (Guid? Space, Guid With)? LastPrepared { get; private set; }
+        public (Guid? Space, Guid With, string? Text)? LastStart { get; private set; }
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken)
+        {
+            LastPrepared = (actingForSpaceId, counterpartPersonId);
+            return Task.FromResult(PrepareResult ?? ConversationsResult<NewConversationView>.NotFound());
+        }
+
+        public Task<ConversationsResult<Guid>> StartAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, string? text, CancellationToken cancellationToken)
+        {
+            LastStart = (actingForSpaceId, counterpartPersonId, text);
+            return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
+        }
+
         public ConversationThread? Thread { get; set; }
         public ConversationThread? Older { get; set; }
         public bool OpenThrows { get; set; }

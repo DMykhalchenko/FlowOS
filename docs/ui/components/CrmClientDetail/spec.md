@@ -209,3 +209,6 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 
 The head shows the client's **face** when they have a linked platform account and a photo, and the **letter circle** otherwise. `ClientCardModel.AvatarRef` is the media ref, resolved in `CrmAdminClient` through `IPersonAvatarClient` (the same person-level face the feed rows use, #2681) and rendered as `FlowAvatar` at 52px from `/media/{ref}`; it is read only for a linked, non-erased client, and a failed lookup falls back to the letter circle rather than failing the card (the face is decorative).
 
+## «Написати» since #7450 slice 3 (owner, 2026-10-17)
+
+`OnMessageClick` no longer opens a send form: it takes the host to a new conversation with the client — `/me/notifications/c/new?with={LinkedActorId}&as={tenant}` — or to the existing thread of the pair. It is wired **only for a client with an account** (`LinkedActorId`, D24-K3), so for the rest neither the FlowPlate «Написати» key nor the Telegram row renders: there is no fallback channel. The Telegram row keeps sharing the callback and so opens the same conversation; the message reaches the person through the channels they have. The send sheet (`SendNotificationSheet`) and the manual send through a channel are removed.
