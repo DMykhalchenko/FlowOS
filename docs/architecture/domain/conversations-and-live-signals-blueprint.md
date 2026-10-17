@@ -409,6 +409,8 @@ Each has a recommendation. **Answered by the owner (D24 5b, two rounds):** Q4, Q
 
 **Answered by the owner on 2026-10-17 (D24 5d, DEC-362), not numbered Q above because they came from the screens of A6:** the relation caption has no gender («займається у вас» / «займається з вами», never «Користувач»); the default tab is always «Повідомлення»; a class does not disappear from a thread when one side erased their account (the card is the class's data, not the person's).
 
+**Answered by the owner on 2026-10-17, evening (team chat §5; recorded here because an answer left only in chat does not count):** (1) **user templates (#7450, DEC-363):** at most **50 templates per author**, a title of at most **60 characters**, a body by the message limit (**2000**, D24-Q8) — accepted as the DEC wrote them; **templates are part of «Забрати копію даних»** (the person's own; a space's templates are the space's) — to be built, not yet done; (2) the copy «учень/учениця, Користувач» is **closed by D24 A-1** (2026-10-17: no gender, «Користувач» is not used) — where a Note still carries the old caption it is replaced with a reference to that decision; (3) the lesson of #7911 (merged on an old head, its fixes closed by #7914): before merging, the reviewer compares the PR's head commit with the one they approved.
+
 ## 10. Not decided here
 
 The class room (D22-M4, needs its own privacy decision); WebPush and the service worker (A5); the screens of
