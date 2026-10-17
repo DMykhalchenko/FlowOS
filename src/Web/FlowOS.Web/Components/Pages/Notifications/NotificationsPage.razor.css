@@ -203,3 +203,33 @@
 @media (max-width: 480px) {
     .mn-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
 }
+
+/* D24-I1 — the two tabs of «Вхідні». */
+.mn-tabs {
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid var(--line);
+}
+
+.mn-tab {
+    position: relative;
+    padding: 10px 0;
+    min-height: 44px;
+    background: none;
+    border: 0;
+    font: 600 15px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+.mn-tab[aria-selected="true"] { color: var(--sumi); }
+.mn-tab[aria-selected="true"]::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--take);
+}
+.mn-tab:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.mn-tab-count { color: var(--take-ink); }

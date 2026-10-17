@@ -1,0 +1,222 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7459 (A6) — the «Повідомлення» tab of «Вхідні»: one row per conversation (D24-I2). Spec: docs/ui/pages/me/notifications/spec.md,
+   «Вхідні after D24». It reads through IConversationsClient, which already decided whose conversations these are (the person's, and
+   each space they may act for — never taken on the caller's word) and returns the counterpart's NAME, never an id. *@
+@inherits FlowOS.Web.LiveSignals.LiveComponentBase
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.LiveSignals
+@using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
+@inject IConversationsClient Conversations
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@if (_state == TabState.Loading)
+{
+    <FlowSkeleton Lines="3" />
+}
+else if (_state == TabState.Error)
+{
+    <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
+                    Body="@Localizer["MyNotifications.ErrorBody"]"
+                    OnRetry="LoadAsync" />
+}
+else if (_rows.Count == 0)
+{
+    @* DEC-286 / D29-E3 — three ways in, and NO action: nothing here can start a conversation. *@
+    <div class="ib-empty">
+        <ul>
+            <li>@Localizer["Inbox.Empty.FromCard"]</li>
+            <li>@Localizer["Inbox.Empty.FromClass"]</li>
+            <li>@Localizer["Inbox.Empty.Incoming"]</li>
+        </ul>
+    </div>
+}
+else
+{
+    <ul class="ib-list">
+        @foreach (var row in _rows)
+        {
+            var r = row;
+            <li>
+                <a class="ib-row @(r.ConversationId == SelectedId ? "ib-row--selected" : "")"
+                   href="@RouteOf(r)"
+                   aria-current="@(r.ConversationId == SelectedId ? "true" : null)">
+                    <span class="ib-avatar @(r.CounterpartKind == ConversationCounterpartKind.Space ? "ib-avatar--space" : "")" aria-hidden="true">@Initials(r)</span>
+                    <span class="ib-main">
+                        <span class="ib-line">
+                            <span class="ib-name">@NameOf(r)</span>
+                            @if (ContextOf(r) is { } context)
+                            {
+                                <span class="ib-context">@context</span>
+                            }
+                            <span class="ib-time">@TimeOf(r)</span>
+                        </span>
+                        <span class="ib-line">
+                            <span class="ib-last">@LastOf(r)</span>
+                            @if (r.UnreadCount > 0)
+                            {
+                                <span class="ib-dot" role="img" aria-label="@Localizer["Inbox.Unread"]"></span>
+                            }
+                        </span>
+                    </span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // The conversation open beside the list (master-detail at >= 768, spec) — its row is tinted.
+    [Parameter] public Guid? SelectedId { get; set; }
+
+    // The number of conversations with something unread — what the tab title and the bell show. It is counted from THIS list, so
+    // it cannot be larger than the list (A0 note, Q14).
+    [Parameter] public EventCallback<int> OnUnreadChanged { get; set; }
+
+    private IReadOnlyList<ConversationRow> _rows = [];
+    private TabState _state = TabState.Loading;
+    private Guid? _actorId;
+    private IReadOnlyCollection<Guid> _spaceIds = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await GetUserAsync();
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+        {
+            _state = TabState.Error;
+            return;
+        }
+
+        _actorId = actorId;
+
+        // The tenant claim is only a CANDIDATE space: the client asks ISpaceAuthority and drops one the person is not in.
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        _spaceIds = Guid.TryParse(tenant, out var space) ? [space] : [];
+
+        await LoadAsync();
+
+        // A message sent to or by this person, or to a space they act for, moves its row and lights the dot (ADR-0026).
+        await ReloadOnAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+        if (_spaceIds.Count > 0)
+            await ReloadOnTenantSignalAsync(LiveSignalKind.ConversationMessage, LoadAsync);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            var result = await Conversations.ListAsync(actor, _spaceIds, CancellationToken.None);
+            if (result.Kind != ConversationsResultKind.Success)
+            {
+                _state = TabState.Error;
+                return;
+            }
+
+            _rows = result.Value ?? [];
+            _state = TabState.Ready;
+            await OnUnreadChanged.InvokeAsync(_rows.Count(r => r.UnreadCount > 0));
+        }
+        catch (Exception)
+        {
+            _state = TabState.Error;
+        }
+    }
+
+    private static string RouteOf(ConversationRow row) => $"/me/notifications/c/{row.ConversationId}";
+
+    // A person with no profile name has none to show; the screen says so in words and never prints an id (§8).
+    private string NameOf(ConversationRow row) =>
+        string.IsNullOrWhiteSpace(row.CounterpartName) ? Localizer["Inbox.Row.UnknownName"].Value : row.CounterpartName!;
+
+    private string Initials(ConversationRow row)
+    {
+        // The first TEXT ELEMENT of a word, not its first char: a name that starts with a surrogate pair (an emoji, some scripts) would
+        // otherwise yield half of one.
+        var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => FirstLetter(parts[0]),
+            _ => FirstLetter(parts[0]) + FirstLetter(parts[^1]),
+        };
+    }
+
+    private static string FirstLetter(string word) => StringInfo.GetNextTextElement(word).ToUpperInvariant();
+
+    // The relation the counterpart has to the space the reader acts for, and the space's name where the row belongs to a space's
+    // list (D24-Q13: two threads with one student when the reader is also the host — they must be told apart).
+    private string? ContextOf(ConversationRow row)
+    {
+        var parts = new List<string>(2);
+        if (row.Relation == ConversationRelation.StudentOfThisSpace)
+            parts.Add(Localizer["Inbox.Role.Student"]);
+        if (row.ActingForSpaceName is { Length: > 0 } space)
+            parts.Add(space);
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private string LastOf(ConversationRow row)
+    {
+        if (row.Last is not { } last)
+            return string.Empty;
+
+        if (last.IsRedacted)
+            return Localizer["Inbox.Row.Redacted"];
+
+        if (last.IsMine)
+            return Localizer["Inbox.Row.You"] + last.Text;
+
+        // D24-I4 — a message written FOR a space always says who wrote it.
+        return last.WrittenForSpaceId is not null
+            ? Localizer["Inbox.Row.WroteForSpace", ShortName(last.AuthorName)] + last.Text
+            : last.Text;
+    }
+
+    // «Анна Мельник» → «Анна М.»: who, without printing a full name in a one-line row.
+    private string ShortName(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => Localizer["Inbox.Row.UnknownName"],
+            1 => parts[0],
+            _ => $"{parts[0]} {char.ToUpperInvariant(parts[^1][0])}.",
+        };
+    }
+
+    // HH:mm today, «вчора», the short weekday inside a week, then the date (spec).
+    private string TimeOf(ConversationRow row)
+    {
+        if (row.LastMessageAt is not { } at)
+            return string.Empty;
+
+        var local = StudioTime.ToDisplay(at);
+        var days = (StudioTime.Today.Date - local.Date).Days;
+        return days switch
+        {
+            <= 0 => local.ToString("HH:mm", CultureInfo.CurrentCulture),
+            1 => Localizer["Inbox.Time.Yesterday"],
+            < 7 => local.ToString("ddd", CultureInfo.CurrentCulture),
+            _ => local.ToString("d MMM", CultureInfo.CurrentCulture),
+        };
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private enum TabState { Loading, Ready, Error }
+}
