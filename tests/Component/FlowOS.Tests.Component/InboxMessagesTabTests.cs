@@ -1,0 +1,315 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.LiveSignals;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Components.Pages.Notifications;
+using FlowOS.Web.Conversations;
+using FlowOS.Web.LiveSignals;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace FlowOS.Tests.Component;
+
+// #7459 (A6) — the «Повідомлення» tab of «Вхідні»: a row per conversation, the dot for unread and nothing bold, who wrote for a
+// space always named, no id ever printed, the three-ways empty state with no action, and a live re-read on a signal.
+public sealed class InboxMessagesTabTests : FlowOSTestContext
+{
+    private static readonly Guid Actor = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid Studio = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    private readonly FakeClient _client = new();
+    private readonly LiveSignalBroker _broker = new(NullLogger<LiveSignalBroker>.Instance);
+
+    public InboxMessagesTabTests()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("platform_actor_id", Actor.ToString()), new Claim("tenant_id", Studio.ToString())], "test"));
+        Services.AddSingleton<IConversationsClient>(_client);
+        Services.AddSingleton<ILiveSignals>(_broker);
+        Services.AddSingleton(new CircuitLiveSignals(_broker, new FixedUser(user), NullLogger<CircuitLiveSignals>.Instance));
+        _user = user;
+    }
+
+    private readonly ClaimsPrincipal _user;
+
+    private static ConversationRow Row(
+        string? name = "Ірина Мороз", int unread = 0, ConversationLastMessage? last = null,
+        ConversationRelation relation = ConversationRelation.None, Guid? space = null, string? spaceName = null,
+        ConversationCounterpartKind kind = ConversationCounterpartKind.Person, DateTimeOffset? at = null) =>
+        new(Guid.NewGuid(), kind, Guid.NewGuid(), name, relation, space, spaceName, at ?? DateTimeOffset.UtcNow, unread, false, last);
+
+    private static ConversationLastMessage Msg(string text, bool mine = false, Guid? forSpace = null, string? author = null, bool redacted = false) =>
+        new(Guid.NewGuid(), author, mine, forSpace, text, redacted, DateTimeOffset.UtcNow);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTab(Action<ComponentParameterCollectionBuilder<InboxMessagesTab>>? configure = null) =>
+        Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(_user)))
+            .AddChildContent<InboxMessagesTab>(configure ?? (_ => { })));
+
+    [Fact]
+    public void ARowShowsTheNameTheLastMessageAndTheDotWhenUnread_AndNothingIsBold()
+    {
+        _client.Rows = [Row(unread: 2, last: Msg("Дякую! А можна на вівторок?"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Ірина Мороз", cut.Markup);
+            Assert.Contains("Дякую! А можна на вівторок?", cut.Markup);
+            Assert.Single(cut.FindAll(".ib-dot"));
+            Assert.Equal("Unread", cut.Find(".ib-dot").GetAttribute("aria-label"));
+        });
+    }
+
+    [Fact]
+    public void ARowWithNothingUnread_HasNoDot()
+    {
+        _client.Rows = [Row(unread: 0, last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-dot")));
+        Assert.Single(cut.FindAll(".ib-row"));
+    }
+
+    [Fact]
+    public void YourOwnLastMessage_IsPrefixedYou()
+    {
+        _client.Rows = [Row(last: Msg("Чекаємо на пробну!", mine: true))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Contains("You: Чекаємо на пробну!", cut.Find(".ib-last").TextContent));
+    }
+
+    [Fact]
+    public void AMessageWrittenForASpaceByAnotherPerson_NamesWhoWroteIt_Shortened()
+    {
+        _client.Rows = [Row(last: Msg("Нагадую про оплату", forSpace: Studio, author: "Анна Мельник"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Contains("Анна М. writes: Нагадую про оплату", cut.Find(".ib-last").TextContent));
+    }
+
+    [Fact]
+    public void ARedactedMessage_SaysItWasDeleted_NotAnEmptyLine()
+    {
+        _client.Rows = [Row(last: Msg(string.Empty, redacted: true))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Contains("Message deleted", cut.Find(".ib-last").TextContent));
+    }
+
+    [Fact]
+    public void APersonWithNoProfileName_GetsAWord_NeverAnId()
+    {
+        var row = Row(name: null, last: Msg("Привіт"));
+        _client.Rows = [row];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("User", cut.Find(".ib-name").TextContent);
+            Assert.DoesNotContain(row.CounterpartId.ToString(), cut.Markup);
+            // The conversation id is the route of the link, which is what a link is; no id may be READABLE text.
+            Assert.DoesNotMatch(@"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-", cut.Find("a.ib-row").TextContent);
+        });
+    }
+
+    [Fact]
+    public void TheInitialsOfANameThatStartsWithASurrogatePair_AreWholeLetters_NotHalfAPair()
+    {
+        _client.Rows = [Row(name: "\U0001F33F Лотос", last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var initials = cut.Find(".ib-avatar").TextContent;
+            Assert.Equal("\U0001F33F\u041B", initials);
+            Assert.DoesNotContain('\uFFFD', initials);
+        });
+    }
+
+    [Fact]
+    public void WhileItLoads_ItShowsTheSharedSkeleton_NotABespokeOne()
+    {
+        var gate = new TaskCompletionSource();
+        _client.Gate = gate.Task;
+
+        var cut = RenderTab();
+
+        Assert.NotEmpty(cut.FindAll(".flow-skeleton"));
+        gate.SetResult();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".flow-skeleton")));
+    }
+
+    [Fact]
+    public void TheContextNamesTheRelationAndTheSpaceTheRowBelongsTo()
+    {
+        _client.Rows = [Row(relation: ConversationRelation.StudentOfThisSpace, space: Studio, spaceName: "Простір Дихання", last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal("student · Простір Дихання", cut.Find(".ib-context").TextContent));
+    }
+
+    [Fact]
+    public void ASpaceCounterpart_GetsASquareAvatar()
+    {
+        _client.Rows = [Row(name: "Простір Дихання", kind: ConversationCounterpartKind.Space, last: Msg("Привіт"))];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-avatar--space")));
+    }
+
+    [Fact]
+    public void EachRowIsALink_ToItsConversation_AndTheSelectedOneIsMarkedCurrent()
+    {
+        var first = Row(name: "Перша", last: Msg("a"));
+        var second = Row(name: "Друга", last: Msg("b"));
+        _client.Rows = [first, second];
+
+        var cut = RenderTab(p => p.Add(x => x.SelectedId, second.ConversationId));
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll("a.ib-row");
+            Assert.Equal($"/me/notifications/c/{first.ConversationId}", rows[0].GetAttribute("href"));
+            Assert.Null(rows[0].GetAttribute("aria-current"));
+            Assert.Equal("true", rows[1].GetAttribute("aria-current"));
+        });
+    }
+
+    [Fact]
+    public void WithNoConversations_ItSaysThreeWaysIn_AndOffersNoAction()
+    {
+        _client.Rows = [];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(3, cut.FindAll(".ib-empty li").Count);
+            Assert.Empty(cut.FindAll("button"));
+            Assert.Empty(cut.FindAll("a"));
+        });
+    }
+
+    [Fact]
+    public void ALoadThatFails_ShowsTheErrorStateWithRetry_AndRetryReadsAgain()
+    {
+        _client.Fail = true;
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Contains("Retry", cut.Markup, StringComparison.OrdinalIgnoreCase));
+
+        _client.Fail = false;
+        _client.Rows = [Row(last: Msg("Привіт"))];
+        cut.Find("button").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
+    }
+
+    [Fact]
+    public void ItReportsHowManyConversationsAreUnread_NotHowManyMessages()
+    {
+        _client.Rows = [Row(unread: 5, last: Msg("a")), Row(unread: 1, last: Msg("b")), Row(unread: 0, last: Msg("c"))];
+        var reported = new List<int>();
+
+        RenderTab(p => p.Add(x => x.OnUnreadChanged, EventCallback.Factory.Create<int>(this, reported.Add)));
+
+        Assert.Equal([2], reported);
+    }
+
+    [Fact]
+    public void TheReaderIsAskedAboutTheirOwnSpace_ButOnlyAsACandidate()
+    {
+        _client.Rows = [];
+
+        RenderTab();
+
+        Assert.Equal(Actor, _client.LastActor);
+        Assert.Equal([Studio], _client.LastSpaces);
+    }
+
+    [Fact]
+    public async Task ASignalForAConversationMessage_MakesItReadAgain_AndTheNewRowAppears()
+    {
+        _client.Rows = [Row(name: "Перша", last: Msg("a"))];
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
+
+        _client.Rows = [Row(name: "Нова", unread: 1, last: Msg("b")), .. _client.Rows];
+        await _broker.PublishAsync(
+            LiveSignalScope.ForActor(new PlatformActorId(Actor)), new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, cut.FindAll(".ib-row").Count);
+            Assert.Single(cut.FindAll(".ib-dot"));
+        });
+    }
+
+    [Fact]
+    public async Task ASignalForTheSpace_AlsoMakesItReadAgain_SoEveryAdministratorSeesIt()
+    {
+        _client.Rows = [Row(name: "Перша", last: Msg("a"))];
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
+
+        _client.Rows = [Row(name: "Нова", last: Msg("b")), .. _client.Rows];
+        await _broker.PublishAsync(
+            LiveSignalScope.ForTenant(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Studio)),
+            new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+    }
+
+    private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(user));
+    }
+
+    private sealed class FakeClient : IConversationsClient
+    {
+        public IReadOnlyList<ConversationRow> Rows { get; set; } = [];
+        public bool Fail { get; set; }
+        public Task? Gate { get; set; }
+        public Guid? LastActor { get; private set; }
+        public IReadOnlyCollection<Guid> LastSpaces { get; private set; } = [];
+
+        public async Task<ConversationsResult<IReadOnlyList<ConversationRow>>> ListAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+        {
+            LastActor = actorId;
+            LastSpaces = spaceIds;
+            if (Gate is not null)
+                await Gate;
+            if (Fail)
+                throw new InvalidOperationException("boom");
+
+            return ConversationsResult<IReadOnlyList<ConversationRow>>.Success(Rows);
+        }
+
+        public Task<ConversationsResult<int>> UnreadAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<int>.Success(Rows.Count(r => r.UnreadCount > 0)));
+
+        public Task<ConversationsResult<ConversationThread>> OpenAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<ConversationThread>.NotFound());
+
+        public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
+        public Task<ConversationsResult<bool>> MarkReadAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<bool>.NotFound());
+    }
+}

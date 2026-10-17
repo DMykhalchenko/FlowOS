@@ -576,6 +576,10 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
+        // This suite is about «Події», the notification list; «Вхідні» opens on «Повідомлення» (#7459), so it asks for the tab the
+        // way a link does.
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/notifications?tab=events");
+
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<FlowOS.Web.Components.Pages.Notifications.NotificationsPage>());

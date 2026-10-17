@@ -416,10 +416,10 @@
     <value>Не вдалося зберегти.</value>
   </data>
   <data name="MyNotifications.PageTitle" xml:space="preserve">
-    <value>Мої сповіщення</value>
+    <value>Вхідні</value>
   </data>
   <data name="MyNotifications.Title" xml:space="preserve">
-    <value>Сповіщення</value>
+    <value>Вхідні</value>
   </data>
   <data name="MyNotifications.MarkAllRead" xml:space="preserve">
     <value>Позначити все прочитаним</value>
@@ -2003,5 +2003,41 @@ Email: {Email}
   </data>
   <data name="Common.GeneralSubmitError" xml:space="preserve">
     <value>Не вдалося надіслати — спробуйте ще раз.</value>
+  </data>
+  <data name="Inbox.Tab.Messages" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Inbox.Tab.Events" xml:space="preserve">
+    <value>Події</value>
+  </data>
+  <data name="Inbox.Empty.FromCard" xml:space="preserve">
+    <value>написати учневі — з його картки</value>
+  </data>
+  <data name="Inbox.Empty.FromClass" xml:space="preserve">
+    <value>написати записаним — зі шторки заняття</value>
+  </data>
+  <data name="Inbox.Empty.Incoming" xml:space="preserve">
+    <value>учні пишуть вам, якщо ви пов’язані</value>
+  </data>
+  <data name="Inbox.Unread" xml:space="preserve">
+    <value>Непрочитано</value>
+  </data>
+  <data name="Inbox.Row.You" xml:space="preserve">
+    <value>Ви: </value>
+  </data>
+  <data name="Inbox.Row.WroteForSpace" xml:space="preserve">
+    <value>пише {0}: </value>
+  </data>
+  <data name="Inbox.Row.Redacted" xml:space="preserve">
+    <value>Повідомлення видалено</value>
+  </data>
+  <data name="Inbox.Row.UnknownName" xml:space="preserve">
+    <value>Користувач</value>
+  </data>
+  <data name="Inbox.Role.Student" xml:space="preserve">
+    <value>учень/учениця</value>
+  </data>
+  <data name="Inbox.Time.Yesterday" xml:space="preserve">
+    <value>вчора</value>
   </data>
 </root>
