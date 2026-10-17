@@ -45,7 +45,7 @@ Visual source: the canvas boards W10b-01 `InboxMsgs.html` (phone), W13-05 `DeskI
 - **Route:** `/me/notifications/c/new?with={personId}&as={spaceId}` — the same page and master-detail as `/c/{id}`; `as` is the space the host writes for (the card is the studio's client, so the studio is the default), absent means as themselves. **`as` is only a hint from the URL**: the server checks the right to write for that space through `ISpaceAuthority` (D24-Q21) and the basis to write at all (D24-A0-1) on every send, so a forged `as` gets the same refusal as any other. It cannot clash with `/c/{ConversationId:guid}`: the guid constraint refuses the literal `new`.
 - **Entry:** the «Написати» key of the client card (`ClientDetail`) — **only for a client with an account** (`LinkedActorId`, D24-K3); for the rest the key is not rendered, there is no fallback channel. If the pair already has a thread, the key opens that thread (`/c/{id}`) instead; it never starts a second one (D24-Q3).
 - **The pane:** header with the counterpart's name, an empty stream, the field focused, the «Шаблони» key as in any thread. The first send creates the thread (`SendMessage` by counterpart already does) and replaces the URL with `/c/{id}`; a refusal shows the server's own words and the pane stays empty, nothing is created.
-- **Then** `SendNotificationSheet` and the feed's «Надіслати» row are removed — the DoD of #7450 says only after this works end to end.
+- **Then:** `SendNotificationSheet` and the feed's «Надіслати» row were removed in the same slice (#7450 slice 3) — the DoD of #7450 allowed it only once this worked end to end.
 
 ## The conversation (`/me/notifications/c/{conversationId}`) — A6, #7459 · D24-C1, C2, C3
 

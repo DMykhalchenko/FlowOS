@@ -119,7 +119,7 @@
 
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
                 <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")">@Localizer["Inbox.Convo.Templates"]</button>
-                <textarea class="ic-field" rows="1" autofocus="@IsNew" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
+                <textarea class="ic-field" rows="1" @ref="_field" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown"
                           placeholder="@Placeholder(thread.Header)" aria-label="@Placeholder(thread.Header)"></textarea>
                 <button type="submit" class="ic-send" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))"
                         aria-label="@Localizer["Inbox.Convo.Send"]">→</button>
@@ -155,6 +155,8 @@
     private string? _refusal;
     private string? _traceId;
     private bool _templatesOpen;
+    private ElementReference _field;
+    private bool _focusField;
 
     protected override async Task OnInitializedAsync()
     {
@@ -261,6 +263,7 @@
                             NewAs, view.SpaceName, null, 0, false, null),
                         [], false, null);
                     _state = PaneState.Ready;
+                    _focusField = true;
                     break;
                 case ConversationsResultKind.NotFound:
                     _thread = null;
@@ -365,6 +368,17 @@
         // The shell's bell shares this read-state: it re-reads now instead of on its next poll (no signal says «read» — reading is not a message).
         ReadSignal.Raise();
         await OnRead.InvokeAsync();
+    }
+
+    // A «new» conversation opens with the field focused (D24-C2). The `autofocus` attribute is read once, on a full page load, and not when the pane
+    // is mounted by a client-side navigation — which is how the card's key gets here — so the focus is asked for after the render.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusField)
+            return;
+
+        _focusField = false;
+        await _field.FocusAsync();
     }
 
     private void OpenTemplates() => _templatesOpen = !_templatesOpen;

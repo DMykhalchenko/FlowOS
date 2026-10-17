@@ -146,9 +146,11 @@ public sealed class InboxConversationTests : FlowOSTestContext
             Assert.Equal("Дарія Коваль", cut.Find(".ic-name").TextContent);
             Assert.Contains("Flow Studio", cut.Find(".ic-relation").TextContent);
             Assert.Empty(cut.FindAll(".ic-msg"));
-            Assert.NotNull(cut.Find("textarea.ic-field").GetAttribute("autofocus"));
         });
         Assert.Equal((Studio, Person), _client.LastPrepared);
+        // Asked for after the render, because `autofocus` does not fire when the pane is mounted by a client-side navigation.
+        var focused = JSInterop.VerifyFocusAsyncInvoke();
+        Assert.Equal(cut.Find("textarea.ic-field").GetAttribute("blazor:elementreference"), ((ElementReference)focused.Arguments[0]!).Id);
     }
 
     [Fact]

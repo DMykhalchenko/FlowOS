@@ -5,7 +5,7 @@
 
 | field | value |
 |---|---|
-| **Members** | *Item-open:* `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail` · `CreditDetail` · `SessionInterestDetail`. *Create-form (§6b nested menu):* `RecordPaymentSheet` · `SendNotificationSheet` · `JoinWaitlistSheet` |
+| **Members** | *Item-open:* `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail` · `CreditDetail` · `SessionInterestDetail`. *Create-form (§6b nested menu):* `RecordPaymentSheet` · `JoinWaitlistSheet` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/*Detail.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — master-detail (item-open detail) · §6 (the feed-item row law) · §1 (danger + touch) |
 | **Status** | spec-done (#2621) — **one spec for the family**, not one per member |
@@ -114,7 +114,7 @@ The five «Оплати»/«Замовлення» sheets carry **a hero amount*
 
 ## Create-form members (#2964)
 
-Four surfaces are **create forms**, not item-open details: no existing item to render, so the sheet **is** the form. Three open from a feed cell's `AssistRow` "+" (§6b — *a nested menu uses the same `FlowMasterDetail`*); the fourth, `EnrolSheet` (#5245), has no cell-level "+" of its own and opens **only** as a body handoff from `ClientDetail`. They all still obey the law above: they render in the detail pane (never a nested `.pay-*`/bespoke sheet), and the create action lives on the dock, never an inline `.pay-sheet-acts` row.
+Three surfaces are **create forms**, not item-open details: no existing item to render, so the sheet **is** the form. Two open from a feed cell's `AssistRow` "+" (§6b — *a nested menu uses the same `FlowMasterDetail`*); the third, `EnrolSheet` (#5245), has no cell-level "+" of its own and opens **only** as a body handoff from `ClientDetail`. They all still obey the law above: they render in the detail pane (never a nested `.pay-*`/bespoke sheet), and the create action lives on the dock, never an inline `.pay-sheet-acts` row.
 
 | sheet | opens from | dock keys | notes |
 |---|---|---|---|
