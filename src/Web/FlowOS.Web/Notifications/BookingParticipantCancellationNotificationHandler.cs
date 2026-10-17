@@ -50,7 +50,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
     public const string TemplateKey = "booking.participant_cancelled";
 
     private static readonly HashSet<string> SuppressedReasonCodes =
-        new(StringComparer.Ordinal) { "client_request", "reschedule", "host_transfer", "payment_expired", "payment_failed", "payment_never_started" };
+        new(StringComparer.Ordinal) { "client_request", "reschedule", "host_transfer", "payment_expired", "payment_failed", "payment_never_started", FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.WalkInAdmissionFailed };
 
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
 

@@ -91,6 +91,12 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
             return;
         }
 
+        // #7328 / DEC-211 — a walk-in is admitted by the conductor with the person standing at the desk: «you are booked» would
+        // arrive after the fact and say nothing they do not know. The payment confirmation (D42-C2) is a different handler and
+        // still goes out.
+        if (string.Equals(payload.Source, nameof(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSource.WalkIn), StringComparison.Ordinal))
+            return;
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var clientId = new ClientId(payload.ClientId.Value);
         var client = await _clients.FindAsync(clientId, tenantId, cancellationToken).ConfigureAwait(false);
@@ -227,7 +233,9 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         GuidValue BookingId,
         GuidValue? ClientId,
         GuidValue SlotId,
-        DateTimeOffset OccurredAtUtc);
+        DateTimeOffset OccurredAtUtc,
+        // #7328 — BookingSource by NAME; absent on a payload written before the field existed, which reads as self-service.
+        string? Source = null);
 
     private sealed record GuidValue(Guid Value);
 }
