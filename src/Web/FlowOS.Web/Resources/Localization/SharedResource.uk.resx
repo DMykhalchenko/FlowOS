@@ -2160,4 +2160,19 @@ Email: {Email}
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
   </data>
+  <data name="Wizard.Draft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="Wizard.Finish" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Wizard.StepOf" xml:space="preserve">
+    <value>крок {0} з {1}</value>
+  </data>
+  <data name="Wizard.StepValue" xml:space="preserve">
+    <value>Крок {0} з {1}</value>
+  </data>
+  <data name="Wizard.StepAria" xml:space="preserve">
+    <value>Крок {0} з {1}: {2}</value>
+  </data>
 </root>

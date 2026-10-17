@@ -1,0 +1,188 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+@* #7317 (D13-W2…W4, spec: docs/ui/components/FlowWizardShell/spec.md) — the shell of a wizard: the eyebrow («Нове заняття · крок 3 з 5»), a progress
+   of one segment per step, the step title and the body of the CURRENT step. It owns the dock of each state and nothing inside a step: the fields, the
+   validation of a step, the draft and the move from one step to the next are the page's — the shell raises a callback and the page moves `Step`.
+   The dock is FlowDock's «contextual, morphed keys» mode (a `DockContext.Keys` list), the same mechanism FlowCreatePanel uses; no new mode. *@
+
+<div class="wiz" data-mode="@Mode">
+    <div class="wiz-head">
+        <p class="wiz-eyebrow">@EyebrowText</p>
+        @if (Mode == WizardMode.Create)
+        {
+            <div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="@StepCount" aria-valuenow="@Step"
+                 aria-valuetext="@Shared["Wizard.StepValue", Step, StepCount]">
+                @for (var n = 1; n <= StepCount; n++)
+                {
+                    var step = n;
+                    <button type="button" class="wiz-seg @SegmentClass(step)" aria-label="@SegmentLabel(step)"
+                            aria-current="@(step == Step ? "step" : null)" @onclick="() => OnStepRequested.InvokeAsync(step)">
+                        <i></i>
+                    </button>
+                }
+            </div>
+        }
+        <h1 class="wiz-title" id="@_titleId" tabindex="-1" @ref="_titleRef">@HeadingText</h1>
+    </div>
+    <div class="wiz-body" role="group" aria-labelledby="@_titleId">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter] public WizardMode Mode { get; set; } = WizardMode.Create;
+
+    // The current step, 1-based. The page owns it: the shell never changes it, it raises OnBack / OnNext / OnStepRequested and the page decides.
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter] public int StepCount { get; set; } = 5;
+    [Parameter] public IReadOnlyList<string> StepTitles { get; set; } = [];
+
+    // «Нове заняття» / «Зміна заняття».
+    [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
+
+    // The thing's own title: the heading of EditOverview, and the second half of the eyebrow of EditStep.
+    [Parameter] public string? Title { get; set; }
+
+    // A forward key that is not ready stays in the dock (never silently gone); the page says what is missing when it is pressed (#3650, #7208).
+    [Parameter] public bool CanNext { get; set; } = true;
+    [Parameter] public bool CanFinish { get; set; } = true;
+    [Parameter] public bool CanSave { get; set; } = true;
+
+    // The forward key of a step that is not the last, when it must say something other than «Далі» — the event wizard's step 3 says «Активувати Pro» when the
+    // week's online quota is taken (D17-Q4). The shell does not decide when; the page passes it.
+    [Parameter] public string? NextLabel { get; set; }
+
+    // The last create key; the premises wizard says «Створити», the event wizard «Створити заняття» or, for a foreign studio, «Надіслати студії».
+    [Parameter] public string? FinishLabel { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnBack { get; set; }
+    [Parameter] public EventCallback OnDraft { get; set; }
+    [Parameter] public EventCallback OnNext { get; set; }
+    [Parameter] public EventCallback OnFinish { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    // A tap on a progress segment (D13-W2). The page decides whether to go — it may validate or save the draft first.
+    [Parameter] public EventCallback<int> OnStepRequested { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly string _titleId = "wiz-title-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _titleRef;
+    private int _dockToken;
+    private bool _entered;
+    private bool _busy;
+    private bool _focusTitle;
+    private (WizardMode Mode, int Step, int StepCount, bool CanNext, bool CanFinish, bool CanSave, string? FinishLabel, string? NextLabel, bool Busy) _synced;
+
+    private string FinishLabelResolved => string.IsNullOrWhiteSpace(FinishLabel) ? Shared["Wizard.Finish"].Value : FinishLabel;
+
+    private string EyebrowText => Mode switch
+    {
+        WizardMode.Create => $"{Eyebrow} · {Shared["Wizard.StepOf", Step, StepCount].Value}",
+        WizardMode.EditStep when !string.IsNullOrWhiteSpace(Title) => $"{Eyebrow} · {Title}",
+        _ => Eyebrow,
+    };
+
+    private string HeadingText => Mode == WizardMode.EditOverview ? Title ?? string.Empty : StepTitleAt(Step);
+
+    private string StepTitleAt(int step) => step >= 1 && step <= StepTitles.Count ? StepTitles[step - 1] : string.Empty;
+
+    private string SegmentClass(int step) => step < Step ? "wiz-seg--done" : step == Step ? "wiz-seg--on" : string.Empty;
+
+    private string SegmentLabel(int step) => Shared["Wizard.StepAria", step, StepCount, StepTitleAt(step)].Value;
+
+    protected override void OnParametersSet()
+    {
+        var now = (Mode, Mode == WizardMode.Create ? Step : 0, StepCount, CanNext, CanFinish, CanSave, FinishLabel, NextLabel, _busy);
+
+        // Re-publish the keys only when something they depend on changed, not on every render.
+        if (!_entered || now != _synced)
+        {
+            if (_entered && _synced.Step != now.Item2)
+                _focusTitle = true;
+
+            _entered = true;
+            _synced = now;
+            SyncDock();
+        }
+    }
+
+    // A step change moves the focus to the step title, so a keyboard or screen-reader user lands on the new step and not on the key they pressed.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusTitle)
+            return;
+
+        _focusTitle = false;
+        await _titleRef.FocusAsync();
+    }
+
+    private void SyncDock()
+    {
+        var keys = new List<DockKey>(3);
+        var isLast = Step >= StepCount;
+
+        switch (Mode)
+        {
+            case WizardMode.Create:
+                keys.Add(Key(Step <= 1 ? Shared["Common.Cancel"].Value : Shared["Common.Back"].Value, Step <= 1 ? "close" : "back-arrow", Step <= 1 ? OnCancel : OnBack));
+                keys.Add(Key(Shared["Wizard.Draft"].Value, "draft", OnDraft));
+                keys.Add(isLast
+                    ? Key(FinishLabelResolved, "check", OnFinish, DockKeyKind.Primary, CanFinish)
+                    : Key(string.IsNullOrWhiteSpace(NextLabel) ? Shared["Common.Next"].Value : NextLabel, "chevron-right", OnNext, DockKeyKind.Primary, CanNext));
+                break;
+
+            case WizardMode.EditOverview:
+                keys.Add(Key(Shared["Common.Cancel"].Value, "close", OnCancel));
+                keys.Add(Key(Shared["Common.Save"].Value, "check", OnSave, DockKeyKind.Primary, CanSave));
+                break;
+
+            case WizardMode.EditStep:
+                keys.Add(Key(Shared["Common.Back"].Value, "back-arrow", OnBack));
+                keys.Add(Key(Shared["Common.Save"].Value, "check", OnSave, DockKeyKind.Primary, CanSave));
+                break;
+        }
+
+        var confirm = keys[^1];
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: confirm.OnClick,
+            SaveLabel: confirm.Label,
+            OnClose: () => OnCancel.InvokeAsync(),
+            CloseLabel: Shared["Common.Cancel"].Value,
+            Keys: keys));
+    }
+
+    // While one key's callback runs every key is off, so a double press cannot send twice; the keys come back when it returns.
+    private DockKey Key(string label, string icon, EventCallback callback, DockKeyKind kind = DockKeyKind.Default, bool enabled = true) =>
+        new(label, icon, EventCallback.Factory.Create(this, () => RunAsync(callback)), kind, Enabled: enabled && !_busy);
+
+    private async Task RunAsync(EventCallback callback)
+    {
+        if (_busy || !callback.HasDelegate)
+            return;
+
+        _busy = true;
+        OnParametersSet();
+        try
+        {
+            await callback.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+            OnParametersSet();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_entered)
+            Dock.Exit(_dockToken);
+    }
+}
