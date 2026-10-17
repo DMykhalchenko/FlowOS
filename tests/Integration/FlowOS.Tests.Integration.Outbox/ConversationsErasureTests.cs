@@ -181,7 +181,7 @@ public sealed class ConversationsErasureTests : IClassFixture<OutboxFixture>
         await SendAsync(_student, Student, Teacher, "My words");
 
         await using var read = NewContext();
-        var export = await new ExportConversationsHandler(new EfConversationRepository(read))
+        var export = await new ExportConversationsHandler(new EfConversationRepository(read), new EfUserMessageTemplateRepository(read))
             .HandleAsync(new ExportConversationsQuery(_student), default);
 
         Assert.Equal("My words", Assert.Single(export.Messages).Text);

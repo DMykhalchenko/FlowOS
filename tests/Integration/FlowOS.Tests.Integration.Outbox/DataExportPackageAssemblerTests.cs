@@ -35,8 +35,12 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), account ?? new NoAccount(), TimeProvider.System);
 
     // #7845 — the export reads Conversations too; a person with none gets no conversations entry.
-    private ExportConversationsHandler Conversations() => new(new EfConversationRepository(
-        new ConversationsDbContext(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_db.ConnectionString).Options)));
+    private ExportConversationsHandler Conversations() => new(
+        new EfConversationRepository(Ctx(_db.ConnectionString)),
+        new EfUserMessageTemplateRepository(Ctx(_db.ConnectionString)));
+
+    private static ConversationsDbContext Ctx(string connectionString) =>
+        new(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(connectionString).Options);
 
     // Two tenants, because a person's dossier spans every studio they take part in and a tenant-scoped
     // read would return a plausible, incomplete archive.
@@ -192,6 +196,36 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         await using var log2 = Log();
         var stranger = Read(await Assembler(log2).AssembleAsync(PlatformActorId.New(), CancellationToken.None));
         Assert.False(stranger.ContainsKey("conversations.messages.json"));
+    }
+
+    // DEC-363 (owner, 2026-10-17) — «Забрати копію даних» carries the person's OWN templates and no one else's, a space's included.
+    [Fact]
+    public async Task TheArchive_CarriesTheirOwnTemplates_AndNotAnotherPersonsNorASpaces()
+    {
+        var me = PlatformActorId.New();
+        var other = PlatformActorId.New();
+        await using (var conversations = new ConversationsDbContext(
+                         new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(_db.ConnectionString).Options))
+        {
+            var now = DateTimeOffset.UtcNow;
+            conversations.UserMessageTemplates.Add(FlowOS.Modules.Conversations.Domain.Aggregates.UserMessageTemplate.Create(
+                FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Person(me), "Моє вітання", "Привіт, {{name}}!", now));
+            conversations.UserMessageTemplates.Add(FlowOS.Modules.Conversations.Domain.Aggregates.UserMessageTemplate.Create(
+                FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Person(other), "Чуже вітання", "Чужий шаблон", now));
+            conversations.UserMessageTemplates.Add(FlowOS.Modules.Conversations.Domain.Aggregates.UserMessageTemplate.Create(
+                FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.Space(TenantId.New()), "Шаблон простору", "Шаблон простору", now));
+            await conversations.SaveChangesAsync();
+        }
+
+        await using var log = Log();
+        var entries = Read(await Assembler(log).AssembleAsync(me, CancellationToken.None));
+
+        Assert.True(entries.ContainsKey("conversations.messages.json"), "a person with only templates still gets the conversations entry");
+        var body = entries["conversations.messages.json"];
+        Assert.Contains("Моє вітання", body, StringComparison.Ordinal);
+        Assert.Contains("Привіт, {{name}}!", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Чуже вітання", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Шаблон простору", body, StringComparison.Ordinal);
     }
 
     private static Dictionary<string, string> Read(byte[] archive)

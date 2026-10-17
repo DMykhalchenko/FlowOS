@@ -712,6 +712,52 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label.StartsWith("Send to") && k.Enabled);
     }
 
+    // D24-C3 in the booked step: «Шаблони» pours a template into the step's field, the class and the space are filled, «{{name}}» stays
+    // for the host to edit (many people are written to), and nothing is sent by choosing it.
+    [Fact]
+    public async Task ATemplateChosenInTheBookedStep_BecomesTheDraft_WithTheClassFilled_AndSendsNothing()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var fake = new FakeSendToBooked(withAccount: 2, withoutAccount: 0);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
+        Services.AddScoped<FlowOS.Web.Conversations.IUserTemplatesClient>(_ => new FakeTemplates(
+            new FlowOS.Web.Conversations.UserTemplateRow(Guid.NewGuid(), "Нагадування", "{{name}}, {{class}} у {{space}}", ["name", "class", "space"])));
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Message those booked"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Message those booked").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-tpl")));
+
+        cut.Find(".wtb-tpl").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Нагадування", cut.Find(".tp-row-title").TextContent));
+        cut.Find(".tp-pick").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("{{name}}, Ранкова Hatha у My Studio", cut.Find(".wtb-field").GetAttribute("value")));
+        Assert.Empty(cut.FindAll(".tp"));
+        Assert.Equal(0, fake.Sends);
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys!.First(k => k.Label == "Send to 2 people").Enabled));
+    }
+
+    private sealed class FakeTemplates(params FlowOS.Web.Conversations.UserTemplateRow[] rows) : FlowOS.Web.Conversations.IUserTemplatesClient
+    {
+        public Task<FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.UserTemplateRow>>> ListAsync(
+            Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<IReadOnlyList<FlowOS.Web.Conversations.UserTemplateRow>>.Success(rows));
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> CreateAsync(
+            Guid actorId, Guid? actingForSpaceId, string? title, string? body, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> UpdateAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid templateId, string? title, string? body, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<bool>> DeleteAsync(
+            Guid actorId, Guid? actingForSpaceId, Guid templateId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
     // K7: the key is the host's alone — a student looking at the same class, and a host of ANOTHER studio, are not offered it.
     [Fact]
     public void AStudent_IsNotOfferedTheWriteToBookedKey()

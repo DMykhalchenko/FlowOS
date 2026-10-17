@@ -20,3 +20,16 @@
 .wtb-outcome { margin: 0; font: 600 15px/1.4 var(--sans); color: var(--sumi); }
 .wtb-outcome--partial { font-weight: 400; font-size: 13px; color: var(--sumi-3); }
 .wtb-error { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--sumi); }
+.wtb-tools { display: flex; }
+.wtb-tpl {
+    min-height: 40px;
+    padding: 0 14px;
+    background: none;
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-pill, 100px);
+    font: 600 13px var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+.wtb-tpl:disabled { opacity: .4; cursor: default; }
+.wtb-tpl:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }

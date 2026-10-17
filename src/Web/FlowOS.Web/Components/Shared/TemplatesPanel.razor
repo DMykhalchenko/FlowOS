@@ -1,0 +1,249 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7450 (D24-C3, board ConvoTpl) — «Шаблони»: a panel that rises over the conversation (and over «Написати записаним»), title «Шаблони», sub «стають чернеткою —
+   можна змінити», a row per template (title + the first words), «+ Новий шаблон», «Назад». CHOOSING a template pours it into the field as a DRAFT with its
+   substitutions filled and closes the panel; NOTHING IS SENT by choosing it. A template can be edited and deleted here, and a new one made, by whoever may act as
+   the owner of the list (the person, or — in a conversation as a space — its owner and administrators). Everything goes through IUserTemplatesClient, which
+   refuses anyone else in its own words. *@
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.Conversations.Domain.ValueObjects
+@using FlowOS.Web.Conversations
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Security
+@inject IUserTemplatesClient Templates
+@inject IStringLocalizer<SharedResource> Localizer
+
+<section class="tp" aria-label="@Localizer["Templates.Title"]">
+    <header class="tp-head">
+        <h2 class="tp-title">@Localizer["Templates.Title"]</h2>
+        <p class="tp-sub">@Localizer["Templates.Sub"]</p>
+    </header>
+
+    @if (_state == PanelState.Loading)
+    {
+        <FlowSkeleton Lines="3" />
+    }
+    else if (_state == PanelState.Error)
+    {
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]" Body="@Localizer["MyNotifications.ErrorBody"]" OnRetry="LoadAsync" />
+    }
+    else if (_editing)
+    {
+        <div class="tp-form">
+            <label class="tp-label" for="tp-title">@Localizer["Templates.TitleLabel"]</label>
+            <input id="tp-title" class="tp-input" maxlength="@TemplateTitle.MaxTextElements" value="@_title" @oninput="e => _title = e.Value?.ToString() ?? string.Empty" />
+            <label class="tp-label" for="tp-body">@Localizer["Templates.BodyLabel"]</label>
+            <textarea id="tp-body" class="tp-input tp-body" rows="4" value="@_body" @oninput="e => _body = e.Value?.ToString() ?? string.Empty"></textarea>
+            <div class="tp-chips" role="group" aria-label="@Localizer["Templates.Insert"]">
+                @foreach (var key in TemplateSubstitution.All)
+                {
+                    var token = "{{" + key + "}}";
+                    <button type="button" class="tp-chip" @onclick="() => Insert(token)">@Localizer["Templates.Sub." + key]</button>
+                }
+            </div>
+            @if (_failure is { Length: > 0 })
+            {
+                <p class="tp-error" role="alert">@_failure</p>
+            }
+            <div class="tp-acts">
+                <button type="button" class="tp-act tp-act--primary" @onclick="SaveAsync" disabled="@_busy">@Localizer["Templates.Save"]</button>
+                <button type="button" class="tp-act" @onclick="CancelEdit" disabled="@_busy">@Localizer["Templates.Cancel"]</button>
+                @if (_editingId is not null)
+                {
+                    <button type="button" class="tp-act tp-act--danger" @onclick="DeleteAsync" disabled="@_busy">@Localizer["Templates.Delete"]</button>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (_rows.Count == 0)
+        {
+            <p class="tp-empty">@Localizer["Templates.Empty"]</p>
+        }
+        else
+        {
+            <ul class="tp-list">
+                @foreach (var row in _rows)
+                {
+                    <li class="tp-row">
+                        <button type="button" class="tp-pick" @onclick="() => ChooseAsync(row)">
+                            <span class="tp-row-title">@row.Title</span>
+                            <span class="tp-row-body">@FirstWords(row.Body)</span>
+                        </button>
+                        <button type="button" class="tp-edit" aria-label="@Localizer["Templates.Edit"]" @onclick="() => Edit(row)">✎</button>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="tp-foot">
+            <button type="button" class="tp-act tp-act--primary" @onclick="NewTemplate">@Localizer["Templates.New"]</button>
+            <button type="button" class="tp-act" @onclick="() => OnClose.InvokeAsync()">@Localizer["Templates.Back"]</button>
+        </div>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // The side the templates belong to: null = the person's own, a space's id = that space's (the owner and administrators').
+    [Parameter] public Guid? ActingForSpaceId { get; set; }
+
+    // The context a chosen template is filled from (see TemplateDraft): who is written to, for which space, about which class.
+    [Parameter] public string? RecipientName { get; set; }
+    [Parameter] public string? SpaceName { get; set; }
+    [Parameter] public ClassCard? About { get; set; }
+
+    // The studio's clock for «{{time}}», in the reader's culture.
+    [Parameter] public Func<DateTimeOffset, string> When { get; set; } = start => start.ToString("g");
+
+    // The filled draft; the page puts it in its field. Nothing is sent.
+    [Parameter] public EventCallback<string> OnChosen { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private enum PanelState { Loading, Ready, Error }
+
+    private PanelState _state = PanelState.Loading;
+    private IReadOnlyList<UserTemplateRow> _rows = [];
+    private Guid _actorId;
+    private bool _editing;
+    private Guid? _editingId;
+    private string _title = string.Empty;
+    private string _body = string.Empty;
+    private string? _failure;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationStateTask is null ? new ClaimsPrincipal(new ClaimsIdentity()) : (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out _actorId))
+        {
+            _state = PanelState.Error;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = PanelState.Loading;
+        try
+        {
+            var result = await Templates.ListAsync(_actorId, ActingForSpaceId, CancellationToken.None);
+            if (result.Kind == ConversationsResultKind.Success)
+            {
+                _rows = result.Value ?? [];
+                _state = PanelState.Ready;
+            }
+            else
+            {
+                _state = PanelState.Error;
+            }
+        }
+        catch (Exception)
+        {
+            _state = PanelState.Error;
+        }
+    }
+
+    private async Task ChooseAsync(UserTemplateRow row) =>
+        await OnChosen.InvokeAsync(TemplateDraft.Fill(row.Body, RecipientName, SpaceName, About, When));
+
+    private void NewTemplate()
+    {
+        _editingId = null;
+        _title = string.Empty;
+        _body = string.Empty;
+        _failure = null;
+        _editing = true;
+    }
+
+    private void Edit(UserTemplateRow row)
+    {
+        _editingId = row.Id;
+        _title = row.Title;
+        _body = row.Body;
+        _failure = null;
+        _editing = true;
+    }
+
+    private void CancelEdit()
+    {
+        _editing = false;
+        _failure = null;
+    }
+
+    // A substitution is added to the end of the body: a chip is a shortcut for typing the token, and the person can move it.
+    private void Insert(string token) => _body += token;
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _failure = null;
+        try
+        {
+            var result = _editingId is { } id
+                ? await Templates.UpdateAsync(_actorId, ActingForSpaceId, id, _title, _body, CancellationToken.None)
+                : (await Templates.CreateAsync(_actorId, ActingForSpaceId, _title, _body, CancellationToken.None)) is { } created
+                    ? new ConversationsResult<bool>(created.Kind, created.Kind == ConversationsResultKind.Success, created.Message)
+                    : throw new InvalidOperationException();
+
+            switch (result.Kind)
+            {
+                case ConversationsResultKind.Success:
+                    _editing = false;
+                    await LoadAsync();
+                    break;
+                case ConversationsResultKind.Refused:
+                    _failure = Words(result.Message);
+                    break;
+                default:
+                    _editing = false;
+                    await LoadAsync();
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            _failure = Localizer["Templates.Failed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_editingId is not { } id)
+            return;
+
+        _busy = true;
+        try
+        {
+            await Templates.DeleteAsync(_actorId, ActingForSpaceId, id, CancellationToken.None);
+            _editing = false;
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            _failure = Localizer["Templates.Failed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string Words(string? key) =>
+        key is not null && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Templates.Failed"].Value;
+
+    // «title + the first words»: a single line the row can truncate.
+    private static string FirstWords(string body)
+    {
+        var line = body.ReplaceLineEndings(" ").Trim();
+        return line.Length <= 80 ? line : string.Concat(line.AsSpan(0, 80), "…");
+    }
+}

@@ -1,7 +1,9 @@
 <!-- Mockup for docs/ui/pages/admin/schedule/new/spec.md — /admin/schedule/new, the five-step wizard (D13-W1..W5 = DEC-204, #7317).
      Layout: AdminDisciplineGateLayout. Tokens linked from the real src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css (provenance note, not duplicated locally).
-     Drawn from docs/ui/redesign/canvas/Event*.html. Rows whose canon is OPEN are deliberately NOT drawn (spec → Wizard → Open questions):
-     «Що взяти з собою» (Q1), абонементи (Q2), Опис/Учасники (Q7). «Місць у залі» is drawn as a plain field (Q3). Format is the three-segment control; the Pro badge is not drawn (Q4).
+     Drawn from docs/ui/redesign/canvas/Event*.html and the owner's answers of 2026-10-17 (spec → Wizard → Owner's answers): Q1 «Що взяти з собою» under the
+     collapsed «Опис»; Q2 абонементи in step 4 (a space as organiser only); Q3 «Місць у залі» number + stepper; Q4 no «Pro» badge by «Ліміт»; Q5 the type choice;
+     Q6 «Створити заняття»; Q7 «Опис» collapsed, «Учасники» in step 4.
+     Open canon-requests, drawn as the spec reads them: CR-1 the type choice is an underlined segment (the owner wrote «чипами»); CR-2 no «Активувати Pro» dock key.
      Controls follow D13-W5: underlined segment (2-4 short options), pick row (long list), switch. No pills. -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
@@ -55,6 +57,9 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
 .review-head { font-family:var(--serif); font-size:22px; margin:0 0 8px; }
 .review .row .val { max-width:70%; }
 .review .change { color:var(--take); font-size:13px; margin-left:10px; }
+.stepper { display:flex; align-items:center; gap:8px; }
+.stepper input { width:64px; text-align:center; }
+.stepper .stp { width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:20px; color:var(--take); border:1px solid var(--line-1); border-radius:8px; flex:none; }
 .hint { font-size:12.5px; color:var(--sumi-3); margin:10px 0 0; }
 .dock { position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); display:flex; justify-content:center; background:linear-gradient(to top, var(--paper) 70%, transparent); }
 .flow-plate { display:inline-flex; border:1px solid var(--line-1); border-radius:8px; overflow:hidden; background:var(--paper-1); }
@@ -82,13 +87,15 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
     <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="on"></i><i></i><i></i><i></i><i></i></div>
     <h1 class="step-title">Що за заняття</h1>
     <div class="row pick"><span class="lbl">Організатор</span><span class="val">Простір Дихання<small>мій простір</small></span></div>
-    <div class="row pick"><span class="lbl">Тип</span><span class="val">Заняття · одне</span></div>
+    <div class="seggrp"><div class="lbl"><span>Тип</span></div><div class="seg" role="radiogroup"><span class="on">Заняття</span><span>Майстер-клас</span><span>Індивідуальне</span></div></div>
     <div class="row"><span class="lbl">Складники практики</span><span class="val">разом 110 хв</span></div>
     <div class="part"><span>Віньяса <small>Марія Б.</small></span><span>60 хв</span></div>
     <div class="part"><span>Звукотерапія <small>Остап Г.</small></span><span>20 хв</span></div>
     <div class="part"><span>Чайна церемонія <small>Марія Б.</small></span><span>30 хв</span></div>
     <div class="add">+ Додати частину · звук, чай, медитація…</div>
     <div class="field"><label>Назва</label><input value="Вечірня віньяса"></div>
+    <div class="row pick"><span class="lbl">Опис</span><span class="val">необов'язково</span></div>
+    <div class="field"><label>Що взяти з собою</label><input placeholder="килимок, вода, теплі шкарпетки"></div>
     <div class="row pick"><span class="lbl">Обкладинка</span><span class="val">Додати фото<small>інакше — лого</small></span></div>
   </section>
 
@@ -120,8 +127,10 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
     <h1 class="step-title">Хто й скільки</h1>
     <div class="row"><span class="lbl">Розрахунок із простором</span><span class="val">Безкоштовно<small>погоджено</small></span></div>
     <div class="row pick"><span class="lbl">Веде</span><span class="val">Марія Бондар</span></div>
-    <div class="field"><label>Місць у залі</label><input value="14"></div>
+    <div class="field"><label>Місць у залі</label><div class="stepper"><span class="stp">−</span><input value="14" aria-label="Місць у залі"><span class="stp">+</span></div><div class="help">Не більше, ніж у залі: 14 місць.</div></div>
+    <div class="row pick"><span class="lbl">Учасники</span><span class="val">усі учні простору<small>хто може записатися</small></span></div>
     <div class="field"><label>Ціна, ₴</label><input value="350"></div>
+    <div class="row pick"><span class="lbl">Абонементи</span><span class="val">Місяць безліміт · 10 занять<small>які простір приймає</small></span></div>
     <div class="sw on" role="switch" aria-checked="true"><span class="t">Перше заняття безкоштовне<small>для нових учнів простору</small></span><span class="knob"></span></div>
     <div class="sw on" role="switch" aria-checked="true"><span class="t">Черга, коли повно<small>звільнене місце — першому в черзі</small></span><span class="knob"></span></div>
   </section>
@@ -136,7 +145,7 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
     <div class="row"><span class="lbl">Де</span><span class="val">Світлий зал + Google Meet<span class="change">Змінити</span></span></div>
     <div class="row"><span class="lbl">Хто</span><span class="val">Марія Бондар<span class="change">Змінити</span></span></div>
     <div class="row"><span class="lbl">Місця й ціна</span><span class="val">14 у залі · 350 ₴ · перше безкоштовне<span class="change">Змінити</span></span></div>
-    <p class="note">«Чернетка» є на кожному кроці й зберігає без публікації. «Створити» — одразу в розкладі.</p>
+    <p class="note">«Чернетка» є на кожному кроці й зберігає без публікації. «Створити заняття» — одразу в розкладі.</p>
   </section>
 
   <!-- ============ EDIT (no progress, no «Чернетка») ============ -->
@@ -167,7 +176,7 @@ h1.step-title { font-family:var(--serif); font-size:24px; font-weight:500; margi
   <div class="flow-plate" data-dock="2"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
   <div class="flow-plate" data-dock="3"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
   <div class="flow-plate" data-dock="4"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Далі</button></div>
-  <div class="flow-plate" data-dock="5"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Створити</button></div>
+  <div class="flow-plate" data-dock="5"><button class="flow-key">Назад</button><button class="flow-key">Чернетка</button><button class="flow-key lit">Створити заняття</button></div>
   <div class="flow-plate" data-dock="e0"><button class="flow-key">Скасувати</button><button class="flow-key lit">Зберегти</button></div>
   <div class="flow-plate" data-dock="e3"><button class="flow-key">Назад</button><button class="flow-key lit">Зберегти</button></div>
 </div>
