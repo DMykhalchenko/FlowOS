@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 
 public sealed record MarkNotificationFailedCommand(
     NotificationId Id,
-    TenantId TenantId,
+    TenantId? TenantId,
     string AttemptKey,
     string FailureCode,
     DateTimeOffset FailedAtUtc,

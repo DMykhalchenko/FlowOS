@@ -84,6 +84,26 @@ public sealed class MessengerNotificationDispatchWorkerTests
     private static readonly MessengerTemplate TaggedTemplate =
         new("Ваше заняття підтверджено.", MessengerMessageTags.ConfirmedEventUpdate);
 
+    // DEC-366 — the studio's own Pages and bindings need a studio; the platform bot is the only Messenger path for a person without one. With no
+    // platform bot wired (`platform: null` here) a request with no studio has nowhere to go: Undeliverable, never a throw on the missing tenant. The
+    // binding below belongs to a studio and is deliberately present, so the answer is the missing studio and not an absent binding.
+    [Fact]
+    public async Task ProcessOneAsync_ARequestWithNoStudio_IsUndeliverable_AndTheStudiosPageIsNotConsulted()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var notification = NotificationRequest.Create(
+            null, NotificationChannel.Messenger, "booking.confirmed", $"actor:{actor.Value}", "corr-studio-less", true, false);
+
+        var (outcome, stored) = await RunAsync(
+            notification, MakeBinding(actor, insideWindow: true), MakeConnection(), TaggedTemplate, client: null,
+            MessengerSendResult.Sent("provider-msg-1"));
+
+        Assert.False(outcome);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, stored.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientHasNoAddress, stored.FailureCode);
+        Assert.Null(stored.TenantIdOrNull);
+    }
+
     [Fact]
     public async Task ProcessOneAsync_UnparseableRecipientRef_MarksFailedNotResolved()
     {
@@ -617,18 +637,18 @@ public sealed class MessengerNotificationDispatchWorkerTests
     {
         private readonly List<NotificationRequest> _store = [];
 
-        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) =>
-            Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId? tenantId, CancellationToken ct) =>
+            Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantIdOrNull == tenantId));
         public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantId == tenantId)]);
+            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantIdOrNull == tenantId)]);
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.Channel == channel)]);
         public Task<IReadOnlyList<NotificationRequest>> GetUnreadAsync(TenantId tenantId, NotificationChannel channel, string templateKey, DateTimeOffset requestedFromUtc, DateTimeOffset requestedToUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(0);
-        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
+        public Task<bool> ExistsForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
             Task.FromResult(false);
-        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
+        public Task<bool> ExistsAnyStatusForCorrelationAsync(TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
             Task.FromResult(false);
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
         public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) =>

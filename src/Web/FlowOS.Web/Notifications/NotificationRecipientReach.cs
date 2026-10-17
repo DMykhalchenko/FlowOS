@@ -54,7 +54,7 @@ public static class NotificationRecipientReach
     /// to the platform) has none either.
     /// </remarks>
     public static async Task<PlatformActorId?> ResolveActorAsync(
-        TenantId tenantId,
+        TenantId? tenantId,
         RecipientRef recipient,
         IClientRepository clients,
         CancellationToken cancellationToken)
@@ -62,8 +62,12 @@ public static class NotificationRecipientReach
         if (recipient.IsActor)
             return new PlatformActorId(recipient.Id);
 
+        // DEC-366 — a client ref is a studio's row; a request with no studio is addressed by `actor:` only, so this is unreachable for one.
+        if (tenantId is not { } studio)
+            return null;
+
         var client = await clients
-            .FindAsync(new ClientId(recipient.Id), tenantId, cancellationToken)
+            .FindAsync(new ClientId(recipient.Id), studio, cancellationToken)
             .ConfigureAwait(false);
 
         return client is null || client.IsErased ? null : client.LinkedActorId;

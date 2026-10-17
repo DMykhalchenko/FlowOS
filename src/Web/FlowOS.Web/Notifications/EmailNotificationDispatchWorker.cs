@@ -96,7 +96,8 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             due.Count, sent, failed);
     }
 
-    private static async Task<bool> ProcessOneAsync(
+    // internal for the tests that drive one notification through resolve → render → send → mark without the BackgroundService loop.
+    internal static async Task<bool> ProcessOneAsync(
         NotificationRequest notification,
         IServiceProvider sp,
         IEmailSender sender,
@@ -122,7 +123,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             logger.LogInformation(
                 "Email notification {NotificationId} is undeliverable: recipient_has_no_email", notification.Id);
             await markUndeliverable.HandleAsync(new MarkNotificationUndeliverableCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 "recipient_has_no_email", DateTimeOffset.UtcNow), cancellationToken)
                 .ConfigureAwait(false);
             return false;
@@ -144,7 +145,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             if (ok)
             {
                 await markSent.HandleAsync(new MarkNotificationSentCommand(
-                    notification.Id, notification.TenantId, attemptKey,
+                    notification.Id, notification.TenantIdOrNull, attemptKey,
                     ProviderMessageId: attemptKey, DateTimeOffset.UtcNow), cancellationToken)
                     .ConfigureAwait(false);
                 return true;
@@ -154,7 +155,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
                 "Email notification {NotificationId} failed: smtp_transient (willRetry={WillRetry})",
                 notification.Id, willRetry);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 "smtp_transient", DateTimeOffset.UtcNow, willRetry), cancellationToken)
                 .ConfigureAwait(false);
             return false;
@@ -166,7 +167,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             logger.LogInformation(
                 "Email notification {NotificationId} failed: {FailureCode}", notification.Id, ex.Message);
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
-                notification.Id, notification.TenantId, attemptKey,
+                notification.Id, notification.TenantIdOrNull, attemptKey,
                 ex.Message, DateTimeOffset.UtcNow, WillRetry: false), cancellationToken)
                 .ConfigureAwait(false);
             return false;
@@ -238,9 +239,13 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
             return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
         }
 
+        // DEC-366 — a client ref is a studio's row; a request with no studio is addressed by `actor:` only, so this is unreachable for one.
+        if (notification.TenantIdOrNull is not { } studio)
+            return null;
+
         var clients = sp.GetRequiredService<IClientRepository>();
         var client = await clients
-            .FindAsync(new ClientId(recipient.Id), notification.TenantId, cancellationToken)
+            .FindAsync(new ClientId(recipient.Id), studio, cancellationToken)
             .ConfigureAwait(false);
 
         // An erased client has no address to write to, and that is the point of erasing them (#2369).

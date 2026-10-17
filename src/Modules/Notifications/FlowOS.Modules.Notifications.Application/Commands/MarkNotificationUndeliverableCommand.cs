@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 
 public sealed record MarkNotificationUndeliverableCommand(
     NotificationId Id,
-    TenantId TenantId,
+    TenantId? TenantId,
     string AttemptKey,
     string ReasonCode,
     DateTimeOffset OccurredAtUtc);

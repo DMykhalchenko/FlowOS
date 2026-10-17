@@ -11,7 +11,8 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 namespace FlowOS.Modules.Notifications.Application.Commands;
 
 public sealed record RequestNotificationCommand(
-    TenantId TenantId,
+    // Null for a notification of a class with no studio (DEC-366): legal only with an `actor:` recipient.
+    TenantId? TenantId,
     NotificationChannel Channel,
     string TemplateKey,
     string RecipientRef,
@@ -24,7 +25,7 @@ public sealed record RequestNotificationCommand(
     bool IsRequeue = false)
 {
     public RequestNotificationCommand(
-        TenantId TenantId,
+        TenantId? TenantId,
         NotificationChannel Channel,
         string TemplateKey,
         string RecipientRef,
@@ -72,8 +73,12 @@ public sealed class RequestNotificationHandler
         // was acceptable, and the check that existed to catch typos was quietly enforcing "you must be a
         // customer to be reachable". Both kinds route now, on every channel, so the rule is what it always
         // claimed to be: the ref must NAME somebody.
-        if (!RecipientRef.TryParse(command.RecipientRef, out _))
+        if (!RecipientRef.TryParse(command.RecipientRef, out var parsedRecipient))
             throw new InvalidOperationException(DomainErrorCodes.Notification.InvalidRecipientRef);
+
+        // DEC-366 — refused before any tenant-scoped lookup is reached: a client ref names a studio's CRM row and cannot be read without the studio.
+        if (command.TenantId is null && !parsedRecipient.IsActor)
+            throw new InvalidOperationException(DomainErrorCodes.Notification.StudioLessRequiresActorRecipient);
 
         // ChannelConfigured / DuplicateRequest used to be caller-supplied and every caller hardcoded
         // them (true/false) — computed here instead so no future call site can get this wrong.
@@ -165,7 +170,7 @@ public sealed class RequestNotificationHandler
         else
         {
             var preference = await _preferences.FindAsync(
-                command.TenantId, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
+                command.TenantId!.Value, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
                 .ConfigureAwait(false);
             if (preference is not null)
                 return preference.IsEnabled;
@@ -177,7 +182,11 @@ public sealed class RequestNotificationHandler
         // behaviour applies (Operational on, every channel on) — so an unconfigured tenant changes no delivery
         // outcome. Transactional never reaches here (bypassed above), so a muted channel default can never
         // suppress a receipt (INV: Transactional stays deliverable on at least one channel).
-        var tenantDefaults = await _tenantDefaults.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+        // DEC-366 — a request with no studio has no studio defaults to inherit: the platform's own apply (delivery allowed).
+        if (command.TenantId is not { } defaultsTenant)
+            return true;
+
+        var tenantDefaults = await _tenantDefaults.FindAsync(defaultsTenant, cancellationToken).ConfigureAwait(false);
         if (tenantDefaults is null)
             return true;
         return tenantDefaults.IsEnabledByDefault(classification)
@@ -253,7 +262,9 @@ public sealed class RequestNotificationHandler
         }
         else
         {
-            var tenantDefaults = await _tenantDefaults.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+            var tenantDefaults = command.TenantId is { } quietTenant
+                ? await _tenantDefaults.FindAsync(quietTenant, cancellationToken).ConfigureAwait(false)
+                : null;
             window = tenantDefaults?.DefaultQuietHoursWindow ?? PlatformQuietHoursDefault.Window;
         }
         return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc), false);

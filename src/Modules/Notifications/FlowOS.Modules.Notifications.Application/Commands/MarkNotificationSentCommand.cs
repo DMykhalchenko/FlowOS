@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 
 public sealed record MarkNotificationSentCommand(
     NotificationId Id,
-    TenantId TenantId,
+    TenantId? TenantId,
     string AttemptKey,
     string ProviderMessageId,
     DateTimeOffset DeliveredAtUtc);

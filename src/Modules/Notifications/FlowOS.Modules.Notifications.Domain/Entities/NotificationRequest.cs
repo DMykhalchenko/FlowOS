@@ -84,7 +84,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
 
     private NotificationRequest(
         NotificationId id,
-        TenantId tenantId,
+        TenantId? tenantId,
         NotificationChannel channel,
         string templateKey,
         string recipientRef,
@@ -108,7 +108,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     }
 
     public static NotificationRequest Create(
-        TenantId tenantId,
+        TenantId? tenantId,
         NotificationChannel channel,
         string templateKey,
         string recipientRef,
@@ -126,6 +126,10 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         // column is NOT NULL but not NOT-EMPTY, and the (recipient, correlation, channel, template)
         // dedup tuple works the same whether correlationKey is "" or a real ref (#4009).
         ArgumentNullException.ThrowIfNull(correlationKey);
+
+        // DEC-366 — no studio means no CRM: a `client:` ref is a studio's row for a person and cannot be addressed without it.
+        if (tenantId is null && !(FlowOS.Modules.Notifications.Domain.ValueObjects.RecipientRef.TryParse(recipientRef, out var recipient) && recipient.IsActor))
+            throw new InvalidOperationException("notification.studio_less_requires_actor_recipient");
 
         if (!channelConfigured)
             throw new InvalidOperationException("notification.channel_not_configured");
