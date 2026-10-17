@@ -81,6 +81,12 @@ public static class AccountEndpoints
            .DisableAntiforgery()
            .RequireRateLimiting("phone-otp-verify");
 
+        // DEC-365 (#7378) — the answer to the phone-claim letter, posted from the page the letter's link opens (a GET never answers: mail scanners open links).
+        app.MapPost("/account/phone-claim/resolve", HandlePhoneClaimResolve)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-phone-claim");
+
         // The way OUT of the code step. GET on purpose: it CANCELS an attempt in flight — creates
         // nothing, spends nothing — so the worst a prefetch can do is end an attempt already abandoned.
         app.MapGet("/account/sign-in/phone/restart", HandlePhoneDoorRestart)
@@ -481,6 +487,15 @@ public static class AccountEndpoints
     /// account is created, and it cannot run without a verified code — so DEC-117's invariant holds by
     /// construction here rather than by a check that could be forgotten.
     /// </summary>
+    private static async Task<IResult> HandlePhoneClaimResolve(
+        IPhoneClaimService claims,
+        [Microsoft.AspNetCore.Mvc.FromForm] PhoneClaimResolveRequest request,
+        CancellationToken ct)
+    {
+        var outcome = await claims.ResolveAsync(request.Token, request.Answer, ct);
+        return Results.Redirect($"{PhoneClaimService.Route}?result={outcome.ToString().ToLowerInvariant()}");
+    }
+
     private static async Task<IResult> HandlePhoneDoorConfirm(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
@@ -491,6 +506,8 @@ public static class AccountEndpoints
         ITeacherStudentInvitationClient teacherInvitations,
         VerifyPhoneVerificationCodeHandler verifyHandler,
         IDataProtectionProvider dataProtection,
+        IPhoneClaimService phoneClaims,
+        IConfiguration configuration,
         [Microsoft.AspNetCore.Mvc.FromForm] PhoneDoorConfirmRequest request,
         CancellationToken ct)
     {
@@ -589,15 +606,31 @@ public static class AccountEndpoints
 
         if (conflicting is not null)
         {
-            ctx.RequestServices.GetRequiredService<ILoggerFactory>()
-                .CreateLogger("FlowOS.Web.Account.PhoneDoor")
-                .LogWarning(
-                    "The phone door proved a number already held by account {AccountId}, whose key is not "
-                    + "that number (confirmed: {Confirmed}); refusing rather than creating a second "
-                    + "account. That account predates #5135 and needs its UserName migrated to the phone "
-                    + "key (#5403)",
+            var phoneDoorLogger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Account.PhoneDoor");
+
+            // DEC-365 (#7378) — the number is proved, and an email-keyed account holds it. That account's OWNER is the one who can say whether it is theirs:
+            // a letter goes to its email, and this door says only that one was sent (and to which masked address). No email on the account, or a letter that
+            // could not be sent, is the old refusal — the person is never told a letter is on its way when it is not.
+            var claim = await phoneClaims.IssueAndSendAsync(
+                conflicting.AccountId, phoneKey, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
+            if (claim.Sent)
+            {
+                phoneDoorLogger.LogInformation(
+                    "The phone door proved a number held by account {AccountId} (confirmed: {Confirmed}), whose key is not that number; "
+                    + "no second account was created, and the account's owner was asked by letter (DEC-365)",
                     conflicting.AccountId,
                     conflicting.Confirmed);
+
+                return Results.Redirect(PhoneDoorUrl(claimTo: claim.MaskedEmail, returnUrl: pending.ReturnUrl));
+            }
+
+            phoneDoorLogger.LogWarning(
+                "The phone door proved a number already held by account {AccountId}, whose key is not "
+                + "that number (confirmed: {Confirmed}); refusing rather than creating a second "
+                + "account, and no claim letter could be sent (no email on the account, or no transport). That account predates #5135 and needs its "
+                + "UserName migrated to the phone key (#5403)",
+                conflicting.AccountId,
+                conflicting.Confirmed);
 
             return Results.Redirect(PhoneDoorUrl(
                 error: "phone_held_by_another_sign_in", returnUrl: pending.ReturnUrl));
@@ -780,7 +813,7 @@ public static class AccountEndpoints
     /// only after it parses, and step two never trusts it.
     private static string PhoneDoorUrl(
         string? phase = null, string? phone = null, string? error = null,
-        string? invite = null, string? returnUrl = null)
+        string? invite = null, string? returnUrl = null, string? claimTo = null)
     {
         var url = "/account/sign-in";
         var sep = '?';
@@ -797,6 +830,11 @@ public static class AccountEndpoints
         Add("error", error);
         Add("invite", invite);
         Add("ReturnUrl", returnUrl);
+        if (!string.IsNullOrWhiteSpace(claimTo))
+        {
+            Add("claim", "sent");
+            Add("to", claimTo);
+        }
         return url;
     }
 
@@ -2904,6 +2942,8 @@ internal sealed class PhoneDoorRequest
     public string? ReturnUrl { get; set; }
 }
 internal sealed record ForgotPasswordRequest(string? Email);
+internal sealed record PhoneClaimResolveRequest(string? Token, string? Answer);
+
 internal sealed class PhoneDoorConfirmRequest
 {
     public string? Code { get; set; }

@@ -1,0 +1,123 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/account/phone-claim"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Account
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IPhoneClaimService Claims
+
+@* DEC-365 (#7378, docs/ui/pages/account/phone-claim/spec.md) — where the two links of the letter land. NOTHING changes on GET: mail scanners and link
+   previewers open every link in a letter, so the answer is a POST from this page. The three ways a link can fail are three screens, because the platform
+   owns the token and so knows the cause (D32-K9, D33-E1). *@
+
+<PageTitle>@Localizer["PhoneClaim.PageTitle"] — FlowOS</PageTitle>
+
+<div class="claim-form">
+    @switch (_view)
+    {
+        case View.QuestionYes:
+            <h1 class="claim-title">@Localizer["PhoneClaim.Yes.Title"]</h1>
+            <p class="claim-text">@string.Format(Localizer["PhoneClaim.Yes.Text"].Value, _maskedPhone)</p>
+            <form id="pcf" method="post" action="/account/phone-claim/resolve" hidden>
+                <input type="hidden" name="token" value="@Token" />
+                <input type="hidden" name="answer" value="yes" />
+            </form>
+            break;
+        case View.QuestionNo:
+            <h1 class="claim-title">@Localizer["PhoneClaim.No.Title"]</h1>
+            <p class="claim-text">@string.Format(Localizer["PhoneClaim.No.Text"].Value, _maskedPhone)</p>
+            <form id="pcf" method="post" action="/account/phone-claim/resolve" hidden>
+                <input type="hidden" name="token" value="@Token" />
+                <input type="hidden" name="answer" value="no" />
+            </form>
+            break;
+        case View.DoneYes:
+            <h1 class="claim-title">@Localizer["PhoneClaim.Done.Title"]</h1>
+            <div class="claim-ok" role="status">@Localizer["PhoneClaim.DoneYes.Text"]</div>
+            break;
+        case View.DoneNo:
+            <h1 class="claim-title">@Localizer["PhoneClaim.Done.Title"]</h1>
+            <div class="claim-ok" role="status">@Localizer["PhoneClaim.DoneNo.Text"]</div>
+            break;
+        case View.Expired:
+            <h1 class="claim-title">@Localizer["PhoneClaim.Expired.Title"]</h1>
+            <div class="claim-error" role="alert">@Localizer["PhoneClaim.Expired.Text"]</div>
+            break;
+        case View.Used:
+            <h1 class="claim-title">@Localizer["PhoneClaim.Used.Title"]</h1>
+            <div class="claim-error" role="alert">@Localizer["PhoneClaim.Used.Text"]</div>
+            break;
+        default:
+            <h1 class="claim-title">@Localizer["PhoneClaim.Invalid.Title"]</h1>
+            <div class="claim-error" role="alert">@Localizer["PhoneClaim.Invalid.Text"]</div>
+            break;
+    }
+
+    <div class="auth-util">
+        <AuthLangTheme />
+    </div>
+
+    <AuthDock AriaLabel="@Localizer["PhoneClaim.PageTitle"]">
+        @if (_view is View.QuestionYes)
+        {
+            <button type="submit" form="pcf" class="adk adk-confirm">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                <span>@Localizer["PhoneClaim.Yes.Key"]</span>
+            </button>
+        }
+        else if (_view is View.QuestionNo)
+        {
+            <button type="submit" form="pcf" class="adk adk-confirm">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                <span>@Localizer["PhoneClaim.No.Key"]</span>
+            </button>
+        }
+        <a href="/account/sign-in" class="adk @(_view is View.DoneYes ? "adk-confirm" : "")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Shared["Common.BackToSignIn"]</span>
+        </a>
+    </AuthDock>
+</div>
+
+@code {
+    private enum View { QuestionYes, QuestionNo, DoneYes, DoneNo, Expired, Used, Invalid }
+
+    [SupplyParameterFromQuery] public string? Token { get; set; }
+    [SupplyParameterFromQuery] public string? Answer { get; set; }
+
+    // The POST's answer, carried back as a word: adopted | declined | expired | used | invalid.
+    [SupplyParameterFromQuery] public string? Result { get; set; }
+
+    private View _view = View.Invalid;
+    private string? _maskedPhone;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrEmpty(Result))
+        {
+            _view = Result switch
+            {
+                "adopted" => View.DoneYes,
+                "declined" => View.DoneNo,
+                "expired" => View.Expired,
+                "used" => View.Used,
+                _ => View.Invalid,
+            };
+            return;
+        }
+
+        var preview = await Claims.PreviewAsync(Token, CancellationToken.None);
+        _maskedPhone = preview.MaskedPhone;
+        _view = preview.Standing switch
+        {
+            PhoneClaimStanding.Valid when Answer == "yes" => View.QuestionYes,
+            PhoneClaimStanding.Valid when Answer == "no" => View.QuestionNo,
+            PhoneClaimStanding.Expired => View.Expired,
+            PhoneClaimStanding.Used => View.Used,
+            _ => View.Invalid,
+        };
+    }
+}

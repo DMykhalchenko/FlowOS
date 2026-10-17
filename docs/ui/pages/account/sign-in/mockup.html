@@ -114,6 +114,7 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
       <button data-state="sheet" aria-pressed="false" onclick="showState('sheet')">Email (sheet detail)</button>
       <button data-state="from-booking" aria-pressed="false" onclick="showState('from-booking')">From a booking</button>
       <button data-state="error" aria-pressed="false" onclick="showState('error')">Validation failure</button>
+      <button data-state="claim-sent" aria-pressed="false" onclick="showState('claim-sent')">Claim letter sent (DEC-365)</button>
     </div>
   </div>
   <div class="account-card">
@@ -226,6 +227,13 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
 
       <!-- A refusal on the door itself: the message, and the number still in the field. Retyping it is
            the one thing this door can make somebody do twice, so it never clears it. -->
+      <div class="state-panel" data-state="claim-sent">
+        <h1 class="page-title">Sign in</h1>
+        <div class="banner" role="status">Ми надіслали лист на пошту m•••@gmail.com. Підтвердіть там, що це ваш номер, і поверніться сюди. Лист діє 24 години.</div>
+        <div class="flow-field"><label>Phone number</label><input type="tel" value="+380 67 111 22 33"></div>
+        <button type="submit" class="auth-submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
+      </div>
+
       <div class="state-panel" data-state="error">
         <h1 class="page-title">Sign in</h1>
         <div class="banner banner--error" role="alert">That doesn't look like a phone number we can send to.</div>

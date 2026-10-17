@@ -137,7 +137,7 @@ else if (_state == BookState.SignInRequired)
 
         @if (_guestErrorKey is not null)
         {
-            <div class="bk-error-box" role="alert">
+            <div class="bk-error-box @(_guestErrorKey == "phone_claim_sent" ? "bk-error-box--info" : null)" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
                 <p>
                     @GuestErrorMessage
                     @if (GuestRefusalSignInUrl is { } refusalSignIn)
@@ -494,6 +494,16 @@ else
 
     [SupplyParameterFromQuery(Name = "guestError")]
     public string? GuestErrorQuery { get; set; }
+
+    // DEC-365 (#7378) — the masked email a claim letter went to, carried back by the register door. Shown only when it has the exact shape the door
+    // writes: a query value is anybody's, and «we sent a letter to …» with free text in it is a phishing line.
+    [SupplyParameterFromQuery(Name = "guestClaimTo")]
+    public string? GuestClaimToQuery { get; set; }
+
+    private static readonly System.Text.RegularExpressions.Regex MaskedEmailShape =
+        new(@"^[^\s@•]?•••@[A-Za-z0-9.-]{1,100}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private string? ClaimSentTo => GuestClaimToQuery is { Length: <= 120 } to && MaskedEmailShape.IsMatch(to) ? to : null;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -902,6 +912,7 @@ else
         "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
         "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
         "phone_split_across_accounts" => Localizer["Booking.Guest.Error.PhoneSplit"],
+        "phone_claim_sent" when ClaimSentTo is { } claimTo => Localizer["Booking.Guest.ClaimSent", claimTo],
         "guest_rate_limited" => Localizer["Booking.Guest.Error.RateLimited"],
         _ => ErrorMessageFor(key) ?? Localizer["Booking.Error.Generic"],
     };
@@ -1010,7 +1021,7 @@ else
                 // #6230 — a standing refusal from the door spent no code, so there is nothing to type into
                 // Phase 2: the visitor lands back on the phone step, with the refusal and its sign-in link.
                 // Otherwise the carried name tells the two Phase 2 flavours apart — a sign-in posts none.
-                if (_guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts" or "guest_rate_limited")
+                if (_guestErrorKey is "phone_held_by_another_sign_in" or "phone_split_across_accounts" or "phone_claim_sent" or "guest_rate_limited")
                 {
                     _guestStep = GuestStep.Phone;
                 }
@@ -1528,14 +1539,12 @@ else
                     scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>(), phoneKey, CancellationToken.None);
             }
 
-            if (FlowOS.Web.Booking.PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } refusal)
-            {
-                _guestErrorKey = refusal;
-                LogRefusal(refusal, bookingId: null, RefusalSurface.ErrorBox);
-                return;
-            }
-
-            _guestStanding = standing;
+            // DEC-365 (#7378) — a number held by an email-keyed account (or by two accounts) is NOT refused here any more: until now this told whoever typed a
+            // number, before any code, that an email account held it, which the main door never did. It behaves like a keyed number — the code goes out — and the
+            // register door answers after the code (the claim letter, or the split refusal).
+            _guestStanding = standing == FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount
+                ? standing
+                : FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn;
             if (standing == FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount)
             {
                 _guestStep = GuestStep.Details;

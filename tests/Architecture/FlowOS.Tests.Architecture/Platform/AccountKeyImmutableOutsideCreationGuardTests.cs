@@ -54,6 +54,15 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "UserName = $\"released-{Id:N}\";", 1),
 
+        // AccountPhoneClaimAdoption.AdoptAsync — DEC-365/#7378. The second deliberate path that moves UserName after birth, reviewed against the same question
+        // DEC-126 asks («does a reserve authenticator gain the power to change the key?»): it does not, because the write needs TWO proofs, neither sufficient
+        // alone — receipt of the number by an SMS code at a door (DEC-117's reserve channel), AND the owner of the account's EMAIL answering «Так, це я» to a
+        // single-use, 24-hour letter (PhoneClaimService). An SMS code alone adopting the account was REJECTED by the owner; so was a silent migration. The key
+        // can only move to a number the account already carries in its profile, and only after the canonical conflict lookup found nobody else keying or
+        // confirming it.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/AccountPhoneClaimAdoption.cs",
+            "user.UserName = phone.Value;", 1),
+
         // AccountKeyPhoneChangeService.ChangeAsync — #5408/DEC-126. The one deliberate path that may
         // move UserName after account creation: proving a NEW number by SMS OTP (DEC-117's reserve
         // channel) for the CURRENTLY AUTHENTICATED account, gated by CurrentPassword

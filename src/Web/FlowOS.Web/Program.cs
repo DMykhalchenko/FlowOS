@@ -1137,6 +1137,8 @@ builder.Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
 builder.Services.AddScoped<IPasswordResetMailer, PasswordResetMailer>();
+builder.Services.AddScoped<IPhoneClaimMailer, PhoneClaimMailer>();
+builder.Services.AddScoped<IPhoneClaimService, PhoneClaimService>();
 builder.Services.AddScoped<IEmailConfirmationMailer, EmailConfirmationMailer>();
 
 // #5249 — the queue that carries the mail and SMS sends of the anonymous auth doors off the request

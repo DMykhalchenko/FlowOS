@@ -64,13 +64,13 @@ public sealed class EmailLetterComposerTests
     }
 
     // The other direction: a mood for a key the product does not send is a letter nobody receives, and it
-    // would sit in the map looking like coverage. The two auth keys are the sanctioned exception — they are
+    // would sit in the map looking like coverage. The auth keys (the two account mails and the phone-claim letter, DEC-365) are the sanctioned exception — they are
     // resx prefixes in PublicResource and never pass through the notification pipeline at all.
     [Fact]
-    public void EveryMappedKey_IsEitherRegisteredOrOneOfTheTwoAuthMails()
+    public void EveryMappedKey_IsEitherRegisteredOrOneOfTheAuthMails()
     {
         var stray = EmailLetterMoodMap.MappedKeys
-            .Where(key => key is not (EmailLetterMoodMap.PasswordResetKey or EmailLetterMoodMap.ConfirmEmailKey))
+            .Where(key => key is not (EmailLetterMoodMap.PasswordResetKey or EmailLetterMoodMap.ConfirmEmailKey or EmailLetterMoodMap.PhoneClaimKey))
             .Where(key => !NotificationTaxonomy.IsRegistered(key))
             .ToArray();
 

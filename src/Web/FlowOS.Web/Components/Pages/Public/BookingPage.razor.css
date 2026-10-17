@@ -468,3 +468,10 @@
     }
 
 /* #6767 — the individual-session fill row has no dots before the label, so the 5px dot-to-ratio gap is not wanted. */
+
+/* DEC-365 — the claim letter notice: not an error, so it keeps the box and loses the red. */
+.bk-error-box--info {
+    background: var(--take-lo);
+    border-color: var(--take-line);
+    color: var(--take-ink);
+}

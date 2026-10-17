@@ -101,6 +101,7 @@ public sealed class SitemapCoverageTests
         ["/account/forgot-password"] = "authentication surface — no content to index",
         ["/account/reset-password"] = "authentication surface, reached only by an emailed token",
         ["/account/verify-email"] = "authentication surface, reached only by an emailed token",
+        ["/account/phone-claim"] = "authentication surface, reached only by the link of an emailed single-use token (DEC-365)",
         ["/account/complete-facebook-signup-form"] = "authentication surface, reached only mid-signup",
         // #5304 — the Telegram door's waiting step. Anonymous because the person is mid-sign-in and has
         // no session yet, and useless without the `?code=` its own door minted: indexed, it would be a

@@ -72,6 +72,8 @@ public static class PublicBookingGuestRegisterEndpoints
         IsActorSlotInstructorHandler isSlotInstructor,
         UsableMembershipLookup usableMembership,
         TrialEligibilityLookup trialEligibility,
+        IPhoneClaimService phoneClaims,
+        IConfiguration configuration,
         ILoggerFactory loggerFactory,
         [Microsoft.AspNetCore.Mvc.FromForm] BookingGuestRegisterRequest request,
         CancellationToken cancellationToken)
@@ -91,19 +93,10 @@ public static class PublicBookingGuestRegisterEndpoints
         if (!standingRateLimiter.TryAcquire(FlowOS.Web.Security.SecurityExtensions.ResolveClientIp(ctx)))
             return Results.Redirect(GuestFormUrl(request, "guest_rate_limited"));
 
-        // #6230 (flowos-ops#2085) — asked BEFORE the code is verified, not after: verifying spends it, and
-        // a refusal that follows a spent code strands the visitor on the code step with nothing to type.
-        // The page asked the same question before sending; asked again because this door is a separate
-        // POST, reachable without the page, and it is the one that writes.
+        // The standing is asked BEFORE the code is verified only to know whether a NAME is needed (a sign-in carries none). A number held by an email-keyed
+        // account, or by two accounts, is no longer refused here (flowos-ops#2085 did that, before the code): DEC-365 (#7378) moves both answers to AFTER the code,
+        // exactly as the main door has always answered, so neither door tells anyone who has not proved the phone that an email account holds it.
         var standing = await PublicBookingPhoneStandingLookup.ResolveAsync(userManager, phoneKey, cancellationToken);
-        if (PublicBookingPhoneStandingLookup.RefusalCode(standing) is { } refusal)
-        {
-            logger.LogWarning(
-                "Guest booking registration refused {Standing} for a number the page should have stopped "
-                + "at phone entry; no code was spent (#5403/#5520)",
-                standing);
-            return Results.Redirect(GuestFormUrl(request, refusal));
-        }
 
         // A name is needed only to CREATE an account — a sign-in carries none, and the form sends none.
         var firstName = string.Empty;
@@ -131,6 +124,24 @@ public static class PublicBookingGuestRegisterEndpoints
         catch (InvalidOperationException ex)
         {
             return Results.Redirect(GuestFormUrl(request, ex.Message));
+        }
+
+        // DEC-365 — the code is proved; NOW the number's standing decides. Held by an email-keyed account: its owner is asked by letter, and this door says only
+        // that one was sent (or, with nothing to send it to, the old refusal). Held by two accounts: the old refusal, no letter can choose between them.
+        if (standing == PublicBookingPhoneStanding.SplitAcrossAccounts)
+            return Results.Redirect(GuestFormUrl(request, "phone_split_across_accounts"));
+
+        if (standing == PublicBookingPhoneStanding.HeldElsewhere)
+        {
+            var holder = await AccountPhoneConflictLookup.FindAsync(userManager, confirmedPhone, excluding: null, cancellationToken).ConfigureAwait(false);
+            var claim = holder is null
+                ? null
+                : await phoneClaims.IssueAndSendAsync(
+                    holder.AccountId, confirmedPhone, FlowOS.Web.Presentation.PublicOrigin.Resolve(configuration, ctx.Request), cancellationToken);
+
+            return Results.Redirect(claim is { Sent: true }
+                ? GuestFormUrl(request, "phone_claim_sent") + $"&guestClaimTo={Uri.EscapeDataString(claim.MaskedEmail!)}"
+                : GuestFormUrl(request, "phone_held_by_another_sign_in"));
         }
 
         var email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email!.Trim();

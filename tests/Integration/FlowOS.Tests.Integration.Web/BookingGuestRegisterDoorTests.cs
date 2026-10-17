@@ -3,11 +3,13 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -21,9 +23,9 @@ namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
 /// #6230 (flowos-ops#2085) — <c>/public/book/register</c> asks whether the number already has an account
-/// BEFORE it verifies the code. It used to ask only after <c>VerifyPhoneVerificationCodeCommand</c> had
-/// succeeded, so a number held by another sign-in spent a real code into a refusal. Every test here reads
-/// the stored code afterwards: "refused" is only half the claim, "and the code is still good" is the other.
+/// BEFORE it verifies the code, to know whether a NAME is needed. DEC-365 (#7378) moved the two REFUSALS that used to follow that question (a number held by
+/// an email-keyed account, a number held by two) to AFTER the code, as the main door has always answered — so the tests of those read the stored code
+/// afterwards and expect it SPENT; the tests of what is still refused before the code (a blank name) expect it still good.
 /// </summary>
 /// <remarks>
 /// The slot lookup is substituted to return no slot. The door asks it AFTER the standing check and BEFORE
@@ -38,6 +40,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
 
     private readonly BookingPhoneOtpWebFactory _factory;
     private readonly WebApplicationFactory<Program> _app;
+    private readonly ToggleScheduleClient _schedule = new();
 
     public BookingGuestRegisterDoorTests(BookingPhoneOtpWebFactory factory)
     {
@@ -45,47 +48,112 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
         _factory.Sms.Sent.Clear();
         _factory.Telegram.Sent.Clear();
         _factory.Telegram.IsConfigured = false;
+        _factory.Email.Sent.Clear();
+        _factory.Email.Configured = false;
 
         _app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             services.RemoveAll<IPublicScheduleClient>();
-            services.AddSingleton<IPublicScheduleClient>(new NoSlotScheduleClient());
+            services.AddSingleton<IPublicScheduleClient>(_schedule);
         }));
     }
 
     public void Dispose() => _app.Dispose();
 
-    // The incident itself: a pre-#5135 account holds the number under an email key.
+    // DEC-365 (#7378) — the incident (#6230, flowos-ops#2085) ran the other way: the register door refused a held number BEFORE the code was verified, so
+    // anyone who typed a number learned that an email account held it. Now the code is spent first — exactly as the main door has always done — and only then
+    // does the number's standing decide. These tests need a slot the door can find (the booking half is never reached: every outcome here returns first).
+    private HttpClient NewClaimClient(bool mailTransport)
+    {
+        _factory.Email.Configured = mailTransport;
+        _schedule.Bookable = true;
+        return NewClient();
+    }
+
     [Fact]
-    public async Task ANumberHeldByAnEmailKeyedAccount_IsRefusedBeforeTheCodeIsSpent()
+    public async Task ANumberHeldByAnEmailKeyedAccount_SpendsTheCodeFirst_ThenSendsTheClaimLetter_AndNeverSignsAnyoneIn()
     {
         var key = AccountPhoneKey.Create("+380671236001");
         await SeedEmailKeyedAccountHoldingAsync("legacy-6230a@example.com", key, confirmed: false);
-        using var client = NewClient();
+        using var client = NewClaimClient(mailTransport: true);
         var code = await SendCodeAsync(client, key);
+        _factory.Email.Sent.Clear();
 
-        var response = await PostRegisterAsync(client, key, fullName: "Ada Lovelace", code);
+        var response = await PostRegisterAsync(client, key, fullName: null, code);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("guestError=phone_held_by_another_sign_in", response.Headers.Location!.OriginalString);
-        Assert.Null(StoredCode(key).ConsumedAtUtc);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("guestError=phone_claim_sent", location);
+        Assert.Contains($"guestClaimTo={Uri.EscapeDataString("l•••@example.com")}", location);
+        Assert.DoesNotContain("legacy-6230a", location);
+        Assert.NotNull(StoredCode(key).ConsumedAtUtc);
+        var letter = Assert.Single(_factory.Email.Sent);
+        Assert.Equal("legacy-6230a@example.com", letter.To);
+        Assert.Contains("/account/phone-claim?token=", letter.Body);
+        Assert.DoesNotContain(
+            response.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
     }
 
-    // #5520's shape: keyed by one account, CONFIRMED by another.
+    // With no way to ask the account's owner, the person is not told a letter is on its way: the old refusal, now after the code like every other answer.
     [Fact]
-    public async Task ANumberSplitAcrossTwoAccounts_IsRefusedBeforeTheCodeIsSpent()
+    public async Task ANumberHeldByAnEmailKeyedAccount_WithNoMailTransport_StillRefuses_AfterTheCode()
+    {
+        var key = AccountPhoneKey.Create("+380671236005");
+        await SeedEmailKeyedAccountHoldingAsync("legacy-6230e@example.com", key, confirmed: false);
+        using var client = NewClaimClient(mailTransport: false);
+        var code = await SendCodeAsync(client, key);
+        _factory.Email.Sent.Clear();
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code);
+
+        Assert.Contains("guestError=phone_held_by_another_sign_in", response.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("phone_claim_sent", response.Headers.Location!.OriginalString);
+        Assert.NotNull(StoredCode(key).ConsumedAtUtc);
+        Assert.Empty(_factory.Email.Sent);
+    }
+
+    // #5520's shape: keyed by one account, CONFIRMED by another. A letter cannot choose between two accounts, so it refuses — after the code.
+    [Fact]
+    public async Task ANumberSplitAcrossTwoAccounts_RefusesAfterTheCode_AndSendsNoLetter()
     {
         var key = AccountPhoneKey.Create("+380671236002");
         await SeedPhoneKeyedAccountAsync(key);
         await SeedEmailKeyedAccountHoldingAsync("legacy-6230b@example.com", key, confirmed: true);
-        using var client = NewClient();
+        using var client = NewClaimClient(mailTransport: true);
         var code = await SendCodeAsync(client, key);
+        _factory.Email.Sent.Clear();
 
         var response = await PostRegisterAsync(client, key, fullName: null, code);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("guestError=phone_split_across_accounts", response.Headers.Location!.OriginalString);
-        Assert.Null(StoredCode(key).ConsumedAtUtc);
+        Assert.NotNull(StoredCode(key).ConsumedAtUtc);
+        Assert.Empty(_factory.Email.Sent);
+    }
+
+    // The enumeration point of the whole change, as one comparison: a number held by an email account and a number with no account at all answer the SAME
+    // for a visitor who has NOT proved the phone — a wrong code is refused identically, and neither door action spent anything or sent any letter.
+    [Fact]
+    public async Task BeforeTheCodeIsProved_AHeldNumberAndAFreeNumber_AnswerAWrongCodeIdentically()
+    {
+        var held = AccountPhoneKey.Create("+380671236006");
+        var free = AccountPhoneKey.Create("+380671236007");
+        await SeedEmailKeyedAccountHoldingAsync("legacy-6230f@example.com", held, confirmed: false);
+        using var client = NewClaimClient(mailTransport: true);
+        await SendCodeAsync(client, held);
+        await SendCodeAsync(client, free);
+        _factory.Email.Sent.Clear();
+
+        var heldResponse = await PostRegisterAsync(client, held, fullName: "Ada", "000000");
+        var freeResponse = await PostRegisterAsync(client, free, fullName: "Ada", "000000");
+
+        static string Without(string location, string number) =>
+            location.Replace(Uri.EscapeDataString(number), "N", StringComparison.Ordinal);
+        Assert.Equal(
+            Without(freeResponse.Headers.Location!.OriginalString, free.Value),
+            Without(heldResponse.Headers.Location!.OriginalString, held.Value));
+        Assert.Empty(_factory.Email.Sent);
     }
 
     // Control for the split test: an UNCONFIRMED second holder merely claimed the number, so the keyed
@@ -194,10 +262,24 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
     private static int _callerSeed;
     private static int _seedPhone = 100000;
 
-    private sealed class NoSlotScheduleClient : IPublicScheduleClient
+    // NO slot by default — the door then redirects to the bare booking page right after the standing and name checks, which is how most tests here prove a
+    // check passed without reaching the booking half (Postgres). A claim test sets Bookable: a slot the door can find, enough to get PAST the slot lookup to the
+    // code and the number's standing; every outcome of those tests returns before the booking is made.
+    private sealed class ToggleScheduleClient : IPublicScheduleClient
     {
+        public bool Bookable { get; set; }
+
         public Task<PublicSlotLookup> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
-            => Task.FromResult(new PublicSlotLookup(null, AlreadyStarted: false));
+        {
+            if (!Bookable)
+                return Task.FromResult(new PublicSlotLookup(null, AlreadyStarted: false));
+
+            var tenant = new TenantId(Guid.NewGuid());
+            var start = DateTimeOffset.UtcNow.AddDays(2);
+            return Task.FromResult(new PublicSlotLookup(
+                new PublicSlotDetail(slotId, "Hatha", start, start.AddHours(1), 10, 5, "Demo Studio", tenant, SlotOwner.Studio(tenant), 0, "yoga"),
+                AlreadyStarted: false));
+        }
 
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots, TrialClassPolicyResult Trial)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

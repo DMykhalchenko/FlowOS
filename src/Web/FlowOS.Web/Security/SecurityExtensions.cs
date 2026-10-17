@@ -620,6 +620,17 @@ internal static class SecurityExtensions
                 });
             });
 
+            // DEC-365 (#7378) — the answer to a phone-claim letter. The nonce is 256 bits and cannot be guessed, so this brake is not about guessing: it caps one
+            // source driving the resolve door (a probe of the three failure screens is still a probe), well above a person who opens both links and presses a key.
+            options.AddPolicy("account-phone-claim", context =>
+                RateLimitPartition.GetFixedWindowLimiter(ResolveClientIp(context), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(5),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                }));
+
             // #3537 — the address-suggestion proxy. Partitioned per USER, not per tenant: the quota being
             // protected is a third party's fair-use allowance that we now consume on everyone's behalf, and
             // a tenant partition would let one studio's staff exhaust it for the whole tenant. 120/min is
