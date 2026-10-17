@@ -195,6 +195,46 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
             Assert.Null((await ctx.RentalTerms.AsNoTracking().SingleAsync(t => t.HallId == HallA && t.TenantId == Studio)).RentableSince);
     }
 
+    // QA, review of #7869 — the count is read from a snapshot and the write follows. With a limit of 1 and nothing rentable yet, two
+    // hosts (or two clicks) turning on two DIFFERENT halls at the same moment would each see a count of 0 and both pass. The studio's lock
+    // makes them take turns: exactly one gets the slot. Each attempt has its own context, as in production, released together, and repeated
+    // with fresh halls each round, because a race that happens to lose once proves nothing.
+    [Fact]
+    public async Task TwoDifferentHallsTurnedOnAtOnce_AtALimitOfOne_LeaveExactlyOneRentable()
+    {
+        _plan.Limit = 1;
+
+        for (var round = 0; round < 4; round++)
+        {
+            var studio = TenantId.New();
+            var halls = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToList();
+            foreach (var h in halls)
+                _halls.Ids.Add(h);
+            using var gate = new ManualResetEventSlim(false);
+
+            var tasks = halls.Select(h => Task.Run(async () =>
+            {
+                gate.Wait();
+                try
+                {
+                    await SetAsync(h, rentable: true, studio: studio);
+                    return true;
+                }
+                catch (InvalidOperationException ex) when (ex.Message == "platform.quota_exceeded.rentable_halls")
+                {
+                    return false;
+                }
+            })).ToList();
+
+            gate.Set();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Equal(1, results.Count(allowed => allowed));
+            await using var ctx = new LeasingDbContext(Options());
+            Assert.Equal(1, await ctx.RentalTerms.CountAsync(t => t.TenantId == studio && t.IsRentable));
+        }
+    }
+
     private sealed class Plan : IPlanQuotaQuery
     {
         public int? Limit { get; set; } = 1;

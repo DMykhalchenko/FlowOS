@@ -39,6 +39,10 @@ public sealed class SetRentalTermsHandler
     // Two concurrent saves of an existing row are last-writer-wins: the form is replaced whole.
     public async Task<RentalTerms> HandleAsync(SetRentalTermsCommand command, CancellationToken cancellationToken)
     {
+        // The quota below is a count over a snapshot followed by a write: take the studio's lock first, so two halls turned on at the same
+        // moment take turns and the second sees the first.
+        await _terms.LockStudioAsync(command.LandlordTenantId, cancellationToken);
+
         var now = _clock.GetUtcNow();
         var existing = await _terms.FindExactAsync(command.LandlordTenantId, command.HallId, cancellationToken);
 

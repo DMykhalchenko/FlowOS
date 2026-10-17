@@ -19,17 +19,21 @@ internal static class RentableHallQuota
         [.. rows.Select(r => new Row(r.HallId, r.IsRentable, r.RentableSince ?? r.UpdatedAt))];
 
     // The rentable halls, the first-offered first. A hall with its own row follows it; one without follows the default row.
-    // Ties break by hall id so the answer never depends on row order.
+    // A hall created under a rentable default row is rentable at once and never passes SetRentalTerms, so the settings screen can show it as
+    // rentable while the first-`limit` rule gives it no requests: the guard on requests and confirmations is what holds the limit.
     public static List<Guid> RentableHalls(IReadOnlyList<Guid> halls, IReadOnlyList<Row> rows)
     {
         var byHall = rows.Where(r => r.HallId is not null).ToDictionary(r => r.HallId!.Value);
         var fallback = rows.Where(r => r.HallId is null).Cast<Row?>().FirstOrDefault();
 
+        // Ties — halls under one shared default row have the same «since» — keep the order the DIRECTORY gave the halls in: the studio's own
+        // order, stable from one call to the next, instead of the arbitrary order of random ids. Hall has no creation time yet, so «the hall that
+        // has been in use longest» cannot be said; that is a Scheduling change tracked on its own.
         return halls
-            .Select(h => (Hall: h, Row: byHall.TryGetValue(h, out var own) ? own : fallback))
+            .Select((h, index) => (Hall: h, Index: index, Row: byHall.TryGetValue(h, out var own) ? own : fallback))
             .Where(x => x.Row is { IsRentable: true })
             .OrderBy(x => x.Row!.Value.Since)
-            .ThenBy(x => x.Hall)
+            .ThenBy(x => x.Index)
             .Select(x => x.Hall)
             .ToList();
     }

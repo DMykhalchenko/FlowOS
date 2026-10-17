@@ -26,6 +26,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private string _connectionString = "";
     private readonly Availability _availability = new();
     private readonly Plan _plan = new();
+    private readonly HallOrder _hallOrder = new();
 
     public async Task InitializeAsync()
     {
@@ -48,7 +49,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null)
     {
         await using var ctx = new LeasingDbContext(Options());
-        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(), TimeProvider.System).HandleAsync(
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
                 Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], IsRentable: rentable),
             CancellationToken.None);
@@ -58,7 +59,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         return await new RequestHallRentalHandler(
-            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(), _plan, TimeProvider.System)
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(_hallOrder), _plan, TimeProvider.System)
             .HandleAsync(
                 new RequestHallRentalCommand(landlord ?? Landlord, by ?? Teacher, Hall, start, start.AddMinutes(minutes)),
                 CancellationToken.None);
@@ -68,7 +69,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     {
         await using var ctx = new LeasingDbContext(Options());
         await new ConfirmHallRentalHandler(
-            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(), _plan, TimeProvider.System)
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(_hallOrder), _plan, TimeProvider.System)
             .HandleAsync(new ConfirmHallRentalCommand(landlord ?? Landlord, id), CancellationToken.None);
     }
 
@@ -343,7 +344,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
             var late = new LateClock(Start().AddMinutes(5));
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 new ConfirmHallRentalHandler(
-                    new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(), _plan, late)
+                    new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability, new TheHall(_hallOrder), _plan, late)
                     .HandleAsync(new ConfirmHallRentalCommand(Landlord, request.Id), CancellationToken.None));
 
             Assert.Equal("hall_rental.window_in_past", ex.Message);
@@ -429,6 +430,44 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         Assert.Equal(HallRentalStatus.Pending, (await ReloadAsync(pending.Id)).Status);
     }
 
+    // QA, review of #7869 — halls under ONE shared default row have the same «since». Which one a limit of 1 keeps must follow the
+    // directory's own, stable order and not the random ids: the first listed is the kept one, whichever way round the two are listed.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnderASharedDefaultRow_TheKeptHallIsTheFirstTheDirectoryListsNotTheOneWithTheLowerId(bool reversed)
+    {
+        _plan.Limit = null;
+        _hallOrder.Reversed = reversed;
+        await SetDefaultTermsAsync();
+        _plan.Limit = 1;
+        var first = reversed ? OtherHall : Hall;
+        var second = reversed ? Hall : OtherHall;
+
+        Assert.Equal(HallRentalStatus.Pending, (await RequestForHallAsync(first)).Status);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestForHallAsync(second));
+        Assert.Equal("platform.quota_exceeded.rentable_halls", ex.Message);
+    }
+
+    private async Task SetDefaultTermsAsync()
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
+            new SetRentalTermsCommand(
+                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], IsRentable: true),
+            CancellationToken.None);
+    }
+
+    private async Task<HallRentalRequest> RequestForHallAsync(Guid hall)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        var start = Start();
+        return await new RequestHallRentalHandler(
+            new HallRentalRequestRepository(ctx), new RentalTermsRepository(ctx), new HostLeaseRepository(ctx), _availability,
+            new TheHall(_hallOrder), _plan, TimeProvider.System)
+            .HandleAsync(new RequestHallRentalCommand(Landlord, Teacher, hall, start, start.AddMinutes(60)), CancellationToken.None);
+    }
+
     // The plan: no limit unless a test sets one. A subject entitled to Pro has none (null).
     private sealed class Plan : FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery
     {
@@ -442,9 +481,14 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
     }
 
     // The studio's halls: the one under test, plus a second whose terms were switched on FIRST (a lowered quota keeps the first).
-    private sealed class TheHall : IStudioHallDirectory
+    private sealed class HallOrder
+    {
+        public bool Reversed { get; set; }
+    }
+
+    private sealed class TheHall(HallOrder order) : IStudioHallDirectory
     {
         public Task<IReadOnlyList<Guid>> ListHallIdsAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<Guid>>([Hall, OtherHall]);
+            => Task.FromResult<IReadOnlyList<Guid>>(order.Reversed ? [OtherHall, Hall] : [Hall, OtherHall]);
     }
 }
