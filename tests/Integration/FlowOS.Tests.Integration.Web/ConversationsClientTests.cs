@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Conversations.Application.Commands;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using FlowOS.Modules.Conversations.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Tests.TestKit;
+using FlowOS.Web.Conversations;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// #7459 (A6) — the Web client behind «Вхідні», through the REAL host: the real authority (a Host account of the tenant), the real
+/// CRM link between a studio and a student, the real Conversations handlers and store. What is checked is the glue — who may act
+/// as a space, what «not found» and «not yours» answer, what a refused send says, and that the unread number is the list's.
+/// </summary>
+[Trait("Category", "RequiresContainer")]
+public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixture<ScenarioWorld>
+{
+    private static async Task<PlatformActorId> SeedHostAsync(IServiceProvider services, TenantId studio, string phone)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var user = FlowOSUser.CreateTenantUser(AccountPhoneKey.Create(phone), studio, $"{Guid.NewGuid():N}@example.com");
+        user.NormalizedUserName = user.UserName!.ToUpperInvariant();
+        user.NormalizedEmail = user.Email!.ToUpperInvariant();
+        db.Users.Add(user);
+
+        var role = await db.Roles.SingleOrDefaultAsync(r => r.Name == FlowOSRoles.Host);
+        if (role is null)
+        {
+            role = new FlowOSRole(FlowOSRoles.Host) { NormalizedName = FlowOSRoles.Host.ToUpperInvariant() };
+            db.Roles.Add(role);
+            await db.SaveChangesAsync();
+        }
+
+        db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
+        await db.SaveChangesAsync();
+        return new PlatformActorId(user.Id);
+    }
+
+    private static async Task LinkStudentAsync(IServiceProvider services, TenantId studio, PlatformActorId student)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
+        await clients.AddAsync(Client.CreateLinked(studio, student, $"{Guid.NewGuid():N}@example.com", "Ірина Мороз"), default);
+        await clients.SaveChangesAsync(default);
+    }
+
+    private static async Task<ConversationId> StartAsync(IServiceProvider services, PlatformActorId host, TenantId studio, PlatformActorId student, string text)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var sent = await scope.ServiceProvider.GetRequiredService<SendMessageHandler>().HandleAsync(
+            new SendMessageCommand(host, ConversationParty.Space(studio), ConversationParty.Person(student), text), default);
+        return sent.ConversationId;
+    }
+
+    private sealed record World(PublicRoutesWebFactory Factory, TenantId Studio, PlatformActorId Host, PlatformActorId Student, IConversationsClient Client)
+    {
+        public IServiceProvider Services => Factory.Services;
+    }
+
+    private async Task<World> BuildAsync()
+    {
+        var factory = new PublicRoutesWebFactory(world.ConnectionString);
+
+        // ScenarioWorld migrates neither this module's schema nor Relationships' (where the people's profiles, and so their names,
+        // live); the app does both at startup (Program.cs), which this host skips.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ConversationsDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<RelationshipsDbContext>().Database.MigrateAsync();
+        }
+
+        var studio = TenantId.New();
+        var phoneTail = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000, 9_999_999);
+        var host = await SeedHostAsync(factory.Services, studio, $"+38067{phoneTail}");
+        var student = PlatformActorId.New();
+        await LinkStudentAsync(factory.Services, studio, student);
+        return new World(factory, studio, host, student, factory.Services.GetRequiredService<IConversationsClient>());
+    }
+
+    [Fact]
+    public async Task TheStudentSeesTheSpaceThatWroteToThem_AndWhoWroteForIt()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Нагадуємо про оплату");
+
+        var result = await world_.Client.ListAsync(world_.Student.Value, [], default);
+
+        var row = Assert.Single(result.Value!);
+        Assert.Equal(ConversationCounterpartKind.Space, row.CounterpartKind);
+        Assert.Equal(world_.Studio.Value, row.CounterpartId);
+        Assert.Equal(1, row.UnreadCount);
+        Assert.NotNull(row.Last);
+        Assert.Equal(world_.Host.Value, row.Last.AuthorActorId);
+        Assert.Equal(world_.Studio.Value, row.Last.WrittenForSpaceId);
+        Assert.False(row.Last.IsMine);
+        Assert.Equal("Нагадуємо про оплату", row.Last.Text);
+    }
+
+    [Fact]
+    public async Task TheHostSeesTheSpacesConversations_OnlyWhenTheySpaceIsNamedAndTheyAreIn_AndTheStudentIsAStudentOfIt()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var own = await world_.Client.ListAsync(world_.Host.Value, [], default);
+        var asSpace = await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default);
+        var stranger = await world_.Client.ListAsync(PlatformActorId.New().Value, [world_.Studio.Value], default);
+
+        Assert.Empty(own.Value!);
+        var row = Assert.Single(asSpace.Value!);
+        Assert.Equal(ConversationCounterpartKind.Person, row.CounterpartKind);
+        Assert.Equal(world_.Student.Value, row.CounterpartId);
+        Assert.Equal(world_.Studio.Value, row.ActingForSpaceId);
+        Assert.Equal(ConversationRelation.StudentOfThisSpace, row.Relation);
+        Assert.True(row.Last!.IsMine);
+        Assert.Empty(stranger.Value!);
+    }
+
+    [Fact]
+    public async Task ASpaceNamedByAPersonWhoIsNotInIt_IsDropped_NotTrusted()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+        var outsider = PlatformActorId.New();
+
+        var result = await world_.Client.ListAsync(outsider.Value, [world_.Studio.Value], default);
+        var open = await world_.Client.OpenAsync(outsider.Value, [world_.Studio.Value], Guid.NewGuid(), null, default);
+
+        Assert.Empty(result.Value!);
+        Assert.Equal(ConversationsResultKind.NotFound, open.Kind);
+    }
+
+    [Fact]
+    public async Task NotFoundAndNotYours_AreTheSameAnswer()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var theirs = await world_.Client.OpenAsync(PlatformActorId.New().Value, [], id.Value, null, default);
+        var nowhere = await world_.Client.OpenAsync(world_.Student.Value, [], Guid.NewGuid(), null, default);
+        var mine = await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default);
+
+        Assert.Equal(ConversationsResultKind.NotFound, theirs.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, nowhere.Kind);
+        Assert.Equal(ConversationsResultKind.Success, mine.Kind);
+    }
+
+    [Fact]
+    public async Task ASendFromTheSpacesSide_IsRefusedForAPersonWhoIsNotInIt_AndWorksForOneWhoIs()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var notIn = await world_.Client.SendAsync(PlatformActorId.New().Value, world_.Studio.Value, id.Value, "Hi", default);
+        var admin = await world_.Client.SendAsync(world_.Host.Value, world_.Studio.Value, id.Value, "Друге повідомлення", default);
+
+        Assert.Equal(ConversationsResultKind.NotFound, notIn.Kind);
+        Assert.Equal(ConversationsResultKind.Success, admin.Kind);
+
+        var thread = await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default);
+        Assert.Equal(["Привіт", "Друге повідомлення"], thread.Value!.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task AnEmptyMessage_IsRefusedWithItsKey_NotThrown()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var result = await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "   ", default);
+
+        Assert.Equal(ConversationsResultKind.Refused, result.Kind);
+        Assert.Equal("conversations.message_empty", result.Message);
+    }
+
+    [Fact]
+    public async Task TheThread_ShowsOldestFirst_WithTheAuthorOnEveryMessageWrittenForTheSpace_AndMineMarked()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Від простору");
+        await world_.Client.SendAsync(world_.Student.Value, null, id.Value, "Від учениці", default);
+
+        var thread = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!;
+
+        Assert.Equal(["Від простору", "Від учениці"], thread.Messages.Select(m => m.Text));
+        var forSpace = thread.Messages[0];
+        Assert.Equal(world_.Host.Value, forSpace.AuthorActorId);
+        Assert.Equal(world_.Studio.Value, forSpace.WrittenForSpaceId);
+        Assert.False(forSpace.IsMine);
+        Assert.False(forSpace.FromMySide);
+        Assert.True(thread.Messages[1].IsMine);
+        Assert.True(thread.Messages[1].FromMySide);
+        Assert.False(thread.HasOlder);
+    }
+
+    // The page token comes back from the browser, so it is input. One out of range used to throw out of the constructor of an
+    // instant; none of these may throw, and each gives the newest page.
+    [Theory]
+    [InlineData("garbage")]
+    [InlineData("")]
+    [InlineData("ffffffffffffffff.0123456789abcdef0123456789abcdef")]
+    [InlineData("-1.0123456789abcdef0123456789abcdef")]
+    [InlineData("1.not-a-guid")]
+    public async Task ABadPageToken_IsNoCursor_NotAnException(string token)
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var thread = await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, token, default);
+
+        Assert.Equal(ConversationsResultKind.Success, thread.Kind);
+        Assert.Equal(["Привіт"], thread.Value!.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task ARedactedMessage_IsMarkedRedacted_NotGuessedFromAnEmptyText()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Це буде затерто");
+        await using (var scope = world_.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.IConversationRepository>()
+                .RedactMessagesOnBehalfOfAsync(ConversationParty.Space(world_.Studio), default);
+
+        var thread = (await world_.Client.OpenAsync(world_.Student.Value, [], id.Value, null, default)).Value!;
+
+        var message = Assert.Single(thread.Messages);
+        Assert.True(message.IsRedacted);
+        Assert.Equal(string.Empty, message.Text);
+    }
+
+    [Fact]
+    public async Task MarkingRead_ClearsTheUnread_AndTheNumberIsTheListsNotMore()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var id = await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
+
+        var before = await world_.Client.UnreadAsync(world_.Student.Value, [], default);
+        var list = await world_.Client.ListAsync(world_.Student.Value, [], default);
+        await world_.Client.MarkReadAsync(world_.Student.Value, null, id.Value, DateTimeOffset.UtcNow.AddMinutes(1), default);
+        var after = await world_.Client.UnreadAsync(world_.Student.Value, [], default);
+
+        Assert.Equal(1, before.Value);
+        Assert.Equal(list.Value!.Count(r => r.UnreadCount > 0), before.Value);
+        Assert.Equal(0, after.Value);
+    }
+}
