@@ -17,7 +17,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #7329 (A7) - «оплата очікується»: the studio's item for a booking whose order still owes money. Opened by OrderCreated, closed by the
-// payment that settles the order or by the lapse of the obligation, through the real handlers and repositories, fed the payload exactly as
+// payment that settles the order or by the voiding of the obligation, through the real handlers and repositories, fed the payload exactly as
 // the outbox stores it (the event serialised by System.Text.Json).
 public sealed class PaymentAwaitingActionItemTests : IDisposable
 {
@@ -168,18 +168,6 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
     }
 
     [Fact]
-    public async Task AnExpiredAttempt_ClosesTheItemAsExpired_NotAsDone()
-    {
-        var order = await SeedOrderAsync();
-        await OpenAsync(order);
-
-        await SendAsync(new PaymentExpiredPaymentAwaitingActionItemHandler(Resolver()),
-            new PaymentExpired(Studio, PaymentId.New(), BookingPaymentOrderId.For(_booking) + ":retry:ff", Now, null, SettlementKind.Charge));
-
-        Assert.Equal(ActionItemStatus.Expired, Assert.Single(await AllAsync()).Status);
-    }
-
-    [Fact]
     public async Task AVoidedOrder_ClosesTheItemAsExpired()
     {
         var order = await SeedOrderAsync();
@@ -197,8 +185,8 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         var order = await SeedOrderAsync();
         await OpenAsync(order);
 
-        await SendAsync(new PaymentExpiredPaymentAwaitingActionItemHandler(Resolver()),
-            new PaymentExpired(Studio, PaymentId.New(), BookingPaymentOrderId.For(Guid.NewGuid()), Now, null, SettlementKind.Charge));
+        await SendAsync(new PaymentAcceptedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentAccepted(Studio, PaymentId.New(), BookingPaymentOrderId.For(Guid.NewGuid()), "cash", Now, null));
 
         Assert.Equal(ActionItemStatus.Open, Assert.Single(await AllAsync()).Status);
     }
@@ -209,8 +197,8 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         var order = await SeedOrderAsync();
         await OpenAsync(order);
 
-        await SendAsync(new PaymentExpiredPaymentAwaitingActionItemHandler(Resolver()),
-            new PaymentExpired(Studio, PaymentId.New(), $"membership-{Guid.NewGuid()}", Now, null, SettlementKind.Charge));
+        await SendAsync(new PaymentAcceptedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentAccepted(Studio, PaymentId.New(), $"membership-{Guid.NewGuid()}", "cash", Now, null));
 
         Assert.Equal(ActionItemStatus.Open, Assert.Single(await AllAsync()).Status);
     }

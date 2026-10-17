@@ -47,13 +47,9 @@ internal sealed class PaymentAwaitingResolver
         await CloseAsync(bookingId, asExpired: false, cancellationToken).ConfigureAwait(false);
     }
 
-    // The wait ended without the money (the online attempt expired, the obligation was voided): the item closes as an informational
-    // row that says so, not one that says the student paid.
-    public Task CloseAsExpiredAsync(string providerOrderRef, CancellationToken cancellationToken) =>
-        BookingPaymentOrderId.TryParseBookingId(providerOrderRef, out var bookingId)
-            ? CloseAsync(bookingId, asExpired: true, cancellationToken)
-            : Task.CompletedTask;
-
+    // The obligation was voided (its booking was cancelled before anything was collected, which is also what releasing the seat on a
+    // lapsed attempt does): the wait ended without the money, so the item closes as an informational row, not one that says the student
+    // paid. A lapsed ATTEMPT does not close it: an attempt is not the debt, and where the seat is held the debt stands.
     public Task CloseBookingAsExpiredAsync(Guid bookingId, CancellationToken cancellationToken) =>
         CloseAsync(bookingId, asExpired: true, cancellationToken);
 
