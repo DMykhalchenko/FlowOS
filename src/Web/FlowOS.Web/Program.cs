@@ -438,6 +438,7 @@ builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 // #6362 — add a person to a class by their phone + a code they say aloud (canon: EventDetail → Adding a person by phone).
 builder.Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient, FlowOS.Web.Attendance.ConductorPhoneAddClient>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient, FlowOS.Web.Attendance.WalkInPaymentClient>();
+builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInAdmissionClient, FlowOS.Web.Attendance.WalkInAdmissionClient>();
 // #6443 — resolves an admin-picked class occurrence to a ClassPaymentSubject for /admin/payments/checkout.
 builder.Services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
 // #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.

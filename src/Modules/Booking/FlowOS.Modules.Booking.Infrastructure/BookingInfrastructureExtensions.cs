@@ -26,6 +26,8 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
+        services.AddScoped<CreateWalkInBookingHandler>();
+        services.AddScoped<CancelWalkInBookingHandler>();
         // #5200 review: missing from this list entirely. VenuelessBookingEndpoints resolves this from
         // DI, and every existing test constructed it directly (`new CreateVenuelessBookingHandler(...)`),
         // bypassing registration — so nothing caught it. Minimal API's parameter-binding inference then
