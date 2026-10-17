@@ -7,7 +7,7 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 
 public interface IActOccurrenceRepository
 {
-    Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken cancellationToken);
+    Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId? tenantId, CancellationToken cancellationToken);
 
     // WHICH STUDIO THIS ACT BELONGED TO (#2595). Deliberately NOT tenant-scoped: it is the one question
     // whose answer IS the tenant, and it exists because a person is not owned by a studio.

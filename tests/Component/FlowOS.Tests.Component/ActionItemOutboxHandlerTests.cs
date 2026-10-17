@@ -91,6 +91,47 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, Assert.Single(await AllAsync()).RecipientRef);
     }
 
+    // DEC-364 — a class with no studio has no tenant. The item is the conductor's own, with no tenant (ActionItem is INullableTenantOwned, DEC-361)…
+    [Fact]
+    public async Task AnOpenedClassWithNoStudioAndAPlatformConductor_GivesThatPersonAnItemWithNoTenant()
+    {
+        var teacher = PlatformActorId.New();
+        var opened = new ActOccurrenceOpened(ActOccurrenceId.New(), AttendanceSlotId.New(), null, Now.AddHours(1), Now, Actor(teacher));
+
+        await SendAsync(new ActOccurrenceOpenedActionItemHandler(Create(), _time), opened);
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Null(item.TenantId);
+        Assert.Equal(RecipientRef.ForActor(teacher.Value).ToString(), item.RecipientRef);
+    }
+
+    // …and with no studio and nobody named there is nobody to address: a space needs a tenant. It must not throw and must not invent a recipient.
+    [Fact]
+    public async Task AnOpenedClassWithNoStudioAndNoConductor_GivesNobodyAnItem_AndDoesNotThrow()
+    {
+        var opened = new ActOccurrenceOpened(ActOccurrenceId.New(), AttendanceSlotId.New(), null, Now.AddHours(1), Now);
+
+        await SendAsync(new ActOccurrenceOpenedActionItemHandler(Create(), _time), opened);
+
+        Assert.Empty(await AllAsync());
+    }
+
+    [Fact]
+    public async Task SealingOrAbandoningAClassWithNoStudio_ClosesItsItem()
+    {
+        var sealedId = ActOccurrenceId.New();
+        var abandonedId = ActOccurrenceId.New();
+        var teacher = Actor(PlatformActorId.New());
+        var opened = new ActOccurrenceOpenedActionItemHandler(Create(), _time);
+        await SendAsync(opened, new ActOccurrenceOpened(sealedId, AttendanceSlotId.New(), null, Now.AddHours(1), Now, teacher));
+        await SendAsync(opened, new ActOccurrenceOpened(abandonedId, AttendanceSlotId.New(), null, Now.AddHours(1), Now, teacher));
+
+        await SendAsync(new OccurrenceSealedActionItemHandler(Resolve(), _time), new OccurrenceSealed(sealedId, AttendanceSlotId.New(), null, true, Now));
+        await SendAsync(new OccurrenceAbandonedActionItemHandler(Resolve(), _time), new OccurrenceAbandoned(abandonedId, AttendanceSlotId.New(), null, "slot_cancelled", Now));
+
+        Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
+    }
+
     [Fact]
     public async Task TheOpenedEventDeliveredTwice_GivesOneItem()
     {

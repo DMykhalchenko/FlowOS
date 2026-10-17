@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -124,5 +126,53 @@ public sealed class ActOccurrenceStudioLessTests(SharedPostgresContainer postgre
 
         Assert.DoesNotContain(open, o => o.OccurrenceId == first.Value);
         Assert.NotEmpty(open);
+    }
+
+    // #7932 — the pending-reflections feed of a person must keep answering when one of the acts they were at has no studio. The control is the same
+    // person's act WITH a tenant: it must still be offered, or an empty answer would pass for the wrong reason.
+    [Fact]
+    public async Task APersonsPendingReflections_StillAnswer_WhenOneOfTheirActsHasNoStudio()
+    {
+        var host = Host();
+        var teacher = Host();
+        var student = Host();
+        ActOccurrenceId withTenant;
+        ActOccurrenceId withoutTenant;
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var a = SealedAct(TenantId.New(), host, teacher, student);
+            var b = SealedAct(TenantId.New(), host, teacher, student);
+            ctx.ActOccurrences.AddRange(a, b);
+            await ctx.SaveChangesAsync();
+            withTenant = a.Id;
+            withoutTenant = b.Id;
+        }
+
+        await DropTheTenantOfAsync(withoutTenant);
+
+        await using var read = new AttendanceDbContext(Options());
+        var repository = new ActOccurrenceRepository(read);
+        var found = await repository.FindSealedWithinReflectionWindowForSubjectAsync(student, DateTimeOffset.UtcNow, CancellationToken.None);
+
+        Assert.Contains(found, o => o.Id == withTenant);
+        Assert.DoesNotContain(found, o => o.Id == withoutTenant);
+
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repository)
+            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student, DateTimeOffset.UtcNow), CancellationToken.None);
+        Assert.DoesNotContain(pending, p => p.OccurrenceId == withoutTenant.Value);
+    }
+
+    private static ActOccurrence SealedAct(TenantId tenant, TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student)
+    {
+        var occurrence = ActOccurrence.Open(tenant, SlotId.New(), host, DateTimeOffset.UtcNow.AddMinutes(-30));
+        occurrence.RecordTeacherPresent(teacher, host);
+        occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
+        occurrence.SealOnTimeout(new AlwaysAssembled());
+        return occurrence;
+    }
+
+    private sealed class AlwaysAssembled : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
     }
 }
