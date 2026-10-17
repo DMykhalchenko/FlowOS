@@ -15,13 +15,12 @@ namespace FlowOS.Modules.Leasing.Domain.Rentals;
 // bare Guid, never that module's type.
 //
 // The terms are read at two moments and are a SNAPSHOT at both: the price when a request is confirmed
-// (#7337 — a later change must not reprice it), and the free-cancel window when a class is cancelled.
+// (#7337 — a later change must not reprice it), and the free-cancel window when a class is cancelled. A studio with NO terms has no window: the domain carries no default (DEC-362 B-1);
+// the 24 hours the premises wizard offers is a pre-fill the host saves explicitly.
 public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
 {
     // 17:00 until the host sets another hour (D19 §2a, owner ruling 2026-10-12).
     public static readonly TimeOnly DefaultEveningFrom = new(17, 0);
-
-    public const int DefaultFreeCancelHours = 24;
 
     // A month. A longer free window would make "late" unreachable for any class booked a normal way ahead.
     public const int MaxFreeCancelHours = 24 * 30;
@@ -49,6 +48,9 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // PlatformActorIds of the teachers who rent for nothing («Безкоштовно для»).
     public IReadOnlyList<Guid> FreeForActorIds => _freeFor;
 
+    // «Години для оренди» (DEC-362 B-2). A studio that has not stated them offers nothing: a request outside them is refused.
+    public RentalHours Hours { get; private set; }
+
     public bool IsRentable { get; private set; }
 
     // When this hall (or the studio's default) was last turned for rent; null while it is not. The plan quota (#7342) keeps the
@@ -73,6 +75,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
+        RentalHours hours,
         bool isRentable,
         DateTimeOffset now)
     {
@@ -87,7 +90,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         };
 
         terms.Apply(
-            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, isRentable, now);
+            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, hours, isRentable, now);
 
         return terms;
     }
@@ -100,10 +103,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
+        RentalHours hours,
         bool isRentable,
         DateTimeOffset now)
         => Apply(
-            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, isRentable, now);
+            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, hours, isRentable, now);
 
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
@@ -112,7 +116,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public bool IsFreeToCancel(DateTimeOffset classStartUtc, DateTimeOffset cancelledAtUtc)
         => IsCancellationFree(FreeCancelHours, classStartUtc, cancelledAtUtc);
 
-    // The same rule for a studio that has set no terms at all: it gets DefaultFreeCancelHours.
+    // The rule on a bare number: a rental applies the window it SNAPSHOT at the request (DEC-362 B-4), not the terms in force now.
     public static bool IsCancellationFree(int freeCancelHours, DateTimeOffset classStartUtc, DateTimeOffset cancelledAtUtc)
         => cancelledAtUtc <= classStartUtc - TimeSpan.FromHours(freeCancelHours);
 
@@ -144,6 +148,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
+        RentalHours hours,
         bool isRentable,
         DateTimeOffset now)
     {
@@ -176,6 +181,7 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
         _freeFor = freeFor;
+        Hours = hours;
         RentableSince = isRentable ? RentableSince ?? now : null;
         IsRentable = isRentable;
         UpdatedAt = now;

@@ -124,6 +124,7 @@ public static class DomainErrorCodes
     public static class HallRental
     {
         public const string HallNotRentable = "hall_rental.hall_not_rentable";
+        public const string WindowOutsideRentableHours = "hall_rental.window_outside_rentable_hours";
         public const string WindowTaken = "hall_rental.window_taken";
         public const string WindowInPast = "hall_rental.window_in_past";
         public const string InvalidWindow = "hall_rental.invalid_window";
@@ -424,6 +425,8 @@ public static class DomainErrorCodes
         public const string MessageEmpty = "conversations.message_empty";
         public const string MessageTooLong = "conversations.message_too_long";
         public const string ContextInvalid = "conversations.context_invalid";
+        // #7874 — the sender has no right to the class they tried to attach. The same answer for a class that does not exist, so the key is no probe.
+        public const string ContextNotPermitted = "conversations.context_not_permitted";
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";

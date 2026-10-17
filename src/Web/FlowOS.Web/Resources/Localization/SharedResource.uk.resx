@@ -2034,8 +2034,8 @@ Email: {Email}
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>Користувач</value>
   </data>
-  <data name="Inbox.Role.Student" xml:space="preserve">
-    <value>учень/учениця</value>
+  <data name="Inbox.Relation.StudiesWithYourSpace" xml:space="preserve">
+    <value>займається у вас</value>
   </data>
   <data name="Inbox.Time.Yesterday" xml:space="preserve">
     <value>вчора</value>

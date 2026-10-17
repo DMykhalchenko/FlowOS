@@ -371,6 +371,10 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("decided_at");
 
+                    b.Property<int>("FreeCancelHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("free_cancel_hours");
+
                     b.Property<Guid>("HallId")
                         .HasColumnType("uuid")
                         .HasColumnName("hall_id");
@@ -452,6 +456,14 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                     b.Property<long>("HourPriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("hour_price_kopecks");
+
+                    b.Property<string>("Hours")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue(";;;;;;")
+                        .HasColumnName("rental_hours");
 
                     b.Property<bool>("IsRentable")
                         .HasColumnType("boolean")

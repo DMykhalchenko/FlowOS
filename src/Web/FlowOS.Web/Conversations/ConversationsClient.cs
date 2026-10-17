@@ -41,7 +41,7 @@ public sealed record ConversationRow(
 
 public sealed record ConversationMessage(
     Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
-    string Text, bool IsRedacted, DateTimeOffset SentAt);
+    string Text, bool IsRedacted, DateTimeOffset SentAt, MessageCard? Card = null);
 
 public sealed record ConversationThread(
     ConversationRow Header, IReadOnlyList<ConversationMessage> Messages, bool HasOlder, string? OlderBeforeToken);
@@ -83,9 +83,11 @@ public interface IConversationsClient
     Task<ConversationsResult<ConversationThread>> OpenAsync(
         Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? olderThanToken, CancellationToken cancellationToken);
 
-    // Sends into an existing conversation, as the side the reader is on (`actingForSpaceId` null: as themselves).
+    // Sends into an existing conversation, as the side the reader is on (`actingForSpaceId` null: as themselves). `context` is what the
+    // message is about (a class): it is attached only when the sender has a right to it, and refused with one key — whether or not the
+    // class exists — when not (#7874, INV-PRIV-003).
     Task<ConversationsResult<Guid>> SendAsync(
-        Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken);
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, ConversationContextRef? context, CancellationToken cancellationToken);
 
     Task<ConversationsResult<bool>> MarkReadAsync(
         Guid actorId, Guid? actingForSpaceId, Guid conversationId, DateTimeOffset readUpTo, CancellationToken cancellationToken);
@@ -154,6 +156,11 @@ public sealed class ConversationsClient : IConversationsClient
             var names = new NameBook(sp, cancellationToken);
             var header = await RowOfAsync(sp, names, actor, party, conversation, cancellationToken).ConfigureAwait(false);
 
+            // One answer per distinct class, asked for THIS reader acting as `party` — never for the sender.
+            var cards = new Dictionary<Guid, ClassCard?>();
+            foreach (var classId in shown.Where(m => m.Context is { Kind: ClassCardAccess.ClassKind }).Select(m => m.Context!.Value.Id).Distinct())
+                cards[classId] = await ClassCardAccess.ResolveForReaderAsync(sp, actor, party, classId, cancellationToken).ConfigureAwait(false);
+
             var messages = new List<ConversationMessage>(shown.Count);
             foreach (var m in shown.AsEnumerable().Reverse())
             {
@@ -162,7 +169,7 @@ public sealed class ConversationsClient : IConversationsClient
                     m.OnBehalfOf == party,
                     m.OnBehalfOf.IsSpace ? m.OnBehalfOf.Id : null,
                     m.OnBehalfOf.IsSpace ? await names.SpaceAsync(new TenantId(m.OnBehalfOf.Id)).ConfigureAwait(false) : null,
-                    m.Text, m.IsRedacted, m.SentAt));
+                    m.Text, m.IsRedacted, m.SentAt, CardOf(m, cards)));
             }
 
             var hasOlder = page.Count > PageSize;
@@ -174,7 +181,7 @@ public sealed class ConversationsClient : IConversationsClient
     }
 
     public async Task<ConversationsResult<Guid>> SendAsync(
-        Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken)
+        Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, ConversationContextRef? context, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -187,10 +194,25 @@ public sealed class ConversationsClient : IConversationsClient
 
         var counterpart = conversation.PartyA == as_ ? conversation.PartyB : conversation.PartyA;
 
+        MessageContext? about = null;
+        if (context is { } named)
+        {
+            // Only classes can be attached today, and only by somebody with a right to the class: the sender's own standing decides, here
+            // where classes are known — Conversations stores the reference and never resolves it. A missing class and a class the sender
+            // has no right to are one answer.
+            if (named.Kind != ClassCardAccess.ClassKind || !MessageContext.TryCreate(named.Kind, named.Id, out var made))
+                return ConversationsResult<Guid>.Refused(DomainErrorCodes.Conversations.ContextInvalid);
+
+            if (!await ClassCardAccess.SenderMayAttachAsync(sp, actor, as_, named.Id, cancellationToken).ConfigureAwait(false))
+                return ConversationsResult<Guid>.Refused(DomainErrorCodes.Conversations.ContextNotPermitted);
+
+            about = made;
+        }
+
         try
         {
             var sent = await sp.GetRequiredService<SendMessageHandler>()
-                .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text), cancellationToken)
+                .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text, about), cancellationToken)
                 .ConfigureAwait(false);
             return ConversationsResult<Guid>.Success(sent.MessageId.Value);
         }
@@ -224,6 +246,11 @@ public sealed class ConversationsClient : IConversationsClient
             return ConversationsResult<bool>.Refused(ex.Message);
         }
     }
+
+    private static MessageCard? CardOf(MessageView m, IReadOnlyDictionary<Guid, ClassCard?> cards) =>
+        m.Context is { } context
+            ? new MessageCard(context.Kind, context.Kind == ClassCardAccess.ClassKind && cards.TryGetValue(context.Id, out var card) ? card : null)
+            : null;
 
     private static ConversationParty ActingAs(PlatformActorId actor, Guid? spaceId) =>
         spaceId is { } space ? ConversationParty.Space(new TenantId(space)) : ConversationParty.Person(actor);

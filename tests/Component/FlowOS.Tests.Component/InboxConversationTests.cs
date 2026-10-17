@@ -64,7 +64,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("Ірина Мороз", cut.Find(".ic-name").TextContent);
-            Assert.Equal("student · Flow Studio", cut.Find(".ic-relation").TextContent);
+            Assert.Equal("studies with you · Flow Studio", cut.Find(".ic-relation").TextContent);
         });
     }
 
@@ -434,7 +434,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
             return Task.FromResult(Thread is null ? ConversationsResult<ConversationThread>.NotFound() : ConversationsResult<ConversationThread>.Success(Thread));
         }
 
-        public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, CancellationToken cancellationToken)
+        public Task<ConversationsResult<Guid>> SendAsync(Guid actorId, Guid? actingForSpaceId, Guid conversationId, string? text, FlowOS.Web.Conversations.ConversationContextRef? context, CancellationToken cancellationToken)
         {
             if (SendThrows)
                 throw new InvalidOperationException("boom");

@@ -31,6 +31,10 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
 
     public DateTimeOffset WindowStartUtc { get; private set; }
     public DateTimeOffset WindowEndUtc { get; private set; }
+
+    // The free-cancel window of the terms in force when the request was made, hours before the window starts. A snapshot like the
+    // price: the teacher agreed to THESE conditions, and a later change of the terms must not move them (DEC-362 B-4).
+    public int FreeCancelHours { get; private set; }
     public HallRentalStatus Status { get; private set; }
 
     // Set at confirmation, null before it. The hour price of the hall's terms priced over THIS window, kopecks.
@@ -58,6 +62,7 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
         Guid hallId,
         DateTimeOffset windowStartUtc,
         DateTimeOffset windowEndUtc,
+        int freeCancelHours,
         DateTimeOffset now,
         TimeZoneInfo? studioZone = null)
     {
@@ -69,6 +74,9 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
 
         if (windowEndUtc <= windowStartUtc)
             throw new InvalidOperationException("hall_rental.invalid_window");
+
+        if (freeCancelHours is < 0 or > RentalTerms.MaxFreeCancelHours)
+            throw new InvalidOperationException("hall_rental.free_cancel_hours_invalid");
 
         // A window that has begun cannot be asked for: the hour is not offered after it started. This is stricter than a lease,
         // which tolerates «from today»; the horizon (six months, on the studio calendar) is the lease's own, asked here so a
@@ -86,6 +94,7 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
             HallId = hallId,
             WindowStartUtc = windowStartUtc,
             WindowEndUtc = windowEndUtc,
+            FreeCancelHours = freeCancelHours,
             Status = HallRentalStatus.Pending,
             RequestedAt = now,
         };
@@ -154,7 +163,7 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
         ReasonCode = reasonCode;
 
         _domainEvents.Add(new HallRentalCancelled(
-            Id, TenantId, RequesterActorId, HallId, WindowStartUtc, WindowEndUtc, by, wasConfirmed, reasonCode, now));
+            Id, TenantId, RequesterActorId, HallId, WindowStartUtc, WindowEndUtc, FreeCancelHours, by, wasConfirmed, reasonCode, now));
     }
 
     // Strict overlap, like TimeRange.Overlaps: windows that abut (one ends when the next begins) do not overlap.

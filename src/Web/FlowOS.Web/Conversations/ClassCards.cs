@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+
+namespace FlowOS.Web.Conversations;
+
+// What the conversation screen draws for a message that is about a class (D24-C1). A card is what ONE reader may see of the class — never a
+// copy of the class, never what the sender could see.
+public sealed record ClassCard(Guid ClassId, string Title, DateTimeOffset? StartUtc, DateTimeOffset? EndUtc, string? Place, bool IsCancelled);
+
+// `Class` null is the unavailable-class label: one answer for a class that does not exist, that is a draft, that is by invitation to
+// somebody else, or that this reader has no right to — so the card cannot be used to find out which of those it was.
+public sealed record MessageCard(string Kind, ClassCard? Class);
+
+// What a sender names when they attach a class to a message.
+public sealed record ConversationContextRef(string Kind, Guid Id);
+
+// #7874 (INV-PRIV-003). The two rules that make a reference chosen by the SENDER safe to draw for the READER. Conversations stores the
+// reference and never resolves it (it does not know classes), so both rules live here, where Scheduling and Booking are joined.
+//
+//  · READER — the card shows only what this reader may already see of the class: it is public and open for booking, or they are booked
+//    in it, or it is a class of the space they act for (or their own, as a practitioner). Anything else is the unavailable label.
+//  · SENDER — a class may be attached only by someone who has a right to it: staff of the class's space (acting for it) or somebody
+//    booked in it. Refused with the same key whether or not the class exists.
+//
+// A draft is never shown or attachable: it is not a class anyone has been told about yet.
+public static class ClassCardAccess
+{
+    public const string ClassKind = "class";
+
+    public static async Task<ClassCard?> ResolveForReaderAsync(
+        IServiceProvider sp, PlatformActorId reader, ConversationParty readingAs, Guid classId, CancellationToken cancellationToken)
+    {
+        var slot = await FindAsync(sp, classId, cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.Status == ScheduleSlotStatus.Draft)
+            return null;
+
+        var hasStanding = IsStaff(slot, reader, readingAs)
+            || await OnlineJoinClient.IsConfirmedParticipantAsync(sp, slot, reader, cancellationToken).ConfigureAwait(false);
+
+        // A cancelled class is told to the people it concerned — staff and the booked — and nobody else: to a stranger it is as gone as one
+        // that never was.
+        var mayShow = slot.Status == ScheduleSlotStatus.Cancelled
+            ? hasStanding
+            : hasStanding || !slot.ByInvitation;
+        if (!mayShow)
+            return null;
+
+        return new ClassCard(
+            slot.Id.Value, slot.Title, slot.TimeRange?.StartUtc, slot.TimeRange?.EndUtc,
+            await PlaceOfAsync(sp, slot, cancellationToken).ConfigureAwait(false), slot.Status == ScheduleSlotStatus.Cancelled);
+    }
+
+    public static async Task<bool> SenderMayAttachAsync(
+        IServiceProvider sp, PlatformActorId author, ConversationParty writingAs, Guid classId, CancellationToken cancellationToken)
+    {
+        var slot = await FindAsync(sp, classId, cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.Status == ScheduleSlotStatus.Draft)
+            return false;
+
+        return IsStaff(slot, author, writingAs)
+            || await OnlineJoinClient.IsConfirmedParticipantAsync(sp, slot, author, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task<ScheduleSlot?> FindAsync(IServiceProvider sp, Guid classId, CancellationToken cancellationToken) =>
+        sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(classId), cancellationToken);
+
+    // Staff of the class's space only when the person is acting FOR that space — the caller has already checked the authority of the space
+    // it passes (the same check that opened the conversation or let the message be written) — or the practitioner who owns the class.
+    private static bool IsStaff(ScheduleSlot slot, PlatformActorId person, ConversationParty acting) =>
+        slot.Owner.Kind switch
+        {
+            SlotOwnerKind.Studio => acting.IsSpace && acting.Id == slot.Owner.Id,
+            SlotOwnerKind.Practitioner => slot.Owner.Id == person.Value,
+            _ => false,
+        };
+
+    private static async Task<string?> PlaceOfAsync(IServiceProvider sp, ScheduleSlot slot, CancellationToken cancellationToken)
+    {
+        if (slot is { HallId: { } hallId, TenantId: { } tenant })
+        {
+            var hall = await sp.GetRequiredService<IHallRepository>().FindAsync(hallId, tenant, cancellationToken).ConfigureAwait(false);
+            if (hall is not null)
+                return hall.Name;
+        }
+
+        return string.IsNullOrWhiteSpace(slot.Location) ? null : slot.Location;
+    }
+}

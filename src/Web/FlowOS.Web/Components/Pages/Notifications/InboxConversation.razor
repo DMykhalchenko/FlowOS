@@ -261,7 +261,7 @@
         {
             // Into the conversation the person is READING (the thread on screen), never into whatever the route parameter says by now.
             var target = thread.Header.ConversationId;
-            var result = await Conversations.SendAsync(actor, thread.Header.ActingForSpaceId, target, _draft, CancellationToken.None);
+            var result = await Conversations.SendAsync(actor, thread.Header.ActingForSpaceId, target, _draft, null, CancellationToken.None);
             if (target != ConversationId)
                 return;
 
@@ -314,7 +314,7 @@
     {
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
-            parts.Add(Localizer["Inbox.Role.Student"]);
+            parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
         if (row.ActingForSpaceName is { Length: > 0 } space)
             parts.Add(space);
 

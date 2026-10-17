@@ -120,8 +120,8 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
     private static RentalTerms TermsFreeFor(params Guid[] teachers) =>
         RentalTerms.Create(
             TenantId.New(), hallId: null, hourPriceKopecks: 35_000, eveningPriceKopecks: 40_000,
-            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, RentalTerms.DefaultFreeCancelHours,
-            teachers, isRentable: true, DateTimeOffset.UtcNow);
+            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24,
+            teachers, RentalHours.AllDay, isRentable: true, DateTimeOffset.UtcNow);
 
     private static RentCharge? Recorded(IRentChargeRepository charges) =>
         charges.ReceivedCalls()
@@ -365,7 +365,7 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
     private static RentalTerms TermsWithFreeCancel(int hours, Guid? hallId = null) =>
         RentalTerms.Create(
             TenantId.New(), hallId, hourPriceKopecks: 35_000, eveningPriceKopecks: 35_000,
-            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, hours, [], isRentable: true, DateTimeOffset.UtcNow);
+            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, hours, [], RentalHours.AllDay, isRentable: true, DateTimeOffset.UtcNow);
 
     // `terms` is what the repository resolves for the slot's hall; `slotReadable: false` is the degenerate
     // case of a slot the handler cannot find.
@@ -428,19 +428,20 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
         Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
     }
 
-    // A studio that never set terms gets the 24 h default, not "always free".
-    [Fact]
-    public async Task WithNoTermsAtAll_TheDefaultTwentyFourHoursApply()
+    // DEC-362 B-1 — a studio that never set terms has no window and the domain invents none: the charge is cancelled at any hour,
+    // as it was before the window existed.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(23)]
+    [InlineData(25)]
+    public async Task WithNoTermsAtAll_ThereIsNoWindow_TheChargeIsCancelled(int hoursBeforeStart)
     {
-        var late = DueCharge();
-        var (lateHandler, _) = Canceller(late, terms: null);
-        await lateHandler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(23)), CancellationToken.None);
-        Assert.Equal(RentChargeStatus.Due, late.Status);
+        var charge = DueCharge();
+        var (handler, _) = Canceller(charge, terms: null);
 
-        var early = DueCharge();
-        var (earlyHandler, _) = Canceller(early, terms: null);
-        await earlyHandler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(25)), CancellationToken.None);
-        Assert.Equal(RentChargeStatus.Cancelled, early.Status);
+        await handler.HandleAsync(CancelledMessage(beforeStart: TimeSpan.FromHours(hoursBeforeStart)), CancellationToken.None);
+
+        Assert.Equal(RentChargeStatus.Cancelled, charge.Status);
     }
 
     // Unreadable slot: the behaviour this handler had before the window existed (cancel), not a silent charge.
