@@ -13,6 +13,7 @@
 @inject IConversationsClient Conversations
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Notifications.NotificationReadSignal ReadSignal
 
 <section class="ic-pane" aria-label="@Localizer["Inbox.Convo.Label"]">
     @if (_state == PaneState.Loading)
@@ -46,6 +47,7 @@
         </header>
 
         <div class="ic-stream" role="log" aria-live="polite" aria-label="@Localizer["Inbox.Convo.Label"]">
+          <div class="ic-stream-inner">
             @if (thread.HasOlder)
             {
                 <button type="button" class="ic-older" @onclick="LoadOlderAsync" disabled="@_loadingOlder">@Localizer["Inbox.Convo.Older"]</button>
@@ -62,6 +64,7 @@
                     </div>
                 }
             }
+          </div>
         </div>
 
         @if (thread.Header.IsReadOnly)
@@ -235,6 +238,8 @@
             return;
 
         _markedUpTo = newest.SentAt;
+        // The shell's bell shares this read-state: it re-reads now instead of on its next poll (no signal says «read» — reading is not a message).
+        ReadSignal.Raise();
         await OnRead.InvokeAsync();
     }
 

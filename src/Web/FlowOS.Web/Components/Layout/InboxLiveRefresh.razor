@@ -1,0 +1,18 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7459 (A6, step 4d) — renders nothing. It is the shell's ear for the «Вхідні» badge: a message to this person, or a change of their inbox,
+   asks the layout to re-read the two counts. A signal carries no data (ADR-0026), so the layout re-queries; and the 30-second poll
+   it already has stays as the floor for a missed signal. *@
+@inherits FlowOS.Web.LiveSignals.LiveComponentBase
+@using FlowOS.BuildingBlocks.Application.LiveSignals
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnSignal { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadOnAsync(LiveSignalKind.ConversationMessage, () => OnSignal.InvokeAsync());
+        await ReloadOnAsync(LiveSignalKind.InboxChanged, () => OnSignal.InvokeAsync());
+    }
+
+    protected override bool ShouldRender() => false;
+}

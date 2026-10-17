@@ -81,6 +81,8 @@ public sealed class InboxConversationTests : FlowOSTestContext
             Assert.Equal(["перше", "моє"], bubbles.Select(b => b.TextContent));
             Assert.Single(cut.FindAll(".ic-msg--mine"));
             Assert.Equal("Today", cut.Find(".ic-day").TextContent);
+            // The scroller is reversed so it opens on the newest message; the inner wrapper is what keeps the reading order, so the bubbles live in it.
+            Assert.Equal(2, cut.FindAll(".ic-stream > .ic-stream-inner .ic-bubble").Count);
         });
     }
 
@@ -333,12 +335,15 @@ public sealed class InboxConversationTests : FlowOSTestContext
         var newest = DateTimeOffset.UtcNow.AddMinutes(-2);
         Thread(Header(Studio, "Flow Studio"), Msg("a", at: newest.AddMinutes(-5)), Msg("b", at: newest));
         var reads = 0;
+        var bellReads = 0;
+        Services.GetRequiredService<FlowOS.Web.Notifications.NotificationReadSignal>().Changed += () => bellReads++;
 
         RenderPane(b => b.Add(x => x.OnRead, EventCallback.Factory.Create(this, () => reads++)));
 
         Assert.Single(_client.Marks);
         Assert.Equal((Studio, newest), (_client.Marks[0].Space!.Value, _client.Marks[0].ReadUpTo));
         Assert.Equal(1, reads);
+        Assert.Equal(1, bellReads);
     }
 
     [Fact]
