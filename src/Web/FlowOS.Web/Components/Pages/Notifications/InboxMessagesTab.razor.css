@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ib-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ib-list > li { position: relative; }
+.ib-list > li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--line); }
+
+.ib-row {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 12px;
+    align-items: center;
+    min-height: 64px;
+    padding: 12px 6px;
+    border-radius: var(--r-md, 12px);
+    color: var(--sumi);
+    text-decoration: none;
+}
+.ib-row--selected { background: var(--take-lo); }
+.ib-row--skeleton { min-height: 64px; background: linear-gradient(90deg, var(--paper-1) 0, var(--paper) 50%, var(--paper-1) 100%); opacity: .6; }
+.ib-row:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+@media (hover: hover) {
+    .ib-row:hover:not(.ib-row--selected) { background: var(--take-lo); }
+}
+
+.ib-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font: 600 14px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi-2);
+}
+.ib-avatar--space { border-radius: var(--r-md, 12px); }
+
+.ib-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ib-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+
+.ib-name {
+    font: 600 15px/1.2 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ib-context {
+    font: 400 12px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ib-time {
+    margin-left: auto;
+    flex-shrink: 0;
+    font: 400 12px var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi-3);
+}
+.ib-last {
+    flex: 1;
+    min-width: 0;
+    font: 400 14px/1.3 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    color: var(--sumi-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ib-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--take); flex-shrink: 0; }
+
+.ib-empty { padding: 40px 8px; text-align: center; }
+.ib-empty ul { list-style: none; margin: 0; padding: 0; }
+.ib-empty li { margin: 6px 0; font: 400 14px/1.5 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif); color: var(--sumi-3); }

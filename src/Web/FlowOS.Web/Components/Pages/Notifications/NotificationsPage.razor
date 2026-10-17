@@ -22,7 +22,7 @@
            read leaves every row in place and changes only a weight and a dot, so a button that stayed lit
            afterwards was the page's loudest statement that nothing had happened — the action worked, and
            was reported as doing nothing. Its disappearance is the confirmation. *@
-        @if (State == PageState.Ready && _notifications.Any(n => !n.IsRead))
+        @if (_tab == InboxTab.Events && State == PageState.Ready && _notifications.Any(n => !n.IsRead))
         {
             <button class="mn-mark-all" @onclick="MarkAllReadAsync" disabled="@_isMarkingRead">
                 @Localizer["MyNotifications.MarkAllRead"]
@@ -30,6 +30,27 @@
         }
     </header>
 
+    @* D24-I1 — two tabs. The unread count is in the title of «Повідомлення» and is not shown at zero (D29-E6); both panels stay
+       mounted so the count keeps living while «Події» is open — the hidden one is only not shown. *@
+    <div class="mn-tabs" role="tablist" aria-label="@Localizer["MyNotifications.Title"]">
+        <button type="button" role="tab" id="mn-tab-messages" class="mn-tab" aria-selected="@(_tab == InboxTab.Messages ? "true" : "false")"
+                aria-controls="mn-panel-messages" @onclick="() => SelectTab(InboxTab.Messages)">
+            @Localizer["Inbox.Tab.Messages"]@if (_unreadConversations > 0)
+            {
+                <span class="mn-tab-count"> · @_unreadConversations</span>
+            }
+        </button>
+        <button type="button" role="tab" id="mn-tab-events" class="mn-tab" aria-selected="@(_tab == InboxTab.Events ? "true" : "false")"
+                aria-controls="mn-panel-events" @onclick="() => SelectTab(InboxTab.Events)">
+            @Localizer["Inbox.Tab.Events"]
+        </button>
+    </div>
+
+    <div id="mn-panel-messages" role="tabpanel" aria-labelledby="mn-tab-messages" hidden="@(_tab != InboxTab.Messages)">
+        <InboxMessagesTab OnUnreadChanged="OnUnreadChanged" />
+    </div>
+
+    <div id="mn-panel-events" role="tabpanel" aria-labelledby="mn-tab-events" hidden="@(_tab != InboxTab.Events)">
     @if (State == PageState.Loading)
     {
         <p class="mn-empty" aria-busy="true">@Localizer["MyNotifications.Loading"]</p>
@@ -117,11 +138,20 @@
             </div>
         }
     }
+    </div>
 </div>
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // `?tab=events` opens «Події» (a push or a link can name it); anything else is «Повідомлення» — the default is an open question
+    // in the spec, and the simpler of its two answers is what is built.
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? TabQuery { get; set; }
+
+    private InboxTab _tab = InboxTab.Messages;
+    private int _unreadConversations;
 
     private IReadOnlyList<NotificationDto> _notifications = [];
     private IReadOnlyList<DayGroup> _grouped = [];
@@ -138,6 +168,23 @@
     //
     // Identity is enough, and it is the only thing that was ever needed: the client resolves every ref this
     // person is addressed by, in every studio that addresses them.
+    protected override void OnParametersSet()
+    {
+        _tab = string.Equals(TabQuery, "events", StringComparison.OrdinalIgnoreCase) ? InboxTab.Events : InboxTab.Messages;
+    }
+
+    private void SelectTab(InboxTab tab)
+    {
+        _tab = tab;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", tab == InboxTab.Events ? "events" : null), replace: true);
+    }
+
+    private void OnUnreadChanged(int count)
+    {
+        _unreadConversations = count;
+        StateHasChanged();
+    }
+
     protected override async Task OnInitializedAsync()
     {
         var user = await GetUserAsync();
@@ -293,6 +340,12 @@
     }
 
     private sealed record DayGroup(string Label, IReadOnlyList<NotificationDto> Items);
+
+    private enum InboxTab
+    {
+        Messages,
+        Events
+    }
 
     private enum PageState
     {
