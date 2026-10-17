@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+
+namespace FlowOS.Modules.Leasing.Application.Commands;
+
+// Confirming a request is the same act whether the studio does it by hand or the hall's terms do it at once (Auto), so it
+// is one piece of code: re-check the window against what has happened since the request was made, price it from the
+// terms in force NOW (the snapshot, D18-C1), create the lease for the window, and record both on the request. The caller
+// owns the transaction (one SaveChanges), so the request and its lease are written together or not at all.
+internal static class HallRentalConfirmation
+{
+    public static async Task ConfirmAsync(
+        HallRentalRequest request,
+        IHallRentalRequestRepository requests,
+        IRentalTermsRepository terms,
+        IHostLeaseRepository leases,
+        IHallWindowAvailability availability,
+        DateTimeOffset now,
+        TimeZoneInfo? studioZone,
+        CancellationToken cancellationToken)
+    {
+        var hallTerms = await terms.ResolveAsync(request.TenantId, request.HallId, cancellationToken).ConfigureAwait(false);
+        if (hallTerms is not { IsRentable: true })
+            throw new InvalidOperationException("hall_rental.hall_not_rentable");
+
+        await availability
+            .EnsureFreeAsync(request.TenantId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, cancellationToken)
+            .ConfigureAwait(false);
+
+        var taken = await requests
+            .ListConfirmedOverlappingAsync(
+                request.TenantId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, request.Id, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (taken.Count > 0)
+            throw new InvalidOperationException("hall_rental.window_taken");
+
+        var price = hallTerms.PriceOf(request.WindowStartUtc, request.WindowEndUtc, studioZone ?? TimeZoneInfo.Utc);
+
+        var lease = HostLease.GrantForRental(
+            request.TenantId, request.RequesterActorId, request.HallId, request.WindowStartUtc, request.WindowEndUtc, now, studioZone);
+
+        await leases.AddAsync(lease, cancellationToken).ConfigureAwait(false);
+        request.Confirm(price, lease.Id, now);
+    }
+}

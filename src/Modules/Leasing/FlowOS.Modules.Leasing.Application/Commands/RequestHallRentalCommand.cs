@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+
+namespace FlowOS.Modules.Leasing.Application.Commands;
+
+// HallId is a raw Guid for the reason ProposeHostLeaseCommand's is. The studio's zone reads «past» and the six-month horizon on
+// the studio's calendar days and prices the evening threshold on the hall's wall clock; null reads UTC.
+public sealed record RequestHallRentalCommand(
+    TenantId LandlordTenantId,
+    PlatformActorId RequesterActorId,
+    Guid HallId,
+    DateTimeOffset WindowStartUtc,
+    DateTimeOffset WindowEndUtc,
+    string? StudioTimeZoneId = null);
+
+public sealed class RequestHallRentalHandler
+{
+    private readonly IHallRentalRequestRepository _requests;
+    private readonly IRentalTermsRepository _terms;
+    private readonly IHostLeaseRepository _leases;
+    private readonly IHallWindowAvailability _availability;
+    private readonly TimeProvider _clock;
+
+    public RequestHallRentalHandler(
+        IHallRentalRequestRepository requests,
+        IRentalTermsRepository terms,
+        IHostLeaseRepository leases,
+        IHallWindowAvailability availability,
+        TimeProvider clock)
+    {
+        _requests = requests;
+        _terms = terms;
+        _leases = leases;
+        _availability = availability;
+        _clock = clock;
+    }
+
+    // A hall can be asked for only when its terms say it is for rent (IsRentable); the window must be free of the studio's own
+    // classes and of another CONFIRMED request. Under Auto confirmation the request is confirmed in the same unit of work, so
+    // the teacher gets an answer at once and the host gets no item to act on; under Manual it stays Pending for the host.
+    public async Task<HallRentalRequest> HandleAsync(RequestHallRentalCommand command, CancellationToken cancellationToken)
+    {
+        var now = _clock.GetUtcNow();
+        var zone = command.StudioTimeZoneId is null ? null : TimeZoneInfo.FindSystemTimeZoneById(command.StudioTimeZoneId);
+
+        var terms = await _terms.ResolveAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
+        if (terms is not { IsRentable: true })
+            throw new InvalidOperationException("hall_rental.hall_not_rentable");
+
+        var request = HallRentalRequest.Request(
+            command.LandlordTenantId, command.RequesterActorId, command.HallId,
+            command.WindowStartUtc, command.WindowEndUtc, now, zone);
+
+        await _availability
+            .EnsureFreeAsync(command.LandlordTenantId, command.HallId, command.WindowStartUtc, command.WindowEndUtc, cancellationToken)
+            .ConfigureAwait(false);
+
+        var taken = await _requests
+            .ListConfirmedOverlappingAsync(
+                command.LandlordTenantId, command.HallId, command.WindowStartUtc, command.WindowEndUtc, null, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (taken.Count > 0)
+            throw new InvalidOperationException("hall_rental.window_taken");
+
+        await _requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
+
+        if (terms.Confirmation == ConfirmationMode.Auto)
+            await HallRentalConfirmation
+                .ConfirmAsync(request, _requests, _terms, _leases, _availability, now, zone, cancellationToken)
+                .ConfigureAwait(false);
+
+        await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return request;
+    }
+}

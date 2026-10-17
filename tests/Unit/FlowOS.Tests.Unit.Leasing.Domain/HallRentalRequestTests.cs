@@ -1,0 +1,190 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Domain.Events;
+using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Leasing.Domain;
+
+// #7337 / DEC-228 item 1 — a teacher asks for a window of a hall; the studio confirms or declines; either side cancels.
+// Times are anchored to the clock because a request for a window that has begun is refused.
+public sealed class HallRentalRequestTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly TenantId Landlord = TenantId.New();
+    private static readonly PlatformActorId Teacher = PlatformActorId.New();
+    private static readonly Guid Hall = Guid.NewGuid();
+
+    private static DateTimeOffset Start => Now.AddDays(2);
+
+    private static HallRentalRequest Pending() =>
+        HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), Now);
+
+    [Fact]
+    public void Request_IsPending_OwnedByTheLandlord_AndRaisesTheFact()
+    {
+        var request = Pending();
+
+        Assert.Equal(HallRentalStatus.Pending, request.Status);
+        Assert.Equal(Landlord, request.TenantId);
+        Assert.Equal(Teacher, request.RequesterActorId);
+        Assert.Equal(Hall, request.HallId);
+        Assert.Null(request.PriceKopecks);
+        Assert.Null(request.HostLeaseId);
+        var raised = Assert.IsType<HallRentalRequested>(Assert.Single(request.DomainEvents));
+        Assert.Equal(request.Id, raised.RequestId);
+        Assert.Equal(Start, raised.WindowStartUtc);
+    }
+
+    [Theory]
+    [InlineData("requester", "hall_rental.requester_required")]
+    [InlineData("hall", "hall_rental.hall_required")]
+    [InlineData("window", "hall_rental.invalid_window")]
+    [InlineData("past", "hall_rental.window_in_past")]
+    public void Request_RefusesWhatCouldNeverBeConfirmed(string what, string error)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => what switch
+        {
+            "requester" => HallRentalRequest.Request(Landlord, new PlatformActorId(Guid.Empty), Hall, Start, Start.AddHours(1), Now),
+            "hall" => HallRentalRequest.Request(Landlord, Teacher, Guid.Empty, Start, Start.AddHours(1), Now),
+            "window" => HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start, Now),
+            _ => HallRentalRequest.Request(Landlord, Teacher, Hall, Now.AddMinutes(-5), Now.AddHours(1), Now),
+        });
+
+        Assert.Equal(error, ex.Message);
+    }
+
+    // The lease's own horizon (six months on the studio calendar) is asked at the door, so a request that could never be
+    // confirmed is not left Pending for a host to find out.
+    [Fact]
+    public void Request_BeyondTheLeaseHorizon_IsRefused()
+    {
+        var far = Now.AddMonths(8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            HallRentalRequest.Request(Landlord, Teacher, Hall, far, far.AddHours(1), Now));
+
+        Assert.Equal("host_lease.window_too_far", ex.Message);
+    }
+
+    [Fact]
+    public void Confirm_RecordsThePriceSnapshotAndTheLease_AndRaisesTheFact()
+    {
+        var request = Pending();
+        var lease = HostLeaseId.New();
+        request.ClearDomainEvents();
+
+        request.Confirm(52_500, lease, Now.AddMinutes(1));
+
+        Assert.Equal(HallRentalStatus.Confirmed, request.Status);
+        Assert.Equal(52_500, request.PriceKopecks);
+        Assert.Equal(lease, request.HostLeaseId);
+        var confirmed = Assert.IsType<HallRentalConfirmed>(Assert.Single(request.DomainEvents));
+        Assert.Equal(52_500, confirmed.PriceKopecks);
+        Assert.Equal(lease, confirmed.HostLeaseId);
+    }
+
+    [Fact]
+    public void Confirm_RefusesANegativePrice_AndAnAnsweredRequest()
+    {
+        Assert.Equal("hall_rental.price_negative", Assert.Throws<InvalidOperationException>(() =>
+            Pending().Confirm(-1, HostLeaseId.New(), Now)).Message);
+
+        var answered = Pending();
+        answered.Decline("busy", Now);
+        Assert.Equal("hall_rental.not_pending", Assert.Throws<InvalidOperationException>(() =>
+            answered.Confirm(1, HostLeaseId.New(), Now)).Message);
+    }
+
+    [Fact]
+    public void Decline_NeedsAReason_AndIsFinal()
+    {
+        var request = Pending();
+        Assert.Equal("hall_rental.reason_code_required", Assert.Throws<InvalidOperationException>(() => request.Decline(" ", Now)).Message);
+
+        request.Decline("busy", Now);
+
+        Assert.Equal(HallRentalStatus.Declined, request.Status);
+        Assert.Equal("busy", request.ReasonCode);
+        Assert.Equal("hall_rental.not_pending", Assert.Throws<InvalidOperationException>(() => request.Decline("again", Now)).Message);
+    }
+
+    [Fact]
+    public void Cancel_FromPending_IsAWithdrawal_NotAConfirmedCancellation()
+    {
+        var request = Pending();
+        request.ClearDomainEvents();
+
+        request.Cancel(RentalParty.Requester, "changed_mind", Now);
+
+        Assert.Equal(HallRentalStatus.Cancelled, request.Status);
+        Assert.Equal(RentalParty.Requester, request.CancelledBy);
+        var cancelled = Assert.IsType<HallRentalCancelled>(Assert.Single(request.DomainEvents));
+        Assert.False(cancelled.WasConfirmed);
+        Assert.Equal(RentalParty.Requester, cancelled.By);
+    }
+
+    [Fact]
+    public void Cancel_FromConfirmed_SaysSo_AndEitherPartyMayDoIt()
+    {
+        var request = Pending();
+        request.Confirm(1_000, HostLeaseId.New(), Now);
+        request.ClearDomainEvents();
+
+        request.Cancel(RentalParty.Landlord, "hall_closed", Now);
+
+        Assert.True(Assert.IsType<HallRentalCancelled>(Assert.Single(request.DomainEvents)).WasConfirmed);
+        Assert.Equal(RentalParty.Landlord, request.CancelledBy);
+    }
+
+    [Fact]
+    public void Cancel_OfAnAlreadyEndedRequest_IsRefused()
+    {
+        var declined = Pending();
+        declined.Decline("busy", Now);
+        Assert.Equal("hall_rental.already_terminal", Assert.Throws<InvalidOperationException>(() =>
+            declined.Cancel(RentalParty.Requester, "x", Now)).Message);
+
+        var cancelled = Pending();
+        cancelled.Cancel(RentalParty.Requester, "x", Now);
+        Assert.Equal("hall_rental.already_terminal", Assert.Throws<InvalidOperationException>(() =>
+            cancelled.Cancel(RentalParty.Landlord, "y", Now)).Message);
+    }
+
+    // Strict, like TimeRange.Overlaps: abutting windows do not overlap.
+    [Fact]
+    public void Overlaps_IsStrict()
+    {
+        var request = Pending();
+
+        Assert.True(request.Overlaps(Start.AddMinutes(30), Start.AddMinutes(120)));
+        Assert.False(request.Overlaps(Start.AddMinutes(90), Start.AddMinutes(150)));
+        Assert.False(request.Overlaps(Start.AddMinutes(-60), Start));
+    }
+
+    // The lease a confirmation creates: active at once (both sides agreed), for the window, in the hall, at a zero rate
+    // because the window is billed once as a charge on the window (D18-C1), not per class.
+    [Fact]
+    public void GrantForRental_IsActiveForTheWindow_AtAZeroRate()
+    {
+        var lease = HostLease.GrantForRental(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), Now);
+
+        Assert.Equal(HostLeaseStatus.Active, lease.Status);
+        Assert.Equal(0, lease.RateKopecks);
+        Assert.Equal(Hall, lease.HallId);
+        Assert.True(lease.AuthorisesAt(Start.AddMinutes(10), Hall));
+        Assert.False(lease.AuthorisesAt(Start.AddMinutes(10), Guid.NewGuid()));
+        Assert.False(lease.AuthorisesAt(Start.AddMinutes(95), Hall));
+        Assert.Contains(lease.DomainEvents, e => e is HostLeaseActivated);
+    }
+
+    [Fact]
+    public void GrantForRental_NeedsAHall()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            HostLease.GrantForRental(Landlord, Teacher, Guid.Empty, Start, Start.AddHours(1), Now));
+
+        Assert.Equal("host_lease.hall_required", ex.Message);
+    }
+}

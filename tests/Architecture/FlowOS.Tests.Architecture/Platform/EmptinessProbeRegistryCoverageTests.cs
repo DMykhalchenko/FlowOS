@@ -66,6 +66,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.CRM.Domain.Aggregates.ClientInvitation"] = "CRM.ClientInvitation",
         ["FlowOS.Modules.ContentHub.Domain.Aggregates.PlatformContentPage"] = "ContentHub.PlatformContentPage",
         ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "Leasing.HostLease",
+        ["FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest"] = "Leasing.HallRentalRequest",
         ["FlowOS.Modules.Conversations.Domain.Aggregates.Message"] = "Conversations.Message",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",
