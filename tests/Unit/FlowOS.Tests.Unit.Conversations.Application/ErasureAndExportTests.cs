@@ -223,11 +223,14 @@ public sealed class ErasureAndExportTests
     public async Task TheExport_OfAnErasedPerson_HasNoTextsLeftToHandOver()
     {
         await SendAsync(_student, Student, Teacher, "Words");
+        await new CreateUserTemplateHandler(_templates, new PartyAccess(_authority), _time)
+            .HandleAsync(new CreateUserTemplateCommand(_student, Student, "Моє", "Текст"), default);
         await new ErasePersonHandler(_store, _templates).HandleAsync(new ErasePersonCommand(_student), default);
 
         var export = await new ExportConversationsHandler(_store, _templates).HandleAsync(new ExportConversationsQuery(_student), default);
 
         Assert.Empty(export.Messages);
+        Assert.Empty(export.Templates);
     }
 
     [Fact]
