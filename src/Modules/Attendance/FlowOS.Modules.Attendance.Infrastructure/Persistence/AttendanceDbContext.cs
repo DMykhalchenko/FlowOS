@@ -55,8 +55,8 @@ public sealed class AttendanceDbContext : DbContext
             b.Property(o => o.Id)
              .HasConversion(id => id.Value, raw => new ActOccurrenceId(raw))
              .HasColumnName("id");
-            b.Property(o => o.TenantId)
-             .HasConversion(id => id.Value, raw => new TenantId(raw))
+            b.Property(o => o.TenantIdOrNull)
+             .HasConversion(id => id!.Value.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             b.Property(o => o.SlotId)
              .HasConversion(id => id.Value, raw => new SlotId(raw))
@@ -136,9 +136,12 @@ public sealed class AttendanceDbContext : DbContext
             });
             b.Navigation(o => o.ComposedLedgerEdges).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-            b.HasIndex(nameof(ActOccurrence.TenantId)).HasDatabaseName("ix_act_occurrences_tenant_id");
-            b.HasIndex(nameof(ActOccurrence.TenantId), nameof(ActOccurrence.SlotId))
+            b.HasIndex(nameof(ActOccurrence.TenantIdOrNull)).HasDatabaseName("ix_act_occurrences_tenant_id");
+            // DEC-364 — a unique index treats NULLs as distinct, so for a studio-less class a second sweep or a redelivery would open a second
+            // occurrence for the same slot. NULLS NOT DISTINCT makes the pair (NULL, slot) unique too (the second use after ActionItem).
+            b.HasIndex(nameof(ActOccurrence.TenantIdOrNull), nameof(ActOccurrence.SlotId))
              .IsUnique()
+             .AreNullsDistinct(false)
              .HasDatabaseName("uq_act_occurrences_tenant_slot");
         });
 
