@@ -11,6 +11,7 @@
 @inject FlowOS.Web.Notifications.FirstRunNudgeService FirstRunNudge
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ShellDockState Dock
+@inject IConversationsClient Conversations
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 @inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
 @inject IClientPermissionCheck Permissions
@@ -21,13 +22,14 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components
+@using FlowOS.Web.Conversations
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Security
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 
-<div class="flow-shell">
+<div class="flow-shell @(OnConversationRoute ? "flow-shell--convo" : "")">
     @* D41-K-F5 / #7613 — the first Tab on an app page is «Перейти до вмісту». The href carries the current path, not a bare
        fragment: App.razor's <base href="/"> would otherwise send a fragment-only link to the homepage (#5468).
        Its own class: .lp-skip is public chrome owned by LandingLayout (PublicChromeOwnershipGuardTests). *@
@@ -59,6 +61,7 @@
                            FlowAccountMenu (page-canon §1). #6172 adds the search, left of the bell, on every
                            authenticated page: it searches every feed cell, so it belongs to no one page. *@
                         <FlowHeaderSearch />
+                        <InboxLiveRefresh OnSignal="RefreshFromSignalAsync" />
                         <span class="flow-header-badge-wrap">
                             @* D46-N3 (#7655): the «Вхідні» key is the bell, and its NAME carries the count for a reader
                                («Вхідні, 3 нових»). The visible badge is aria-hidden so the number is not read twice. *@
@@ -68,10 +71,10 @@
                                 <span class="s-crest"><FlowIcon Name="bell" Size="24" /></span>
                                 <span class="flow-hact-lb">@Localizer["Nav.Inbox"]</span>
                             </a>
-                            @if (_unreadCount > 0)
+                            @if (TotalUnread > 0)
                             {
                                 <span class="flow-notification-badge" aria-hidden="true">
-                                    @(_unreadCount > 99 ? "99+" : _unreadCount.ToString())
+                                    @(TotalUnread > 99 ? "99+" : TotalUnread.ToString())
                                 </span>
                             }
                         </span>
@@ -123,8 +126,15 @@
     private void RebuildAccountSurface() =>
         _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks);
 
-    private string InboxName => _unreadCount > 0
-        ? string.Format(Localizer["Nav.InboxUnread"].Value, _unreadCount)
+    // The bell counts what «Вхідні» shows: the events (notifications) and the unread conversations, each from its own authority-filtered query.
+    private int TotalUnread => _unreadCount + _conversationUnread;
+
+    // On a phone the conversation screen has its own input row at the bottom, so the nav-dock steps aside there (D24-C2).
+    private bool OnConversationRoute =>
+        Nav.ToBaseRelativePath(Nav.Uri).StartsWith("me/notifications/c/", StringComparison.OrdinalIgnoreCase);
+
+    private string InboxName => TotalUnread > 0
+        ? string.Format(Localizer["Nav.InboxUnread"].Value, TotalUnread)
         : Localizer["Nav.Inbox"].Value;
 
     private string SkipHref => $"{new Uri(Nav.Uri).PathAndQuery}#{MainLandmarkId}";
@@ -141,6 +151,8 @@
     private string _displayName = string.Empty;
     private AccountSurface? _accountSurface;
     private int _unreadCount;
+    private int _conversationUnread;
+    private IReadOnlyCollection<Guid> _spaceIds = [];
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
 
@@ -185,6 +197,7 @@
         if (TryGetActorId(user, out var actorId))
         {
             _actorId = actorId;
+            _spaceIds = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var space) ? [space] : [];
             // The sign-in name is the PHONE (the account key, DEC-116), whose first character is "+": the initial
             // comes from the profile's display name — practitioner first, then student, as the settings body asks.
             var practitioner = await PractitionerProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None);
@@ -239,6 +252,20 @@
                 _unreadCount = result.Value;
         }
         catch { }
+
+        try
+        {
+            var conversations = await Conversations.UnreadAsync(_actorId.Value, _spaceIds, CancellationToken.None);
+            if (conversations.Kind == ConversationsResultKind.Success)
+                _conversationUnread = conversations.Value;
+        }
+        catch { }
+    }
+
+    private async Task RefreshFromSignalAsync()
+    {
+        await RefreshUnreadCountAsync();
+        StateHasChanged();
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -266,8 +293,9 @@
         // with no Save key — the bio could not be saved. ExitIfForeign keeps a dock this route set itself.
         Dock.ExitIfForeign();
 
-        if (_actorId.HasValue
-            && e.Location.Contains("/me/notifications", StringComparison.OrdinalIgnoreCase))
+        // Opening the EVENTS tab is what shows the events, so that is what marks them read. The «Повідомлення» tab and a conversation
+        // show none of them, and must not clear the count silently.
+        if (_actorId.HasValue && IsEventsTab(e.Location))
         {
             _ = MarkReadAsync();
         }
@@ -378,6 +406,17 @@
             ? value.ToString()
             : null;
         return SettingsTree.Find(requested) is { } node ? SettingsTree.OwningFacet(node) : null;
+    }
+
+    private static bool IsEventsTab(string location)
+    {
+        var uri = new Uri(location, UriKind.RelativeOrAbsolute);
+        if (!uri.IsAbsoluteUri)
+            uri = new Uri(new Uri("http://localhost"), uri);
+
+        return uri.AbsolutePath.TrimEnd('/').Equals("/me/notifications", StringComparison.OrdinalIgnoreCase)
+            && Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("tab", out var tab)
+            && tab == "events";
     }
 
     private async Task MarkReadAsync()
