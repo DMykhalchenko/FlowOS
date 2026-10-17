@@ -116,6 +116,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.SlotStartInPast] = Names.Time,
         [DomainErrorCodes.Schedule.CapacityInvalid] = Names.Capacity,
         [DomainErrorCodes.Schedule.ClassCancelled] = Names.General,
+        [DomainErrorCodes.Schedule.ClassAlreadyOnline] = Names.General,
         [DomainErrorCodes.Schedule.OnlineLinkRequired] = Names.Link,
         [DomainErrorCodes.Schedule.MeetingLinkRequiresOnline] = Names.Link,
         [DomainErrorCodes.Schedule.OnlineClassHasNoVenue] = Names.General,
