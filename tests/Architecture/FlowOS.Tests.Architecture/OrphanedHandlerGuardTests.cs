@@ -265,6 +265,7 @@ public sealed class OrphanedHandlerGuardTests
         ["AcceptWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that takes the held seat is not yet built (this task, #7322, is its blocker)",
         ["DeclineWaitlistPromotionHandler"] = "#7353 — the «Взяти місце» sheet that refuses the held seat is not yet built (this task, #7322, is its blocker)",
         ["MarkAllPresentHandler"] = "#7327 — the «Усі прийшли» key in the dock of «Хто прийшов» is not yet built (D14-T5); this task adds the command it will call",
+        ["RemindToPayHandler"] = "#7329 — slice 2 (Web): the host «Нагадати» button on the «Оплати» item and the client that calls this are not yet built",
     };
 
     [Fact]

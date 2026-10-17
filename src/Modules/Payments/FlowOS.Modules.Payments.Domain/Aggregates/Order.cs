@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -45,6 +46,14 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? VoidedAt { get; private set; }
     public string? VoidReason { get; private set; }
     public DateTimeOffset? AttemptLapsedAt { get; private set; }
+
+    // #7329 — when the host last asked for a reminder to the payer; null until one was asked. State, not derived: the rate limit has to
+    // survive a restart and a second host clicking, and nothing else records that a reminder was requested.
+    public DateTimeOffset? LastReminderRequestedAt { get; private set; }
+
+    // How soon a second manual reminder for the SAME order is allowed (A7, #7329). A payer who has been asked twice in a day has been
+    // asked; the automatic sweep (PaymentReminderSweeper) keeps its own schedule and does not count against this.
+    public static readonly TimeSpan ReminderInterval = TimeSpan.FromHours(24);
 
     public bool IsVoided => VoidedAt is not null;
 
@@ -224,6 +233,42 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         VoidedAt = now;
         VoidReason = reason;
         _events.Add(new OrderVoided(TenantId, Id, reason, now));
+    }
+
+    // #7329 (A7) — the host's «Нагадати»: ask for ONE reminder to the payer. Refused when there is nothing to remind about — the order is
+    // paid, the obligation was voided, its window lapsed, money came back, or the online attempt expired — and when one was asked less than
+    // ReminderInterval ago. It records the request and announces it; sending is the subscriber's, and no money moves. The balance is the
+    // caller's to supply, as everywhere on this aggregate, because the order does not own its settlement rows.
+    [ExemptFromMoneyTransitionCoverage("asks the payer to pay and records that it was asked; moves no money and settles nothing")]
+    public void RequestReminder(IEnumerable<SettlementLine> settlements, PlatformActorId requestedBy, DateTimeOffset now)
+    {
+        if (requestedBy.Value == Guid.Empty)
+            throw new InvalidOperationException("payment.reminder_requester_required");
+
+        var lines = settlements as IReadOnlyCollection<SettlementLine> ?? [.. settlements];
+
+        if (IsVoided)
+            throw new InvalidOperationException("payment.order_voided");
+
+        if (AttemptLapsedAt is not null)
+            throw new InvalidOperationException("payment.order_lapsed");
+
+        if (IsSettled(lines))
+            throw new InvalidOperationException("payment.order_already_settled");
+
+        if (lines.Any(s => s.Kind is SettlementKind.Refund || s.Status is PaymentStatus.RefundOwed or PaymentStatus.Refunded))
+            throw new InvalidOperationException("payment.order_refunded");
+
+        // Every online attempt has expired and none is live: the link the payer was given no longer works, and a reminder to use it would
+        // send them to a dead page. A fresh checkout starts a new attempt and makes the order remindable again.
+        if (lines.Any(s => s.Status is PaymentStatus.Expired) && !lines.Any(s => s.Status is PaymentStatus.Pending))
+            throw new InvalidOperationException("payment.order_attempt_expired");
+
+        if (LastReminderRequestedAt is { } last && now - last < ReminderInterval)
+            throw new InvalidOperationException("payment.reminder_too_soon");
+
+        LastReminderRequestedAt = now;
+        _events.Add(new PaymentReminderRequested(TenantId, Id, ClientId, CurrentSubjectRef, OutstandingKopecks(lines), requestedBy, now));
     }
 
     // #3988 — this order's window ran out with NO settlement row ever created against it: not a failed
