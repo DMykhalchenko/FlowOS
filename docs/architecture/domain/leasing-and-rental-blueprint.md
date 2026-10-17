@@ -38,7 +38,7 @@ A teacher requests a window (`HallRentalRequest.Request`); the hall's `RentalTer
 ## 4. The work that follows, in order
 
 1. **Prod blockers (B-1, B-2, B-4):** terms mandatory and the pre-fill separated from the domain; the weekly hours in `RentalTerms` with the refusal and its texts; the `FreeCancelHours` snapshot on the request and the cancel rule reading it.
-2. **#7876** `Hall.CreatedAt`, then the order of #7869 by it (B-3).
+2. **#7876** `Hall.CreatedAtUtc` (built: set at `Hall.Create`, never changed; `StudioHallDirectory` lists halls oldest first, then name, then id — so the quota of #7869 keeps the halls longest in use and a rename moves nothing). Halls that predate it carry the time of their `HallCreated` fact where the log still has it, else one shared earliest instant (they rank equal and fall back to name).
 3. **#7389** the one-operation cancel of a rental (the class first, then `HallRentalCancelled`).
 4. **B-5** the aggregate method that makes the owner follow the lease, and **B-6** the new task.
 5. **#7339** the occupancy of a hall by the hour, which now reads the hours of B-2.

@@ -17,6 +17,10 @@ public sealed class Hall : ITenantOwned, IHasDomainEvents
     public string? Equipment { get; private set; }
     public string? PhotoUrl { get; private set; }
 
+    // When the hall was created; set once and never changed, so a rename cannot move a hall in any order built on it (#7876). Halls that
+    // existed before it did carry the time of their HallCreated fact where one was found, else a fixed early instant shared by all of them.
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
     // #2530 (page-canon §6c B, RES-005) — the practices this space welcomes. It is the SPACE's condition,
     // distinct from the practitioner's discipline (what they teach) and the student's preference (what
     // they seek). Empty = the host has declared nothing, which means "no opinion", NOT "welcomes nothing":
@@ -38,7 +42,7 @@ public sealed class Hall : ITenantOwned, IHasDomainEvents
     private Hall() { }
 
     private Hall(HallId id, TenantId tenantId, string name, int capacity, string? equipment, string? photoUrl,
-        IReadOnlyList<string> disciplinesWelcomed)
+        IReadOnlyList<string> disciplinesWelcomed, DateTimeOffset createdAtUtc)
     {
         Id = id;
         TenantId = tenantId;
@@ -47,6 +51,7 @@ public sealed class Hall : ITenantOwned, IHasDomainEvents
         Equipment = equipment;
         PhotoUrl = photoUrl;
         DisciplinesWelcomed = disciplinesWelcomed;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public static Hall Create(TenantId tenantId, string name, int capacity, string? equipment = null,
@@ -59,9 +64,10 @@ public sealed class Hall : ITenantOwned, IHasDomainEvents
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.hall_capacity_invalid");
 
+        var now = DateTimeOffset.UtcNow;
         var hall = new Hall(HallId.New(), tenantId, name.Trim(), capacity, equipment?.Trim(), photoUrl?.Trim(),
-            Normalize(disciplinesWelcomed));
-        hall._domainEvents.Add(new HallCreated(tenantId, hall.Id, hall.Name, hall.Capacity, DateTimeOffset.UtcNow));
+            Normalize(disciplinesWelcomed), now);
+        hall._domainEvents.Add(new HallCreated(tenantId, hall.Id, hall.Name, hall.Capacity, now));
         return hall;
     }
 
