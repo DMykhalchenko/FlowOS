@@ -106,6 +106,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             // handler makes the precise per-act decision (pending edges vs self-attestable vs neither).
             .Where(o => o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt >= windowOpensAfter
+                && o.TenantIdOrNull != null // DEC-364: the handler puts the tenant in PendingReflectionDto; a studio-less occurrence joins this read when that DTO is null-aware (slice (c) of #7393) — until then it must not take the whole feed down (#7932)
                 && o.Parts.Any(p => p.Subject == self))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
