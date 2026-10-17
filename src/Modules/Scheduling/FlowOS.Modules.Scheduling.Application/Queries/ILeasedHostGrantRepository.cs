@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
@@ -23,6 +24,11 @@ public interface ILeasedHostGrantRepository
     // on whether a grant authorises anything. This narrows the read to a bounded set; it does not decide.
     Task<IReadOnlyList<LeasedHostGrant>> ListForActorAsync(
         TenantId tenantId, PlatformActorId granteeActorId, DateTimeOffset asOfUtc, CancellationToken cancellationToken);
+
+    // #7339 — the live grants OF ONE HALL whose window meets [fromUtc, toUtc): what makes an hour of the hall «rented». A grant with no hall (every
+    // hall the studio holds) is a standing permission, not an occupation of this hall, and is not returned.
+    Task<IReadOnlyList<LeasedHostGrant>> ListForHallAsync(
+        TenantId tenantId, HallId hallId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
 
     Task<LeasedHostGrant?> FindAsync(Guid hostLeaseId, CancellationToken cancellationToken);
 
