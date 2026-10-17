@@ -437,6 +437,13 @@ public static class DomainErrorCodes
         public const string ContextNotPermitted = "conversations.context_not_permitted";
         // #7451 — «Написати записаним» refused: a class holds more people than one send may reach (a stop for a mistake, not a feature).
         public const string TooManyRecipients = "conversations.too_many_recipients";
+        // #7450 (DEC-363) — user templates.
+        public const string TemplateTitleEmpty = "conversations.template_title_empty";
+        public const string TemplateTitleTooLong = "conversations.template_title_too_long";
+        public const string TemplateSubstitutionUnknown = "conversations.template_substitution_unknown";
+        public const string TemplateTitleTaken = "conversations.template_title_taken";
+        public const string TemplateLimitReached = "conversations.template_limit_reached";
+        public const string TemplateNotFound = "conversations.template_not_found";
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
