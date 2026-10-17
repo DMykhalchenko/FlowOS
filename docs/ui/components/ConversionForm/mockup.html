@@ -15,7 +15,7 @@
 body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
 .theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
 .theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
-.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take-ink); }
 
 /* Public standalone surface — one mobile-width column, generous rhythm, ≤560px (a lead form is narrower
    than an admin create form). No shell chrome. */
@@ -28,9 +28,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 /* §4a flat line-fields: label (10px uppercase) · value · hairline underline. Lines, not boxes (§0). */
 .cf-field { margin-bottom:22px; }
 .cf-field label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--sumi-3); margin-bottom:6px; }
-.cf-field input, .cf-field select { width:100%; font:16px var(--sans); color:var(--sumi); background:transparent; border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:7px 2px; }
+.cf-field input { width:100%; font:16px var(--sans); color:var(--sumi); background:transparent; border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:7px 2px; }
 .cf-field input::placeholder { color:var(--sumi-4); }
-.cf-field input:focus, .cf-field select:focus { outline:none; border-bottom-color:var(--take); }
+.cf-field input:focus { outline:none; border-bottom-color:var(--take); }
+/* D47-L4 — the discipline is a group of radio chips: fieldset + legend, a real radio inside each chip's label, ✓ on the chosen one (D47-L2). */
+fieldset.cf-field { border:0; padding:0; margin:0 0 22px; min-width:0; }
+fieldset.cf-field legend { padding:0; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--sumi-3); margin-bottom:6px; }
+.cf-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.cf-field .cf-chip { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:44px; margin:0; padding:0 14px; border:1px solid var(--line-1); border-radius:22px; font:15px var(--sans); text-transform:none; letter-spacing:0; color:var(--sumi-2); cursor:pointer; }
+.cf-chip input { position:absolute; opacity:0; width:100%; height:100%; left:0; top:0; margin:0; cursor:pointer; }
+.cf-field .cf-chip:has(input:checked) { border-color:var(--take); background:var(--take-lo); color:var(--take-ink); }
+.cf-chip:has(input:checked)::before { content:"✓"; font-size:13px; }
+.cf-chip:has(input:focus-visible) { outline:2px solid var(--take); outline-offset:2px; }
 .cf-field.err input { border-bottom-color:var(--ouchre); }
 .cf-field .cf-err { color:var(--ouchre); font-size:11px; margin-top:5px; }
 .cf-hint { font-size:12px; color:var(--sumi-3); margin:-14px 0 22px; line-height:1.45; }
@@ -71,9 +80,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <div class="cf-field"><label>Email</label><input type="email" placeholder="you@example.com"></div>
   <div class="cf-field"><label>Місто</label><input placeholder="Львів"></div>
   <p class="cf-hint">Місто — головне. Саме за локацією ми розуміємо, де вже майже є щільність, щоб покликати вас першими.</p>
-  <div class="cf-field"><label>Практика</label>
-    <select><option>Оберіть напрям</option><option>Хатха-йога</option><option>Пілатес</option><option>Коучинг</option><option>Інше</option></select>
-  </div>
+  <fieldset class="cf-field"><legend>Практика</legend>
+    <div class="cf-chips">
+      <label class="cf-chip"><input type="radio" name="Discipline" value="Йога"><span>Йога</span></label>
+      <label class="cf-chip"><input type="radio" name="Discipline" value="Пілатес" checked><span>Пілатес</span></label>
+      <label class="cf-chip"><input type="radio" name="Discipline" value="Коучинг"><span>Коучинг</span></label>
+      <label class="cf-chip"><input type="radio" name="Discipline" value="Інше"><span>Інше</span></label>
+    </div>
+  </fieldset>
 
   <div class="cf-dock">
     <button type="submit"><span class="cf-key-icon">✓</span><span>Залишити контакт</span></button>
