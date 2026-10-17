@@ -521,7 +521,15 @@
         return card.IsCancelled ? $"{when} · {Localizer["Inbox.Card.Cancelled"]}" : when;
     }
 
-    private static string? ClassPlace(ClassCard card) => string.IsNullOrWhiteSpace(card.Place) ? null : card.Place;
+    // «зал · простір»; an online class says «онлайн» and nothing else (owner, 2026-10-17). Neither known: no line.
+    private string? ClassPlace(ClassCard card)
+    {
+        if (card.IsOnline)
+            return Localizer["Inbox.Card.Online"].Value;
+
+        var parts = new[] { card.Place, card.SpaceName }.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
 
     private string ReadOnlyNotice() =>
         DomainErrorLocalizer.TryLocalize(DomainErrorCodes.Conversations.ParticipantDeleted, out var words)

@@ -2226,4 +2226,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Event.Step5" xml:space="preserve">
     <value>Review</value>
   </data>
+  <data name="Inbox.Card.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
 </root>
