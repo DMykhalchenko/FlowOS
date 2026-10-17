@@ -196,9 +196,6 @@
   <data name="ClientCard.ActionCall" xml:space="preserve">
     <value>Call client</value>
   </data>
-  <data name="ClientCard.ActionTelegram" xml:space="preserve">
-    <value>Message via Telegram</value>
-  </data>
   <data name="ClientCard.SectionNote" xml:space="preserve">
     <value>Private note</value>
   </data>

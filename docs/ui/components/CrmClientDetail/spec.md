@@ -145,7 +145,7 @@ Its label is held to the same one-line weight as its four siblings (1–2 short 
 ## Content rule — verified contact channels (#4789)
 
 The Контакт section shows email and phone as plain text today. This turns the value itself into a
-**contact action** (`mailto:`/`tel:` link, or a Telegram message button), but only when the platform
+**contact action** (`mailto:`/`tel:` link; Telegram is a plain fact since #7961, never an action), but only when the platform
 holds affirmative proof of that channel — an unverified channel stays exactly the plain text it is today:
 
 - **Email** — the email text becomes a `mailto:` link when `ClientCardModel.IsEmailConfirmed` is true
@@ -159,15 +159,12 @@ holds affirmative proof of that channel — an unverified channel stays exactly 
   UserManager composition in `CrmAdminClient.GetClientCardAsync`, which is out of this additive change's
   scope, not because it drives anything today. The row itself still only renders when
   `!string.IsNullOrWhiteSpace(Card.Phone)`.
-- **Telegram — unchanged, deliberately out of #5232's scope.** A row renders, with a message action,
-  only when `ClientCardModel.IsTelegramConnected` is true (an Active `TelegramIdentityBinding` for the
-  client's linked actor) **and** `OnMessageClick.HasDelegate`. **The second half of that gate is never
-  satisfied today** — `OnMessageClick` is declared on this component but no caller in the codebase wires
-  it (`FeedPage.razor`'s `<ClientDetail>` passes `OnBookClick`/`OnPaymentClick` only), so the Telegram row
-  — and the FlowPlate's «Написати» button, which shares the same callback — render nothing for *any*
-  client, connected or not. That is a real, separate defect (a "message this client" feature that does
-  not exist yet, not a verification-gate question), tracked as #5239 rather than folded into #5232's
-  additive, phone-only scope.
+- **Telegram — information only (owner, 2026-10-17 23:30, #7961).** Telegram is a mirror of notifications
+  (D22-M1) and the manual send by channel is gone (D22-Q5), so the row is a **fact, not an action**: it renders
+  when `ClientCardModel.IsTelegramConnected` is true (an Active `TelegramIdentityBinding` for the client's linked
+  actor), reads «Telegram», and does nothing on click — no button, no link, no callback, and it is **not**
+  gated on `OnMessageClick`. The card's one action is «Написати» (the FlowPlate key); two keys leading to the
+  same conversation confuse. A client with no Telegram connected gets no row at all.
 - **Email is unchanged.** `IsEmailConfirmed` still gates the `mailto:` link exactly as the 2026-08-30
   ruling describes — #5232's owner request named phone and Telegram only.
 - **The 2026-08-30 ruling still stands for Telegram and email: an unverified/unconnected channel there
@@ -181,9 +178,8 @@ holds affirmative proof of that channel — an unverified channel stays exactly 
   directly on `Client` regardless of any linked account, which is exactly why gating its *display* on an
   unrelated account-linking fact was the reported defect — most of a studio's clients are exactly this
   case (walk-in, no platform account, a phone number on file).
-- The Telegram action reuses the existing `OnMessageClick` callback (declared on this component since
-  #1631, previously unwired) rather than a new parameter — both are "message this client"; the row itself
-  still only renders when `OnMessageClick.HasDelegate` (never a dead button, #2067).
+- The Telegram row takes no callback: since #7961 it is a fact line, so the earlier reuse of `OnMessageClick`
+  for it (#1631) is gone and the row is not gated on that delegate.
 - **Composition happens in the Web layer, not the CRM module** — `CrmAdminClient.GetClientCardAsync`
   resolves `EmailConfirmed`/`PhoneNumberConfirmed` via `UserManager<FlowOSUser>` and Telegram connection
   via `ITelegramIdentityBindingRepository.FindActiveByActorIdAsync` (a **read-only** query — deliberately
@@ -211,4 +207,4 @@ The head shows the client's **face** when they have a linked platform account an
 
 ## «Написати» since #7450 slice 3 (owner, 2026-10-17)
 
-`OnMessageClick` no longer opens a send form: it takes the host to a new conversation with the client — `/me/notifications/c/new?with={LinkedActorId}&as={tenant}` — or to the existing thread of the pair. It is wired **only for a client with an account** (`LinkedActorId`, D24-K3), so for the rest neither the FlowPlate «Написати» key nor the Telegram row renders: there is no fallback channel. The Telegram row keeps sharing the callback and so opens the same conversation; the message reaches the person through the channels they have. The send sheet (`SendNotificationSheet`) and the manual send through a channel are removed.
+`OnMessageClick` no longer opens a send form: it takes the host to a new conversation with the client — `/me/notifications/c/new?with={LinkedActorId}&as={tenant}` — or to the existing thread of the pair. It is wired **only for a client with an account** (`LinkedActorId`, D24-K3), so for the rest the FlowPlate «Написати» key does not render: there is no fallback channel. The Telegram row no longer shares the callback (#7961, owner 2026-10-17 23:30): it only shows that the client has Telegram connected; the message reaches the person through the channels they have. The send sheet (`SendNotificationSheet`) and the manual send through a channel are removed.
