@@ -10,6 +10,7 @@
 @using FlowOS.BuildingBlocks.Application.LiveSignals
 @using FlowOS.Web.Components
 @using FlowOS.Web.Conversations
+@using FlowOS.Web.Notifications
 @inject IConversationsClient Conversations
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -60,6 +61,25 @@
                 {
                     <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")">
                         <div class="ic-bubble">@(m.IsRedacted ? Localizer["Inbox.Row.Redacted"].Value : m.Text)</div>
+                        @if (m.Card is { } card)
+                        {
+                            @if (card.Class is { } about)
+                            {
+                                <a class="ic-class @(about.IsCancelled ? "ic-class--cancelled" : "")" href="@NotificationTarget.ForEvent(about.ClassId)">
+                                    <span class="ic-class-when">@ClassWhen(about)</span>
+                                    <span class="ic-class-title">@about.Title</span>
+                                    @if (ClassPlace(about) is { } place)
+                                    {
+                                        <span class="ic-class-place">@place</span>
+                                    }
+                                </a>
+                            }
+                            else
+                            {
+                                @* One label for every reason there is nothing to show (INV-PRIV-003): a missing class, a draft, one the reader has no right to. *@
+                                <span class="ic-class ic-class--gone">@Localizer["Inbox.Card.Unavailable"]</span>
+                            }
+                        }
                         <div class="ic-by">@CaptionOf(m)</div>
                     </div>
                 }
@@ -348,6 +368,19 @@
             _ => $"{parts[0]} {FirstLetter(parts[^1])}.",
         };
     }
+
+    // «10:00 · вт, 13 жовт.» — the time first, as the board has it; a class with no time (it has none the reader may see) shows no line.
+    private string ClassWhen(ClassCard card)
+    {
+        if (card.StartUtc is not { } start)
+            return string.Empty;
+
+        var local = StudioTime.ToDisplay(start);
+        var when = $"{local.ToString("HH:mm", CultureInfo.CurrentCulture)} · {local.ToString("ddd, d MMM", CultureInfo.CurrentCulture)}";
+        return card.IsCancelled ? $"{when} · {Localizer["Inbox.Card.Cancelled"]}" : when;
+    }
+
+    private static string? ClassPlace(ClassCard card) => string.IsNullOrWhiteSpace(card.Place) ? null : card.Place;
 
     private string ReadOnlyNotice() =>
         DomainErrorLocalizer.TryLocalize(DomainErrorCodes.Conversations.ParticipantDeleted, out var words)

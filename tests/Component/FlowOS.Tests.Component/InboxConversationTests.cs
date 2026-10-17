@@ -39,8 +39,8 @@ public sealed class InboxConversationTests : FlowOSTestContext
             DateTimeOffset.UtcNow, 0, readOnly, null);
 
     private static ConversationMessage Msg(string text, bool mine = false, bool fromMySide = false, Guid? forSpace = null, string? spaceName = null,
-        string? author = "Анна Мельник", bool redacted = false, DateTimeOffset? at = null) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), author, mine, fromMySide || mine, forSpace, spaceName, text, redacted, at ?? DateTimeOffset.UtcNow);
+        string? author = "Анна Мельник", bool redacted = false, DateTimeOffset? at = null, MessageCard? card = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), author, mine, fromMySide || mine, forSpace, spaceName, text, redacted, at ?? DateTimeOffset.UtcNow, card);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPane(Action<ComponentParameterCollectionBuilder<InboxConversation>>? more = null, Guid? conversation = null) =>
         Render<CascadingValue<Task<AuthenticationState>>>(p => p
@@ -215,6 +215,66 @@ public sealed class InboxConversationTests : FlowOSTestContext
             Assert.Equal("Привіт", _client.LastSend!.Value.Text);
             Assert.Empty(cut.FindAll("[role=alert]"));
         });
+    }
+
+    [Fact]
+    public void AMessageAboutAClass_ShowsItsCard_AsALinkToTheClass_WithTitleTimeAndPlace()
+    {
+        var classId = Guid.Parse("66666666-6666-6666-6666-666666666666");
+        Thread(Header(), Msg("Чекаємо вас", card: new MessageCard("class",
+            new ClassCard(classId, "Mat Pilates", new DateTimeOffset(2026, 10, 20, 7, 0, 0, TimeSpan.Zero), null, "Камерний зал", false))));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            var card = cut.Find("a.ic-class");
+            Assert.Equal($"/me/event/{classId}", card.GetAttribute("href"));
+            Assert.Equal("Mat Pilates", cut.Find(".ic-class-title").TextContent);
+            Assert.Equal("Камерний зал", cut.Find(".ic-class-place").TextContent);
+            Assert.NotEmpty(cut.Find(".ic-class-when").TextContent);
+        });
+    }
+
+    [Fact]
+    public void ACancelledClass_SaysSo_AndAPlaceIsOptional()
+    {
+        Thread(Header(), Msg("Скасовано", card: new MessageCard("class",
+            new ClassCard(Guid.NewGuid(), "Mat Pilates", DateTimeOffset.UtcNow.AddDays(1), null, null, true))));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("cancelled", cut.Find(".ic-class-when").TextContent);
+            Assert.Contains("ic-class--cancelled", cut.Find("a.ic-class").ClassName);
+            Assert.Empty(cut.FindAll(".ic-class-place"));
+        });
+    }
+
+    [Fact]
+    public void AClassTheReaderMayNotSee_IsTheUnavailableLabel_NotALink_AndNamesNothing()
+    {
+        Thread(Header(), Msg("Дивись", card: new MessageCard("class", null)));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Class unavailable", cut.Find(".ic-class--gone").TextContent);
+            Assert.Empty(cut.FindAll("a.ic-class"));
+        });
+    }
+
+    [Fact]
+    public void AMessageAboutNothing_ShowsNoCard()
+    {
+        Thread(Header(), Msg("Привіт"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ic-bubble")));
+        Assert.Empty(cut.FindAll(".ic-class"));
     }
 
     [Fact]
