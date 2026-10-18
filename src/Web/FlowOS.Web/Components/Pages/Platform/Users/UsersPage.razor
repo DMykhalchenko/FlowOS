@@ -413,7 +413,7 @@
 
     private string TelegramRevokeErrorText(string? code) => RepairErrorText(code);
 
-    // The phone-keyed account of the pair — DEC-116's rule, never an operator choice. Null when neither
+    // The phone-keyed account of the pair — DEC-116 (ruling 3 is DEC-117's)'s rule, never an operator choice. Null when neither
     // (or, defensively, both) is phone-keyed; the button is then disabled with its own reason rather than
     // reaching a click that could only refuse.
     private static UserAccountView? MergeSurvivor(UserDuplicateGroup group) =>

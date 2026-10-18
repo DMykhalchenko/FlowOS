@@ -555,7 +555,7 @@ public sealed class EventDetailClient : IEventDetailClient
             return RegisterOutcome.BookingNotOpen;
 
         // #5317 — read BEFORE the email gate below, because it is what lets a booking past it: a proven
-        // number is the contact channel that gate exists to guarantee, and since DEC-116/DEC-121 the phone
+        // number is the contact channel that gate exists to guarantee, and since DEC-116 (ruling 3 is DEC-117's)/DEC-121 the phone
         // is the account key while the email is optional recovery. Deliberately not the same read as
         // `phoneUnverifiedAndGated` further down — that one folds in the host's opt-in switch and so cannot
         // tell a verified number from a switched-off gate.

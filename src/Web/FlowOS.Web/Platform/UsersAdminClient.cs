@@ -104,7 +104,7 @@ public interface IUsersAdminClient
         OperatorContext @operator, Guid accountId, string reason, CancellationToken cancellationToken);
 
     // #5975, action A / DEC-137. The caller passes the two accounts a duplicate-phone group names — never
-    // which one is the survivor; that is DEC-116's rule (the phone-keyed account), re-derived here from the
+    // which one is the survivor; that is DEC-116 (ruling 3 is DEC-117's)'s rule (the phone-keyed account), re-derived here from the
     // live report, not from what the page happened to render.
     Task<UsersResult<MergeAccountsOutcomeView>> MergeAsync(
         OperatorContext @operator, Guid accountIdA, Guid accountIdB, string reason, CancellationToken cancellationToken);

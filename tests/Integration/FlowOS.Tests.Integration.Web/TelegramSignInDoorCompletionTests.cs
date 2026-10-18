@@ -319,7 +319,7 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
     private static int _callerSeed;
 
     /// #5397 — the case the door had no path for: an account that ALREADY EXISTS, keyed by this phone,
-    /// with no Telegram authenticator yet. DEC-116/117 make the phone the identifier and Telegram one of
+    /// with no Telegram authenticator yet. DEC-116/DEC-117 make the phone the identifier and Telegram one of
     /// several authenticators, so this person must be able to add the first one — but sign-in needed a
     /// binding and registration needed a free key, and an existing account has neither. On prod that
     /// closed loop locked out every pre-existing account the moment the phone door replaced the email one.

@@ -126,7 +126,7 @@ public sealed class ForgotPasswordDoorDefersTheSendTests : IClassFixture<ForgotP
         Assert.Empty(_factory.Mailer.Calls);
     }
 
-    /// The phone is the account key (DEC-116/#5135), so an account is created by number and merely
+    /// The phone is the account key (DEC-116 (ruling 3 is DEC-117's)/#5135), so an account is created by number and merely
     /// CARRIES the address this door looks up.
     private async Task CreateAccountAsync(string phone, string email)
     {

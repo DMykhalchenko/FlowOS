@@ -23,7 +23,7 @@ using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
-// DEC-133 (#5894) — a phone-keyed account (DEC-116: UserName = phone, no email) books, and is then asked
+// DEC-133 (#5894) — a phone-keyed account (DEC-116 (ruling 3 is DEC-117's): UserName = phone, no email) books, and is then asked
 // once to add an email. On prod every such booking failed: the CRM was handed the phone number AS the email.
 public sealed class PhoneKeyedAccountBookingTests
 {

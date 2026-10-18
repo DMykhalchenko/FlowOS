@@ -9,7 +9,7 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Platform.Privacy;
 
 // #6022 — resolved_by on both feedback_submissions and conversion_leads moves from free text (the
-// signed-in operator's Identity.Name, a raw phone number for a phone-keyed account, DEC-116) to a
+// signed-in operator's Identity.Name, a raw phone number for a phone-keyed account, DEC-116 (ruling 3 is DEC-117's)) to a
 // PlatformActorId. Free text cannot be recovered into an actor id, so the migration blanks anything that
 // is not already a well-formed UUID string before converting the column — plausible on inspection, but
 // only PROVEN against rows that predate the migration, which every other test in this project (an empty

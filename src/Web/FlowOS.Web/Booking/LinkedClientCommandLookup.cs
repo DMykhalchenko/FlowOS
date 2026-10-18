@@ -12,7 +12,7 @@ namespace FlowOS.Web.Booking;
 
 /// DEC-133 (#5894) — builds the <see cref="ResolveOrCreateLinkedClientCommand"/> a booking path needs from
 /// the ACCOUNT, not from the sign-in claims. The claims-based version every path used was
-/// <c>ClaimTypes.Email ?? ClaimTypes.Name</c>, and for a phone-keyed account (DEC-116: UserName = phone, no
+/// <c>ClaimTypes.Email ?? ClaimTypes.Name</c>, and for a phone-keyed account (DEC-116 (ruling 3 is DEC-117's): UserName = phone, no
 /// email) that handed the phone number to the CRM as an email, which refused it — every booking by such a
 /// person failed, on prod, as an unhandled circuit exception.
 ///

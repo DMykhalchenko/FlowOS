@@ -219,7 +219,7 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 
 ## 5. Onboarding gate (TRC-IA-NAV-001 · TRC-ONBOARDING-001)
 
-**There are TWO hard gates now, and the onboarding one is the SECOND (#5137).** DEC-116 made the phone
+**There are TWO hard gates now, and the onboarding one is the SECOND (#5137).** DEC-116 (ruling 3 is DEC-117's) made the phone
 the account **identifier**, confirmed by a Telegram binding alone, so an account whose phone is
 unconfirmed is held first — on **«Безпека»**, where the binding control lives — by this same §5
 mechanism: forced category, every other category `Locked`, nav-dock locked. Only once it holds a valid

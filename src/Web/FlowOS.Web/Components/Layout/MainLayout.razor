@@ -198,7 +198,7 @@
         {
             _actorId = actorId;
             _spaceIds = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var space) ? [space] : [];
-            // The sign-in name is the PHONE (the account key, DEC-116), whose first character is "+": the initial
+            // The sign-in name is the PHONE (the account key, DEC-116 (ruling 3 is DEC-117's)), whose first character is "+": the initial
             // comes from the profile's display name — practitioner first, then student, as the settings body asks.
             var practitioner = await PractitionerProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None);
             var student = practitioner is null ? await StudentProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None) : null;

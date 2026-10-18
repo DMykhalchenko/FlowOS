@@ -29,7 +29,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// The scenario the issue is actually about, and the reason a lesser test would prove nothing: the
 /// account has **no password, no confirmed email and no external login**. Every other door in this
 /// funnel needs one of those three, so for this person "sign in through a reserve authenticator" has
-/// nothing to sign in through — which is exactly the residual risk DEC-116 named and left open. The
+/// nothing to sign in through — which is exactly the residual risk DEC-116 (ruling 3 is DEC-117's) named and left open. The
 /// first test below therefore builds that account deliberately (`CreateAsync` with no password) rather
 /// than a convenient one, because an account that happens to carry a password would recover through a
 /// path this change did not add.

@@ -11,7 +11,7 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 // Resolution strategy:
 //   1. Find existing Client by (tenant, LinkedActorId) → return Id (idempotent re-booking).
 //   2. Find by (tenant, email) → call Link(actorId) → save → return Id (binds pre-existing record).
-//      DEC-133 (#5894) — skipped when there is no email (a phone-keyed account, DEC-116). Matching by
+//      DEC-133 (#5894) — skipped when there is no email (a phone-keyed account, DEC-116 (ruling 3 is DEC-117's)). Matching by
 //      phone instead is deliberately NOT done here: the phone handed in may be the unverified account
 //      key, and binding a person to a studio's record on an unproven number could give them someone
 //      else's history. The cost is a possible second record for a walk-in the studio typed in by phone.
