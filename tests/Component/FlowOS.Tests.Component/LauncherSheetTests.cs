@@ -475,6 +475,18 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/me/profile", Assert.Single(current).GetAttribute("href"));
     }
 
+    // #8008 — dark in production: with Release.Leasing.FindHall off (the default) not even a teacher gets the tile.
+    [Fact]
+    public void FindHallTile_FlagOff_IsAbsentEvenForTheTeacherFacet()
+    {
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var cut = Render(parameters);
+
+        Assert.DoesNotContain(LauncherAccountTiles.FindHallHref, cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")));
+    }
+
     // #7361 — «Знайти зал» belongs to the teaching flow: a teacher facet gets it right before the two account tiles; a student and a
     // host-run studio do not (they have no profile to book a hall as).
     [Theory]
@@ -483,6 +495,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [InlineData(AppFacet.Student, false)]
     public void FindHallTile_IsForTheTeacherFacetOnly_AndPrecedesTheAccountTiles(AppFacet facet, bool present)
     {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
         var parameters = facet == AppFacet.Student
             ? Student()
             : TeacherOrHost(facet == AppFacet.Host
