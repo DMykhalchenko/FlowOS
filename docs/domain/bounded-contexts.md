@@ -199,7 +199,7 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Purpose: studio-published curricula that students enrol in and progress through.
 - Core responsibilities: curriculum authoring, enrolment, per-student progress, completion.
 - Main concepts: LearningPath, PathStep, Enrolment, StepProgress.
-- Owned entities: LearningPath (aggregate), Enrolment (aggregate). Tenant-scoped (`ITenantOwned`) today; DEC-146 moves both to `INullableTenantOwned` with a studio-or-teacher `PlanOwner`.
+- Owned entities: LearningPath (aggregate), Enrolment (aggregate). Tenant-scoped (`ITenantOwned`) today; DEC-146 (item 5 is DEC-154's) moves both to `INullableTenantOwned` with a studio-or-teacher `PlanOwner`.
 - External dependencies: Content Hub (lessons by ContentPageId), Scheduling (class types), CRM (student ClientId), Memberships (optional entitlement check) — all via query contracts.
 - Events published: StudentEnrolled, StepCompleted, EnrollmentCompleted, EnrollmentWithdrawn (+ path lifecycle).
 - Events consumed: none mandatory.

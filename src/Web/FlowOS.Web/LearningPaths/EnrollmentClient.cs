@@ -38,7 +38,7 @@ public interface IEnrollmentClient
 {
     Task<StudentEnrollmentView> EnrolAsync(TenantId tenantId, Guid learningPathId, Guid clientId, CancellationToken cancellationToken);
 
-    // #6306 (DEC-146 rule 4) — the teacher-plan leg: enrolling an actor into the TEACHER's own plan,
+    // #6306 (DEC-146 (item 5 is DEC-154's) rule 4) — the teacher-plan leg: enrolling an actor into the TEACHER's own plan,
     // gated on an open TeacherStudentEdge. The gate is composed HERE, not in LearningPaths.Application —
     // that module must not reference Relationships (this feature's own AC).
     Task<StudentEnrollmentView> EnrolIntoTeacherPlanAsync(

@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Web.Seeding;
 
 // #6764 — a teacher with no studio at all (DEC-147): a platform account, a class with no venue, and a
-// learning plan of their own (DEC-146), with two students enrolled in it by PERSON rather than by a
+// learning plan of their own (DEC-146 (item 5 is DEC-154's)), with two students enrolled in it by PERSON rather than by a
 // studio's client record. The account that every "no studio" path — public page, student calendar,
 // teacher-owned plan — had no seeded person to be walked with.
 // Create-once for the people and the plan; the teacher's upcoming class is topped up on every boot, because a

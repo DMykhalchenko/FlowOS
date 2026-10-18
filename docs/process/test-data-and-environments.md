@@ -46,7 +46,7 @@ accounts use the `@demo.flowos.ua` domain, a phone from `SeedPhones`, and the pa
 | `demo-collaboration` | tenant `demo-collab` | a studio and four platform teachers in each collaboration state: active, invited by the studio, requested by the teacher, ended (`collaboration_end.schedule_changed`) |
 | `demo-hoteling` | tenant `demo-hoteling` | a studio and three renting teachers: a live lease with three classes taught under it and the rent they raised — paid, waived, still owed — a proposed lease, and an ended one |
 | `demo-learning-plans` | tenant `demo-plans` | a studio-owned plan with enrolments by CRM client: completed, part-way, withdrawn |
-| `demo-solo-teacher` | account `solo.teacher@…` | a teacher with no studio (DEC-147): a venue-less class and a teacher-owned plan (DEC-146) with two students enrolled by person |
+| `demo-solo-teacher` | account `solo.teacher@…` | a teacher with no studio (DEC-147): a venue-less class and a teacher-owned plan (DEC-146 (item 5 is DEC-154's)) with two students enrolled by person |
 | `demo-teacher-students` | account `interest.open@…` | for the solo teacher: session-interest requests (open, acknowledged, declined, withdrawn — one student each, the open-request limit is per student) and teacher → student invitations (pending, revoked, accepted) |
 | `demo-studio-clients` | tenant `demo-crm` | a studio's clients: unlimited membership, counted membership, inactive, and inactivated-then-reactivated |
 

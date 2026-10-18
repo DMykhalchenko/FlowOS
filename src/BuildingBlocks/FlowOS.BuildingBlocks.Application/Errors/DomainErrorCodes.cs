@@ -669,7 +669,7 @@ public static class DomainErrorCodes
         public const string PathNotPublished = "enrollment.path_not_published";
         public const string AlreadyEnrolled = "enrollment.already_enrolled";
 
-        // DEC-146 (#6304) — Enrollment.Enrol's owner rules. Unreachable from any surface until a teacher
+        // DEC-146 (item 5 is DEC-154's) (#6304) — Enrollment.Enrol's owner rules. Unreachable from any surface until a teacher
         // can enrol students into their own plans (#6306); registered with the rule so that surface
         // cannot ship them untranslated.
         public const string SubjectKindMismatch = "enrollment.subject_kind_mismatch";

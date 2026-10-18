@@ -1019,7 +1019,7 @@ This is a source of truth for:
 
 ### INV-LP-006
 - Context: Learning Paths
-- Aggregate: LearningPath (checked in the Web composition root, which alone may read ContentHub — DEC-146 rule 3, #6305)
+- Aggregate: LearningPath (checked in the Web composition root, which alone may read ContentHub — DEC-146 (item 5 is DEC-154's) rule 3, #6305)
 - Rule: A step's lesson belongs to the plan's owner — a studio plan's step names one of that studio's `ContentPage`s, a teacher plan's step one of that teacher's own `PlatformContentPage`s.
 - Severity: High
 - Error Code: `learning_path.step_content_out_of_scope`

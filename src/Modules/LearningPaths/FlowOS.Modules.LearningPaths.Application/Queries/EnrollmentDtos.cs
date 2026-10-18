@@ -29,7 +29,7 @@ public sealed record StudentEnrollmentView(
         e.Progress.Count(p => p.IsComplete));
 }
 
-// DEC-146 — carries the subject as (id, kind), not a bare ClientId: a teacher-plan enrolment's subject is
+// DEC-146 (item 5 is DEC-154's) — carries the subject as (id, kind), not a bare ClientId: a teacher-plan enrolment's subject is
 // a platform actor, and handing its id out under the name ClientId is the ADR-0019 wrong-kind defect.
 // SubjectKind trails with a Client default so every studio-side construction reads as it always did.
 public sealed record EnrollmentProgressView(
