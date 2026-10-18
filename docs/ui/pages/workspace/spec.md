@@ -56,6 +56,10 @@ arrive at it changes.
 - **«Актуальне» key carries no counter (owner 2026-10-06).** The tile used to show the unread-notification badge from `GetRingCountsAsync`; the dock key deliberately shows none, so the ring and the sheet's other tiles remain the only badge surfaces.
 - **Current tile** is unchanged in rule but loses its most common case: over the bare feed (`/me/feed`) no tile is current, because that page is the dock's lit «Актуальне» key; over `/me/feed?group=<id>` that cell's tile is.
 
+### «Знайти зал» — the teaching tile (#7361, D16-R4, DEC-225)
+
+The **Викладання** group carries one more tile, **«Знайти зал»** → `/practitioner/find-hall` ([`pages/me/find-hall/spec.md`](../me/find-hall/spec.md)), for a person with a practitioner profile only. It is an ordinary `.ws-tile` link (navigates and closes the sheet; **current** when the page underneath is its own), with `data-track-click="workspace_tile_open"` and the new value `data-track-click-tile="find-hall"` of the existing event. It is not a feed cell: like «Профіль» it is appended by `LauncherSheet`, not part of `FeedGroupPolicy`, never counted or badged. Tile counts move by +1 wherever it is shown.
+
 ### Account tiles — «Профіль» and «Зворотній звʼязок» (#7053, epic #6941, owner 2026-10-07)
 
 **The sheet carries two tiles that are not feed cells: «Профіль» and «Зворотній звʼязок».** They left the header account menu (`FlowAccountMenu`, which keeps only the account — Налаштування · Pro · Платформа · Вийти) and are the **last two tiles of the one flat flow, after the consumer lenses**, for every facet. They are not part of `FeedGroupPolicy` (not a ring cell, not counted, never badged): `LauncherSheet` appends them after `GridRowsFor`, so the policy and its guard tests are untouched.
