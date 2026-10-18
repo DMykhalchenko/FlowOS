@@ -139,6 +139,15 @@ public static class DomainErrorCodes
         public const string LandlordCannotMoveOnline = "hall_rental.landlord_cannot_move_online";
     }
 
+    // #7361 — «Знайти зал»: the search of a teacher across studios. A request the form could not build, or a searcher with no practitioner profile.
+    public static class HallSearch
+    {
+        public const string DurationInvalid = "hall_search.duration_invalid";
+        public const string RadiusInvalid = "hall_search.radius_invalid";
+        public const string DateOutOfRange = "hall_search.date_out_of_range";
+        public const string PractitionerRequired = "hall_search.practitioner_required";
+    }
+
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";
