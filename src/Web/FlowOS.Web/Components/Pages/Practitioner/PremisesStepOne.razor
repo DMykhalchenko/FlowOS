@@ -1,0 +1,69 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D16-S1, D16-M2; mockup NewSpace = W3-03) — step 1 «Ваше приміщення» of the premises wizard: the kind of the space and who runs the classes.
+   The kind is a value from a list, so it is the sheet picker (DEC-204 D13-W5); the mode is three short options, so it is the underlined segment, with
+   the one-line explanation under it. The values live in the host until «Створити» — the draft and the save belong to the slice that has the rows to save. *@
+
+<div class="premises-step">
+    <OptionPicker TValue="PremisesKind?"
+                  Label="@Shared["Wizard.Premises.Kind"].Value"
+                  Options="_kinds"
+                  Value="Kind"
+                  ValueChanged="KindChangedAsync"
+                  Clearable="false"
+                  Mode="PickerMode.Sheet" />
+
+    <FlowSegmented Label="@Shared["Wizard.Premises.Mode"].Value"
+                   Items="_modes"
+                   ActiveIndex="(int)Mode"
+                   ActiveIndexChanged="ModeChangedAsync" />
+
+    <p class="premises-step-hint">@ModeHint</p>
+    <p class="premises-step-hint">@Shared["Wizard.Premises.OnlineNote"].Value</p>
+</div>
+
+@code {
+    [Parameter] public PremisesKind Kind { get; set; } = PremisesKind.Studio;
+    [Parameter] public EventCallback<PremisesKind> KindChanged { get; set; }
+    [Parameter] public OperatingMode Mode { get; set; } = OperatingMode.Rental;
+    [Parameter] public EventCallback<OperatingMode> ModeChanged { get; set; }
+
+    private IReadOnlyList<PickerOption<PremisesKind?>> _kinds = [];
+    private string[] _modes = [];
+
+    // The segment's index is the enum's number (Rental = 0, OwnSchedule = 1, Both = 2 — persisted by ordinal), so the order below is the enum's order.
+    protected override void OnInitialized()
+    {
+        _kinds =
+        [
+            new(PremisesKind.Studio, Shared["Wizard.Premises.Kind.Studio"].Value),
+            new(PremisesKind.Hall, Shared["Wizard.Premises.Kind.Hall"].Value),
+            new(PremisesKind.Classroom, Shared["Wizard.Premises.Kind.Classroom"].Value),
+            new(PremisesKind.Coworking, Shared["Wizard.Premises.Kind.Coworking"].Value),
+            new(PremisesKind.Office, Shared["Wizard.Premises.Kind.Office"].Value),
+        ];
+        _modes =
+        [
+            Shared["Wizard.Premises.Mode.Rental"].Value,
+            Shared["Wizard.Premises.Mode.OwnSchedule"].Value,
+            Shared["Wizard.Premises.Mode.Both"].Value,
+        ];
+    }
+
+    private string ModeHint => Mode switch
+    {
+        OperatingMode.Rental => Shared["Wizard.Premises.Mode.Rental.Hint"].Value,
+        OperatingMode.OwnSchedule => Shared["Wizard.Premises.Mode.OwnSchedule.Hint"].Value,
+        OperatingMode.Both => Shared["Wizard.Premises.Mode.Both.Hint"].Value,
+        _ => string.Empty,
+    };
+
+    // Nullable on purpose: OptionPicker reads default(TValue) as «nothing chosen», and PremisesKind.Studio = 0 IS default — a bare enum painted the default kind as an empty field.
+    private Task KindChangedAsync(PremisesKind? kind) => KindChanged.InvokeAsync(kind ?? Kind);
+
+    private Task ModeChangedAsync(int index) => ModeChanged.InvokeAsync((OperatingMode)index);
+}

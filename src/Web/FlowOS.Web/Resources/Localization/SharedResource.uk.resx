@@ -2310,4 +2310,46 @@ Email: {Email}
   <data name="Wizard.Premises.Step5" xml:space="preserve">
     <value>Умови оренди</value>
   </data>
+  <data name="Wizard.Premises.Kind" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Wizard.Premises.Mode" xml:space="preserve">
+    <value>Хто проводить заняття</value>
+  </data>
+  <data name="Wizard.Premises.OnlineNote" xml:space="preserve">
+    <value>Онлайн — це формат заняття, його обирає викладач. Виїзне заняття — подія з адресою, простір для неї не потрібен.</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Classroom" xml:space="preserve">
+    <value>Клас</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Coworking" xml:space="preserve">
+    <value>Коворкінг</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Office" xml:space="preserve">
+    <value>Офіс</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Rental" xml:space="preserve">
+    <value>Оренда погодинно</value>
+  </data>
+  <data name="Wizard.Premises.Mode.OwnSchedule" xml:space="preserve">
+    <value>Свій розклад</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Both" xml:space="preserve">
+    <value>Обидва</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Rental.Hint" xml:space="preserve">
+    <value>Викладачі самі бронюють вільні години залу й ведуть свої заняття.</value>
+  </data>
+  <data name="Wizard.Premises.Mode.OwnSchedule.Hint" xml:space="preserve">
+    <value>Заняття в цьому приміщенні ведете ви; години в оренду не здаються.</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Both.Hint" xml:space="preserve">
+    <value>Ваш розклад і вільні години в оренду; свій розклад має пріоритет.</value>
+  </data>
 </root>

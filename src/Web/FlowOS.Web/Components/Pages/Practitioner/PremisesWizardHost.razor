@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
@@ -8,8 +9,8 @@
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
    W14-05); the shell is FlowWizardShell, unchanged. It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of
-   each step arrive in the next slices of #7359, one step at a time, the price step last; a step that is not built yet has an empty body on purpose and the
-   flag stays dark — a half-built wizard must never replace a working form. «Чернетка» and «Створити» are in the dock (the shell draws them on every step,
+   each step arrive in the slices of #7359, one step at a time, the price step last (step 1 is built: kind and mode, held here until «Створити»); a step that is
+   not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never replace a working form. «Чернетка» and «Створити» are in the dock (the shell draws them on every step,
    D13-W3) but are not wired yet: saving belongs to the slice that has the rows to save. *@
 
 <FlowWizardShell Mode="WizardMode.Create"
@@ -23,13 +24,20 @@
                  OnNext="NextAsync"
                  OnDraft="NotYetAsync"
                  OnFinish="NotYetAsync"
-                 OnStepRequested="GoToAsync" />
+                 OnStepRequested="GoToAsync">
+    @if (_step == 1)
+    {
+        <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
+    }
+</FlowWizardShell>
 
 @code {
     private const int StepCount = 5;
     private const string VenuesHref = "/practitioner/venues";
 
     private int _step = 1;
+    private PremisesKind _kind = PremisesKind.Studio;
+    private OperatingMode _mode = OperatingMode.Rental;
     private IReadOnlyList<string> _titles = [];
 
     // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
