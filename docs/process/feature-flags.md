@@ -46,6 +46,25 @@ done.
 complete and verified on staging. A flag that defaults on is not a release flag — it is a merged feature
 with an off switch nobody will find.
 
+## Per environment: on at staging, off in production
+
+"Default-off" is the code default and the **production** state. **Staging is the opposite: a flag is `true`
+in `src/Web/FlowOS.Web/appsettings.Staging.json` from the PR that declares it** — owner rule, 2026-10-18.
+Behaviour that is dark on the stand where it is verified cannot be verified, and "staging-verified" in
+*Enable* below means exactly this: it was on, and someone used it. Production stays off until the owner says
+so; `appsettings.Production.json` names no flag, or `false`.
+
+Two guards keep this from decaying (`ReleaseFlagEnvironmentTests`): every flag in `ReleaseFlags.All` must be
+`true` in `appsettings.Staging.json` unless it is on that test's named exception list, each entry carrying
+its reason; and production may run only the flags on its allowlist, which is the owner's word written down.
+A flag held off at staging is a decision, so it needs a reason in the list and leaves the list in the change
+that turns it on.
+
+**An environment variable beats these files.** The stand compose forwards each flag as
+`Release__<Group>__<Name>: ${…:-<default>}`, so a `:-false` default on staging silently switches off a flag
+FlowOS turned on (measured on the running staging container, flowos-ops#2461). Staging composes default to
+`true`; prod and demo to `false`.
+
 ## Lifecycle
 
 A release flag has exactly three stages, and the third is not optional.
