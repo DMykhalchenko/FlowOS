@@ -8,6 +8,8 @@ using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Web.Leasing;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -31,6 +33,7 @@ public sealed class RentHallClientTests
     private readonly IHallWindowAvailability _availability = Substitute.For<IHallWindowAvailability>();
     private readonly IStudioHallDirectory _directory = Substitute.For<IStudioHallDirectory>();
     private readonly IPlanQuotaQuery _quota = Substitute.For<IPlanQuotaQuery>();
+    private readonly IPractitionerProfileRepository _profiles = Substitute.For<IPractitionerProfileRepository>();
     private readonly Tenant _studio = Tenant.Create(TenantId.New(), "Studio", "studio");
     private readonly Guid _hall = Guid.NewGuid();
 
@@ -42,6 +45,13 @@ public sealed class RentHallClientTests
         _quota.LimitAsync(Arg.Any<TenantId>(), Arg.Any<QuotaKind>(), Arg.Any<CancellationToken>()).Returns((int?)null);
         _requests.ListConfirmedOverlappingAsync(default, default, default, default, default, default)
             .ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<HallRentalRequest>>([]));
+    }
+
+    private PlatformActorId APractitioner()
+    {
+        var actor = PlatformActorId.New();
+        _profiles.FindByActorAsync(actor, Arg.Any<CancellationToken>()).Returns(PractitionerProfile.Create(actor, "Anna"));
+        return actor;
     }
 
     // Hour 600 ₴, evening (18:00–22:00 on the studio's clock) 800 ₴.
@@ -61,6 +71,7 @@ public sealed class RentHallClientTests
         var services = new ServiceCollection();
         services.AddSingleton(_tenants);
         services.AddSingleton(_terms);
+        services.AddSingleton(new GetOwnPractitionerProfileHandler(_profiles));
         services.AddSingleton(new RequestHallRentalHandler(_requests, _terms, _leases, _availability, _directory, _quota, new FixedClock(Now)));
         return new RentHallClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -113,11 +124,11 @@ public sealed class RentHallClientTests
     public async Task Request_IsMadeAsTheSignedInPerson_ForTheWindow_AndUnderManualTermsStaysPending()
     {
         GivenTerms();
-        var teacher = PlatformActorId.New();
+        var teacher = APractitioner();
         HallRentalRequest? added = null;
         await _requests.AddAsync(Arg.Do<HallRentalRequest>(r => added = r), Arg.Any<CancellationToken>());
 
-        var outcome = await Client().RequestAsync(teacher, new HallWindow(_studio.Id.Value, _hall, Start, 2), CancellationToken.None);
+        var outcome = await Client().RequestAsync(teacher, [], new HallWindow(_studio.Id.Value, _hall, Start, 2), CancellationToken.None);
 
         Assert.False(outcome.Confirmed);
         Assert.NotNull(added);
@@ -137,9 +148,66 @@ public sealed class RentHallClientTests
         var unknown = TenantId.New();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Client().RequestAsync(PlatformActorId.New(), new HallWindow(unknown.Value, _hall, Start, 1), CancellationToken.None));
+            () => Client().RequestAsync(APractitioner(), [], new HallWindow(unknown.Value, _hall, Start, 1), CancellationToken.None));
 
         Assert.Equal("hall_rental.hall_not_rentable", ex.Message);
         await _requests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    // #8008 — the sheet is only the way in; the same two doors the search has hold here too.
+    [Fact]
+    public async Task Request_ByAPersonWithNoPractitionerProfile_IsRefusedBeforeAnythingIsWritten()
+    {
+        GivenTerms();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Client().RequestAsync(PlatformActorId.New(), [], new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None));
+
+        Assert.Equal("hall_search.practitioner_required", ex.Message);
+        await _requests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Request_ForAHallOfTheRequestersOwnStudio_IsRefusedBeforeAnythingIsWritten()
+    {
+        GivenTerms();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Client().RequestAsync(APractitioner(), [_studio.Id], new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None));
+
+        Assert.Equal("hall_rental.own_hall", ex.Message);
+        await _requests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Request_ForAHallOfAnotherStudio_IsNotRefusedBecauseOfTheStudiosTheRequesterRuns()
+    {
+        GivenTerms();
+
+        var outcome = await Client().RequestAsync(
+            APractitioner(), [TenantId.New()], new HallWindow(_studio.Id.Value, _hall, Start, 1), CancellationToken.None);
+
+        Assert.False(outcome.Confirmed);
+    }
+
+    // #8008 — one Pending request per (hall, window, requester): the second ask is answered with the first, and files nothing.
+    [Fact]
+    public async Task Request_AskedAgainForTheSameWindow_AnswersWithTheRequestAlreadyPending_AndFilesNoSecond()
+    {
+        GivenTerms();
+        var teacher = APractitioner();
+        var window = new HallWindow(_studio.Id.Value, _hall, Start, 1);
+        HallRentalRequest? first = null;
+        await _requests.AddAsync(Arg.Do<HallRentalRequest>(r => first = r), Arg.Any<CancellationToken>());
+        var client = Client();
+        var one = await client.RequestAsync(teacher, [], window, CancellationToken.None);
+        _requests.FindPendingAsync(_studio.Id, _hall, teacher, Start, Start.AddHours(1), Arg.Any<CancellationToken>()).Returns(first);
+
+        var two = await client.RequestAsync(teacher, [], window, CancellationToken.None);
+
+        Assert.Equal(one.RequestId, two.RequestId);
+        Assert.False(two.Confirmed);
+        await _requests.Received(1).AddAsync(Arg.Any<HallRentalRequest>(), Arg.Any<CancellationToken>());
+        await _requests.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

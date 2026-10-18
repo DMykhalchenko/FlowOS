@@ -156,7 +156,7 @@
 
     @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
     {
-        <BookHallSheet Hall="selected" Start="start" Hours="_hours" HourOptions="DurationOptions" Searcher="searcher" Gone="_selectedGone"
+        <BookHallSheet Hall="selected" Start="start" Hours="_hours" HourOptions="DurationOptions" Searcher="searcher" OwnStudios="_ownStudios" Gone="_selectedGone"
                        OnHoursChanged="SetHoursAsync" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
     }
 </div>

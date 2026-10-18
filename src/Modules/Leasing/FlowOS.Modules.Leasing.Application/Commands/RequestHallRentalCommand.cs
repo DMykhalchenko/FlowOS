@@ -80,6 +80,14 @@ public sealed class RequestHallRentalHandler
         // The same decision as a confirmation: serialise it with every other decision about this hall (LockHallAsync).
         await _requests.LockHallAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
 
+        // One Pending request per (hall, window, requester): asking again — the sheet closed and reopened — answers with the request that is
+        // already waiting for the host, and files no second row and no second action item (#8008, owner ruling 2026-10-18).
+        var existing = await _requests
+            .FindPendingAsync(command.LandlordTenantId, command.HallId, command.RequesterActorId, command.WindowStartUtc, command.WindowEndUtc, cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is not null)
+            return existing;
+
         var taken = await _requests
             .ListConfirmedOverlappingAsync(
                 command.LandlordTenantId, command.HallId, command.WindowStartUtc, command.WindowEndUtc, null, cancellationToken)

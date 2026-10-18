@@ -22,6 +22,12 @@ public interface IHallRentalRequestRepository
         TenantId landlordTenantId, Guid hallId, DateTimeOffset startUtc, DateTimeOffset endUtc,
         HallRentalRequestId? excludeId, CancellationToken cancellationToken);
 
+    // The requester's own PENDING request for exactly this window of this hall, if there is one — what makes asking twice one request
+    // (#8008). Read after LockHallAsync, so two asks at the same moment see each other.
+    Task<HallRentalRequest?> FindPendingAsync(
+        TenantId landlordTenantId, Guid hallId, PlatformActorId requesterActorId, DateTimeOffset startUtc, DateTimeOffset endUtc,
+        CancellationToken cancellationToken);
+
     // The landlord's side: every request for this studio's halls, newest first.
     Task<IReadOnlyList<HallRentalRequest>> ListForLandlordAsync(TenantId landlordTenantId, CancellationToken cancellationToken);
 

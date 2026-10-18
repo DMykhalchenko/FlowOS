@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
@@ -488,7 +489,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
             return new HallQuote(PriceKopecks, window.EndUtc);
         }
 
-        public Task<HallRentalOutcome> RequestAsync(PlatformActorId requester, HallWindow window, CancellationToken cancellationToken)
+        public Task<HallRentalOutcome> RequestAsync(PlatformActorId requester, IReadOnlyCollection<TenantId> ownStudios, HallWindow window, CancellationToken cancellationToken)
         {
             if (RequestThrows is { } ex)
                 return Task.FromException<HallRentalOutcome>(ex);
