@@ -530,7 +530,7 @@ public abstract class FlowOSTestContext : BunitContext
         // fake (last registration wins), same convention as every Null* default in this file.
         Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, NullPersonalInfoIdentityClient>();
 
-        // #5355 / DEC-122 ruling 7 — SignInPage asks whether an SMS channel exists before offering it,
+        // #5355 / DEC-122 (channel order reversed by DEC-152) ruling 7 — SignInPage asks whether an SMS channel exists before offering it,
         // so every suite that renders the door needs this port present or the render throws. The default
         // is CONFIGURED, which preserves what those suites already assert (the alternative is on screen)
         // rather than silently rewriting them; the unconfigured world is opted into per-test by

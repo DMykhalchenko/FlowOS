@@ -374,7 +374,7 @@ public static class AccountEndpoints
                 error: "phone_number_invalid", phone: request.PhoneNumber, invite: inviteToken, returnUrl: returnUrl));
         }
 
-        // #5292 / DEC-122 ruling 5 — the channel is chosen by which one EXISTS, never by which one
+        // #5292 / DEC-122 (channel order reversed by DEC-152) ruling 5 — the channel is chosen by which one EXISTS, never by which one
         // failed. A number that already keys an account holding an active PlatformTelegramBinding has a
         // chat the bot can speak into, and speaking into it is free; an SMS to that same number costs
         // money for a proof the person can already give for nothing.

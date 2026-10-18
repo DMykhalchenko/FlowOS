@@ -116,7 +116,7 @@ internal static class PublicBookingPhoneOtpChannel
         IPlatformTelegramBotSender telegramSender,
         CancellationToken cancellationToken)
     {
-        // #5292/DEC-122 ruling 5's channel choice: free where an active binding already proves Telegram
+        // #5292/DEC-122 (channel order reversed by DEC-152) ruling 5's channel choice: free where an active binding already proves Telegram
         // works for this number, SMS otherwise. Most visitors reaching this door have neither an account
         // nor a binding yet (the whole point of #6211 is booking without one) and fall straight to the SMS
         // branch below — but a RETURNING visitor who leaves the registration checkbox unticked may already
