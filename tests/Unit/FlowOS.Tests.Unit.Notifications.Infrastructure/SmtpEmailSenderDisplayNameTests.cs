@@ -37,6 +37,21 @@ public sealed class SmtpEmailSenderDisplayNameTests
         Assert.DoesNotContain('\n', name);
     }
 
+    [Theory]
+    [InlineData("Олена\u202EМарчук через FlowOS")]
+    [InlineData("\u2066Олена\u2069 через FlowOS")]
+    public void BidirectionalControlsAreRemoved_SoANameCannotBeVisuallyReordered(string name)
+    {
+        var cleaned = SmtpEmailSender.DisplayNameFor(With(name), Options);
+
+        Assert.DoesNotContain(cleaned, c => c is '\u202E' or '\u2066' or '\u2069');
+        Assert.Contains("Олена", cleaned);
+    }
+
+    [Fact]
+    public void ANameOfOnlyBidirectionalControls_FallsBackToThePlatformsName()
+        => Assert.Equal("FlowOS", SmtpEmailSender.DisplayNameFor(With("\u202E\u202C"), Options));
+
     [Fact]
     public void TheFromAddressStaysThePlatformsWhateverTheName()
     {

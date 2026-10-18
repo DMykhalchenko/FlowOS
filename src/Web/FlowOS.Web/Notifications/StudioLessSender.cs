@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Notifications.Application;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -25,11 +26,8 @@ public static class StudioLessSender
     {
         foreach (var candidate in candidates)
         {
-            if (string.IsNullOrWhiteSpace(candidate))
-                continue;
-
-            var cleaned = new string([.. candidate.Where(c => !char.IsControl(c))]).Trim();
-            if (cleaned.Length == 0 || cleaned.Contains('@', StringComparison.Ordinal))
+            var cleaned = EmailSenderName.Clean(candidate);
+            if (cleaned is null || cleaned.Contains('@', StringComparison.Ordinal))
                 continue;
 
             return cleaned;

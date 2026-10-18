@@ -39,6 +39,31 @@ public sealed class StudioLessSenderTests
     public void ControlCharactersAreRemovedFromAName()
         => Assert.Equal("ОленаBcc: x", StudioLessSender.Choose("Олена\r\nBcc: x"));
 
+    // The bidirectional controls reorder a name on screen; a right-to-left override in a teacher's name must not reach the From line.
+    [Theory]
+    [InlineData("Олена\u202EМарчук")]
+    [InlineData("\u202EОлена Марчук\u202C")]
+    [InlineData("\u2066Олена\u2069 Марчук")]
+    [InlineData("Олена\u200F Марчук")]
+    public void BidirectionalControlsAreRemovedFromAName(string name)
+    {
+        var cleaned = StudioLessSender.Choose(name);
+
+        Assert.NotNull(cleaned);
+        Assert.DoesNotContain(cleaned, c => c is '\u202E' or '\u202C' or '\u2066' or '\u2069' or '\u200F');
+        Assert.Contains("Олена", cleaned);
+    }
+
+    // A name that is nothing but controls is no name: the next candidate is taken.
+    [Fact]
+    public void ANameOfOnlyBidirectionalControls_IsNotAName()
+        => Assert.Equal("Лена", StudioLessSender.Choose("\u202E\u202C", "Лена"));
+
+    // A zero-width non-joiner is part of some names and is kept.
+    [Fact]
+    public void AZeroWidthNonJoinerIsKept()
+        => Assert.Equal("می\u200Cخواهم", StudioLessSender.Choose("می\u200Cخواهم"));
+
     [Fact]
     public void TheFromName_ReadsTheTeacherThroughFlowOS_AndOnlyForARequestMarkedAsTheTeachers()
     {

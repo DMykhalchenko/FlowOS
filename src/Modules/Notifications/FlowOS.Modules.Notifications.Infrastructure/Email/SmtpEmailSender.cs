@@ -96,15 +96,11 @@ public sealed class SmtpEmailSender : IEmailSender
     // them. ORDER IS THE CONTRACT, not a formatting choice: RFC 2046 §5.1.4 has the client pick the LAST
     // part it can render, so plain text goes first and HTML second. Reversed, every HTML-capable client
     // shows the plain-text fallback and the shell is never seen.
-    // D42-K-E2 — the display name of a message sent in someone's name, else the platform's configured one. Control characters are removed (a name is
-    // user-entered data headed for a header, and MailAddress is the last line of defence, not the first); a name that is empty after that falls back.
-    internal static string DisplayNameFor(EmailMessage message, EmailOptions options)
-    {
-        var cleaned = message.FromName is null
-            ? null
-            : new string([.. message.FromName.Where(c => !char.IsControl(c))]).Trim();
-        return string.IsNullOrWhiteSpace(cleaned) ? options.FromName : cleaned;
-    }
+    // D42-K-E2 — the display name of a message sent in someone's name, else the platform's configured one. Control and bidirectional-control characters are
+    // removed (a name is user-entered data headed for a header, and MailAddress is the last line of defence, not the first); a name that is empty after
+    // that falls back.
+    internal static string DisplayNameFor(EmailMessage message, EmailOptions options) =>
+        EmailSenderName.Clean(message.FromName) ?? options.FromName;
 
     internal static MailMessage BuildMailMessage(EmailMessage message, MailAddress to, MailAddress from)
     {
