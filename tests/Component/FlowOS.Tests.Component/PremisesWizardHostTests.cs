@@ -272,18 +272,17 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("How to find you", cut.Find("h1").TextContent);
     }
 
+    private static string[] Pills(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".premises-cond-pill").Select(e => e.TextContent.Trim()).ToArray();
+
     [Fact]
-    public async Task StepThree_ShowsTheTopOfTheCatalogueWithoutDetail_AndNeitherGeneratorNorShelter()
+    public async Task StepThree_ShowsTheTopOfTheCatalogue_WithTheGeneratorAndWithoutTheShelter()
     {
         var cut = RenderHost();
         await GoToStepThreeAsync(cut);
 
-        var pills = cut.FindAll(".premises-cond-pill").Select(e => e.TextContent.Trim()).ToArray();
-
         Assert.Equal("Conditions", cut.Find("h1").TextContent);
-        Assert.Equal(["Internet without power", "Step-free", "Accessible toilet", "Shower", "Changing room", "Mats"], pills);
-        Assert.DoesNotContain("Generator", pills);
-        Assert.DoesNotContain("Shelter", pills);
+        Assert.Equal(["Generator", "Internet without power", "Step-free", "Accessible toilet", "Shower", "Changing room", "Mats"], Pills(cut));
     }
 
     [Fact]
@@ -292,13 +291,113 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHost();
         await GoToStepThreeAsync(cut);
 
-        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[1].Click());
-        Assert.Equal("true", cut.FindAll(".premises-cond-pill")[1].GetAttribute("aria-pressed"));
-        Assert.Equal("✓ Step-free", cut.FindAll(".premises-cond-pill")[1].TextContent.Trim());
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[2].Click());
+        Assert.Equal("true", cut.FindAll(".premises-cond-pill")[2].GetAttribute("aria-pressed"));
+        Assert.Equal("✓ Step-free", Pills(cut)[2]);
 
-        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[1].Click());
-        Assert.Equal("false", cut.FindAll(".premises-cond-pill")[1].GetAttribute("aria-pressed"));
-        Assert.Equal("Step-free", cut.FindAll(".premises-cond-pill")[1].TextContent.Trim());
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[2].Click());
+        Assert.Equal("false", cut.FindAll(".premises-cond-pill")[2].GetAttribute("aria-pressed"));
+        Assert.Equal("Step-free", Pills(cut)[2]);
+    }
+
+    [Fact]
+    public async Task StepThree_TheGenerator_AsksForHoursInASheet_AndShowsThemInThePill()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[0].Click());
+        Assert.NotEmpty(cut.FindAll(".phs-sheet"));
+        Assert.Equal("Generator", Pills(cut)[0]);
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hours]").Input("6"));
+        await cut.InvokeAsync(() => cut.FindAll(".phs-btn").Last().Click());
+
+        Assert.Empty(cut.FindAll(".phs-sheet"));
+        Assert.Equal("✓ Generator · up to 6 h", Pills(cut)[0]);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("25")]
+    [InlineData("")]
+    public async Task StepThree_TheHoursSheet_RefusesWhatIsOutsideOneToTwentyFour(string typed)
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[0].Click());
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hours]").Input(typed));
+
+        Assert.True(cut.FindAll(".phs-btn").Last().HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task StepThree_TheHoursSheet_CanRemoveAChosenGenerator()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hours]").Input("4"));
+        await cut.InvokeAsync(() => cut.FindAll(".phs-btn").Last().Click());
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.Find(".phs-btn--quiet").Click());
+
+        Assert.Equal("Generator", Pills(cut)[0]);
+        Assert.Empty(cut.FindAll(".phs-sheet"));
+    }
+
+    private static async Task AddOwnAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name)
+    {
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input(name));
+        await cut.InvokeAsync(() => cut.Find(".pocs-btn").Click());
+    }
+
+    [Fact]
+    public async Task StepThree_AddingAnOwnCondition_ShowsItDashed_AndRemovingItTakesItAway()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await AddOwnAsync(cut, "  Sauna  ");
+
+        Assert.Empty(cut.FindAll(".pocs-sheet"));
+        Assert.Equal("Sauna", cut.Find(".premises-cond-own-text").TextContent);
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-own-remove").Click());
+        Assert.Empty(cut.FindAll(".premises-cond-own"));
+    }
+
+    [Fact]
+    public async Task StepThree_AnOwnCondition_NeedsAFreshNameOfAtMostThirty()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await AddOwnAsync(cut, "Sauna");
+
+        await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("sauna"));
+        Assert.True(cut.Find(".pocs-btn").HasAttribute("disabled"));
+        Assert.Contains("already in the list", cut.Find(".pocs-note").TextContent);
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-own-name]").Input("   "));
+        Assert.True(cut.Find(".pocs-btn").HasAttribute("disabled"));
+        Assert.Equal("30", cut.Find("input[name=premises-own-name]").GetAttribute("maxlength"));
+    }
+
+    [Fact]
+    public async Task StepThree_TenOwnConditionsIsTheLimit_TheAddKeyGoesAway()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        for (var i = 1; i <= 10; i++)
+            await AddOwnAsync(cut, $"Own {i}");
+
+        Assert.Equal(10, cut.FindAll(".premises-cond-own").Count);
+        Assert.Empty(cut.FindAll(".premises-cond-add"));
     }
 
     [Fact]
@@ -306,12 +405,14 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         var cut = RenderHost();
         await GoToStepThreeAsync(cut);
-        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[3].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[4].Click());
+        await AddOwnAsync(cut, "Sauna");
 
         await PressAsync(cut, 2);
         await PressAsync(cut, 0);
 
-        Assert.Equal("true", cut.FindAll(".premises-cond-pill")[3].GetAttribute("aria-pressed"));
+        Assert.Equal("true", cut.FindAll(".premises-cond-pill")[4].GetAttribute("aria-pressed"));
+        Assert.Equal("Sauna", cut.Find(".premises-cond-own-text").TextContent);
     }
 
     private sealed class FakePremisesClient : IPremisesClient

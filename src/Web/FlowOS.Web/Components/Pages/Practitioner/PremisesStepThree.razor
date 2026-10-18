@@ -5,40 +5,117 @@
 @inject ICatalogueReader Catalogue
 @inject IStringLocalizer<SharedResource> Shared
 
-@* #7359 (D16-S3, D48-A1; mockup NewSpace3 = W3-03c) — step 3 «Умови»: what the premises has, as pills from the system catalogue (the top of it, by `Pinned`).
-   Outline = not chosen, take tone with ✓ = chosen, 44px high. This slice shows only the entries that take no detail: «Генератор» and «Укриття» need their sheet
-   (D48-A3) and arrive with it, then the own conditions («+ Додати своє») and «Поруч». The choice lives in the host until «Створити». *@
+@* #7359 (D16-S3, D48-A1…A4; mockup NewSpace3 = W3-03c) — step 3 «Умови»: what the premises has, as pills from the system catalogue (the top of it, by `Pinned`),
+   plus the space's own conditions. Outline = not chosen, take tone with ✓ = chosen, 44px high. An entry that takes hours opens its sheet on a tap (D48-A3); «Укриття»
+   is not here, it belongs to step 4 with the alarm rule (D48-K2). «+ Додати своє» adds an own condition (a name ≤ 30, a group or «Інше», up to 10), dashed in the editor.
+   «Поруч» is the next slice. The choice lives in the host until «Створити». *@
 
 <fieldset class="premises-cond">
     <legend class="premises-cond-legend">@Shared["Wizard.Premises.InPlace"].Value</legend>
     <div class="premises-cond-pills">
         @foreach (var entry in _entries)
         {
-            var on = Selected.Contains(entry.Key);
+            var on = Chosen.ContainsKey(entry.Key);
             <button type="button" class="premises-cond-pill @(on ? "premises-cond-pill--on" : null)"
                     aria-pressed="@(on ? "true" : "false")"
-                    @onclick="() => OnToggle.InvokeAsync(entry.Key)">@(on ? "✓ " : null)@NameOf(entry)</button>
+                    aria-haspopup="@(entry.Detail == CatalogueDetailKind.Hours ? "dialog" : null)"
+                    @onclick="() => TapAsync(entry)">@(on ? "✓ " : null)@LabelOf(entry)</button>
+        }
+
+        @foreach (var own in Own)
+        {
+            <span class="premises-cond-own">
+                <span class="premises-cond-own-text">@own.Text</span>
+                <button type="button" class="premises-cond-own-remove" aria-label="@Shared["Wizard.Premises.OwnRemove", own.Text].Value"
+                        @onclick="() => OnRemoveOwn.InvokeAsync(own)">×</button>
+            </span>
         }
     </div>
+
+    @if (Own.Count < MaxOwn)
+    {
+        <button type="button" class="premises-cond-add" aria-haspopup="dialog" @onclick="() => _addingOwn = true">@Shared["Wizard.Premises.AddOwn"].Value</button>
+    }
 </fieldset>
+
+@if (_hoursFor is { } hoursEntry)
+{
+    <PremisesHoursSheet Title="@NameOf(hoursEntry)"
+                        Hours="@(Chosen.TryGetValue(hoursEntry.Key, out var h) ? h : null)"
+                        CanRemove="@Chosen.ContainsKey(hoursEntry.Key)"
+                        OnDone="hours => SetHoursAsync(hoursEntry.Key, hours)"
+                        OnRemove="() => RemoveAsync(hoursEntry.Key)"
+                        OnClose="() => _hoursFor = null" />
+}
+
+@if (_addingOwn)
+{
+    <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
+}
 
 @code {
     private const int TopCount = 8;
+    public const int MaxOwn = 10;
 
-    [Parameter] public IReadOnlySet<string> Selected { get; set; } = new HashSet<string>();
-    [Parameter] public EventCallback<string> OnToggle { get; set; }
+    [Parameter] public IReadOnlyDictionary<string, int?> Chosen { get; set; } = new Dictionary<string, int?>();
+    [Parameter] public IReadOnlyList<PremisesOwnCondition> Own { get; set; } = [];
+    [Parameter] public EventCallback<(string Key, int? Hours)> OnChoose { get; set; }
+    [Parameter] public EventCallback<string> OnRemove { get; set; }
+    [Parameter] public EventCallback<PremisesOwnCondition> OnAddOwn { get; set; }
+    [Parameter] public EventCallback<PremisesOwnCondition> OnRemoveOwn { get; set; }
 
     private IReadOnlyList<CatalogueEntry> _entries = [];
+    private IReadOnlyList<(string Key, string Name)> _groups = [];
+    private CatalogueEntry? _hoursFor;
+    private bool _addingOwn;
 
-    protected override void OnInitialized() =>
+    // The shelter has its own step; the other details (floor, parking) are not in the top eight, and arrive with the full list.
+    protected override void OnInitialized()
+    {
         _entries = [.. Catalogue.GetAll(CatalogueKind.Amenity)
             .Where(e => e.Pinned is not null)
             .OrderBy(e => e.Pinned)
             .Take(TopCount)
-            .Where(e => e.Detail == CatalogueDetailKind.None)];
+            .Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours)];
+        _groups = [.. Catalogue.GetGroups(CatalogueKind.Amenity).Select(g => (g.Key, NameOf(g.NameUk, g.NameEn)))];
+    }
 
-    private static string NameOf(CatalogueEntry entry) =>
-        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase)
-            ? entry.NameUk
-            : entry.NameEn;
+    private Task TapAsync(CatalogueEntry entry)
+    {
+        if (entry.Detail == CatalogueDetailKind.Hours)
+        {
+            _hoursFor = entry;
+            return Task.CompletedTask;
+        }
+
+        return Chosen.ContainsKey(entry.Key) ? OnRemove.InvokeAsync(entry.Key) : OnChoose.InvokeAsync((entry.Key, null));
+    }
+
+    private async Task SetHoursAsync(string key, int hours)
+    {
+        _hoursFor = null;
+        await OnChoose.InvokeAsync((key, hours));
+    }
+
+    private async Task RemoveAsync(string key)
+    {
+        _hoursFor = null;
+        await OnRemove.InvokeAsync(key);
+    }
+
+    private async Task AddOwnAsync(PremisesOwnCondition own)
+    {
+        _addingOwn = false;
+        await OnAddOwn.InvokeAsync(own);
+    }
+
+    private string LabelOf(CatalogueEntry entry) =>
+        entry.Detail == CatalogueDetailKind.Hours && Chosen.TryGetValue(entry.Key, out var hours) && hours is { } h
+            ? $"{NameOf(entry)} · {Shared["Wizard.Premises.UpToHours", h].Value}"
+            : NameOf(entry);
+
+    private static string NameOf(CatalogueEntry entry) => NameOf(entry.NameUk, entry.NameEn);
+
+    private static string NameOf(string uk, string en) =>
+        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase) ? uk : en;
 }

@@ -2379,4 +2379,40 @@ Email: {Email}
   <data name="Wizard.Premises.InPlace" xml:space="preserve">
     <value>У приміщенні</value>
   </data>
+  <data name="Wizard.Premises.AddOwn" xml:space="preserve">
+    <value>+ Додати своє</value>
+  </data>
+  <data name="Wizard.Premises.OwnName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Wizard.Premises.OwnGroup" xml:space="preserve">
+    <value>Група</value>
+  </data>
+  <data name="Wizard.Premises.OwnGroupOther" xml:space="preserve">
+    <value>Інше</value>
+  </data>
+  <data name="Wizard.Premises.OwnAdd" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Wizard.Premises.OwnDuplicate" xml:space="preserve">
+    <value>Таке вже є в списку</value>
+  </data>
+  <data name="Wizard.Premises.OwnRemove" xml:space="preserve">
+    <value>Прибрати «{0}»</value>
+  </data>
+  <data name="Wizard.Premises.HoursLabel" xml:space="preserve">
+    <value>Скільки годин</value>
+  </data>
+  <data name="Wizard.Premises.HoursHint" xml:space="preserve">
+    <value>Від 1 до 24.</value>
+  </data>
+  <data name="Wizard.Premises.UpToHours" xml:space="preserve">
+    <value>до {0} год</value>
+  </data>
+  <data name="Wizard.Premises.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Wizard.Premises.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
 </root>

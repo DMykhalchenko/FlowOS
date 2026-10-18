@@ -48,7 +48,8 @@ else
         }
         else if (_step == 3)
         {
-            <PremisesStepThree Selected="_amenities" OnToggle="ToggleAmenity" />
+            <PremisesStepThree Chosen="_amenities" Own="_own"
+                               OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn" />
         }
     </FlowWizardShell>
 }
@@ -63,7 +64,8 @@ else
     private string _name = string.Empty;
     private string _slug = string.Empty;
     private string _city = string.Empty;
-    private readonly HashSet<string> _amenities = [];
+    private readonly Dictionary<string, int?> _amenities = [];
+    private readonly List<PremisesOwnCondition> _own = [];
     private TenantId? _tenantId;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -92,11 +94,17 @@ else
         ];
     }
 
-    private void ToggleAmenity(string key)
+    private void ChooseAmenity((string Key, int? Hours) choice) => _amenities[choice.Key] = choice.Hours;
+
+    private void RemoveAmenity(string key) => _amenities.Remove(key);
+
+    private void AddOwn(PremisesOwnCondition own)
     {
-        if (!_amenities.Remove(key))
-            _amenities.Add(key);
+        if (_own.Count < PremisesStepThree.MaxOwn && !_own.Any(o => string.Equals(o.Text, own.Text, StringComparison.OrdinalIgnoreCase)))
+            _own.Add(own);
     }
+
+    private void RemoveOwn(PremisesOwnCondition own) => _own.Remove(own);
 
     private Task CancelAsync()
     {
