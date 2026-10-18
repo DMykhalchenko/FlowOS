@@ -19,7 +19,7 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// End-to-end coverage for #1205, rewritten for DEC-121: registration is the Student-first onboarding
+/// End-to-end coverage for #1205, rewritten for DEC-121 (its SMS-only ruling 2 is DEC-122's): registration is the Student-first onboarding
 /// entry point, and since #5236 it happens at the ONE door — a phone number and a code, nothing else.
 /// A new account is granted only the Student role (no Host, no Studio tenant) and lands on the
 /// new-account profile gate, then the discipline gate (#1746, superseding the /onboarding/student

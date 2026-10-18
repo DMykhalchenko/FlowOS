@@ -22,7 +22,7 @@ public sealed class AnonymousAccountDoorsCarryARateLimitTests
 
     [Theory]
     [InlineData("/account/login", "account-login")]
-    // #5236 / DEC-121 — /account/register is gone as a POST: the door is the phone number now, in two
+    // #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) — /account/register is gone as a POST: the door is the phone number now, in two
     // steps. Step two carries "phone-otp-verify" rather than "account-register" because guessing a code
     // and asking for one are different abuse shapes; without this row, deleting its RequireRateLimiting
     // left every test green — the exact wiring gap this guard exists for.

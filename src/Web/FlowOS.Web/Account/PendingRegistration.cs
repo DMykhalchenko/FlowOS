@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.DataProtection;
 namespace FlowOS.Web.Account;
 
 /// <summary>
-/// #5236 / DEC-121 — what an attempt at the phone door carries between its two steps.
+/// #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) — what an attempt at the phone door carries between its two steps.
 ///
 /// The door is one field now, so this is small: the number the code went to, plus the invite token and
 /// return URL that must survive the round trip. It carried a name, an email and a PASSWORD in the

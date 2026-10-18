@@ -15,7 +15,7 @@ public sealed record TrustLedgerEntry(
     // DEC-027 forward-only weighting — the config version that priced this entry is frozen here,
     // so historical entries are provably never re-priced when multipliers later activate.
     WeightConfigVersion WeightVersion,
-    // DEC-050 — optional per-discipline tag (name only; the DisciplineElement cluster is resolved at
+    // DEC-050 (the tag; its glow half is DEC-077's) — optional per-discipline tag (name only; the DisciplineElement cluster is resolved at
     // read time since the discipline→cluster mapping is still open). Drives the per-discipline "glow"
     // repetition channel. Null for non-discipline acts (e.g. Poruka, module acts). Forward-only
     // additive field — does not re-price or mutate existing entries (§6).

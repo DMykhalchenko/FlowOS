@@ -17,7 +17,7 @@ public sealed record AppendActEntryCommand(
     TrustSubjectRef Signaller,
     IReadOnlyList<TrustSubjectRef> Subjects,
     WeightConfigVersion WeightVersion,
-    // DEC-050 — optional per-discipline tag (name only); null for non-discipline acts.
+    // DEC-050 (the tag; its glow half is DEC-077's) — optional per-discipline tag (name only); null for non-discipline acts.
     string? DisciplineName = null,
     // DEC-041 — optional role/edge-kind of the originating act; null until M7 emits role-tagged acts.
     ActRole? Role = null,

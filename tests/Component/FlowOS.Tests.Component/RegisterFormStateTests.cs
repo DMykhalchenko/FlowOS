@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Tests.Component;
 
 // Regression guards for #1330, retargeted twice: to the unified auth screen (#1518), and now to the ONE
-// door (#5236 / DEC-121). The motive has never changed and is why these were adapted rather than
+// door (#5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's)). The motive has never changed and is why these were adapted rather than
 // deleted — **an error must SURFACE, and must not hide or clear what was typed.** What changed under it
 // is the form: there is no register mode and no name/email/password on the door any more, so the field
 // whose value must survive a refusal is the phone number.

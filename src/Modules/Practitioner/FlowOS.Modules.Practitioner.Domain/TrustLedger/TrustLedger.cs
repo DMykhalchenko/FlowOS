@@ -69,7 +69,7 @@ public sealed class TrustLedger : IPlatformOwned, IHasDomainEvents
         TrustSubjectRef signaller,
         IReadOnlyList<TrustSubjectRef> subjects,
         WeightConfigVersion weightVersion,
-        // DEC-050 — optional per-discipline tag (name only); null for non-discipline acts.
+        // DEC-050 (the tag; its glow half is DEC-077's) — optional per-discipline tag (name only); null for non-discipline acts.
         string? disciplineName = null,
         // DEC-041 — optional role/edge-kind of the originating act; null until M7 emits role-tagged acts.
         ActRole? role = null,
