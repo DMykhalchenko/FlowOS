@@ -13,6 +13,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -253,7 +254,8 @@
             .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
 
         // #7361 — «Знайти зал» is a teaching tile, not a feed cell: only a teacher facet has anywhere to book a hall for an hour.
-        if (roles.Contains(FlowOSRoles.Teacher))
+        // Dark behind Release.Leasing.FindHall until #8008 is merged.
+        if (roles.Contains(FlowOSRoles.Teacher) && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall))
         {
             var findHall = new Tile(LauncherAccountTiles.FindHallId, Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref);
             tiles.Add(findHall);

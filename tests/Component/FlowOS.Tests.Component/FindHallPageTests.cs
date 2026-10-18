@@ -35,6 +35,8 @@ public sealed class FindHallPageTests : FlowOSTestContext
     public FindHallPageTests()
     {
         Services.AddSingleton(TimeProvider.System);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
         Services.AddSingleton<IFindHallClient>(_client);
         Services.AddSingleton<IRentHallClient>(_rent);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
@@ -44,6 +46,18 @@ public sealed class FindHallPageTests : FlowOSTestContext
             new GeoSuggestionCache(),
             new ConfigurationBuilder().Build(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<PhotonGeoSuggestionProvider>.Instance));
+    }
+
+    [Fact]
+    public void FlagOff_PageIsDark_RendersNothingAndSendsTheReaderTo404()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll(".fh-shell"));
+        Assert.EndsWith("/error/404", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal(0, _client.Calls);
     }
 
     [Fact]
