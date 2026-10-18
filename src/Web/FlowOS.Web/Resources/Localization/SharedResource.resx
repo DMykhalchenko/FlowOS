@@ -2316,4 +2316,25 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Quota.Pro" xml:space="preserve">
     <value>Pro — no limit. Offline — always no limit.</value>
   </data>
+  <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
+    <value>New premises</value>
+  </data>
+  <data name="Wizard.Premises.Finish" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Wizard.Premises.Step1" xml:space="preserve">
+    <value>Your premises</value>
+  </data>
+  <data name="Wizard.Premises.Step2" xml:space="preserve">
+    <value>How to find you</value>
+  </data>
+  <data name="Wizard.Premises.Step3" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="Wizard.Premises.Step4" xml:space="preserve">
+    <value>During an alarm</value>
+  </data>
+  <data name="Wizard.Premises.Step5" xml:space="preserve">
+    <value>Rental terms</value>
+  </data>
 </root>

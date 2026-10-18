@@ -26,6 +26,29 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 
+    // #7359 — the five-step premises wizard is dark behind Release.Spaces.PremisesWizard. Both states are tested, because users meet the OFF one in
+    // production until the owner flips it: off (the default) the flat hall form is unchanged; on, a CREATE shows the wizard instead.
+    [Fact]
+    public void PremisesWizardFlag_Off_ShowsTheFlatForm_AndNoWizard()
+    {
+        var cut = RenderPage(_tenantId);
+
+        Assert.NotEmpty(cut.FindAll("input[name=hall-name]"));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    [Fact]
+    public void PremisesWizardFlag_On_ShowsTheWizard_NotTheFlatForm()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
+
+        var cut = RenderPage(_tenantId);
+
+        Assert.NotEmpty(cut.FindAll(".wiz"));
+        Assert.Empty(cut.FindAll("input[name=hall-name]"));
+    }
+
     [Fact]
     public void Renders_All_Hall_Fields()
     {

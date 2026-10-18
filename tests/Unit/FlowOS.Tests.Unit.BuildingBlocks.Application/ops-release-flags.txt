@@ -4,3 +4,4 @@ Release.Delivery.ReleaseNotifications
 Release.Booking.EmbedWidget
 Release.Scheduling.EventWizard
 Release.Attendance.StudioLessOccurrence
+Release.Spaces.PremisesWizard
