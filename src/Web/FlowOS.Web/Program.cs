@@ -437,6 +437,7 @@ builder.Services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();
 // #7361 — a teacher's search for a free hall across studios (Web composes Platform + Leasing + Scheduling).
 builder.Services.AddScoped<FlowOS.Web.Leasing.FindFreeHallsHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.IFindHallClient, FlowOS.Web.Leasing.FindHallClient>();
+builder.Services.AddSingleton<FlowOS.Web.Leasing.IRentHallClient, FlowOS.Web.Leasing.RentHallClient>();
 // #7337 — Leasing asks whether a hall's window is free of the studio's own classes; Scheduling answers (Web composes both).
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallWindowAvailability, FlowOS.Web.Leasing.HallWindowAvailability>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
