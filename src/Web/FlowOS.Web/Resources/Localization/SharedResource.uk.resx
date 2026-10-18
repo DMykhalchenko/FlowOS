@@ -2262,4 +2262,31 @@ Email: {Email}
   <data name="Wizard.When.ErrUntil" xml:space="preserve">
     <value>Оберіть дату не раніше першого заняття.</value>
   </data>
+  <data name="Wizard.Quota.Label" xml:space="preserve">
+    <value>Ліміт</value>
+  </data>
+  <data name="Wizard.Quota.LabelTaken" xml:space="preserve">
+    <value>Ліміт · зайнято</value>
+  </data>
+  <data name="Wizard.Quota.AriaFree" xml:space="preserve">
+    <value>Ліміт: вільно</value>
+  </data>
+  <data name="Wizard.Quota.AriaTaken" xml:space="preserve">
+    <value>Ліміт: зайнято</value>
+  </data>
+  <data name="Wizard.Quota.Title" xml:space="preserve">
+    <value>Без Pro · {0} онлайн на тиждень</value>
+  </data>
+  <data name="Wizard.Quota.Free" xml:space="preserve">
+    <value>вільно</value>
+  </data>
+  <data name="Wizard.Quota.Taken" xml:space="preserve">
+    <value>зайнято</value>
+  </data>
+  <data name="Wizard.Quota.Weeks" xml:space="preserve">
+    <value>Тижні місяця</value>
+  </data>
+  <data name="Wizard.Quota.Pro" xml:space="preserve">
+    <value>Pro — без ліміту. Офлайн — завжди без ліміту.</value>
+  </data>
 </root>

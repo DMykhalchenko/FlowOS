@@ -1,0 +1,76 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7373 (docs/ui/components/EventWizardQuotaIndicator/spec.md, component-canon §4e, D17-Q2…Q4): the indicator «Ліміт» right of the caption «Формат» on the step «Де».
+   A dot — green when the week of the chosen date is free, terracotta when taken — and a tap opens a glass panel that explains the limit. It has no button of its
+   own: the one «Активувати Pro» is the dock key (the host reads Quota.BlocksNext). Nothing is drawn for a Pro owner. *@
+
+@if (Quota is { IsLimited: true } quota)
+{
+    var taken = !quota.IsFree;
+    <span class="wzq @(taken ? "wzq--taken" : "")" @onkeydown="OnKeyDown">
+        @if (_open)
+        {
+            <button type="button" class="wzq-scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
+        }
+        <button type="button" class="wzq-btn" aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? "wzq-panel" : null)"
+                aria-label="@Shared[taken ? "Wizard.Quota.AriaTaken" : "Wizard.Quota.AriaFree"]" @onclick="Toggle">
+            <span>@Shared[taken ? "Wizard.Quota.LabelTaken" : "Wizard.Quota.Label"]</span>
+            <i class="wzq-dot" aria-hidden="true"></i>
+        </button>
+        @if (_open)
+        {
+            var title = string.Format(CultureInfo.CurrentCulture, Shared["Wizard.Quota.Title"].Value, quota.Limit);
+            <div id="wzq-panel" class="wzq-panel" role="dialog" aria-label="@title">
+                <h2 class="wzq-title">@title</h2>
+                <p class="wzq-status">@Shared[taken ? "Wizard.Quota.Taken" : "Wizard.Quota.Free"]</p>
+                <ul class="wzq-weeks" aria-label="@Shared["Wizard.Quota.Weeks"]">
+                    @foreach (var week in WeeksOfMonth(quota.WeekStart))
+                    {
+                        <li class="wzq-week @WeekClass(week)" aria-current="@(IsCurrent(week) ? "date" : null)">@WeekLabel(week)</li>
+                    }
+                </ul>
+                <p class="wzq-note">@Shared["Wizard.Quota.Pro"]</p>
+            </div>
+        }
+    </span>
+}
+
+@code {
+    private bool _open;
+
+    [Parameter] public OnlineWeekQuota? Quota { get; set; }
+
+    [Parameter] public DateOnly Today { get; set; }
+
+    private void Toggle() => _open = !_open;
+
+    private void Close() => _open = false;
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            Close();
+    }
+
+    // The Mondays of the weeks that touch the month of the checked week (its Thursday names the month, as ISO weeks do), so a week that straddles two months is
+    // drawn once, in the month most of it belongs to.
+    private static IEnumerable<DateOnly> WeeksOfMonth(DateOnly weekStart)
+    {
+        var anchor = weekStart.AddDays(3);
+        var first = new DateOnly(anchor.Year, anchor.Month, 1);
+        var last = first.AddMonths(1).AddDays(-1);
+        for (var monday = first.AddDays(-(((int)first.DayOfWeek + 6) % 7)); monday <= last; monday = monday.AddDays(7))
+            yield return monday;
+    }
+
+    private bool IsCurrent(DateOnly monday) => monday <= Today && Today <= monday.AddDays(6);
+
+    private string WeekClass(DateOnly monday) => IsCurrent(monday) ? "wzq-week--cur" : monday.AddDays(6) < Today ? "wzq-week--past" : "wzq-week--future";
+
+    private static string WeekLabel(DateOnly monday) =>
+        string.Create(CultureInfo.InvariantCulture, $"{monday.Day}–{monday.AddDays(6).Day}");
+}
