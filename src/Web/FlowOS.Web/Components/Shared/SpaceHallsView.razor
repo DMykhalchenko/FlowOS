@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
@@ -10,7 +11,8 @@
 @* #7360 slice 2 — «Зали» inside the space's «Розклад» (D16-R2, board docs/ui/redesign/canvas/Halls.html, spec docs/ui/pages/admin/schedule/spec.md).
    Under each weekday how many hours are free over ALL halls (Q3); per hall a strip 07–22 — free tint, rented take, own schedule ink3, an hour not offered an
    empty cell (Q6); the hour and evening price on the right, or «Не здається» for a hall that is not for rent (Q7). No labels on the strip: details are the
-   next slice («День зала», Q5). Read-only: the request block is slice 3. *@
+   next slice («День зала», Q5). Slice 3 adds the block «Запити на оренду» (D16-R3): the requests that still wait for the studio, each with «Підтвердити» through the
+   hall-rental command. Under automatic confirmation there is none, so the block is simply absent. *@
 <section class="sh" aria-label="@Localizer["Halls.Mode.Halls"]">
     @if (_state == ViewState.Loading)
     {
@@ -65,6 +67,27 @@
             </div>
         }
 
+        @if (_requests.Count > 0)
+        {
+            <section class="sh-reqs" aria-label="@Localizer["Halls.Requests"]">
+                <h3 class="sh-reqs-title">@Localizer["Halls.Requests"] <span class="sh-reqs-count">@_requests.Count</span></h3>
+                @foreach (var request in _requests)
+                {
+                    <div class="sh-req">
+                        <div class="sh-req-main">
+                            <span class="sh-req-when">@request.StartLocal.ToString("ddd HH:mm", CultureInfo.CurrentCulture)–@request.EndLocal.ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                            <span class="sh-req-who">@(request.RequesterName ?? Localizer["Halls.RequesterUnknown"].Value) · @request.HallName</span>
+                        </div>
+                        <button type="button" class="sh-req-confirm" disabled="@(_confirming is not null)" @onclick="() => ConfirmAsync(request)">@Localizer["Halls.Confirm"]</button>
+                    </div>
+                    @if (_refused.TryGetValue(request.RequestId, out var refusal))
+                    {
+                        <p class="sh-req-error" role="alert">@refusal</p>
+                    }
+                }
+            </section>
+        }
+
         <div class="sh-legend" aria-hidden="true">
             <span class="sh-key"><i class="sh-cell sh-cell--free"></i>@Localizer["Halls.Free"]</span>
             <span class="sh-key"><i class="sh-cell sh-cell--rented"></i>@Localizer["Halls.Rented"]</span>
@@ -81,6 +104,9 @@
 
     private ViewState _state = ViewState.Loading;
     private SpaceHallsOverview? _overview;
+    private IReadOnlyList<HallRequestRow> _requests = [];
+    private Guid? _confirming;
+    private readonly Dictionary<Guid, string> _refused = [];
     private DateOnly _selected;
     private TenantId _loadedFor;
     private int _generation;
@@ -102,10 +128,13 @@
         try
         {
             var overview = await Halls.GetAsync(tenant, CancellationToken.None);
+            var requests = await Halls.PendingRequestsAsync(tenant, CancellationToken.None);
             if (generation != _generation)
                 return;
 
             _overview = overview;
+            _requests = requests;
+            _refused.Clear();
             _loadedFor = tenant;
             _selected = overview.Dates.Count > 0 ? overview.Dates[0] : default;
             _state = ViewState.Loaded;
@@ -121,6 +150,46 @@
     }
 
     private void Select(DateOnly date) => _selected = date;
+
+    // One answer at a time: the other «Підтвердити» keys wait while one runs, so two clicks cannot race the same hall. A refusal of the domain is shown under its row
+    // in words; the list is read again either way, because a request someone else answered meanwhile is no longer this row's to confirm and the strips have moved.
+    private async Task ConfirmAsync(HallRequestRow request)
+    {
+        if (_confirming is not null)
+            return;
+
+        _confirming = request.RequestId;
+        _refused.Remove(request.RequestId);
+        string? refusal = null;
+        try
+        {
+            await Halls.ConfirmAsync(Tenant, request.RequestId, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            refusal = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Confirming the hall rental {Request} failed", request.RequestId);
+            refusal = Localizer["Halls.ConfirmFailed"].Value;
+        }
+
+        try
+        {
+            _overview = await Halls.GetAsync(Tenant, CancellationToken.None);
+            _requests = await Halls.PendingRequestsAsync(Tenant, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the halls of {Tenant} after an answer failed", Tenant);
+        }
+
+        if (refusal is not null && _requests.Any(r => r.RequestId == request.RequestId))
+            _refused[request.RequestId] = refusal;
+
+        _confirming = null;
+    }
 
     private string PriceText(SpaceHall hall)
         => string.Format(CultureInfo.CurrentCulture, "{0} / {1} ₴", hall.HourPriceKopecks / 100, hall.EveningPriceKopecks / 100);

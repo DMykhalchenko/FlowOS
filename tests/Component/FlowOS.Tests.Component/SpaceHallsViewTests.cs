@@ -128,4 +128,85 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-strip").Count));
         Assert.Equal(2, client.Loads);
     }
+
+    // Slice 3 — the block «Запити на оренду» (D16-R3): only what still waits for the studio; under automatic confirmation there is none, so no block.
+    private static HallRequestRow Request(string who, int hour) => new(
+        Guid.NewGuid(), Guid.NewGuid(), "Chamber hall", who,
+        new DateTimeOffset(2030, 10, 30, hour, 0, 0, TimeSpan.FromHours(2)), new DateTimeOffset(2030, 10, 30, hour + 1, 0, 0, TimeSpan.FromHours(2)));
+
+    [Fact]
+    public void WithNoRequestWaiting_ThereIsNoBlock()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-hall").Count));
+        Assert.Empty(cut.FindAll(".sh-reqs"));
+    }
+
+    [Fact]
+    public void AWaitingRequest_IsARowWithItsTime_Requester_Hall_AndConfirm()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls(), [Request("Maria B.", 18)]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-req")));
+        var row = cut.Find(".sh-req");
+        Assert.Contains("18:00–19:00", row.QuerySelector(".sh-req-when")!.TextContent);
+        Assert.Equal("Maria B. · Chamber hall", row.QuerySelector(".sh-req-who")!.TextContent.Trim());
+        Assert.Equal("Confirm", row.QuerySelector("button")!.TextContent.Trim());
+        Assert.Contains("1", cut.Find(".sh-reqs-count").TextContent);
+    }
+
+    [Fact]
+    public void ARequesterWithNoName_IsNamedByRole_NotLeftBlank()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls(), [Request(null!, 18)]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-req")));
+        Assert.StartsWith("Teacher · ", cut.Find(".sh-req-who").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Confirming_AsksTheCommand_AndTheRowLeaves_AndTheBlockWithIt()
+    {
+        var request = Request("Maria B.", 18);
+        var client = new FakeSpaceHallsClient(TwoHalls(), [request]);
+        var cut = RenderView(client);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-req")));
+
+        cut.Find(".sh-req-confirm").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-reqs")));
+        Assert.Equal([request.RequestId], client.Confirmed);
+    }
+
+    [Fact]
+    public void ARefusalOfTheDomain_IsShownUnderItsRow_InWords_AndTheRowStays()
+    {
+        var client = new FakeSpaceHallsClient(TwoHalls(), [Request("Maria B.", 18)])
+        {
+            ConfirmFailure = new InvalidOperationException("hall_rental.window_taken"),
+        };
+        var cut = RenderView(client);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-req")));
+
+        cut.Find(".sh-req-confirm").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-req-error")));
+        Assert.Contains("already taken", cut.Find(".sh-req-error").TextContent);
+        Assert.Single(cut.FindAll(".sh-req"));
+        Assert.False(cut.Find(".sh-req-confirm").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void AnUnexpectedFailure_IsShownAsAGenericLine_NotTheCode()
+    {
+        var client = new FakeSpaceHallsClient(TwoHalls(), [Request("Maria B.", 18)]) { ConfirmFailure = new TimeoutException("boom") };
+        var cut = RenderView(client);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-req")));
+
+        cut.Find(".sh-req-confirm").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not confirm", cut.Find(".sh-req-error").TextContent));
+        Assert.DoesNotContain("boom", cut.Markup);
+    }
 }

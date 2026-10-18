@@ -3,8 +3,11 @@ using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Leasing;
@@ -27,6 +30,8 @@ public sealed class SpaceHallsClientTests
     private readonly IRentalTermsRepository _terms = Substitute.For<IRentalTermsRepository>();
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private readonly ILeasedHostGrantRepository _grants = Substitute.For<ILeasedHostGrantRepository>();
+    private readonly IHallRentalRequestRepository _requests = Substitute.For<IHallRentalRequestRepository>();
+    private readonly IPractitionerProfileRepository _profiles = Substitute.For<IPractitionerProfileRepository>();
     private readonly Tenant _studio = Tenant.Create(TenantId.New(), "Studio", "studio");
 
     public SpaceHallsClientTests()
@@ -65,6 +70,8 @@ public sealed class SpaceHallsClientTests
         services.AddSingleton(_tenants);
         services.AddSingleton(_halls);
         services.AddSingleton(_terms);
+        services.AddSingleton(_requests);
+        services.AddSingleton(_profiles);
         services.AddSingleton<TimeProvider>(new FixedClock(Now));
         services.AddSingleton(new GetHallOccupancyHandler(_halls, _slots, _grants));
         return new SpaceHallsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
@@ -148,5 +155,86 @@ public sealed class SpaceHallsClientTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Client().GetAsync(unknown, CancellationToken.None));
 
         Assert.Equal("hall_rental.hall_not_rentable", ex.Message);
+    }
+
+    // Slice 3 — the requests that wait for the studio. The domain refuses to confirm a request that is no longer Pending and one whose window has begun
+    // (HallRentalRequest.Confirm), so the list offers «Підтвердити» for neither.
+    private HallRentalRequest Asked(Hall hall, PlatformActorId by, DateTimeOffset start, int hours = 1)
+        => HallRentalRequest.Request(_studio.Id, by, hall.Id.Value, start, start.AddHours(hours), 24, Now.AddDays(-1), TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv"));
+
+    private PlatformActorId Teacher(string displayName)
+    {
+        var actor = PlatformActorId.New();
+        _profiles.FindByActorAsync(actor, Arg.Any<CancellationToken>()).Returns(PractitionerProfile.Create(actor, displayName));
+        return actor;
+    }
+
+    [Fact]
+    public async Task PendingRequests_AreOnlyThoseStillWaiting_AndNotYetBegun_SoonestFirst()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var anna = Teacher("Anna Melnyk");
+        var later = Asked(hall, anna, Now.AddDays(3));
+        var sooner = Asked(hall, anna, Now.AddDays(1));
+        var declined = Asked(hall, anna, Now.AddDays(2));
+        declined.Decline("busy", Now);
+        var begun = Asked(hall, anna, Now.AddHours(1));
+        _requests.ListForLandlordAsync(_studio.Id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallRentalRequest>>([later, declined, begun, sooner]));
+        // The clock stands where the beginning of `begun` has passed.
+        var rows = await new SpaceHallsClient(ScopesAt(Now.AddHours(2), hall)).PendingRequestsAsync(_studio.Id, CancellationToken.None);
+
+        Assert.Equal([sooner.Id.Value, later.Id.Value], rows.Select(r => r.RequestId));
+        Assert.All(rows, r => Assert.Equal("Chamber hall", r.HallName));
+    }
+
+    [Fact]
+    public async Task PendingRequests_NameTheRequesterShort_AndTheWindowOnTheStudiosClock()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var request = Asked(hall, Teacher("Maria Bondar"), new DateTimeOffset(2030, 10, 30, 16, 0, 0, TimeSpan.Zero));
+        _requests.ListForLandlordAsync(_studio.Id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallRentalRequest>>([request]));
+
+        var row = Assert.Single(await new SpaceHallsClient(ScopesAt(Now, hall)).PendingRequestsAsync(_studio.Id, CancellationToken.None));
+
+        Assert.Equal("Maria B.", row.RequesterName);
+        Assert.Equal(18, row.StartLocal.Hour);
+        Assert.Equal(TimeSpan.FromHours(2), row.StartLocal.Offset);
+    }
+
+    [Fact]
+    public async Task APersonWithNoProfile_HasNoName_NotACrash()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var request = Asked(hall, PlatformActorId.New(), Now.AddDays(1));
+        _requests.ListForLandlordAsync(_studio.Id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallRentalRequest>>([request]));
+
+        var row = Assert.Single(await new SpaceHallsClient(ScopesAt(Now, hall)).PendingRequestsAsync(_studio.Id, CancellationToken.None));
+
+        Assert.Null(row.RequesterName);
+    }
+
+    [Theory]
+    [InlineData("", null)]
+    [InlineData("Anna", "Anna")]
+    [InlineData("Anna Melnyk", "Anna M.")]
+    [InlineData("anna  de  melnyk", "anna M.")]
+    public void TheShortName_IsTheFirstNameAndTheInitialOfTheLast(string full, string? expected)
+        => Assert.Equal(expected, SpaceHallsClient.ShortNameOf(full));
+
+    private IServiceScopeFactory ScopesAt(DateTimeOffset now, params Hall[] halls)
+    {
+        _halls.GetByTenantAsync(_studio.Id, Arg.Any<CancellationToken>()).Returns(halls);
+        var services = new ServiceCollection();
+        services.AddSingleton(_tenants);
+        services.AddSingleton(_halls);
+        services.AddSingleton(_terms);
+        services.AddSingleton(_requests);
+        services.AddSingleton(_profiles);
+        services.AddSingleton<TimeProvider>(new FixedClock(now));
+        services.AddSingleton(new GetHallOccupancyHandler(_halls, _slots, _grants));
+        return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
     }
 }

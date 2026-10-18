@@ -62,6 +62,30 @@
 .sh-cell--own { background: var(--sumi-3); }
 .sh-cell--empty { background: transparent; }
 
+.sh-reqs { padding-top: 16px; }
+.sh-reqs-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--sumi-2); }
+.sh-reqs-count { margin-left: 6px; font-weight: 400; color: var(--sumi-3); }
+.sh-req { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.sh-req-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sh-req-when { font-size: 13px; font-weight: 600; color: var(--sumi); }
+.sh-req-who { font-size: 13px; color: var(--sumi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-req-confirm {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--take);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--take-ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sh-req-confirm:disabled { opacity: .5; cursor: default; }
+.sh-req-confirm:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.sh-req-error { margin: 0; padding: 6px 0 10px; font-size: 13px; color: var(--sumi-2); border-bottom: 1px solid var(--line); }
+
 .sh-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 12px; font-size: 12px; color: var(--sumi-3); }
 .sh-key { display: inline-flex; align-items: center; gap: 6px; }
 .sh-key .sh-cell { width: 14px; height: 14px; border: 1px solid var(--line-1); border-radius: 3px; }

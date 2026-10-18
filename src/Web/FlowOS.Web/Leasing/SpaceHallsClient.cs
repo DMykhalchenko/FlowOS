@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,12 +35,23 @@ public sealed record SpaceHallsOverview(IReadOnlyList<DateOnly> Dates, IReadOnly
     public int FreeHoursOf(DateOnly date) => Halls.Sum(h => h.Days.FirstOrDefault(d => d.Date == date)?.FreeHours ?? 0);
 }
 
+/// <summary>A request waiting for the studio's «Підтвердити» (D16-R3). <see cref="StartLocal"/> is the start of the window on the studio's own clock;
+/// <see cref="RequesterName"/> is short («Марія Б.») or null when the person has no profile name to show.</summary>
+public sealed record HallRequestRow(Guid RequestId, Guid HallId, string HallName, string? RequesterName, DateTimeOffset StartLocal, DateTimeOffset EndLocal);
+
 /// <summary>#7360 — the Web seam of «Зали» inside the space's «Розклад». The tenant is the signed-in host's, passed by the caller from the session and never read from a field.</summary>
 public interface ISpaceHallsClient
 {
     Task<bool> HasHallsAsync(TenantId tenant, CancellationToken cancellationToken);
 
     Task<SpaceHallsOverview> GetAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    /// <summary>The requests that still wait for the studio and can still be confirmed, soonest window first. Under automatic confirmation there are none: a request is
+    /// confirmed in the same unit of work as the asking (D16-R3).</summary>
+    Task<IReadOnlyList<HallRequestRow>> PendingRequestsAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    /// <summary>Confirms through the hall-rental command; a refusal (<c>hall_rental.window_taken</c>, <c>not_pending</c>, …) travels as its code.</summary>
+    Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken);
 }
 
 /// <summary>One DI scope per call, like <see cref="FindHallClient"/> (ADR-0014).</summary>
@@ -93,6 +106,64 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
         }
 
         return new SpaceHallsOverview([.. Enumerable.Range(0, WeekDays).Select(today.AddDays)], result);
+    }
+
+    public async Task<IReadOnlyList<HallRequestRow>> PendingRequestsAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var services = scope.ServiceProvider;
+
+        var studio = await services.GetRequiredService<ITenantRepository>().FindAsync(tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("hall_rental.hall_not_rentable");
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(studio.TimeZoneId);
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+
+        // Asked of the domain, not copied from the old screen: HallRentalRequest.Confirm refuses a request that is no longer Pending and one whose window has begun,
+        // so a request in either state is not offered a «Підтвердити» that the domain would turn down.
+        var requests = (await services.GetRequiredService<IHallRentalRequestRepository>().ListForLandlordAsync(tenant, cancellationToken).ConfigureAwait(false))
+            .Where(r => r.Status == HallRentalStatus.Pending && r.WindowStartUtc > now)
+            .OrderBy(r => r.WindowStartUtc)
+            .ToList();
+        if (requests.Count == 0)
+            return [];
+
+        var halls = (await services.GetRequiredService<IHallRepository>().GetByTenantAsync(tenant, cancellationToken).ConfigureAwait(false))
+            .ToDictionary(h => h.Id.Value, h => h.Name);
+        var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
+        var names = new Dictionary<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId, string?>();
+        foreach (var actor in requests.Select(r => r.RequesterActorId).Distinct())
+            names[actor] = ShortNameOf((await profiles.FindByActorAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName);
+
+        return
+        [
+            .. requests.Select(r => new HallRequestRow(
+                r.Id.Value, r.HallId, halls.GetValueOrDefault(r.HallId, string.Empty), names[r.RequesterActorId],
+                TimeZoneInfo.ConvertTime(r.WindowStartUtc, zone), TimeZoneInfo.ConvertTime(r.WindowEndUtc, zone))),
+        ];
+    }
+
+    public async Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var services = scope.ServiceProvider;
+
+        var studio = await services.GetRequiredService<ITenantRepository>().FindAsync(tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("hall_rental.not_found");
+        await services.GetRequiredService<ConfirmHallRentalHandler>()
+            .HandleAsync(new ConfirmHallRentalCommand(tenant, new HallRentalRequestId(requestId), studio.TimeZoneId), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // «Марія Бондар» → «Марія Б.»: who, without printing a full name in a one-line row.
+    public static string? ShortNameOf(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length switch
+        {
+            0 => null,
+            1 => parts[0],
+            _ => $"{parts[0]} {char.ToUpperInvariant(parts[^1][0])}.",
+        };
     }
 
     internal static IReadOnlyList<HallCell> CellsOf(IReadOnlyList<HallHour> hours, TimeZoneInfo zone)
