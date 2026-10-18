@@ -19,7 +19,8 @@ public enum HallCell
     OwnSchedule = 3,
 }
 
-/// <summary>One day of one hall: <see cref="SpaceHallsClient.StripFromHour"/>–<see cref="SpaceHallsClient.StripToHour"/> as cells, and the day's free hours over the whole day.</summary>
+/// <summary>One day of one hall: <see cref="SpaceHallsClient.StripFromHour"/>–<see cref="SpaceHallsClient.StripToHour"/> as cells, and the free hours WITHIN that strip — the figure under the day
+/// counts what the strip shows, so a hall let from 06:00 to 23:00 says 15, not 17 (the number and the picture are one window).</summary>
 public sealed record HallStripDay(DateOnly Date, IReadOnlyList<HallCell> Cells, int FreeHours);
 
 /// <summary>A hall of the space. <see cref="Rentable"/> is false for a hall with no rental terms or one switched off («Не здається», Q7): its strip then shows only the own
@@ -89,10 +90,16 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
             result.Add(new SpaceHall(
                 hall.Id.Value, hall.Name, hall.Capacity, rentable,
                 rentable ? rental!.HourPriceKopecks : 0, rentable ? rental!.EveningPriceKopecks : 0,
-                [.. days.Select(d => new HallStripDay(d.Date, CellsOf(d.Hours, zone), d.FreeHours))]));
+                [.. days.Select(d => StripDay(d, zone))]));
         }
 
         return new SpaceHallsOverview([.. Enumerable.Range(0, WeekDays).Select(today.AddDays)], result);
+    }
+
+    private static HallStripDay StripDay(HallDayOccupancy day, TimeZoneInfo zone)
+    {
+        var cells = CellsOf(day.Hours, zone);
+        return new HallStripDay(day.Date, cells, cells.Count(c => c == HallCell.Free));
     }
 
     internal static IReadOnlyList<HallCell> CellsOf(IReadOnlyList<HallHour> hours, TimeZoneInfo zone)

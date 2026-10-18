@@ -1771,7 +1771,8 @@
     private bool _hallsMode;
     private bool _hasHalls;
     private TenantId? _hallsGateFor;
-    private bool HallsAvailable => _cell?.Id == FeedGroupPolicy.StudioId && _hasHalls && _tenantId.HasValue;
+    // The answer is for the tenant it was asked about: after a switch of space the old answer must not show a switch whose halls belong to another.
+    private bool HallsAvailable => _cell?.Id == FeedGroupPolicy.StudioId && _hasHalls && _tenantId.HasValue && _hallsGateFor == _tenantId;
     private bool HallsShown => HallsAvailable && _hallsMode;
     private string[] HallsModeLabels => [Shared["Halls.Mode.Classes"].Value, Shared["Halls.Mode.Halls"].Value];
 

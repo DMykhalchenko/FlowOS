@@ -136,8 +136,22 @@ public sealed class SpaceHallsClientTests
             .GetAsync(_studio.Id, CancellationToken.None);
 
         var tomorrow = overview.Dates[1];
-        Assert.Equal(24 + 24, overview.FreeHoursOf(tomorrow));
+        Assert.Equal(15 + 15, overview.FreeHoursOf(tomorrow));
         Assert.Equal(overview.Halls[0].Days[0].FreeHours + overview.Halls[1].Days[0].FreeHours, overview.FreeHoursOf(overview.Dates[0]));
+    }
+
+    [Fact]
+    public async Task TheFigureOfADay_CountsOnlyTheHoursTheStripShows()
+    {
+        var sixToTwentyThree = RentalHours.Of(Enumerable.Range(0, 7).Select(d => ((DayOfWeek)d, 6 * 60, 23 * 60)));
+
+        var overview = await Client(GivenHall("Wide hall", rentable: true, sixToTwentyThree)).GetAsync(_studio.Id, CancellationToken.None);
+
+        // 17 hours are offered and free tomorrow, 15 of them lie in 07–22: the day says 15, as many cells as the strip draws free.
+        var tomorrow = overview.Halls[0].Days[1];
+        Assert.Equal(15, tomorrow.Cells.Count(c => c == HallCell.Free));
+        Assert.Equal(15, tomorrow.FreeHours);
+        Assert.Equal(15, overview.FreeHoursOf(overview.Dates[1]));
     }
 
     [Fact]
