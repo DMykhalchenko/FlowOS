@@ -2289,4 +2289,25 @@ Email: {Email}
   <data name="Wizard.Quota.Pro" xml:space="preserve">
     <value>Pro — без ліміту. Офлайн — завжди без ліміту.</value>
   </data>
+  <data name="Wizard.Premises.Eyebrow" xml:space="preserve">
+    <value>Нове приміщення</value>
+  </data>
+  <data name="Wizard.Premises.Finish" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Wizard.Premises.Step1" xml:space="preserve">
+    <value>Ваше приміщення</value>
+  </data>
+  <data name="Wizard.Premises.Step2" xml:space="preserve">
+    <value>Як вас знайти</value>
+  </data>
+  <data name="Wizard.Premises.Step3" xml:space="preserve">
+    <value>Умови</value>
+  </data>
+  <data name="Wizard.Premises.Step4" xml:space="preserve">
+    <value>Під час тривоги</value>
+  </data>
+  <data name="Wizard.Premises.Step5" xml:space="preserve">
+    <value>Умови оренди</value>
+  </data>
 </root>

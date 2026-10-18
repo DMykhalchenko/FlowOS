@@ -59,5 +59,17 @@ public static class ReleaseFlags
         purpose: "The sweeper opens an occurrence for a venue-less teacher's class (#7393, DEC-364). Dark until it is verified on staging with a real "
             + "venue-less class and the owner decides how the missing reminder and closed-class email are handled.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence];
+    /// <summary>The five-step premises wizard «Нове приміщення» (D16-S1…S6 = DEC-224, #7359) in place of the flat hall form at
+    /// <c>/practitioner/venues/new</c>. Built in slices — the host and the shell, then the rows of each step, the price step last — and each slice merges
+    /// dark: a half-built wizard must never replace a working form in front of a studio. Flipped on by the owner once the steps are done and the create flow
+    /// is verified on staging with the real action; the flat form goes with this flag. Replacing <c>/onboarding/host</c> is a separate, last slice behind the
+    /// same flag (owner, 2026-10-18).</summary>
+    public static readonly ReleaseFlag SpacesPremisesWizard = new(
+        name: "Release.Spaces.PremisesWizard",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The five-step premises wizard (#7359, D16-S1…S6) in place of the flat hall form. Dark until the steps are built and the create flow is "
+            + "verified on staging with the real action; then the flat form goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard];
 }

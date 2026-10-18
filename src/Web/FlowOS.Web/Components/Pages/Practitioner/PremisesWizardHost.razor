@@ -1,0 +1,74 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
+   CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
+   W14-05); the shell is FlowWizardShell, unchanged. It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of
+   each step arrive in the next slices of #7359, one step at a time, the price step last; a step that is not built yet has an empty body on purpose and the
+   flag stays dark — a half-built wizard must never replace a working form. «Чернетка» and «Створити» are in the dock (the shell draws them on every step,
+   D13-W3) but are not wired yet: saving belongs to the slice that has the rows to save. *@
+
+<FlowWizardShell Mode="WizardMode.Create"
+                 Step="_step"
+                 StepCount="StepCount"
+                 StepTitles="_titles"
+                 Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
+                 FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
+                 OnCancel="CancelAsync"
+                 OnBack="BackAsync"
+                 OnNext="NextAsync"
+                 OnDraft="NotYetAsync"
+                 OnFinish="NotYetAsync"
+                 OnStepRequested="GoToAsync" />
+
+@code {
+    private const int StepCount = 5;
+    private const string VenuesHref = "/practitioner/venues";
+
+    private int _step = 1;
+    private IReadOnlyList<string> _titles = [];
+
+    // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
+    protected override void OnInitialized()
+    {
+        _titles =
+        [
+            Shared["Wizard.Premises.Step1"].Value,
+            Shared["Wizard.Premises.Step2"].Value,
+            Shared["Wizard.Premises.Step3"].Value,
+            Shared["Wizard.Premises.Step4"].Value,
+            Shared["Wizard.Premises.Step5"].Value,
+        ];
+    }
+
+    private Task CancelAsync()
+    {
+        Navigation.NavigateTo(VenuesHref);
+        return Task.CompletedTask;
+    }
+
+    private Task BackAsync()
+    {
+        _step = Math.Max(1, _step - 1);
+        return Task.CompletedTask;
+    }
+
+    // No step has a rule to refuse yet, so forward is always allowed; the first slice that adds a row adds its rule here.
+    private Task NextAsync()
+    {
+        _step = Math.Min(StepCount, _step + 1);
+        return Task.CompletedTask;
+    }
+
+    private Task GoToAsync(int step)
+    {
+        _step = Math.Clamp(step, 1, StepCount);
+        return Task.CompletedTask;
+    }
+
+    private static Task NotYetAsync() => Task.CompletedTask;
+}
