@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/find-hall` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/FindHallPage.razor` (to be built, #7361 slice 2) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/FindHallPage.razor` — **not yet created** (#7361) |
 | **Layout** | MainLayout, nav-mode dock (Актуальне · Меню · Календар) |
 | **Auth** | auth, **a person with a practitioner profile** (`hall_search.practitioner_required` otherwise) |
 | **Archetype** | Tenant-Mobile, a **search surface**: three parameter rows over a list. Not a feed cell — see *Why not a feed cell* |
