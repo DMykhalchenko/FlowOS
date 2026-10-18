@@ -34,6 +34,18 @@ So a **DRAFT class is invisible in the app entirely**: it exists, it has a time,
 
 `EventDetail` is the class **as a student sees it**, and it cannot even resolve a Draft — `GetEventDetail` returns nothing for one (verified live: the sheet renders «Подію не знайдено»). Making it resolve drafts would change what a *class detail* means for **every** viewer, which is a decision of its own and not a fold PR's to take.
 
+## «Зали» inside «Розклад» (#7360 slice 2 — board W4-01 `docs/ui/redesign/canvas/Halls.html`)
+
+Owner answers of 2026-10-18 11:05 (all «a»): the surface is built exactly so.
+
+- **Switch.** A separate two-option `FlowSegmented` «Заняття · Зали» above the cell body — not a fourth sub-view segment (the plate «Відкриті · Чернетки · Усі» has zero slack at 390 px). It exists only in the studio cell (`studio`) and only for a space with at least one hall; a space with none shows no switch at all (Q1, Q2). «Зали» replaces the cell body and takes the plate with it; «Заняття» is unchanged. The mode is held in the page, not in the URL (a reload opens «Заняття»).
+- **Day row.** Seven days from today on the studio's own calendar; under each, `N год` — the sum of free hours over ALL the studio's halls (Q3). A tap picks the day the strips show.
+- **Strip.** One per hall, 15 equal hour cells 07–22 on the studio's clock, no labels: free `--tint-press`, rented `--take`, own schedule `--sumi-3`; an hour that is not offered (outside the hall's rental hours, or already begun) is an **empty cell**, never a fourth colour and never read as free (Q6). The strip's accessible name lists the free ranges. The hour and evening price sit on the right.
+- **A hall not for rent** (no `RentalTerms`, or switched off) stays in the list with its own schedule only, no free tint, no price, and the note «Не здається» (Q7).
+- **States.** Skeleton while loading; `FlowErrorState` with retry on a failed read; the switch itself is simply absent if the check «has the space a hall» fails.
+- **Not in this slice.** The block «Запити на оренду» with «Підтвердити» (slice 3), «День зала» and the mark «онлайн · не в залі» (Q5), «Потребує дії» on «Актуальне» (Q4, a separate feature on `ActionItem`).
+- **Code.** `SpaceHallsView.razor` + `SpaceHallsClient` (a fresh DI scope per call, ADR-0014); the read is `GetHallOccupancyHandler` with the hall's `RentalTerms.Hours` as the offered hours.
+
 ## Discrepancies / backlog
 
 - Two sheets now describe a class: `EventDetail` (the student's view, with booking) and `SlotDetail` (the studio's, with lifecycle). If they should converge, that is the decision above — and it needs its own issue.

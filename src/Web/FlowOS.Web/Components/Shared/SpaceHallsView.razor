@@ -1,0 +1,163 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject ISpaceHallsClient Halls
+@inject IStringLocalizer<SharedResource> Localizer
+@inject ILogger<SpaceHallsView> Logger
+
+@* #7360 slice 2 — «Зали» inside the space's «Розклад» (D16-R2, board docs/ui/redesign/canvas/Halls.html, spec docs/ui/pages/admin/schedule/spec.md).
+   Under each weekday how many hours are free over ALL halls (Q3); per hall a strip 07–22 — free tint, rented take, own schedule ink3, an hour not offered an
+   empty cell (Q6); the hour and evening price on the right, or «Не здається» for a hall that is not for rent (Q7). No labels on the strip: details are the
+   next slice («День зала», Q5). Read-only: the request block is slice 3. *@
+<section class="sh" aria-label="@Localizer["Halls.Mode.Halls"]">
+    @if (_state == ViewState.Loading)
+    {
+        <div class="sh-skel" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+            <div class="sh-skel-days"></div>
+            <div class="sh-skel-strip"></div>
+            <div class="sh-skel-strip"></div>
+        </div>
+    }
+    else if (_state == ViewState.Error)
+    {
+        <FlowErrorState Title="@Localizer["Halls.Error"]" OnRetry="LoadAsync" RetryText="@Localizer["Feed.Retry"]" />
+    }
+    else if (_overview is { } overview)
+    {
+        <div class="sh-days" role="group" aria-label="@Localizer["Halls.Days"]">
+            @foreach (var date in overview.Dates)
+            {
+                var free = overview.FreeHoursOf(date);
+                <button type="button" class="sh-day" aria-pressed="@(date == _selected ? "true" : "false")" @onclick="() => Select(date)">
+                    <span class="sh-dow">@date.ToString("ddd", CultureInfo.CurrentCulture)</span>
+                    <span class="sh-date">@date.Day</span>
+                    <span class="sh-free">@string.Format(CultureInfo.CurrentCulture, Localizer["Halls.Hours"].Value, free)</span>
+                </button>
+            }
+        </div>
+
+        @foreach (var hall in overview.Halls)
+        {
+            var day = hall.Days.FirstOrDefault(d => d.Date == _selected);
+            <div class="sh-hall">
+                <div class="sh-head">
+                    <span class="sh-name">@hall.Name<span class="sh-seats"> · @string.Format(CultureInfo.CurrentCulture, Localizer["Halls.Seats"].Value, hall.Capacity)</span></span>
+                    @if (hall.Rentable)
+                    {
+                        <span class="sh-price">@PriceText(hall)</span>
+                    }
+                    else
+                    {
+                        <span class="sh-price sh-price--off">@Localizer["Halls.NotForRent"]</span>
+                    }
+                </div>
+                @if (day is not null)
+                {
+                    <div class="sh-strip" role="img" aria-label="@StripLabel(hall, day)">
+                        @foreach (var cell in day.Cells)
+                        {
+                            <span class="sh-cell sh-cell--@CellClass(cell)"></span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="sh-legend" aria-hidden="true">
+            <span class="sh-key"><i class="sh-cell sh-cell--free"></i>@Localizer["Halls.Free"]</span>
+            <span class="sh-key"><i class="sh-cell sh-cell--rented"></i>@Localizer["Halls.Rented"]</span>
+            <span class="sh-key"><i class="sh-cell sh-cell--own"></i>@Localizer["Halls.Own"]</span>
+        </div>
+    }
+</section>
+
+@code {
+    private enum ViewState { Loading, Loaded, Error }
+
+    [Parameter, EditorRequired]
+    public TenantId Tenant { get; set; }
+
+    private ViewState _state = ViewState.Loading;
+    private SpaceHallsOverview? _overview;
+    private DateOnly _selected;
+    private TenantId _loadedFor;
+    private int _generation;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == Tenant && _overview is not null)
+            return;
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        // A load for a tenant the user has since left must not overwrite the newer one.
+        var generation = ++_generation;
+        var tenant = Tenant;
+        _state = ViewState.Loading;
+        try
+        {
+            var overview = await Halls.GetAsync(tenant, CancellationToken.None);
+            if (generation != _generation)
+                return;
+
+            _overview = overview;
+            _loadedFor = tenant;
+            _selected = overview.Dates.Count > 0 ? overview.Dates[0] : default;
+            _state = ViewState.Loaded;
+        }
+        catch (Exception ex)
+        {
+            if (generation != _generation)
+                return;
+
+            Logger.LogWarning(ex, "Loading the halls of {Tenant} failed", tenant);
+            _state = ViewState.Error;
+        }
+    }
+
+    private void Select(DateOnly date) => _selected = date;
+
+    private string PriceText(SpaceHall hall)
+        => string.Format(CultureInfo.CurrentCulture, "{0} / {1} ₴", hall.HourPriceKopecks / 100, hall.EveningPriceKopecks / 100);
+
+    private static string CellClass(HallCell cell) => cell switch
+    {
+        HallCell.Free => "free",
+        HallCell.Rented => "rented",
+        HallCell.OwnSchedule => "own",
+        _ => "empty",
+    };
+
+    // The strip carries no labels, so its accessible name is the one thing a screen reader gets: where the hall is free, as ranges.
+    private string StripLabel(SpaceHall hall, HallStripDay day)
+    {
+        var ranges = FreeRanges(day.Cells);
+        return ranges.Count == 0
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Halls.StripNone"].Value, hall.Name)
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Halls.StripFree"].Value, hall.Name, string.Join(", ", ranges));
+    }
+
+    internal static List<string> FreeRanges(IReadOnlyList<HallCell> cells)
+    {
+        var ranges = new List<string>();
+        var start = -1;
+        for (var i = 0; i <= cells.Count; i++)
+        {
+            var free = i < cells.Count && cells[i] == HallCell.Free;
+            if (free && start < 0)
+                start = i;
+            else if (!free && start >= 0)
+            {
+                ranges.Add($"{SpaceHallsClient.StripFromHour + start}–{SpaceHallsClient.StripFromHour + i}");
+                start = -1;
+            }
+        }
+
+        return ranges;
+    }
+}
