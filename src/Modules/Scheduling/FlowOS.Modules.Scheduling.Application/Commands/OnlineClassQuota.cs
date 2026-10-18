@@ -29,7 +29,20 @@ internal static class OnlineClassQuota
     // The limit and, when there is one, every week the new classes touch. `Limit` null is a subject with no limit: nothing is counted then.
     internal readonly record struct Reading(int? Limit, IReadOnlyList<WeekUse> Weeks)
     {
-        public WeekUse? FirstTaken => Limit is { } max ? Weeks.Cast<WeekUse?>().FirstOrDefault(w => w!.Value.IsOver(max)) : null;
+        public WeekUse? FirstTaken
+        {
+            get
+            {
+                if (Limit is not { } max)
+                    return null;
+
+                foreach (var week in Weeks)
+                    if (week.IsOver(max))
+                        return week;
+
+                return null;
+            }
+        }
     }
 
     // The subject is the slot's OWNER (DEC-094 rules 3/7): the studio when a tenant is named, the practitioner otherwise; never «Pro if either».

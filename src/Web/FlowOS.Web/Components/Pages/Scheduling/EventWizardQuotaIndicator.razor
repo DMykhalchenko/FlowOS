@@ -16,7 +16,7 @@
         {
             <button type="button" class="wzq-scrim" tabindex="-1" aria-hidden="true" @onclick="Close"></button>
         }
-        <button type="button" class="wzq-btn" aria-expanded="@(_open ? "true" : "false")" aria-controls="wzq-panel"
+        <button type="button" class="wzq-btn" aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? "wzq-panel" : null)"
                 aria-label="@Shared[taken ? "Wizard.Quota.AriaTaken" : "Wizard.Quota.AriaFree"]" @onclick="Toggle">
             <span>@Shared[taken ? "Wizard.Quota.LabelTaken" : "Wizard.Quota.Label"]</span>
             <i class="wzq-dot" aria-hidden="true"></i>

@@ -44,6 +44,8 @@ public sealed class GetOnlineWeekQuotaHandlerTests
         Assert.Equal(1, answer.Limit);
         Assert.True(answer.IsFree);
         Assert.True(answer.WeekFromUtc <= Monday && Monday < answer.WeekToUtc);
+        Assert.Equal(DayOfWeek.Monday, answer.WeekStart.DayOfWeek);
+        Assert.Equal(DateOnly.FromDateTime(Monday.UtcDateTime), answer.WeekStart);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ public sealed record GetOnlineWeekQuotaQuery(
     IReadOnlyCollection<DateTimeOffset> StartsUtc,
     ScheduleSlotId? ExcludeSlotId = null);
 
-public sealed record OnlineWeekQuotaDto(int? Limit, bool IsFree, DateTimeOffset WeekFromUtc, DateTimeOffset WeekToUtc);
+public sealed record OnlineWeekQuotaDto(int? Limit, bool IsFree, DateTimeOffset WeekFromUtc, DateTimeOffset WeekToUtc, DateOnly WeekStart);
 
 public sealed class GetOnlineWeekQuotaHandler
 {
@@ -41,10 +41,12 @@ public sealed class GetOnlineWeekQuotaHandler
             .ConfigureAwait(false);
 
         if (reading.Limit is null)
-            return new OnlineWeekQuotaDto(null, true, default, default);
+            return new OnlineWeekQuotaDto(null, true, default, default, default);
 
         var taken = reading.FirstTaken;
         var week = taken ?? reading.Weeks[0];
-        return new OnlineWeekQuotaDto(reading.Limit, taken is null, week.From, week.To);
+        // The Monday of the week in the SAME zone the week was cut in, so a caller never converts it with a zone of its own.
+        var weekStart = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(week.From, _zone?.Zone ?? TimeZoneInfo.Utc).DateTime);
+        return new OnlineWeekQuotaDto(reading.Limit, taken is null, week.From, week.To, weekStart);
     }
 }

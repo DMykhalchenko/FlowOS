@@ -27,22 +27,20 @@ public interface IOnlineWeekQuotaClient
 public sealed class OnlineWeekQuotaClient : IOnlineWeekQuotaClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly StudioTime _time;
 
-    public OnlineWeekQuotaClient(IServiceScopeFactory scopeFactory, StudioTime time)
-    {
-        _scopeFactory = scopeFactory;
-        _time = time;
-    }
+    public OnlineWeekQuotaClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<OnlineWeekQuota> GetAsync(
         TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, CancellationToken cancellationToken)
     {
+        // No date chosen yet (or a series that expands to nothing): there is no week to ask about, so there is nothing to show and nothing to block.
+        if (startsUtc.Count == 0)
+            return new OnlineWeekQuota(null, true, default);
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var answer = await scope.ServiceProvider.GetRequiredService<GetOnlineWeekQuotaHandler>()
             .HandleAsync(new GetOnlineWeekQuotaQuery(tenantId, actorId, startsUtc), cancellationToken).ConfigureAwait(false);
 
-        var weekStart = answer.Limit is null ? default : DateOnly.FromDateTime(_time.ToDisplay(answer.WeekFromUtc).DateTime);
-        return new OnlineWeekQuota(answer.Limit, answer.IsFree, weekStart);
+        return new OnlineWeekQuota(answer.Limit, answer.IsFree, answer.WeekStart);
     }
 }
