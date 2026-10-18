@@ -269,7 +269,7 @@ public sealed class OrphanedHandlerGuardTests
         ["MarkAllPresentHandler"] = "#7327 — the «Усі прийшли» key in the dock of «Хто прийшов» is not yet built (D14-T5); this task adds the command it will call",
         ["RemindToPayHandler"] = "#7329 — slice 2 (Web): the host «Нагадати» button on the «Оплати» item and the client that calls this are not yet built",
         ["GetHallOccupancyHandler"] = "#7339 — the Web composition that passes RentalTerms.Hours as OfferedHours and the screens that draw the day of a hall (#7361, #7359) are not yet built",
-        ["SetPremisesProfileHandler"] = "#7343 — step 1 of the premises wizard (#7359) is the caller and is not yet built; this task adds the command it will send",
+        ["SetPremisesProfileHandler"] = "#7359 — step 1 of the premises wizard is the caller and is not yet built; #7343 added the command it will send",
     };
 
     [Fact]
