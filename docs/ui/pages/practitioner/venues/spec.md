@@ -135,6 +135,31 @@ A window does not cross midnight (B-2): a row's end is later than its start on t
 
 **Order of work.** (1) the platform fields of DEC-229 item 1 (#7343), (2) the evening window in `RentalTerms`, (3) the wizard in slices behind a default-off release flag, the price step last.
 
+### «Створити» — what is saved, in which order, and what a failure leaves (#7359, owner ruling 2026-10-18)
+
+Steps 1–4 hold their values in the host until «Створити» (nothing is saved before it). «Створити» writes into three modules that share **no transaction**, so the rule is about what the person sees after a failure: **all of it or none of it — never a half-made premises.** A server draft (DEC-204 item 7) would be the other honest outcome («Чернетка»); it is not built, so the first version **rolls back**.
+
+**Order, and why.** Everything that can be refused is asked of the domain before the first write (the same bounds the aggregates enforce: slug free, minutes 0–30, threshold 1–240, own conditions ≤ 10, the rentable-halls quota). The writes then go from the most reversible to the least:
+
+| # | Write | Module | Command (today) | Undo |
+|---|---|---|---|---|
+| 1 | the hall (name, capacity) | Scheduling | `CreateHallAsync` (`IHostCalendarClient`) | delete the hall |
+| 2 | amenities, own conditions, shelter and rule | Platform | `SetPlaceAmenitiesCommand` (replaces the whole set) | write back the set read before |
+| 3 | kind and mode | Platform | `SetPremisesProfileCommand` | write back the pair read before |
+| 4 | name, address of the page, city | Platform | **none** — see gaps | write back the values read before |
+| 5 | the terms of the hall (step 5, a later slice) | Leasing | `SetRentalTermsCommand` | `IsRentable = false` (the hall stays, not rentable — the state of «Без оренди») |
+
+A failure at step *n* undoes steps *1…n−1* in reverse, from the values read **before** the first write, and the person is returned to the step that owns the refused value with the typed error at its field (a taken slug goes to step 2, owner ruling). A failed undo is logged and shown as «Не вдалося скасувати зміни» — never silently dropped. For a **second hall** only the hall (1) and its terms (5) are written; the studio-wide rows are not touched, so a stale tab cannot rewrite them.
+
+**Gaps found while writing this — each needs a decision or a Task before «Створити» can be built:**
+
+1. **No command changes a tenant's name or slug.** `Tenant.ChangeSlug` exists in the domain (#3898, the old address redirects), but nothing in Platform.Application calls it, and the aggregate has no rename. Step 2 needs both (and the city, through `UpdateStudioSettingsCommand`, which **replaces** street, phone, Google profile, time zone and coordinates together: it must be given the values already stored, or it wipes them).
+2. **The wizard never asks for the hall's name or capacity**, and `CreateHallAsync` requires both. Step 5 of the board shows «Зал «Світло»» as if the hall already had a name. Owner question below.
+3. **Steps 2–4 do not prefill from the studio.** The tenant already has a name, a slug and possibly a city, conditions and a shelter; the wizard opens empty and would overwrite them. Prefill (and «nothing changed» → not written) is part of «Створити».
+4. **The logo** commits on upload (`SetTenantLogoCommand`); held in the model until «Створити» (owner ruling), a lost circuit means uploading again, with no orphan left in storage.
+
+**Open question for the owner (blocks the hall write):** where do the hall's name and capacity come from for the first premises — a row on step 1, the space's name with a default capacity, or a step of its own? Recommendation: the name of the space is the hall's name, capacity is asked on step 1 (one number), and a second hall asks both.
+
 ## Discrepancies / backlog
 
 **Canon (§6c) vs code — the space half is entirely unbuilt (#2498):**
