@@ -26,8 +26,8 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 
-    // #7359 — the five-step premises wizard is dark behind Release.Spaces.PremisesWizard. Both states are tested, because users meet the OFF one in
-    // production until the owner flips it: off (the default) the flat hall form is unchanged; on, a CREATE shows the wizard instead.
+    // #7359 — «Додати зал» keeps its flat form whatever the premises-wizard flag says: the wizard is the entry «Новий простір»
+    // (`/practitioner/spaces/new`), and the hall path of the wizard is not built yet. Both states are tested because staging runs the flag ON.
     [Fact]
     public void PremisesWizardFlag_Off_ShowsTheFlatForm_AndNoWizard()
     {
@@ -38,15 +38,15 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PremisesWizardFlag_On_ShowsTheWizard_NotTheFlatForm()
+    public void PremisesWizardFlag_On_StillShowsTheFlatForm_NotTheWizard()
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
 
         var cut = RenderPage(_tenantId);
 
-        Assert.NotEmpty(cut.FindAll(".wiz"));
-        Assert.Empty(cut.FindAll("input[name=hall-name]"));
+        Assert.NotEmpty(cut.FindAll("input[name=hall-name]"));
+        Assert.Empty(cut.FindAll(".wiz"));
     }
 
     [Fact]

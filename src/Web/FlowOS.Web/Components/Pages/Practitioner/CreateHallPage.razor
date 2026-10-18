@@ -12,7 +12,6 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateHallPage> Logger
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["CreateHall.PageTitle"] — FlowOS</PageTitle>
 
@@ -22,14 +21,6 @@
    CropShape.Wide pattern VenuesPage's edit sheet already uses, uploading via the existing
    Client.UploadHallPhotoAsync and carrying the returned /media/{ref} the same way UpdateHallAsync does. *@
 
-@* #7359 — behind `Release.Spaces.PremisesWizard` (default-off): a CREATE shows the five-step premises wizard instead of the flat form below. The wizard is
-   built in slices and merges dark; the flat form is deleted with the flag once the steps are done. *@
-@if (UseWizard)
-{
-    <PremisesWizardHost />
-}
-else
-{
 <FlowCreatePanel Title="@Localizer["CreateHall.Title"]"
                  Subtitle="@Localizer["CreateHall.Subtitle"]"
                  ParentLabel="@Localizer["Venues.Title"]"
@@ -90,11 +81,8 @@ else
         }
     }
 </FlowCreatePanel>
-}
 
 @code {
-    private bool UseWizard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard);
-
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
