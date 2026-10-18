@@ -12,7 +12,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6306, DEC-146 rule 4 — EnrollmentClient.EnrolIntoTeacherPlanAsync composes the TeacherStudentEdge
+// #6306, DEC-146 (item 5 is DEC-154's) rule 4 — EnrollmentClient.EnrolIntoTeacherPlanAsync composes the TeacherStudentEdge
 // check itself (LearningPaths.Application must never reference Relationships, this feature's own AC).
 public sealed class EnrollmentClientTeacherEnrolTests
 {

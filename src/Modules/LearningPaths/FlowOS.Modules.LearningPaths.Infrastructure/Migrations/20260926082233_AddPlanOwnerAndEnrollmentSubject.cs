@@ -56,7 +56,7 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                 oldClrType: typeof(Guid),
                 oldType: "uuid");
 
-            // DEC-146 — the new columns are added NULLABLE, backfilled by the statements below, and only then
+            // DEC-146 (item 5 is DEC-154's) — the new columns are added NULLABLE, backfilled by the statements below, and only then
             // made NOT NULL. A column default would have done the same to today's rows and would then have
             // stayed on the column, silently labelling any later insert that forgot the kind as a studio
             // one. Every pre-existing row is a studio plan and a CRM-client enrolment: LearningPath.Create

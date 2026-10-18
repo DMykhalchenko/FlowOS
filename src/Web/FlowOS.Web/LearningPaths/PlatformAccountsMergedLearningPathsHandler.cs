@@ -7,7 +7,7 @@ using FlowOS.Modules.Platform.Domain.Events;
 namespace FlowOS.Web.LearningPaths;
 
 // #6305, DEC-137 §4/§6 — the LearningPaths module's own step of the orchestrated account merge, which it
-// needs since DEC-146 gave it person references (teacher plans, actor enrolments). Mirrors
+// needs since DEC-146 (item 5 is DEC-154's) gave it person references (teacher plans, actor enrolments). Mirrors
 // FlowOS.Web.Booking.PlatformAccountsMergedBookingSubjectHandler.
 public sealed class PlatformAccountsMergedLearningPathsHandler : IOutboxEventHandler
 {

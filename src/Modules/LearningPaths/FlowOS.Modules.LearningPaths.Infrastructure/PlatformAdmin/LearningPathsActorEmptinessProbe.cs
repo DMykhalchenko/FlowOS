@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.LearningPaths.Infrastructure.PlatformAdmin;
 
-/// <summary>#6305, DEC-146. A plan the actor authored as a teacher, or an enrolment naming them as the
+/// <summary>#6305, DEC-146 (item 5 is DEC-154's). A plan the actor authored as a teacher, or an enrolment naming them as the
 /// subject or in its plan-owner snapshot. Kind-qualified on both reads: a CRM client id sharing the actor's Guid is not this person's
 /// row (a studio plan's client enrolment is CRM's to count, through the linked client).</summary>
 public sealed class LearningPathsActorEmptinessProbe : IEmptinessProbe

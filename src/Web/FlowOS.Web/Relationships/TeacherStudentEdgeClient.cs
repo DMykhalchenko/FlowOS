@@ -19,7 +19,7 @@ public interface ITeacherStudentEdgeClient
 
     Task<IReadOnlyList<PlatformActorId>> GetStudentsAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
 
-    // #6306 (DEC-146 rule 4) — the one check a teacher-plan enrolment composes before it may fire. Kept
+    // #6306 (DEC-146 (item 5 is DEC-154's) rule 4) — the one check a teacher-plan enrolment composes before it may fire. Kept
     // here rather than duplicated: this client already owns every TeacherStudentEdge read the Web layer
     // needs, and EnrollmentClient (LearningPaths' own Web client) calls this one before EnrolAsync rather
     // than LearningPaths.Application referencing Relationships at all.

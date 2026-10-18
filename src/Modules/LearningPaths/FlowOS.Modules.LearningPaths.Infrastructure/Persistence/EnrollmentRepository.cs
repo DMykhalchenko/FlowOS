@@ -50,7 +50,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
         if (subjects.Count == 0) return [];
 
         // Split by kind rather than translating a list-of-tuples .Contains: each half is the exact shape
-        // the retired GetByClientsAcrossTenantsAsync already proved translates cleanly, and DEC-146 only
+        // the retired GetByClientsAcrossTenantsAsync already proved translates cleanly, and DEC-146 (item 5 is DEC-154's) only
         // ever has two kinds to split over.
         var clientIds = subjects.Where(s => s.Kind == EnrollmentSubjectKind.Client).Select(s => s.Id).ToList();
         var actorIds = subjects.Where(s => s.Kind == EnrollmentSubjectKind.PlatformActor).Select(s => s.Id).ToList();
