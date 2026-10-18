@@ -107,6 +107,34 @@ Loads the tenant's halls on init. Each card shows a photo (or a placeholder icon
 | mutation in-flight | Save/Delete buttons show "…" and disable |
 | photo upload failure | `ven-notice` inline message ("couldn't upload photo, try another file") |
 
+## Premises wizard (#7359, DEC-224, owner answers 2026-10-18)
+
+Creating a premises is a five-step wizard on the shell of `FlowWizardShell` (#7317), a draft on every step (DEC-204), the last dock key «Створити». «Правила оренди» is the sheet that edits the same terms later.
+
+| Step | Title | Writes |
+|---|---|---|
+| 1 | Ваше приміщення | kind, «Хто проводить заняття» (`PremisesKind`, `OperatingMode`, #7343) |
+| 2 | Як вас знайти | logo, name, the address page with «вільна ✓», city (studio-wide) |
+| 3 | Умови | amenities and nearby, two sets (`PlaceCharacteristics`, studio-wide) |
+| 4 | Під час тривоги | shelter, rule, threshold (studio-wide) |
+| 5 | Умови оренди | hourly model as a line, the quota row, hours, hour and evening price, «Безкоштовно для», confirmation, free cancellation |
+
+**A second hall of the same studio (owner, #7359 Q1; DEC-229 item 9).** One address per space: a further hall takes the address, shelter and conditions of its space, so its wizard shows **step 1 and step 5 only**; steps 2–4 are not shown, and are edited in settings. A different address is a different space. A draft or a stale tab of the second hall therefore cannot rewrite the first hall's studio-wide data.
+
+**«Години для оренди» (owner, B-2; the place is step 5 and «Правила оренди»).** The control is **presets**, not a free grid:
+
+| Preset | Hours |
+|---|---|
+| «Щодня 8–22» | every day 08:00–22:00 |
+| «Будні 9–21» | Monday to Friday 09:00–21:00, weekends not offered |
+| «Свої» | opens seven rows, one per weekday, each with its own from–to |
+
+A window does not cross midnight (B-2): a row's end is later than its start on the same day.
+
+**The evening (DEC-284 D28-E1…E3).** In «Правила оренди» → «Вечір» the evening is a window «Від – До» (18:00–22:00 by default), counted by the 30-minute rental step at the tariff of each step's hour; «Вихідні — увесь день за вечірнім» is off by default. The domain part (`RentalTerms`) is built **before** the price row of the wizard; until it is, step 5 shows no evening row.
+
+**Order of work.** (1) the platform fields of DEC-229 item 1 (#7343), (2) the evening window in `RentalTerms`, (3) the wizard in slices behind a default-off release flag, the price step last.
+
 ## Discrepancies / backlog
 
 **Canon (§6c) vs code — the space half is entirely unbuilt (#2498):**
