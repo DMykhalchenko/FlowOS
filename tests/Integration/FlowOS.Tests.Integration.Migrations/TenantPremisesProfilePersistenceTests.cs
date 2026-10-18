@@ -3,6 +3,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -29,18 +31,20 @@ public sealed class TenantPremisesProfilePersistenceTests(SharedPostgresContaine
         new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(_connectionString).Options;
 
     [Fact]
-    public async Task ARowInsertedWithoutTheColumns_ReadsAsAStudioInRentalMode()
+    public async Task ARowThatPredatesTheMigration_ReadsAsAStudioInRentalMode()
     {
-        await using (var ctx = new PlatformDbContext(Options()))
-            await ctx.Database.MigrateAsync();
-
+        const string previousMigration = "20261016155345_AddOutboxNotifyTrigger";
         var id = Guid.NewGuid();
 
         await using (var ctx = new PlatformDbContext(Options()))
         {
+            await ctx.GetService<IMigrator>().MigrateAsync(previousMigration);
             await ctx.Database.ExecuteSqlInterpolatedAsync(
                 $"""INSERT INTO platform.tenants (id, name, slug, status) VALUES ({id}, 'Legacy', {"legacy-" + id.ToString("N")}, 0)""");
         }
+
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
 
         await using var read = new PlatformDbContext(Options());
         var reloaded = await read.Tenants.AsNoTracking().FirstAsync(t => t.Id == new TenantId(id));
