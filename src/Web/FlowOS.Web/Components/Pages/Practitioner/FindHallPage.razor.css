@@ -1,0 +1,145 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Issue 7361, slice 2 — «Знайти зал». Lines and tone, not cards (component-canon §0 law 3): the list is hairline-separated rows. One mobile-width column;
+   a search surface is not a record surface, so it does not widen on desktop. */
+.fh-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 24px 16px max(32px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.fh-title {
+    margin: 0 0 4px;
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.fh-params { display: flex; flex-direction: column; }
+
+.fh-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+}
+
+.fh-label {
+    flex: none;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+.fh-when { display: flex; gap: 8px; }
+
+.fh-input {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+    text-align: right;
+}
+
+.fh-where { flex: 1; min-width: 0; }
+
+.fh-input:focus-visible,
+.fh-seg-opt:focus-visible,
+.fh-opt:focus-visible,
+.fh-link:focus-visible {
+    outline: 2px solid var(--ouchre-ink);
+    outline-offset: 2px;
+}
+
+.fh-seg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+
+.fh-seg-opt {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.fh-seg-opt.is-on { color: var(--sumi); border-bottom-color: var(--ouchre-ink); }
+
+.fh-menu { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+
+.fh-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 44px;
+    padding: 6px 4px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fh-opt-main { font-size: 16px; color: var(--sumi); }
+.fh-opt-sub { font-size: 13px; color: var(--sumi-3); }
+
+.fh-summary { margin: 4px 0 0; font-size: 13px; color: var(--sumi-3); }
+
+.fh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; transition: opacity var(--dur-fade); }
+.fh-list.is-loading { opacity: .6; }
+
+.fh-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line);
+}
+
+/* The skeleton reserves the final row height, so the list does not jump when it arrives. */
+.fh-item--skeleton { background: var(--paper-2); border-radius: 2px; }
+
+.fh-thumb { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
+
+.fh-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fh-item-name { font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-item-meta { font-size: 13px; color: var(--sumi-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fh-price { flex: none; font-size: 16px; font-weight: 600; color: var(--sumi); }
+.fh-price--free { color: var(--take-ink); }
+
+.fh-note, .fh-field-error { margin: 12px 0; font-size: 14px; color: var(--sumi-3); }
+.fh-note-hint { display: block; margin-top: 2px; font-size: 13px; }
+.fh-field-error { margin: 4px 0 0; color: var(--rose-ink); }
+
+.fh-plate { padding: 12px 14px; background: var(--ouchre-lo); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.fh-plate-text { margin: 0; font-size: 14px; color: var(--sumi); }
+
+.fh-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: var(--ouchre-ink);
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.fh-more { align-self: center; }

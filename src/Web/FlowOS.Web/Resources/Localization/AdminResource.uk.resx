@@ -6664,4 +6664,88 @@
   <data name="SocialLinks.HideFor" xml:space="preserve">
     <value>Сховати посилання для {0}</value>
   </data>
+  <data name="FindHall.PageTitle" xml:space="preserve">
+    <value>Знайти зал</value>
+  </data>
+  <data name="FindHall.Title" xml:space="preserve">
+    <value>Знайти зал</value>
+  </data>
+  <data name="FindHall.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="FindHall.StartTime" xml:space="preserve">
+    <value>Час початку</value>
+  </data>
+  <data name="FindHall.Duration" xml:space="preserve">
+    <value>На скільки</value>
+  </data>
+  <data name="FindHall.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="FindHall.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="FindHall.WherePlaceholder" xml:space="preserve">
+    <value>Район або адреса</value>
+  </data>
+  <data name="FindHall.WhereSuggestions" xml:space="preserve">
+    <value>Підказки місця</value>
+  </data>
+  <data name="FindHall.Radius" xml:space="preserve">
+    <value>Відстань</value>
+  </data>
+  <data name="FindHall.Km" xml:space="preserve">
+    <value>до {0} км</value>
+  </data>
+  <data name="FindHall.PractitionerRequired" xml:space="preserve">
+    <value>Шукати зал можуть викладачі. Додайте профіль викладача.</value>
+  </data>
+  <data name="FindHall.ActivatePractitioner" xml:space="preserve">
+    <value>Додати профіль викладача</value>
+  </data>
+  <data name="FindHall.ChooseArea" xml:space="preserve">
+    <value>Оберіть район, щоб побачити зали</value>
+  </data>
+  <data name="FindHall.Error" xml:space="preserve">
+    <value>Не вдалося знайти зали. Спробуйте ще раз.</value>
+  </data>
+  <data name="FindHall.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="FindHall.Loading" xml:space="preserve">
+    <value>Шукаємо зали</value>
+  </data>
+  <data name="FindHall.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="FindHall.PerHour" xml:space="preserve">
+    <value>{0} ₴/год</value>
+  </data>
+  <data name="FindHall.NoMatch" xml:space="preserve">
+    <value>Вільних залів не знайдено</value>
+  </data>
+  <data name="FindHall.NoMatchHint" xml:space="preserve">
+    <value>Змініть час або район</value>
+  </data>
+  <data name="FindHall.ShowMore" xml:space="preserve">
+    <value>Показати ще</value>
+  </data>
+  <data name="FindHall.Summary.One" xml:space="preserve">
+    <value>{0} зал · Вільні о {1}</value>
+  </data>
+  <data name="FindHall.Summary.Few" xml:space="preserve">
+    <value>{0} зали · Вільні о {1}</value>
+  </data>
+  <data name="FindHall.Summary.Many" xml:space="preserve">
+    <value>{0} залів · Вільні о {1}</value>
+  </data>
+  <data name="FindHall.Metres" xml:space="preserve">
+    <value>{0} м</value>
+  </data>
+  <data name="FindHall.Kilometres" xml:space="preserve">
+    <value>{0} км</value>
+  </data>
+  <data name="FindHall.NoPower" xml:space="preserve">
+    <value>без живлення</value>
+  </data>
 </root>

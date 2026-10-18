@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/find-hall` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/FindHallPage.razor` — **not yet created** (#7361) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/FindHallPage.razor` |
 | **Layout** | MainLayout, nav-mode dock (Актуальне · Меню · Календар) |
 | **Auth** | auth, **a person with a practitioner profile** (`hall_search.practitioner_required` otherwise) |
 | **Archetype** | Tenant-Mobile, a **search surface**: three parameter rows over a list. Not a feed cell — see *Why not a feed cell* |
 | **Mockup** | board `docs/ui/redesign/canvas/FindHall.html` (W4-03) for the page, `BookHall.html` (W4-04) for the sheet. No `mockup.html` of its own: the boards are the эталон, a second mockup would be a parallel one |
 | **Эталон** | D16-R4, D16-R5, DEC-225; component-canon §4e (short sheet, D17-K1…K5), §4a (dock) |
-| **Status** | pending — spec ahead of code (slice 1, the read, is PR #7977) |
+| **Status** | slice 1 (the read) is PR #7977; slice 2 (this page — parameters, list, states — and the launcher tile) is built in #7361; the rental sheet (slice 3) is not |
 
 ## Purpose
 
@@ -23,6 +23,10 @@ row opens the rental sheet (below).
 `workspace_tile_open` event, not a new event — same rule as `profile` / `feedback` in `pages/workspace/spec.md`).
 The tile is shown only to a person with a practitioner profile. A signed-in person without one who reaches
 the route by link sees the gate (*permission-denied*), not an empty page.
+
+## Not `/practitioner/find-space`
+
+Two different pages, neither replaces the other (owner question of 2026-10-18). `find-space` finds a **studio to collaborate with**, by the teacher's disciplines (`StudioCollaboration`, no time, no price). `find-hall` finds a **hall for an hour**, by time, duration and place, and ends in a `HallRentalRequest`. Both stay; `find-hall` does not touch `find-space` or its guards.
 
 ## Why not a feed cell
 
@@ -128,7 +132,12 @@ a `Pending` request does not make an hour busy (the host confirms, the first con
 
 ## Discrepancies / backlog
 
-- #7361 — slice 2 (this page), slice 3 (the sheet and «Забронювати»).
+- #7361 — slice 3 (the sheet and «Забронювати»). Until it lands a result row is text only: nothing opens on a tap.
 - The event wizard link of the sheet's switch needs #7317 on.
-- «Show more» pagination and the «last district» convenience are page-only; the read already returns the
-  30 nearest.
+- **Built differently from the text above, on purpose, until the read grows:**
+  - *Duration* is whole hours (1 · 2 · 3 · 4 · 6 · 8): `FindFreeHallsQuery.DurationHours` is an `int`, so the board's 1,5 h step needs a
+    read that takes minutes.
+  - *Shelter* shows as the catalogue's name only («Укриття»): `FoundHall` carries amenity **keys**, not the detail (the shelter's
+    distance, «в будівлі»), so «укриття 150 м» of the board needs the read to return the detail.
+  - *«Показати ще»* asks the read for 30 more (up to 100) instead of paging.
+- The «last district» convenience (`localStorage`) is not built; the point is kept in the page's state only, not in the URL query.
