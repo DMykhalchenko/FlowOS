@@ -95,6 +95,13 @@ public sealed class Tenant : IHasDomainEvents
 
     public const int DefaultCancellationWindowHours = 4;
 
+    // DEC-229 item 1 / D16-M1, D16-M2 — what this space is and how it is used. Both have a default rather
+    // than a null, so every tenant created before this existed reads as a hoteling studio (Rental) without
+    // a backfill that would have to guess; the migration's column defaults carry the same two values.
+    public PremisesKind PremisesKind { get; private set; } = PremisesKind.Studio;
+
+    public OperatingMode OperatingMode { get; private set; } = OperatingMode.Rental;
+
     // #5499 — the studio's own accounts elsewhere, rendered on `/s/{slug}`. Same shared value object and
     // canon render order as `PractitionerProfile.SocialLinks` (#5514) — a studio's front door and a
     // practitioner's speak the same language for this region. Held in `SocialNetwork`'s own declaration
@@ -313,6 +320,20 @@ public sealed class Tenant : IHasDomainEvents
             throw new InvalidOperationException("tenant.invalid_cancellation_window");
 
         CancellationWindowHours = hours;
+    }
+
+    // The kind is descriptive and the mode is not, so both are checked as defined values: an undefined number
+    // from a stale client would otherwise be stored and read back as no mode at all.
+    public void SetPremisesProfile(PremisesKind kind, OperatingMode mode)
+    {
+        if (!Enum.IsDefined(kind))
+            throw new InvalidOperationException("tenant.premises_kind_invalid");
+
+        if (!Enum.IsDefined(mode))
+            throw new InvalidOperationException("tenant.operating_mode_invalid");
+
+        PremisesKind = kind;
+        OperatingMode = mode;
     }
 
     public void SetDefaultClassFormat(ClassFormat? format) => DefaultClassFormat = format;
