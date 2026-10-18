@@ -2,6 +2,7 @@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Domain.Rentals
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
@@ -85,6 +86,8 @@
     /// <summary>The signed-in person asking. Passed by the page from the session — the sheet reads no claim itself.</summary>
     [Parameter, EditorRequired] public PlatformActorId Searcher { get; set; }
 
+    [Parameter] public IReadOnlyCollection<TenantId> OwnStudios { get; set; } = [];
+
     /// <summary>True when the search that followed a change of duration no longer lists this start: the hour is taken, and «Забронювати» is off.</summary>
     [Parameter] public bool Gone { get; set; }
 
@@ -145,7 +148,7 @@
         _message = null;
         try
         {
-            _outcome = await RentHall.RequestAsync(Searcher, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
             await OnBooked.InvokeAsync();
         }
         catch (InvalidOperationException ex)

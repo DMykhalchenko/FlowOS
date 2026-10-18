@@ -175,6 +175,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallSearch.PractitionerRequired] = Names.General,
         [DomainErrorCodes.HallRental.LandlordCannotMoveOnline] = Names.General,
         [DomainErrorCodes.HallRental.WindowTaken] = Names.General,
+        [DomainErrorCodes.HallRental.OwnHall] = Names.General,
         [DomainErrorCodes.HallRental.NotFound] = Names.General,
         [DomainErrorCodes.HallRental.NotPending] = Names.General,
         [DomainErrorCodes.HallRental.AlreadyTerminal] = Names.General,
