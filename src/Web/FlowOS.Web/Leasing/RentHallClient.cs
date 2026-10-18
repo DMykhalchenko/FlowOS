@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,7 +29,9 @@ public interface IRentHallClient
 {
     Task<HallQuote> QuoteAsync(HallWindow window, CancellationToken cancellationToken);
 
-    Task<HallRentalOutcome> RequestAsync(PlatformActorId requester, HallWindow window, CancellationToken cancellationToken);
+    /// <param name="ownStudios">The studios the requester runs as Host: they dispose of their own halls directly, so a request for one of them is refused.</param>
+    Task<HallRentalOutcome> RequestAsync(
+        PlatformActorId requester, IReadOnlyCollection<TenantId> ownStudios, HallWindow window, CancellationToken cancellationToken);
 }
 
 /// <summary>One DI scope per call, like <see cref="FindHallClient"/> (ADR-0014).</summary>
@@ -50,10 +54,20 @@ public sealed class RentHallClient : IRentHallClient
         return new HallQuote(terms.PriceOf(window.StartUtc, window.EndUtc, zone), window.EndUtc);
     }
 
-    public async Task<HallRentalOutcome> RequestAsync(PlatformActorId requester, HallWindow window, CancellationToken cancellationToken)
+    public async Task<HallRentalOutcome> RequestAsync(
+        PlatformActorId requester, IReadOnlyCollection<TenantId> ownStudios, HallWindow window, CancellationToken cancellationToken)
     {
         using var scope = _scopes.CreateScope();
         var landlord = new TenantId(window.LandlordTenantId);
+
+        // The same two doors the search has (FindFreeHallsHandler): a person with a practitioner profile, and not the landlord of the hall. The sheet is only
+        // the way in; a request that reaches this method by any other route meets them here (#8008).
+        _ = await scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>()
+                .HandleAsync(new GetOwnPractitionerProfileQuery(requester), cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.HallSearch.PractitionerRequired);
+        if (ownStudios.Contains(landlord))
+            throw new InvalidOperationException(DomainErrorCodes.HallRental.OwnHall);
+
         var zone = await ZoneOfAsync(scope.ServiceProvider, landlord, cancellationToken).ConfigureAwait(false);
         var request = await scope.ServiceProvider.GetRequiredService<RequestHallRentalHandler>()
             .HandleAsync(

@@ -54,6 +54,18 @@ public sealed class RequestHallRentalHandler
         var now = _clock.GetUtcNow();
         var zone = command.StudioTimeZoneId is null ? null : TimeZoneInfo.FindSystemTimeZoneById(command.StudioTimeZoneId);
 
+        // The same decision as a confirmation: serialise it with every other decision about this hall (LockHallAsync).
+        await _requests.LockHallAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
+
+        // One live request per (hall, window, requester): asking again — the sheet closed and reopened — answers with the request already
+        // there, Pending or Confirmed, and files no second row and no second action item (#8008, owner ruling 2026-10-18). Asked first, so a
+        // host who has since switched the hall off or changed its hours does not turn a repeat into a different refusal.
+        var existing = await _requests
+            .FindActiveAsync(command.LandlordTenantId, command.HallId, command.RequesterActorId, command.WindowStartUtc, command.WindowEndUtc, cancellationToken)
+            .ConfigureAwait(false);
+        if (existing is not null)
+            return existing;
+
         var terms = await _terms.ResolveAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
         if (terms is not { IsRentable: true })
             throw new InvalidOperationException("hall_rental.hall_not_rentable");
@@ -76,9 +88,6 @@ public sealed class RequestHallRentalHandler
         await _availability
             .EnsureFreeAsync(command.LandlordTenantId, command.HallId, command.WindowStartUtc, command.WindowEndUtc, cancellationToken)
             .ConfigureAwait(false);
-
-        // The same decision as a confirmation: serialise it with every other decision about this hall (LockHallAsync).
-        await _requests.LockHallAsync(command.LandlordTenantId, command.HallId, cancellationToken).ConfigureAwait(false);
 
         var taken = await _requests
             .ListConfirmedOverlappingAsync(
