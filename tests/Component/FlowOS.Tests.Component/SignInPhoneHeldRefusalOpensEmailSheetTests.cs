@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Component;
 
 // #5523 — the way OUT of `phone_held_by_another_sign_in` is "sign in with email and password, then
 // adopt the number from Settings", and the person is standing on this door when they hit it. The
-// email/password sheet already existed (DEC-121; a row on the door since DEC-156); left closed on this
+// email/password sheet already existed (DEC-121 (its SMS-only ruling 2 is DEC-122's); a row on the door since DEC-156); left closed on this
 // error, the copy points at a control the person has to go find on their own. This suite asserts the
 // door opens straight to it instead, and that ReturnUrl is only ever DEFAULTED, never overridden.
 public sealed class SignInPhoneHeldRefusalOpensEmailSheetTests : FlowOSTestContext

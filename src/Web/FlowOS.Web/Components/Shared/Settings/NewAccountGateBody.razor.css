@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* The confirm key lives in the shell dock (ShellDockState), not here — a second fixed dock would sit
    on the nav dock's own pixels. */
-/* #5236 / DEC-121 — the new-account gate. Same flat treatment as the auth funnel it continues from
+/* #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) — the new-account gate. Same flat treatment as the auth funnel it continues from
    (§0 lines-not-boxes): the fields sit on the page tone, and the one key floats in the dock. */
 .gate-view {
     display: flex;

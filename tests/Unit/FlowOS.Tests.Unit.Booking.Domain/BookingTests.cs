@@ -62,7 +62,7 @@ public sealed class BookingTests
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
 
-    // #5317 — a verified phone satisfies the email gate. Since DEC-116/DEC-121 the phone is the account
+    // #5317 — a verified phone satisfies the email gate. Since DEC-116/DEC-121 (its SMS-only ruling 2 is DEC-122's) the phone is the account
     // KEY and the email collected after the code is optional recovery, so an unproven backup address must
     // not refuse a person whose number is proven.
     [Fact]
