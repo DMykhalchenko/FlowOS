@@ -9,7 +9,7 @@ namespace FlowOS.Tests.Unit.BuildingBlocks.Application;
 // production until the owner says so (docs/process/feature-flags.md). These read the real appsettings files of the Web host, so a
 // flag declared in ReleaseFlags.All and forgotten in Staging.json turns the build red instead of staying dark and unnoticed.
 // An environment variable beats these files, so the stand compose must not default a flag to false on staging (flowos-ops#2461).
-public class ReleaseFlagEnvironmentTests
+public sealed class ReleaseFlagEnvironmentTests
 {
     // A flag that must NOT be on at staging yet, with the reason. Each entry is a decision, not a convenience: remove it in the same
     // change that turns the flag on.
@@ -29,7 +29,7 @@ public class ReleaseFlagEnvironmentTests
     [Fact]
     public void EveryDeclaredFlagIsOnAtStaging_ExceptTheNamedOnes()
     {
-        var staging = ReadFlags("appsettings.Staging.json");
+        var staging = EffectiveFlags("appsettings.Staging.json");
 
         var missing = ReleaseFlags.All
             .Select(f => f.Name)
@@ -40,16 +40,16 @@ public class ReleaseFlagEnvironmentTests
 
         Assert.True(
             missing.Count == 0,
-            "A declared release flag is not `true` in src/Web/FlowOS.Web/appsettings.Staging.json (owner rule: on at staging): "
+            "A declared release flag is not `true` in staging's effective settings (appsettings.json overlaid by appsettings.Staging.json; owner rule: on at staging): "
             + string.Join(", ", missing)
-            + ". Set it there in the PR that declares it; if it must stay off, name it in NotYetOnAtStaging with the reason.");
+            + ". Set it in src/Web/FlowOS.Web/appsettings.Staging.json in the PR that declares it; if it must stay off, name it in NotYetOnAtStaging with the reason.");
     }
 
     [Fact]
     public void AFlagOnTheStagingExceptionListIsStillDeclared_AndStillOff()
     {
         var declared = ReleaseFlags.All.Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
-        var staging = ReadFlags("appsettings.Staging.json");
+        var staging = EffectiveFlags("appsettings.Staging.json");
 
         var stale = NotYetOnAtStaging.Keys.Where(name => !declared.Contains(name)).ToList();
         var contradicted = NotYetOnAtStaging.Keys.Where(name => staging.TryGetValue(name, out var on) && on).ToList();
@@ -63,19 +63,13 @@ public class ReleaseFlagEnvironmentTests
     [Fact]
     public void ProductionRunsNoFlagTheOwnerHasNotAllowed()
     {
-        var production = ReadFlags("appsettings.Production.json");
-
-        var unexpected = production
-            .Where(kv => kv.Value && !OnInProduction.Contains(kv.Key))
-            .Select(kv => kv.Key)
-            .Order(StringComparer.Ordinal)
-            .ToList();
+        var unexpected = FlagsOnWithoutTheOwnersWord(EffectiveFlags("appsettings.Production.json"));
 
         Assert.True(
             unexpected.Count == 0,
-            "A release flag is `true` in src/Web/FlowOS.Web/appsettings.Production.json without being on the allowlist: "
+            "A release flag is `true` in production's effective settings (appsettings.json overlaid by appsettings.Production.json) without being on the allowlist: "
             + string.Join(", ", unexpected)
-            + ". Production turns a flag on only at the owner's word — add it to OnInProduction in that PR.");
+            + ". Production turns a flag on only at the owner's word — add it to OnInProduction in that PR, and look in appsettings.json too: a flag on in the base file reaches production.");
     }
 
     [Fact]
@@ -90,6 +84,62 @@ public class ReleaseFlagEnvironmentTests
         Assert.True(flags["Release.D.E"]);
         Assert.False(flags.ContainsKey("Release.A.//B"));
         Assert.False(flags.ContainsKey("Release.Z.Z"));
+    }
+
+    private static List<string> FlagsOnWithoutTheOwnersWord(Dictionary<string, bool> productionEffective) =>
+        productionEffective
+            .Where(kv => kv.Value && !OnInProduction.Contains(kv.Key))
+            .Select(kv => kv.Key)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    [Fact]
+    public void AFlagOnInTheBaseFile_ReachesProduction_AndTurnsTheGuardRed()
+    {
+        var baseFile = new Dictionary<string, bool> { ["Release.Scheduling.EventWizard"] = true };
+        var productionFile = new Dictionary<string, bool> { ["Release.Delivery.ReleaseNotifications"] = true };
+
+        var unexpected = FlagsOnWithoutTheOwnersWord(Overlay(baseFile, productionFile));
+
+        Assert.Equal(["Release.Scheduling.EventWizard"], unexpected);
+    }
+
+    [Fact]
+    public void AllowedFlagsAndOffFlagsDoNotTurnTheProductionGuardRed()
+    {
+        var effective = new Dictionary<string, bool>
+        {
+            ["Release.Delivery.ReleaseNotifications"] = true,
+            ["Release.Scheduling.EventWizard"] = false,
+        };
+
+        Assert.Empty(FlagsOnWithoutTheOwnersWord(effective));
+    }
+
+    [Fact]
+    public void AnEnvironmentFileOverridesTheBase_AndInheritsWhatItDoesNotSay()
+    {
+        var baseFlags = new Dictionary<string, bool> { ["Release.A.B"] = true, ["Release.A.C"] = true };
+        var overlay = new Dictionary<string, bool> { ["Release.A.C"] = false, ["Release.D.E"] = true };
+
+        var effective = Overlay(baseFlags, overlay);
+
+        Assert.True(effective["Release.A.B"]);
+        Assert.False(effective["Release.A.C"]);
+        Assert.True(effective["Release.D.E"]);
+    }
+
+    // What the host actually runs: appsettings.json, then the environment's file on top. A flag switched on in the base file would
+    // reach production too, so the guards judge the merge and not the environment file alone.
+    private static Dictionary<string, bool> EffectiveFlags(string environmentFile) =>
+        Overlay(ReadFlags("appsettings.json"), ReadFlags(environmentFile));
+
+    private static Dictionary<string, bool> Overlay(Dictionary<string, bool> baseFlags, Dictionary<string, bool> overlay)
+    {
+        var effective = new Dictionary<string, bool>(baseFlags, StringComparer.Ordinal);
+        foreach (var (name, on) in overlay)
+            effective[name] = on;
+        return effective;
     }
 
     // The Web host's own file, found from the solution root: the guard reads what the host reads, not a copy.
