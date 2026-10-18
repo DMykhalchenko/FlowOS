@@ -20,8 +20,21 @@ public interface IScheduleTimeZone
 // what is counted — the owner's non-cancelled online classes by the week of their start — and compares.
 internal static class OnlineClassQuota
 {
+    // One local week the new classes touch: what the owner already holds in it and how many the caller adds.
+    internal readonly record struct WeekUse(DateTimeOffset From, DateTimeOffset To, int Existing, int Adding)
+    {
+        public bool IsOver(int max) => Existing + Adding > max;
+    }
+
+    // The limit and, when there is one, every week the new classes touch. `Limit` null is a subject with no limit: nothing is counted then.
+    internal readonly record struct Reading(int? Limit, IReadOnlyList<WeekUse> Weeks)
+    {
+        public WeekUse? FirstTaken => Limit is { } max ? Weeks.Cast<WeekUse?>().FirstOrDefault(w => w!.Value.IsOver(max)) : null;
+    }
+
     // The subject is the slot's OWNER (DEC-094 rules 3/7): the studio when a tenant is named, the practitioner otherwise; never «Pro if either».
-    public static async Task EnsureWithinAsync(
+    // The ONE read of «is the week free»: the refusal below and the indicator on the step «Де» (D17-Q2, D18-C8) both go through it.
+    public static async Task<Reading> ReadAsync(
         IPlanQuotaQuery? quota,
         IScheduleSlotRepository slots,
         TimeZoneInfo zone,
@@ -50,17 +63,34 @@ internal static class OnlineClassQuota
             throw new InvalidOperationException("schedule.slot_owner_required");
         }
 
-        if (limit is not { } max)
-            return;
+        if (limit is null)
+            return new Reading(null, []);
 
-        // Every week the new classes touch is checked, so a series is refused when ANY of its weeks would go over, before anything is written.
+        var weeks = new List<WeekUse>();
         foreach (var week in startsUtc.GroupBy(start => WeekOf(start, zone)).OrderBy(g => g.Key.From))
         {
             var existing = await slots.CountOnlineByOwnerAsync(owner, week.Key.From, week.Key.To, cancellationToken, excludeSlotId).ConfigureAwait(false);
-
-            if (existing + week.Count() > max)
-                throw new InvalidOperationException(DomainErrorCodes.Platform.QuotaExceededOnlineClasses);
+            weeks.Add(new WeekUse(week.Key.From, week.Key.To, existing, week.Count()));
         }
+
+        return new Reading(limit, weeks);
+    }
+
+    // Every week the new classes touch is checked, so a series is refused when ANY of its weeks would go over, before anything is written.
+    public static async Task EnsureWithinAsync(
+        IPlanQuotaQuery? quota,
+        IScheduleSlotRepository slots,
+        TimeZoneInfo zone,
+        TenantId? tenantId,
+        PlatformActorId? actorId,
+        IReadOnlyCollection<DateTimeOffset> startsUtc,
+        CancellationToken cancellationToken,
+        ScheduleSlotId? excludeSlotId = null)
+    {
+        var reading = await ReadAsync(quota, slots, zone, tenantId, actorId, startsUtc, cancellationToken, excludeSlotId).ConfigureAwait(false);
+
+        if (reading.FirstTaken is not null)
+            throw new InvalidOperationException(DomainErrorCodes.Platform.QuotaExceededOnlineClasses);
     }
 
     // The local Monday-to-Sunday week of an instant, as [From, To) instants. Local dates do the arithmetic, so a week that holds a clock
