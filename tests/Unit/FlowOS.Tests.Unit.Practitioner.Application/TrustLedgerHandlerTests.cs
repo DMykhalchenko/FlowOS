@@ -448,7 +448,7 @@ public sealed class TrustLedgerHandlerTests
         Assert.Equal(-1m, v2Rollup.Trust);
     }
 
-    // DEC-050/DEC-089 — untagged entries (no DisciplineName) are excluded from ByDiscipline, same
+    // DEC-050 (the tag; its glow half is DEC-077's)/DEC-089 — untagged entries (no DisciplineName) are excluded from ByDiscipline, same
     // exclusion shape as GetTrustByRole's role filter.
     [Fact]
     public async Task ExportTrustHistory_DisciplineRollup_ExcludesUntaggedEntries()

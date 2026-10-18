@@ -257,7 +257,7 @@ public sealed class TrustLedgerTests
         Assert.All(ledger.DomainEvents, e => Assert.IsType<ActEntryAppended>(e));
     }
 
-    // DEC-050 — an optional per-discipline tag (name only) is recorded on the entry; it is the
+    // DEC-050 (the tag; its glow half is DEC-077's) — an optional per-discipline tag (name only) is recorded on the entry; it is the
     // grouping key for the per-discipline glow channel. Stored verbatim (trimmed); the
     // DisciplineElement cluster is resolved at read time, not persisted here.
     [Fact]
