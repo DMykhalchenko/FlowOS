@@ -2415,4 +2415,43 @@ Email: {Email}
   <data name="Wizard.Premises.Remove" xml:space="preserve">
     <value>Прибрати</value>
   </data>
+  <data name="Wizard.Premises.ShelterWhere" xml:space="preserve">
+    <value>Укриття</value>
+  </data>
+  <data name="Wizard.Premises.ShelterMinutes" xml:space="preserve">
+    <value>Скільки хвилин пішки</value>
+  </data>
+  <data name="Wizard.Premises.ShelterMinutesHint" xml:space="preserve">
+    <value>0 — укриття в будівлі. Від 0 до 30.</value>
+  </data>
+  <data name="Wizard.Premises.RuleLabel" xml:space="preserve">
+    <value>Що відбувається із заняттям</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Pause" xml:space="preserve">
+    <value>Пауза й укриття</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Pause.Text" xml:space="preserve">
+    <value>усі йдуть в укриття, після відбою продовжуємо</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Continue" xml:space="preserve">
+    <value>Продовжуємо на місці</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Continue.Text" xml:space="preserve">
+    <value>зал без вікон / сам є укриттям</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Cancel" xml:space="preserve">
+    <value>Скасовуємо</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Cancel.Text" xml:space="preserve">
+    <value>оплата повертається або переноситься</value>
+  </data>
+  <data name="Wizard.Premises.TransferLabel" xml:space="preserve">
+    <value>Якщо тривога довша за, хв</value>
+  </data>
+  <data name="Wizard.Premises.TransferHint" xml:space="preserve">
+    <value>Тоді переносимо, оплата зберігається. Від 1 до 240.</value>
+  </data>
+  <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
+    <value>Правило бачать учні до запису. Під час тривоги всі записані отримують сповіщення з маршрутом до укриття.</value>
+  </data>
 </root>

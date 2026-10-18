@@ -1,0 +1,84 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Platform.Domain.Places
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D16-S4, DEC-359; mockup NewSpace4 = W3-03d) — step 4 «Під час тривоги»: the shelter (where it is, and how many minutes on foot — 0 is inside the building), what happens
+   to a class when there is an alarm, and the threshold after which a paused class is moved. The students see the rule before they book. A premises with no shelter leaves
+   «Де» empty: the rule belongs to a shelter and is not asked then. The values live in the host until «Створити». *@
+
+<div class="premises-alarm">
+    <FlowLineField Label="@Shared["Wizard.Premises.ShelterWhere"].Value"
+                   Name="premises-shelter-where"
+                   Value="@Where"
+                   OnValueChange="WhereChangedAsync"
+                   MaxLength="@PlaceAmenity.MaxTextLength" />
+
+    @if (HasShelter)
+    {
+        <FlowLineField Label="@Shared["Wizard.Premises.ShelterMinutes"].Value"
+                       Name="premises-shelter-minutes"
+                       Type="number"
+                       Value="@Minutes"
+                       OnValueChange="MinutesChangedAsync"
+                       Hint="@Shared["Wizard.Premises.ShelterMinutesHint"].Value"
+                       Required="true" />
+
+        <div class="premises-rule-group" role="radiogroup" aria-label="@Shared["Wizard.Premises.RuleLabel"].Value">
+            <span class="premises-rule-label">@Shared["Wizard.Premises.RuleLabel"].Value</span>
+            @foreach (var option in _rules)
+            {
+                var on = option.Rule == Rule;
+                <button type="button" role="radio" aria-checked="@(on ? "true" : "false")"
+                        class="premises-rule @(on ? "premises-rule--on" : null)"
+                        @onclick="() => RuleChanged.InvokeAsync(option.Rule)">
+                    <span class="premises-rule-title">@option.Title</span>
+                    <span class="premises-rule-text">@option.Text</span>
+                </button>
+            }
+        </div>
+
+        @if (Rule == ShelterAlarmOutcome.PauseAndShelter)
+        {
+            <FlowLineField Label="@Shared["Wizard.Premises.TransferLabel"].Value"
+                           Name="premises-shelter-transfer"
+                           Type="number"
+                           Value="@Transfer"
+                           OnValueChange="TransferChangedAsync"
+                           Hint="@Shared["Wizard.Premises.TransferHint"].Value"
+                           Required="true" />
+        }
+
+        <p class="premises-alarm-note">@Shared["Wizard.Premises.AlarmNote"].Value</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Where { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> WhereChanged { get; set; }
+    [Parameter] public string Minutes { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> MinutesChanged { get; set; }
+    [Parameter] public ShelterAlarmOutcome Rule { get; set; } = ShelterAlarmOutcome.PauseAndShelter;
+    [Parameter] public EventCallback<ShelterAlarmOutcome> RuleChanged { get; set; }
+    [Parameter] public string Transfer { get; set; } = PlaceAmenity.DefaultTransferAfterMinutes.ToString();
+    [Parameter] public EventCallback<string> TransferChanged { get; set; }
+
+    private IReadOnlyList<(ShelterAlarmOutcome Rule, string Title, string Text)> _rules = [];
+
+    private bool HasShelter => !string.IsNullOrWhiteSpace(Where);
+
+    protected override void OnInitialized() =>
+        _rules =
+        [
+            (ShelterAlarmOutcome.PauseAndShelter, Shared["Wizard.Premises.Rule.Pause"].Value, Shared["Wizard.Premises.Rule.Pause.Text"].Value),
+            (ShelterAlarmOutcome.ContinueOnSite, Shared["Wizard.Premises.Rule.Continue"].Value, Shared["Wizard.Premises.Rule.Continue.Text"].Value),
+            (ShelterAlarmOutcome.Cancel, Shared["Wizard.Premises.Rule.Cancel"].Value, Shared["Wizard.Premises.Rule.Cancel.Text"].Value),
+        ];
+
+    private Task WhereChangedAsync(ChangeEventArgs e) => WhereChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task MinutesChangedAsync(ChangeEventArgs e) => MinutesChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task TransferChangedAsync(ChangeEventArgs e) => TransferChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+}

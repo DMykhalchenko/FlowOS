@@ -415,6 +415,133 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("Sauna", cut.Find(".premises-cond-own-text").TextContent);
     }
 
+    private async Task GoToStepFourAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await GoToStepThreeAsync(cut);
+        await PressAsync(cut, 2);
+    }
+
+    private Task TypeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name, string value) =>
+        cut.InvokeAsync(() => cut.Find($"input[name={name}]").Change(value));
+
+    private static string[] Rules(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".premises-rule-title").Select(e => e.TextContent.Trim()).ToArray();
+
+    [Fact]
+    public async Task StepFour_WithNoShelterNamed_AsksOnlyForIt_AndLetsYouGoOn()
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+
+        Assert.Equal("During an alarm", cut.Find("h1").TextContent);
+        Assert.Single(cut.FindAll("input.lf-input"));
+        Assert.Empty(cut.FindAll(".premises-rule"));
+
+        await PressAsync(cut, 2);
+        Assert.Equal("Rental terms", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task StepFour_NamingAShelter_AsksForMinutes_TheRule_AndTheThreshold()
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+
+        await TypeAsync(cut, "premises-shelter-where", "Basement of the building");
+
+        Assert.Equal(["Pause and shelter", "Continue on site", "Cancel"], Rules(cut));
+        Assert.Equal("true", cut.FindAll(".premises-rule")[0].GetAttribute("aria-checked"));
+        Assert.Equal("45", cut.Find("input[name=premises-shelter-transfer]").GetAttribute("value"));
+        Assert.Contains("Students see the rule before they book", cut.Markup);
+    }
+
+    [Fact]
+    public async Task StepFour_TheThresholdBelongsOnlyToTheRuleThatPauses()
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+        await TypeAsync(cut, "premises-shelter-where", "Basement");
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[1].Click());
+        Assert.Empty(cut.FindAll("input[name=premises-shelter-transfer]"));
+        Assert.Equal("true", cut.FindAll(".premises-rule")[1].GetAttribute("aria-checked"));
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[2].Click());
+        Assert.Empty(cut.FindAll("input[name=premises-shelter-transfer]"));
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[0].Click());
+        Assert.Single(cut.FindAll("input[name=premises-shelter-transfer]"));
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("-1", false)]
+    [InlineData("31", false)]
+    [InlineData("abc", false)]
+    [InlineData("0", true)]
+    [InlineData("30", true)]
+    public async Task StepFour_ANamedShelter_NeedsMinutesFromZeroToThirty(string minutes, bool goesOn)
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+        await TypeAsync(cut, "premises-shelter-where", "Basement");
+        await TypeAsync(cut, "premises-shelter-minutes", minutes);
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal(goesOn ? "Rental terms" : "During an alarm", cut.Find("h1").TextContent);
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("241", false)]
+    [InlineData("1", true)]
+    [InlineData("240", true)]
+    public async Task StepFour_ThePausingRule_NeedsAThresholdFromOneToTwoHundredForty(string threshold, bool goesOn)
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+        await TypeAsync(cut, "premises-shelter-where", "Basement");
+        await TypeAsync(cut, "premises-shelter-minutes", "5");
+        await TypeAsync(cut, "premises-shelter-transfer", threshold);
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal(goesOn ? "Rental terms" : "During an alarm", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task StepFour_AThresholdOutOfRange_DoesNotBlockARuleThatDoesNotUseIt()
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+        await TypeAsync(cut, "premises-shelter-where", "Basement");
+        await TypeAsync(cut, "premises-shelter-minutes", "5");
+        await TypeAsync(cut, "premises-shelter-transfer", "999");
+        await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[1].Click());
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal("Rental terms", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task StepFour_KeepsTheShelterAndTheRule_WhenYouLeaveAndReturn()
+    {
+        var cut = RenderHost();
+        await GoToStepFourAsync(cut);
+        await TypeAsync(cut, "premises-shelter-where", "Basement");
+        await TypeAsync(cut, "premises-shelter-minutes", "3");
+        await cut.InvokeAsync(() => cut.FindAll(".premises-rule")[2].Click());
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+
+        Assert.Equal("Basement", cut.Find("input[name=premises-shelter-where]").GetAttribute("value"));
+        Assert.Equal("3", cut.Find("input[name=premises-shelter-minutes]").GetAttribute("value"));
+        Assert.Equal("true", cut.FindAll(".premises-rule")[2].GetAttribute("aria-checked"));
+    }
+
     private sealed class FakePremisesClient : IPremisesClient
     {
         public bool Fail { get; set; }
