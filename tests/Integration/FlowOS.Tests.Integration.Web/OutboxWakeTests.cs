@@ -81,9 +81,12 @@ public sealed class OutboxWakeTests(ScenarioWorld world) : IClassFixture<Scenari
             return Task.CompletedTask;
         });
 
-        // The control: the listener is up to begin with. «It came back» means nothing if it was never there.
-        var before = await ListenerBackendsAsync();
-        Assert.NotEmpty(before);
+        // The control: the listener is up to begin with. «It came back» means nothing if it was never there. The hosted
+        // listener opens its LISTEN connection asynchronously after the host starts, so one read of pg_stat_activity can run
+        // before it exists (#7971) — wait for it, as the restored half below does.
+        List<int> before = [];
+        var listening = await WaitForAsync(async () => (before = await ListenerBackendsAsync()).Count > 0, TimeSpan.FromSeconds(10));
+        Assert.True(listening, "the control: the LISTEN connection was not up within 10 s of the host starting");
 
         await TerminateAsync(before);
 
