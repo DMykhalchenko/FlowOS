@@ -368,6 +368,11 @@ the latter.
   `FreeCancelHours` (a SNAPSHOT of the terms taken when the request was made, carried on the event — DEC-362 B-4) before the window → the charge is Cancelled; later → it stays Due and is marked late (`RentChargeLateCancelled`); a
   cancellation by the LANDLORD always cancels the charge; withdrawing an unanswered request touches nothing. A class cancelled under a per-class lease in a studio with NO `RentalTerms` has no window
   (DEC-362 B-1): its charge is cancelled at any hour — the domain carries no default.
+- A hall rental request is the HOST's item (#7360, D18-H1): `HallRentalRequested` opens `ActionItemType.HallRentalRequest` for the space (subject = the request,
+  Web `HallRentalRequestedActionItemHandler`) **only while the request is still Pending** — under Auto confirmation the request is confirmed in the same unit of
+  work, so the host is shown nothing. The deadline is the start of the window (`HallRentalRequest.Confirm` refuses a window that has begun, so a request nobody
+  answered by then can no longer be confirmed; `ActionItemExpiryWorker` closes it as expired). `HallRentalConfirmed`, `HallRentalDeclined` and `HallRentalCancelled`
+  each close it as Done (`HallRentalRequest{Confirmed,Declined,Cancelled}ActionItemHandler`); closing an item that is closed or was never opened changes nothing.
 - `WasBookingOpen` (#4530) is the one fact a follow-up query CANNOT recover, which is why it is on the
   event rather than left to the consumer: `Cancel()` overwrites `Status`, so afterwards nothing
   distinguishes a cancelled DRAFT — a class the studio never published — from a cancelled open one.
