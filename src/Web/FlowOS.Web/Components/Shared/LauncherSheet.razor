@@ -14,6 +14,7 @@
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -218,6 +219,11 @@
         var roles = await FacetRoles.EffectiveRolesAsync(user);
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
 
+        // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): the same thing the server
+        // checks (hall_search.practitioner_required). Asked only while the flag is on, so a dark feature costs no profile read.
+        var canFindHall = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall)
+            && await Practitioner.GetOwnProfileAsync(actorId, CancellationToken.None) is not null;
+
         // #6944 — «Актуальне» is a dock key, not a tile (FeedGroupPolicy.GridOmits drops it from the rows too).
         var tiles = groups
             .Where(g => g.Id != FeedGroupPolicy.ActualId)
@@ -253,9 +259,9 @@
         List<IReadOnlyList<Tile>> rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
             .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
 
-        // #7361 — «Знайти зал» is a teaching tile, not a feed cell: only a teacher facet has anywhere to book a hall for an hour.
-        // Dark behind Release.Leasing.FindHall until #8008 is merged.
-        if (roles.Contains(FlowOSRoles.Teacher) && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall))
+        // #7361 / #8033 — «Знайти зал» is a teaching tile, not a feed cell, and it follows the practitioner profile (canFindHall above): a person who has a
+        // profile can book a hall for an hour whatever facet is active. Dark behind Release.Leasing.FindHall until #8008 is merged.
+        if (canFindHall)
         {
             var findHall = new Tile(LauncherAccountTiles.FindHallId, Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref);
             tiles.Add(findHall);
