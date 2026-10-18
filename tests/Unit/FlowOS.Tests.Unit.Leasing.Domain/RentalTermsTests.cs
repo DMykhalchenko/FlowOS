@@ -93,7 +93,8 @@ public sealed class RentalTermsTests
     public void EveningFrom_AcceptsTheWholeDayRange()
     {
         Assert.Equal(new TimeOnly(0, 0), Terms(eveningFrom: new TimeOnly(0, 0)).EveningFrom);
-        Assert.Equal(new TimeOnly(23, 59), Terms(eveningFrom: new TimeOnly(23, 59)).EveningFrom);
+        // The last start that leaves a whole step before midnight: the evening bounds sit on the half-hour grid (#7981).
+        Assert.Equal(new TimeOnly(23, 30), Terms(eveningFrom: new TimeOnly(23, 30)).EveningFrom);
     }
 
     [Fact]

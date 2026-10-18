@@ -160,8 +160,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         {
             var local = TimeZoneInfo.ConvertTime(step, hallTimeZone);
             var minuteOfDay = local.Hour * 60 + local.Minute;
-            var isEvening = (WeekendAllDayEvening && local.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-                || (minuteOfDay >= fromMinutes && minuteOfDay < EveningToMinutes);
+            var isWeekendAllDay = WeekendAllDayEvening && (local.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
+            var isEvening = isWeekendAllDay || (minuteOfDay >= fromMinutes && minuteOfDay < EveningToMinutes);
 
             hourRatesSum += isEvening ? EveningPriceKopecks : HourPriceKopecks;
         }
@@ -186,11 +186,19 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     // From before To on the same day, To at most 24:00 (so a window across midnight cannot be written), and the window inside the
     // hours offered on every day that offers any: a window sticking out of a day's hours is an error, not a silent clip. A studio
     // that has stated no hours has no day to check against.
-    private static void EnsureEveningWindow(TimeOnly eveningFrom, int eveningToMinutes, RentalHours hours)
+    private static void EnsureEveningWindow(TimeOnly eveningFrom, int eveningToMinutes, RentalHours hours, bool againstOpenDays)
     {
         var fromMinutes = eveningFrom.Hour * 60 + eveningFrom.Minute;
 
         if (eveningToMinutes > RentalHours.MinutesInDay || eveningToMinutes <= fromMinutes)
+            throw new InvalidOperationException("rental_terms.evening_window_invalid");
+
+        if (!againstOpenDays)
+            return;
+
+        // Steps are classified by their start, so an evening that begins or ends between two steps would be priced differently from what the
+        // host set (18:15 would make the 18:00 step a day step). The bounds sit on the same grid as the rental.
+        if (fromMinutes % StepMinutes != 0 || eveningToMinutes % StepMinutes != 0)
             throw new InvalidOperationException("rental_terms.evening_window_invalid");
 
         foreach (var day in Enum.GetValues<DayOfWeek>())
@@ -224,7 +232,10 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         if (eveningFrom.Ticks % TimeSpan.TicksPerMinute != 0)
             throw new InvalidOperationException("rental_terms.evening_from_invalid");
 
-        EnsureEveningWindow(eveningFrom, eveningToMinutes, hours);
+        // A row from before the window existed carries an evening that runs to midnight whatever its hours are (it was harmless: the old
+        // rule only said "from"). Such a row stays savable for an unrelated edit — a price, a cancellation window — and is checked the moment
+        // the host touches the evening or the hours, which is when the two can disagree.
+        EnsureEveningWindow(eveningFrom, eveningToMinutes, hours, againstOpenDays: EveningFrom != eveningFrom || EveningToMinutes != eveningToMinutes || Hours != hours);
 
         if (!Enum.IsDefined(confirmation))
             throw new InvalidOperationException("rental_terms.confirmation_invalid");

@@ -112,6 +112,65 @@ public sealed class RentalTermsEveningWindowTests
         Assert.Equal(22 * 60, terms.EveningToMinutes);
     }
 
+    [Theory]
+    [InlineData(18, 15, 22 * 60)]
+    [InlineData(18, 0, 22 * 60 - 10)]
+    public void AnEveningWhoseBoundsAreOffTheHalfHourStep_IsRefused(int fromHour, int fromMinute, int toMinutes)
+    {
+        var from = new TimeOnly(fromHour, fromMinute);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => RentalTerms.Create(
+            TenantId.New(), null, Hour, Evening, from, toMinutes, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, true, Now));
+
+        Assert.Equal("rental_terms.evening_window_invalid", ex.Message);
+    }
+
+    // What the migration leaves: hours 09–21 that were never checked against an evening running to midnight. EF fills the private
+    // setter on materialisation; the test does the same, because no path through the domain can build this state any more.
+    private static RentalTerms MigratedRow()
+    {
+        var row = RentalTerms.Create(
+            TenantId.New(), null, Hour, Evening, new TimeOnly(17, 0), RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [],
+            RentalHours.Closed, true, Now);
+        typeof(RentalTerms).GetProperty(nameof(RentalTerms.Hours))!.SetValue(row, RentalHours.Of([(DayOfWeek.Monday, 9 * 60, 21 * 60)]));
+        return row;
+    }
+
+    [Fact]
+    public void ARowFromBeforeTheWindow_CanBeSavedForAnUnrelatedEdit()
+    {
+        var row = MigratedRow();
+
+        row.Update(
+            12_000, Evening, row.EveningFrom, row.EveningToMinutes, row.WeekendAllDayEvening, ConfirmationMode.Manual, 12, [], row.Hours, true, Now);
+
+        Assert.Equal(12_000, row.HourPriceKopecks);
+        Assert.Equal(RentalHours.MinutesInDay, row.EveningToMinutes);
+    }
+
+    [Fact]
+    public void ARowFromBeforeTheWindow_IsCheckedOnceTheEveningChanges()
+    {
+        var row = MigratedRow();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => row.Update(
+            Hour, Evening, row.EveningFrom, 23 * 60, false, ConfirmationMode.Manual, 24, [], row.Hours, true, Now));
+
+        Assert.Equal("rental_terms.evening_outside_rental_hours", ex.Message);
+    }
+
+    [Fact]
+    public void ARowFromBeforeTheWindow_IsCheckedOnceTheHoursChange()
+    {
+        var row = MigratedRow();
+        var later = RentalHours.Of([(DayOfWeek.Monday, 9 * 60, 20 * 60)]);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => row.Update(
+            Hour, Evening, row.EveningFrom, row.EveningToMinutes, false, ConfirmationMode.Manual, 24, [], later, true, Now));
+
+        Assert.Equal("rental_terms.evening_outside_rental_hours", ex.Message);
+    }
+
     [Fact]
     public void PriceOf_ChargesTheStepsInsideTheWindowAtTheEveningRate_AndTheRestAtTheHourRate()
     {
