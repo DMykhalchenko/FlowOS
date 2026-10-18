@@ -18,12 +18,19 @@ public sealed class EmailSenderNameTests
         0x2066, 0x2067, 0x2068, 0x2069,
     ];
 
-    // The neighbours of those ranges and two format characters that are part of real names — none is a bidirectional control, so none is removed.
+    // The line and paragraph separators: some mail clients draw them as a line break, and a name has none (#7972).
+    public static TheoryData<int> LineAndParagraphSeparators =>
+    [
+        0x2028, 0x2029,
+    ];
+
+    // The neighbours of those ranges and two format characters that are part of real names — none is removed. U+2027 and U+202F sit either side of the
+    // 202A–202E range, U+2065 and U+206A either side of 2066–2069, U+061B and U+061D either side of U+061C.
     public static TheoryData<int> NotBidirectionalControls =>
     [
         0x061B, 0x061D,
         0x200C, 0x200D,
-        0x2029, 0x202F,
+        0x2027, 0x202F,
         0x2065, 0x206A,
     ];
 
@@ -38,6 +45,14 @@ public sealed class EmailSenderNameTests
     [MemberData(nameof(BidirectionalControls))]
     public void ABidirectionalControlAtEitherEnd_IsRemoved_NotLeftToTrim(int codePoint)
         => Assert.Equal("Олена", EmailSenderName.Clean($"{(char)codePoint}Олена{(char)codePoint}"));
+
+    [Theory]
+    [MemberData(nameof(LineAndParagraphSeparators))]
+    public void ALineOrParagraphSeparator_IsRemoved_InTheMiddleAndAtEitherEnd(int codePoint)
+    {
+        Assert.Equal("ОленаМарчук", EmailSenderName.Clean(Around(codePoint)));
+        Assert.Equal("Олена", EmailSenderName.Clean($"{(char)codePoint}Олена{(char)codePoint}"));
+    }
 
     [Theory]
     [MemberData(nameof(NotBidirectionalControls))]
