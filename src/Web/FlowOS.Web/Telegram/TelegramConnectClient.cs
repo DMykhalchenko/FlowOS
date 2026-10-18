@@ -25,7 +25,7 @@ public interface ITelegramConnectClient
     Task AdoptAsync(Guid tenantId, Guid actorId, string code, CancellationToken cancellationToken);
 
     /// #5319 — whether this person's PLATFORM Telegram binding (DEC-101/ADR-0005, the phone-door
-    /// verification flow, DEC-122) is active. Deliberately takes no <c>tenantId</c>: this is
+    /// verification flow, DEC-122 (channel order reversed by DEC-152)) is active. Deliberately takes no <c>tenantId</c>: this is
     /// <see cref="FlowOS.BuildingBlocks.Domain.Platform.IPlatformOwned"/> data, asked for the one case
     /// where no tenant has been resolved at all — never a substitute for <see cref="GetAsync"/>, which
     /// answers the tenant-scoped delivery question this does not.

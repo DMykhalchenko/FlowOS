@@ -594,7 +594,7 @@ public sealed class TelegramSignInDoorWebFactory : WebApplicationFactory<Program
 
     public CapturingPlatformTelegramBotSender Bot { get; } = new();
 
-    /// #5322 — the key's own branch must never buy an SMS (DEC-122 ruling 3: the person chose Telegram,
+    /// #5322 — the key's own branch must never buy an SMS (DEC-122 (channel order reversed by DEC-152) ruling 3: the person chose Telegram,
     /// and the alternative is one key away on the door). That is an ABSENCE, so it needs a sender that
     /// would have recorded the send had one happened; the real one is unconfigured under Test and would
     /// make the assertion pass for the wrong reason.

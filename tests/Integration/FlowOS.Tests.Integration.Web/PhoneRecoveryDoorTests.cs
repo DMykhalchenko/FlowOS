@@ -185,7 +185,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
             WithoutPhone(noAccount.Headers.Location!.OriginalString));
     }
 
-    // #5290/DEC-122 — the case this task exists for: an account the Telegram door already bound
+    // #5290/DEC-122 (channel order reversed by DEC-152) — the case this task exists for: an account the Telegram door already bound
     // recovers through that binding instead of an SMS. The control is the FIRST test in this file
     // (`AnAccountWithNoPasswordNoEmailAndNoSocialLogin_RecoversAccessWithAnSmsCode`), which builds the
     // identical account shape with no binding and still gets an SMS — so this test proves the CHOICE,

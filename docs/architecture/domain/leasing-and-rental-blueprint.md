@@ -63,6 +63,22 @@ There is no consumer of `BookingCancelled` that «returns the visit», and none 
 | The marker of the rental window in `HostLeaseActivated` | **Yes**, a P2 task (#7918). |
 | The membership visit | See the row for #7919 in §3b: no consumer means a bug S2. |
 
+## 3d. «Знайти зал» — who sees what (owner's ruling of 2026-10-18, 09:30; built in #7361 slice 1)
+
+The search reads across studios, so what leaves a studio is decided once and pinned by the shape of `FoundHall` (`FoundHallPrivacyTests`).
+
+| Question | Answer |
+|---|---|
+| Which halls appear | Only a hall whose terms exist and say `IsRentable` (its own row, else the studio's default), inside the plan's rentable-halls limit (`ListOfferedHallsHandler`). A studio that is not Active, or has no coordinates, has no halls in the list. |
+| What a teacher sees | Hall and space name, the space's address (public on `/s` already), distance, the hour price, D48 amenity keys, the free hours. «Години для оренди» are applied, not shown as a table. |
+| What is never shown | Why an hour is busy: the studio's own class, another rental, and «not offered» all read the same — the hour is absent from `FreeStartsUtc`. No instructor, booking, attendee or the list of teachers a studio lets in free (`FreeForSearcher` answers only for the asker). |
+| The searcher's position | A parameter of the call. Not stored. |
+| Who may search | A signed-in person with a practitioner profile (`hall_search.practitioner_required`). |
+
+**Amended by the owner, 2026-10-18 10:25.** The hall's own photo (`Hall.PhotoUrl`) **is** given out — the studio publishes it itself — as `HallPhotoUrl`; with none, the space's cover (`CoverKey`); with neither, no preview. A studio the searcher runs as Host is not offered back (they dispose of their own halls directly): the caller passes those studios as `OwnStudios`, and a studio where the person only teaches stays visible. A `Pending` request does not make an hour busy (the host confirms, the first confirmed wins — the same rule as the request handler). The list is the 30 nearest (`FindFreeHallsHandler.DefaultTake`), «Показати ще» is a screen concern; reads are not batched until a measurement says they are slow.
+
+Not built here: the page (slice 2), the rental sheet and «Забронювати» through `RequestHallRentalCommand` (slice 3).
+
 ## 4. The work that follows, in order
 
 1. **Prod blockers (B-1, B-2, B-4):** terms mandatory and the pre-fill separated from the domain; the weekly hours in `RentalTerms` with the refusal and its texts; the `FreeCancelHours` snapshot on the request and the cancel rule reading it.

@@ -129,7 +129,7 @@ internal static class TelegramSignInEndpoints
     /// Telegram at all.
     /// </summary>
     /// <remarks>
-    /// <para>DEC-122 ruling 5, finally applied to the branch the door LEADS with. Ruling 5 has done
+    /// <para>DEC-122 (channel order reversed by DEC-152) ruling 5, finally applied to the branch the door LEADS with. Ruling 5 has done
     /// exactly this for the SMS alternative since #5292; the primary key never asked the question, so
     /// every sign-in was a round trip to the bot no matter how many times that person had signed in
     /// before — #5322's points 2, 3 and 4, which are one cause wearing three symptoms.</para>

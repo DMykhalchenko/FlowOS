@@ -17,7 +17,7 @@
 
 ## Purpose
 
-Step two of the Telegram door (DEC-122 ruling 1). The person has pressed «Підтвердити в Telegram» on
+Step two of the Telegram door (DEC-122 (channel order reversed by DEC-152) ruling 1). The person has pressed «Підтвердити в Telegram» on
 [`/account/sign-in`](../sign-in/spec.md); this is where their browser waits, and it is what finishes the
 sign-in.
 
