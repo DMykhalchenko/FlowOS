@@ -227,14 +227,42 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("prostir", cut.FindAll("input.lf-input")[1].GetAttribute("value"));
     }
 
+    // A person with no studio has nowhere to put a premises: a notice, not a wizard that cannot get past step 2 (review of #8004).
+    [Fact]
+    public void WithoutAStudio_ShowsTheForbiddenNotice_NotTheWizard()
+    {
+        var cut = Render<PremisesWizardHost>();
+
+        Assert.NotNull(cut.Find("[role=alert]"));
+        Assert.Empty(cut.FindAll(".wiz-seg"));
+        Assert.Null(Dock.Current);
+    }
+
+    [Fact]
+    public async Task StepTwo_AFailedCheck_ShowsNoVerdict_AndDoesNotBreakTheStep()
+    {
+        var cut = RenderHost();
+        await PressAsync(cut, 2);
+        _premises.Fail = true;
+
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
+
+        Assert.Empty(cut.FindAll(".premises-slug-state"));
+        Assert.Equal("How to find you", cut.Find("h1").TextContent);
+    }
+
     private sealed class FakePremisesClient : IPremisesClient
     {
+        public bool Fail { get; set; }
         public HashSet<string> Taken { get; } = [];
         public List<string> Asked { get; } = [];
         public List<TenantId> AskedBy { get; } = [];
 
         public Task<bool> IsSlugAvailableAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
         {
+            if (Fail)
+                throw new InvalidOperationException("db is down");
+
             Asked.Add(slug);
             AskedBy.Add(tenantId);
             return Task.FromResult(!Taken.Contains(slug));

@@ -5,6 +5,8 @@
 @using FlowOS.Web.Localization
 @inject IPremisesClient Premises
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PremisesStepTwo> Logger
+@implements IDisposable
 
 @* #7359 (D16-S2; mockup NewSpace2 = W3-03b) — step 2 «Як вас знайти»: the space's name, the address of its public page with «вільна ✓», the city. All studio-wide
    (DEC-229 item 9), held in the host until «Створити». The logo of the same step is not here yet: an upload commits the moment it is made, and nothing commits
@@ -102,5 +104,13 @@
         catch (OperationCanceledException)
         {
         }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            // The check is advisory: a failure says nothing about the slug, so the field shows no verdict and the write still decides.
+            Logger.LogWarning(ex, "Slug availability check failed for tenant {TenantId}", TenantId);
+            _availability = null;
+        }
     }
+
+    public void Dispose() => _checking?.Cancel();
 }

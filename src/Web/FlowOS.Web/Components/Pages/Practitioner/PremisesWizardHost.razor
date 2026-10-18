@@ -7,6 +7,7 @@
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -15,28 +16,38 @@
    not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never replace a working form. «Чернетка» and «Створити» are in the dock (the shell draws them on every step,
    D13-W3) but are not wired yet: saving belongs to the slice that has the rows to save. *@
 
-<FlowWizardShell Mode="WizardMode.Create"
-                 Step="_step"
-                 CanNext="CanNext"
-                 StepCount="StepCount"
-                 StepTitles="_titles"
-                 Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
-                 FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
-                 OnCancel="CancelAsync"
-                 OnBack="BackAsync"
-                 OnNext="NextAsync"
-                 OnDraft="NotYetAsync"
-                 OnFinish="NotYetAsync"
-                 OnStepRequested="GoToAsync">
-    @if (_step == 1)
-    {
-        <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
-    }
-    else if (_step == 2 && _tenantId is { } tenantId)
-    {
-        <PremisesStepTwo TenantId="tenantId" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
-    }
-</FlowWizardShell>
+@if (_tenantId is null)
+{
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Shared["Common.AccessUnavailable"]</h2>
+        <p>@Localizer["CreateHall.ForbiddenBody"]</p>
+    </section>
+}
+else
+{
+    <FlowWizardShell Mode="WizardMode.Create"
+                     Step="_step"
+                     CanNext="CanNext"
+                     StepCount="StepCount"
+                     StepTitles="_titles"
+                     Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
+                     FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
+                     OnCancel="CancelAsync"
+                     OnBack="BackAsync"
+                     OnNext="NextAsync"
+                     OnDraft="NotYetAsync"
+                     OnFinish="NotYetAsync"
+                     OnStepRequested="GoToAsync">
+        @if (_step == 1)
+        {
+            <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
+        }
+        else if (_step == 2)
+        {
+            <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
+        }
+    </FlowWizardShell>
+}
 
 @code {
     private const int StepCount = 5;
