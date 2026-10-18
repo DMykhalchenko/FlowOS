@@ -26,7 +26,6 @@ public sealed class FindFreeHallsHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 18, 6, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly Day = new(2026, 10, 20);
-    private static readonly GeoCoordinates Kyiv = GeoCoordinates.Create(50.45, 30.52);
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
 
     private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
