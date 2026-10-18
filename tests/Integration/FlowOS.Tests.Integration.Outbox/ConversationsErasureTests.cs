@@ -59,6 +59,9 @@ public sealed class ConversationsErasureTests : IClassFixture<OutboxFixture>
 
         public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId s, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PlatformActorId>>(s == space ? [admin] : []);
+
+        public Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TenantId>>(actor == admin ? [space] : []);
     }
 
     private async Task SendAsync(PlatformActorId author, ConversationParty as_, ConversationParty to, string text)

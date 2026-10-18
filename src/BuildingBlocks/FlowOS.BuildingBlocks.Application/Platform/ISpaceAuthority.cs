@@ -23,4 +23,10 @@ public interface ISpaceAuthority
 
     /// <summary>The owner and the administrators of the space, each once, in no particular order. Empty for a space with none.</summary>
     Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The spaces this person owns or administers, each once — read from the account, never from the claim of the role they are acting in (#8024):
+    /// the facet of a teacher carries no tenant, and the same person is still the owner of their studio. Empty for a person who is in none.
+    /// </summary>
+    Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken);
 }
