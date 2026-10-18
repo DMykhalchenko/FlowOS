@@ -25,6 +25,9 @@ public sealed class EmailOptions
     /// the same broken promise one header lower. Unset ⇒ no header, and the copy that asks for a reply is
     /// not used either.
     public string? ReplyToAddress { get; set; }
+
+    /// #8027 — who this stand may write to. Off by default (production sends to everybody); staging switches it on.
+    public EmailRecipientPolicyOptions RecipientPolicy { get; set; } = new();
 }
 
 // #1967 — SMTP, because it is the one transport every provider speaks.
