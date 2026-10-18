@@ -137,6 +137,9 @@ public abstract class FlowOSTestContext : BunitContext
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
 
+        // #7360 — «Зали» in the studio cell reads this; the default is a space with no halls, so no switch appears. A test of the halls registers its own after this.
+        Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient>(new FakeSpaceHallsClient());
+
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
         // attribute, §2's tri-state rule). bUnit's JSInterop defaults to Strict, so any of the many
         // settings/onboarding pages that now render it would fail on DI-adjacent grounds unrelated to

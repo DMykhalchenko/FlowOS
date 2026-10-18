@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: Apache-2.0
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Leasing;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7360 slice 2 — docs/ui/pages/admin/schedule/spec.md → «Зали», board W4-01. The read itself is pinned by SpaceHallsClientTests; these are about what the
+// view does with an answer: the figure under a day is the sum over ALL halls (Q3), an hour that is not offered is an empty cell (Q6), a hall that is not for
+// rent stays in the list with its own schedule only (Q7).
+public sealed class SpaceHallsViewTests : FlowOSTestContext
+{
+    private static readonly DateOnly Monday = new(2026, 10, 19);
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static IReadOnlyList<HallCell> Cells(string pattern) => [.. pattern.Select(c => c switch
+    {
+        'f' => HallCell.Free,
+        'r' => HallCell.Rented,
+        'o' => HallCell.OwnSchedule,
+        _ => HallCell.Empty,
+    })];
+
+    private static SpaceHall Hall(string name, bool rentable, string firstDay, string secondDay, int freeFirst, int freeSecond)
+        => new(Guid.NewGuid(), name, 14, rentable, rentable ? 30_000 : 0, rentable ? 40_000 : 0,
+        [
+            new HallStripDay(Monday, Cells(firstDay), freeFirst),
+            new HallStripDay(Monday.AddDays(1), Cells(secondDay), freeSecond),
+        ]);
+
+    private static SpaceHallsOverview TwoHalls() => new(
+        [Monday, Monday.AddDays(1)],
+        [
+            Hall("Light hall", rentable: true, "ff.rroffffffff.", "ffffffffffffff.", 9, 12),
+            Hall("Chamber hall", rentable: false, "ooo............", "...............", 0, 0),
+        ]);
+
+    private IRenderedComponent<SpaceHallsView> RenderView(FakeSpaceHallsClient client)
+    {
+        Services.AddSingleton<ISpaceHallsClient>(client);
+        return Render<SpaceHallsView>(p => p.Add(x => x.Tenant, Tenant));
+    }
+
+    [Fact]
+    public void TheFigureUnderADay_IsTheSumOfFreeHoursOverAllHalls()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        Assert.Equal(["9 h", "12 h"], cut.FindAll(".sh-free").Select(e => e.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void EachHallHasAStripOfFifteenHourCells_DrawnByKind()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-strip").Count));
+        var light = cut.FindAll(".sh-strip")[0].Children;
+        Assert.Equal(15, light.Length);
+        Assert.Contains("sh-cell--free", light[0].ClassName);
+        Assert.Contains("sh-cell--rented", light[3].ClassName);
+        Assert.Contains("sh-cell--own", light[5].ClassName);
+        Assert.Contains("sh-cell--empty", light[2].ClassName);
+    }
+
+    [Fact]
+    public void AnHourNotOffered_IsAnEmptyCell_NotAFreeOne()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-strip").Count));
+        var chamber = cut.FindAll(".sh-strip")[1].Children;
+        Assert.DoesNotContain(chamber, c => c.ClassName!.Contains("sh-cell--free"));
+        Assert.Equal(3, chamber.Count(c => c.ClassName!.Contains("sh-cell--own")));
+    }
+
+    [Fact]
+    public void AHallNotForRent_StaysInTheList_WithTheNote_AndNoPrice()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-hall").Count));
+        var chamber = cut.FindAll(".sh-hall")[1];
+        Assert.Contains("Not for rent", chamber.QuerySelector(".sh-price--off")!.TextContent);
+        Assert.DoesNotContain("₴", chamber.TextContent);
+        Assert.Contains("300 / 400 ₴", cut.FindAll(".sh-hall")[0].TextContent);
+    }
+
+    [Fact]
+    public void TheStripName_ListsWhereTheHallIsFree_AsRanges()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-strip").Count));
+        Assert.Equal("Light hall: free 7–9, 13–21", cut.FindAll(".sh-strip")[0].GetAttribute("aria-label"));
+        Assert.Equal("Chamber hall: no free hours", cut.FindAll(".sh-strip")[1].GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void TappingAnotherDay_ShowsThatDaysStrip()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        Assert.Equal("true", cut.FindAll(".sh-day")[0].GetAttribute("aria-pressed"));
+
+        cut.FindAll(".sh-day")[1].Click();
+
+        Assert.Equal("true", cut.FindAll(".sh-day")[1].GetAttribute("aria-pressed"));
+        Assert.Equal("false", cut.FindAll(".sh-day")[0].GetAttribute("aria-pressed"));
+        Assert.Equal(14, cut.FindAll(".sh-strip")[0].Children.Count(c => c.ClassName!.Contains("sh-cell--free")));
+    }
+
+    [Fact]
+    public void AFailedRead_ShowsTheErrorState_AndRetryLoadsAgain()
+    {
+        var client = new FakeSpaceHallsClient(TwoHalls()) { Failure = new InvalidOperationException("boom") };
+        var cut = RenderView(client);
+        cut.WaitForAssertion(() => Assert.Contains("Could not load the halls", cut.Markup));
+        Assert.Empty(cut.FindAll(".sh-strip"));
+
+        client.Failure = null;
+        cut.Find("button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-strip").Count));
+        Assert.Equal(2, client.Loads);
+    }
+}
