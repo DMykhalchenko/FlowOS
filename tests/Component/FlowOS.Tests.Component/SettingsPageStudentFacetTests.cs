@@ -142,6 +142,42 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         Assert.Contains("active=disciplines", nav.Uri);
     }
 
+    // #8025 — Identity.Name is the UserName, which is the e-mail for a phone-registered account. It must never
+    // reach the defensive provisioning as the profile's name; a real name still passes through. The fallback is
+    // Shared["Facet.Student"], which resolves to the EN copy "Student" under the test culture (no uk resources loaded).
+    [Theory]
+    [InlineData("stand.student@demo.flowos.ua", "Student")]
+    [InlineData("  ", "Student")]
+    [InlineData("Olena Koval", "Olena Koval")]
+    public void DisciplinesSave_NeverNamesTheProfileByTheAccountEmail(string accountName, string expectedName)
+    {
+        var studentClient = new SpyStudentClient();
+        Services.AddSingleton<IStudentClient>(studentClient);
+        Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
+        Services.AddSingleton<StudentOnboardingState>();
+        Services.AddSingleton<ShellGateState>();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Name, accountName),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Student);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=disciplines");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<SettingsPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dms-tag")));
+        cut.Find(".dms-tag").Click();
+
+        cut.WaitForAssertion(() => Assert.True(studentClient.SetDisciplinePreferencesCalled));
+        Assert.Equal(expectedName, studentClient.LastDisplayName);
+    }
+
     // #7118 — the student's disciplines tab is the bare word (the owner shortened #5601's «які вивчаю»); the teacher's
     // keeps its own wording. The student's «Люди» tab names who is in it, and only there; the teacher's is «Контакти» (#7124), the space tab stays «Люди».
     [Fact]
@@ -173,6 +209,8 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
     {
         public bool SetDisciplinePreferencesCalled { get; private set; }
 
+        public string? LastDisplayName { get; private set; }
+
         public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<StudentProfileDto?>(new StudentProfileDto(
                 Guid.NewGuid(), actorId.Value, "Student", "Active", ["Yoga"], false, null, DateTimeOffset.UtcNow));
@@ -180,6 +218,7 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
         {
             SetDisciplinePreferencesCalled = true;
+            LastDisplayName = displayName;
             return Task.FromResult(new StudentProfileDto(
                 Guid.NewGuid(), actorId.Value, displayName, "Active", disciplines, false, null, DateTimeOffset.UtcNow));
         }

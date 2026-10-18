@@ -112,15 +112,69 @@ public sealed class RecipientPolicyEmailSenderTests
         Assert.False(await sender.SendAsync(To("stand.host@demo.flowos.ua"), CancellationToken.None));
     }
 
-    [Fact]
-    public async Task AValueThatIsNotAnAddressPassesToTheRealSender_WhichRefusesItAsThePermanentFailureItIs()
+    [Theory]
+    [InlineData("not an address")]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("stand.host@demo.flowos.ua, real.person@gmail.com")]
+    [InlineData("stand.host@demo.flowos.ua;real.person@gmail.com")]
+    [InlineData("real.person@gmail.com,stand.host@demo.flowos.ua")]
+    [InlineData("\"stand.host@demo.flowos.ua\" <real.person@gmail.com>")]
+    public async Task FailClosed_AnythingThatIsNotExactlyOneAllowedAddressIsHeldBack_NeverHandedToTheRealSender(string to)
     {
         var (sender, inner, sink, _) = Build(Staging());
 
-        await sender.SendAsync(To("not an address"), CancellationToken.None);
+        var result = await sender.SendAsync(To(to), CancellationToken.None);
+
+        Assert.True(result);
+        Assert.Empty(inner.Sent);
+        Assert.Single(sink.Delivered);
+    }
+
+    [Fact]
+    public async Task WhatGoesOutIsTheAddressThePolicyVerified_NotTheOriginalString()
+    {
+        var (sender, inner, _, _) = Build(Staging());
+
+        await sender.SendAsync(To("Stand Host <Stand.Host@DEMO.flowos.ua>"), CancellationToken.None);
+
+        Assert.Equal("Stand.Host@DEMO.flowos.ua", Assert.Single(inner.Sent).To);
+    }
+
+    [Fact]
+    public async Task TheAllowedAddressesList_NotOnlyTheCsv_LetsAMailboxThrough()
+    {
+        var (sender, inner, _, _) = Build(new EmailRecipientPolicyOptions { Enabled = true, AllowedAddresses = ["tester@example.net"] });
+
+        await sender.SendAsync(To("Tester@Example.Net"), CancellationToken.None);
 
         Assert.Single(inner.Sent);
-        Assert.Empty(sink.Delivered);
+    }
+
+    [Fact]
+    public async Task WithThePolicyOnAndNothingAllowed_EverythingIsHeldBack_EvenTheDemoDomain()
+    {
+        var (sender, inner, sink, _) = Build(new EmailRecipientPolicyOptions { Enabled = true });
+
+        await sender.SendAsync(To("stand.host@demo.flowos.ua"), CancellationToken.None);
+
+        Assert.Empty(inner.Sent);
+        Assert.Single(sink.Delivered);
+    }
+
+    [Fact]
+    public async Task ASinkThatThrows_DoesNotBreakTheCall_TheLetterIsStillNotSentAndNothingIsRetried()
+    {
+        var inner = new RecordingSender();
+        var log = new ListLogger<RecipientPolicyEmailSender>();
+        var sender = new RecipientPolicyEmailSender(
+            inner, Options.Create(new EmailOptions { RecipientPolicy = Staging() }), new ThrowingSink(), log);
+
+        var result = await sender.SendAsync(To("real.person@gmail.com"), CancellationToken.None);
+
+        Assert.True(result);
+        Assert.Empty(inner.Sent);
+        Assert.Contains(log.Lines, l => l.Contains("did not take"));
     }
 
     [Fact]
@@ -170,6 +224,11 @@ public sealed class RecipientPolicyEmailSenderTests
             Delivered.Add(message);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class ThrowingSink : IEmailSink
+    {
+        public Task DeliverAsync(EmailMessage message, CancellationToken cancellationToken) => throw new InvalidOperationException("the sink is down");
     }
 
     private sealed class ListLogger<T> : ILogger<T>

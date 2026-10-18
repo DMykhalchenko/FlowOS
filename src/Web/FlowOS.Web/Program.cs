@@ -191,17 +191,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.MessengerNotificati
 // a teacher or a host at all — Telegram refuses any recipient that is not a studio's CRM client (#2671).
 builder.Services.Configure<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>(
     builder.Configuration.GetSection(FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions.SectionName));
-// #8027 — the real SMTP sender sits behind the recipient policy (off unless the settings turn it on: staging, owner decision 2026-10-18). Held-back letters
-// settle in the sink and the call reports success, so nothing is retried.
-builder.Services.AddScoped<FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSender>();
-builder.Services.AddSingleton<FlowOS.Modules.Notifications.Infrastructure.Email.IEmailSink,
-    FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSink>();
-builder.Services.AddScoped<FlowOS.Modules.Notifications.Application.IEmailSender>(sp =>
-    new FlowOS.Modules.Notifications.Infrastructure.Email.RecipientPolicyEmailSender(
-        sp.GetRequiredService<FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSender>(),
-        sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>>(),
-        sp.GetRequiredService<FlowOS.Modules.Notifications.Infrastructure.Email.IEmailSink>(),
-        sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FlowOS.Modules.Notifications.Infrastructure.Email.RecipientPolicyEmailSender>>()));
+// #8027 — IEmailSender is the recipient policy in front of the real SMTP sender (off unless the settings turn it on: staging, owner decision 2026-10-18);
+// one registration so a test can resolve it. Held-back letters settle in the sink and the call reports success, so nothing is retried.
+FlowOS.Modules.Notifications.Infrastructure.Email.EmailChannelServiceCollectionExtensions.AddEmailChannel(builder.Services);
 builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
 // #4124 — the HTML half of every letter (the EmailLetter shell, component-canon.md §14). Scoped, because it
 // reads the request/worker culture through its IStringLocalizer: a singleton would freeze one language.
@@ -1284,6 +1276,9 @@ builder.Services.AddHealthChecks()
     .AddCheck<FlowOS.Web.Legal.LegalDocumentPublicationHealthCheck>("legal-document-publication", tags: ["deep"]);
 
 var app = builder.Build();
+// #8027 — one line about who this host may write to, so a mis-set switch shows in the log of the first start and not in somebody's inbox.
+app.Logger.LogInformation("{EmailRecipientPolicy}", FlowOS.Modules.Notifications.Infrastructure.Email.EmailRecipientPolicyStartupLog.Describe(
+    app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>>().Value.RecipientPolicy));
 
 // Compute the static-asset cache-bust token from the deployed asset bytes (see AssetVersion / #1796).
 FlowOS.Web.AssetVersion.Initialize(app.Environment);
