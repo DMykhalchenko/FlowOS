@@ -2454,4 +2454,43 @@ Email: {Email}
   <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
     <value>Правило бачать учні до запису. Під час тривоги всі записані отримують сповіщення з маршрутом до укриття.</value>
   </data>
+  <data name="Halls.Mode.Classes" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Halls.Mode.Halls" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="Halls.Mode.Label" xml:space="preserve">
+    <value>Розклад: заняття чи зали</value>
+  </data>
+  <data name="Halls.Days" xml:space="preserve">
+    <value>Дні тижня</value>
+  </data>
+  <data name="Halls.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="Halls.Seats" xml:space="preserve">
+    <value>місць: {0}</value>
+  </data>
+  <data name="Halls.NotForRent" xml:space="preserve">
+    <value>Не здається</value>
+  </data>
+  <data name="Halls.Free" xml:space="preserve">
+    <value>вільно</value>
+  </data>
+  <data name="Halls.Rented" xml:space="preserve">
+    <value>оренда</value>
+  </data>
+  <data name="Halls.Own" xml:space="preserve">
+    <value>свій розклад</value>
+  </data>
+  <data name="Halls.Error" xml:space="preserve">
+    <value>Не вдалося завантажити зали</value>
+  </data>
+  <data name="Halls.StripFree" xml:space="preserve">
+    <value>{0}: вільно {1}</value>
+  </data>
+  <data name="Halls.StripNone" xml:space="preserve">
+    <value>{0}: немає вільних годин</value>
+  </data>
 </root>

@@ -2481,4 +2481,43 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
     <value>Students see the rule before they book. During an alarm everyone booked gets a notification with the route to the shelter.</value>
   </data>
+  <data name="Halls.Mode.Classes" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Halls.Mode.Halls" xml:space="preserve">
+    <value>Halls</value>
+  </data>
+  <data name="Halls.Mode.Label" xml:space="preserve">
+    <value>Schedule: classes or halls</value>
+  </data>
+  <data name="Halls.Days" xml:space="preserve">
+    <value>Days of the week</value>
+  </data>
+  <data name="Halls.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Halls.Seats" xml:space="preserve">
+    <value>seats: {0}</value>
+  </data>
+  <data name="Halls.NotForRent" xml:space="preserve">
+    <value>Not for rent</value>
+  </data>
+  <data name="Halls.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Halls.Rented" xml:space="preserve">
+    <value>rented</value>
+  </data>
+  <data name="Halls.Own" xml:space="preserve">
+    <value>own schedule</value>
+  </data>
+  <data name="Halls.Error" xml:space="preserve">
+    <value>Could not load the halls</value>
+  </data>
+  <data name="Halls.StripFree" xml:space="preserve">
+    <value>{0}: free {1}</value>
+  </data>
+  <data name="Halls.StripNone" xml:space="preserve">
+    <value>{0}: no free hours</value>
+  </data>
 </root>

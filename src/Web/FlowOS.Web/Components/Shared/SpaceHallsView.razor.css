@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Issue 7360 slice 2 — «Зали» inside «Розклад» (board W4-01). Lines and tone, not cards (component-canon §0 law 3): hairline-separated blocks in one mobile-width
+   column. The strip is 15 equal hour cells 07–22; an hour not offered is an empty cell, never a fourth colour (owner Q6). */
+.sh {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 4px 16px max(24px, env(safe-area-inset-bottom));
+}
+
+.sh-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid var(--line);
+}
+
+.sh-day {
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--sumi);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.sh-day[aria-pressed="true"] { border-bottom-color: var(--take); }
+.sh-day:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+.sh-dow { font-size: 11px; font-weight: 600; color: var(--sumi-3); text-transform: lowercase; }
+.sh-date { font-size: 15px; font-weight: 600; }
+.sh-free { font-size: 10px; color: var(--take-ink); }
+
+.sh-hall { padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+
+.sh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sh-name { font-size: 15px; font-weight: 600; color: var(--sumi); }
+.sh-seats { font-weight: 400; font-size: 13px; color: var(--sumi-3); }
+.sh-price { font-size: 13px; color: var(--sumi-2); white-space: nowrap; }
+.sh-price--off { color: var(--sumi-3); font-style: italic; }
+
+.sh-strip {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    height: 30px;
+    margin-top: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line-1);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.sh-cell { display: block; border-left: 1px solid var(--paper-1); box-sizing: border-box; }
+.sh-cell:first-child { border-left: 0; }
+.sh-cell--free { background: var(--tint-press); }
+.sh-cell--rented { background: var(--take); }
+.sh-cell--own { background: var(--sumi-3); }
+.sh-cell--empty { background: transparent; }
+
+.sh-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 12px; font-size: 12px; color: var(--sumi-3); }
+.sh-key { display: inline-flex; align-items: center; gap: 6px; }
+.sh-key .sh-cell { width: 14px; height: 14px; border: 1px solid var(--line-1); border-radius: 3px; }
+
+.sh-skel { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
+.sh-skel-days { height: 52px; border-radius: 6px; background: var(--line); }
+.sh-skel-strip { height: 52px; border-radius: 8px; background: var(--line); }
