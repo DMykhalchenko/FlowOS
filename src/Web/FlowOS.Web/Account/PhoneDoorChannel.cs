@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Identity;
 namespace FlowOS.Web.Account;
 
 /// <summary>
-/// #5292 / DEC-122 ruling 5 — the chat the platform bot can already speak into for a given number, and
+/// #5292 / DEC-122 (channel order reversed by DEC-152) ruling 5 — the chat the platform bot can already speak into for a given number, and
 /// the send that spends it. Shared by every door that asks the question.
 /// </summary>
 /// <remarks>

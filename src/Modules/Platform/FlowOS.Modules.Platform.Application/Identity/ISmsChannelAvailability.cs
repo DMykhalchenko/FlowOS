@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.Platform.Application.Identity;
 
-// #5355 / DEC-122 ruling 7 — "may this stand offer an SMS at all", asked by a SURFACE before it renders
+// #5355 / DEC-122 (channel order reversed by DEC-152) ruling 7 — "may this stand offer an SMS at all", asked by a SURFACE before it renders
 // the choice. Separate from ISmsSender on purpose, and the reason is construction, not taste.
 //
 // ISmsSender is registered as a typed HttpClient whose configure lambda runs when the client is BUILT

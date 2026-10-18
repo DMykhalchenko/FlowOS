@@ -94,7 +94,7 @@ internal sealed class PlatformTelegramVerificationClient : IPlatformTelegramVeri
     // and idempotent (RevokedAtUtc ??= now), by design, the same way DisconnectAsync's tenant-scoped twin
     // (TelegramConnectClient) needs none either. No last-credential guard either: unlike RemoveLoginAsync
     // (Google/Facebook), this binding is not an Identity login provider — losing it degrades the phone-door
-    // sign-in's Telegram leg to its existing SMS fallback (DEC-122 ruling 6), it does not remove a way in.
+    // sign-in's Telegram leg to its existing SMS fallback (DEC-122 (channel order reversed by DEC-152) ruling 6), it does not remove a way in.
     public async Task<bool> DisconnectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();

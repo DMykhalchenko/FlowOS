@@ -381,7 +381,7 @@ else
     private readonly List<ChannelRow> _channelRows = [];
 
     // #5319/#5825 — whether this person's PLATFORM Telegram binding (DEC-101/ADR-0005, the phone-door
-    // verification flow, DEC-122) is active; asked regardless of whether a tenant was resolved.
+    // verification flow, DEC-122 (channel order reversed by DEC-152)) is active; asked regardless of whether a tenant was resolved.
     private bool _platformTelegramConnected;
 
     // #5810 — whether this reader is a practitioner (holds Teacher or Host facet membership, or carries a bare
