@@ -475,10 +475,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/me/profile", Assert.Single(current).GetAttribute("href"));
     }
 
-    // #8008 — dark in production: with Release.Leasing.FindHall off (the default) not even a teacher gets the tile.
+    // #8008 — dark in production: with Release.Leasing.FindHall off (the default) the tile is absent even for a practitioner with a profile.
     [Fact]
-    public void FindHallTile_FlagOff_IsAbsentEvenForTheTeacherFacet()
+    public void FindHallTile_FlagOff_IsAbsentEvenWithAProfile()
     {
+        GivenPractitionerProfile(has: true);
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
@@ -487,16 +488,17 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain(LauncherAccountTiles.FindHallHref, cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")));
     }
 
-    // #7361 — «Знайти зал» belongs to the teaching flow: a teacher facet gets it right before the two account tiles; a student and a
-    // host-run studio do not (they have no profile to book a hall as).
+    // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): with the flag on and a profile it is there
+    // whatever facet is active, and it still sits right before the two account tiles.
     [Theory]
-    [InlineData(AppFacet.Teacher, true)]
-    [InlineData(AppFacet.Host, false)]
-    [InlineData(AppFacet.Student, false)]
-    public void FindHallTile_IsForTheTeacherFacetOnly_AndPrecedesTheAccountTiles(AppFacet facet, bool present)
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Host)]
+    [InlineData(AppFacet.Student)]
+    public void FindHallTile_WithTheFlagOnAndAProfile_IsPresent_WhateverTheFacet(AppFacet facet)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
+        GivenPractitionerProfile(has: true);
         var parameters = facet == AppFacet.Student
             ? Student()
             : TeacherOrHost(facet == AppFacet.Host
@@ -507,14 +509,40 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(parameters);
 
         var all = cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(present, all.Contains(LauncherAccountTiles.FindHallHref));
-        if (!present)
-            return;
-
+        Assert.Contains(LauncherAccountTiles.FindHallHref, all);
         Assert.Equal(LauncherAccountTiles.FindHallHref, all[^3]);
         var tile = cut.Find($"a.ws-tile[href='{LauncherAccountTiles.FindHallHref}']");
         Assert.Equal(LauncherAccountTiles.FindHallId, tile.GetAttribute("data-track-click-tile"));
         Assert.Equal("workspace_tile_open", tile.GetAttribute("data-track-click"));
+    }
+
+    // The gate is the profile, not the role: a teacher-facet account with no practitioner profile does NOT get the tile.
+    [Fact]
+    public void FindHallTile_WithNoProfile_IsAbsentEvenForATeacherFacet()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
+        GivenPractitionerProfile(has: false);
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        var cut = Render(parameters);
+
+        Assert.DoesNotContain(LauncherAccountTiles.FindHallHref, cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")));
+    }
+
+    // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.
+    private void GivenPractitionerProfile(bool has)
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        var profile = has
+            ? new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Марія", "mariia", "Active", [], [], null, null, DateTimeOffset.UtcNow)
+            : null;
+        NSubstitute.SubstituteExtensions.Returns(
+            client.GetOwnProfileAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(profile));
+        Services.AddSingleton(client);
     }
 
     // Each row's tile ids, read back from the rendered hrefs (every cell is `?group=<id>`).
