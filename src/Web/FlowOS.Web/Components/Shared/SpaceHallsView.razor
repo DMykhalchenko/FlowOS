@@ -192,7 +192,7 @@
     }
 
     private string PriceText(SpaceHall hall)
-        => string.Format(CultureInfo.CurrentCulture, "{0} / {1} ₴", hall.HourPriceKopecks / 100, hall.EveningPriceKopecks / 100);
+        => FoundHallText.HourAndEvening(hall.HourPriceKopecks, hall.EveningPriceKopecks, CultureInfo.CurrentCulture);
 
     private static string CellClass(HallCell cell) => cell switch
     {

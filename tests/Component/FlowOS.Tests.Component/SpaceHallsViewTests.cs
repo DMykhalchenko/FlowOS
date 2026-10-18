@@ -91,6 +91,18 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ThePrice_IsWholeHryvniasWhenWhole_AndKopecksWhenNot()
+    {
+        var overview = new SpaceHallsOverview(
+            [Monday],
+            [new SpaceHall(Guid.NewGuid(), "Light hall", 14, true, 12_550, 40_000, [new HallStripDay(Monday, Cells("fffffffffffffff"), 15)])]);
+
+        var cut = RenderView(new FakeSpaceHallsClient(overview));
+
+        cut.WaitForAssertion(() => Assert.Contains("125.50 / 400 ₴", cut.Find(".sh-price").TextContent));
+    }
+
+    [Fact]
     public void TheStripName_ListsWhereTheHallIsFree_AsRanges()
     {
         var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));

@@ -112,18 +112,21 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Equal("Нагадуємо про оплату", row.Last.Text);
     }
 
+    // #8024 (owner ruling 2026-10-18): the inbox is counted by PERSON. This test used to pin the opposite — the host saw the space's conversations only
+    // when the space was NAMED by the role they were in (the tenant claim), so a host in the teacher facet saw nothing of their own studio. The spaces
+    // now come from the account: naming the studio changes nothing for its owner, and a stranger who names it still gets nothing.
     [Fact]
-    public async Task TheHostSeesTheSpacesConversations_OnlyWhenTheySpaceIsNamedAndTheyAreIn_AndTheStudentIsAStudentOfIt()
+    public async Task TheHostSeesTheSpacesConversations_WhetherOrNotTheirRoleNamesTheSpace_AndAStrangerNamingItSeesNone()
     {
         var world_ = await BuildAsync();
         using var _ = world_.Factory;
         await StartAsync(world_.Services, world_.Host, world_.Studio, world_.Student, "Привіт");
 
-        var own = await world_.Client.ListAsync(world_.Host.Value, [], default);
+        var unnamed = await world_.Client.ListAsync(world_.Host.Value, [], default);
         var asSpace = await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default);
         var stranger = await world_.Client.ListAsync(PlatformActorId.New().Value, [world_.Studio.Value], default);
 
-        Assert.Empty(own.Value!);
+        Assert.Equal(Assert.Single(asSpace.Value!).ConversationId, Assert.Single(unnamed.Value!).ConversationId);
         var row = Assert.Single(asSpace.Value!);
         Assert.Equal(ConversationCounterpartKind.Person, row.CounterpartKind);
         Assert.Equal(world_.Student.Value, row.CounterpartId);

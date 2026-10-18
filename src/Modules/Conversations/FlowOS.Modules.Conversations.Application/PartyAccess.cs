@@ -33,4 +33,32 @@ public sealed class PartyAccess
         if (!allowed)
             throw new InvalidOperationException(DomainErrorCodes.Conversations.AuthorNotAuthorisedForSpace);
     }
+
+    /// <summary>
+    /// Every party this person acts as: themselves first, then each space they own or administer (#8024). The spaces come from the account
+    /// (<see cref="ISpaceAuthority.GetSpacesOfAsync"/>), so the list does not depend on which role the person is acting in; the spaces a caller
+    /// names are a hint that adds nothing the authority does not confirm — a named space the person is not in is dropped, never walked.
+    /// </summary>
+    public async Task<IReadOnlyList<ConversationParty>> ActingPartiesAsync(
+        PlatformActorId actor, IReadOnlyCollection<Guid> hintedSpaces, CancellationToken cancellationToken)
+    {
+        var parties = new List<ConversationParty> { ConversationParty.Person(actor) };
+        var seen = new HashSet<Guid>();
+
+        foreach (var space in await _authority.GetSpacesOfAsync(actor, cancellationToken).ConfigureAwait(false))
+            if (seen.Add(space.Value))
+                parties.Add(ConversationParty.Space(space));
+
+        foreach (var hinted in hintedSpaces.Distinct())
+        {
+            if (!seen.Add(hinted))
+                continue;
+
+            var tenant = new TenantId(hinted);
+            if (await _authority.IsOwnerOrAdminAsync(actor, tenant, cancellationToken).ConfigureAwait(false))
+                parties.Add(ConversationParty.Space(tenant));
+        }
+
+        return parties;
+    }
 }

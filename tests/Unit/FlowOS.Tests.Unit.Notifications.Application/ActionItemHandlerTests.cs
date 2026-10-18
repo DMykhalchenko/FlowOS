@@ -310,6 +310,9 @@ public sealed class ActionItemHandlerTests
 
         public Task<IReadOnlyList<PlatformActorId>> GetOwnersAndAdminsAsync(TenantId space, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PlatformActorId>>([.. _allowed.Where(a => a.Item2 == space.Value).Select(a => new PlatformActorId(a.Item1))]);
+
+        public Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TenantId>>([.. _allowed.Where(a => a.Item1 == actor.Value).Select(a => new TenantId(a.Item2))]);
     }
 
     private sealed class FakeActionItems : IActionItemRepository
