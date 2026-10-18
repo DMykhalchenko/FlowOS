@@ -2406,4 +2406,40 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.InPlace" xml:space="preserve">
     <value>In the premises</value>
   </data>
+  <data name="Wizard.Premises.AddOwn" xml:space="preserve">
+    <value>+ Add your own</value>
+  </data>
+  <data name="Wizard.Premises.OwnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Wizard.Premises.OwnGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Wizard.Premises.OwnGroupOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Wizard.Premises.OwnAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Wizard.Premises.OwnDuplicate" xml:space="preserve">
+    <value>This is already in the list</value>
+  </data>
+  <data name="Wizard.Premises.OwnRemove" xml:space="preserve">
+    <value>Remove “{0}”</value>
+  </data>
+  <data name="Wizard.Premises.HoursLabel" xml:space="preserve">
+    <value>How many hours</value>
+  </data>
+  <data name="Wizard.Premises.HoursHint" xml:space="preserve">
+    <value>From 1 to 24.</value>
+  </data>
+  <data name="Wizard.Premises.UpToHours" xml:space="preserve">
+    <value>up to {0} h</value>
+  </data>
+  <data name="Wizard.Premises.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Wizard.Premises.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
 </root>

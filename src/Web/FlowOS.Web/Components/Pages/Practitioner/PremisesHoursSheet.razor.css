@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.phs-sheet { display: flex; flex-direction: column; gap: 4px; }
+.phs-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 6px; }
+.phs-hint { margin: 0; font-size: 0.8125rem; color: var(--sumi-2); }
+.phs-dock { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+.phs-btn {
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.phs-btn:disabled { color: var(--sumi-3); cursor: default; }
+.phs-btn--quiet { color: var(--sumi-2); font-weight: 400; }
+.phs-btn:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }

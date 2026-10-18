@@ -1,0 +1,51 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D48-A3) — the sheet of a condition that takes hours («Генератор · до 6 год»): one number, 1–24 (the catalogue's Hours bound), «Готово», and «Прибрати» when it
+   is already chosen. Nothing is chosen until «Готово». *@
+<FlowSheet Label="@Title" OnClose="OnClose">
+    <div class="phs-sheet">
+        <div class="phs-title">@Title</div>
+
+        <FlowLineField Label="@Shared["Wizard.Premises.HoursLabel"].Value"
+                       Name="premises-hours"
+                       Type="number"
+                       Value="@_text"
+                       OnLiveInput="OnInput"
+                       Required="true" />
+
+        <p class="phs-hint">@Shared["Wizard.Premises.HoursHint"].Value</p>
+
+        <div class="phs-dock">
+            @if (CanRemove)
+            {
+                <button type="button" class="phs-btn phs-btn--quiet" @onclick="OnRemove">@Shared["Wizard.Premises.Remove"].Value</button>
+            }
+            <button type="button" class="phs-btn" disabled="@(!Valid)" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"].Value</button>
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    public const int MinHours = 1;
+    public const int MaxHours = 24;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public int? Hours { get; set; }
+    [Parameter] public bool CanRemove { get; set; }
+    [Parameter] public EventCallback<int> OnDone { get; set; }
+    [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string _text = string.Empty;
+
+    protected override void OnInitialized() => _text = Hours?.ToString() ?? string.Empty;
+
+    private bool Valid => int.TryParse(_text, out var h) && h is >= MinHours and <= MaxHours;
+
+    private void OnInput(string? value) => _text = value ?? string.Empty;
+
+    private Task DoneAsync() => Valid ? OnDone.InvokeAsync(int.Parse(_text)) : Task.CompletedTask;
+}
