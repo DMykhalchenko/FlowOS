@@ -52,7 +52,7 @@ public sealed class TenantOwnershipCoverageTests
     //    tenant does not "belong to" one the way a tenant-owned resource does.
     //  - FlowOSUser: `TenantId` is explicitly nullable — null for platform-scoped users (PlatformOwner,
     //    PlatformAdmin), non-null for studio users — the same "may be a platform actor instead" shape
-    //    DEC-011 already carves out for PractitionerProfile. It also extends ASP.NET's
+    //    DEC-011 (only its InstructorAssignment part is DEC-031's) already carves out for PractitionerProfile. It also extends ASP.NET's
     //    IdentityUser<Guid>, so it cannot satisfy ITenantOwned's non-nullable TenantId contract as-is.
     //    (ScheduleSlot is the same nullable shape (DEC-109/#4952) but is NOT listed here — it
     //    implements INullableTenantOwned instead, checked directly below, which is the shape's

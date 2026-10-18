@@ -157,7 +157,7 @@ section below the two request groups answers that, and only that: **state and me
 - **No action.** Executing an account deletion stays in #4538. Re-running a failed assembly is not
   offered: the operator's recovery for a failed package is the manual flow in the request row above,
   which is unchanged.
-- **Not audited.** The read spans no tenant (a package is platform-owned, DEC-011) and exposes only the
+- **Not audited.** The read spans no tenant (a package is platform-owned, DEC-011 (only its InstructorAssignment part is DEC-031's)) and exposes only the
   subject email the request rows already show, so it takes no `OperatorAuditTrail` entry — the same
   standing as the queue itself. It runs only behind the in-page `PlatformAdmin` gate; a Host reaching the
   route sees the denied state and the client is never called.

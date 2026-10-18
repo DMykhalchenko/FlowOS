@@ -4,7 +4,7 @@ Trace ID: N/A
 Status: Accepted
 Related: #5963 (this decision), #5961 (platform backoffice foundation), #5971 (implements the trail),
 #5978 (studio directory, first consumer), #5879 (users page, first personal-data reader), DEC-134
-(operator role model), DEC-135 (this decision's DEC entry), DEC-011 (a platform actor has no tenant),
+(operator role model), DEC-135 (this decision's DEC entry), DEC-011 (only its InstructorAssignment part is DEC-031's) (a platform actor has no tenant),
 `docs/architecture/tenant-context.md`, `docs/architecture/tenant-strategy.md`,
 `docs/architecture/saas-readiness.md`, `docs/architecture/data-retention.md`,
 `docs/architecture/authorization-model.md` → *Audit for Privileged Actions*

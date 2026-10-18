@@ -476,7 +476,7 @@ public sealed class OrderTests
     }
 
     // The hoteling case, and the one the whole change exists for: a practitioner is paid for a class held
-    // in a studio they do not own. Unconstrained by design — a platform actor has no tenant (DEC-011).
+    // in a studio they do not own. Unconstrained by design — a platform actor has no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)).
     [Fact]
     public void Create_PaidToAPractitionerTeachingInSomeoneElsesStudio_IsAllowed()
     {

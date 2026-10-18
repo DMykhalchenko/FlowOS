@@ -12,7 +12,7 @@ namespace FlowOS.Web.Feed;
 // waiting to read.
 //
 // ACTOR-scoped and unwindowed, for the same reasons as the practitioner's sub-view: the request is
-// platform-owned (DEC-011), and a student has a handful of requests, not an unbounded span.
+// platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)), and a student has a handful of requests, not an unbounded span.
 internal sealed class StudentSessionInterestFeedSource
 {
     private readonly ISessionInterestClient _interest;

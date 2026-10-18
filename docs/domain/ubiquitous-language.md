@@ -91,7 +91,7 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Related terms: Instructor, StudioCollaboration, TeacherPublicPage.
 - Must not be confused with: Instructor (tenant-scoped role assignment), User (auth identity).
 - Example: "TeacherProfile for Maria Kovalenko with 247 clients and 3 active studio collaborations."
-- Architectural note: the only aggregate in FlowOS that does not implement ITenantOwned. See DEC-011.
+- Architectural note: the only aggregate in FlowOS that does not implement ITenantOwned. See DEC-011 (only its InstructorAssignment part is DEC-031's).
 
 ## StudioCollaboration
 - Meaning: working relationship between a TeacherProfile and a Tenant. Has lifecycle (Invited → Active → Paused → Ended) and schedule scope (days, times).

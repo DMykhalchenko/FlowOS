@@ -7,7 +7,7 @@ namespace FlowOS.Modules.Compliance.Domain.Aggregates;
 
 // The platform-scoped sibling of ContactDisclosure (DEC-153, #6561, docs/architecture/
 // privacy-and-compliance.md → Deferred Controls → Platform-scoped disclosures). A teacher reading a
-// platform student's contact through a TeacherStudentEdge has no tenant on either side (DEC-011), so
+// platform student's contact through a TeacherStudentEdge has no tenant on either side (DEC-011 (only its InstructorAssignment part is DEC-031's)), so
 // ContactDisclosure (ITenantOwned) cannot record it. This records the same fact — "this viewer was
 // shown this subject's contact data at this time" — under the same four rules, keyed on two platform
 // actors instead of a tenant + viewer: append-only, no mutator, only Record(...).

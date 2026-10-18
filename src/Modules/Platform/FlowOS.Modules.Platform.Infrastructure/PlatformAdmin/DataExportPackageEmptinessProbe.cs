@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Platform.Infrastructure.PlatformAdmin;
 
-/// <summary>#6078. Any export package built for this actor's own account (DEC-011 — platform-scoped, the dossier spans every tenant the person takes part in).</summary>
+/// <summary>#6078. Any export package built for this actor's own account (DEC-011 (only its InstructorAssignment part is DEC-031's) — platform-scoped, the dossier spans every tenant the person takes part in).</summary>
 public sealed class DataExportPackageEmptinessProbe : IEmptinessProbe
 {
     private readonly PlatformDbContext _db;

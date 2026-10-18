@@ -421,7 +421,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
         });
 
         // DEC-139 §1 (#6043): one row per person, keyed by the actor itself — a second row for one person
-        // cannot exist. Platform-owned (DEC-011): no tenant column. Version is an ordinary column the aggregate
+        // cannot exist. Platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)): no tenant column. Version is an ordinary column the aggregate
         // increments AND the concurrency token: SubjectHidingChanged carries it and consumers order by it, so two
         // writers reading the same version must not both save — the loser's UPDATE matches no row and fails.
         builder.Entity<SubjectHiding>(b =>

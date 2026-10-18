@@ -5,7 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 namespace FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 // DEC-146 (item 5 is DEC-154's) — an opaque (Kind, Guid), never a foreign key: a Practitioner owner is a platform actor with
-// no tenant (DEC-011). Defined locally rather than shared with Scheduling's SlotOwner for the reason
+// no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)). Defined locally rather than shared with Scheduling's SlotOwner for the reason
 // SlotOwner gives: a cross-module project reference would break the boundary the architecture tests
 // enforce. Immutable for the plan's life — ownership is never transferred (DEC-146 rule 3).
 public readonly record struct PlanOwner(PlanOwnerKind Kind, Guid Id)

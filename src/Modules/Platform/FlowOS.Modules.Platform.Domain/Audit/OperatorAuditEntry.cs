@@ -6,7 +6,7 @@ namespace FlowOS.Modules.Platform.Domain.Audit;
 
 // ADR-0022 §1 (#5971) — one row of the central, append-only operator audit trail: an operator changed
 // something, or looked at a person or a studio. Owned by the operator (IPlatformOwned), never by a tenant:
-// a platform actor has no tenant (DEC-011).
+// a platform actor has no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)).
 //
 // APPEND-ONLY BY SHAPE: every member has a private setter and the only ways to build one are the Record*
 // factories, so application code has no path to change an entry. Rows leave only through the retention
