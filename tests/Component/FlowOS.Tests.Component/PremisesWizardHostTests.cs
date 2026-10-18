@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Admin;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -12,17 +16,44 @@ namespace FlowOS.Tests.Component;
 // The rows of each step arrive in later slices, so these tests pin the navigation and the dock, which is all the host does today.
 public sealed class PremisesWizardHostTests : FlowOSTestContext
 {
+    private readonly FakePremisesClient _premises = new();
+    private readonly TenantId _tenant = TenantId.New();
+
+    public PremisesWizardHostTests() => Services.AddSingleton<IPremisesClient>(_premises);
+
+    // The host reads the studio from the signed-in person's claim, like CreateHallPage.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHost()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim("tenant_id", _tenant.Value.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<PremisesWizardHost>());
+    }
+
+    // Step 2 refuses «Next» without a name and an address for the page, so a test that walks through it fills them first.
+    private async Task FillStepTwoAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var inputs = cut.FindAll("input.lf-input");
+        await cut.InvokeAsync(() => inputs[0].Change("Prostir"));
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
+    }
+
     private ShellDockState Dock => Services.GetRequiredService<ShellDockState>();
 
     private string[] KeyLabels() => Dock.Current!.Keys!.Select(k => k.Label).ToArray();
 
-    private Task PressAsync(IRenderedComponent<PremisesWizardHost> cut, int key) =>
+    private Task PressAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int key) =>
         cut.InvokeAsync(() => Dock.Current!.Keys![key].OnClick.InvokeAsync());
 
     [Fact]
     public void Opens_OnStepOne_WithTheFiveTitles_AndTheCreateDock()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         Assert.Equal("New premises · step 1 of 5", cut.Find(".wiz-eyebrow").TextContent);
         Assert.Equal("Your premises", cut.Find("h1").TextContent);
@@ -33,11 +64,13 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task TheFiveStepsAreTheOnesOfD16()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
         var titles = new List<string> { cut.Find("h1").TextContent };
 
         for (var i = 0; i < 4; i++)
         {
+            if (cut.Find("h1").TextContent == "How to find you")
+                await FillStepTwoAsync(cut);
             await PressAsync(cut, 2);
             titles.Add(cut.Find("h1").TextContent);
         }
@@ -48,7 +81,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task Next_GoesForward_AndBack_GoesBack()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         await PressAsync(cut, 2);
         Assert.Equal("How to find you", cut.Find("h1").TextContent);
@@ -61,9 +94,13 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task OnTheLastStep_TheDockOffersCreate_AndNextCannotGoPastIt()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
         for (var i = 0; i < 6; i++)
+        {
+            if (cut.Find("h1").TextContent == "How to find you")
+                await FillStepTwoAsync(cut);
             await PressAsync(cut, 2);
+        }
 
         Assert.Equal("Rental terms", cut.Find("h1").TextContent);
         Assert.Equal(["Back", "Draft", "Create"], KeyLabels());
@@ -73,7 +110,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task BackOnStepOne_StaysOnStepOne()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         // On step one the left key is «Cancel», so press «Back» only after going forward and back again.
         await PressAsync(cut, 2);
@@ -85,7 +122,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task ATapOnASegment_JumpsToThatStep()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
 
@@ -95,7 +132,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task Cancel_GoesToTheVenuesList()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         await PressAsync(cut, 0);
 
@@ -105,7 +142,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public void StepOne_OffersTheKindAndTheThreeModes_RentalFirst()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         Assert.Equal(["Hourly rental", "Own schedule", "Both"], cut.FindAll(".seg-item").Select(e => e.TextContent.Trim()).ToArray());
         Assert.Equal("true", cut.FindAll(".seg-item")[0].GetAttribute("aria-checked"));
@@ -115,7 +152,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepOne_ChoosingAMode_ChangesTheHint_AndSurvivesALeaveAndReturn()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         await cut.InvokeAsync(() => cut.FindAll(".seg-item")[2].Click());
         Assert.Contains("your own schedule has priority", cut.Markup);
@@ -129,7 +166,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task StepTwo_ShowsNoStepOneControls()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         await PressAsync(cut, 2);
 
@@ -140,9 +177,67 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [Fact]
     public void StepOne_ShowsTheDefaultKind_NotAnEmptyField()
     {
-        var cut = Render<PremisesWizardHost>();
+        var cut = RenderHost();
 
         Assert.Equal("Studio", cut.Find(".op-sheet-value").TextContent.Trim());
         Assert.DoesNotContain("op-sheet-value--empty", cut.Find(".op-sheet-value").ClassName);
+    }
+
+    [Fact]
+    public async Task StepTwo_ShowsFreeForAFreeSlug_AndTakenForATakenOne()
+    {
+        var cut = RenderHost();
+        await PressAsync(cut, 2);
+
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
+        Assert.Equal("free ✓", cut.Find(".premises-slug-state").TextContent.Trim());
+
+        _premises.Taken.Add("busy");
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("Busy"));
+        Assert.Equal("taken", cut.Find(".premises-slug-state").TextContent.Trim());
+        Assert.Equal(["prostir", "busy"], _premises.Asked);
+        Assert.All(_premises.AskedBy, id => Assert.Equal(_tenant, id));
+    }
+
+    [Fact]
+    public async Task StepTwo_CannotGoOnWithoutANameAndAnAddress()
+    {
+        var cut = RenderHost();
+        await PressAsync(cut, 2);
+
+        await PressAsync(cut, 2);
+        Assert.Equal("How to find you", cut.Find("h1").TextContent);
+
+        await FillStepTwoAsync(cut);
+        await PressAsync(cut, 2);
+        Assert.Equal("Conditions", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task StepTwo_KeepsWhatWasTyped_WhenYouLeaveAndReturn()
+    {
+        var cut = RenderHost();
+        await PressAsync(cut, 2);
+        await FillStepTwoAsync(cut);
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+
+        Assert.Equal("Prostir", cut.FindAll("input.lf-input")[0].GetAttribute("value"));
+        Assert.Equal("prostir", cut.FindAll("input.lf-input")[1].GetAttribute("value"));
+    }
+
+    private sealed class FakePremisesClient : IPremisesClient
+    {
+        public HashSet<string> Taken { get; } = [];
+        public List<string> Asked { get; } = [];
+        public List<TenantId> AskedBy { get; } = [];
+
+        public Task<bool> IsSlugAvailableAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
+        {
+            Asked.Add(slug);
+            AskedBy.Add(tenantId);
+            return Task.FromResult(!Taken.Contains(slug));
+        }
     }
 }

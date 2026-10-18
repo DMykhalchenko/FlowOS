@@ -2352,4 +2352,25 @@ Email: {Email}
   <data name="Wizard.Premises.Mode.Both.Hint" xml:space="preserve">
     <value>Ваш розклад і вільні години в оренду; свій розклад має пріоритет.</value>
   </data>
+  <data name="Wizard.Premises.Name" xml:space="preserve">
+    <value>Назва простору</value>
+  </data>
+  <data name="Wizard.Premises.Slug" xml:space="preserve">
+    <value>Адреса сторінки</value>
+  </data>
+  <data name="Wizard.Premises.SlugHint" xml:space="preserve">
+    <value>flowos.in.ua/s/…</value>
+  </data>
+  <data name="Wizard.Premises.SlugFree" xml:space="preserve">
+    <value>вільна ✓</value>
+  </data>
+  <data name="Wizard.Premises.SlugTaken" xml:space="preserve">
+    <value>зайнята</value>
+  </data>
+  <data name="Wizard.Premises.SlugChecking" xml:space="preserve">
+    <value>перевіряємо…</value>
+  </data>
+  <data name="Wizard.Premises.City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
 </root>
