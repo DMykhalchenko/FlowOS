@@ -1,0 +1,231 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Geo;
+using FlowOS.Web.Leasing;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7361 slice 2 — docs/ui/pages/me/find-hall/spec.md → Required states. The query itself is pinned by
+// FindFreeHallsHandlerTests / FoundHallPrivacyTests; these tests are about what the page does with an answer.
+public sealed class FindHallPageTests : FlowOSTestContext
+{
+    private const string Photon =
+        """{"features":[{"geometry":{"type":"Point","coordinates":[30.52,50.46]},"properties":{"name":"Поділ","city":"Київ"}}]}""";
+
+    private const string Catalogue = """
+        { "version": "v1",
+          "disciplines": [ { "name": "Vinyasa", "element": "Wood" } ],
+          "groups": [ { "key": "safety", "kind": "Amenity", "nameUk": "Світло й безпека", "nameEn": "Light and safety" } ],
+          "entries": [ { "key": "power.generator", "kind": "Amenity", "group": "safety", "nameUk": "Генератор", "nameEn": "Generator" } ] }
+        """;
+
+    private readonly FakeFindHallClient _client = new();
+
+    public FindHallPageTests()
+    {
+        Services.AddSingleton(TimeProvider.System);
+        Services.AddSingleton<IFindHallClient>(_client);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
+            FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(Catalogue));
+        Services.AddSingleton(new PhotonGeoSuggestionProvider(
+            new HttpClient(new CannedHandler(Photon)),
+            new GeoSuggestionCache(),
+            new ConfigurationBuilder().Build(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<PhotonGeoSuggestionProvider>.Instance));
+    }
+
+    [Fact]
+    public void NoAreaYet_SaysToChooseOne_AndDoesNotSearch()
+    {
+        var cut = RenderPage();
+
+        Assert.Single(cut.FindAll(".fh-note"));
+        Assert.Empty(cut.FindAll(".fh-item"));
+        Assert.Equal(0, _client.Calls);
+    }
+
+    [Fact]
+    public async Task PickingAPlace_SearchesAndListsTheHalls_WithDistancePriceAndConditions()
+    {
+        _client.Result = [Hall("Камерний зал", "Простір Дихання", 0.6, 60000, free: false, amenityKeys: ["power.generator"])];
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item")));
+        var row = cut.Find(".fh-item");
+        Assert.Contains("Камерний зал", row.TextContent);
+        Assert.Contains("Простір Дихання", row.TextContent);
+        Assert.Contains("600", row.TextContent);
+        Assert.Contains("600", cut.Find(".fh-price").TextContent);
+        Assert.Contains(N("Генератор", "Generator"), cut.Find(".fh-item-meta").TextContent);
+        Assert.Equal(1, _client.Calls);
+        Assert.True(_client.Last!.OwnStudios is null or { Count: 0 });
+    }
+
+    [Fact]
+    public async Task AHallTheStudioLetsThisTeacherInFree_ShowsTheWordNotAPrice()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1.2, 45000, free: true)];
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-price--free")));
+        Assert.DoesNotContain("450", cut.Find(".fh-item").TextContent);
+    }
+
+    [Fact]
+    public async Task AHostSearching_PassesTheirOwnStudio_SoItIsNotOfferedBack()
+    {
+        var tenant = Guid.NewGuid();
+        _client.Result = [];
+        var cut = RenderPage(hostOfTenantId: tenant);
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
+        Assert.Contains(_client.Last!.OwnStudios!, t => t.Value == tenant);
+    }
+
+    [Fact]
+    public async Task NothingFound_SaysSo_WithoutAButton()
+    {
+        _client.Result = [];
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-note")));
+        Assert.Empty(cut.FindAll(".fh-item"));
+        Assert.Empty(cut.FindAll(".fh-note button"));
+    }
+
+    [Fact]
+    public async Task TheSearchFailing_ShowsThePlateWithRetry_AndNeverTheExceptionText()
+    {
+        _client.Throws = new IOException("db is down");
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-plate")));
+        Assert.DoesNotContain("db is down", cut.Markup);
+        Assert.Single(cut.FindAll(".fh-retry"));
+
+        _client.Throws = null;
+        _client.Result = [];
+        await cut.InvokeAsync(() => cut.Find(".fh-retry").Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fh-plate")));
+    }
+
+    [Fact]
+    public async Task APersonWithoutAPractitionerProfile_GetsTheGate_NotAnEmptyPage()
+    {
+        _client.Throws = new InvalidOperationException("hall_search.practitioner_required");
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-note a[href='/practitioner/profile']")));
+        Assert.DoesNotContain("hall_search.", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ADateOutsideTheWindow_ShowsTheTypedCopyUnderTheRow()
+    {
+        _client.Throws = new InvalidOperationException("hall_search.date_out_of_range");
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-field-error")));
+        Assert.DoesNotContain("hall_search.", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ChangingTheDuration_SearchesAgainWithIt()
+    {
+        _client.Result = [];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
+
+        await cut.InvokeAsync(() => cut.FindAll(".fh-seg")[0].QuerySelectorAll("button")[2].Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
+        Assert.Equal(3, _client.Last!.DurationHours);
+    }
+
+    [Fact]
+    public async Task ARowWithoutAnyPhoto_HasNoPreviewBlock()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item")));
+        Assert.Empty(cut.FindAll(".fh-thumb"));
+    }
+
+    // The page names an amenity by the viewer's culture; the test host's culture is not what the assertion is about.
+    private static string N(string uk, string en) =>
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
+
+    private static async Task PickPlaceAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await cut.InvokeAsync(() => cut.Find("#fh-where").Input("Поділ"));
+        cut.WaitForElement(".fh-opt", TimeSpan.FromSeconds(5));
+        await cut.InvokeAsync(() => cut.Find(".fh-opt").Click());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? hostOfTenantId = null)
+    {
+        List<Claim> claims = [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())];
+        if (hostOfTenantId is { } tenant)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
+            claims.Add(new Claim(FlowClaimTypes.TenantIdSnakeCase, tenant.ToString()));
+        }
+
+        var state = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))));
+        return Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(x => x.Value, state)
+            .AddChildContent<FindHallPage>());
+    }
+
+    private static FoundHall Hall(string hall, string space, double km, long kopecks, bool free, string[]? amenityKeys = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), hall, space, "slug", null, null, null, km, kopecks, kopecks, new TimeOnly(18, 0),
+            ConfirmationMode.Manual, free, amenityKeys ?? [], [DateTimeOffset.UtcNow.AddHours(2)]);
+
+    private sealed class FakeFindHallClient : IFindHallClient
+    {
+        public IReadOnlyList<FoundHall> Result { get; set; } = [];
+        public Exception? Throws { get; set; }
+        public FindFreeHallsQuery? Last { get; private set; }
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<FoundHall>> FindAsync(FindFreeHallsQuery query, CancellationToken cancellationToken)
+        {
+            Calls++;
+            Last = query;
+            return Throws is { } ex ? Task.FromException<IReadOnlyList<FoundHall>>(ex) : Task.FromResult(Result);
+        }
+    }
+
+    private sealed class CannedHandler(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json) });
+    }
+}

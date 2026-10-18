@@ -229,6 +229,9 @@
   <data name="Nav.Calendar" xml:space="preserve">
     <value>Calendar</value>
   </data>
+  <data name="Nav.FindHall" xml:space="preserve">
+    <value>Find a hall</value>
+  </data>
   <data name="Nav.Profile" xml:space="preserve">
     <value>Profile</value>
   </data>

@@ -475,6 +475,34 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/me/profile", Assert.Single(current).GetAttribute("href"));
     }
 
+    // #7361 — «Знайти зал» belongs to the teaching flow: a teacher facet gets it right before the two account tiles; a student and a
+    // host-run studio do not (they have no profile to book a hall as).
+    [Theory]
+    [InlineData(AppFacet.Teacher, true)]
+    [InlineData(AppFacet.Host, false)]
+    [InlineData(AppFacet.Student, false)]
+    public void FindHallTile_IsForTheTeacherFacetOnly_AndPrecedesTheAccountTiles(AppFacet facet, bool present)
+    {
+        var parameters = facet == AppFacet.Student
+            ? Student()
+            : TeacherOrHost(facet == AppFacet.Host
+                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
+                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
+
+        var cut = Render(parameters);
+
+        var all = cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Equal(present, all.Contains(LauncherAccountTiles.FindHallHref));
+        if (!present)
+            return;
+
+        Assert.Equal(LauncherAccountTiles.FindHallHref, all[^3]);
+        var tile = cut.Find($"a.ws-tile[href='{LauncherAccountTiles.FindHallHref}']");
+        Assert.Equal(LauncherAccountTiles.FindHallId, tile.GetAttribute("data-track-click-tile"));
+        Assert.Equal("workspace_tile_open", tile.GetAttribute("data-track-click"));
+    }
+
     // Each row's tile ids, read back from the rendered hrefs (every cell is `?group=<id>`).
     private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
@@ -487,9 +515,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).Where(h => !IsAccountTile(h)).ToList();
 
     // #7053 — «Профіль» and «Зворотній звʼязок» are not feed cells: the feed-cell assertions above read around
-    // them, and the tests below read only them.
+    // them, and the tests below read only them. #7361 — «Знайти зал» is the same kind of tile (appended by the
+    // sheet, never a ring cell), so the feed-cell counts read around it too; its own tests are below.
     private static bool IsAccountTile(string? href) =>
-        href is "/me/profile" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref;
+        href is "/me/profile" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref or LauncherAccountTiles.FindHallHref;
 
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student()
     {

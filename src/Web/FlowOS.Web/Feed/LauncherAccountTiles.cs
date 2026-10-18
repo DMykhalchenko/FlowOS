@@ -9,4 +9,9 @@ public static class LauncherAccountTiles
     public const string ProfileId = "profile";
     public const string FeedbackId = "feedback";
     public const string FeedbackHref = "/me/feedback";
+
+    // #7361 — «Знайти зал», the Викладання tile of a person with a teacher facet. Appended by LauncherSheet like the two above, but BEFORE them:
+    // it belongs to the teaching flow, the account tiles stay the last two. docs/ui/pages/workspace/spec.md → «Знайти зал».
+    public const string FindHallId = "find-hall";
+    public const string FindHallHref = "/practitioner/find-hall";
 }
