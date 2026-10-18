@@ -51,7 +51,7 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 | `/me/settings/disciplines` | `src/Web/FlowOS.Web/Components/Pages/Student/DisciplinesSettingsPage.razor:2` | `MainLayout` | `[Authorize]` | Student | `pages/me/settings/disciplines/spec.md` | да |
 | `/practitioner/settings/disciplines` | `src/Web/FlowOS.Web/Components/Pages/Practitioner/DisciplinesSettingsPage.razor:2` | `MainLayout` | `Practitioner` | Teacher | `pages/practitioner/settings/disciplines/spec.md` | да |
 | `/admin/settings/disciplines` | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/DisciplinesSettingsPage.razor:2` | `MainLayout` | `StudioStaff` (`:4`) | Host | `pages/admin/settings/disciplines/spec.md` | да |
-| `/me/settings/profile` | `src/Web/FlowOS.Web/Components/Pages/Student/NewAccountProfilePage.razor:2` | `MainLayout` | `[Authorize]` | любой нового аккаунта (gate DEC-121) | `pages/me/settings/profile/spec.md` | да |
+| `/me/settings/profile` | `src/Web/FlowOS.Web/Components/Pages/Student/NewAccountProfilePage.razor:2` | `MainLayout` | `[Authorize]` | любой нового аккаунта (gate DEC-121 (its SMS-only ruling 2 is DEC-122's)) | `pages/me/settings/profile/spec.md` | да |
 | `/admin/settings/studio` | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/StudioSettingsPage.razor:2` | (нет `@layout`; folder default) | `StudioStaff` (из `Admin/_Imports.razor:5`) | Host | `pages/admin/settings/studio/spec.md` — «deep-link fallback (#1890)» | да |
 | `/practitioner/media-library` | `src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor:2` | `MainLayout` (`:3`) | `Practitioner` (`:4`) | Teacher | `pages/practitioner/media-library/spec.md` — «retired (#2324)» | **нет** |
 

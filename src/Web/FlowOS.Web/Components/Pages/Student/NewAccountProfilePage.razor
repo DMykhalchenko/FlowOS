@@ -4,7 +4,7 @@
 @attribute [Authorize]
 @inject NavigationManager Nav
 
-@* The new-account name gate (#5236 / DEC-121) is the «Профіль» category of the unified /settings tree now
+@* The new-account name gate (#5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's)) is the «Профіль» category of the unified /settings tree now
    (#6951): `?gate=new-account` raises the hard gate there. This route survives as the redirect older links and
    in-flight registrations point at; every query parameter it was given (`gate`, `error`, `fos_evt`, …) is carried
    over untouched so the conversion event and a refusal code still reach the page that renders them. *@

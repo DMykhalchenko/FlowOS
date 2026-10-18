@@ -49,7 +49,7 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
         Assert.Contains("Continue with email", cut.Find(".auth-ways").TextContent);
     }
 
-    // DEC-121 — email+password is a RESERVE authenticator, not the door's field. DEC-156 made it a ROW on the
+    // DEC-121 (its SMS-only ruling 2 is DEC-122's) — email+password is a RESERVE authenticator, not the door's field. DEC-156 made it a ROW on the
     // door whose tap opens the sheet on the two fields; the positive half keeps "no email field on the door"
     // from passing for a page that failed to render.
     [Fact]

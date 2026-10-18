@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — flat form on the page tone (§0 lines-not-boxes), one key in the shell dock. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5) — the same hard-gate pattern the disciplines gate uses. |
-| **Status** | live — #5236 / DEC-121 |
+| **Status** | live — #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) |
 
 ## Purpose
 

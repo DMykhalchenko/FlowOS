@@ -88,7 +88,7 @@ D11a поглощает: бар целиком (имя, город, дисцип
 `/p` «Заняття» `#pub-sessions`: лимит 5 + «Показати ще» (`_sessionsExpanded`, `PractitionerPublicProfilePage.razor:248-253,377-380`; cap `GetUpcomingClassesByInstructorAsync` 20) — страничность (D11b); вопрос: при 20 сессиях пути в `/classes` у практика нет. `/s` «Розклад» — превью + «Увесь розклад» (`StudioPublicHomePage.razor:253-263`). `/shop` `product.Category` — подпись. `/pricing` — стопка цен. `/embed/s/{slug}` — мастер Discipline/Teacher/день (`Embed/BookingWidgetPage.razor:190-238,385-387`, состояние компонента) — в D11a не назван, вопрос. `BookingPage` «Онлайн/у студії» `.bk-pay-opt` (`:429-438`) — выбор оплаты.
 
 ## 4. Auth-воронка и embed
-### 4.1 Дверь `/account/sign-in` (D-18/D-19; DEC-121 «одно поле на двери»)
+### 4.1 Дверь `/account/sign-in` (D-18/D-19; DEC-121 (its SMS-only ruling 2 is DEC-122's) «одно поле на двери»)
 | Шаг | Условие | Контролы | Куда |
 |---|---|---|---|
 | 0 | `invite`, `_bookingContext`, `_intent` (`:38-70`) | текст | — |
