@@ -123,6 +123,7 @@
             @foreach (var hall in _halls)
             {
                 <li class="fh-item">
+                  <button type="button" class="fh-item-btn" @onclick="() => OpenSheet(hall)">
                     @if (PreviewOf(hall) is { } preview)
                     {
                         <img class="fh-thumb" src="@preview" alt="" loading="lazy" />
@@ -139,6 +140,7 @@
                     {
                         <span class="fh-price">@FoundHallText.HourPrice(hall.HourPriceKopecks, Localizer["FindHall.PerHour"].Value, CultureInfo.CurrentCulture)</span>
                     }
+                  </button>
                 </li>
             }
         </ul>
@@ -150,6 +152,12 @@
         {
             <button type="button" class="fh-link fh-more" @onclick="ShowMoreAsync">@Localizer["FindHall.ShowMore"]</button>
         }
+    }
+
+    @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
+    {
+        <BookHallSheet Hall="selected" Start="start" Hours="_hours" HourOptions="DurationOptions" Searcher="searcher" Gone="_selectedGone"
+                       OnHoursChanged="SetHoursAsync" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
     }
 </div>
 
@@ -177,6 +185,9 @@
     private FindHallState _state = FindHallState.NoArea;
     private IReadOnlyList<FoundHall> _halls = [];
     private IReadOnlyList<GeoSuggestion> _suggestions = [];
+    private FoundHall? _selected;
+    private DateTimeOffset? _selectedStart;
+    private bool _selectedGone;
     private PlatformActorId? _searcher;
     private IReadOnlyCollection<TenantId> _ownStudios = [];
 
@@ -273,6 +284,39 @@
         return RestartSearchAsync();
     }
 
+    // A row tap opens the rental sheet with the hall and the first free start the search returned (spec → Behaviour).
+    private void OpenSheet(FoundHall hall)
+    {
+        if (hall.FreeStartsUtc.Count == 0)
+            return;
+
+        _selected = hall;
+        _selectedStart = hall.FreeStartsUtc[0];
+        _selectedGone = false;
+    }
+
+    private void CloseSheet()
+    {
+        _selected = null;
+        _selectedStart = null;
+        _selectedGone = false;
+    }
+
+    // The request is made; the hour it took is no longer free, so the list is asked again. The sheet stays on its outcome line until it is closed.
+    private Task SearchAfterBookingAsync() => RestartSearchAsync();
+
+    // After any search the open sheet is matched against the new answer: the same hall at the same start keeps «Забронювати»; anything else is «зайнято».
+    private void RefreshSelection()
+    {
+        if (_selected is not { } selected || _selectedStart is not { } start)
+            return;
+
+        var now = _halls.FirstOrDefault(h => h.HallId == selected.HallId);
+        _selectedGone = now is null || !now.FreeStartsUtc.Contains(start);
+        if (now is not null)
+            _selected = now;
+    }
+
     private Task ShowMoreAsync()
     {
         _take = Math.Min(_take + PageSize, MaxTake);
@@ -332,6 +376,7 @@
             _moreAvailable = found.Count > _take;
             _halls = [.. found.Take(_take)];
             _state = FindHallState.Ready;
+            RefreshSelection();
         }
         catch (OperationCanceledException)
         {

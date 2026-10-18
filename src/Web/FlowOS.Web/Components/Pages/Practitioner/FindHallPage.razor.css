@@ -101,17 +101,31 @@
 .fh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; transition: opacity var(--dur-fade); }
 .fh-list.is-loading { opacity: .6; }
 
-.fh-item {
+.fh-item { display: flex; border-bottom: 1px solid var(--line); }
+
+/* The whole row is one >= 44 px target (spec → Result row); the price is its trailing value, a choice and not a payment. */
+.fh-item-btn {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1;
+    min-width: 0;
     min-height: 64px;
     padding: 10px 2px;
-    border-bottom: 1px solid var(--line);
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
 }
 
+.fh-item-btn:focus-visible { outline: 2px solid var(--ouchre-ink); outline-offset: -2px; }
+
+@media (hover: hover) { .fh-item-btn:hover { background: var(--paper-2); } }
+
 /* The skeleton reserves the final row height, so the list does not jump when it arrives. */
-.fh-item--skeleton { background: var(--paper-2); border-radius: 2px; }
+.fh-item--skeleton { min-height: 64px; background: var(--paper-2); border-radius: 2px; }
 
 .fh-thumb { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
 

@@ -29,11 +29,13 @@ public sealed class FindHallPageTests : FlowOSTestContext
         """;
 
     private readonly FakeFindHallClient _client = new();
+    private readonly FakeRentHallClient _rent = new();
 
     public FindHallPageTests()
     {
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<IFindHallClient>(_client);
+        Services.AddSingleton<IRentHallClient>(_rent);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(Catalogue));
         Services.AddSingleton(new PhotonGeoSuggestionProvider(
@@ -257,6 +259,157 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Equal(31, _client.Last!.Take);
     }
 
+    // ── slice 3: the rental sheet ──
+
+    [Fact]
+    public async Task TappingARow_OpensTheSheet_WithTheTimeLine_TheDomainsSum_AndTheConfirmationMode()
+    {
+        _client.Result = [Hall("Камерний зал", "Простір Дихання", 0.6, 60000, free: false, confirmation: ConfirmationMode.Auto)];
+        _rent.PriceKopecks = 90000;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        Assert.Empty(cut.FindAll(".bh-sheet"));
+
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("900", cut.FindAll(".bh-value")[0].TextContent));
+        Assert.Equal("18:00 – 19:00", cut.Find(".bh-time-range").TextContent.Trim());
+        Assert.Contains("Камерний зал", cut.Find(".bh-title").TextContent);
+        Assert.Equal(FreeStart, _rent.Quoted.Last().StartUtc);
+        Assert.Equal(N("автоматично", "automatic"), cut.FindAll(".bh-value")[1].TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task AFreeHall_ShowsTheWord_AndAsksNoQuote()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: true)];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        Assert.Equal(N("безкоштовно", "free"), cut.FindAll(".bh-value")[0].TextContent.Trim());
+        Assert.Empty(_rent.Quoted);
+    }
+
+    [Fact]
+    public async Task Booking_AsksForTheFirstFreeStartAndTheChosenDuration_AsTheSignedInPerson_AndSearchesAgain()
+    {
+        var actor = Guid.NewGuid();
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var cut = RenderPage(actorId: actor);
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+        var callsBefore = _client.Calls;
+
+        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-done")));
+        var asked = Assert.Single(_rent.Requested);
+        Assert.Equal(actor, asked.Requester.Value);
+        Assert.Equal(FreeStart, asked.Window.StartUtc);
+        Assert.Equal(1, asked.Window.DurationHours);
+        cut.WaitForAssertion(() => Assert.True(_client.Calls > callsBefore));
+        Assert.Empty(cut.FindAll(".bh-btn--book"));
+    }
+
+    [Fact]
+    public async Task ARefusedRequest_ShowsTheTypedCopy_NeverTheCode_AndStaysOpen()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        _rent.RequestThrows = new InvalidOperationException("hall_rental.window_taken");
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-message")));
+        Assert.DoesNotContain("hall_rental.", cut.Markup);
+        Assert.Empty(cut.FindAll(".bh-done"));
+        Assert.Single(cut.FindAll(".bh-btn--book"));
+    }
+
+    [Fact]
+    public async Task ChangingTheDurationInTheSheet_SearchesAgain_AndWhenTheStartIsNoLongerFree_TurnsBookingOff()
+    {
+        var id = Guid.NewGuid();
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, hallId: id)];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        _client.Result = [];
+        await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[1].Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Last!.DurationHours));
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".bh-btn--book").HasAttribute("disabled")));
+        Assert.Single(cut.FindAll(".bh-message"));
+    }
+
+    [Fact]
+    public async Task Back_ClosesTheSheet_WithoutAskingForAnything()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        await cut.InvokeAsync(() => cut.Find(".bh-btn--back").Click());
+
+        Assert.Empty(cut.FindAll(".bh-sheet"));
+        Assert.Empty(_rent.Requested);
+    }
+
+    // Review of #8007: the search that follows a booking no longer lists the hour it took, and the sheet must not say «зайнято» beside «заброньовано».
+    [Fact]
+    public async Task AfterAConfirmedBooking_TheSheetSaysBooked_AndNeverAlsoThatTheHourIsTaken()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: ConfirmationMode.Auto)];
+        _rent.Confirmed = true;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        _client.Result = [];
+        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(N("Зал заброньовано.", "Hall booked."), cut.Find(".bh-done").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
+        Assert.Empty(cut.FindAll(".bh-message"));
+    }
+
+    [Fact]
+    public async Task ALateQuote_NeverOverwritesTheSumOfTheDurationNowOnScreen()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var late = new TaskCompletionSource();
+        _rent.HeldQuotes.Enqueue((late, 11100));
+        _rent.PriceKopecks = 22200;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+        cut.WaitForAssertion(() => Assert.Single(_rent.Quoted));
+
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[1].Click());
+        cut.WaitForAssertion(() => Assert.Contains("222", cut.FindAll(".bh-value")[0].TextContent));
+
+        late.SetResult();
+        await Task.Delay(150);
+
+        Assert.Contains("222", cut.FindAll(".bh-value")[0].TextContent);
+        Assert.DoesNotContain("111", cut.FindAll(".bh-value")[0].TextContent);
+    }
+
     // The page names an amenity by the viewer's culture; the test host's culture is not what the assertion is about.
     private static string N(string uk, string en) =>
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
@@ -268,9 +421,9 @@ public sealed class FindHallPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => cut.Find(".fh-opt").Click());
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? hostOfTenantId = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? hostOfTenantId = null, Guid? actorId = null)
     {
-        List<Claim> claims = [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())];
+        List<Claim> claims = [new Claim(FlowClaimTypes.PlatformActorId, (actorId ?? Guid.NewGuid()).ToString())];
         if (hostOfTenantId is { } tenant)
         {
             claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
@@ -283,9 +436,14 @@ public sealed class FindHallPageTests : FlowOSTestContext
             .AddChildContent<FindHallPage>());
     }
 
-    private static FoundHall Hall(string hall, string space, double km, long kopecks, bool free, string[]? amenityKeys = null) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), hall, space, "slug", null, null, null, km, kopecks, kopecks, new TimeOnly(18, 0),
-            ConfirmationMode.Manual, free, amenityKeys ?? [], [DateTimeOffset.UtcNow.AddHours(2)]);
+    // 15:00Z on 19 Oct 2026 is 18:00 in Kyiv (summer time ends on the 25th), the studio zone the test host reads.
+    private static readonly DateTimeOffset FreeStart = new(2026, 10, 19, 15, 0, 0, TimeSpan.Zero);
+
+    private static FoundHall Hall(
+        string hall, string space, double km, long kopecks, bool free, string[]? amenityKeys = null,
+        ConfirmationMode confirmation = ConfirmationMode.Manual, Guid? hallId = null) =>
+        new(Guid.NewGuid(), hallId ?? Guid.NewGuid(), hall, space, "slug", null, null, null, km, kopecks, kopecks, new TimeOnly(18, 0),
+            confirmation, free, amenityKeys ?? [], [FreeStart]);
 
     private sealed class FakeFindHallClient : IFindHallClient
     {
@@ -304,6 +462,38 @@ public sealed class FindHallPageTests : FlowOSTestContext
             if (Gate is { } gate)
                 await gate.Task;
             return Throws is { } ex ? throw ex : Result;
+        }
+    }
+
+    private sealed class FakeRentHallClient : IRentHallClient
+    {
+        public long PriceKopecks { get; set; } = 60000;
+        public bool Confirmed { get; set; }
+        public Exception? RequestThrows { get; set; }
+
+        /// <summary>Quotes that do not answer until their gate opens, in the order asked — so a test can make an EARLIER quote arrive LATE.</summary>
+        public Queue<(TaskCompletionSource Gate, long Price)> HeldQuotes { get; } = new();
+        public List<HallWindow> Quoted { get; } = [];
+        public List<(PlatformActorId Requester, HallWindow Window)> Requested { get; } = [];
+
+        public async Task<HallQuote> QuoteAsync(HallWindow window, CancellationToken cancellationToken)
+        {
+            Quoted.Add(window);
+            if (HeldQuotes.TryDequeue(out var held))
+            {
+                await held.Gate.Task;
+                return new HallQuote(held.Price, window.EndUtc);
+            }
+
+            return new HallQuote(PriceKopecks, window.EndUtc);
+        }
+
+        public Task<HallRentalOutcome> RequestAsync(PlatformActorId requester, HallWindow window, CancellationToken cancellationToken)
+        {
+            if (RequestThrows is { } ex)
+                return Task.FromException<HallRentalOutcome>(ex);
+            Requested.Add((requester, window));
+            return Task.FromResult(new HallRentalOutcome(Guid.NewGuid(), Confirmed));
         }
     }
 

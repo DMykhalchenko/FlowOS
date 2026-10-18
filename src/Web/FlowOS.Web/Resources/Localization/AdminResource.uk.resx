@@ -6748,4 +6748,34 @@
   <data name="FindHall.NoPower" xml:space="preserve">
     <value>без живлення</value>
   </data>
+  <data name="FindHall.Sheet.Direct" xml:space="preserve">
+    <value>Залу напряму</value>
+  </data>
+  <data name="FindHall.Sheet.Confirmation" xml:space="preserve">
+    <value>Підтвердження</value>
+  </data>
+  <data name="FindHall.Sheet.Manual" xml:space="preserve">
+    <value>вручну</value>
+  </data>
+  <data name="FindHall.Sheet.Auto" xml:space="preserve">
+    <value>автоматично</value>
+  </data>
+  <data name="FindHall.Sheet.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="FindHall.Sheet.Book" xml:space="preserve">
+    <value>Забронювати</value>
+  </data>
+  <data name="FindHall.Sheet.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="FindHall.Sheet.Gone" xml:space="preserve">
+    <value>Цей час уже зайнято</value>
+  </data>
+  <data name="FindHall.Sheet.Pending" xml:space="preserve">
+    <value>Запит надіслано. Студія підтвердить його сама.</value>
+  </data>
+  <data name="FindHall.Sheet.Confirmed" xml:space="preserve">
+    <value>Зал заброньовано.</value>
+  </data>
 </root>

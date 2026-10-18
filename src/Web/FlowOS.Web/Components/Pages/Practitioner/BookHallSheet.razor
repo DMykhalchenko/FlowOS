@@ -1,0 +1,165 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Leasing.Domain.Rentals
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IRentHallClient RentHall
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<BookHallSheet> Logger
+
+@* #7361 slice 3 — «Оренда залу» (docs/ui/pages/me/find-hall/spec.md → Rental sheet, board BookHall.html). The short sheet of component-canon §4e: the title and
+   «who / where», the time line, fact rows (the urgency in the colour of the value, no captions, nothing the previous screen already shows), dock «Назад · Забронювати».
+   The sum is TEXT — «Залу напряму» — because the platform takes no payment: rent is recorded and paid to the hall directly (DEC-221). *@
+<FlowSheet Label="@Hall.HallName" OnClose="OnClose">
+    <div class="bh-sheet">
+        <div class="bh-title">@Hall.HallName</div>
+        <div class="bh-where">@Hall.SpaceName · @FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)</div>
+
+        <div class="bh-time">
+            <span class="bh-time-range">@TimeRange</span>
+            <span class="bh-time-date">@StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture)</span>
+        </div>
+
+        <div class="bh-row">
+            <span class="bh-label" id="bh-hours-label">@Localizer["FindHall.Duration"]</span>
+            <div class="bh-seg" role="radiogroup" aria-labelledby="bh-hours-label">
+                @foreach (var hours in HourOptions)
+                {
+                    <button type="button" role="radio" aria-checked="@(hours == Hours)" class="bh-seg-opt @(hours == Hours ? "is-on" : null)"
+                            disabled="@(_busy || _outcome is not null)" @onclick="() => OnHoursChanged.InvokeAsync(hours)">
+                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="bh-row">
+            <span class="bh-label">@Localizer["FindHall.Sheet.Direct"]</span>
+            <span class="bh-value">@SumText</span>
+        </div>
+
+        <div class="bh-row">
+            <span class="bh-label">@Localizer["FindHall.Sheet.Confirmation"]</span>
+            <span class="bh-value">@(Hall.Confirmation == ConfirmationMode.Auto ? Localizer["FindHall.Sheet.Auto"] : Localizer["FindHall.Sheet.Manual"])</span>
+        </div>
+
+        @* «Зайнято» only while nothing has been asked: once a request is made the hour is NOT free any more, and saying so beside «Зал заброньовано» would contradict it. *@
+        @if (Gone && _outcome is null)
+        {
+            <p class="bh-message" role="alert">@Localizer["FindHall.Sheet.Gone"]</p>
+        }
+        else if (_message is not null)
+        {
+            <p class="bh-message" role="alert">@_message</p>
+        }
+
+        @if (_outcome is { } outcome)
+        {
+            <p class="bh-done" role="status">@(outcome.Confirmed ? Localizer["FindHall.Sheet.Confirmed"] : Localizer["FindHall.Sheet.Pending"])</p>
+        }
+
+        <FlowPlate Class="bh-dock">
+            <button type="button" class="bh-btn bh-btn--back" @onclick="OnClose">@(_outcome is null ? Localizer["FindHall.Sheet.Back"] : Localizer["FindHall.Sheet.Close"])</button>
+            @if (_outcome is null)
+            {
+                <button type="button" class="bh-btn bh-btn--book" disabled="@(_busy || Gone)" @onclick="BookAsync">@(_busy ? "…" : Localizer["FindHall.Sheet.Book"])</button>
+            }
+        </FlowPlate>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public FoundHall Hall { get; set; } = null!;
+
+    /// <summary>The start the teacher is asking for — one of the hall's free starts the search returned.</summary>
+    [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
+
+    [Parameter, EditorRequired] public int Hours { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<int> HourOptions { get; set; } = [];
+
+    /// <summary>The signed-in person asking. Passed by the page from the session — the sheet reads no claim itself.</summary>
+    [Parameter, EditorRequired] public PlatformActorId Searcher { get; set; }
+
+    /// <summary>True when the search that followed a change of duration no longer lists this start: the hour is taken, and «Забронювати» is off.</summary>
+    [Parameter] public bool Gone { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback<int> OnHoursChanged { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnBooked { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private HallQuote? _quote;
+    private string? _quotedFor;
+    private string? _message;
+    private HallRentalOutcome? _outcome;
+    private bool _busy;
+
+    private string TimeRange =>
+        $"{StudioTime.ToDisplay(Start):HH:mm} – {StudioTime.ToDisplay(Start.AddHours(Hours)):HH:mm}";
+
+    private string SumText => Hall.FreeForSearcher
+        ? Localizer["FindHall.Free"].Value
+        : _quote is { } quote
+            ? FoundHallText.Sum(quote.PriceKopecks, CultureInfo.CurrentCulture)
+            : "…";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = $"{Hall.HallId}|{Start:O}|{Hours}";
+        if (key == _quotedFor || Hall.FreeForSearcher)
+            return;
+
+        _quotedFor = key;
+        _quote = null;
+        _message = null;
+        try
+        {
+            var quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            // A quicker change of duration has already asked for another sum: this answer is for a window no longer on screen.
+            if (key == _quotedFor)
+                _quote = quote;
+        }
+        catch (InvalidOperationException ex) when (key == _quotedFor)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex) when (key == _quotedFor)
+        {
+            Logger.LogError(ex, "Pricing a hall rental failed for hall {HallId}", Hall.HallId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+    }
+
+    private async Task BookAsync()
+    {
+        if (_busy || Gone)
+            return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            _outcome = await RentHall.RequestAsync(Searcher, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            await OnBooked.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Requesting a hall rental failed for hall {HallId}", Hall.HallId);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

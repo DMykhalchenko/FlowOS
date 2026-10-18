@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile, a **search surface**: three parameter rows over a list. Not a feed cell — see *Why not a feed cell* |
 | **Mockup** | board `docs/ui/redesign/canvas/FindHall.html` (W4-03) for the page, `BookHall.html` (W4-04) for the sheet. No `mockup.html` of its own: the boards are the эталон, a second mockup would be a parallel one |
 | **Эталон** | D16-R4, D16-R5, DEC-225; component-canon §4e (short sheet, D17-K1…K5), §4a (dock) |
-| **Status** | slice 1 (the read) is PR #7977; slice 2 (this page — parameters, list, states — and the launcher tile) is built in #7361; the rental sheet (slice 3) is not |
+| **Status** | slice 1 (the read) is PR #7977; slice 2 (this page — parameters, list, states — and the launcher tile) and slice 3 (the rental sheet and «Забронювати», `BookHallSheet.razor`) are built in #7361 |
 
 ## Purpose
 
@@ -90,7 +90,7 @@ price**.
 A typed error from the search shows its `DomainErrorLocalizer` text (uk/en) next to the row it concerns
 (duration, date, radius → under the row; the profile error → the gate). Nothing prints a raw code.
 
-## Rental sheet (slice 3, `BookHall.html`)
+## Rental sheet (slice 3, `BookHall.html`, `BookHallSheet.razor`)
 
 The sheet follows the short-sheet rule §4e (D17-K1…K4): the title and «who / where» («Камерний зал / Простір
 Дихання · 600 м»), the **time line** «18:00 – 19:30» with the date on the right (the duration is not
@@ -132,12 +132,14 @@ a `Pending` request does not make an hour busy (the host confirms, the first con
 
 ## Discrepancies / backlog
 
-- #7361 — slice 3 (the sheet and «Забронювати»). Until it lands a result row is text only: nothing opens on a tap.
-- The event wizard link of the sheet's switch needs #7317 on.
+- #7361 — the switch «Одразу створити заняття» of the sheet is NOT built: it opens the event wizard with the hall and the time, and the wizard
+  (#7317) is not complete. It comes with `Release.Scheduling.EventWizard` on; until then the sheet has no switch, as the sheet section says.
 - **Built differently from the text above, on purpose, until the read grows:**
   - *Duration* is whole hours (1 · 2 · 3 · 4 · 6 · 8): `FindFreeHallsQuery.DurationHours` is an `int`, so the board's 1,5 h step needs a
     read that takes minutes.
   - *Shelter* shows as the catalogue's name only («Укриття»): `FoundHall` carries amenity **keys**, not the detail (the shelter's
     distance, «в будівлі»), so «укриття 150 м» of the board needs the read to return the detail.
+  - *The sheet's duration* is whole hours too (the same list as the page); changing it re-runs the search, and when the start is no longer free the
+    sheet says so and turns «Забронювати» off. The sum is priced by `RentalTerms.PriceOf` through `IRentHallClient`, never by arithmetic in the page.
   - *«Показати ще»* asks the read for 30 more (up to 100) instead of paging.
 - The «last district» convenience (`localStorage`) is not built; the point is kept in the page's state only, not in the URL query.

@@ -25,4 +25,10 @@ public sealed class FoundHallTextTests
     [InlineData(0, "0 ₴/год")]
     public void HourPrice_IsWholeHryvniasWhenWhole_AndKopecksOnlyWhenNot(long kopecks, string expected)
         => Assert.Equal(expected, FoundHallText.HourPrice(kopecks, "{0} ₴/год", Uk));
+
+    [Theory]
+    [InlineData(90000, "900 ₴")]
+    [InlineData(45050, "450,50 ₴")]
+    public void Sum_IsWholeHryvniasWhenWhole_WithTheSignAfterIt(long kopecks, string expected)
+        => Assert.Equal(expected, FoundHallText.Sum(kopecks, Uk));
 }
