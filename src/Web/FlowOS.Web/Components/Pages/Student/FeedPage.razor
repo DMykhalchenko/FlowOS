@@ -52,6 +52,7 @@
 @inject IJSRuntime JS
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
+@inject FlowOS.Web.Leasing.ISpaceHallsClient SpaceHalls
 @inject FlowOS.Web.Student.IFollowClient FollowClient
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IAsyncDisposable
@@ -72,6 +73,13 @@
     {
         <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
     }
+    @* #7360 — «Заняття · Зали» (D16-R1, owner Q1/Q2): a separate two-option switch above the cell body, only in the space's «Розклад» and only for a space with at
+       least one hall; «Зали» replaces the cell body, the three sub-views «Відкриті · Чернетки · Усі» stay untouched under «Заняття». *@
+    @if (HallsAvailable)
+    {
+        <FlowSegmented Class="me-halls-switch" Items="HallsModeLabels" ActiveIndex="@(_hallsMode ? 1 : 0)" ActiveIndexChanged="OnHallsModeChanged"
+                       AriaLabel="@Shared["Halls.Mode.Label"]" />
+    }
     @if (ShowPlate)
     {
         <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged"
@@ -84,6 +92,12 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
+    @if (HallsShown && _tenantId is { } hallsTenant)
+    {
+        <SpaceHallsView Tenant="hallsTenant" />
+    }
+    else
+    {
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
     @if (_actorId is null && _initialized)
@@ -1546,6 +1560,7 @@
             }
         </Detail>
     </FlowMasterDetail>
+    }
 </div>
 
 @code {
@@ -1750,7 +1765,41 @@
     // search into the top-bar; it now holds the period scope on a timeline cell and nothing elsewhere, at
     // the same height either way (owner, 2026-09-24: an empty plate, not an inert control). With the
     // search out of the pinned stack, #5593's deferred count-gate question has no subject left.
-    private bool ShowPlate => _actorId is not null;
+    private bool ShowPlate => _actorId is not null && !HallsShown;
+
+    // #7360 — «Зали» inside the studio cell. The gate is "this space has at least one hall" (owner Q2); it is read once per tenant, off the feed's own load.
+    private bool _hallsMode;
+    private bool _hasHalls;
+    private TenantId? _hallsGateFor;
+    private bool HallsAvailable => _cell?.Id == FeedGroupPolicy.StudioId && _hasHalls && _tenantId.HasValue;
+    private bool HallsShown => HallsAvailable && _hallsMode;
+    private string[] HallsModeLabels => [Shared["Halls.Mode.Classes"].Value, Shared["Halls.Mode.Halls"].Value];
+
+    private Task OnHallsModeChanged(int index)
+    {
+        _hallsMode = index == 1;
+        return Task.CompletedTask;
+    }
+
+    private async Task EnsureHallsGateAsync()
+    {
+        if (_cell?.Id != FeedGroupPolicy.StudioId || _tenantId is not { } tenant || _hallsGateFor == tenant)
+            return;
+
+        try
+        {
+            _hasHalls = await SpaceHalls.HasHallsAsync(tenant, CancellationToken.None);
+            _hallsGateFor = tenant;
+        }
+        catch (Exception ex)
+        {
+            // The switch is an addition to the cell: if the check fails the cell simply has no switch, and the feed is untouched.
+            _hasHalls = false;
+            Logger.LogWarning(ex, "Checking whether {Tenant} has halls failed", tenant);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
     // The «в календар» terminus only appears once the feed is long enough that the jump earns its
     // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
     private const int CalendarTerminusThreshold = 15;
@@ -2245,6 +2294,7 @@
             return;
         }
 
+        _ = EnsureHallsGateAsync();
         _feedState = FeedState.Loading;
         _showSkeleton = false;
         _skeletonDelayCts?.Cancel();
