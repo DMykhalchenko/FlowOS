@@ -50,7 +50,7 @@ public enum FeedRole
 
     // «Інтерес» (#6236) — the session-interest signals students have sent THIS practitioner and not yet
     // answered, the third sub-view of «Бронювання» (owner ruling 2026-09-30). TEACHER only, ACTOR-scoped
-    // with no tenant guard: `SessionInterestRequest` is platform-owned (DEC-011), so a practitioner with no
+    // with no tenant guard: `SessionInterestRequest` is platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)), so a practitioner with no
     // studio is exactly who most needs to see that a student asked for their time.
     SessionInterest,
 

@@ -85,7 +85,7 @@ public sealed class PlatformAdminReadPathGuardTests
 
         // Non-empty AND able to say yes: a scan that read no files, or whose pattern matched nothing it
         // could ever match, is the same green as a clean tree. ITenantOwned is the control — it is in the
-        // tree by DEC-011's own design (ADR-0022 counted 68 files), so the reader demonstrably reads.
+        // tree by DEC-011 (only its InstructorAssignment part is DEC-031's)'s own design (ADR-0022 counted 68 files), so the reader demonstrably reads.
         Assert.True(files.Count > 200, $"Read only {files.Count} source files — the scan is not reading src/.");
         Assert.True(
             files.Count(f => f.Text.Contains("ITenantOwned", StringComparison.Ordinal)) > 10,

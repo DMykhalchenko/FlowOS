@@ -22,7 +22,7 @@ public static class FeedNotificationCells
 
     // Counted templates that are actor-scoped by TEMPLATE, on a cell that is otherwise tenant-scoped. «Інтерес» is
     // a sub-view of «Бронювання» (#6236), whose count is per studio — but a session-interest request is
-    // platform-owned (DEC-011) and its notification is filed under TenantId.Platform, never the reader's
+    // platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)) and its notification is filed under TenantId.Platform, never the reader's
     // studio, so the tenant check would drop it for everyone, including the practitioner with no studio it
     // exists for. The unread read is already keyed on the reader's own recipient refs, so an actor-scoped
     // count cannot reach anyone else's. Scoping the whole «Бронювання» cell instead (ActorScoped) would let

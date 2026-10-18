@@ -75,7 +75,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 
 ### Aggregate: DataExportPackage
 - Purpose: the machine-assembled answer to a `DataExport` request — what was built, where it was stored, and the expiring link it was handed over through (#4539). This is the mechanism that replaces the manual fulfillment `PrivacyRequest` above was shipped with; the operator path remains as the fallback whenever assembly or delivery fails.
-- Scope: platform-scoped (`IPlatformOwned`, owns `PlatformActorId`), for the same reason `PrivacyRequest` is (DEC-011) — the dossier spans every tenant the actor takes part in, so no tenant owns it. Only the READ crosses tenants; ownership does not.
+- Scope: platform-scoped (`IPlatformOwned`, owns `PlatformActorId`), for the same reason `PrivacyRequest` is (DEC-011 (only its InstructorAssignment part is DEC-031's)) — the dossier spans every tenant the actor takes part in, so no tenant owns it. Only the READ crosses tenants; ownership does not.
 - Deliberately holds no reference to `PrivacyRequest`: the two are joined by events over the outbox, which is what keeps the manual admin path working unchanged when the automated one fails.
 - Invariants:
   - INV-PRIV-002: a package cannot be marked Delivered before it has been built — there is nothing to deliver, and the event raised on delivery is what completes the `PrivacyRequest`

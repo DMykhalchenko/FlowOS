@@ -9,6 +9,6 @@ namespace FlowOS.BuildingBlocks.Application.Platform;
 /// written without saying WHO is reading, so an unaudited cross-tenant read is not something a caller can
 /// forget to do — it does not compile.
 /// </summary>
-/// <param name="Actor">The operator's <see cref="PlatformActorId"/> — never a tenant (DEC-011).</param>
+/// <param name="Actor">The operator's <see cref="PlatformActorId"/> — never a tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)).</param>
 /// <param name="CorrelationId">The request's correlation id, so an audit entry joins to the structured log.</param>
 public sealed record OperatorContext(PlatformActorId Actor, string? CorrelationId = null);

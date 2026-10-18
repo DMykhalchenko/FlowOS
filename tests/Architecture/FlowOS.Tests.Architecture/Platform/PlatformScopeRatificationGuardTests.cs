@@ -21,7 +21,7 @@ namespace FlowOS.Tests.Architecture.Platform;
 /// root must appear in AGENTS.md's marker-less table, every row of that table must still name a real
 /// marker-less type, and every row must cite a decision that exists in the decision log. It does NOT
 /// require an <see cref="IPlatformOwned"/> type to be listed anywhere — implementing the marker IS the
-/// ratification (DEC-011), and treating the list as a census of those 22 types is the reading DEC-115
+/// ratification (DEC-011 (only its InstructorAssignment part is DEC-031's)), and treating the list as a census of those 22 types is the reading DEC-115
 /// rejected, because two of the types the list has always named do not implement it at all.
 /// </summary>
 public sealed class PlatformScopeRatificationGuardTests

@@ -148,7 +148,7 @@ public interface IPaymentRepository
 
     // #6093, DEC-137 §4/§6 — every settlement row this PLATFORM ACTOR is billed under, across every
     // tenant they have ever paid in. Platform-wide like the sweeps above, for the same reason: an
-    // operator account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011).
+    // operator account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011 (only its InstructorAssignment part is DEC-031's)).
     Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken);
 
     // #6293 — the payee's analog of GetByTenantInWindowAsync, for the Teacher facet's «Оплати» cell.

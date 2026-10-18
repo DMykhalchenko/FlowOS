@@ -7,7 +7,7 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 
-// #6652 — a teacher's personal invitation to one named person. Platform-owned by the teacher (DEC-011): a
+// #6652 — a teacher's personal invitation to one named person. Platform-owned by the teacher (DEC-011 (only its InstructorAssignment part is DEC-031's)): a
 // studio-less teacher has no tenant, so this cannot be ITenantOwned, and it deliberately creates no CRM
 // Client (DEC-097 keeps the studio client list and the platform graph apart). Accepting it opens the
 // teacher→student edge — the DEC-123 point 2 named exception, a relationship formed outside any booking.

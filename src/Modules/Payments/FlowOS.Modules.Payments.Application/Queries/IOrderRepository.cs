@@ -54,7 +54,7 @@ public interface IOrderRepository
 
     // #6093, DEC-137 §4/§6 — every order this PLATFORM ACTOR is billed under, across every tenant they
     // have ever paid in. Platform-wide like GetUnattemptedAsync above, for the same reason: an operator
-    // account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011).
+    // account merge has no tenant in context, and PlatformActorId is tenant-less (DEC-011 (only its InstructorAssignment part is DEC-031's)).
     Task<IReadOnlyList<Order>> GetByClientAsync(PaymentClientId clientId, CancellationToken cancellationToken);
 
     // #6293 — the PAYEE's analog of GetByTenantInWindowAsync: the orders opened inside a window that

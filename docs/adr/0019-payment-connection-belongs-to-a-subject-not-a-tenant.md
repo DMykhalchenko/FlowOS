@@ -2,7 +2,7 @@
 
 Trace ID: TRC-PATTERN-PAYMENT-001
 Status: Accepted (owner ruling, 2026-08-27)
-Related: DEC-094 (hoteling), DEC-095, DEC-011 (PractitionerProfile is platform-scoped),
+Related: DEC-094 (hoteling), DEC-095, DEC-011 (only its InstructorAssignment part is DEC-031's) (PractitionerProfile is platform-scoped),
 ADR-0002 (shared PostgreSQL with TenantId isolation), ADR-0017 (order and settlement ledger)
 
 ## Context
