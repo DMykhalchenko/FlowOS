@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.premises-step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 1rem);
+}
+
+.premises-step-hint {
+    margin: 0;
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
