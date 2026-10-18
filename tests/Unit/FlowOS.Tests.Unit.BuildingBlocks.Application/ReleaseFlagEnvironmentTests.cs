@@ -15,9 +15,6 @@ public sealed class ReleaseFlagEnvironmentTests
     // change that turns the flag on.
     private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Release.Attendance.StudioLessOccurrence"] =
-            "starts sending reminder and closed-class e-mail, and staging mail goes through the real Brevo relay; the owner's condition "
-            + "(2026-10-18) is to confirm staging writes only to a sink or test mailboxes before this flag is switched on",
     };
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.

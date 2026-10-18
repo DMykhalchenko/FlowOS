@@ -4,6 +4,7 @@
    Outside the hard gate it saves itself inline like every other settings row (page-canon §5a, #5611); under
    the first-run gate (`GateActive`) the single page-level «Зберегти й активувати» key is the only manual
    action, because it activates the account and navigates away. *@
+@using FlowOS.BuildingBlocks.Domain.Contact
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Student
@@ -152,11 +153,13 @@ else if (_savedMessage is not null)
     }
 
     // #3229 — the display name used only if the StudentProfile has to be provisioned defensively here.
+    // #8025 — Identity.Name is the account's UserName, which is the e-mail for a phone-registered account;
+    // an address never names a profile (#5205/#5806), so an address-shaped or blank name falls back to the role word.
     private async Task<string> GetDisplayNameAsync()
     {
-        if (AuthenticationStateTask is null) return "Student";
-        var state = await AuthenticationStateTask;
-        var name = state.User.Identity?.Name;
-        return string.IsNullOrWhiteSpace(name) ? "Student" : name;
+        var name = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User.Identity?.Name;
+        return string.IsNullOrWhiteSpace(name) || PublicDisplayName.LooksLikeEmail(name.Trim())
+            ? Shared["Facet.Student"].Value
+            : name;
     }
 }
