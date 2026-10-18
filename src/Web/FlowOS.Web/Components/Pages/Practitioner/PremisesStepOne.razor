@@ -9,7 +9,7 @@
    the one-line explanation under it. The values live in the host until «Створити» — the draft and the save belong to the slice that has the rows to save. *@
 
 <div class="premises-step">
-    <OptionPicker TValue="PremisesKind"
+    <OptionPicker TValue="PremisesKind?"
                   Label="@Shared["Wizard.Premises.Kind"].Value"
                   Options="_kinds"
                   Value="Kind"
@@ -32,7 +32,7 @@
     [Parameter] public OperatingMode Mode { get; set; } = OperatingMode.Rental;
     [Parameter] public EventCallback<OperatingMode> ModeChanged { get; set; }
 
-    private IReadOnlyList<PickerOption<PremisesKind>> _kinds = [];
+    private IReadOnlyList<PickerOption<PremisesKind?>> _kinds = [];
     private string[] _modes = [];
 
     // The segment's index is the enum's number (Rental = 0, OwnSchedule = 1, Both = 2 — persisted by ordinal), so the order below is the enum's order.
@@ -62,7 +62,8 @@
         _ => string.Empty,
     };
 
-    private Task KindChangedAsync(PremisesKind kind) => KindChanged.InvokeAsync(kind);
+    // Nullable on purpose: OptionPicker reads default(TValue) as «nothing chosen», and PremisesKind.Studio = 0 IS default — a bare enum painted the default kind as an empty field.
+    private Task KindChangedAsync(PremisesKind? kind) => KindChanged.InvokeAsync(kind ?? Kind);
 
     private Task ModeChangedAsync(int index) => ModeChanged.InvokeAsync((OperatingMode)index);
 }

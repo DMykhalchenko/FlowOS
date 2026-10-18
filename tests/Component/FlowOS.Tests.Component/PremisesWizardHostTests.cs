@@ -135,4 +135,14 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".seg-item"));
     }
+
+    // PremisesKind.Studio = 0 is default(PremisesKind), which OptionPicker reads as «nothing chosen» — a bare enum showed the default kind as an empty field (seen live, #7359).
+    [Fact]
+    public void StepOne_ShowsTheDefaultKind_NotAnEmptyField()
+    {
+        var cut = Render<PremisesWizardHost>();
+
+        Assert.Equal("Studio", cut.Find(".op-sheet-value").TextContent.Trim());
+        Assert.DoesNotContain("op-sheet-value--empty", cut.Find(".op-sheet-value").ClassName);
+    }
 }
