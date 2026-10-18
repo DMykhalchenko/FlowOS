@@ -85,6 +85,97 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         return await ctx.HallRentalRequests.AsNoTracking().SingleAsync(r => r.Id == id);
     }
 
+    private async Task<int> StoredCountAsync()
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        return await ctx.HallRentalRequests.AsNoTracking().CountAsync();
+    }
+
+    // #8008 — one live request per (hall, window, requester): asking again answers with the one already there.
+    [Fact]
+    public async Task AskingTwiceForTheSameWindow_IsOneRow_AndTheSameRequest()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+
+        var first = await RequestAsync(Start());
+        var second = await RequestAsync(Start());
+
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal(1, await StoredCountAsync());
+    }
+
+    [Fact]
+    public async Task AskingAgainAfterTheHostSwitchedTheHallOff_StillAnswersWithTheRequestAlreadyThere()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var first = await RequestAsync(Start());
+        await SetTermsAsync(ConfirmationMode.Manual, rentable: false);
+
+        var second = await RequestAsync(Start());
+
+        Assert.Equal(first.Id, second.Id);
+    }
+
+    [Fact]
+    public async Task AskingAgainAfterAnAutoConfirmation_AnswersWithTheOwnConfirmedRequest_NotWindowTaken()
+    {
+        await SetTermsAsync(ConfirmationMode.Auto);
+        var first = await RequestAsync(Start());
+
+        var second = await RequestAsync(Start());
+
+        Assert.Equal(HallRentalStatus.Confirmed, first.Status);
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal(1, await StoredCountAsync());
+    }
+
+    [Fact]
+    public async Task AskingAgainAfterTheRequestWasCancelled_IsANewRequest()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+        var first = await RequestAsync(Start());
+        await CancelAsync(first.Id, RentalParty.Requester, Teacher);
+
+        var second = await RequestAsync(Start());
+
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal(2, await StoredCountAsync());
+    }
+
+    [Fact]
+    public async Task AnotherRequesterForTheSameWindow_IsASecondRequest()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+
+        var first = await RequestAsync(Start());
+        var second = await RequestAsync(Start(), by: PlatformActorId.New());
+
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal(2, await StoredCountAsync());
+    }
+
+    [Fact]
+    public async Task AnOverlappingButDifferentWindowOfTheSameRequester_IsASecondRequest()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+
+        var first = await RequestAsync(Start(), minutes: 90);
+        var second = await RequestAsync(Start(), minutes: 120);
+
+        Assert.NotEqual(first.Id, second.Id);
+    }
+
+    [Fact]
+    public async Task TwoAsksAtTheSameMoment_AreOneRow()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+
+        var both = await Task.WhenAll(RequestAsync(Start()), RequestAsync(Start()));
+
+        Assert.Equal(both[0].Id, both[1].Id);
+        Assert.Equal(1, await StoredCountAsync());
+    }
+
     private static RentalHours EveryDay(int fromMinutes, int toMinutes) =>
         RentalHours.Of(Enumerable.Range(0, 7).Select(d => ((DayOfWeek)d, fromMinutes, toMinutes)));
 
@@ -133,7 +224,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await SetTermsAsync(ConfirmationMode.Manual, hours: EveryDay(9 * 60, 12 * 60));
 
         await RequestAsync(Start(), minutes: 90);
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start(), minutes: 90, zone: "Europe/Kyiv"));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start(), minutes: 90, by: PlatformActorId.New(), zone: "Europe/Kyiv"));
 
         Assert.Equal("hall_rental.window_outside_rentable_hours", ex.Message);
     }

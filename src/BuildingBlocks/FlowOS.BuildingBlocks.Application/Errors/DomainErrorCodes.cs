@@ -130,6 +130,7 @@ public static class DomainErrorCodes
         public const string HallNotRentable = "hall_rental.hall_not_rentable";
         public const string WindowOutsideRentableHours = "hall_rental.window_outside_rentable_hours";
         public const string WindowTaken = "hall_rental.window_taken";
+        public const string OwnHall = "hall_rental.own_hall";
         public const string WindowInPast = "hall_rental.window_in_past";
         public const string InvalidWindow = "hall_rental.invalid_window";
         public const string WindowNotOnStep = "hall_rental.window_not_on_step";
