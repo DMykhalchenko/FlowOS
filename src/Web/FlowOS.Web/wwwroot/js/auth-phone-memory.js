@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // #5322 — the door remembers the number this browser last submitted, so a returning person presses one
-// key instead of retyping nine digits. Under DEC-116 the number IS the account key (`UserName`), which
+// key instead of retyping nine digits. Under DEC-116 (ruling 3 is DEC-117's) the number IS the account key (`UserName`), which
 // makes this «remember my username» and nothing more ambitious.
 //
 // Entirely client-side, and that is a boundary rather than an implementation detail: a prefill sourced

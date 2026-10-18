@@ -19,7 +19,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
     // Normalized to lowercase — canonical identity key within tenant (INV-CRM-002).
-    // DEC-133 (#5894) — null for a client who has only a phone: since DEC-116 the phone is the account
+    // DEC-133 (#5894) — null for a client who has only a phone: since DEC-116 (ruling 3 is DEC-117's) the phone is the account
     // key and email is optional recovery, so a phone-keyed person books without one. Null, never an empty
     // string (the #5135 precedent) — uq_clients_tenant_email treats NULLs as distinct, "" would collide.
     // Every write path still requires an email OR a phone, so a client is never unreachable.

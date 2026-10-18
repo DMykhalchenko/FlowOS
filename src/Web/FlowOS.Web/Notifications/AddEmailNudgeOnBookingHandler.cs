@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Notifications;
 
-// DEC-133 (#5894) — a phone-keyed account (DEC-116) books without an email, by owner ruling 2026-09-18,
+// DEC-133 (#5894) — a phone-keyed account (DEC-116 (ruling 3 is DEC-117's)) books without an email, by owner ruling 2026-09-18,
 // and is then asked to add one, with a link to where it is edited. BookingCreated is the trigger because
 // it is the one event every booking path raises; the person behind it is the CRM client's linked actor.
 //

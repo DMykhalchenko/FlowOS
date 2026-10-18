@@ -116,7 +116,7 @@ class "always collapses to pay-at-studio regardless of the studio's payment-timi
 `OnlineRequired` the frame offers the hand-off and no in-frame confirm. A studio that requires
 prepayment keeps requiring it.
 
-Phone verification is never optional (DEC-116/117); the brief's `requireSmsVerification: false` has no
+Phone verification is never optional (DEC-116/DEC-117); the brief's `requireSmsVerification: false` has no
 equivalent.
 
 ### 6. Language and theme

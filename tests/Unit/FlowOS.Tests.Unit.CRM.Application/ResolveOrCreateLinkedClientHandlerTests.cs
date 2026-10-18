@@ -6,7 +6,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.CRM.Application;
 
-// DEC-133 (#5894) — a phone-keyed account (DEC-116) has no email, and books anyway.
+// DEC-133 (#5894) — a phone-keyed account (DEC-116 (ruling 3 is DEC-117's)) has no email, and books anyway.
 public sealed class ResolveOrCreateLinkedClientHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();

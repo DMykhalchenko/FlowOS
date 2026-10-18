@@ -158,7 +158,7 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
             await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             // The number is asked for, never typed: Telegram vouches for what it sends back, and a typed
-            // one is a claim (DEC-116).
+            // one is a claim (DEC-116 (ruling 3 is DEC-117's)).
             await _sender.SendRequestContactAsync(chatId, PlatformTelegramReplies.AskForContact, cancellationToken)
                 .ConfigureAwait(false);
             return;

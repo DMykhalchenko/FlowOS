@@ -114,7 +114,7 @@ a retire** (DEC-137 withdrew DEC-136's retire-only rule the same day it was prop
 may hold data, and the merge moves it rather than refusing. This is the shape flowos-ops#1984 actually was
 — the phone-keyed account was the *empty* one, which a retire-only rule cannot repair at all.
 
-- **Survivor** = the phone-keyed account (DEC-116, unchanged). **Retired** = the other one. The operator
+- **Survivor** = the phone-keyed account (DEC-116 (ruling 3 is DEC-117's), unchanged). **Retired** = the other one. The operator
   does not pick, and neither account is ever the "wrong" one to keep — the phone is the account key, full
   stop.
 - **Cannot be undone.** No merge journal, no reverse path (DEC-137 §2). The confirmation sheet states this

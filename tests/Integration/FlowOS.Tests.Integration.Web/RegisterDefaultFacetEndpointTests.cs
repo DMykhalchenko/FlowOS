@@ -141,7 +141,7 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
         // same number in two shapes.
         Assert.Equal(Phone, user!.PhoneNumber);
         Assert.True(user.PhoneNumberConfirmed);
-        // Neither is collected at the door any more — both are reserve authenticators (DEC-116),
+        // Neither is collected at the door any more — both are reserve authenticators (DEC-116 (ruling 3 is DEC-117's)),
         // offered by the gate this redirect lands on.
         Assert.Null(user.Email);
         Assert.Null(user.PasswordHash);
