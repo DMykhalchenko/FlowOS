@@ -212,7 +212,7 @@ else
     [SupplyParameterFromQuery(Name = "active")]
     public string? RequestedActive { get; set; }
 
-    // `?gate=new-account` — the profile gate (DEC-121); AccountEndpoints sends a phone-registered account here.
+    // `?gate=new-account` — the profile gate (DEC-121 (its SMS-only ruling 2 is DEC-122's)); AccountEndpoints sends a phone-registered account here.
     [SupplyParameterFromQuery(Name = "gate")]
     public string? Gate { get; set; }
 

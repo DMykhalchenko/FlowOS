@@ -29,7 +29,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// The scenario the issue is actually about, and the reason a lesser test would prove nothing: the
 /// account has **no password, no confirmed email and no external login**. Every other door in this
 /// funnel needs one of those three, so for this person "sign in through a reserve authenticator" has
-/// nothing to sign in through — which is exactly the residual risk DEC-116 named and left open. The
+/// nothing to sign in through — which is exactly the residual risk DEC-116 (ruling 3 is DEC-117's) named and left open. The
 /// first test below therefore builds that account deliberately (`CreateAsync` with no password) rather
 /// than a convenient one, because an account that happens to carry a password would recover through a
 /// path this change did not add.
@@ -185,7 +185,7 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
             WithoutPhone(noAccount.Headers.Location!.OriginalString));
     }
 
-    // #5290/DEC-122 — the case this task exists for: an account the Telegram door already bound
+    // #5290/DEC-122 (channel order reversed by DEC-152) — the case this task exists for: an account the Telegram door already bound
     // recovers through that binding instead of an SMS. The control is the FIRST test in this file
     // (`AnAccountWithNoPasswordNoEmailAndNoSocialLogin_RecoversAccessWithAnSmsCode`), which builds the
     // identical account shape with no binding and still gets an SMS — so this test proves the CHOICE,

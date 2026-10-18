@@ -192,7 +192,7 @@ internal static class PublicBookingEndpoints
                         // is false for everyone until the owner turns the gate on.
                         BookerPhoneNotConfirmed: await phoneConfirmation.IsUnverifiedAndGatedAsync(actorGuid, ct).ConfigureAwait(false),
                         // #5317 — the escape from the email gate above: a proven number is the contact
-                        // channel the gate exists to guarantee, and since DEC-116/DEC-121 it is the account
+                        // channel the gate exists to guarantee, and since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) it is the account
                         // key while the email is optional recovery. Read without the gate switch, which is
                         // why this is a second call rather than a reuse of the one above.
                         BookerHasVerifiedPhone: await phoneConfirmation.HasVerifiedPhoneAsync(actorGuid, ct).ConfigureAwait(false)),

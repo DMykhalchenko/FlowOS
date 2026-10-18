@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 namespace FlowOS.Web.Account;
 
 /// <summary>
-/// #5325 — passkey / Face ID as a RESERVE AUTHENTICATOR (DEC-116): a way into an account that already
+/// #5325 — passkey / Face ID as a RESERVE AUTHENTICATOR (DEC-116 (ruling 3 is DEC-117's)): a way into an account that already
 /// exists, never a way to mint the account key.
 /// </summary>
 /// <remarks>

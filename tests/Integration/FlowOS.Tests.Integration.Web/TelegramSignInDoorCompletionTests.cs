@@ -319,7 +319,7 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
     private static int _callerSeed;
 
     /// #5397 — the case the door had no path for: an account that ALREADY EXISTS, keyed by this phone,
-    /// with no Telegram authenticator yet. DEC-116/117 make the phone the identifier and Telegram one of
+    /// with no Telegram authenticator yet. DEC-116/DEC-117 make the phone the identifier and Telegram one of
     /// several authenticators, so this person must be able to add the first one — but sign-in needed a
     /// binding and registration needed a free key, and an existing account has neither. On prod that
     /// closed loop locked out every pre-existing account the moment the phone door replaced the email one.
@@ -594,7 +594,7 @@ public sealed class TelegramSignInDoorWebFactory : WebApplicationFactory<Program
 
     public CapturingPlatformTelegramBotSender Bot { get; } = new();
 
-    /// #5322 — the key's own branch must never buy an SMS (DEC-122 ruling 3: the person chose Telegram,
+    /// #5322 — the key's own branch must never buy an SMS (DEC-122 (channel order reversed by DEC-152) ruling 3: the person chose Telegram,
     /// and the alternative is one key away on the door). That is an ABSENCE, so it needs a sender that
     /// would have recorded the send had one happened; the real one is unconfigured under Test and would
     /// make the assertion pass for the wrong reason.

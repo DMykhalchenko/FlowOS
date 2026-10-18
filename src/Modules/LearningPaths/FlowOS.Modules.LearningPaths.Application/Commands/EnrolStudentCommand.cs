@@ -28,7 +28,7 @@ public sealed class EnrolStudentHandler
             ?? throw new InvalidOperationException("enrollment.path_not_published");
 
         // Enrol runs BEFORE the duplicate lookup so an unpublished plan reports path_not_published even to
-        // a client who already holds an enrolment in it — the order this handler had before DEC-146.
+        // a client who already holds an enrolment in it — the order this handler had before DEC-146 (item 5 is DEC-154's).
         var enrollment = Enrollment.Enrol(path, command.Subject, DateTimeOffset.UtcNow);
         var existing = await _enrollmentRepository
             .FindActiveAsync(command.LearningPathId, command.Subject, cancellationToken)

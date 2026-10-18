@@ -12,7 +12,7 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// #5325 — passkey / Face ID as a RESERVE authenticator (DEC-116): it signs a person into an account
+/// #5325 — passkey / Face ID as a RESERVE authenticator (DEC-116 (ruling 3 is DEC-117's)): it signs a person into an account
 /// that already exists and never mints the account key.
 /// </summary>
 /// <remarks>

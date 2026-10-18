@@ -11,7 +11,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Integration.LearningPaths.Domain;
 
-// DEC-146 — a CRM ClientId and a PlatformActorId share enrollments.subject_id, and a studio's TenantId and
+// DEC-146 (item 5 is DEC-154's) — a CRM ClientId and a PlatformActorId share enrollments.subject_id, and a studio's TenantId and
 // a teacher's PlatformActorId share learning_paths.owner_id. Every test below uses ONE Guid in both roles:
 // that is the ADR-0019 collision case, and only a real database can show a predicate that forgot the kind.
 [Trait("Category", "RequiresContainer")]

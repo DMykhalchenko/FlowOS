@@ -207,7 +207,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.DoesNotContain(keptStep.Id, _learningPathClient.RemovedStepIds);
     }
 
-    // #6305, DEC-146 — the teacher route authors a plan owned by the signed-in actor, with no studio at all.
+    // #6305, DEC-146 (item 5 is DEC-154's) — the teacher route authors a plan owned by the signed-in actor, with no studio at all.
     [Fact]
     public void TeacherRoute_Creates_A_Plan_Owned_By_The_Signed_In_Actor_And_Stays_On_Its_Own_Route()
     {

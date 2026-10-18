@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — flat form on the page tone (§0 lines-not-boxes), one key in the shell dock. |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5) — the same hard-gate pattern the disciplines gate uses. |
-| **Status** | live — #5236 / DEC-121 |
+| **Status** | live — #5236 / DEC-121 (its SMS-only ruling 2 is DEC-122's) |
 
 ## Purpose
 
@@ -21,7 +21,7 @@ name, no email, no password. This screen asks for the two things worth asking on
   placeholder `HandlePhoneDoorConfirm` sets), and every surface that renders a person renders a
   machine-readable key instead. That is the defect #5205 fixed for the email address, and the reason
   this field is the one thing the gate will not let past.
-- **Email for recovery — optional.** A reserve authenticator (DEC-116) is worth offering at the one
+- **Email for recovery — optional.** A reserve authenticator (DEC-116 (ruling 3 is DEC-117's)) is worth offering at the one
   moment it is cheap to give and never worth blocking on. Giving it sends a confirmation letter
   immediately: an address nobody ever sends a token to can never be confirmed, and an *unconfirmed*
   address signs nobody in (`HandleLogin`, and #5191's external-login refusal) — so an address collected

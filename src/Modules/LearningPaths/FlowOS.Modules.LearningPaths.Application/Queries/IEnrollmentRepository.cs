@@ -6,7 +6,7 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
-// DEC-146 — every predicate matches Kind AND Id (the plan owner snapshot, the subject): a CRM ClientId
+// DEC-146 (item 5 is DEC-154's) — every predicate matches Kind AND Id (the plan owner snapshot, the subject): a CRM ClientId
 // and a PlatformActorId share one Guid column, the ADR-0019 collision case.
 public interface IEnrollmentRepository
 {

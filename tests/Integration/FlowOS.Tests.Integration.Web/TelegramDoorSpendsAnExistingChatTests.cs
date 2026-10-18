@@ -17,7 +17,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// to the bot again on every sign-in.
 /// </summary>
 /// <remarks>
-/// <para>DEC-122 ruling 5 has done this for the SMS alternative since #5292. The key the door leads with
+/// <para>DEC-122 (channel order reversed by DEC-152) ruling 5 has done this for the SMS alternative since #5292. The key the door leads with
 /// never asked the question, so a returning person made a round trip to Telegram every time — #5322's
 /// points 2, 3 and 4 (the bot «has to be added» again, a tab per attempt, and a lost way back) are that
 /// one cause wearing three symptoms.</para>

@@ -422,7 +422,7 @@ decision they can reverse; an absent binding means there was never anywhere to w
   connected/connectable/unavailable states above are only reachable once a real tenant is resolved (a CRM
   client relationship, or, for staff, their tenant claim).
   **Telegram's own sub-state (#5319).** `NoStudio` is honest only when there is truly nothing to say about
-  this person's Telegram — and since DEC-122 that stopped being universally true: the platform phone-door
+  this person's Telegram — and since DEC-122 (channel order reversed by DEC-152) that stopped being universally true: the platform phone-door
   sign-in flow already asks most people to verify a `PlatformTelegramBinding` (DEC-101/ADR-0005, owned by
   the PERSON, not a studio) before they ever reach this page. `NoStudio` unconditionally claiming "there's
   no studio to send notifications to yet" was blind to that — a person whose Telegram identity is already

@@ -19,7 +19,7 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// End-to-end coverage for #1205, rewritten for DEC-121: registration is the Student-first onboarding
+/// End-to-end coverage for #1205, rewritten for DEC-121 (its SMS-only ruling 2 is DEC-122's): registration is the Student-first onboarding
 /// entry point, and since #5236 it happens at the ONE door — a phone number and a code, nothing else.
 /// A new account is granted only the Student role (no Host, no Studio tenant) and lands on the
 /// new-account profile gate, then the discipline gate (#1746, superseding the /onboarding/student
@@ -141,7 +141,7 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
         // same number in two shapes.
         Assert.Equal(Phone, user!.PhoneNumber);
         Assert.True(user.PhoneNumberConfirmed);
-        // Neither is collected at the door any more — both are reserve authenticators (DEC-116),
+        // Neither is collected at the door any more — both are reserve authenticators (DEC-116 (ruling 3 is DEC-117's)),
         // offered by the gate this redirect lands on.
         Assert.Null(user.Email);
         Assert.Null(user.PasswordHash);

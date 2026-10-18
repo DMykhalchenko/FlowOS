@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/learning-paths/new` (create) and `/admin/learning-paths/{Id:guid}` (edit) — a **studio** plan. **Teacher plan (DEC-146, #6305):** `/practitioner/learning-paths/new` and `/practitioner/learning-paths/{Id:guid}`. Each pair is **one page file**, the `CreateSlotPage`/`ContentBlockEditor` shape: `Id` present or absent decides its mode. The two pairs are thin route pages over **one shared form** — see *Two owners, one form*. |
+| **Route** | `/admin/learning-paths/new` (create) and `/admin/learning-paths/{Id:guid}` (edit) — a **studio** plan. **Teacher plan (DEC-146 (item 5 is DEC-154's), #6305):** `/practitioner/learning-paths/new` and `/practitioner/learning-paths/{Id:guid}`. Each pair is **one page file**, the `CreateSlotPage`/`ContentBlockEditor` shape: `Id` present or absent decides its mode. The two pairs are thin route pages over **one shared form** — see *Two owners, one form*. |
 | **Page file** | Form: `src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor`. Routes: `Components/Pages/Admin/LearningPaths/CreateLearningPathPage.razor` (studio) · `Components/Pages/Practitioner/LearningPaths/PractitionerLearningPathPage.razor` (teacher) |
 | **Layout** | Studio: AdminDisciplineGateLayout · Teacher: PractitionerGateLayout |
 | **Auth** | Studio: `StudioStaff` (the `/admin` folder default) · Teacher: `Practitioner` — **no studio needed** |

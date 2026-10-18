@@ -8,7 +8,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.LearningPaths.Domain;
 
-// #6305, DEC-146 S2 — what a teacher-owned plan adds to the module's person references: it moves on an
+// #6305, DEC-146 (item 5 is DEC-154's) S2 — what a teacher-owned plan adds to the module's person references: it moves on an
 // account merge (DEC-137) and it describes itself into the teacher's data export.
 public class TeacherPlanMergeAndExportTests
 {

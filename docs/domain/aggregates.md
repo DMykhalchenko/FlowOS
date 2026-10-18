@@ -29,11 +29,13 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - tenant identity is unique
   - tenant status transition is valid (`Draft -> Active -> Suspended/Archived`)
   - tenant activation requires minimal required settings
+  - a space has a `PremisesKind` (descriptive only: studio / hall / classroom / coworking / office) and an `OperatingMode` (`Rental = 0`, `OwnSchedule = 1`, `Both = 2`; the mode decides which hours are offered for rent); both are defined values, default Studio and Rental, persisted by ordinal (DEC-229 item 1)
 - Typical behaviors:
   - create tenant
   - activate tenant
   - suspend tenant
   - configure tenant settings scope
+  - set the premises profile (kind and operating mode — `SetPremisesProfile`)
 - Domain events:
   - TenantCreated
   - TenantActivated

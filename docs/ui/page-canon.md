@@ -145,7 +145,7 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 > - **Tokens:** the light `take` is `#58733a` (text on it 4.92), the hover `--take-hi` is darker than the base `#4f6a33` (5.6); the avatar letters on the green are dark `#2a2620`; the secondary text is not lighter than `#6b6458`. Every `role="switch"` and every colour `role="radio"` has an accessible name. **A new screen passes axe A/AA = 0 in both themes before hand-over.** The CSS and `design-tokens.md` change together, in the implementation Task.
 
 > **D32 (DEC-290…DEC-293, owner 2026-10-13) — doors, invitation, errors, legal.**
-> - **One door:** the SMS code is the primary, «Отримати код у Telegram» the reserve, «Інші способи» a sheet (Telegram · Google · Facebook · E-mail); a new number asks only the name; sign-out has no page (DEC-290; DEC-122 items 1–2 superseded in part).
+> - **One door:** the SMS code is the primary, «Отримати код у Telegram» the reserve, «Інші способи» a sheet (Telegram · Google · Facebook · E-mail); a new number asks only the name; sign-out has no page (DEC-290; DEC-122 (channel order reversed by DEC-152) items 1–2 superseded in part).
 > - **`/invite/{token}`** is a screen with four reasons it may not work (DEC-291). **Errors:** what happened → what with your data → one action; 403 names who you are signed in as; 500 carries a code; «Посилання застаріло» is one screen; maintenance is a static edge page; the student's view of a suspended space is on `/s` (DEC-292). **Cookie:** two equal keys and «Налаштувати»; **a legal document** has a version, a date, «Що змінилося» and «Попередні» (DEC-293).
 
 > **D33 (DEC-294…DEC-300, owner 2026-10-13) — e-mail and Telegram doors, links, PWA, icons.**
@@ -219,7 +219,7 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 
 ## 5. Onboarding gate (TRC-IA-NAV-001 · TRC-ONBOARDING-001)
 
-**There are TWO hard gates now, and the onboarding one is the SECOND (#5137).** DEC-116 made the phone
+**There are TWO hard gates now, and the onboarding one is the SECOND (#5137).** DEC-116 (ruling 3 is DEC-117's) made the phone
 the account **identifier**, confirmed by a Telegram binding alone, so an account whose phone is
 unconfirmed is held first — on **«Безпека»**, where the binding control lives — by this same §5
 mechanism: forced category, every other category `Locked`, nav-dock locked. Only once it holds a valid

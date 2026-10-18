@@ -13,7 +13,7 @@ namespace FlowOS.Web.Seeding;
 
 // #6764 — a studio's own learning plan with students enrolled at each point of the road: finished,
 // part-way, and withdrawn. Studio-owned plans enrol the studio's CLIENT (the CRM record), where a
-// teacher's own plan enrols the person (DEC-146) — the teacher half lives in DemoSoloTeacherScenario.
+// teacher's own plan enrols the person (DEC-146 (item 5 is DEC-154's)) — the teacher half lives in DemoSoloTeacherScenario.
 // Idempotent: skips entirely if the demo-plans tenant already exists.
 internal sealed class DemoLearningPlansScenario : ISeedScenario
 {

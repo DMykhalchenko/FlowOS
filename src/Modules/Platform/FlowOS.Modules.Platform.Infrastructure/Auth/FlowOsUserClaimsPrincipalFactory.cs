@@ -39,7 +39,7 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
         // #5137 — emitted ONLY when confirmed, so its ABSENCE is the gated state. That direction is
         // deliberate and is the whole reason a claim is safe here at all.
         //
-        // The phone is the account identifier (DEC-116) and is confirmed by a Telegram webhook — a
+        // The phone is the account identifier (DEC-116 (ruling 3 is DEC-117's)) and is confirmed by a Telegram webhook — a
         // DIFFERENT request from the person's own circuit, which therefore cannot re-issue their cookie.
         // So this claim is stale for exactly as long as it takes them to come back from Telegram, and a
         // gate that trusted it to RELEASE would hold someone who has already satisfied it, showing them

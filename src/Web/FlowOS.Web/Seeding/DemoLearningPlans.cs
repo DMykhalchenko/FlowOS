@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Seeding;
 
-// #6764 — a published learning plan with its steps, for either owner kind (DEC-146). Steps carry no
+// #6764 — a published learning plan with its steps, for either owner kind (DEC-146 (item 5 is DEC-154's)). Steps carry no
 // content page and no class type: both are optional on the domain, and a seed that invented the pages
 // they would point at would be seeding the content hub through the back door.
 internal static class DemoLearningPlans

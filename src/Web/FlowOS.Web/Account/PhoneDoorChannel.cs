@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Identity;
 namespace FlowOS.Web.Account;
 
 /// <summary>
-/// #5292 / DEC-122 ruling 5 — the chat the platform bot can already speak into for a given number, and
+/// #5292 / DEC-122 (channel order reversed by DEC-152) ruling 5 — the chat the platform bot can already speak into for a given number, and
 /// the send that spends it. Shared by every door that asks the question.
 /// </summary>
 /// <remarks>
@@ -25,7 +25,7 @@ internal static class PhoneDoorChannel
     /// <summary>The chat this number's account can already be messaged in, or null.</summary>
     /// <remarks>
     /// There is no phone → binding query and there is deliberately not one: the number IS the account key
-    /// (<c>UserName</c>, DEC-116), so the composition is the same two steps every other caller makes —
+    /// (<c>UserName</c>, DEC-116 (ruling 3 is DEC-117's)), so the composition is the same two steps every other caller makes —
     /// key → actor → that actor's active bindings.
     ///
     /// The bot's own configuration is part of the question, not a separate check the caller might forget.

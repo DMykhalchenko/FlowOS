@@ -7,7 +7,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.LearningPaths.Application;
 
-// #6305, DEC-146 S2 — teacher authoring through the same handlers, and this module's merge step.
+// #6305, DEC-146 (item 5 is DEC-154's) S2 — teacher authoring through the same handlers, and this module's merge step.
 public class TeacherPlanHandlerTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;

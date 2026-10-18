@@ -204,7 +204,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         // guards below for no particular ordering reason other than matching tenantBookingClosed's position.
         //
         // #5317 — a verified phone SATISFIES this gate. What the gate protects is that a booking reaches a
-        // real contact channel, not that one particular channel was used; since DEC-116/DEC-121 the phone is
+        // real contact channel, not that one particular channel was used; since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) the phone is
         // the account KEY and the email collected after the code is explicitly OPTIONAL recovery. Refusing
         // a person whose number is proven because a backup address is unproven refuses them for failing to
         // do something the product told them was optional — and, worse, sends them to look for a

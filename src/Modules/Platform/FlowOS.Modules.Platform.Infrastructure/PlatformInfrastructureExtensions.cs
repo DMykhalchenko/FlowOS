@@ -172,6 +172,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SetTenantBookingGateHandler>();
         services.AddScoped<SetTenantCancellationWindowHandler>();
         services.AddScoped<SetTenantClassDefaultsHandler>();
+        services.AddScoped<SetPremisesProfileHandler>();
         services.AddScoped<SetTenantLogoHandler>();
         services.AddScoped<AddTenantGalleryItemHandler>();
         services.AddScoped<RemoveTenantGalleryItemHandler>();

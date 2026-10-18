@@ -234,6 +234,11 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .ValueGeneratedNever();
             // #6957 / DEC-165 — format persisted as a string, like ScheduleSlot.Format.
             b.Property(t => t.DefaultClassFormat).HasColumnName("default_class_format").HasMaxLength(16).HasConversion<string>();
+            // DEC-229 item 1 — persisted by ordinal (explicit values on the enums). ValueGeneratedNever for the
+            // same reason as CancellationWindowHours above: the default is 0, which is a real value (Studio /
+            // Rental), and a store-generated column would let EF drop it from the INSERT.
+            b.Property(t => t.PremisesKind).HasColumnName("premises_kind").HasDefaultValue(PremisesKind.Studio).ValueGeneratedNever();
+            b.Property(t => t.OperatingMode).HasColumnName("operating_mode").HasDefaultValue(OperatingMode.Rental).ValueGeneratedNever();
             b.Property(t => t.DefaultMeetingLink).HasColumnName("default_meeting_link").HasMaxLength(MeetingLink.MaxLength);
             // #4086 — the studio's brand mark. A media KEY, not a URL, for the same reason as
             // FlowOSUser.AvatarRef above: the store owns how it is served (`/media/{ref}`), so the row

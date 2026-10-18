@@ -431,7 +431,7 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 
 ## Learning Path
 - Meaning: studio-published ordered curriculum a student enrols in and progresses through.
-- Ownership: decided to be owned by a studio OR a teacher (`PlanOwner`, DEC-146); today's code is studio-only until that lands.
+- Ownership: decided to be owned by a studio OR a teacher (`PlanOwner`, DEC-146 (item 5 is DEC-154's)); today's code is studio-only until that lands.
 - Context: Learning Paths.
 - Related terms: Path Step, Enrolment, Step Progress.
 - Must not be confused with: ContentPage (a single authored page) or Class Type (a session template).

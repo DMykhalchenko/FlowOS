@@ -9,7 +9,7 @@ namespace FlowOS.Modules.LearningPaths.Application.Commands;
 public sealed record MoveLearningPathsOnMergeCommand(Guid SurvivorAccountId, Guid RetiredAccountId);
 
 // #6305, DEC-137 §4/§6 — this module's step of the orchestrated account merge, which it needs since
-// DEC-146 gave it person references of its own: the retired actor's teacher plans, the owner snapshot on
+// DEC-146 (item 5 is DEC-154's) gave it person references of its own: the retired actor's teacher plans, the owner snapshot on
 // every enrolment into them, and any actor-subject enrolment. Studio plans and client subjects are never
 // read here. Idempotent the way MoveBookingSubjectsOnMergeHandler is: the retired actor's rows are read
 // fresh on every call, so a redelivered PlatformAccountsMerged finds nothing left and no-ops.

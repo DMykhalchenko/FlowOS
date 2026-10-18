@@ -531,8 +531,8 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 
 | Гейт | Файл | Кого блокирует | Что требует | Куда ведёт |
 |---|---|---|---|---|
-| **ключ аккаунта** (телефон, DEC-116) | `MainLayout.razor` (`_keyGateRoute`, `:93,141,414`), `SettingsPage.razor:308-309` | любой аккаунт без подтверждённого идентификатора | привязка телефона | `/settings?active=security` |
-| **new-account name** (DEC-121) | `SettingsPage.razor:311-312` | аккаунт по телефону | имя | `/settings?active=profile&gate=new-account` |
+| **ключ аккаунта** (телефон, DEC-116 (ruling 3 is DEC-117's)) | `MainLayout.razor` (`_keyGateRoute`, `:93,141,414`), `SettingsPage.razor:308-309` | любой аккаунт без подтверждённого идентификатора | привязка телефона | `/settings?active=security` |
+| **new-account name** (DEC-121 (its SMS-only ruling 2 is DEC-122's)) | `SettingsPage.razor:311-312` | аккаунт по телефону | имя | `/settings?active=profile&gate=new-account` |
 | **дисциплины студента** | `StudentMeLayout.razor:25-50`; `SettingsPage.razor:323-326` | «чистый» ученик (не Teacher, не Host) | ≥1 дисциплина (`StudentProfile.IsOnboardingComplete`, `StudentProfile.cs:39`) | `/settings?active=disciplines` |
 | **дисциплины практика** | `PractitionerGateLayout.razor:32-42`, `PractitionerGateState.cs:13-18` | Teacher с профилем `Draft` и 0 дисциплин | дисциплины | `/settings?active=teach-disciplines` |
 | **дисциплины простора** | `AdminDisciplineGateLayout.razor`, `AdminDisciplineGateState` | Host без `place_characteristics` | welcomed-дисциплины | `/settings?active=space-disciplines` |
