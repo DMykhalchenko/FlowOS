@@ -119,7 +119,7 @@ Creating a premises is a five-step wizard on the shell of `FlowWizardShell` (#73
 | 4 | Під час тривоги | shelter, rule, threshold (studio-wide) |
 | 5 | Умови оренди | hourly model as a line, the quota row, hours, hour and evening price, «Безкоштовно для», confirmation, free cancellation |
 
-**A second hall of the same studio (owner, #7359 Q1; DEC-229 item 9).** One address per space: a further hall takes the address, shelter and conditions of its space, so its wizard shows **step 1 and step 5 only**; steps 2–4 are not shown, and are edited in settings. A different address is a different space. A draft or a stale tab of the second hall therefore cannot rewrite the first hall's studio-wide data.
+**A second hall of the same studio (owner, #7359 Q1; DEC-229 item 9; owner 2026-10-18 11:05).** One address per space: a further hall takes the address, shelter and conditions of its space, so «Додати зал» shows **the hall step (name, capacity, photo; kind and mode read-only) and step 5**; steps 2–4 are not shown, and are edited in settings. A different address is a different space. A draft or a stale tab of the second hall therefore cannot rewrite the first hall's studio-wide data.
 
 **«Години для оренди» (owner, B-2; the place is step 5 and «Правила оренди»).** The control is **presets**, not a free grid:
 
@@ -134,6 +134,35 @@ A window does not cross midnight (B-2): a row's end is later than its start on t
 **The evening (DEC-284 D28-E1…E3).** In «Правила оренди» → «Вечір» the evening is a window «Від – До» (18:00–22:00 by default), counted by the 30-minute rental step at the tariff of each step's hour; «Вихідні — увесь день за вечірнім» is off by default. The domain part (`RentalTerms`) is built **before** the price row of the wizard; until it is, step 5 shows no evening row.
 
 **Order of work.** (1) the platform fields of DEC-229 item 1 (#7343), (2) the evening window in `RentalTerms`, (3) the wizard in slices behind a default-off release flag, the price step last.
+
+### «Створити» — two entries, what each saves, in which order, and what a failure leaves (#7359, owner rulings 2026-10-18)
+
+**One wizard, two entries (owner 11:05).** «Новий простір» creates the **Tenant**, its first hall and the hall's `RentalTerms`; «Додати зал» creates **only a hall and its `RentalTerms`**. Replacing `/onboarding/host` is a separate, last slice behind the flag, as with the event wizard; the old onboarding lives until the new one is checked on staging. Steps 1–4 hold their values in the host until «Створити» (nothing is saved before it).
+
+| | «Новий простір» | «Додати зал» |
+|---|---|---|
+| Steps | 1 «Ваше приміщення» · 2 «Як вас знайти» · 3 «Умови» · 4 «Під час тривоги» · 5 «Умови оренди» | the hall step — **name, capacity, photo**; kind and mode shown **read-only** (they belong to the space, #7343) — then 5 |
+| Saves | the Tenant (name, page address, city), kind and mode, the conditions and shelter, the hall, the terms | the hall, the terms |
+| Mounted at | its own entry (until it replaces `/onboarding/host`) | `/practitioner/venues/new` |
+
+The Tenant is **new** in «Новий простір»: its name and page address are set when it is created (`Tenant.Create`), so there is no rename, no `ChangeSlug`, and no old address to redirect; the slug check of step 2 (`IsStudioSlugAvailableQuery`, #7999) is advisory and the unique index decides. There are no stored values to prefill or to restore.
+
+**A failure leaves nothing, or a draft — never a half-made premises (owner).** A server draft (DEC-204 item 7) is not built, so the first version **rolls back**. Everything the domain can refuse is asked before the first write (the same bounds the aggregates enforce: slug free, minutes 0–30, threshold 1–240, own conditions ≤ 10, the rentable-halls quota). The writes then run in this order and a failure at step *n* undoes *1…n−1* in reverse; a failed undo is logged and shown («Не вдалося скасувати зміни»), never silently dropped. The person returns to the step that owns the refused value, with the typed error at its field (a taken slug goes to step 2).
+
+| # | Write | Module | Command (today) | Undo |
+|---|---|---|---|---|
+| 1 | the Tenant, kind and mode (**«Новий простір» only**) | Platform | **none for a person who already has an account** — see gaps | remove the new Tenant |
+| 2 | amenities, own conditions, shelter and rule (**«Новий простір» only**) | Platform | `SetPlaceAmenitiesCommand` | goes with the Tenant |
+| 3 | the hall (name, capacity, photo) | Scheduling | `CreateHallAsync` (`IHostCalendarClient`) | delete the hall |
+| 4 | the terms of the hall (step 5, a later slice) | Leasing | `SetRentalTermsCommand` | `IsRentable = false` (the hall stays, not rentable — the state of «Без оренди») |
+
+**Gaps found while writing this — each needs a decision or a Task before «Створити» can be built:**
+
+1. **No Application command creates a Tenant for an existing person.** `Tenant.Create` is called by registration, seeding and `StudioProvisioning`; `/onboarding/host` is what makes a space today. The «Новий простір» entry reuses what onboarding does, and has to settle **what the signed-in person's context is afterwards** (the `tenant_id` claim names one tenant).
+2. **There is no way to remove a Tenant.** Platform offers `Suspend`, `Activate` and `Deactivate` to an operator only, so the undo of step 1 does not exist; a Tenant created by a failed «Створити» would stay. Either the creating command is atomic with its Platform writes (so a failure before step 3 leaves nothing), or a removal for an unreleased Tenant is added.
+3. **The first hall's name, capacity and photo** — «Додати зал» has a place for them; «Новий простір» does not (the board's step 5 shows «Зал «Світло»» as if it already had a name). Recommendation: the first hall takes the name of the space, capacity is asked as one number, the photo is optional.
+4. **The logo** commits on upload (`SetTenantLogoCommand`); held in the model until «Створити» (owner), a lost circuit means uploading again, with no orphan left in storage.
+5. **What is built is the «Новий простір» path.** Steps 1–4 (#8004, #8011, #8016, #8018) and their components are that path, but the host is mounted on `/practitioner/venues/new`, which is «Додати зал». The host takes a mode (space or hall); `/practitioner/venues/new` shows the hall path, and the five-step path waits for its own entry.
 
 ## Discrepancies / backlog
 
