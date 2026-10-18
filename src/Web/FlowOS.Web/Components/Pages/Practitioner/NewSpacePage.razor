@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/spaces/new"
+@attribute [Authorize]
+@inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+
+<PageTitle>@Shared["Wizard.Premises.Eyebrow"] — FlowOS</PageTitle>
+
+@* #7359 — the entry «Новий простір» of the premises wizard (owner 2026-10-18): the five steps that create a space. Dark behind `Release.Spaces.PremisesWizard`: while
+   the flag is off the page answers as an unknown address. «Додати зал» stays on `/practitioner/venues/new` with its flat form until the hall path of the wizard
+   exists; replacing `/onboarding/host` is the last slice. See docs/ui/pages/practitioner/venues/spec.md → Premises wizard. *@
+@if (_enabled)
+{
+    <PremisesWizardHost />
+}
+
+@code {
+    [Inject] private IStringLocalizer<SharedResource> Shared { get; set; } = default!;
+
+    private bool _enabled;
+
+    protected override void OnInitialized()
+    {
+        _enabled = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard);
+        if (!_enabled)
+            Nav.NavigateTo("/error/404");
+    }
+}

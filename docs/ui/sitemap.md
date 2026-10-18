@@ -167,6 +167,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | `redirect` | auth — **resolved live (#2326)**: retired as a deep-link fallback to `/me/feed?group=payments`, the new «Оплати» feed group reusing `PaymentFeedItem`/`FlowCard` (already proven read-only in `Admin/Payments/PaymentListPage.razor`). Item next-move is Accept only — Refund was already dead/unreachable code in the retired page (its source, `GetPendingPaymentsForHost`, never returns an accepted/completed payment to refund) and is not carried over; «Записати» (Record) is a group-level trigger, not per-item |
 | `/practitioner/venues` | `Practitioner/VenuesPage.razor` | `drill-in` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
 | `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | `drill-in` | auth |
+| `/practitioner/spaces/new` | `Practitioner/NewSpacePage.razor` | `drill-in` | auth — #7359, the «Новий простір» entry of the premises wizard; dark behind `Release.Spaces.PremisesWizard` (unknown address while off); spec: `practitioner/venues/spec.md` → Premises wizard |
 
 > Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар, not
 > as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `content*`, `venues*`,
