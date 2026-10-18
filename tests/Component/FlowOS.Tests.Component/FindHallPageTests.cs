@@ -367,6 +367,49 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Empty(_rent.Requested);
     }
 
+    // Review of #8007: the search that follows a booking no longer lists the hour it took, and the sheet must not say «зайнято» beside «заброньовано».
+    [Fact]
+    public async Task AfterAConfirmedBooking_TheSheetSaysBooked_AndNeverAlsoThatTheHourIsTaken()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: ConfirmationMode.Auto)];
+        _rent.Confirmed = true;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        _client.Result = [];
+        await cut.InvokeAsync(() => cut.Find(".bh-btn--book").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(N("Зал заброньовано.", "Hall booked."), cut.Find(".bh-done").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
+        Assert.Empty(cut.FindAll(".bh-message"));
+    }
+
+    [Fact]
+    public async Task ALateQuote_NeverOverwritesTheSumOfTheDurationNowOnScreen()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var late = new TaskCompletionSource();
+        _rent.HeldQuotes.Enqueue((late, 11100));
+        _rent.PriceKopecks = 22200;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+        cut.WaitForAssertion(() => Assert.Single(_rent.Quoted));
+
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[1].Click());
+        cut.WaitForAssertion(() => Assert.Contains("222", cut.FindAll(".bh-value")[0].TextContent));
+
+        late.SetResult();
+        await Task.Delay(150);
+
+        Assert.Contains("222", cut.FindAll(".bh-value")[0].TextContent);
+        Assert.DoesNotContain("111", cut.FindAll(".bh-value")[0].TextContent);
+    }
+
     // The page names an amenity by the viewer's culture; the test host's culture is not what the assertion is about.
     private static string N(string uk, string en) =>
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
@@ -425,14 +468,24 @@ public sealed class FindHallPageTests : FlowOSTestContext
     private sealed class FakeRentHallClient : IRentHallClient
     {
         public long PriceKopecks { get; set; } = 60000;
+        public bool Confirmed { get; set; }
         public Exception? RequestThrows { get; set; }
+
+        /// <summary>Quotes that do not answer until their gate opens, in the order asked — so a test can make an EARLIER quote arrive LATE.</summary>
+        public Queue<(TaskCompletionSource Gate, long Price)> HeldQuotes { get; } = new();
         public List<HallWindow> Quoted { get; } = [];
         public List<(PlatformActorId Requester, HallWindow Window)> Requested { get; } = [];
 
-        public Task<HallQuote> QuoteAsync(HallWindow window, CancellationToken cancellationToken)
+        public async Task<HallQuote> QuoteAsync(HallWindow window, CancellationToken cancellationToken)
         {
             Quoted.Add(window);
-            return Task.FromResult(new HallQuote(PriceKopecks, window.EndUtc));
+            if (HeldQuotes.TryDequeue(out var held))
+            {
+                await held.Gate.Task;
+                return new HallQuote(held.Price, window.EndUtc);
+            }
+
+            return new HallQuote(PriceKopecks, window.EndUtc);
         }
 
         public Task<HallRentalOutcome> RequestAsync(PlatformActorId requester, HallWindow window, CancellationToken cancellationToken)
@@ -440,7 +493,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
             if (RequestThrows is { } ex)
                 return Task.FromException<HallRentalOutcome>(ex);
             Requested.Add((requester, window));
-            return Task.FromResult(new HallRentalOutcome(Guid.NewGuid(), false));
+            return Task.FromResult(new HallRentalOutcome(Guid.NewGuid(), Confirmed));
         }
     }
 

@@ -18,11 +18,14 @@ internal static class FoundHallText
         return string.Format(culture, kilometres, Math.Round(km, 1));
     }
 
-    /// <summary>«450 ₴/год» — whole hryvnias when the price is whole, kopecks only when it is not.</summary>
+    /// <summary>«450» — whole hryvnias when the price is whole, kopecks only when it is not. The one place a hall's money is worded.</summary>
+    private static string Amount(long kopecks, CultureInfo culture)
+        => kopecks % 100 == 0 ? (kopecks / 100m).ToString("0", culture) : (kopecks / 100m).ToString("0.00", culture);
+
+    /// <summary>«450 ₴/год» — the row's hour price.</summary>
     public static string HourPrice(long kopecks, string perHour, CultureInfo culture)
-    {
-        var uah = kopecks / 100m;
-        var amount = kopecks % 100 == 0 ? uah.ToString("0", culture) : uah.ToString("0.00", culture);
-        return string.Format(culture, perHour, amount);
-    }
+        => string.Format(culture, perHour, Amount(kopecks, culture));
+
+    /// <summary>«900 ₴» — the sum the sheet shows for a window.</summary>
+    public static string Sum(long kopecks, CultureInfo culture) => Amount(kopecks, culture) + " ₴";
 }

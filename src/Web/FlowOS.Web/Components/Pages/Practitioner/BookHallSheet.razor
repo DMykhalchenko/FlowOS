@@ -47,7 +47,8 @@
             <span class="bh-value">@(Hall.Confirmation == ConfirmationMode.Auto ? Localizer["FindHall.Sheet.Auto"] : Localizer["FindHall.Sheet.Manual"])</span>
         </div>
 
-        @if (Gone)
+        @* «Зайнято» only while nothing has been asked: once a request is made the hour is NOT free any more, and saying so beside «Зал заброньовано» would contradict it. *@
+        @if (Gone && _outcome is null)
         {
             <p class="bh-message" role="alert">@Localizer["FindHall.Sheet.Gone"]</p>
         }
@@ -105,15 +106,8 @@
     private string SumText => Hall.FreeForSearcher
         ? Localizer["FindHall.Free"].Value
         : _quote is { } quote
-            ? AdminMoneyDisplayShort(quote.PriceKopecks)
+            ? FoundHallText.Sum(quote.PriceKopecks, CultureInfo.CurrentCulture)
             : "…";
-
-    // «600 ₴», whole hryvnias when the sum is whole — the same wording the row's hour price uses.
-    private static string AdminMoneyDisplayShort(long kopecks)
-    {
-        var uah = kopecks / 100m;
-        return (kopecks % 100 == 0 ? uah.ToString("0", CultureInfo.CurrentCulture) : uah.ToString("0.00", CultureInfo.CurrentCulture)) + " ₴";
-    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -126,13 +120,16 @@
         _message = null;
         try
         {
-            _quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            var quote = await RentHall.QuoteAsync(new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Hours), CancellationToken.None);
+            // A quicker change of duration has already asked for another sum: this answer is for a window no longer on screen.
+            if (key == _quotedFor)
+                _quote = quote;
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (key == _quotedFor)
         {
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (key == _quotedFor)
         {
             Logger.LogError(ex, "Pricing a hall rental failed for hall {HallId}", Hall.HallId);
             _message = Shared["Common.UnexpectedError"];
