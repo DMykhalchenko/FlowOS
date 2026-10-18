@@ -83,7 +83,7 @@ Inspector, no table. Status is not a filter: the directory is **grouped** by sta
 
 - **Data** — `ListPractitionersForOperatorQuery(term, skip)`, a Practitioner-module query under
   `Application/PlatformAdmin/`, taking a mandatory `OperatorContext`. A practitioner is platform-owned
-  (DEC-011), so there is no tenant predicate to bypass; the seam is kept for the operator context and the
+  (DEC-011 (only its InstructorAssignment part is DEC-031's)), so there is no tenant predicate to bypass; the seam is kept for the operator context and the
   audit, not for a filter.
 - **Audit** — a search **with a term** writes one `platform.practitioners.search` entry, the term **stored
   masked**, **before** rows are returned; a failed write returns no data. A list with no term carries only a

@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Attendance.Domain.ValueObjects;
 //
 // DEC-057 — a discriminated (Kind, Guid), the same shape as PaymentClientId / ConnectionOwner /
 // RentPayer / SubscriptionSubject (AGENTS.md: "the same shape three times, deliberately" — this
-// is the fourth). A platform actor (DEC-011) and a tenant-scoped CRM client are incompatible
+// is the fourth). A platform actor (DEC-011 (only its InstructorAssignment part is DEC-031's)) and a tenant-scoped CRM client are incompatible
 // identity spaces; Kind says which one Opaque names. The positional constructor is public — same
 // convention as PaymentClientId — for EF's complex-property materialisation and for tests; the two
 // `From` factories below are the only construction path in production code, so a caller must say

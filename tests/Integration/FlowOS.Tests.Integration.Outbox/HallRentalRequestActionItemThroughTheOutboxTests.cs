@@ -37,7 +37,12 @@ public sealed class HallRentalRequestActionItemThroughTheOutboxTests : IClassFix
 
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>().UseNpgsql(_db.ConnectionString).Options);
 
-    private static DateTimeOffset In(TimeSpan span) => DateTimeOffset.UtcNow + span;
+    // On the whole hour: a rental request off the half-hour grid is refused (DEC-284 D28-K16), and the clock is not on it.
+    private static DateTimeOffset In(TimeSpan span)
+    {
+        var at = DateTimeOffset.UtcNow + span;
+        return new DateTimeOffset(at.Year, at.Month, at.Day, at.Hour, 0, 0, TimeSpan.Zero);
+    }
 
     private async Task<HallRentalRequest> RequestAsync(bool autoConfirmed, TimeSpan startsIn)
     {

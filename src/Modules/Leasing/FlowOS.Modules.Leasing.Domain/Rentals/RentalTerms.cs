@@ -19,8 +19,15 @@ namespace FlowOS.Modules.Leasing.Domain.Rentals;
 // the 24 hours the premises wizard offers is a pre-fill the host saves explicitly.
 public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
 {
-    // 17:00 until the host sets another hour (D19 §2a, owner ruling 2026-10-12).
-    public static readonly TimeOnly DefaultEveningFrom = new(17, 0);
+    // The evening is a window «Від – До», 18:00–22:00 until the host sets another (DEC-284 D28-E1; it replaced the single
+    // threshold of 17:00 of D19 §2a). A pre-fill for the wizard, never a default the domain applies on its own.
+    public static readonly TimeOnly DefaultEveningFrom = new(18, 0);
+    public const int DefaultEveningToMinutes = 22 * 60;
+
+    // A rental is bought and priced in steps of half an hour (DEC-284 D28-E2, K16): it starts and ends on :00 or :30 of the hall's
+    // local clock and lasts a whole number of steps, at least one. A request off the grid is REFUSED, never rounded — rounding would
+    // change the time and the sum the tenant agreed to.
+    public const int StepMinutes = 30;
 
     // A month. A longer free window would make "late" unreachable for any class booked a normal way ahead.
     public const int MaxFreeCancelHours = 24 * 30;
@@ -39,8 +46,15 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public long HourPriceKopecks { get; private set; }
     public long EveningPriceKopecks { get; private set; }
 
-    // The local hour from which EveningPriceKopecks applies; whole minutes, so 00:00-23:59 by construction.
+    // The evening window [EveningFrom, EveningToMinutes) on the hall's local day: the steps inside it are charged EveningPriceKopecks,
+    // the rest HourPriceKopecks. Whole minutes; the window does not cross midnight (the same rule as «Години для оренди», B-2),
+    // so To is at most 24:00, and 24:00 is how «до півночі» is said. It lies inside the hours offered on every day that has any.
     public TimeOnly EveningFrom { get; private set; }
+    public int EveningToMinutes { get; private set; }
+
+    // «Вихідні — увесь день за вечірнім» (DEC-284 D28-E3): on Saturday and Sunday of the hall's local calendar every step is charged
+    // the evening price. No holidays — there is no calendar to consult.
+    public bool WeekendAllDayEvening { get; private set; }
 
     public ConfirmationMode Confirmation { get; private set; }
     public int FreeCancelHours { get; private set; }
@@ -72,6 +86,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         long hourPriceKopecks,
         long eveningPriceKopecks,
         TimeOnly eveningFrom,
+        int eveningToMinutes,
+        bool weekendAllDayEvening,
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
@@ -90,7 +106,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         };
 
         terms.Apply(
-            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, hours, isRentable, now);
+            hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
+            freeForActorIds, hours, isRentable, now);
 
         return terms;
     }
@@ -100,6 +117,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         long hourPriceKopecks,
         long eveningPriceKopecks,
         TimeOnly eveningFrom,
+        int eveningToMinutes,
+        bool weekendAllDayEvening,
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
@@ -107,7 +126,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         bool isRentable,
         DateTimeOffset now)
         => Apply(
-            hourPriceKopecks, eveningPriceKopecks, eveningFrom, confirmation, freeCancelHours, freeForActorIds, hours, isRentable, now);
+            hourPriceKopecks, eveningPriceKopecks, eveningFrom, eveningToMinutes, weekendAllDayEvening, confirmation, freeCancelHours,
+            freeForActorIds, hours, isRentable, now);
 
     public bool IsFreeFor(Guid teacherActorId) => _freeFor.Contains(teacherActorId);
 
@@ -120,31 +140,83 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public static bool IsCancellationFree(int freeCancelHours, DateTimeOffset classStartUtc, DateTimeOffset cancelledAtUtc)
         => cancelledAtUtc <= classStartUtc - TimeSpan.FromHours(freeCancelHours);
 
-    // The rent for the window [startUtc, endUtc), in kopecks. Each minute is priced at the hour rate before
-    // EveningFrom and at the evening rate from it, on the LOCAL clock of the hall: the threshold is a wall-clock
-    // hour, so pricing it in UTC would shift it by the studio's offset, and by an hour twice a year.
-    // Priced per minute so a window crossing the threshold, midnight or a DST change needs no special case;
-    // the sum is rounded once, half up, at the end.
+    // The rent for the window [startUtc, endUtc), in kopecks. Each minute is charged at the tariff in force on the hall's LOCAL clock:
+    // the evening rate inside [EveningFrom, EveningTo), or all day on Saturday and Sunday when WeekendAllDayEvening is on, the hour
+    // rate otherwise. The clock is the hall's because the evening is a wall-clock window, and pricing it in UTC would shift it by the
+    // studio's offset, and by an hour twice a year. The sum is rounded ONCE, half up, at the end.
+    //
+    // This is the rental STEP price (DEC-284 D28-E2: each half hour at the tariff of its hour) for every window a request can carry
+    // now: a new request lies on the :00/:30 grid (EnsureOnStep, asked when it is made) and so does an evening, so a minute and its
+    // step are always in the same tariff, and the minutes sum to half the step rates (sum of minute rates / 60 = sum of step rates / 2).
+    // It does NOT ask for the grid itself, on purpose: a request left Pending off the grid before the rule existed must still be
+    // confirmable (owner 2026-10-18 — the grid binds new requests only), and an old row's evening may sit off it. Those are priced
+    // exactly by the minute, which is what they were priced by before.
     public long PriceOf(DateTimeOffset startUtc, DateTimeOffset endUtc, TimeZoneInfo hallTimeZone)
     {
         if (endUtc <= startUtc)
             throw new InvalidOperationException("rental_terms.window_empty");
 
-        long perMinuteNumerator = 0;
+        long minuteRatesSum = 0;
+        var fromMinutes = EveningFrom.Hour * 60 + EveningFrom.Minute;
 
         for (var minute = startUtc; minute < endUtc; minute = minute.AddMinutes(1))
         {
-            var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(minute, hallTimeZone).DateTime);
-            perMinuteNumerator += local >= EveningFrom ? EveningPriceKopecks : HourPriceKopecks;
+            var local = TimeZoneInfo.ConvertTime(minute, hallTimeZone);
+            var minuteOfDay = local.Hour * 60 + local.Minute;
+            var isWeekendAllDay = WeekendAllDayEvening && (local.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
+            var isEvening = isWeekendAllDay || (minuteOfDay >= fromMinutes && minuteOfDay < EveningToMinutes);
+
+            minuteRatesSum += isEvening ? EveningPriceKopecks : HourPriceKopecks;
         }
 
-        return (perMinuteNumerator + 30) / 60;
+        return (minuteRatesSum + 30) / 60;
+    }
+
+    // Refuses a window that does not start and end on :00 or :30 of the hall's local clock, or is shorter than one step. The grid is
+    // the LOCAL one: in UTC+2 or +3 it is the same minutes, but a zone with a quarter-hour offset would shift a UTC grid off the
+    // wall clock. The window is judged as asked — a start of 18:00:30 is off the grid, not rounded to 18:00.
+    public static void EnsureOnStep(DateTimeOffset startUtc, DateTimeOffset endUtc, TimeZoneInfo hallTimeZone)
+    {
+        if (!IsOnStep(startUtc, hallTimeZone) || !IsOnStep(endUtc, hallTimeZone) || endUtc - startUtc < TimeSpan.FromMinutes(StepMinutes))
+            throw new InvalidOperationException("hall_rental.window_not_on_step");
+    }
+
+    private static bool IsOnStep(DateTimeOffset instant, TimeZoneInfo zone)
+    {
+        return TimeZoneInfo.ConvertTime(instant, zone).TimeOfDay.Ticks % TimeSpan.FromMinutes(StepMinutes).Ticks == 0;
+    }
+
+    // From before To on the same day, To at most 24:00 (so a window across midnight cannot be written), and the window inside the
+    // hours offered on every day that offers any: a window sticking out of a day's hours is an error, not a silent clip. A studio
+    // that has stated no hours has no day to check against.
+    private static void EnsureEveningWindow(TimeOnly eveningFrom, int eveningToMinutes, RentalHours hours, bool againstOpenDays)
+    {
+        var fromMinutes = eveningFrom.Hour * 60 + eveningFrom.Minute;
+
+        if (eveningToMinutes > RentalHours.MinutesInDay || eveningToMinutes <= fromMinutes)
+            throw new InvalidOperationException("rental_terms.evening_window_invalid");
+
+        if (!againstOpenDays)
+            return;
+
+        // Steps are classified by their start, so an evening that begins or ends between two steps would be priced differently from what the
+        // host set (18:15 would make the 18:00 step a day step). The bounds sit on the same grid as the rental.
+        if (fromMinutes % StepMinutes != 0 || eveningToMinutes % StepMinutes != 0)
+            throw new InvalidOperationException("rental_terms.evening_window_invalid");
+
+        foreach (var day in Enum.GetValues<DayOfWeek>())
+        {
+            if (hours.SpanOf(day) is { } span && (fromMinutes < span.FromMinutes || eveningToMinutes > span.ToMinutes))
+                throw new InvalidOperationException("rental_terms.evening_outside_rental_hours");
+        }
     }
 
     private void Apply(
         long hourPriceKopecks,
         long eveningPriceKopecks,
         TimeOnly eveningFrom,
+        int eveningToMinutes,
+        bool weekendAllDayEvening,
         ConfirmationMode confirmation,
         int freeCancelHours,
         IEnumerable<Guid> freeForActorIds,
@@ -163,6 +235,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         if (eveningFrom.Ticks % TimeSpan.TicksPerMinute != 0)
             throw new InvalidOperationException("rental_terms.evening_from_invalid");
 
+        // A row from before the window existed carries an evening that runs to midnight whatever its hours are (it was harmless: the old
+        // rule only said "from"). Such a row stays savable for an unrelated edit — a price, a cancellation window — and is checked the moment
+        // the host touches the evening or the hours, which is when the two can disagree.
+        EnsureEveningWindow(eveningFrom, eveningToMinutes, hours, againstOpenDays: EveningFrom != eveningFrom || EveningToMinutes != eveningToMinutes || Hours != hours);
+
         if (!Enum.IsDefined(confirmation))
             throw new InvalidOperationException("rental_terms.confirmation_invalid");
 
@@ -178,6 +255,8 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         HourPriceKopecks = hourPriceKopecks;
         EveningPriceKopecks = eveningPriceKopecks;
         EveningFrom = eveningFrom;
+        EveningToMinutes = eveningToMinutes;
+        WeekendAllDayEvening = weekendAllDayEvening;
         Confirmation = confirmation;
         FreeCancelHours = freeCancelHours;
         _freeFor = freeFor;

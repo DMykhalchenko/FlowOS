@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Platform.Domain.Hiding;
 // visibility settings and PractitionerProfile.Status and never modifies them, so clearing a source restores
 // exactly the prior visibility: nothing was overwritten, so there is nothing to restore from.
 //
-// Platform-owned (IPlatformOwned): the subject is a person, and a platform actor has no tenant (DEC-011).
+// Platform-owned (IPlatformOwned): the subject is a person, and a platform actor has no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)).
 // The key IS the actor, so a second row for one person cannot exist.
 public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
 {

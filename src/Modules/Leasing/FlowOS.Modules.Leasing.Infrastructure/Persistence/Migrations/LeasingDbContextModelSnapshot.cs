@@ -445,6 +445,10 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("evening_price_kopecks");
 
+                    b.Property<int>("EveningToMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("evening_to_minutes");
+
                     b.Property<int>("FreeCancelHours")
                         .HasColumnType("integer")
                         .HasColumnName("free_cancel_hours");
@@ -480,6 +484,10 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<bool>("WeekendAllDayEvening")
+                        .HasColumnType("boolean")
+                        .HasColumnName("weekend_all_day_evening");
 
                     b.PrimitiveCollection<List<Guid>>("_freeFor")
                         .IsRequired()

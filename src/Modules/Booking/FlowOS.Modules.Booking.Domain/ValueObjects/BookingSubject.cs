@@ -5,7 +5,7 @@ namespace FlowOS.Modules.Booking.Domain.ValueObjects;
 
 // DEC-119 — extends Booking with a discriminated subject instead of a second, parallel venue-less
 // booking aggregate. Carries an opaque (Kind, Guid), never a foreign key: a platform actor has no
-// tenant (DEC-011), so this module cannot hold an FK to one without joining across a context boundary
+// tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)), so this module cannot hold an FK to one without joining across a context boundary
 // the architecture tests enforce. Structurally the same shape as Scheduling's SlotOwner,
 // Platform's SubscriptionSubject, Payments' ConnectionOwner and BuildingBlocks' own
 // PersonalDataSubject, deliberately — the same subject-can-be-tenant-or-platform-actor shape shows up

@@ -9,6 +9,6 @@ public enum PersonalDataSubjectKind
     // ClientId is unique inside a tenant, not across the platform.
     Client,
 
-    // A platform actor, with no tenant at all (DEC-011).
+    // A platform actor, with no tenant at all (DEC-011 (only its InstructorAssignment part is DEC-031's)).
     Actor,
 }

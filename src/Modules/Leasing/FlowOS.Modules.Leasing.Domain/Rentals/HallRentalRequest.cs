@@ -86,6 +86,9 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
 
         HostLease.EnsureWindowIsWithinReach(windowStartUtc, windowEndUtc, now, studioZone ?? TimeZoneInfo.Utc);
 
+        // Asked as it is, never rounded: the window is the time and the sum the tenant agrees to (DEC-284 D28-K16).
+        RentalTerms.EnsureOnStep(windowStartUtc, windowEndUtc, studioZone ?? TimeZoneInfo.Utc);
+
         var request = new HallRentalRequest
         {
             Id = HallRentalRequestId.New(),

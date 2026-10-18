@@ -74,7 +74,7 @@ public sealed class FindFreeHallsHandlerTests
         _directory.ListHallIdsAsync(studio.Id, Arg.Any<CancellationToken>()).Returns([hall.Id.Value]);
 
         IReadOnlyList<RentalTerms> rows = rentable is { } on
-            ? [RentalTerms.Create(studio.Id, null, hourPrice, hourPrice, RentalTerms.DefaultEveningFrom, ConfirmationMode.Auto, 24, [], RentalHours.AllDay, on, Now)]
+            ? [RentalTerms.Create(studio.Id, null, hourPrice, hourPrice, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Auto, 24, [], RentalHours.AllDay, on, Now)]
             : [];
         _terms.ListForTenantAsync(studio.Id, Arg.Any<CancellationToken>()).Returns(rows);
 

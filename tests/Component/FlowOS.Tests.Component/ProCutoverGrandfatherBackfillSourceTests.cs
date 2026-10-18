@@ -49,7 +49,7 @@ public sealed class ProCutoverGrandfatherBackfillSourceTests
     }
 
     // The payments source is the one #4545 moved, and the one whose filter carries meaning rather than
-    // shape: a PRACTITIONER's connection belongs to a person who has no tenant (DEC-011/DEC-094), so it
+    // shape: a PRACTITIONER's connection belongs to a person who has no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)/DEC-094), so it
     // must never grandfather a studio. Asserted by value, not by reading the list back, so a filter
     // quietly dropped in a later edit fails here.
     [Fact]

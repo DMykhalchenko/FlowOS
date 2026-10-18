@@ -17,7 +17,7 @@ public sealed record PractitionerPage(
 
 /// <summary>
 /// The operator's read of every profile, including the platform's own service accounts that the public
-/// listings exclude (#5423). A profile is platform-owned (DEC-011), so this spans no tenant and there is no
+/// listings exclude (#5423). A profile is platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)), so this spans no tenant and there is no
 /// tenant filter to bypass; it lives under <c>Application/PlatformAdmin/</c> because it owes an operator
 /// context and a read-audit entry (ADR-0022).
 /// </summary>

@@ -86,7 +86,7 @@ Every critical tenant-scoped query requires a tenant-isolation test:
 
 ## Platform-Scoped Aggregate Pattern
 
-Some aggregates are platform-owned and carry no TenantId — they exist above the tenant boundary. `TeacherProfile` is the canonical example (see DEC-011).
+Some aggregates are platform-owned and carry no TenantId — they exist above the tenant boundary. `TeacherProfile` is the canonical example (see DEC-011 (only its InstructorAssignment part is DEC-031's)).
 
 Rules for platform-scoped aggregates:
 

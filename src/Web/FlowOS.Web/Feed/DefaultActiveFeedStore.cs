@@ -376,7 +376,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // «Інтерес» (#6236): the students' session-interest signals addressed to this practitioner.
                 // Window params unused — the query returns the practitioner's whole (small) Open set. ACTOR-
                 // scoped with NO tenant guard, like the two cells above: the request is platform-owned
-                // (DEC-011), so a teacher with no studio is exactly who must be able to read it.
+                // (DEC-011 (only its InstructorAssignment part is DEC-031's)), so a teacher with no studio is exactly who must be able to read it.
                 case FeedRole.SessionInterest:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("bookings-interest", () => _sessionInterest.GetAsync(actorId, CancellationToken.None))));
                     break;

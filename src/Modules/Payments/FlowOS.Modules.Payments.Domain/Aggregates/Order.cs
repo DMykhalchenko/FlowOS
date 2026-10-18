@@ -96,7 +96,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         // A STUDIO payee can only be the studio the order belongs to: naming another tenant as the party
         // paid for this order would route money out of the venue that hosts it, and nothing downstream
         // could tell that from a legitimate value. A PRACTITIONER payee is unconstrained by design — a
-        // platform actor has no tenant (DEC-011), and being paid while teaching in someone else's studio
+        // platform actor has no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)), and being paid while teaching in someone else's studio
         // is exactly what hoteling is. Same rule as Scheduling's SlotOwner.IsCoherentWith, deliberately.
         if (payee.Kind == ConnectionOwnerKind.Studio && payee.Id != tenantId.Value)
             throw new InvalidOperationException("payment.order_payee_foreign_studio");

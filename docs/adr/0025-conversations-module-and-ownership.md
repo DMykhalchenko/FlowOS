@@ -4,7 +4,7 @@ Trace ID: TRC-ADR-0025
 Status: Accepted (owner, 2026-10-13)
 Related: DEC-262 (the decision record), `docs/ui/redesign/decisions-D22-live-and-push.md` (D22-M, Q1, Q5),
 `docs/ui/redesign/decisions-D24-inbox-conversations.md`, INV-REL-007, INV-PRIV-003, DEC-153, DEC-032,
-DEC-011, DEC-115, `TeacherEdgeDeliveryReadGuardTests`, `PlatformScopeRatificationGuardTests`, #1967, #7349
+DEC-011 (only its InstructorAssignment part is DEC-031's), DEC-115, `TeacherEdgeDeliveryReadGuardTests`, `PlatformScopeRatificationGuardTests`, #1967, #7349
 
 ## Context
 

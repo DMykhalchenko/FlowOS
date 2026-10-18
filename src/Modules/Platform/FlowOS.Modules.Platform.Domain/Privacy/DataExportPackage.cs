@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Platform.Domain.Privacy;
 /// built, where it was put, and the link it was handed over through (#4539).
 /// </summary>
 /// <remarks>
-/// <para>Platform-scoped for the same reason <see cref="PrivacyRequest"/> is (DEC-011): the subject is a
+/// <para>Platform-scoped for the same reason <see cref="PrivacyRequest"/> is (DEC-011 (only its InstructorAssignment part is DEC-031's)): the subject is a
 /// person, and the dossier spans every tenant that person takes part in, so there is no tenant that owns
 /// it. Only the READ crosses tenants; the package itself is actor-owned.</para>
 ///
