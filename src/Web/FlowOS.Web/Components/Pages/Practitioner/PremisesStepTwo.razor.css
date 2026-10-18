@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.premises-step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 1rem);
+}
+
+.premises-slug-state {
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.premises-slug-state--free {
+    color: var(--take-ink);
+}
+
+.premises-slug-state--taken {
+    color: var(--ouchre-ink);
+}
+
+.premises-slug-state--checking {
+    color: var(--sumi-2);
+}

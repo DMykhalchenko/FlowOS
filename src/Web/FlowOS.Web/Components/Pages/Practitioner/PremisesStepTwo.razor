@@ -1,0 +1,116 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IPremisesClient Premises
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PremisesStepTwo> Logger
+@implements IDisposable
+
+@* #7359 (D16-S2; mockup NewSpace2 = W3-03b) — step 2 «Як вас знайти»: the space's name, the address of its public page with «вільна ✓», the city. All studio-wide
+   (DEC-229 item 9), held in the host until «Створити». The logo of the same step is not here yet: an upload commits the moment it is made, and nothing commits
+   before «Створити». The check is ADVISORY (the write still decides); it runs when the field is committed, which is how FlowLineField reports a change. *@
+
+<div class="premises-step">
+    <FlowLineField Label="@Shared["Wizard.Premises.Name"].Value"
+                   Value="@Name"
+                   OnValueChange="NameChangedAsync"
+                   Required="true"
+                   MaxLength="200" />
+
+    <FlowLineField Label="@Shared["Wizard.Premises.Slug"].Value"
+                   Value="@Slug"
+                   OnValueChange="SlugChangedAsync"
+                   Hint="@Shared["Wizard.Premises.SlugHint"].Value"
+                   Required="true"
+                   MaxLength="100">
+        <Trailing>
+            @if (_availability is { } state)
+            {
+                <span class="premises-slug-state premises-slug-state--@state.ToString().ToLowerInvariant()" role="status">@StateText(state)</span>
+            }
+        </Trailing>
+    </FlowLineField>
+
+    <FlowLineField Label="@Shared["Wizard.Premises.City"].Value"
+                   Value="@City"
+                   OnValueChange="CityChangedAsync"
+                   Autocomplete="address-level2"
+                   MaxLength="200" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+    [Parameter] public string Name { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> NameChanged { get; set; }
+    [Parameter] public string Slug { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> SlugChanged { get; set; }
+    [Parameter] public string City { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> CityChanged { get; set; }
+
+    private enum SlugAvailability { Checking, Free, Taken }
+
+    private SlugAvailability? _availability;
+    private CancellationTokenSource? _checking;
+
+    private string StateText(SlugAvailability state) => state switch
+    {
+        SlugAvailability.Free => Shared["Wizard.Premises.SlugFree"].Value,
+        SlugAvailability.Taken => Shared["Wizard.Premises.SlugTaken"].Value,
+        _ => Shared["Wizard.Premises.SlugChecking"].Value,
+    };
+
+    private Task NameChangedAsync(ChangeEventArgs e) => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task CityChangedAsync(ChangeEventArgs e) => CityChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Coming back to the step with a slug already typed: say whether it is still free, instead of showing a field with no verdict.
+        if (_availability is null && !string.IsNullOrWhiteSpace(Slug))
+            await CheckAsync(Slug);
+    }
+
+    private async Task SlugChangedAsync(ChangeEventArgs e)
+    {
+        var slug = (e.Value?.ToString() ?? string.Empty).Trim().ToLowerInvariant();
+        await SlugChanged.InvokeAsync(slug);
+        await CheckAsync(slug);
+    }
+
+    private async Task CheckAsync(string slug)
+    {
+        _checking?.Cancel();
+
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            _availability = null;
+            return;
+        }
+
+        _checking = new CancellationTokenSource();
+        var token = _checking.Token;
+        _availability = SlugAvailability.Checking;
+
+        try
+        {
+            var free = await Premises.IsSlugAvailableAsync(TenantId, slug, token);
+            if (token.IsCancellationRequested)
+                return;
+
+            _availability = free ? SlugAvailability.Free : SlugAvailability.Taken;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            // The check is advisory: a failure says nothing about the slug, so the field shows no verdict and the write still decides.
+            Logger.LogWarning(ex, "Slug availability check failed for tenant {TenantId}", TenantId);
+            _availability = null;
+        }
+    }
+
+    public void Dispose() => _checking?.Cancel();
+}
