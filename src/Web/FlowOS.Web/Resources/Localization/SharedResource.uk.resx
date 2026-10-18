@@ -2376,4 +2376,7 @@ Email: {Email}
   <data name="Wizard.Premises.City" xml:space="preserve">
     <value>Місто</value>
   </data>
+  <data name="Wizard.Premises.InPlace" xml:space="preserve">
+    <value>У приміщенні</value>
+  </data>
 </root>
