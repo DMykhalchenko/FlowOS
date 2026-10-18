@@ -1319,6 +1319,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<int>("OperatingMode")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("operating_mode");
+
+                    b.Property<int>("PremisesKind")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("premises_kind");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
