@@ -10,4 +10,5 @@ public enum ActionItemSubjectKind
     Booking,
     Payment,
     Message,
+    HallRentalRequest,
 }
