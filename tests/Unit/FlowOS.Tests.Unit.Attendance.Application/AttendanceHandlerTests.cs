@@ -482,14 +482,16 @@ internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
 internal sealed class RecordingClosedNotificationPort : IClassClosedNotificationPort
 {
     public int Calls { get; private set; }
+    public TenantId? TenantId { get; private set; }
     public List<Guid> ParticipantActorIds { get; } = [];
     public Guid SlotId { get; private set; }
 
     public List<Guid> PresentActorIds { get; } = [];
 
-    public Task NotifyClosedAsync(TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken)
+    public Task NotifyClosedAsync(TenantId? tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken)
     {
         Calls++;
+        TenantId = tenantId;
         SlotId = slotId;
         ParticipantActorIds.AddRange(participantActorIds);
         PresentActorIds.AddRange(presentActorIds);
@@ -526,9 +528,10 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
         Assert.DoesNotContain(occ.Parts, p => p.Fulfilment == PartFulfilment.Pending);
     }
 
-    // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in or to notify through: it is sealed, and neither tenant-bound port is called.
+    // DEC-364 item 4 / DEC-366 — a studio-less class has no tenant to consume a visit in, so that is skipped; it is still told the class is closed
+    // (the prompt goes to people, by actor, with no tenant). The control below is the same occurrence WITH a tenant, which reaches both ports.
     [Fact]
-    public async Task Timeout_OfAStudioLessOccurrence_Seals_AndCallsNeitherTenantBoundPort()
+    public async Task Timeout_OfAStudioLessOccurrence_Seals_SkipsTheVisitConsumption_AndStillNotifiesWithNoTenant()
     {
         var repo = new FakeActOccurrenceRepository();
         var occ = ActOccurrence.Open(null, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
@@ -542,7 +545,8 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
         Assert.Equal(0, consumption.Calls);
-        Assert.Equal(0, notification.Calls);
+        Assert.Equal(1, notification.Calls);
+        Assert.Null(notification.TenantId);
     }
 
     // The control: the same occurrence WITH a tenant reaches both ports, so the zero above is the skip and not a port that never fires.

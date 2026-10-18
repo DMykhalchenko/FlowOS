@@ -38,22 +38,30 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
     {
         public int Sent { get; private set; }
 
+        public EmailMessage? Last { get; private set; }
+
         public bool IsConfigured => true;
 
         public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken)
         {
             Sent++;
+            Last = message;
             return Task.FromResult(true);
         }
     }
 
-    private static NotificationRequest ARequest(TenantId? tenant) =>
-        NotificationRequest.Create(
-            tenant, NotificationChannel.Email, "attendance.class.closed", $"actor:{Guid.NewGuid()}", $"corr-{Guid.NewGuid():N}",
-            channelConfigured: true, duplicateRequest: false,
-            parameters: new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = Address });
+    private static NotificationRequest ARequest(TenantId? tenant, Dictionary<string, string>? extra = null)
+    {
+        var parameters = new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = Address };
+        foreach (var (key, value) in extra ?? [])
+            parameters[key] = value;
 
-    private static async Task<(bool Delivered, int Sent)> RunAsync(NotificationRequest notification)
+        return NotificationRequest.Create(
+            tenant, NotificationChannel.Email, "attendance.class.closed", $"actor:{Guid.NewGuid()}", $"corr-{Guid.NewGuid():N}",
+            channelConfigured: true, duplicateRequest: false, parameters: parameters);
+    }
+
+    private static async Task<(bool Delivered, int Sent, EmailMessage? Message)> RunAsync(NotificationRequest notification)
     {
         var repository = Substitute.For<INotificationRepository>();
         repository.FindAsync(notification.Id, Arg.Any<TenantId?>(), Arg.Any<CancellationToken>()).Returns(notification);
@@ -76,7 +84,7 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
         var delivered = await EmailNotificationDispatchWorker.ProcessOneAsync(
             notification, services, sender, NullLogger.Instance, CancellationToken.None);
 
-        return (delivered, sender.Sent);
+        return (delivered, sender.Sent, sender.Last);
     }
 
     [Fact]
@@ -84,7 +92,7 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
     {
         var notification = ARequest(tenant: null);
 
-        var (delivered, sent) = await RunAsync(notification);
+        var (delivered, sent, _) = await RunAsync(notification);
 
         Assert.True(delivered);
         Assert.Equal(1, sent);
@@ -97,10 +105,33 @@ public sealed class EmailNotificationDispatchWorkerStudioLessTests
     {
         var notification = ARequest(TenantId.New());
 
-        var (delivered, sent) = await RunAsync(notification);
+        var (delivered, sent, _) = await RunAsync(notification);
 
         Assert.True(delivered);
         Assert.Equal(1, sent);
         Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+    }
+
+    // D42-W3 / D42-K-E2 — a request marked as the TEACHER's goes out under «{teacher} через FlowOS»; the address is the platform's. The plain request
+    // beside it is the control: it keeps the platform's name, so the difference is the marker and not a worker that always renames.
+    [Fact]
+    public async Task ARequestSentInTheTeachersName_CarriesThatFromName_AndAPlainOneDoesNot()
+    {
+        var teachers = ARequest(tenant: null, StudioLessSender.Parameters("Олена Марчук"));
+        var plain = ARequest(TenantId.New());
+
+        var (_, _, teachersMessage) = await RunAsync(teachers);
+        var (_, _, plainMessage) = await RunAsync(plain);
+
+        Assert.Equal("Олена Марчук через FlowOS", teachersMessage!.FromName);
+        Assert.Null(plainMessage!.FromName);
+    }
+
+    [Fact]
+    public async Task ARequestSentInTheTeachersName_WithNoNameFound_FallsBackToYourTeacher()
+    {
+        var (_, _, message) = await RunAsync(ARequest(tenant: null, StudioLessSender.Parameters(null)));
+
+        Assert.Equal("Ваш викладач через FlowOS", message!.FromName);
     }
 }

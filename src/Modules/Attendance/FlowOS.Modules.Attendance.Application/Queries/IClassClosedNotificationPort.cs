@@ -23,7 +23,10 @@ public interface IClassClosedNotificationPort
     // presentActorIds are those parts that are PRESENT. Trust changes only for an event that ended AND had
     // participants (owner ruling 2026-10-02, #6849): a recipient is prompted only when somebody ELSE was
     // present — a teacher alone at their own class has nobody to reflect on, and the form would be a dead end.
+    //
+    // DEC-366 — tenantId is null for the class of a teacher with no studio: the prompt still goes (a learner of such a class relies on it as in a
+    // studio), addressed to people by `actor:` only, with no studio roster to resolve from.
     Task NotifyClosedAsync(
-        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds,
+        TenantId? tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds,
         IReadOnlyList<Guid> presentActorIds, CancellationToken cancellationToken);
 }

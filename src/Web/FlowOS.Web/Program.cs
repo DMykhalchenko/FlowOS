@@ -476,6 +476,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.ClassLifecycleService>
 // #5624 — reminds the teacher (2h) then teacher+host (24h) of a class that ended but was never closed,
 // then goes quiet and hands off to OccurrenceTimeoutService. BookingHostRecipientResolver/
 // RequestNotificationHandler are already registered above/below respectively.
+builder.Services.AddScoped<FlowOS.Web.Notifications.IStudioLessSenderNameResolver, FlowOS.Web.Notifications.StudioLessSenderNameResolver>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.UnclosedOccurrenceReminderSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Attendance.UnclosedOccurrenceReminderService>(
     "attendance-unclosed-occurrence-reminder",
