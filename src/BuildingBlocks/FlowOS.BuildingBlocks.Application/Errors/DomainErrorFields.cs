@@ -163,6 +163,10 @@ public static class DomainErrorFields
         // #7337 — the window is the booking's time; the rest are state refusals about the whole request.
         [DomainErrorCodes.HallRental.WindowInPast] = Names.Time,
         [DomainErrorCodes.HallRental.InvalidWindow] = Names.Time,
+        [DomainErrorCodes.HallRental.WindowNotOnStep] = Names.Time,
+        // #7981 — the evening window is a row of «Правила оренди».
+        [DomainErrorCodes.RentalTerms.EveningWindowInvalid] = Names.Time,
+        [DomainErrorCodes.RentalTerms.EveningOutsideRentalHours] = Names.Time,
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = Names.Time,
         [DomainErrorCodes.HallRental.HallNotRentable] = Names.General,
         [DomainErrorCodes.HallRental.LandlordCannotMoveOnline] = Names.General,

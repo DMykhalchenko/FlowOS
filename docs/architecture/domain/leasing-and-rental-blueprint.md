@@ -8,7 +8,7 @@ Status: living note; the owner's answers of 2026-10-17 are recorded in DEC-362 a
 
 | Piece | Where | PR |
 |---|---|---|
-| `RentalTerms` — hour and evening price, «Вечір з», confirmation mode, `FreeCancelHours`, «Безкоштовно для», `IsRentable`, `RentableSince` | Leasing | #7857, #7869 |
+| `RentalTerms` — hour and evening price, the evening window «Від – До» and the weekend option (DEC-284, #7981), confirmation mode, `FreeCancelHours`, «Безкоштовно для», `IsRentable`, `RentableSince` | Leasing | #7857, #7869 |
 | The free-cancel window on the per-class charge (`RentChargeOnClassCancelledHandler`) | Web | #7857 |
 | `ScheduleSlot.CreateDraft`, the invariants at `OpenBooking`, the Pro gate / taxonomy / overlap checks for a draft | Scheduling | #7858, #7863 |
 | `HallRentalRequest` — Pending → Confirmed / Declined / Cancelled; confirmation prices the window, creates a `HostLease` (active, zero per-class rate), under a per-hall advisory lock | Leasing | #7867 |
@@ -62,6 +62,17 @@ There is no consumer of `BookingCancelled` that «returns the visit», and none 
 | Where do new chain B tasks hang? | On **#7633**, and its part V is opened at 90 sub-issues. **Not on #7209** — that is a different epic. (Both #7286 and #7402 are at the limit of 100.) |
 | The marker of the rental window in `HostLeaseActivated` | **Yes**, a P2 task (#7918). |
 | The membership visit | See the row for #7919 in §3b: no consumer means a bug S2. |
+
+## 3d. The owner's answers of 2026-10-18, 10:20: the evening window and the rental step (DEC-284; #7981)
+
+| Question | Answer | Where it lands |
+|---|---|---|
+| Can `EveningTo` cross midnight? | **No** — the same rule as «Години для оренди» (B-2). `EveningFrom < EveningTo ≤ 24:00`; 24:00 is allowed so that «до півночі» can be said. `EveningTo ≤ EveningFrom` is a domain error. | `RentalTerms.EveningToMinutes`; `rental_terms.evening_window_invalid` (uk and en in `DomainErrorLocalizer`). |
+| Must the evening lie inside the rental hours? | **Yes, inside the «Години для оренди» of that day. If it does not, it is an error, not a silent clip.** Judged on every day that offers any hours; a studio that has stated none has no day to check. | `rental_terms.evening_outside_rental_hours`. A consequence for the wizard: a preset such as «Будні 9–21» needs an evening that ends by 21:00, so the pre-filled 18:00–22:00 has to follow the hours the host picks. |
+| A rental not on the 30-minute step | **Rejected, not rounded.** Rounding silently changes the time and the sum the tenant agreed to. Start and end lie on the :00 / :30 grid of the **studio's** clock (Europe/Kyiv), not UTC; the minimum is 30 minutes. The pickers give only 30-minute steps (D47-P3), so a person does not meet this error: it guards the API and imports. | `RentalTerms.EnsureOnStep`, called by `HallRentalRequest.Request` and `PriceOf`; `hall_rental.window_not_on_step`. The check comes after «in the past» and «too far», so those reasons still win. |
+| Weekends | Saturday and Sunday in the studio's time zone, no holidays (DEC-284 item 6, unchanged). | `RentalTerms.WeekendAllDayEvening`. |
+
+**Price.** Each 30-minute step is charged at the tariff of its own start on the hall's local clock; the step rates are summed and halved **once**, half up, so an odd hourly rate loses no kopeck. **Existing rows** keep their price: the old rule charged the evening rate from `EveningFrom` to midnight, so the migration gives them `EveningTo = 24:00` (not the 22:00 a new row is offered). **Not covered:** a request that was left `Pending` off the grid before this change cannot be confirmed (`PriceOf` refuses it); none is known, and none was looked for in production data.
 
 ## 4. The work that follows, in order
 

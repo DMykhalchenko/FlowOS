@@ -72,6 +72,8 @@ public sealed class LeasingDbContext : DbContext
             b.Property(t => t.HourPriceKopecks).HasColumnName("hour_price_kopecks");
             b.Property(t => t.EveningPriceKopecks).HasColumnName("evening_price_kopecks");
             b.Property(t => t.EveningFrom).HasColumnName("evening_from");
+            b.Property(t => t.EveningToMinutes).HasColumnName("evening_to_minutes");
+            b.Property(t => t.WeekendAllDayEvening).HasColumnName("weekend_all_day_evening");
             // Ordinal (RentalTerms' enum is append-only), like RentCharge.Status.
             b.Property(t => t.Confirmation).HasColumnName("confirmation");
             b.Property(t => t.FreeCancelHours).HasColumnName("free_cancel_hours");

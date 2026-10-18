@@ -48,10 +48,16 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
 
     private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null)
     {
+        // The evening must lie inside the hours offered (DEC-284 D28-E1); these tests are about the hours, not the evening, so it takes the
+        // whole span of a day and the two rates are equal anyway.
+        var offered = (hours ?? RentalHours.AllDay).SpanOf(DayOfWeek.Monday);
+        var eveningFrom = offered is { } span ? TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(span.FromMinutes)) : RentalTerms.DefaultEveningFrom;
+        var eveningTo = offered?.ToMinutes ?? RentalHours.MinutesInDay;
+
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
+                Landlord, hallId, hour, hour, eveningFrom, eveningTo, false, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
             CancellationToken.None);
     }
 
@@ -212,7 +218,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await RequestAsync(Start(), minutes: 60);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            RequestAsync(Start().AddMinutes(15), minutes: 60, by: PlatformActorId.New()));
+            RequestAsync(Start().AddMinutes(30), minutes: 60, by: PlatformActorId.New()));
 
         Assert.Equal("hall_rental.window_taken", ex.Message);
         await using var ctx = new LeasingDbContext(Options());
@@ -523,7 +529,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, IsRentable: true),
+                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, IsRentable: true),
             CancellationToken.None);
     }
 

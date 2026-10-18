@@ -1,0 +1,279 @@
+using Xunit;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Domain.Rentals;
+
+namespace FlowOS.Tests.Unit.Leasing.Domain;
+
+// DEC-284 D28-E1…E3, K15…K17 (owner answers 2026-10-18): the evening is a window «Від – До» that does not cross midnight and sits
+// inside the hours offered; a rental is priced by half-hour step on the hall's local clock and a request off the grid is refused.
+public sealed class RentalTermsEveningWindowTests
+{
+    private const int Hour = 10_000;
+    private const int Evening = 20_000;
+
+    private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+    private static readonly TimeZoneInfo Kathmandu = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kathmandu");
+
+    private static RentalTerms Terms(
+        int fromHour = 18, int toMinutes = 22 * 60, bool weekendAllDay = false, RentalHours? hours = null,
+        long hour = Hour, long evening = Evening) =>
+        RentalTerms.Create(
+            TenantId.New(), null, hour, evening, new TimeOnly(fromHour, 0), toMinutes, weekendAllDay,
+            ConfirmationMode.Manual, 24, [], hours ?? RentalHours.AllDay, true, Now);
+
+    private static DateTimeOffset Local(TimeZoneInfo zone, int y, int m, int d, int h, int min)
+    {
+        var local = new DateTime(y, m, d, h, min, 0, DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    private static DateTimeOffset Kyiv_(int y, int m, int d, int h, int min) => Local(Kyiv, y, m, d, h, min);
+
+    // 2026-10-14 is a Wednesday; 2026-10-17 a Saturday.
+
+    [Fact]
+    public void TheEveningMayRunToMidnight()
+    {
+        var terms = Terms(toMinutes: RentalHours.MinutesInDay);
+
+        Assert.Equal(RentalHours.MinutesInDay, terms.EveningToMinutes);
+    }
+
+    [Fact]
+    public void TheDefaultEveningIsEighteenToTwentyTwo()
+    {
+        Assert.Equal(new TimeOnly(18, 0), RentalTerms.DefaultEveningFrom);
+        Assert.Equal(22 * 60, RentalTerms.DefaultEveningToMinutes);
+    }
+
+    [Theory]
+    [InlineData(22, 60)]
+    [InlineData(18, 18 * 60)]
+    [InlineData(18, 17 * 60)]
+    [InlineData(18, RentalHours.MinutesInDay + 1)]
+    [InlineData(18, 0)]
+    public void AnEveningThatEndsAtOrBeforeItsStart_OrPastMidnight_IsRefused(int fromHour, int toMinutes)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Terms(fromHour, toMinutes));
+
+        Assert.Equal("rental_terms.evening_window_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void AnEveningThatSticksOutOfAnyOpenDay_IsRefused_NotClipped()
+    {
+        // Open 09:00–21:00 on Wednesday only; the default evening 18:00–22:00 ends an hour after the day does.
+        var hours = RentalHours.Of([(DayOfWeek.Wednesday, 9 * 60, 21 * 60)]);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Terms(hours: hours));
+
+        Assert.Equal("rental_terms.evening_outside_rental_hours", ex.Message);
+    }
+
+    [Fact]
+    public void AnEveningThatStartsBeforeAnOpenDay_IsRefused()
+    {
+        var hours = RentalHours.Of([(DayOfWeek.Monday, 19 * 60, 23 * 60)]);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Terms(hours: hours));
+
+        Assert.Equal("rental_terms.evening_outside_rental_hours", ex.Message);
+    }
+
+    [Fact]
+    public void AnEveningInsideEveryOpenDay_IsAccepted_AndAClosedDayIsNotChecked()
+    {
+        // Monday 08–23 holds 18–22; Tuesday has no span at all and so has nothing to hold it to.
+        var hours = RentalHours.Of([(DayOfWeek.Monday, 8 * 60, 23 * 60)]);
+
+        var terms = Terms(hours: hours);
+
+        Assert.Equal(22 * 60, terms.EveningToMinutes);
+    }
+
+    [Fact]
+    public void AStudioThatHasStatedNoHours_HasNoDayToCheckTheEveningAgainst()
+    {
+        var terms = Terms(hours: RentalHours.Closed);
+
+        Assert.True(terms.IsRentable);
+    }
+
+    [Fact]
+    public void ARefusedUpdate_LeavesTheEveningAsItWas()
+    {
+        var terms = Terms();
+
+        Assert.Throws<InvalidOperationException>(() => terms.Update(
+            Hour, Evening, new TimeOnly(22, 0), 60, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, true, Now));
+
+        Assert.Equal(new TimeOnly(18, 0), terms.EveningFrom);
+        Assert.Equal(22 * 60, terms.EveningToMinutes);
+    }
+
+    [Fact]
+    public void PriceOf_ChargesTheStepsInsideTheWindowAtTheEveningRate_AndTheRestAtTheHourRate()
+    {
+        var terms = Terms();
+        var start = Kyiv_(2026, 10, 14, 21, 30);
+
+        // 21:30 is the last evening step, 22:00 is already the day rate: (20 000 + 10 000) / 2.
+        Assert.Equal(15_000, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_ADayAcrossTheWindowBorder_IsTheSumOfItsSteps()
+    {
+        var terms = Terms();
+        var start = Kyiv_(2026, 10, 14, 17, 0);
+
+        // 17:00 and 17:30 are day steps (10 000 each), 18:00, 18:30 and 19:00 are evening steps (20 000 each): 80 000 / 2.
+        Assert.Equal(40_000, terms.PriceOf(start, start.AddMinutes(150), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_EveningToMidnight_ChargesTheLastStepAtTheEveningRate()
+    {
+        var terms = Terms(toMinutes: RentalHours.MinutesInDay);
+        var start = Kyiv_(2026, 10, 14, 23, 0);
+
+        Assert.Equal(Evening, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_EighteenToHalfPastNineteen_IsOneAndAHalfEveningHours()
+    {
+        var terms = Terms();
+        var start = Kyiv_(2026, 10, 14, 18, 0);
+
+        Assert.Equal(30_000, terms.PriceOf(start, start.AddMinutes(90), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_SumsTheStepsBeforeHalving_SoAnOddRateLosesNoKopeck()
+    {
+        var terms = Terms(hour: 10_001);
+        var start = Kyiv_(2026, 10, 14, 10, 0);
+
+        // One step: 10 001 / 2 = 5 000.5 → 5 001. A whole hour: 20 002 / 2 = 10 001, not 5 001 + 5 001 = 10 002.
+        Assert.Equal(5_001, terms.PriceOf(start, start.AddMinutes(30), Kyiv));
+        Assert.Equal(10_001, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_OnTheSaturday_WithTheWeekendOption_EveryStepIsEvening()
+    {
+        var terms = Terms(weekendAllDay: true);
+        var start = Kyiv_(2026, 10, 17, 9, 0);
+
+        Assert.Equal(Evening, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_OnTheSunday_WithTheWeekendOption_EveryStepIsEvening()
+    {
+        var terms = Terms(weekendAllDay: true);
+        var start = Kyiv_(2026, 10, 18, 9, 0);
+
+        Assert.Equal(Evening, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_OnTheSaturday_WithoutTheOption_FollowsTheWindow()
+    {
+        var terms = Terms(weekendAllDay: false);
+        var start = Kyiv_(2026, 10, 17, 9, 0);
+
+        Assert.Equal(Hour, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_OnAFriday_WithTheWeekendOption_StillFollowsTheWindow()
+    {
+        var terms = Terms(weekendAllDay: true);
+        var start = Kyiv_(2026, 10, 16, 9, 0);
+
+        Assert.Equal(Hour, terms.PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_TheWeekendIsJudgedOnTheHallsCalendar_NotOnUtc()
+    {
+        // Saturday 00:00–01:00 in Kyiv is Friday 21:00–22:00 in UTC.
+        var start = Kyiv_(2026, 10, 17, 0, 0);
+
+        Assert.Equal(DayOfWeek.Friday, start.UtcDateTime.DayOfWeek);
+        Assert.Equal(Evening, Terms(weekendAllDay: true).PriceOf(start, start.AddHours(1), Kyiv));
+        Assert.Equal(Hour, Terms(weekendAllDay: false).PriceOf(start, start.AddHours(1), Kyiv));
+    }
+
+    [Fact]
+    public void PriceOf_AcrossTheAutumnClockChange_PricesTheRealStepsOnTheLocalClock()
+    {
+        // Kyiv ends summer time on 2026-10-25: 04:00 EEST becomes 03:00 EET, so 00:00–04:00 local is FIVE real hours (ten steps).
+        var terms = Terms(toMinutes: RentalHours.MinutesInDay);
+        var start = Kyiv_(2026, 10, 25, 0, 0);
+        var end = Kyiv_(2026, 10, 25, 4, 0);
+
+        Assert.Equal(TimeSpan.FromHours(5), end - start);
+        Assert.Equal(5 * Hour, terms.PriceOf(start, end, Kyiv));
+    }
+
+    [Theory]
+    [InlineData(18, 10, 19, 0)]
+    [InlineData(18, 0, 18, 20)]
+    [InlineData(18, 0, 18, 15)]
+    public void PriceOf_ARentalOffTheHalfHourGrid_IsRefused_NotRounded(int fromH, int fromM, int toH, int toM)
+    {
+        var terms = Terms();
+        var start = Kyiv_(2026, 10, 14, fromH, fromM);
+        var end = Kyiv_(2026, 10, 14, toH, toM);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => terms.PriceOf(start, end, Kyiv));
+
+        Assert.Contains(ex.Message, new[] { "hall_rental.window_not_on_step", "rental_terms.window_empty" });
+    }
+
+    [Fact]
+    public void PriceOf_AWindowWithSecondsOnItsStart_IsRefused()
+    {
+        var terms = Terms();
+        var start = Kyiv_(2026, 10, 14, 18, 0).AddSeconds(30);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => terms.PriceOf(start, start.AddMinutes(60), Kyiv));
+
+        Assert.Equal("hall_rental.window_not_on_step", ex.Message);
+    }
+
+    [Fact]
+    public void EnsureOnStep_JudgesTheHallsClock_NotUtc()
+    {
+        // Nepal is UTC+05:45: local 18:00 is 12:15 UTC. On the hall's grid it is a whole step; on a UTC grid it would be off it.
+        var start = Local(Kathmandu, 2026, 10, 14, 18, 0);
+
+        Assert.Equal(15, start.UtcDateTime.Minute);
+        RentalTerms.EnsureOnStep(start, start.AddMinutes(90), Kathmandu);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => RentalTerms.EnsureOnStep(start, start.AddMinutes(90), TimeZoneInfo.Utc));
+        Assert.Equal("hall_rental.window_not_on_step", ex.Message);
+    }
+
+    [Fact]
+    public void EnsureOnStep_KyivSummerAndWinterOffsetsDoNotMoveTheGrid()
+    {
+        var summer = Kyiv_(2026, 7, 14, 18, 0);
+        var winter = Kyiv_(2026, 12, 14, 18, 0);
+
+        RentalTerms.EnsureOnStep(summer, summer.AddMinutes(90), Kyiv);
+        RentalTerms.EnsureOnStep(winter, winter.AddMinutes(90), Kyiv);
+    }
+
+    [Fact]
+    public void EnsureOnStep_AnEighteenToHalfPastNineteenRental_Passes()
+    {
+        var start = Kyiv_(2026, 10, 14, 18, 0);
+
+        RentalTerms.EnsureOnStep(start, start.AddMinutes(90), Kyiv);
+    }
+}
