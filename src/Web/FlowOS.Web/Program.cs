@@ -405,6 +405,7 @@ builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, FlowOS.Web.Scheduling.ClassDefaultsClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient, FlowOS.Web.Scheduling.OnlineWeekQuotaClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient, FlowOS.Web.Profile.PersonAvatarClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileHeroClient, FlowOS.Web.Profile.ProfileHeroClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IPastClassClient, FlowOS.Web.Profile.PastClassClient>();

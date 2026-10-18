@@ -2289,4 +2289,31 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.When.ErrUntil" xml:space="preserve">
     <value>Pick a date on or after the first class.</value>
   </data>
+  <data name="Wizard.Quota.Label" xml:space="preserve">
+    <value>Limit</value>
+  </data>
+  <data name="Wizard.Quota.LabelTaken" xml:space="preserve">
+    <value>Limit · taken</value>
+  </data>
+  <data name="Wizard.Quota.AriaFree" xml:space="preserve">
+    <value>Limit: free</value>
+  </data>
+  <data name="Wizard.Quota.AriaTaken" xml:space="preserve">
+    <value>Limit: taken</value>
+  </data>
+  <data name="Wizard.Quota.Title" xml:space="preserve">
+    <value>Without Pro · {0} online per week</value>
+  </data>
+  <data name="Wizard.Quota.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Wizard.Quota.Taken" xml:space="preserve">
+    <value>taken</value>
+  </data>
+  <data name="Wizard.Quota.Weeks" xml:space="preserve">
+    <value>Weeks of the month</value>
+  </data>
+  <data name="Wizard.Quota.Pro" xml:space="preserve">
+    <value>Pro — no limit. Offline — always no limit.</value>
+  </data>
 </root>
