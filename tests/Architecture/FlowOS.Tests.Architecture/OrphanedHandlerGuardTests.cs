@@ -178,18 +178,18 @@ public sealed class OrphanedHandlerGuardTests
         // TRC-INT-005/TRC-GOOGLE-CALENDAR-001 (#4397) — the Studio shared Google Calendar sync Feature's
         // command layer (#4411), landed ahead of the Settings UI toggle that will call it — same shape as
         // the iCal feed tasks above.
-        ["ActivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
-        ["DeactivateTenantCalendarSyncHandler"] = "#4397 — Settings UI calendar sync toggle, not yet built",
+        ["ActivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
+        ["DeactivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
 
         // TRC-INTEREST-001 (#6232) — the session-interest command layer, landed ahead of the surfaces that call
         // it. Each entry names the issue that builds its caller. #6292 wired RequestSessionInterestHandler to
         // PractitionerDetail's new «Запросити на заняття» key, so it is no longer an orphan.
         // TRC-COLLAB-RECOMMEND-001 (#6775) — the collaboration-recommendation command layer, landed ahead of the
         // surfaces that call it. Each entry names the issue that builds its caller; remove it when that lands.
-        ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3), blocked by #6560; remove this entry when #6562 wires it",
+        ["RecordPlatformContactDisclosureHandler"] = "#6562 — StudentDetail's gated, audited contact read is its only caller (DEC-153 piece 3); remove this entry when #6562 wires it",
         ["CancelBookingMovedOnlineHandler"] = "#7385 — the student cancel sheet that offers «перенесено онлайн» when the window has passed is the UI follow-up (#7361/#7353); the handler is ready for it",
         ["PlaceDraftInLeasedHallHandler"] = "#7904 — the event wizard step where a practitioner picks a hall they rent (#7359/#7361) is not yet built; the handler is ready for it",
-        ["SetSlotMeetingLinkHandler"] = "#6978 — online-class link repair; the class edit form that calls it is slice 4 of DEC-163, remove this entry when it lands",
+        ["SetSlotMeetingLinkHandler"] = "#7980 — online-class link repair; the edit-mode control that calls it is slice 4 of DEC-163 (#6978, closed), remove this entry when #7980 lands",
 
         // #4577 shipped the teacher-facing READ/toggle surface (now PeopleSettingsBody, via
         // IPeopleClient, #6950) — GetClientRelationshipsForTeacherHandler and
