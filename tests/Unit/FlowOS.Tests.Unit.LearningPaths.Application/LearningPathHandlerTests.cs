@@ -219,7 +219,7 @@ public class LearningPathHandlerTests
     [Fact]
     public async Task CreateLearningPath_SameSlugUnderAnotherOwner_IsAllowed()
     {
-        // DEC-146 — the slug is unique per OWNER: a teacher's "intro" does not collide with a studio's.
+        // DEC-146 (item 5 is DEC-154's) — the slug is unique per OWNER: a teacher's "intro" does not collide with a studio's.
         var repo = new FakeLearningPathRepository(LearningPath.Create(PlanOwner.Studio(Tenant), "intro", "Studio intro", DateTimeOffset.UtcNow));
         var teacher = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
 

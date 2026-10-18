@@ -22,7 +22,7 @@ public sealed class LearningPathsDbContext : DbContext
 
         builder.Entity<LearningPath>(b =>
         {
-            // DEC-146 — the database holds the rule Create already holds: a tenant is present iff the owner is
+            // DEC-146 (item 5 is DEC-154's) — the database holds the rule Create already holds: a tenant is present iff the owner is
             // a studio, and then equals the owner's id.
             b.ToTable("learning_paths", "learning_paths", t => t.HasCheckConstraint(
                 "ck_learning_paths_tenant_matches_owner",

@@ -1246,7 +1246,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Producer Context: Learning Paths
 - Consumer Contexts: none yet
 - Required Data: PathId, SurvivorActorId, RetiredActorId, Slug (re-slugged on a collision), OccurredAt
-- Tenant Requirements: none — a teacher plan has no tenant (DEC-146)
+- Tenant Requirements: none — a teacher plan has no tenant (DEC-146 (item 5 is DEC-154's))
 - Idempotency Considerations: the merge step reads the retired actor's plans fresh, so a redelivered merge finds none and raises nothing
 
 ### EnrollmentMovedOnMerge

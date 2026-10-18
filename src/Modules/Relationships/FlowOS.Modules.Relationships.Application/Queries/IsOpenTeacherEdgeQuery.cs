@@ -3,7 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Relationships.Application.Queries;
 
-// #6306 (DEC-146 rule 4) — the one-fact check a teacher-plan enrolment needs before it may fire: does
+// #6306 (DEC-146 (item 5 is DEC-154's) rule 4) — the one-fact check a teacher-plan enrolment needs before it may fire: does
 // this teacher currently hold an OPEN TeacherStudentEdge with this actor. "Open" means the same thing
 // GetTeachersWithOpenChannelForStudentHandler already filters on — a row exists (SeverTeacherEdgeHandler
 // hard-deletes a severed edge, so existence alone already excludes that case) AND IsChannelOpen == true

@@ -7,7 +7,7 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
-// DEC-146 — sheds ITenantOwned for INullableTenantOwned: a plan is owned by a studio OR a teacher as a
+// DEC-146 (item 5 is DEC-154's) — sheds ITenantOwned for INullableTenantOwned: a plan is owned by a studio OR a teacher as a
 // person, and a teacher plan has no tenant. TenantId is derived from Owner in Create and never passed
 // beside it, so the two cannot disagree; a CHECK constraint holds the same rule in the database.
 public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents

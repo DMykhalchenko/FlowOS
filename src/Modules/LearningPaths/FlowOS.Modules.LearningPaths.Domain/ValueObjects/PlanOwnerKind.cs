@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
-// DEC-146 — WHO a learning plan belongs to: the studio (every plan that existed before #6304) or a
+// DEC-146 (item 5 is DEC-154's) — WHO a learning plan belongs to: the studio (every plan that existed before #6304) or a
 // teacher as a person (a platform actor, DEC-011).
 //
 // Persisted to the DATABASE as a string, the SlotOwnerKind/BookingSubjectKind choice. The OUTBOX still

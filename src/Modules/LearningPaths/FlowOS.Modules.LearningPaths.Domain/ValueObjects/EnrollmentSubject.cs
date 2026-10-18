@@ -3,7 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
-// DEC-146 — the Booking.BookingSubject shape (DEC-119). A CRM ClientId and a PlatformActorId share one
+// DEC-146 (item 5 is DEC-154's) — the Booking.BookingSubject shape (DEC-119). A CRM ClientId and a PlatformActorId share one
 // Guid column, so a Guid alone never identifies a subject: every read matches Kind AND Id (ADR-0019).
 // The client id stays a bare Guid, as it always was here — this module must not reference CRM.
 public readonly record struct EnrollmentSubject(EnrollmentSubjectKind Kind, Guid Id)

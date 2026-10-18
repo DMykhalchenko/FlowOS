@@ -51,7 +51,7 @@ public interface ILearningPathClient
     // LearningPathDetailDto (steps included) so the page re-renders from one consistent shape after any
     // action, exactly like GetAsync's own return. This client is the ONLY write path to the aggregate —
     // LearningPathAdminEndpoints.cs (an HTTP surface with no caller) was retired alongside it, per
-    // docs/ui/pages/admin/learning-paths/spec.md's Discrepancies. Addressed by the plan's OWNER (DEC-146,
+    // docs/ui/pages/admin/learning-paths/spec.md's Discrepancies. Addressed by the plan's OWNER (DEC-146 (item 5 is DEC-154's),
     // #6305): the studio route passes PlanOwner.Studio(tenant), the teacher route PlanOwner.Practitioner(actor).
     Task<LearningPathDetailDto?> GetAsync(PlanOwner owner, Guid id, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> CreateAsync(PlanOwner owner, string slug, string title, CancellationToken cancellationToken);

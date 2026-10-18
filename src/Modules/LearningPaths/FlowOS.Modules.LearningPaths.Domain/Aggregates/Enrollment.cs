@@ -7,7 +7,7 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
-// DEC-146 — sheds ITenantOwned for INullableTenantOwned alongside LearningPath: an enrolment into a
+// DEC-146 (item 5 is DEC-154's) — sheds ITenantOwned for INullableTenantOwned alongside LearningPath: an enrolment into a
 // teacher's own plan has no tenant. It carries a snapshot of the plan's owner (immutable, so the
 // snapshot cannot go stale) so that owner-scoped reads never have to join back to the plan.
 public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents

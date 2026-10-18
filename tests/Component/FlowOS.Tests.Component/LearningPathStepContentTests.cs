@@ -11,7 +11,7 @@ using NSubstitute;
 
 namespace FlowOS.Tests.Component;
 
-// #6305, DEC-146 rule 3 — a step's lesson comes from the plan OWNER's pages, and the write path refuses
+// #6305, DEC-146 (item 5 is DEC-154's) rule 3 — a step's lesson comes from the plan OWNER's pages, and the write path refuses
 // any other, not only the picker. The two content clients are the module boundary, so they are doubles.
 public sealed class LearningPathStepContentTests
 {
