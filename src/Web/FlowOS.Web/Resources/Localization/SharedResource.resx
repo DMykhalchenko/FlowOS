@@ -2340,4 +2340,46 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.Step5" xml:space="preserve">
     <value>Rental terms</value>
   </data>
+  <data name="Wizard.Premises.Kind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Wizard.Premises.Mode" xml:space="preserve">
+    <value>Who runs the classes</value>
+  </data>
+  <data name="Wizard.Premises.OnlineNote" xml:space="preserve">
+    <value>Online is a format of a class, chosen by the teacher. An off-site class is an event with an address and needs no space.</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Studio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Hall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Classroom" xml:space="preserve">
+    <value>Classroom</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Coworking" xml:space="preserve">
+    <value>Coworking</value>
+  </data>
+  <data name="Wizard.Premises.Kind.Office" xml:space="preserve">
+    <value>Office</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Rental" xml:space="preserve">
+    <value>Hourly rental</value>
+  </data>
+  <data name="Wizard.Premises.Mode.OwnSchedule" xml:space="preserve">
+    <value>Own schedule</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Both" xml:space="preserve">
+    <value>Both</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Rental.Hint" xml:space="preserve">
+    <value>Teachers book free hours of the hall themselves and run their own classes.</value>
+  </data>
+  <data name="Wizard.Premises.Mode.OwnSchedule.Hint" xml:space="preserve">
+    <value>You run the classes in this space; no hours are offered for rent.</value>
+  </data>
+  <data name="Wizard.Premises.Mode.Both.Hint" xml:space="preserve">
+    <value>Your schedule plus free hours for rent; your own schedule has priority.</value>
+  </data>
 </root>

@@ -101,4 +101,48 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
     }
+
+    [Fact]
+    public void StepOne_OffersTheKindAndTheThreeModes_RentalFirst()
+    {
+        var cut = Render<PremisesWizardHost>();
+
+        Assert.Equal(["Hourly rental", "Own schedule", "Both"], cut.FindAll(".seg-item").Select(e => e.TextContent.Trim()).ToArray());
+        Assert.Equal("true", cut.FindAll(".seg-item")[0].GetAttribute("aria-checked"));
+        Assert.Contains("Teachers book free hours of the hall", cut.Markup);
+    }
+
+    [Fact]
+    public async Task StepOne_ChoosingAMode_ChangesTheHint_AndSurvivesALeaveAndReturn()
+    {
+        var cut = Render<PremisesWizardHost>();
+
+        await cut.InvokeAsync(() => cut.FindAll(".seg-item")[2].Click());
+        Assert.Contains("your own schedule has priority", cut.Markup);
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+
+        Assert.Equal("true", cut.FindAll(".seg-item")[2].GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public async Task StepTwo_ShowsNoStepOneControls()
+    {
+        var cut = Render<PremisesWizardHost>();
+
+        await PressAsync(cut, 2);
+
+        Assert.Empty(cut.FindAll(".seg-item"));
+    }
+
+    // PremisesKind.Studio = 0 is default(PremisesKind), which OptionPicker reads as «nothing chosen» — a bare enum showed the default kind as an empty field (seen live, #7359).
+    [Fact]
+    public void StepOne_ShowsTheDefaultKind_NotAnEmptyField()
+    {
+        var cut = Render<PremisesWizardHost>();
+
+        Assert.Equal("Studio", cut.Find(".op-sheet-value").TextContent.Trim());
+        Assert.DoesNotContain("op-sheet-value--empty", cut.Find(".op-sheet-value").ClassName);
+    }
 }
