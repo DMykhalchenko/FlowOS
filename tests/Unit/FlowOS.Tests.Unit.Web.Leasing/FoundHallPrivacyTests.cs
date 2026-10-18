@@ -11,7 +11,7 @@ public sealed class FoundHallPrivacyTests
     private static readonly string[] Published =
     [
         nameof(FoundHall.LandlordTenantId), nameof(FoundHall.HallId), nameof(FoundHall.HallName), nameof(FoundHall.SpaceName),
-        nameof(FoundHall.SpaceSlug), nameof(FoundHall.Address), nameof(FoundHall.CoverKey), nameof(FoundHall.DistanceKm),
+        nameof(FoundHall.SpaceSlug), nameof(FoundHall.Address), nameof(FoundHall.HallPhotoUrl), nameof(FoundHall.CoverKey), nameof(FoundHall.DistanceKm),
         nameof(FoundHall.HourPriceKopecks), nameof(FoundHall.EveningPriceKopecks), nameof(FoundHall.EveningFrom),
         nameof(FoundHall.Confirmation), nameof(FoundHall.FreeForSearcher), nameof(FoundHall.AmenityKeys), nameof(FoundHall.FreeStartsUtc),
     ];

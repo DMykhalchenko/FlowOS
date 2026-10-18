@@ -75,7 +75,9 @@ The search reads across studios, so what leaves a studio is decided once and pin
 | The searcher's position | A parameter of the call. Not stored. |
 | Who may search | A signed-in person with a practitioner profile (`hall_search.practitioner_required`). |
 
-Not built here: the page (slice 2), the rental sheet and «Забронювати» through `RequestHallRentalCommand` (slice 3). The hall's own photo is not in the search result: `Hall.PhotoUrl` exists but the owner's ruling names the space's cover as the preview, so the cover is what `CoverKey` carries.
+**Amended by the owner, 2026-10-18 10:25.** The hall's own photo (`Hall.PhotoUrl`) **is** given out — the studio publishes it itself — as `HallPhotoUrl`; with none, the space's cover (`CoverKey`); with neither, no preview. A studio the searcher runs as Host is not offered back (they dispose of their own halls directly): the caller passes those studios as `OwnStudios`, and a studio where the person only teaches stays visible. A `Pending` request does not make an hour busy (the host confirms, the first confirmed wins — the same rule as the request handler). The list is the 30 nearest (`FindFreeHallsHandler.DefaultTake`), «Показати ще» is a screen concern; reads are not batched until a measurement says they are slow.
+
+Not built here: the page (slice 2), the rental sheet and «Забронювати» through `RequestHallRentalCommand` (slice 3).
 
 ## 4. The work that follows, in order
 

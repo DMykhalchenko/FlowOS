@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Application.Places;
@@ -13,7 +14,9 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 namespace FlowOS.Web.Leasing;
 
 /// <summary>«Коли · на скільки · де» (D16-R4). <see cref="Origin"/> is a point or district the caller names in THIS request; it is never stored.
-/// <see cref="Date"/> is read on each studio's own calendar; <see cref="NotBefore"/> on its wall clock.</summary>
+/// <see cref="Date"/> is read on each studio's own calendar; <see cref="NotBefore"/> on its wall clock. <see cref="OwnStudios"/> are the
+/// studios the searcher runs as Host (owner ruling 2026-10-18 10:25): they dispose of their own halls directly, so they are not offered back.
+/// The caller passes them from the session; a studio where the person only teaches is NOT in the list and stays visible.</summary>
 public sealed record FindFreeHallsQuery(
     PlatformActorId Searcher,
     GeoCoordinates Origin,
@@ -22,9 +25,10 @@ public sealed record FindFreeHallsQuery(
     int DurationHours,
     TimeOnly? NotBefore,
     DateTimeOffset NowUtc,
-    int Take = FindFreeHallsHandler.DefaultTake);
+    int Take = FindFreeHallsHandler.DefaultTake,
+    IReadOnlyCollection<TenantId>? OwnStudios = null);
 
-/// <summary>What a studio publishes for rent and nothing more — see <c>FindFreeHallsPrivacyTests</c>, which pins this SHAPE: there is no field for
+/// <summary>What a studio publishes for rent and nothing more (the hall's photo, and the space's cover when it has none) — see <c>FindFreeHallsPrivacyTests</c>, which pins this SHAPE: there is no field for
 /// why an hour is busy, who holds it, or who the studio lets in free. A busy hour is simply absent from <see cref="FreeStartsUtc"/>.</summary>
 public sealed record FoundHall(
     Guid LandlordTenantId,
@@ -33,6 +37,7 @@ public sealed record FoundHall(
     string SpaceName,
     string SpaceSlug,
     string? Address,
+    string? HallPhotoUrl,
     string? CoverKey,
     double DistanceKm,
     long HourPriceKopecks,
@@ -54,7 +59,7 @@ public sealed record FoundHall(
 /// </remarks>
 public sealed class FindFreeHallsHandler
 {
-    public const int DefaultTake = 20;
+    public const int DefaultTake = 30;
     public const int MaxDurationHours = 8;
     public const double MaxRadiusKm = 100;
 
@@ -96,7 +101,9 @@ public sealed class FindFreeHallsHandler
         _ = await _profile.HandleAsync(new GetOwnPractitionerProfileQuery(query.Searcher), cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(DomainErrorCodes.HallSearch.PractitionerRequired);
 
+        var own = query.OwnStudios ?? [];
         var studios = (await _tenants.ListActiveWithCoordinatesAsync(cancellationToken).ConfigureAwait(false))
+            .Where(t => !own.Contains(t.Id))
             .Select(t => (Tenant: t, DistanceKm: query.Origin.DistanceKm(t.Coordinates!.Value)))
             .Where(x => x.DistanceKm <= query.RadiusKm)
             .OrderBy(x => x.DistanceKm)
@@ -135,7 +142,7 @@ public sealed class FindFreeHallsHandler
                 amenities ??= await _amenities.HandleAsync(new GetPlaceAmenitiesQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
                 found.Add(new FoundHall(
                     tenant.Id.Value, hall.HallId, entity.Name, tenant.Name, tenant.Slug,
-                    AddressOf(tenant.StreetAddress, tenant.AddressLocality), tenant.DefaultGalleryItem?.Key, distanceKm,
+                    AddressOf(tenant.StreetAddress, tenant.AddressLocality), entity.PhotoUrl, tenant.DefaultGalleryItem?.Key, distanceKm,
                     hall.HourPriceKopecks, hall.EveningPriceKopecks, hall.EveningFrom, hall.Confirmation, hall.FreeForSearcher,
                     [.. amenities.Amenities.Select(a => a.Key)], starts));
             }

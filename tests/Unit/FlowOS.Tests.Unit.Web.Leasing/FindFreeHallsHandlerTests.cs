@@ -133,6 +133,28 @@ public sealed class FindFreeHallsHandlerTests
     }
 
     [Fact]
+    public async Task AStudioTheSearcherRunsAsHost_IsNotOfferedBack_ButOneWhereTheyOnlyTeachIs()
+    {
+        var (mine, _) = AddStudio("Mine", 50.451, 30.521, rentable: true);
+        var (other, _) = AddStudio("Other", 50.46, 30.53, rentable: true);
+
+        var found = Assert.Single(await Handler().HandleAsync(Search() with { OwnStudios = [mine.Id] }, CancellationToken.None));
+
+        Assert.Equal(other.Id.Value, found.LandlordTenantId);
+    }
+
+    [Fact]
+    public async Task TheHallsOwnPhotoTravelsWithTheResult()
+    {
+        var (_, hall) = AddStudio("Lotus", 50.46, 30.53, rentable: true);
+        hall.Update(hall.Name, hall.Capacity, null, "https://cdn.example/hall.jpg", hall.DisciplinesWelcomed);
+
+        var found = Assert.Single(await Handler().HandleAsync(Search(), CancellationToken.None));
+
+        Assert.Equal("https://cdn.example/hall.jpg", found.HallPhotoUrl);
+    }
+
+    [Fact]
     public async Task AStudioOutsideTheRadius_IsNotInTheList()
     {
         AddStudio("Lviv", 49.84, 24.03, rentable: true);
