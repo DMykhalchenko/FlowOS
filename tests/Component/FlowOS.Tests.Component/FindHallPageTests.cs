@@ -178,6 +178,85 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fh-thumb"));
     }
 
+    [Fact]
+    public async Task WhileTheSearchIsRunning_TheListIsASkeletonOfTheFinalRowCount()
+    {
+        _client.Gate = new TaskCompletionSource();
+        var cut = RenderPage();
+
+        await PickPlaceAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fh-list[aria-busy='true'] .fh-item--skeleton").Count));
+        Assert.Empty(cut.FindAll(".fh-summary"));
+        _client.Gate.SetResult();
+    }
+
+    // Review of #8002: typing over the place drops the point, and a search still running for the old one must not land its list after that.
+    [Fact]
+    public async Task TypingOverThePlace_WhileASearchRuns_DropsItsAnswer_AndShowsTheNoAreaLine()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        _client.Gate = new TaskCompletionSource();
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Equal(1, _client.Calls));
+
+        await cut.InvokeAsync(() => cut.Find("#fh-where").Input("П"));
+        _client.Gate.SetResult();
+        await Task.Delay(200);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-note")));
+        Assert.Empty(cut.FindAll(".fh-item"));
+    }
+
+    [Fact]
+    public async Task TypingOverAPlaceThatHadAnswers_ClearsTheListAtOnce_NotWhenASuggestionIsPicked()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item")));
+
+        await cut.InvokeAsync(() => cut.Find("#fh-where").Input("Поділ, Ки"));
+
+        Assert.Empty(cut.FindAll(".fh-item"));
+        Assert.Single(cut.FindAll(".fh-note"));
+    }
+
+    [Fact]
+    public async Task ADateOutsideTheWindow_ClearsTheListOfTheEarlierValidSearch()
+    {
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item")));
+
+        _client.Throws = new InvalidOperationException("hall_search.date_out_of_range");
+        await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='fh-radius-label'] .fh-seg-opt")[2].Click());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-field-error")));
+        Assert.Empty(cut.FindAll(".fh-item"));
+        Assert.Empty(cut.FindAll(".fh-note"));
+    }
+
+    [Fact]
+    public async Task ShowMore_AsksForAnotherPage_AndChangingAParameterStartsFromTheFirstPageAgain()
+    {
+        _client.Result = [.. Enumerable.Range(0, 31).Select(i => Hall($"Зал {i}", "Студія", 1, 30000, free: false))];
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Equal(30, cut.FindAll(".fh-item").Count));
+        Assert.Equal(31, _client.Last!.Take);
+
+        await cut.InvokeAsync(() => cut.Find(".fh-more").Click());
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.Calls));
+        Assert.Equal(61, _client.Last!.Take);
+
+        await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='fh-hours-label'] .fh-seg-opt")[1].Click());
+        cut.WaitForAssertion(() => Assert.Equal(3, _client.Calls));
+        Assert.Equal(31, _client.Last!.Take);
+    }
+
     // The page names an amenity by the viewer's culture; the test host's culture is not what the assertion is about.
     private static string N(string uk, string en) =>
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? uk : en;
@@ -215,11 +294,16 @@ public sealed class FindHallPageTests : FlowOSTestContext
         public FindFreeHallsQuery? Last { get; private set; }
         public int Calls { get; private set; }
 
-        public Task<IReadOnlyList<FoundHall>> FindAsync(FindFreeHallsQuery query, CancellationToken cancellationToken)
+        /// <summary>When set, a search does not answer until this completes — so a test can type over the place while one is in flight.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+
+        public async Task<IReadOnlyList<FoundHall>> FindAsync(FindFreeHallsQuery query, CancellationToken cancellationToken)
         {
             Calls++;
             Last = query;
-            return Throws is { } ex ? Task.FromException<IReadOnlyList<FoundHall>>(ex) : Task.FromResult(Result);
+            if (Gate is { } gate)
+                await gate.Task;
+            return Throws is { } ex ? throw ex : Result;
         }
     }
 
