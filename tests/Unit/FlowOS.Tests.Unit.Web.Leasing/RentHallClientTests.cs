@@ -201,7 +201,7 @@ public sealed class RentHallClientTests
         await _requests.AddAsync(Arg.Do<HallRentalRequest>(r => first = r), Arg.Any<CancellationToken>());
         var client = Client();
         var one = await client.RequestAsync(teacher, [], window, CancellationToken.None);
-        _requests.FindPendingAsync(_studio.Id, _hall, teacher, Start, Start.AddHours(1), Arg.Any<CancellationToken>()).Returns(first);
+        _requests.FindActiveAsync(_studio.Id, _hall, teacher, Start, Start.AddHours(1), Arg.Any<CancellationToken>()).Returns(first);
 
         var two = await client.RequestAsync(teacher, [], window, CancellationToken.None);
 

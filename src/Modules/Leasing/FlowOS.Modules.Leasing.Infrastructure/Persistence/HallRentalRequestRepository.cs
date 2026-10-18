@@ -44,14 +44,14 @@ public sealed class HallRentalRequestRepository : IHallRentalRequestRepository
                 && (excludeId == null || r.Id != excludeId))
             .ToListAsync(cancellationToken);
 
-    public Task<HallRentalRequest?> FindPendingAsync(
+    public Task<HallRentalRequest?> FindActiveAsync(
         TenantId landlordTenantId, Guid hallId, PlatformActorId requesterActorId, DateTimeOffset startUtc, DateTimeOffset endUtc,
         CancellationToken cancellationToken)
         => _db.HallRentalRequests.FirstOrDefaultAsync(
             r => r.TenantId == landlordTenantId
                 && r.HallId == hallId
                 && r.RequesterActorId == requesterActorId
-                && r.Status == HallRentalStatus.Pending
+                && (r.Status == HallRentalStatus.Pending || r.Status == HallRentalStatus.Confirmed)
                 && r.WindowStartUtc == startUtc
                 && r.WindowEndUtc == endUtc,
             cancellationToken);
