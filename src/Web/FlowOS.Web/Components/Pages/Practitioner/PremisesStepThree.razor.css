@@ -45,3 +45,45 @@
     border-color: var(--take);
     color: var(--take-ink);
 }
+
+/* D48-A4: an own condition has a dashed border in the editor (no key, no search); its remove key keeps the 44px hit area. */
+.premises-cond-own {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.25rem 0 0.875rem;
+    border: 1px dashed var(--line);
+    border-radius: 999px;
+    color: var(--sumi);
+    font-size: 0.875rem;
+}
+
+.premises-cond-own-remove {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--sumi-2);
+    font: inherit;
+    font-size: 1.125rem;
+    cursor: pointer;
+}
+
+.premises-cond-own-remove:focus-visible,
+.premises-cond-add:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: 2px;
+}
+
+/* component-canon §3: a take-coloured, normal-weight text key, no fill (the same as «Усі зручності» on the catalogue). */
+.premises-cond-add {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}

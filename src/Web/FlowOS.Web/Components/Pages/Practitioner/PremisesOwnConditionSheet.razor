@@ -1,0 +1,64 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D48-A4) — «+ Додати своє»: a name of up to 30 characters and a group of the catalogue or «Інше». The own condition has no key and is not searched;
+   a name already in the list is refused. «Додати» stays off until the name is a fresh, non-blank one. *@
+<FlowSheet Label="@Shared["Wizard.Premises.AddOwn"].Value" OnClose="OnClose">
+    <div class="pocs-sheet">
+        <div class="pocs-title">@Shared["Wizard.Premises.AddOwn"].Value</div>
+
+        <FlowLineField Label="@Shared["Wizard.Premises.OwnName"].Value"
+                       Name="premises-own-name"
+                       Value="@_name"
+                       OnLiveInput="OnInput"
+                       MaxLength="MaxName"
+                       Required="true" />
+
+        <OptionPicker TValue="string"
+                      Label="@Shared["Wizard.Premises.OwnGroup"].Value"
+                      Options="_options"
+                      Value="_group"
+                      ValueChanged="g => _group = g ?? string.Empty"
+                      Clearable="false"
+                      Mode="PickerMode.Sheet" />
+
+        @if (Duplicate)
+        {
+            <p class="pocs-note" role="alert">@Shared["Wizard.Premises.OwnDuplicate"].Value</p>
+        }
+
+        <div class="pocs-dock">
+            <button type="button" class="pocs-btn" disabled="@(!CanAdd)" @onclick="AddAsync">@Shared["Wizard.Premises.OwnAdd"].Value</button>
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    public const int MaxName = 30;
+
+    [Parameter, EditorRequired] public IReadOnlyList<(string Key, string Name)> Groups { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> Taken { get; set; } = [];
+    [Parameter] public EventCallback<PremisesOwnCondition> OnAdd { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private string _name = string.Empty;
+    private string _group = string.Empty;
+    private IReadOnlyList<PickerOption<string>> _options = [];
+
+    // «Інше» is the empty group: an own condition with no group of the catalogue.
+    protected override void OnInitialized() =>
+        _options = [.. Groups.Select(g => new PickerOption<string>(g.Key, g.Name)), new PickerOption<string>(string.Empty, Shared["Wizard.Premises.OwnGroupOther"].Value)];
+
+    private string Trimmed => _name.Trim();
+
+    private bool Duplicate => Taken.Any(t => string.Equals(t, Trimmed, StringComparison.OrdinalIgnoreCase));
+
+    private bool CanAdd => Trimmed.Length is > 0 and <= MaxName && !Duplicate;
+
+    private void OnInput(string? value) => _name = value ?? string.Empty;
+
+    private Task AddAsync() =>
+        CanAdd ? OnAdd.InvokeAsync(new PremisesOwnCondition(Trimmed, _group.Length == 0 ? null : _group)) : Task.CompletedTask;
+}
