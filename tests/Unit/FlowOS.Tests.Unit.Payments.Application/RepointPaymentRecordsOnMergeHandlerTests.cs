@@ -78,7 +78,7 @@ public sealed class RepointPaymentRecordsOnMergeHandlerTests
     [Fact]
     public async Task Handle_RecordsAcrossMultipleTenants_AreAllRepointed()
     {
-        // PlatformActorId is tenant-less (DEC-011) — a person can have paid at several studios.
+        // PlatformActorId is tenant-less (DEC-011 (only its InstructorAssignment part is DEC-031's)) — a person can have paid at several studios.
         var orders = new SeedableOrderRepository();
         var tenantA = TenantId.New();
         var tenantB = TenantId.New();

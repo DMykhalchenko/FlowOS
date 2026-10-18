@@ -6,7 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Events;
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
 // DEC-095 / ADR-0019 — deliberately NOT ITenantOwned. The subject of a connection may be a person
-// rather than a studio, and a platform actor has no tenant (DEC-011), so tenancy cannot be this
+// rather than a studio, and a platform actor has no tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)), so tenancy cannot be this
 // aggregate's identity. See AGENTS.md → Development Rules for the three recorded exceptions and the
 // test a fourth has to pass. Isolation is unchanged in mechanism: there was never a global query
 // filter here — reads were always an explicit predicate, and that predicate now names the owner.

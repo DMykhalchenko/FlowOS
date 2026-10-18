@@ -140,7 +140,7 @@ shipped `TeacherClientAct`, DEC-093's enumerated Pro feature list) against the o
 The check's boundary stated above — supersession detector, not citation or contradiction validator —
 covers all three, not only the DEC-003 case.
 
-**Resolved on #4861 (2026-09-02).** `DEC-011` — "TeacherProfile tenancy scope" — already covered this
+**Resolved on #4861 (2026-09-02).** `DEC-011 (only its InstructorAssignment part is DEC-031's)` — "TeacherProfile tenancy scope" — already covered this
 ground under the aggregate's old name and needed only its stale `Status: Open` / hybrid `Current
 Direction` corrected to match what shipped, so it became the record rather than a new entry. Every
 wrong citation found (26 files: AGENTS.md, 18 code/test files, 7 other docs, plus the six later DEC

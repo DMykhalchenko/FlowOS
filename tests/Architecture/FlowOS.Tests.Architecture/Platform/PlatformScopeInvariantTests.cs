@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Architecture.Platform;
 /// Guards the constitutional invariant: platform-owned aggregates (IPlatformOwned)
 /// must never carry a TenantId. Violations mean portable practitioner/studio identity
 /// is accidentally scoped to a single tenant — the core of the practitioner-first pivot.
-/// See: docs/product/trust-economy.md constitutional invariants, DEC-011, DEC-013.
+/// See: docs/product/trust-economy.md constitutional invariants, DEC-011 (only its InstructorAssignment part is DEC-031's), DEC-013.
 ///
 /// Until #2387 this summary described an invariant the file below did NOT enforce — see
 /// PlatformOwned_Implementations_MustNotCarry_ATenantId for what was missing and why it mattered.

@@ -14,7 +14,7 @@ namespace FlowOS.Tests.Integration.Payments.Domain;
 // and this step's whole point is that a later request — reading the SURVIVOR's payment history from a
 // fresh context — sees the retired account's orders and settlements as its own.
 //
-// PlatformActorId is tenant-less (DEC-011), so the fixture spans TWO tenants deliberately: the merge
+// PlatformActorId is tenant-less (DEC-011 (only its InstructorAssignment part is DEC-031's)), so the fixture spans TWO tenants deliberately: the merge
 // handler's own query (IOrderRepository/IPaymentRepository.GetByClientAsync) is platform-wide by
 // construction, and a single-tenant fixture could not distinguish "reached every tenant" from
 // "reached the only tenant that exists".

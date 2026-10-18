@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Scheduling.Domain.ValueObjects;
 // happens to agree on both.
 //
 // It carries an opaque (Kind, Guid), never a foreign key: a practitioner is a platform actor with no
-// tenant (DEC-011), so a Scheduling row cannot hold an FK to them without joining across a context
+// tenant (DEC-011 (only its InstructorAssignment part is DEC-031's)), so a Scheduling row cannot hold an FK to them without joining across a context
 // boundary this module must not cross. Structurally identical to
 // Platform.Domain.Subscriptions.SubscriptionSubject, and deliberately so — rule 7 says the entitlement
 // gate reads the EVENT OWNER's subscription, so a later slice of #4542 maps one onto the other. It is

@@ -4,7 +4,7 @@ Parent epic: #6941 (settings reorganisation). Issue: #6949. Consumer: #6950 (UI)
 Status: Design ratified by the owner 2026-10-06 (DEC-162); question 3 ratified 2026-10-07 (DEC-166, #7024).
 Related:
 - `docs/architecture/domain/practitioner-client-relationship-blueprint.md` — §4–7, §13 (edges, acts, privacy)
-- `docs/domain/decision-log.md` — DEC-011, DEC-097, DEC-105, DEC-153
+- `docs/domain/decision-log.md` — DEC-011 (only its InstructorAssignment part is DEC-031's), DEC-097, DEC-105, DEC-153
 - `docs/adr/0014-web-client-scope-isolation-for-circuit-scoped-dbcontext.md`
 - `docs/ui/pages/settings/spec.md` — the unified tree this list lives in
 
