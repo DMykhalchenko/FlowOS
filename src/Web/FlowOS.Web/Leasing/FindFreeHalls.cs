@@ -85,7 +85,8 @@ public sealed class FindFreeHallsHandler
     {
         if (query.DurationHours is < 1 or > MaxDurationHours)
             throw new InvalidOperationException(DomainErrorCodes.HallSearch.DurationInvalid);
-        if (query.RadiusKm is <= 0 or > MaxRadiusKm)
+        if (!double.IsFinite(query.RadiusKm) || query.RadiusKm is <= 0 or > MaxRadiusKm
+            || !double.IsFinite(query.Origin.Latitude) || !double.IsFinite(query.Origin.Longitude))
             throw new InvalidOperationException(DomainErrorCodes.HallSearch.RadiusInvalid);
 
         var today = DateOnly.FromDateTime(query.NowUtc.UtcDateTime);
@@ -101,6 +102,7 @@ public sealed class FindFreeHallsHandler
             .OrderBy(x => x.DistanceKm)
             .ToList();
 
+        var take = Math.Clamp(query.Take, 1, 100);
         var found = new List<FoundHall>();
         foreach (var (tenant, distanceKm) in studios)
         {
@@ -109,7 +111,10 @@ public sealed class FindFreeHallsHandler
                 continue;
 
             var halls = (await _halls.GetByTenantAsync(tenant.Id, cancellationToken).ConfigureAwait(false)).ToDictionary(h => h.Id.Value);
-            var zone = TimeZoneInfo.FindSystemTimeZoneById(tenant.TimeZoneId);
+            // One studio with a zone this host cannot resolve must not take the search down for every other studio.
+            if (!TimeZoneInfo.TryFindSystemTimeZoneById(tenant.TimeZoneId, out var zone))
+                continue;
+
             PlaceAmenitiesDto? amenities = null;
 
             foreach (var hall in offered)
@@ -136,7 +141,7 @@ public sealed class FindFreeHallsHandler
             }
         }
 
-        return [.. found.OrderBy(h => h.DistanceKm).ThenBy(h => h.HourPriceKopecks).ThenBy(h => h.HallId).Take(query.Take)];
+        return [.. found.OrderBy(h => h.DistanceKm).ThenBy(h => h.HourPriceKopecks).ThenBy(h => h.HallId).Take(take)];
     }
 
     // The starts of every run of `durationHours` consecutive FREE hours, from the earliest wall-clock time the teacher gave. An hour that is

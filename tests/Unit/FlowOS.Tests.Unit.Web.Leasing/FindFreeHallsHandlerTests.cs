@@ -174,6 +174,18 @@ public sealed class FindFreeHallsHandlerTests
         Assert.Equal(code, ex.Message);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(0)]
+    [InlineData(101)]
+    public async Task ARadiusThatIsNotAFiniteNumberUpToTheLimitIsRefused(double radiusKm)
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler().HandleAsync(Search(radiusKm: radiusKm), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.HallSearch.RadiusInvalid, ex.Message);
+    }
+
     [Fact]
     public async Task ADayBeyondTwoWeeksIsRefused()
     {
