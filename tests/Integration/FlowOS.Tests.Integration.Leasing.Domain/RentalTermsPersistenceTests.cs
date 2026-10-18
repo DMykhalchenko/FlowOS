@@ -5,6 +5,8 @@ using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Leasing.Domain;
@@ -38,7 +40,7 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
 
     private static SetRentalTermsCommand Command(
         Guid? hallId, long hour = 35_000, IReadOnlyCollection<Guid>? freeFor = null, TenantId? landlord = null) =>
-        new(landlord ?? Landlord, hallId, hour, 45_000, new TimeOnly(18, 30), ConfirmationMode.Auto, 48,
+        new(landlord ?? Landlord, hallId, hour, 45_000, new TimeOnly(18, 30), 22 * 60, true, ConfirmationMode.Auto, 48,
             freeFor ?? [], RentalHours.AllDay, IsRentable: true);
 
     private async Task SetAsync(SetRentalTermsCommand command)
@@ -61,6 +63,8 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
         Assert.NotNull(stored);
         Assert.Equal(35_000, stored.HourPriceKopecks);
         Assert.Equal(new TimeOnly(18, 30), stored.EveningFrom);
+        Assert.Equal(22 * 60, stored.EveningToMinutes);
+        Assert.True(stored.WeekendAllDayEvening);
         Assert.Equal(ConfirmationMode.Auto, stored.Confirmation);
         Assert.Equal(48, stored.FreeCancelHours);
         Assert.Equal(new[] { teacherA, teacherB }.Order(), stored.FreeForActorIds.Order());
@@ -87,7 +91,7 @@ public sealed class RentalTermsPersistenceTests(SharedPostgresContainer postgres
 
         await using var ctx = new LeasingDbContext(Options());
         ctx.RentalTerms.Add(RentalTerms.Create(
-            Landlord, null, 1, 1, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, true, DateTimeOffset.UtcNow));
+            Landlord, null, 1, 1, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, true, DateTimeOffset.UtcNow));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
     }

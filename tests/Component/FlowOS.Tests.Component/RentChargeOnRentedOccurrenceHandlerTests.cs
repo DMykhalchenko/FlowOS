@@ -120,7 +120,7 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
     private static RentalTerms TermsFreeFor(params Guid[] teachers) =>
         RentalTerms.Create(
             TenantId.New(), hallId: null, hourPriceKopecks: 35_000, eveningPriceKopecks: 40_000,
-            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24,
+            RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24,
             teachers, RentalHours.AllDay, isRentable: true, DateTimeOffset.UtcNow);
 
     private static RentCharge? Recorded(IRentChargeRepository charges) =>
@@ -365,7 +365,7 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
     private static RentalTerms TermsWithFreeCancel(int hours, Guid? hallId = null) =>
         RentalTerms.Create(
             TenantId.New(), hallId, hourPriceKopecks: 35_000, eveningPriceKopecks: 35_000,
-            RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, hours, [], RentalHours.AllDay, isRentable: true, DateTimeOffset.UtcNow);
+            RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, hours, [], RentalHours.AllDay, isRentable: true, DateTimeOffset.UtcNow);
 
     // `terms` is what the repository resolves for the slot's hall; `slotReadable: false` is the degenerate
     // case of a slot the handler cannot find.

@@ -8,7 +8,7 @@ Status: living note; the owner's answers of 2026-10-17 are recorded in DEC-362 a
 
 | Piece | Where | PR |
 |---|---|---|
-| `RentalTerms` — hour and evening price, «Вечір з», confirmation mode, `FreeCancelHours`, «Безкоштовно для», `IsRentable`, `RentableSince` | Leasing | #7857, #7869 |
+| `RentalTerms` — hour and evening price, the evening window «Від – До» and the weekend option (DEC-284, #7981), confirmation mode, `FreeCancelHours`, «Безкоштовно для», `IsRentable`, `RentableSince` | Leasing | #7857, #7869 |
 | The free-cancel window on the per-class charge (`RentChargeOnClassCancelledHandler`) | Web | #7857 |
 | `ScheduleSlot.CreateDraft`, the invariants at `OpenBooking`, the Pro gate / taxonomy / overlap checks for a draft | Scheduling | #7858, #7863 |
 | `HallRentalRequest` — Pending → Confirmed / Declined / Cancelled; confirmation prices the window, creates a `HostLease` (active, zero per-class rate), under a per-hall advisory lock | Leasing | #7867 |
@@ -78,6 +78,23 @@ The search reads across studios, so what leaves a studio is decided once and pin
 **Amended by the owner, 2026-10-18 10:25.** The hall's own photo (`Hall.PhotoUrl`) **is** given out — the studio publishes it itself — as `HallPhotoUrl`; with none, the space's cover (`CoverKey`); with neither, no preview. A studio the searcher runs as Host is not offered back (they dispose of their own halls directly): the caller passes those studios as `OwnStudios`, and a studio where the person only teaches stays visible. A `Pending` request does not make an hour busy (the host confirms, the first confirmed wins — the same rule as the request handler). The list is the 30 nearest (`FindFreeHallsHandler.DefaultTake`), «Показати ще» is a screen concern; reads are not batched until a measurement says they are slow.
 
 Not built here: the page (slice 2), the rental sheet and «Забронювати» through `RequestHallRentalCommand` (slice 3).
+
+## 3e. The owner's answers of 2026-10-18, 10:20: the evening window and the rental step (DEC-284; #7981)
+
+| Question | Answer | Where it lands |
+|---|---|---|
+| Can `EveningTo` cross midnight? | **No** — the same rule as «Години для оренди» (B-2). `EveningFrom < EveningTo ≤ 24:00`; 24:00 is allowed so that «до півночі» can be said. `EveningTo ≤ EveningFrom` is a domain error. | `RentalTerms.EveningToMinutes`; `rental_terms.evening_window_invalid` (uk and en in `DomainErrorLocalizer`). |
+| Must the evening lie inside the rental hours? | **Yes, inside the «Години для оренди» of that day. If it does not, it is an error, not a silent clip.** Judged on every day that offers any hours; a studio that has stated none has no day to check. | `rental_terms.evening_outside_rental_hours`. A consequence for the wizard: a preset such as «Будні 9–21» needs an evening that ends by 21:00, so the pre-filled 18:00–22:00 has to follow the hours the host picks. |
+| A rental not on the 30-minute step | **Rejected, not rounded.** Rounding silently changes the time and the sum the tenant agreed to. Start and end lie on the :00 / :30 grid of the **studio's** clock (Europe/Kyiv), not UTC; the minimum is 30 minutes. The pickers give only 30-minute steps (D47-P3), so a person does not meet this error: it guards the API and imports. | `RentalTerms.EnsureOnStep`, called by `HallRentalRequest.Request` only (new requests); `hall_rental.window_not_on_step`. The check comes after «in the past» and «too far», so those reasons still win. |
+| Weekends | Saturday and Sunday in the studio's time zone, no holidays (DEC-284 item 6, unchanged). | `RentalTerms.WeekendAllDayEvening`. |
+
+**Two rules the author added, accepted by the owner on 2026-10-18 11:05:** the evening's own bounds sit on the same :00 / :30 grid (steps are classified by their start, so an evening of 18:15–21:50 would price differently from what the host set); and a row from before the window is checked against the open days only when its evening or its hours change, so an unrelated save (a price, a cancellation window) is not blocked by the `24:00` the migration gave it.
+
+**The grid binds NEW requests only (owner, 2026-10-18 11:05).** `HallRentalRequest.Request` refuses an off-grid window; `PriceOf` does not ask for the grid, so a request left `Pending` off the grid before the rule existed is still confirmed and is priced by the minute, as it always was. On the grid the minute price and the step price are the same number (the sum of the minute rates over 60 equals the sum of the step rates over 2), so there is one formula, not two. Pinned by `AnOldPendingRequestOffTheGrid_IsStillConfirmed_AndPricedByTheMinute` (the row is moved off the grid in SQL, because the aggregate no longer lets one be made). No production data was read: with this rule it does not matter how many such requests exist.
+
+**For the wizard (#7359), the evening follows the hours — by squeezing (owner, 2026-10-18 11:05).** The pre-filled evening is cut to the hours the host picks: «Будні 9–21» with the default 18–22 gives an evening of 18–21; if the hours end before the evening would begin (9–17), the pre-fill is removed. The host sees the result before saving. The domain checks as usual and corrects nothing.
+
+**Price.** Each minute is charged at the tariff in force on the hall's local clock and the sum is rounded once, half up; on the grid this is the price of each 30-minute step at the tariff of its own start, summed and halved once, so an odd hourly rate loses no kopeck. **Existing rows** keep their price: the old rule charged the evening rate from `EveningFrom` to midnight, so the migration gives them `EveningTo = 24:00` (not the 22:00 a new row is offered).
 
 ## 4. The work that follows, in order
 

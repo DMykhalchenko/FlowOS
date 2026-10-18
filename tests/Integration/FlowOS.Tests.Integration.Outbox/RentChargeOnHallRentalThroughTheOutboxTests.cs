@@ -35,14 +35,19 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
         .UseNpgsql(_db.ConnectionString).Options);
 
-    private static DateTimeOffset In(TimeSpan span) => DateTimeOffset.UtcNow + span;
+    // On the whole hour: a rental request off the half-hour grid is refused (DEC-284 D28-K16), and the clock is not on it.
+    private static DateTimeOffset In(TimeSpan span)
+    {
+        var at = DateTimeOffset.UtcNow + span;
+        return new DateTimeOffset(at.Year, at.Month, at.Day, at.Hour, 0, 0, TimeSpan.Zero);
+    }
 
     private async Task SetTermsAsync(int freeCancelHours = 24, IEnumerable<Guid>? freeFor = null)
     {
         await using var ctx = Leasing();
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), new NoLimit(), new TheHall(_hall), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                _landlord, _hall, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual,
+                _landlord, _hall, 35_000, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual,
                 freeCancelHours, (freeFor ?? []).ToList(), RentalHours.AllDay, IsRentable: true),
             CancellationToken.None);
     }

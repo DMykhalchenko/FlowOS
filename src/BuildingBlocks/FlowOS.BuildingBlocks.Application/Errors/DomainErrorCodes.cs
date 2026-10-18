@@ -132,11 +132,20 @@ public static class DomainErrorCodes
         public const string WindowTaken = "hall_rental.window_taken";
         public const string WindowInPast = "hall_rental.window_in_past";
         public const string InvalidWindow = "hall_rental.invalid_window";
+        public const string WindowNotOnStep = "hall_rental.window_not_on_step";
         public const string NotFound = "hall_rental.not_found";
         public const string NotPending = "hall_rental.not_pending";
         public const string AlreadyTerminal = "hall_rental.already_terminal";
         public const string NotTheRequester = "hall_rental.not_the_requester";
         public const string LandlordCannotMoveOnline = "hall_rental.landlord_cannot_move_online";
+    }
+
+    // #7981 / DEC-284 D28-E1 — the refusals of the host's evening window «Від – До». The rest of RentalTerms' errors are
+    // programmer errors that a form cannot reach.
+    public static class RentalTerms
+    {
+        public const string EveningWindowInvalid = "rental_terms.evening_window_invalid";
+        public const string EveningOutsideRentalHours = "rental_terms.evening_outside_rental_hours";
     }
 
     // #7361 — «Знайти зал»: the search of a teacher across studios. A request the form could not build, or a searcher with no practitioner profile.

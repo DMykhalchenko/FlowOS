@@ -16,7 +16,15 @@ public sealed class HallRentalRequestTests
     private static readonly PlatformActorId Teacher = PlatformActorId.New();
     private static readonly Guid Hall = Guid.NewGuid();
 
-    private static DateTimeOffset Start => Now.AddDays(2);
+    // On the half-hour grid: a request off it is refused (DEC-284 D28-K16), and the clock here is not on it.
+    private static DateTimeOffset Start
+    {
+        get
+        {
+            var day = Now.AddDays(2);
+            return new DateTimeOffset(day.Year, day.Month, day.Day, day.Hour, 0, 0, TimeSpan.Zero);
+        }
+    }
 
     private static HallRentalRequest Pending() =>
         HallRentalRequest.Request(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), 24, Now);
@@ -74,6 +82,51 @@ public sealed class HallRentalRequestTests
         });
 
         Assert.Equal(error, ex.Message);
+    }
+
+    // DEC-284 D28-K16 (owner 2026-10-18): a request is refused, not rounded, when it is off the half-hour grid of the studio's clock.
+    [Theory]
+    [InlineData(10, 90, "hall_rental.window_not_on_step")]
+    [InlineData(0, 20, "hall_rental.window_not_on_step")]
+    [InlineData(0, 15, "hall_rental.window_not_on_step")]
+    [InlineData(30, 31, "hall_rental.window_not_on_step")]
+    public void Request_OffTheHalfHourGrid_IsRefused(int startMinute, int minutes, string error)
+    {
+        var start = Start.AddMinutes(startMinute);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            HallRentalRequest.Request(Landlord, Teacher, Hall, start, start.AddMinutes(minutes), 24, Now));
+
+        Assert.Equal(error, ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(0, 90)]
+    [InlineData(30, 60)]
+    public void Request_OnTheHalfHourGrid_IsAccepted(int startMinute, int minutes)
+    {
+        var start = Start.AddMinutes(startMinute);
+
+        var request = HallRentalRequest.Request(Landlord, Teacher, Hall, start, start.AddMinutes(minutes), 24, Now);
+
+        Assert.Equal(HallRentalStatus.Pending, request.Status);
+    }
+
+    [Fact]
+    public void Request_TheGridIsTheStudiosClock_NotUtc()
+    {
+        var nepal = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kathmandu");
+        var day = Now.AddDays(2);
+        var localStart = new DateTime(day.Year, day.Month, day.Day, 18, 0, 0, DateTimeKind.Unspecified);
+        var start = new DateTimeOffset(localStart, nepal.GetUtcOffset(localStart));
+
+        var request = HallRentalRequest.Request(Landlord, Teacher, Hall, start, start.AddMinutes(90), 24, Now, nepal);
+        Assert.Equal(HallRentalStatus.Pending, request.Status);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            HallRentalRequest.Request(Landlord, Teacher, Hall, start, start.AddMinutes(90), 24, Now));
+        Assert.Equal("hall_rental.window_not_on_step", ex.Message);
     }
 
     // The lease's own horizon (six months on the studio calendar) is asked at the door, so a request that could never be

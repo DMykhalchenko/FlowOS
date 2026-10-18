@@ -48,10 +48,16 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
 
     private async Task SetTermsAsync(ConfirmationMode mode, bool rentable = true, long hour = 35_000, Guid? hallId = null, RentalHours? hours = null)
     {
+        // The evening must lie inside the hours offered (DEC-284 D28-E1); these tests are about the hours, not the evening, so it takes the
+        // whole span of a day and the two rates are equal anyway.
+        var offered = (hours ?? RentalHours.AllDay).SpanOf(DayOfWeek.Monday);
+        var eveningFrom = offered is { } span ? TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(span.FromMinutes)) : RentalTerms.DefaultEveningFrom;
+        var eveningTo = offered?.ToMinutes ?? RentalHours.MinutesInDay;
+
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, hallId, hour, hour, RentalTerms.DefaultEveningFrom, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
+                Landlord, hallId, hour, hour, eveningFrom, eveningTo, false, mode, 24, [], hours ?? RentalHours.AllDay, IsRentable: rentable),
             CancellationToken.None);
     }
 
@@ -158,6 +164,44 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         Assert.Equal(start, lease.EffectiveFromUtc);
     }
 
+    // Owner 2026-10-18: the half-hour grid binds NEW requests only. A request left Pending off the grid before the rule existed (the row
+    // is moved off it in SQL, because the aggregate no longer lets one be made) is still confirmed, and priced by the minute.
+    [Fact]
+    public async Task AnOldPendingRequestOffTheGrid_IsStillConfirmed_AndPricedByTheMinute()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hour: 35_000);
+        var pending = await RequestAsync(Start(), minutes: 90);
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            await ctx.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE leasing.hall_rental_requests SET window_start_utc = window_start_utc + interval '10 minutes', window_end_utc = window_end_utc + interval '10 minutes' WHERE id = {pending.Id.Value}");
+        }
+
+        var moved = await ReloadAsync(pending.Id);
+        Assert.Equal(10, moved.WindowStartUtc.Minute);
+
+        await ConfirmAsync(pending.Id);
+
+        var confirmed = await ReloadAsync(pending.Id);
+        Assert.Equal(HallRentalStatus.Confirmed, confirmed.Status);
+        // 90 minutes at 350 ₴ an hour: the same figure as on the grid.
+        Assert.Equal(52_500, confirmed.PriceKopecks);
+    }
+
+    // The other half of the same rule: a NEW request off the grid is refused at the door.
+    [Fact]
+    public async Task ANewRequestOffTheGrid_IsRefused_AndNothingIsStored()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start().AddMinutes(10), minutes: 60));
+
+        Assert.Equal("hall_rental.window_not_on_step", ex.Message);
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Equal(0, await ctx.HallRentalRequests.CountAsync(r => r.TenantId == Landlord));
+    }
+
     [Fact]
     public async Task UnderAutoTerms_TheRequestIsConfirmedAtOnce_WithItsLease()
     {
@@ -212,7 +256,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await RequestAsync(Start(), minutes: 60);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            RequestAsync(Start().AddMinutes(15), minutes: 60, by: PlatformActorId.New()));
+            RequestAsync(Start().AddMinutes(30), minutes: 60, by: PlatformActorId.New()));
 
         Assert.Equal("hall_rental.window_taken", ex.Message);
         await using var ctx = new LeasingDbContext(Options());
@@ -523,7 +567,7 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), _plan, new TheHall(_hallOrder), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, IsRentable: true),
+                Landlord, null, 35_000, 35_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, IsRentable: true),
             CancellationToken.None);
     }
 
