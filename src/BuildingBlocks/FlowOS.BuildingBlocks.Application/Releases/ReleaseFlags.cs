@@ -71,5 +71,15 @@ public static class ReleaseFlags
         purpose: "The five-step premises wizard (#7359, D16-S1…S6) in place of the flat hall form. Dark until the steps are built and the create flow is "
             + "verified on staging with the real action; then the flat form goes with the flag.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard];
+    /// <summary>«Знайти зал» (#7361): a practitioner's search for a hall to rent by the hour and the rental sheet that books it — the launcher tile, the page at
+    /// <c>/practitioner/find-hall</c> and so the only way to reach the rental request. It merges dark because the sheet creates a real request and an action item for
+    /// a host, and the duplicate Pending request and the server-side practitioner check are still open (#8008, P1). Flipped on at the owner's word once #8008 is merged.</summary>
+    public static readonly ReleaseFlag LeasingFindHall = new(
+        name: "Release.Leasing.FindHall",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The «Знайти зал» tile, page and rental sheet (#7361, slices 2–3). On at staging; dark in production until #8008 (duplicate "
+            + "Pending request, server-side practitioner check) is merged and the owner says so.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall];
 }

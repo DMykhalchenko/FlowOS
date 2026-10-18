@@ -17,11 +17,15 @@
 @inject TimeProvider Clock
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<FindHallPage> Logger
+@inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["FindHall.PageTitle"] — FlowOS</PageTitle>
 
 @* #7361 slice 2 — docs/ui/pages/me/find-hall/spec.md. A search surface, not a feed cell: «коли · на скільки · де» over a list.
    The price of the hour is the action, a choice and not a payment; a tap on a row opens the rental sheet (slice 3), so a row is text only here. *@
+@if (_enabled)
+{
 <div class="fh-shell">
     <h1 class="fh-title">@Localizer["FindHall.Title"]</h1>
 
@@ -160,6 +164,7 @@
                        OnHoursChanged="SetHoursAsync" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
     }
 </div>
+}
 
 @code {
     private const int PageSize = FindFreeHallsHandler.DefaultTake;
@@ -197,8 +202,18 @@
     private string Summary => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(
         Localizer, "FindHall.Summary", _halls.Count, _time.ToString("HH:mm", CultureInfo.InvariantCulture));
 
+    private bool _enabled;
+
     protected override async Task OnInitializedAsync()
     {
+        // Dark behind Release.Leasing.FindHall (#8008): the page answers as an unknown address while the flag is off.
+        _enabled = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall);
+        if (!_enabled)
+        {
+            Nav.NavigateTo("/error/404");
+            return;
+        }
+
         var now = StudioTime.ToDisplay(Clock.GetUtcNow());
         _date = DateOnly.FromDateTime(now.Date);
         _time = new TimeOnly(now.Hour, 0).AddHours(1);
