@@ -2382,4 +2382,25 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.Mode.Both.Hint" xml:space="preserve">
     <value>Your schedule plus free hours for rent; your own schedule has priority.</value>
   </data>
+  <data name="Wizard.Premises.Name" xml:space="preserve">
+    <value>Name of the space</value>
+  </data>
+  <data name="Wizard.Premises.Slug" xml:space="preserve">
+    <value>Page address</value>
+  </data>
+  <data name="Wizard.Premises.SlugHint" xml:space="preserve">
+    <value>flowos.in.ua/s/…</value>
+  </data>
+  <data name="Wizard.Premises.SlugFree" xml:space="preserve">
+    <value>free ✓</value>
+  </data>
+  <data name="Wizard.Premises.SlugTaken" xml:space="preserve">
+    <value>taken</value>
+  </data>
+  <data name="Wizard.Premises.SlugChecking" xml:space="preserve">
+    <value>checking…</value>
+  </data>
+  <data name="Wizard.Premises.City" xml:space="preserve">
+    <value>City</value>
+  </data>
 </root>

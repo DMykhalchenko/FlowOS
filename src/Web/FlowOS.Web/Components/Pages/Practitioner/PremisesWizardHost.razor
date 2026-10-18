@@ -1,10 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -13,23 +16,38 @@
    not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never replace a working form. «Чернетка» and «Створити» are in the dock (the shell draws them on every step,
    D13-W3) but are not wired yet: saving belongs to the slice that has the rows to save. *@
 
-<FlowWizardShell Mode="WizardMode.Create"
-                 Step="_step"
-                 StepCount="StepCount"
-                 StepTitles="_titles"
-                 Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
-                 FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
-                 OnCancel="CancelAsync"
-                 OnBack="BackAsync"
-                 OnNext="NextAsync"
-                 OnDraft="NotYetAsync"
-                 OnFinish="NotYetAsync"
-                 OnStepRequested="GoToAsync">
-    @if (_step == 1)
-    {
-        <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
-    }
-</FlowWizardShell>
+@if (_tenantId is null)
+{
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Shared["Common.AccessUnavailable"]</h2>
+        <p>@Localizer["CreateHall.ForbiddenBody"]</p>
+    </section>
+}
+else
+{
+    <FlowWizardShell Mode="WizardMode.Create"
+                     Step="_step"
+                     CanNext="CanNext"
+                     StepCount="StepCount"
+                     StepTitles="_titles"
+                     Eyebrow="@Shared["Wizard.Premises.Eyebrow"].Value"
+                     FinishLabel="@Shared["Wizard.Premises.Finish"].Value"
+                     OnCancel="CancelAsync"
+                     OnBack="BackAsync"
+                     OnNext="NextAsync"
+                     OnDraft="NotYetAsync"
+                     OnFinish="NotYetAsync"
+                     OnStepRequested="GoToAsync">
+        @if (_step == 1)
+        {
+            <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
+        }
+        else if (_step == 2)
+        {
+            <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
+        }
+    </FlowWizardShell>
+}
 
 @code {
     private const int StepCount = 5;
@@ -38,11 +56,27 @@
     private int _step = 1;
     private PremisesKind _kind = PremisesKind.Studio;
     private OperatingMode _mode = OperatingMode.Rental;
+    private string _name = string.Empty;
+    private string _slug = string.Empty;
+    private string _city = string.Empty;
+    private TenantId? _tenantId;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // A step with a rule says so here: step 2 cannot go on without a name and an address for the page (the city is optional).
+    private bool CanNext => _step != 2 || (!string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_slug));
     private IReadOnlyList<string> _titles = [];
 
     // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        if (AuthenticationStateTask is not null)
+        {
+            var state = await AuthenticationStateTask;
+            if (TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var id))
+                _tenantId = id;
+        }
+
         _titles =
         [
             Shared["Wizard.Premises.Step1"].Value,
@@ -65,9 +99,12 @@
         return Task.CompletedTask;
     }
 
-    // No step has a rule to refuse yet, so forward is always allowed; the first slice that adds a row adds its rule here.
+    // A step with a rule refuses forward through CanNext; step 1 has none.
     private Task NextAsync()
     {
+        if (!CanNext)
+            return Task.CompletedTask;
+
         _step = Math.Min(StepCount, _step + 1);
         return Task.CompletedTask;
     }
