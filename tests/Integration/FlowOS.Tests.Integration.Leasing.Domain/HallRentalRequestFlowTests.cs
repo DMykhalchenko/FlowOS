@@ -164,6 +164,44 @@ public sealed class HallRentalRequestFlowTests(SharedPostgresContainer postgres)
         Assert.Equal(start, lease.EffectiveFromUtc);
     }
 
+    // Owner 2026-10-18: the half-hour grid binds NEW requests only. A request left Pending off the grid before the rule existed (the row
+    // is moved off it in SQL, because the aggregate no longer lets one be made) is still confirmed, and priced by the minute.
+    [Fact]
+    public async Task AnOldPendingRequestOffTheGrid_IsStillConfirmed_AndPricedByTheMinute()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual, hour: 35_000);
+        var pending = await RequestAsync(Start(), minutes: 90);
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            await ctx.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE leasing.hall_rental_requests SET window_start_utc = window_start_utc + interval '10 minutes', window_end_utc = window_end_utc + interval '10 minutes' WHERE id = {pending.Id.Value}");
+        }
+
+        var moved = await ReloadAsync(pending.Id);
+        Assert.Equal(10, moved.WindowStartUtc.Minute);
+
+        await ConfirmAsync(pending.Id);
+
+        var confirmed = await ReloadAsync(pending.Id);
+        Assert.Equal(HallRentalStatus.Confirmed, confirmed.Status);
+        // 90 minutes at 350 ₴ an hour: the same figure as on the grid.
+        Assert.Equal(52_500, confirmed.PriceKopecks);
+    }
+
+    // The other half of the same rule: a NEW request off the grid is refused at the door.
+    [Fact]
+    public async Task ANewRequestOffTheGrid_IsRefused_AndNothingIsStored()
+    {
+        await SetTermsAsync(ConfirmationMode.Manual);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestAsync(Start().AddMinutes(10), minutes: 60));
+
+        Assert.Equal("hall_rental.window_not_on_step", ex.Message);
+        await using var ctx = new LeasingDbContext(Options());
+        Assert.Equal(0, await ctx.HallRentalRequests.CountAsync(r => r.TenantId == Landlord));
+    }
+
     [Fact]
     public async Task UnderAutoTerms_TheRequestIsConfirmedAtOnce_WithItsLease()
     {

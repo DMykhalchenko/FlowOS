@@ -140,33 +140,36 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
     public static bool IsCancellationFree(int freeCancelHours, DateTimeOffset classStartUtc, DateTimeOffset cancelledAtUtc)
         => cancelledAtUtc <= classStartUtc - TimeSpan.FromHours(freeCancelHours);
 
-    // The rent for the window [startUtc, endUtc), in kopecks, by the rental step (DEC-284 D28-E2, K16): each half hour is charged at
-    // the tariff of the step's own start on the hall's LOCAL clock — the evening rate inside [EveningFrom, EveningTo), or all day
-    // on Saturday and Sunday when WeekendAllDayEvening is on, the hour rate otherwise. The window must lie on the step grid
-    // (EnsureOnStep); the clock is the hall's because the grid and the evening are wall-clock hours, and pricing them in UTC would
-    // shift both by the studio's offset, and by an hour twice a year. A step costs half the hourly rate, so the rates are summed and
-    // halved ONCE, half up: an odd rate must not lose a kopeck to two separate roundings.
+    // The rent for the window [startUtc, endUtc), in kopecks. Each minute is charged at the tariff in force on the hall's LOCAL clock:
+    // the evening rate inside [EveningFrom, EveningTo), or all day on Saturday and Sunday when WeekendAllDayEvening is on, the hour
+    // rate otherwise. The clock is the hall's because the evening is a wall-clock window, and pricing it in UTC would shift it by the
+    // studio's offset, and by an hour twice a year. The sum is rounded ONCE, half up, at the end.
+    //
+    // This is the rental STEP price (DEC-284 D28-E2: each half hour at the tariff of its hour) for every window a request can carry
+    // now: a new request lies on the :00/:30 grid (EnsureOnStep, asked when it is made) and so does an evening, so a minute and its
+    // step are always in the same tariff, and the minutes sum to half the step rates (sum of minute rates / 60 = sum of step rates / 2).
+    // It does NOT ask for the grid itself, on purpose: a request left Pending off the grid before the rule existed must still be
+    // confirmable (owner 2026-10-18 — the grid binds new requests only), and an old row's evening may sit off it. Those are priced
+    // exactly by the minute, which is what they were priced by before.
     public long PriceOf(DateTimeOffset startUtc, DateTimeOffset endUtc, TimeZoneInfo hallTimeZone)
     {
         if (endUtc <= startUtc)
             throw new InvalidOperationException("rental_terms.window_empty");
 
-        EnsureOnStep(startUtc, endUtc, hallTimeZone);
-
-        long hourRatesSum = 0;
+        long minuteRatesSum = 0;
         var fromMinutes = EveningFrom.Hour * 60 + EveningFrom.Minute;
 
-        for (var step = startUtc; step < endUtc; step = step.AddMinutes(StepMinutes))
+        for (var minute = startUtc; minute < endUtc; minute = minute.AddMinutes(1))
         {
-            var local = TimeZoneInfo.ConvertTime(step, hallTimeZone);
+            var local = TimeZoneInfo.ConvertTime(minute, hallTimeZone);
             var minuteOfDay = local.Hour * 60 + local.Minute;
             var isWeekendAllDay = WeekendAllDayEvening && (local.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
             var isEvening = isWeekendAllDay || (minuteOfDay >= fromMinutes && minuteOfDay < EveningToMinutes);
 
-            hourRatesSum += isEvening ? EveningPriceKopecks : HourPriceKopecks;
+            minuteRatesSum += isEvening ? EveningPriceKopecks : HourPriceKopecks;
         }
 
-        return (hourRatesSum + 1) / 2;
+        return (minuteRatesSum + 30) / 60;
     }
 
     // Refuses a window that does not start and end on :00 or :30 of the hall's local clock, or is shorter than one step. The grid is

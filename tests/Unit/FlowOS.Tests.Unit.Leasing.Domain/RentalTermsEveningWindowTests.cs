@@ -279,30 +279,37 @@ public sealed class RentalTermsEveningWindowTests
         Assert.Equal(5 * Hour, terms.PriceOf(start, end, Kyiv));
     }
 
-    [Theory]
-    [InlineData(18, 10, 19, 0)]
-    [InlineData(18, 0, 18, 20)]
-    [InlineData(18, 0, 18, 15)]
-    public void PriceOf_ARentalOffTheHalfHourGrid_IsRefused_NotRounded(int fromH, int fromM, int toH, int toM)
+    // Owner 2026-10-18: the grid binds NEW requests only. PriceOf is what confirming an old Pending request calls, so it must price a
+    // window that is off the grid — by the minute, as it always was — instead of refusing it.
+    [Fact]
+    public void PriceOf_AnOldOffGridWindow_IsPricedByTheMinute_NotRefused()
     {
         var terms = Terms();
-        var start = Kyiv_(2026, 10, 14, fromH, fromM);
-        var end = Kyiv_(2026, 10, 14, toH, toM);
+        var start = Kyiv_(2026, 10, 14, 18, 10);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => terms.PriceOf(start, end, Kyiv));
-
-        Assert.Contains(ex.Message, new[] { "hall_rental.window_not_on_step", "rental_terms.window_empty" });
+        // 50 evening minutes: 50 × 20 000 / 60 = 16 666.67 → 16 667.
+        Assert.Equal(16_667, terms.PriceOf(start, start.AddMinutes(50), Kyiv));
     }
 
     [Fact]
-    public void PriceOf_AWindowWithSecondsOnItsStart_IsRefused()
+    public void PriceOf_AnOffGridWindowAcrossTheBorder_SplitsAtTheBorderMinute()
     {
         var terms = Terms();
-        var start = Kyiv_(2026, 10, 14, 18, 0).AddSeconds(30);
+        var start = Kyiv_(2026, 10, 14, 17, 45);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => terms.PriceOf(start, start.AddMinutes(60), Kyiv));
+        // 15 day minutes + 30 evening minutes: (15 × 10 000 + 30 × 20 000) / 60 = 12 500.
+        Assert.Equal(12_500, terms.PriceOf(start, start.AddMinutes(45), Kyiv));
+    }
 
-        Assert.Equal("hall_rental.window_not_on_step", ex.Message);
+    [Fact]
+    public void PriceOf_OnTheGrid_IsExactlyTheSumOfTheStepRatesHalved()
+    {
+        // The minute formula and the step formula are the same number on the grid, for an odd rate too.
+        var terms = Terms(hour: 10_001, evening: 20_003);
+        var start = Kyiv_(2026, 10, 14, 17, 0);
+
+        // Steps 17:00 and 17:30 at 10 001, 18:00, 18:30, 19:00 at 20 003: (2 × 10 001 + 3 × 20 003) / 2 = 80 011 / 2 = 40 005.5 → 40 006.
+        Assert.Equal(40_006, terms.PriceOf(start, start.AddMinutes(150), Kyiv));
     }
 
     [Fact]
