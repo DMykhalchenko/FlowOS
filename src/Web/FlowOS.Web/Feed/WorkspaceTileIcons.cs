@@ -63,6 +63,8 @@ public static class WorkspaceTileIcons
         // «Викладачі» cell: one word, one picture, two destinations.
         // #7053 — «Профіль» / «Зворотній звʼязок» tiles (left the account menu); same glyphs as FlowIcon's
         // "profile" / "feedback" cases, so the tile and the old row read as one thing.
+        // lucide: map-pin — #7361 «Знайти зал»: a hall in a place.
+        [LauncherAccountTiles.FindHallId] = "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
         [LauncherAccountTiles.ProfileId] = "<circle cx=\"12\" cy=\"7.5\" r=\"4\"/><path d=\"M4 21C4 17 7.6 14 12 14s8 3 8 7\"/>",
         [LauncherAccountTiles.FeedbackId] = "<path d=\"M4 5C4 3.9 4.9 3 6 3h12c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H8.5L4 21z\"/><path d=\"M8 8h8\"/><path d=\"M8 11.5h5\"/>",
     };

@@ -1,0 +1,379 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/find-hall"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Geo
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Geo
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@inject IFindHallClient FindHall
+@inject PhotonGeoSuggestionProvider Places
+@inject ICatalogueReader Catalogue
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<FindHallPage> Logger
+
+<PageTitle>@Localizer["FindHall.PageTitle"] — FlowOS</PageTitle>
+
+@* #7361 slice 2 — docs/ui/pages/me/find-hall/spec.md. A search surface, not a feed cell: «коли · на скільки · де» over a list.
+   The price of the hour is the action, a choice and not a payment; a tap on a row opens the rental sheet (slice 3), so a row is text only here. *@
+<div class="fh-shell">
+    <h1 class="fh-title">@Localizer["FindHall.Title"]</h1>
+
+    <div class="fh-params">
+        <div class="fh-row">
+            <label class="fh-label" for="fh-when">@Localizer["FindHall.When"]</label>
+            <div class="fh-when">
+                <input id="fh-when" class="fh-input" type="date" value="@_date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       min="@StudioTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       @onchange="OnDateChanged" />
+                <input class="fh-input" type="time" step="3600" aria-label="@Localizer["FindHall.StartTime"]"
+                       value="@_time.ToString("HH:mm", CultureInfo.InvariantCulture)" @onchange="OnTimeChanged" />
+            </div>
+        </div>
+        @if (_dateError is not null)
+        {
+            <p class="fh-field-error" role="alert">@_dateError</p>
+        }
+
+        <div class="fh-row">
+            <span class="fh-label" id="fh-hours-label">@Localizer["FindHall.Duration"]</span>
+            <div class="fh-seg" role="radiogroup" aria-labelledby="fh-hours-label">
+                @foreach (var hours in DurationOptions)
+                {
+                    <button type="button" role="radio" aria-checked="@(hours == _hours)" class="fh-seg-opt @(hours == _hours ? "is-on" : null)"
+                            @onclick="() => SetHoursAsync(hours)">
+                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Hours"].Value, hours)
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="fh-row">
+            <label class="fh-label" for="fh-where">@Localizer["FindHall.Where"]</label>
+            <input id="fh-where" class="fh-input fh-where" type="search" autocomplete="off" value="@_placeText"
+                   placeholder="@Localizer["FindHall.WherePlaceholder"]" @oninput="OnPlaceInput" />
+        </div>
+        @if (_suggestions.Count > 0)
+        {
+            <div class="fh-menu" role="listbox" aria-label="@Localizer["FindHall.WhereSuggestions"]">
+                @foreach (var suggestion in _suggestions)
+                {
+                    <button type="button" role="option" aria-selected="false" class="fh-opt" @onclick="() => PickPlaceAsync(suggestion)">
+                        <span class="fh-opt-main">@suggestion.Main</span>
+                        @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                        {
+                            <span class="fh-opt-sub">@suggestion.Secondary</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="fh-row">
+            <span class="fh-label" id="fh-radius-label">@Localizer["FindHall.Radius"]</span>
+            <div class="fh-seg" role="radiogroup" aria-labelledby="fh-radius-label">
+                @foreach (var km in RadiusOptions)
+                {
+                    <button type="button" role="radio" aria-checked="@(km == _radiusKm)" class="fh-seg-opt @(km == _radiusKm ? "is-on" : null)"
+                            @onclick="() => SetRadiusAsync(km)">
+                        @string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Km"].Value, km)
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (_state == FindHallState.PermissionDenied)
+    {
+        <p class="fh-note" role="alert">
+            @Localizer["FindHall.PractitionerRequired"]
+            <a class="fh-link" href="/practitioner/profile">@Localizer["FindHall.ActivatePractitioner"]</a>
+        </p>
+    }
+    else if (_state == FindHallState.NoArea)
+    {
+        <p class="fh-note">@Localizer["FindHall.ChooseArea"]</p>
+    }
+    else if (_state == FindHallState.Error)
+    {
+        <div class="fh-plate" role="alert">
+            <p class="fh-plate-text">@(_errorText ?? Localizer["FindHall.Error"].Value)</p>
+            <button type="button" class="fh-link fh-retry" @onclick="SearchAsync">@Localizer["FindHall.Retry"]</button>
+        </div>
+    }
+    else if (_state == FindHallState.Loading && _halls.Count == 0)
+    {
+        <div class="fh-list" aria-busy="true" aria-label="@Localizer["FindHall.Loading"]">
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="fh-item fh-item--skeleton"></div>
+            }
+        </div>
+    }
+    else if (_state is FindHallState.Ready or FindHallState.Loading)
+    {
+        <p class="fh-summary" aria-live="polite">@Summary</p>
+        <ul class="fh-list @(_state == FindHallState.Loading ? "is-loading" : null)" aria-busy="@(_state == FindHallState.Loading)">
+            @foreach (var hall in _halls)
+            {
+                <li class="fh-item">
+                    @if (PreviewOf(hall) is { } preview)
+                    {
+                        <img class="fh-thumb" src="@preview" alt="" loading="lazy" />
+                    }
+                    <div class="fh-item-text">
+                        <span class="fh-item-name">@hall.HallName · @hall.SpaceName</span>
+                        <span class="fh-item-meta">@MetaOf(hall)</span>
+                    </div>
+                    @if (hall.FreeForSearcher)
+                    {
+                        <span class="fh-price fh-price--free">@Localizer["FindHall.Free"]</span>
+                    }
+                    else
+                    {
+                        <span class="fh-price">@FoundHallText.HourPrice(hall.HourPriceKopecks, Localizer["FindHall.PerHour"].Value, CultureInfo.CurrentCulture)</span>
+                    }
+                </li>
+            }
+        </ul>
+        @if (_halls.Count == 0)
+        {
+            <p class="fh-note">@Localizer["FindHall.NoMatch"] <span class="fh-note-hint">@Localizer["FindHall.NoMatchHint"]</span></p>
+        }
+        else if (_moreAvailable)
+        {
+            <button type="button" class="fh-link fh-more" @onclick="ShowMoreAsync">@Localizer["FindHall.ShowMore"]</button>
+        }
+    }
+</div>
+
+@code {
+    private const int PageSize = FindFreeHallsHandler.DefaultTake;
+    private const int MaxTake = 100;
+    private const int SearchDebounceMs = 300;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private static readonly int[] DurationOptions = [1, 2, 3, 4, 6, 8];
+    private static readonly double[] RadiusOptions = [1, 2, 5, 10, 25];
+
+    private DateOnly _date;
+    private TimeOnly _time;
+    private int _hours = 1;
+    private double _radiusKm = 2;
+    private string _placeText = string.Empty;
+    private GeoCoordinates? _origin;
+    private int _take = PageSize;
+    private bool _moreAvailable;
+    private string? _dateError;
+    private string? _errorText;
+    private FindHallState _state = FindHallState.NoArea;
+    private IReadOnlyList<FoundHall> _halls = [];
+    private IReadOnlyList<GeoSuggestion> _suggestions = [];
+    private PlatformActorId? _searcher;
+    private IReadOnlyCollection<TenantId> _ownStudios = [];
+
+    private CancellationTokenSource? _typing;
+    private CancellationTokenSource? _searching;
+
+    private string Summary => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(
+        Localizer, "FindHall.Summary", _halls.Count, _time.ToString("HH:mm", CultureInfo.InvariantCulture));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var now = StudioTime.ToDisplay(Clock.GetUtcNow());
+        _date = DateOnly.FromDateTime(now.Date);
+        _time = new TimeOnly(now.Hour, 0).AddHours(1);
+        if (_time < new TimeOnly(now.Hour, 0))
+            _date = _date.AddDays(1);
+
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        _searcher = FindHallSearcher.ActorOf(user);
+        _ownStudios = FindHallSearcher.OwnStudiosOf(user);
+    }
+
+    private Task OnDateChanged(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            _date = date;
+        return SearchAsync();
+    }
+
+    private Task OnTimeChanged(ChangeEventArgs e)
+    {
+        if (TimeOnly.TryParseExact(e.Value?.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+            _time = time;
+        return SearchAsync();
+    }
+
+    private Task SetHoursAsync(int hours)
+    {
+        _hours = hours;
+        return SearchAsync();
+    }
+
+    private Task SetRadiusAsync(double km)
+    {
+        _radiusKm = km;
+        return SearchAsync();
+    }
+
+    // The point is a parameter of the request and is kept nowhere but this page's state (spec → Parameters, privacy item 4). Typing drops a
+    // coordinate picked earlier: the text no longer describes it.
+    private async Task OnPlaceInput(ChangeEventArgs e)
+    {
+        _placeText = e.Value?.ToString() ?? string.Empty;
+        _origin = null;
+
+        _typing?.Cancel();
+        _typing = new CancellationTokenSource();
+        var token = _typing.Token;
+
+        if (_placeText.Trim().Length < 2)
+        {
+            _suggestions = [];
+            await SearchAsync();
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(SearchDebounceMs, token);
+            var found = await Places.SuggestAsync(_placeText, token);
+            _suggestions = [.. found.Where(s => s.Latitude is not null && s.Longitude is not null)];
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Place suggestions failed for the hall search");
+            _suggestions = [];
+        }
+    }
+
+    private Task PickPlaceAsync(GeoSuggestion suggestion)
+    {
+        _suggestions = [];
+        _placeText = string.IsNullOrWhiteSpace(suggestion.Secondary) ? suggestion.Main : $"{suggestion.Main}, {suggestion.Secondary}";
+        _origin = GeoCoordinates.CreateOptional(suggestion.Latitude, suggestion.Longitude);
+        return SearchAsync();
+    }
+
+    private Task ShowMoreAsync()
+    {
+        _take = Math.Min(_take + PageSize, MaxTake);
+        return SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        _dateError = null;
+        _errorText = null;
+
+        if (_origin is not { } origin)
+        {
+            _halls = [];
+            _state = FindHallState.NoArea;
+            return;
+        }
+
+        if (_searcher is not { } searcher)
+        {
+            _state = FindHallState.PermissionDenied;
+            return;
+        }
+
+        _searching?.Cancel();
+        _searching = new CancellationTokenSource();
+        var token = _searching.Token;
+        _state = FindHallState.Loading;
+
+        try
+        {
+            var query = new FindFreeHallsQuery(
+                searcher, origin, _radiusKm, _date, _hours, _time, Clock.GetUtcNow(), _take + 1, _ownStudios);
+            var found = await FindHall.FindAsync(query, token);
+            if (token.IsCancellationRequested)
+                return;
+
+            _moreAvailable = found.Count > _take;
+            _halls = [.. found.Take(_take)];
+            _state = FindHallState.Ready;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowTypedError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Hall search failed");
+            _state = FindHallState.Error;
+        }
+    }
+
+    // A typed error shows its own localised copy next to the row it concerns (spec → Required states); nothing prints a raw code.
+    private void ShowTypedError(string code)
+    {
+        var text = DomainErrorLocalizer.Localize(code);
+        switch (code)
+        {
+            case DomainErrorCodes.HallSearch.PractitionerRequired:
+                _state = FindHallState.PermissionDenied;
+                break;
+            case DomainErrorCodes.HallSearch.DateOutOfRange:
+                _dateError = text;
+                _state = FindHallState.Ready;
+                break;
+            default:
+                _errorText = text;
+                _state = FindHallState.Error;
+                break;
+        }
+    }
+
+    private string MetaOf(FoundHall hall)
+    {
+        var parts = new List<string>
+        {
+            FoundHallText.Distance(hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture),
+        };
+        var labels = hall.AmenityKeys
+            .Select(AmenityLabel)
+            .Where(label => label is not null)
+            .Select(label => label!)
+            .ToList();
+        parts.AddRange(labels.Count == 0 ? [Localizer["FindHall.NoPower"].Value] : labels);
+        return string.Join(" · ", parts);
+    }
+
+    private string? AmenityLabel(string key)
+    {
+        if (!Catalogue.TryGet(CatalogueKind.Amenity, key, out var entry))
+            return null;
+        return string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase)
+            ? entry.NameUk
+            : entry.NameEn;
+    }
+
+    // The hall's own photo, else the space's cover, else no preview at all — a text-only row, no placeholder block (spec → Result row).
+    private static string? PreviewOf(FoundHall hall)
+        => !string.IsNullOrWhiteSpace(hall.HallPhotoUrl) ? hall.HallPhotoUrl
+            : !string.IsNullOrWhiteSpace(hall.CoverKey) ? $"/media/{hall.CoverKey}"
+            : null;
+
+    private enum FindHallState { NoArea, Loading, Ready, Error, PermissionDenied }
+}

@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
@@ -250,6 +251,17 @@
         var byId = tiles.ToDictionary(t => t.IconId);
         List<IReadOnlyList<Tile>> rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
             .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
+
+        // #7361 — «Знайти зал» is a teaching tile, not a feed cell: only a teacher facet has anywhere to book a hall for an hour.
+        if (roles.Contains(FlowOSRoles.Teacher))
+        {
+            var findHall = new Tile(LauncherAccountTiles.FindHallId, Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref);
+            tiles.Add(findHall);
+            if (rows.Count == 0)
+                rows.Add([findHall]);
+            else
+                rows[^1] = [.. rows[^1], findHall];
+        }
 
         // #7053 — «Профіль» and «Зворотній звʼязок» left the account menu: the last two tiles of the one flat
         // flow, for every facet. Not feed cells, so they are added after GridRowsFor and after the counts
