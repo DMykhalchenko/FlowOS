@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
@@ -46,6 +47,10 @@ else
         {
             <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
         }
+        else if (_step == 4)
+        {
+            <PremisesStepFour @bind-Where="_shelterWhere" @bind-Minutes="_shelterMinutes" @bind-Rule="_shelterRule" @bind-Transfer="_shelterTransfer" />
+        }
         else if (_step == 3)
         {
             <PremisesStepThree Chosen="_amenities" Own="_own"
@@ -66,12 +71,27 @@ else
     private string _city = string.Empty;
     private readonly Dictionary<string, int?> _amenities = [];
     private readonly List<PremisesOwnCondition> _own = [];
+    private string _shelterWhere = string.Empty;
+    private string _shelterMinutes = string.Empty;
+    private ShelterAlarmOutcome _shelterRule = ShelterAlarmOutcome.PauseAndShelter;
+    private string _shelterTransfer = PlaceAmenity.DefaultTransferAfterMinutes.ToString();
     private TenantId? _tenantId;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // A step with a rule says so here: step 2 cannot go on without a name and an address for the page (the city is optional).
-    private bool CanNext => _step != 2 || (!string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_slug));
+    // A step with a rule says so here: step 2 cannot go on without a name and an address for the page (the city is optional); step 4 can be left without a shelter,
+    // but a shelter that is named needs its minutes (0–30) and, for the rule that pauses the class, its threshold (1–240) — the aggregate refuses the rest at save.
+    private bool CanNext => _step switch
+    {
+        2 => !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_slug),
+        4 => string.IsNullOrWhiteSpace(_shelterWhere) || ShelterIsComplete,
+        _ => true,
+    };
+
+    private bool ShelterIsComplete =>
+        int.TryParse(_shelterMinutes, out var minutes) && minutes is >= 0 and <= PlaceAmenity.MaxShelterMinutes
+        && (_shelterRule != ShelterAlarmOutcome.PauseAndShelter
+            || (int.TryParse(_shelterTransfer, out var transfer) && transfer is >= 1 and <= PlaceAmenity.MaxTransferAfterMinutes));
     private IReadOnlyList<string> _titles = [];
 
     // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.

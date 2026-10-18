@@ -2442,4 +2442,43 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="Wizard.Premises.ShelterWhere" xml:space="preserve">
+    <value>Shelter</value>
+  </data>
+  <data name="Wizard.Premises.ShelterMinutes" xml:space="preserve">
+    <value>Minutes on foot</value>
+  </data>
+  <data name="Wizard.Premises.ShelterMinutesHint" xml:space="preserve">
+    <value>0 means the shelter is inside the building. From 0 to 30.</value>
+  </data>
+  <data name="Wizard.Premises.RuleLabel" xml:space="preserve">
+    <value>What happens to the class</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Pause" xml:space="preserve">
+    <value>Pause and shelter</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Pause.Text" xml:space="preserve">
+    <value>everyone goes to the shelter, we continue after the all-clear</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Continue" xml:space="preserve">
+    <value>Continue on site</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Continue.Text" xml:space="preserve">
+    <value>a hall without windows / it is the shelter itself</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Wizard.Premises.Rule.Cancel.Text" xml:space="preserve">
+    <value>the payment is returned or moved</value>
+  </data>
+  <data name="Wizard.Premises.TransferLabel" xml:space="preserve">
+    <value>If the alarm lasts longer than, min</value>
+  </data>
+  <data name="Wizard.Premises.TransferHint" xml:space="preserve">
+    <value>Then we move the class and the payment is kept. From 1 to 240.</value>
+  </data>
+  <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
+    <value>Students see the rule before they book. During an alarm everyone booked gets a notification with the route to the shelter.</value>
+  </data>
 </root>
