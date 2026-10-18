@@ -33,6 +33,20 @@ internal sealed class SpaceAuthority : ISpaceAuthority
         return [.. ids.Select(id => new PlatformActorId(id))];
     }
 
+    public async Task<IReadOnlyList<TenantId>> GetSpacesOfAsync(PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        var spaces = await (from u in _db.Users.AsNoTracking()
+                            join ur in _db.UserRoles on u.Id equals ur.UserId
+                            join r in _db.Roles on ur.RoleId equals r.Id
+                            where u.Id == actor.Value && u.TenantId != null && r.Name == FlowOSRoles.Host
+                            select u.TenantId!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. spaces];
+    }
+
     private IQueryable<Guid> HostsOf(TenantId space)
         => from u in _db.Users.AsNoTracking()
            join ur in _db.UserRoles on u.Id equals ur.UserId

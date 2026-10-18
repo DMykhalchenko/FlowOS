@@ -342,22 +342,11 @@ public sealed class ConversationsClient : IConversationsClient
             .ConfigureAwait(false);
     }
 
-    // The parties the reader acts as: themselves, then each space they are in. A named space the person is not in is dropped.
-    private static async Task<IReadOnlyList<ConversationParty>> ActingPartiesAsync(
+    // The parties the reader acts as: themselves, then each space they own or administer — read from the account, not from the tenant claim of the
+    // active role (#8024), so the list, the unread count and a thread agree for a person whatever role they are in. `spaceIds` is only a hint.
+    private static Task<IReadOnlyList<ConversationParty>> ActingPartiesAsync(
         IServiceProvider sp, PlatformActorId actor, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
-    {
-        var parties = new List<ConversationParty> { ConversationParty.Person(actor) };
-        var authority = sp.GetRequiredService<ISpaceAuthority>();
-
-        foreach (var space in spaceIds.Distinct())
-        {
-            var tenant = new TenantId(space);
-            if (await authority.IsOwnerOrAdminAsync(actor, tenant, cancellationToken).ConfigureAwait(false))
-                parties.Add(ConversationParty.Space(tenant));
-        }
-
-        return parties;
-    }
+        => sp.GetRequiredService<PartyAccess>().ActingPartiesAsync(actor, spaceIds, cancellationToken);
 
     private static async Task<IReadOnlyList<ConversationRow>> ListRowsAsync(
         IServiceProvider sp, PlatformActorId actor, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)

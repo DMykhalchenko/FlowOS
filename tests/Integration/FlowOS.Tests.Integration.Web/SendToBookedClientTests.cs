@@ -208,6 +208,45 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
         Assert.Equal(["Завтра беремо килимки", "Добре, дякую"], asSpace.Messages.Select(m => m.Text));
     }
 
+    // #8024 — the owner of a studio, acting in a role that carries no tenant claim (the teacher facet passes NO space ids), is still the studio:
+    // the thread, the list and the unread count come from the account, not from the claim of the role.
+    [Fact]
+    public async Task TheStudiosOwner_WithNoSpaceIdsFromTheirRole_StillSeesTheStudiosConversations_AndTheirUnread()
+    {
+        var w = await BuildAsync();
+        using var _ = w.Factory;
+        var irina = (await BookAsync(w.Services, w.Studio, w.SlotId, "Ірина Мороз", withAccount: true))!.Value;
+        await w.Client.SendAsync(w.Host.Value, w.Studio.Value, w.SlotId, "Завтра беремо килимки", default);
+        var id = Assert.Single((await w.Conversations.ListAsync(irina.Value, [], default)).Value!).ConversationId;
+        await w.Conversations.SendAsync(irina.Value, null, id, "Добре, дякую", null, default);
+
+        var list = (await w.Conversations.ListAsync(w.Host.Value, [], default)).Value!;
+        var unread = (await w.Conversations.UnreadAsync(w.Host.Value, [], default)).Value;
+        var thread = (await w.Conversations.OpenAsync(w.Host.Value, [], id, null, default)).Value!;
+
+        Assert.Equal(id, Assert.Single(list).ConversationId);
+        Assert.Equal(1, unread);
+        Assert.Equal(["Завтра беремо килимки", "Добре, дякую"], thread.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task AStranger_NamingTheStudioAsAHint_StillGetsNothing_AndAnotherStudiosOwnerSeesNone()
+    {
+        var w = await BuildAsync();
+        using var _ = w.Factory;
+        var irina = (await BookAsync(w.Services, w.Studio, w.SlotId, "Ірина Мороз", withAccount: true))!.Value;
+        await w.Client.SendAsync(w.Host.Value, w.Studio.Value, w.SlotId, "Завтра беремо килимки", default);
+        var id = Assert.Single((await w.Conversations.ListAsync(irina.Value, [], default)).Value!).ConversationId;
+        await w.Conversations.SendAsync(irina.Value, null, id, "Добре, дякую", null, default);
+        var otherHost = await SeedHostAsync(w.Services, TenantId.New());
+        var stranger = PlatformActorId.New();
+
+        Assert.Empty((await w.Conversations.ListAsync(stranger.Value, [w.Studio.Value], default)).Value!);
+        Assert.Equal(0, (await w.Conversations.UnreadAsync(stranger.Value, [w.Studio.Value], default)).Value);
+        Assert.Empty((await w.Conversations.ListAsync(otherHost.Value, [w.Studio.Value], default)).Value!);
+        Assert.Equal(ConversationsResultKind.NotFound, (await w.Conversations.OpenAsync(otherHost.Value, [], id, null, default)).Kind);
+    }
+
     [Fact]
     public async Task AnEmptyMessage_IsRefusedOnce_AndNobodyIsWrittenTo()
     {
