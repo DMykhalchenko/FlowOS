@@ -204,28 +204,31 @@
 
     private Task OnDateChanged(ChangeEventArgs e)
     {
-        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-            _date = date;
-        return SearchAsync();
+        // A cleared field is not a new question: keep the last valid value and the list that answers it.
+        if (!DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            return Task.CompletedTask;
+        _date = date;
+        return RestartSearchAsync();
     }
 
     private Task OnTimeChanged(ChangeEventArgs e)
     {
-        if (TimeOnly.TryParseExact(e.Value?.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
-            _time = time;
-        return SearchAsync();
+        if (!TimeOnly.TryParseExact(e.Value?.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+            return Task.CompletedTask;
+        _time = time;
+        return RestartSearchAsync();
     }
 
     private Task SetHoursAsync(int hours)
     {
         _hours = hours;
-        return SearchAsync();
+        return RestartSearchAsync();
     }
 
     private Task SetRadiusAsync(double km)
     {
         _radiusKm = km;
-        return SearchAsync();
+        return RestartSearchAsync();
     }
 
     // The point is a parameter of the request and is kept nowhere but this page's state (spec → Parameters, privacy item 4). Typing drops a
@@ -234,6 +237,7 @@
     {
         _placeText = e.Value?.ToString() ?? string.Empty;
         _origin = null;
+        ResetToNoArea();
 
         _typing?.Cancel();
         _typing = new CancellationTokenSource();
@@ -242,7 +246,6 @@
         if (_placeText.Trim().Length < 2)
         {
             _suggestions = [];
-            await SearchAsync();
             return;
         }
 
@@ -267,7 +270,7 @@
         _suggestions = [];
         _placeText = string.IsNullOrWhiteSpace(suggestion.Secondary) ? suggestion.Main : $"{suggestion.Main}, {suggestion.Secondary}";
         _origin = GeoCoordinates.CreateOptional(suggestion.Latitude, suggestion.Longitude);
-        return SearchAsync();
+        return RestartSearchAsync();
     }
 
     private Task ShowMoreAsync()
@@ -276,20 +279,38 @@
         return SearchAsync();
     }
 
+    // A new question starts at the first page again.
+    private Task RestartSearchAsync()
+    {
+        _take = PageSize;
+        return SearchAsync();
+    }
+
+    // No point, no answer: a search still in flight for the place that was just typed over must not land its list afterwards.
+    private void ResetToNoArea()
+    {
+        _searching?.Cancel();
+        _halls = [];
+        _moreAvailable = false;
+        _dateError = null;
+        _errorText = null;
+        _state = FindHallState.NoArea;
+    }
+
     private async Task SearchAsync()
     {
         _dateError = null;
         _errorText = null;
 
-        if (_origin is not { } origin)
+        if (_origin is not { })
         {
-            _halls = [];
-            _state = FindHallState.NoArea;
+            ResetToNoArea();
             return;
         }
 
         if (_searcher is not { } searcher)
         {
+            _searching?.Cancel();
             _state = FindHallState.PermissionDenied;
             return;
         }
@@ -297,6 +318,7 @@
         _searching?.Cancel();
         _searching = new CancellationTokenSource();
         var token = _searching.Token;
+        var origin = _origin.Value;
         _state = FindHallState.Loading;
 
         try
@@ -314,11 +336,11 @@
         catch (OperationCanceledException)
         {
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (!token.IsCancellationRequested)
         {
             ShowTypedError(ex.Message);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!token.IsCancellationRequested)
         {
             Logger.LogError(ex, "Hall search failed");
             _state = FindHallState.Error;
@@ -336,7 +358,9 @@
                 break;
             case DomainErrorCodes.HallSearch.DateOutOfRange:
                 _dateError = text;
-                _state = FindHallState.Ready;
+                _halls = [];
+                _moreAvailable = false;
+                _state = FindHallState.Invalid;
                 break;
             default:
                 _errorText = text;
@@ -375,5 +399,5 @@
             : !string.IsNullOrWhiteSpace(hall.CoverKey) ? $"/media/{hall.CoverKey}"
             : null;
 
-    private enum FindHallState { NoArea, Loading, Ready, Error, PermissionDenied }
+    private enum FindHallState { NoArea, Loading, Ready, Error, PermissionDenied, Invalid }
 }
