@@ -19,7 +19,28 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     private readonly FakePremisesClient _premises = new();
     private readonly TenantId _tenant = TenantId.New();
 
-    public PremisesWizardHostTests() => Services.AddSingleton<IPremisesClient>(_premises);
+    public PremisesWizardHostTests()
+    {
+        Services.AddSingleton<IPremisesClient>(_premises);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
+            FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json")), File.ReadAllText(RepoFile("config", "catalogues", "amenities.json"))]));
+    }
+
+    // The real catalogue, so the test names what the product ships: which entries are in the top eight and which take a detail.
+    private static string RepoFile(params string[] parts)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine([dir.FullName, .. parts])))
+            dir = dir.Parent;
+        return Path.Combine([dir!.FullName, .. parts]);
+    }
+
+    private async Task GoToStepThreeAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await PressAsync(cut, 2);
+        await FillStepTwoAsync(cut);
+        await PressAsync(cut, 2);
+    }
 
     // The host reads the studio from the signed-in person's claim, like CreateHallPage.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHost()
@@ -249,6 +270,48 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".premises-slug-state"));
         Assert.Equal("How to find you", cut.Find("h1").TextContent);
+    }
+
+    [Fact]
+    public async Task StepThree_ShowsTheTopOfTheCatalogueWithoutDetail_AndNeitherGeneratorNorShelter()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        var pills = cut.FindAll(".premises-cond-pill").Select(e => e.TextContent.Trim()).ToArray();
+
+        Assert.Equal("Conditions", cut.Find("h1").TextContent);
+        Assert.Equal(["Internet without power", "Step-free", "Accessible toilet", "Shower", "Changing room", "Mats"], pills);
+        Assert.DoesNotContain("Generator", pills);
+        Assert.DoesNotContain("Shelter", pills);
+    }
+
+    [Fact]
+    public async Task StepThree_ATapChoosesAPillWithATick_AndASecondTapClearsIt()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[1].Click());
+        Assert.Equal("true", cut.FindAll(".premises-cond-pill")[1].GetAttribute("aria-pressed"));
+        Assert.Equal("✓ Step-free", cut.FindAll(".premises-cond-pill")[1].TextContent.Trim());
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[1].Click());
+        Assert.Equal("false", cut.FindAll(".premises-cond-pill")[1].GetAttribute("aria-pressed"));
+        Assert.Equal("Step-free", cut.FindAll(".premises-cond-pill")[1].TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task StepThree_KeepsTheChoice_WhenYouLeaveAndReturn()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[3].Click());
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+
+        Assert.Equal("true", cut.FindAll(".premises-cond-pill")[3].GetAttribute("aria-pressed"));
     }
 
     private sealed class FakePremisesClient : IPremisesClient

@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Web.Localization
+@inject ICatalogueReader Catalogue
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D16-S3, D48-A1; mockup NewSpace3 = W3-03c) — step 3 «Умови»: what the premises has, as pills from the system catalogue (the top of it, by `Pinned`).
+   Outline = not chosen, take tone with ✓ = chosen, 44px high. This slice shows only the entries that take no detail: «Генератор» and «Укриття» need their sheet
+   (D48-A3) and arrive with it, then the own conditions («+ Додати своє») and «Поруч». The choice lives in the host until «Створити». *@
+
+<fieldset class="premises-cond">
+    <legend class="premises-cond-legend">@Shared["Wizard.Premises.InPlace"].Value</legend>
+    <div class="premises-cond-pills">
+        @foreach (var entry in _entries)
+        {
+            var on = Selected.Contains(entry.Key);
+            <button type="button" class="premises-cond-pill @(on ? "premises-cond-pill--on" : null)"
+                    aria-pressed="@(on ? "true" : "false")"
+                    @onclick="() => OnToggle.InvokeAsync(entry.Key)">@(on ? "✓ " : null)@NameOf(entry)</button>
+        }
+    </div>
+</fieldset>
+
+@code {
+    private const int TopCount = 8;
+
+    [Parameter] public IReadOnlySet<string> Selected { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<string> OnToggle { get; set; }
+
+    private IReadOnlyList<CatalogueEntry> _entries = [];
+
+    protected override void OnInitialized() =>
+        _entries = [.. Catalogue.GetAll(CatalogueKind.Amenity)
+            .Where(e => e.Pinned is not null)
+            .OrderBy(e => e.Pinned)
+            .Take(TopCount)
+            .Where(e => e.Detail == CatalogueDetailKind.None)];
+
+    private static string NameOf(CatalogueEntry entry) =>
+        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "uk", StringComparison.OrdinalIgnoreCase)
+            ? entry.NameUk
+            : entry.NameEn;
+}

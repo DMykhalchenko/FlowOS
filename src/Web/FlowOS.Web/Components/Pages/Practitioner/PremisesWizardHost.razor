@@ -46,6 +46,10 @@ else
         {
             <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
         }
+        else if (_step == 3)
+        {
+            <PremisesStepThree Selected="_amenities" OnToggle="ToggleAmenity" />
+        }
     </FlowWizardShell>
 }
 
@@ -59,6 +63,7 @@ else
     private string _name = string.Empty;
     private string _slug = string.Empty;
     private string _city = string.Empty;
+    private readonly HashSet<string> _amenities = [];
     private TenantId? _tenantId;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -85,6 +90,12 @@ else
             Shared["Wizard.Premises.Step4"].Value,
             Shared["Wizard.Premises.Step5"].Value,
         ];
+    }
+
+    private void ToggleAmenity(string key)
+    {
+        if (!_amenities.Remove(key))
+            _amenities.Add(key);
     }
 
     private Task CancelAsync()
