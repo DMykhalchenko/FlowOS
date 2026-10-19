@@ -433,6 +433,16 @@ the latter.
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per booking
 
+### OnlineJoined
+- Classification: Domain Event
+- Description: A confirmed participant joined an online (or hybrid) class THROUGH FlowOS — the dock key ran the join command before the browser opened the link, so the platform learns the person went in (#7368, DEC-232 item 3, DEC-233).
+- Producer Context: Booking (raised by `Booking.MarkOnlineJoined`; the window check −30 min … +2 h and the host/participant distinction are composed in Web via `OnlineJoinDecision`, not re-checked in the aggregate)
+- Consumer Contexts: Attendance (self-attested presence, #7369); the host room «у кімнаті» counter (#7376)
+- Required Data: TenantId (nullable — null for a venue-less/studio-less class), BookingId, Subject (the participant ref: Client-id or PlatformActor-id), SlotId, JoinedAtUtc
+- NO meeting link: the link is never printed, sent, or carried in this event (DEC-163 item 4). A dedicated leak-guard test (`BookingOnlineJoinTests`) asserts the record carries no `MeetingLink` — the assembly-wide `MeetingLinkLeakGuardTests` scans only Scheduling + Web, so a Booking-module event is outside its reach.
+- Tenant Requirements: nullable (`Booking` is `INullableTenantOwned`)
+- Idempotency Considerations: raised at most once per (participant, slot) — `Booking.OnlineJoinedAtUtc` guards the first join only, so an at-least-once redelivery and a double-tap are both no-ops
+
 ### WaitlistEntryCreated
 - Classification: Domain Event
 - Description: Waitlist entry created for a full schedule slot.

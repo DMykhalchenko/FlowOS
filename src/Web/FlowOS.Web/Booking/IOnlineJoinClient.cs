@@ -9,4 +9,8 @@ namespace FlowOS.Web.Booking;
 public interface IOnlineJoinClient
 {
     Task<OnlineJoinResult> GetAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken);
+
+    // #7368 — the dock key's server step: the same read as GetAsync, but when the link is revealed to a
+    // confirmed participant it records the join (publishing OnlineJoined) before the browser opens the link.
+    Task<OnlineJoinResult> JoinAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken);
 }

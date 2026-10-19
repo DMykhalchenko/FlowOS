@@ -236,6 +236,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("membership_id");
 
+                    b.Property<DateTimeOffset?>("OnlineJoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("online_joined_at_utc");
+
                     b.Property<DateTimeOffset>("RequestedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at_utc");
