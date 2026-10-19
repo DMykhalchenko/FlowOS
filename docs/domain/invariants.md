@@ -981,9 +981,9 @@ This is a source of truth for:
 ### INV-GAM-003
 - Context: Gamification
 - Aggregate: RewardRule
-- Rule: A reward rule is created, edited and deactivated only by its owner (Kind AND Id — a tenant's Guid may equal an actor's, ADR-0019); its trigger and kind never change; a teacher with no studio may give only points and badges until Memberships and Payments can name a tenant-less subject.
+- Rule: A reward rule is created, edited and deactivated only by its owner (Kind AND Id — a tenant's Guid may equal an actor's, ADR-0019); its trigger and kind never change; a teacher with no studio may give only points and badges until Memberships and Payments can name a tenant-less subject. An owner has at most 20 active rules (DEC-369 addendum); a badge icon is one of a fixed set of twelve.
 - Severity: High
-- Error Code: `gamification.rule_not_found`, `gamification.rule_reward_kind_not_allowed_for_owner`
+- Error Code: `gamification.rule_not_found`, `gamification.rule_reward_kind_not_allowed_for_owner`, `gamification.rule_limit_reached`, `gamification.badge_icon_invalid`
 
 ### INV-GAM-004
 - Context: Gamification

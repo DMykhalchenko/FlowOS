@@ -18,8 +18,12 @@ public sealed class CreateRewardRuleHandler
 
     public async Task<RewardRuleId> HandleAsync(CreateRewardRuleCommand command, CancellationToken cancellationToken)
     {
+        // The cap counts the owner's ACTIVE rules (DEC-369 addendum). The rule is built first, so an invalid one is refused for its own
+        // reason before it is refused for the count. A best-effort bound: two creates racing at the 19th could both pass.
         var rule = RewardRule.Create(
             command.Owner, command.Trigger, command.Threshold, command.Kind, command.Value, command.Badge, DateTimeOffset.UtcNow);
+
+        RewardRule.EnsureRoomForAnother(await _rules.CountActiveAsync(command.Owner, cancellationToken).ConfigureAwait(false));
 
         await _rules.AddAsync(rule, cancellationToken).ConfigureAwait(false);
         await _rules.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

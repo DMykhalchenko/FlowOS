@@ -14,8 +14,9 @@ namespace FlowOS.Modules.Gamification.Domain.Aggregates;
 /// <remarks>
 /// A grant is one of two shapes, never both: the redemption of a priced <see cref="Reward"/> (<see cref="RewardId"/> set, points
 /// spent) or the outcome of an owner's <see cref="RewardRule"/> (<see cref="RuleId"/> set, nothing spent, #7397). A rule's badge is
-/// copied into the grant, so editing the rule later never rewrites what a person was given. A rule's grant can be revoked — a
-/// withdrawal from the plan that earned it — and a revoked grant stays as the record (<see cref="RevokedAt"/>), never deleted.
+/// copied into the grant, so editing the rule later never rewrites what a person was given. A rule's grant is never taken back: the
+/// only trigger that can be created, a completed plan, fires after the point where a withdrawal is possible (DEC-369 addendum, owner
+/// 2026-10-19), and a revocation with no way to fire was deleted rather than kept for later.
 /// </remarks>
 public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
 {
@@ -35,9 +36,6 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
     public int PointsSpent { get; private set; }
     public string Source { get; private set; } = string.Empty;
     public DateTimeOffset GrantedAt { get; private set; }
-    public DateTimeOffset? RevokedAt { get; private set; }
-
-    public bool IsRevoked => RevokedAt is not null;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -84,19 +82,6 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
         };
         grant._events.Add(new RuleRewardGranted(tenantId, grant.Id, subject, ruleId, badge.Name, now));
         return grant;
-    }
-
-    // Idempotent: a grant already revoked stays revoked and raises nothing. Only a rule's grant can be revoked — the redemption of a
-    // priced reward is a spend of points, and giving a reward back is not a case the rules have.
-    public void Revoke(DateTimeOffset now)
-    {
-        if (RuleId is null)
-            throw new InvalidOperationException("gamification.grant_not_revocable");
-        if (IsRevoked)
-            return;
-
-        RevokedAt = now;
-        _events.Add(new RuleRewardRevoked(TenantId, Id, Subject, RuleId.Value, now));
     }
 
     // DEC-137 §4 — see Achievement.MoveSubjectOnMerge.

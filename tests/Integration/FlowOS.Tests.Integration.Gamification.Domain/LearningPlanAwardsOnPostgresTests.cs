@@ -45,7 +45,7 @@ public sealed class LearningPlanAwardsOnPostgresTests(SharedPostgresContainer po
     private async Task ReverseAsync(TenantId? tenant, GamificationSubject subject, Guid enrollment)
     {
         await using var ctx = NewContext();
-        await new ReverseLearningPlanAwardsHandler(new PointTransactionRepository(ctx), new RewardGrantRepository(ctx))
+        await new ReverseLearningPlanAwardsHandler(new PointTransactionRepository(ctx))
             .HandleAsync(new ReverseLearningPlanAwardsCommand(tenant, subject, enrollment), CancellationToken.None);
     }
 

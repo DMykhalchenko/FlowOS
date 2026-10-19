@@ -54,14 +54,8 @@ public sealed class GamificationLearningPlanHandlersTests
         return (repo, added);
     }
 
-    // No rule of the owner's holds a badge in these cases: the grant repository only has to answer «nothing» to the withdrawal's read.
-    private static IRewardGrantRepository NoGrants()
-    {
-        var grants = Substitute.For<IRewardGrantRepository>();
-        grants.GetBySourcePrefixesAsync(Arg.Any<TenantId?>(), Arg.Any<GamificationSubject>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<RewardGrant>>([]));
-        return grants;
-    }
+    // No rule of the owner's holds a badge in these cases, so the grant repository is never asked for anything.
+    private static IRewardGrantRepository NoGrants() => Substitute.For<IRewardGrantRepository>();
 
     private static AwardForLearningPlanHandler Award(IPointTransactionRepository repo) =>
         new(new DefaultRewardRuleSource(), new AwardPointsHandler(repo), new GrantRuleBadgeHandler(NoGrants()));
@@ -157,7 +151,7 @@ public sealed class GamificationLearningPlanHandlersTests
             .Returns(Task.FromResult<IReadOnlyList<PointTransaction>>(earned));
         var evt = new EnrollmentWithdrawn(plan.Tenant, plan.Owner, enrollment, LearningPathId.New(), plan.Subject, At);
 
-        await new PointsReversedOnEnrollmentWithdrawnHandler(new ReverseLearningPlanAwardsHandler(repo, NoGrants()))
+        await new PointsReversedOnEnrollmentWithdrawnHandler(new ReverseLearningPlanAwardsHandler(repo))
             .HandleAsync(Message(plan.Tenant, evt), CancellationToken.None);
 
         Assert.Equal(2, added.Count);
@@ -183,7 +177,7 @@ public sealed class GamificationLearningPlanHandlersTests
             .Returns(Task.FromResult<IReadOnlyList<PointTransaction>>([]));
         var evt = new EnrollmentWithdrawn(plan.Tenant, plan.Owner, EnrollmentId.New(), LearningPathId.New(), plan.Subject, At);
 
-        await new PointsReversedOnEnrollmentWithdrawnHandler(new ReverseLearningPlanAwardsHandler(repo, NoGrants()))
+        await new PointsReversedOnEnrollmentWithdrawnHandler(new ReverseLearningPlanAwardsHandler(repo))
             .HandleAsync(Message(plan.Tenant, evt), CancellationToken.None);
 
         Assert.Empty(added);
@@ -214,6 +208,6 @@ public sealed class GamificationLearningPlanHandlersTests
         Assert.Equal(typeof(StepCompleted).FullName, new PointsOnStepCompletedHandler(Award(repo)).EventType);
         Assert.Equal(typeof(EnrollmentCompleted).FullName, new PointsOnEnrollmentCompletedHandler(Award(repo)).EventType);
         Assert.Equal(typeof(EnrollmentWithdrawn).FullName,
-            new PointsReversedOnEnrollmentWithdrawnHandler(new ReverseLearningPlanAwardsHandler(repo, NoGrants())).EventType);
+            new PointsReversedOnEnrollmentWithdrawnHandler(new ReverseLearningPlanAwardsHandler(repo)).EventType);
     }
 }

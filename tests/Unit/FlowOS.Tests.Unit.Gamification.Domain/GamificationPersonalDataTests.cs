@@ -143,31 +143,24 @@ public sealed class GamificationPersonalDataTests
     }
 
     [Fact]
-    public void ABadgeGivenByARule_DescribesItselfInAnActorsExport_AndItsRevocationToo_ButNotAClients()
+    public void ABadgeGivenByARule_DescribesItselfInAnActorsExport_ButNotAClients()
     {
         var actor = PlatformActorId.New();
-        var badge = BadgeSpec.Create("Lotus", "lotus", null);
+        var badge = BadgeSpec.Create("Lotus", "achievement", null);
         var grant = RewardGrant.GrantBadgeFromRule(null, GamificationSubject.OfActor(actor), RewardRuleId.New(), badge, "completed:1@r", Now);
-        grant.Revoke(Now);
         var writer = new RecordingWriter();
 
-        foreach (var e in grant.DomainEvents)
-            Assert.IsAssignableFrom<ICarriesPersonalData>(e).Describe(writer);
+        Assert.IsAssignableFrom<ICarriesPersonalData>(Assert.Single(grant.DomainEvents)).Describe(writer);
 
-        Assert.Equal(2, writer.Records.Count);
-        Assert.All(writer.Records, r =>
-        {
-            Assert.Equal(PersonalDataSubject.Actor(actor), r.Subject);
-            Assert.Equal("gamification.rule_badge", r.Section);
-        });
-        Assert.Equal("Lotus", writer.Records[0].Fields["badge"]);
-        Assert.Contains("revoked_at", writer.Records[1].Fields.Keys);
+        var record = Assert.Single(writer.Records);
+        Assert.Equal(PersonalDataSubject.Actor(actor), record.Subject);
+        Assert.Equal("gamification.rule_badge", record.Section);
+        Assert.Equal("Lotus", record.Fields["badge"]);
+        Assert.Contains("granted_at", record.Fields.Keys);
 
         var clientGrant = RewardGrant.GrantBadgeFromRule(Tenant, GamificationSubject.OfClient(Guid.NewGuid()), RewardRuleId.New(), badge, "completed:2@r", Now);
-        clientGrant.Revoke(Now);
         var clientWriter = new RecordingWriter();
-        foreach (var e in clientGrant.DomainEvents)
-            Assert.IsAssignableFrom<ICarriesPersonalData>(e).Describe(clientWriter);
+        Assert.IsAssignableFrom<ICarriesPersonalData>(Assert.Single(clientGrant.DomainEvents)).Describe(clientWriter);
         Assert.Empty(clientWriter.Records);
     }
 }

@@ -17,6 +17,9 @@ public interface IRewardRuleRepository
     // EVERY rule the owner ever made for the trigger, active or not — the source needs to know whether there ever was one.
     Task<IReadOnlyList<RewardRule>> GetForTriggerAsync(RewardOwner owner, RewardTrigger trigger, CancellationToken cancellationToken);
 
+    // How many of the owner's rules are active — what the cap counts (a deactivated rule does not).
+    Task<int> CountActiveAsync(RewardOwner owner, CancellationToken cancellationToken);
+
     // Every rule this teacher owns (OwnerKind = Practitioner AND OwnerId), for the account merge (DEC-137 §4).
     Task<IReadOnlyList<RewardRule>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

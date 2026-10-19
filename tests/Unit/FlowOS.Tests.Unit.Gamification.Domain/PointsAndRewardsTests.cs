@@ -48,9 +48,6 @@ file sealed class FakeRewardGrantRepository : IRewardGrantRepository
     public readonly List<RewardGrant> Store = [];
     public Task<bool> ExistsBySourceAsync(TenantId? t, GamificationSubject s, string source, CancellationToken ct)
         => Task.FromResult(Store.Any(g => g.TenantId == t && g.Subject == s && g.Source == source));
-    public Task<IReadOnlyList<RewardGrant>> GetBySourcePrefixesAsync(TenantId? t, GamificationSubject s, IReadOnlyList<string> prefixes, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<RewardGrant>>(
-            Store.Where(g => g.TenantId == t && g.Subject == s && prefixes.Any(p => g.Source.StartsWith(p, StringComparison.Ordinal))).ToList());
     public Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<RewardGrant>>(Store.Where(g => g.Subject == GamificationSubject.OfActor(actorId)).ToList());
     public Task AddAsync(RewardGrant g, CancellationToken ct) { Store.Add(g); return Task.CompletedTask; }

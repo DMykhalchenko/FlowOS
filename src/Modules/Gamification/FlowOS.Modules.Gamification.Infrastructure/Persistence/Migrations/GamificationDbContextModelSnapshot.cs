@@ -390,10 +390,6 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("points_spent");
 
-                    b.Property<DateTimeOffset?>("RevokedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("revoked_at");
-
                     b.Property<Guid?>("RewardId")
                         .HasColumnType("uuid")
                         .HasColumnName("reward_id");

@@ -31,6 +31,9 @@ public sealed class RewardRuleRepository : IRewardRuleRepository
             .OrderBy(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
 
+    public Task<int> CountActiveAsync(RewardOwner owner, CancellationToken cancellationToken)
+        => _db.RewardRules.CountAsync(r => r.OwnerKind == owner.Kind && r.OwnerId == owner.Id && r.IsActive, cancellationToken);
+
     public async Task<IReadOnlyList<RewardRule>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.RewardRules
             .Where(r => r.OwnerKind == RewardOwnerKind.Practitioner && r.OwnerId == actorId.Value)

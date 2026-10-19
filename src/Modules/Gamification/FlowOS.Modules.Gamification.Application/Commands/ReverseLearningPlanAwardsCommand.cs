@@ -15,25 +15,20 @@ public sealed record ReverseLearningPlanAwardsCommand(TenantId? TenantId, Gamifi
 // reversal that already exists is skipped, so a redelivered EnrollmentWithdrawn changes nothing — and it never reverses a
 // reversal or a spend.
 //
-// #7397 — a badge an owner's rule gave for that enrollment is revoked the same way: kept as the record, marked revoked, once. Only
-// what the enrollment's own sources name is touched, so this is where «reversed on withdrawal where the rule is plan-based» is held.
-// An issued membership or coupon would never be clawed back; no such fulfilment exists yet, and when one does it stays out of here.
+// A reward already granted is not taken back, and that includes a badge an owner's rule gave (#7397, DEC-369 addendum, owner
+// 2026-10-19): only an ACTIVE enrollment can be withdrawn and a plan's badge is given at completion, after which no withdrawal
+// exists, so a revocation would have nothing to fire on. It was built, found unreachable, and deleted rather than kept for a
+// later that may not come. An issued membership or coupon would never be clawed back either.
 public sealed class ReverseLearningPlanAwardsHandler
 {
     private readonly IPointTransactionRepository _points;
-    private readonly IRewardGrantRepository _grants;
 
-    public ReverseLearningPlanAwardsHandler(IPointTransactionRepository points, IRewardGrantRepository grants)
-    {
-        _points = points;
-        _grants = grants;
-    }
+    public ReverseLearningPlanAwardsHandler(IPointTransactionRepository points) => _points = points;
 
     public async Task HandleAsync(ReverseLearningPlanAwardsCommand command, CancellationToken cancellationToken)
     {
-        var prefixes = LearningPlanSources.PrefixesOf(command.EnrollmentId);
         var awards = await _points
-            .GetBySourcePrefixesAsync(command.TenantId, command.Subject, prefixes, cancellationToken)
+            .GetBySourcePrefixesAsync(command.TenantId, command.Subject, LearningPlanSources.PrefixesOf(command.EnrollmentId), cancellationToken)
             .ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
@@ -50,22 +45,7 @@ public sealed class ReverseLearningPlanAwardsHandler
             reversed = true;
         }
 
-        var badges = await _grants
-            .GetBySourcePrefixesAsync(command.TenantId, command.Subject, prefixes, cancellationToken)
-            .ConfigureAwait(false);
-
-        var revoked = false;
-        foreach (var grant in badges.Where(g => g.RuleId is not null && !g.IsRevoked))
-        {
-            grant.Revoke(now);
-            revoked = true;
-        }
-
-        // Both repositories sit on the module's one DbContext, so the first save commits the reversals and the revocations together —
-        // a withdrawal is not left half applied. The second is then a no-op; it stays so this handler does not depend on that.
-        if (reversed || revoked)
+        if (reversed)
             await _points.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (revoked)
-            await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
