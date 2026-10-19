@@ -211,4 +211,110 @@ public sealed class EventWizardModelTests
         Assert.Equal("килимок, вода", model.BringWhat);
         Assert.Empty(model.ValidateWhat());
     }
+
+    // #7317 step 3 «Де» (slice S3a)
+
+    [Fact]
+    public void TheDefault_IsOffline_InTheStudio_AndStep3IsNotRefused()
+    {
+        var model = Valid();
+
+        Assert.Equal(EventFormat.Offline, model.Format);
+        Assert.Equal(EventPlace.InStudio, model.Place);
+        Assert.True(model.IsOffline);
+        Assert.False(model.IsOnline);
+        // The hall of «У просторі» is chosen in a later slice, so a default offline class leaves step 3 freely.
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void AnOffSiteClass_NeedsAnAddress()
+    {
+        var model = Valid();
+        model.Place = EventPlace.Elsewhere;
+        Assert.Equal([WhereError.AddressRequired], model.ValidateWhere());
+
+        model.Address = "вул. Хрещатик, 1";
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void AnOnlineClass_NeedsALink_AndHasNoPlaceToRefuse()
+    {
+        var model = Valid();
+        model.Format = EventFormat.Online;
+
+        Assert.True(model.IsOnline);
+        Assert.False(model.IsOffline);
+        Assert.Equal([WhereError.LinkRequired], model.ValidateWhere());
+
+        model.MeetingLink = "https://meet.example/abc";
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void AHybridClass_IsBothOfflineAndOnline_AndCanRefuseForBothReasons()
+    {
+        var model = Valid();
+        model.Format = EventFormat.Hybrid;
+        model.Place = EventPlace.Elsewhere;
+
+        Assert.True(model.IsOffline);
+        Assert.True(model.IsOnline);
+        Assert.Equal([WhereError.AddressRequired, WhereError.LinkRequired], model.ValidateWhere());
+    }
+
+    [Fact]
+    public void ChangingTheFormat_DropsWhatItNoLongerUses()
+    {
+        var model = Valid();
+        model.Format = EventFormat.Online;
+        model.MeetingLink = "https://meet.example/abc";
+        model.Address = "вул. Хрещатик, 1";
+
+        model.SetFormat(EventFormat.Offline);
+        Assert.Equal(string.Empty, model.MeetingLink); // an offline class keeps no meeting link
+        Assert.Equal("вул. Хрещатик, 1", model.Address); // still offline — the address stays
+
+        model.SetFormat(EventFormat.Online);
+        Assert.Equal(string.Empty, model.Address); // an online class keeps no off-site address
+    }
+
+    [Fact]
+    public void ChoosingInTheStudio_DropsTheOffSiteAddress()
+    {
+        var model = Valid();
+        model.Place = EventPlace.Elsewhere;
+        model.Address = "вул. Хрещатик, 1";
+
+        model.SetPlace(EventPlace.InStudio);
+
+        Assert.Equal(string.Empty, model.Address);
+    }
+
+    [Theory]
+    [InlineData("tomorrow")]   // no dot — plainly not a link
+    [InlineData("two words")]  // a space
+    [InlineData("")]
+    public void AnOnlineClass_RefusesAMeetingLinkThatIsNotAUrl(string link)
+    {
+        var model = Valid();
+        model.Format = EventFormat.Online;
+        model.MeetingLink = link;
+
+        Assert.Equal([WhereError.LinkRequired], model.ValidateWhere());
+    }
+
+    [Fact]
+    public void AMeetingLink_IsAcceptedWithOrWithoutAScheme()
+    {
+        var model = Valid();
+        model.Format = EventFormat.Online;
+
+        model.MeetingLink = "meet.google.com/abc";
+        Assert.Empty(model.ValidateWhere());
+
+        model.MeetingLink = "https://zoom.us/j/123";
+        Assert.Empty(model.ValidateWhere());
+    }
 }
