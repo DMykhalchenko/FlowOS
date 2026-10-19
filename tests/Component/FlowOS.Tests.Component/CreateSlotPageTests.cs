@@ -1804,6 +1804,30 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".wiz"));
     }
 
+    // #7317 S5 — «Чернетка» in the wizard saves through the LENIENT draft client (CreateSlotDraftAsync), never the
+    // flat form's CreateSlotAsync, and carries the one field a draft needs — the title (the host guards it). The
+    // mapping (format default InPerson, no hall when online) is the page's; here a plain offline draft goes through.
+    [Fact]
+    public async Task EventWizardFlag_On_Draft_SavesThroughTheDraftClient_WithTheTitle()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
+
+        var cut = RenderPage();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[0].Change("Вечірня практика"));
+        var draft = dock.Current!.Keys!.Single(k => k.IconName == "draft");
+        await cut.InvokeAsync(() => draft.OnClick.InvokeAsync());
+
+        // WaitForAssertion polls the render, not the clock — no Task.Delay flake (owner, 2026-10-19).
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.DraftCalled));
+        Assert.False(_scheduleClient.CreateCalled);   // the wizard draft never falls back to the flat-form create
+        Assert.Equal("Вечірня практика", _scheduleClient.LastDraftTitle);
+        Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastDraftFormat);   // a plain offline class
+    }
+
     private readonly Guid _tenantId = Guid.NewGuid();
 
     // #2507 — a discipline is now required to create/edit a class; select one via the real washi
