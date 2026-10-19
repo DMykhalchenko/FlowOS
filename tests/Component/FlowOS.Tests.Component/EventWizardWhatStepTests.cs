@@ -67,4 +67,33 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".wzt-add"));
         Assert.Single(cut.FindAll("textarea.lfa-input"));
     }
+
+    // Guards the display-order ↔ enum mapping: the segment writes the EventType it is LABELLED with, not its ordinal,
+    // so a value inserted mid-enum later cannot silently mis-map (code review #7317).
+    [Theory]
+    [InlineData(0, EventType.Class)]
+    [InlineData(1, EventType.Masterclass)]
+    [InlineData(2, EventType.Individual)]
+    public void PickingASegment_SetsTheTypeItIsLabelledWith(int index, EventType expected)
+    {
+        var cut = RenderStep();
+
+        cut.FindAll(".seg .seg-item")[index].Click();
+
+        Assert.Equal(expected, _model.Type);
+    }
+
+    // Guards finding #2: once the description field is open (pre-filled or opened), clearing it must not snap it shut mid-edit.
+    [Fact]
+    public void ClearingAPreFilledDescription_LeavesTheFieldOpen()
+    {
+        _model.Description = "Два блоки з перервою.";
+        var cut = RenderStep();
+
+        cut.Find("textarea.lfa-input").Change(string.Empty);
+
+        Assert.Equal(string.Empty, _model.Description);
+        Assert.Single(cut.FindAll("textarea.lfa-input"));
+        Assert.Empty(cut.FindAll(".wzt-add"));
+    }
 }

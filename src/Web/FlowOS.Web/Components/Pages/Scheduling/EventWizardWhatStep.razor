@@ -13,7 +13,7 @@
 <div class="wzt">
     <div class="wzt-group">
         <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Type"]</span></div>
-        <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="(int)Model.Type" ActiveIndexChanged="OnTypeChanged" />
+        <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
     </div>
 
     <FlowLineField Label="@Shared["Wizard.What.Title"].Value" Name="wzt-title" Value="@Model.Title" ValueChanged="OnTitleChanged"
@@ -23,7 +23,7 @@
         <p class="wzt-err" role="alert">@Shared["Wizard.What.ErrTitleRequired"]</p>
     }
 
-    @if (_descriptionOpen || !string.IsNullOrEmpty(Model.Description))
+    @if (_descriptionOpen)
     {
         <FlowTextarea Label="@Shared["Wizard.What.Description"].Value" Name="wzt-description" Rows="3"
                       Value="@Model.Description" ValueChanged="OnDescriptionChanged" />
@@ -43,19 +43,31 @@
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
+    // The display order of the type segment, decoupled from the enum's numeric values: the labels and the ActiveIndex
+    // both read it, so a value added mid-enum (EventType is persisted by name, not ordinal) cannot silently mis-map here.
+    private static readonly EventType[] TypeOrder = [EventType.Class, EventType.Masterclass, EventType.Individual];
+
     private bool _descriptionOpen;
     private string[] _typeLabels = [];
 
-    // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
     protected override void OnInitialized()
     {
-        _typeLabels =
-        [
-            Shared["Wizard.What.TypeClass"].Value,
-            Shared["Wizard.What.TypeMasterclass"].Value,
-            Shared["Wizard.What.TypeIndividual"].Value,
-        ];
+        _typeLabels = [.. TypeOrder.Select(LabelFor)];
+        // A description already on the model (edit/clone) opens expanded and STAYS open: gating on the model's own
+        // emptiness instead would snap the field shut the moment the person cleared it mid-edit (code review #7317).
+        _descriptionOpen = !string.IsNullOrEmpty(Model.Description);
     }
+
+    // Spelled out per value, not built from a prefix: every localizer key must be a literal the resx guard can find.
+    private string LabelFor(EventType type) => type switch
+    {
+        EventType.Class => Shared["Wizard.What.TypeClass"].Value,
+        EventType.Masterclass => Shared["Wizard.What.TypeMasterclass"].Value,
+        EventType.Individual => Shared["Wizard.What.TypeIndividual"].Value,
+        _ => string.Empty,
+    };
+
+    private int TypeIndex => Array.IndexOf(TypeOrder, Model.Type);
 
     private bool Has(WhatError error) => Errors.Contains(error);
 
@@ -63,8 +75,11 @@
 
     private async Task OnTypeChanged(int index)
     {
-        Model.Type = (EventType)index;
-        await ChangedAsync();
+        if (index >= 0 && index < TypeOrder.Length)
+        {
+            Model.Type = TypeOrder[index];
+            await ChangedAsync();
+        }
     }
 
     private async Task OnTitleChanged(string? value)
