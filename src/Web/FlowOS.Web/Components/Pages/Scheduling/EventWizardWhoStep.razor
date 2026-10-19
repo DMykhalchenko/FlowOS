@@ -18,14 +18,16 @@
                           Label="@Shared["Wizard.Who.Teacher"].Value"
                           AutoLoad="true"
                           Load="LoadInstructorsAsync"
-                          Columns="_teacherColumns"
                           Selected="SelectedInstructor"
                           OnSelect="OnInstructorSelected"
                           OnClear="OnInstructorCleared"
-                          Placeholder="@Shared["Wizard.Who.TeacherPlaceholder"].Value"
                           EmptyMessage="@Shared["Wizard.Who.TeachersEmpty"].Value">
             <SelectedTemplate Context="teacher"><span>@teacher.DisplayName</span></SelectedTemplate>
             <ItemTemplate Context="teacher"><span class="fep-result-name">@teacher.DisplayName</span></ItemTemplate>
+            @* A studio with no instructors is not a dead end: «Веде» is required, so offer a way to add one (code review #7317 S4b). *@
+            <EmptyActions>
+                <a class="wzo-add" href="/practitioner/instructors/new?returnUrl=/admin/schedule/new">@Shared["Wizard.Who.AddTeacher"]</a>
+            </EmptyActions>
         </FlowEntityPicker>
         @if (Has(WhoError.TeacherRequired))
         {
@@ -72,11 +74,6 @@
 
     // The studio's teachers/instructors, loaded once by the create page and passed down — the wizard runs no query of its own.
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
-
-    private IReadOnlyList<FlowDataGridColumn<StudioInstructorDto>> _teacherColumns = [];
-
-    protected override void OnInitialized() =>
-        _teacherColumns = [new() { Header = Shared["Wizard.Who.Teacher"], Value = t => t.DisplayName }];
 
     private StudioInstructorDto? SelectedInstructor => Instructors.FirstOrDefault(t => t.Id == Model.InstructorId);
 

@@ -2328,11 +2328,11 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.Teacher" xml:space="preserve">
     <value>Led by</value>
   </data>
-  <data name="Wizard.Who.TeacherPlaceholder" xml:space="preserve">
-    <value>Choose a teacher</value>
-  </data>
   <data name="Wizard.Who.TeachersEmpty" xml:space="preserve">
     <value>No teachers yet</value>
+  </data>
+  <data name="Wizard.Who.AddTeacher" xml:space="preserve">
+    <value>Add a teacher</value>
   </data>
   <data name="Wizard.Who.ErrTeacher" xml:space="preserve">
     <value>Choose a teacher</value>

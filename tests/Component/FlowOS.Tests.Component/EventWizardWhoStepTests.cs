@@ -52,6 +52,15 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.Equal(OneTeacher[0].Id, _model.InstructorId);
     }
 
+    // Code review #7317 S4b: an empty roster is not a dead end — the required «Веде» offers a way to add a teacher.
+    [Fact]
+    public void AnEmptyRoster_OffersALinkToAddATeacher()
+    {
+        var cut = RenderStep(); // no instructors passed
+
+        Assert.Single(cut.FindAll(".wzo-teacher a.wzo-add"));
+    }
+
     [Fact]
     public void TheStepper_Increments_AndWillNotGoBelowOne()
     {

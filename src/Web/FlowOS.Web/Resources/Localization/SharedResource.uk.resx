@@ -2301,11 +2301,11 @@ Email: {Email}
   <data name="Wizard.Who.Teacher" xml:space="preserve">
     <value>Веде</value>
   </data>
-  <data name="Wizard.Who.TeacherPlaceholder" xml:space="preserve">
-    <value>Оберіть викладача</value>
-  </data>
   <data name="Wizard.Who.TeachersEmpty" xml:space="preserve">
     <value>Викладачів ще немає</value>
+  </data>
+  <data name="Wizard.Who.AddTeacher" xml:space="preserve">
+    <value>Додати викладача</value>
   </data>
   <data name="Wizard.Who.ErrTeacher" xml:space="preserve">
     <value>Оберіть викладача</value>

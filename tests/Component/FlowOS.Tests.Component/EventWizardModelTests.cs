@@ -345,15 +345,15 @@ public sealed class EventWizardModelTests
     // #7317 step 4 «Хто й скільки» (slice S4a)
 
     [Fact]
-    public void SetType_FixesSeatsAtOne_ForIndividualOnly()
+    public void SettingTheTypeToIndividual_FixesSeatsAtOne_EvenByDirectAssignment()
     {
         var model = Valid();
         model.Seats = 14;
 
-        model.SetType(EventType.Masterclass);
+        model.Type = EventType.Masterclass;
         Assert.Equal(14, model.Seats); // not one-on-one — the count is kept
 
-        model.SetType(EventType.Individual);
+        model.Type = EventType.Individual; // the setter enforces it, not a method a caller might bypass
         Assert.Equal(1, model.Seats);
     }
 
