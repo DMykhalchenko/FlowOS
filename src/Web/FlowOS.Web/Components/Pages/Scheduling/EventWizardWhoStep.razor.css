@@ -16,3 +16,10 @@
 .wzo-stepper-btn:disabled { opacity: .4; cursor: default; }
 .wzo-stepper-btn:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 .wzo-stepper-value { font: 18px var(--sans); color: var(--sumi); min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* The «add a teacher» link shown when the roster is empty — a text affordance with a ≥44px hit area (touch rule). */
+.wzo-add {
+    display: inline-flex; align-items: center; min-height: 44px; font: 15px var(--sans); color: var(--take-ink);
+    text-decoration: underline; text-underline-offset: 3px;
+}
+.wzo-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
