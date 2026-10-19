@@ -2229,6 +2229,42 @@ Email: {Email}
   <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
     <value>Додайте назву</value>
   </data>
+  <data name="Wizard.Where.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Wizard.Where.Offline" xml:space="preserve">
+    <value>Офлайн</value>
+  </data>
+  <data name="Wizard.Where.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Wizard.Where.Hybrid" xml:space="preserve">
+    <value>Онлайн + офлайн</value>
+  </data>
+  <data name="Wizard.Where.Place" xml:space="preserve">
+    <value>Місце</value>
+  </data>
+  <data name="Wizard.Where.InStudio" xml:space="preserve">
+    <value>У просторі</value>
+  </data>
+  <data name="Wizard.Where.Elsewhere" xml:space="preserve">
+    <value>Інше місце</value>
+  </data>
+  <data name="Wizard.Where.Address" xml:space="preserve">
+    <value>Адреса або орієнтир</value>
+  </data>
+  <data name="Wizard.Where.MeetingLink" xml:space="preserve">
+    <value>Посилання на зустріч</value>
+  </data>
+  <data name="Wizard.Where.HybridHint" xml:space="preserve">
+    <value>У залі — за кількістю місць. Онлайн — без ліміту місць.</value>
+  </data>
+  <data name="Wizard.Where.ErrAddress" xml:space="preserve">
+    <value>Додайте адресу</value>
+  </data>
+  <data name="Wizard.Where.ErrMeetingLink" xml:space="preserve">
+    <value>Додайте посилання</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Дата</value>
   </data>

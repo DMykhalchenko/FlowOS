@@ -1,0 +1,111 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7317 step 3 «Де» (docs/ui/pages/admin/schedule/new/spec.md → The five steps), slice S3a: the format as an underlined
+   segment (Офлайн · Онлайн · Онлайн + офлайн, DEC-196 — «Онлайн + офлайн» is drawn per canon though its domain slice
+   #7308 is not built), the place segment and off-site address for an offline class, and the meeting link for an online
+   one. The hall pick-row of «У просторі», the «Обрати на мапі» picker and the D17 online-quota panel arrive in a later
+   slice. State is the EventWizardModel the host passes; the rule that stops the step being left is the model's. *@
+
+<div class="wzd">
+    <div class="wzd-group">
+        <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Format"]</span></div>
+        <FlowSegmented Items="_formatLabels" AriaLabel="@Shared["Wizard.Where.Format"].Value" ActiveIndex="FormatIndex" ActiveIndexChanged="OnFormatChanged" />
+    </div>
+
+    @if (Model.IsOffline)
+    {
+        <div class="wzd-group">
+            <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Place"]</span></div>
+            <FlowSegmented Items="_placeLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
+        </div>
+
+        @if (Model.Place == EventPlace.Elsewhere)
+        {
+            <FlowLineField Label="@Shared["Wizard.Where.Address"].Value" Name="wzd-address" Value="@Model.Address" ValueChanged="OnAddressChanged" />
+            @if (Has(WhereError.AddressRequired))
+            {
+                <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrAddress"]</p>
+            }
+        }
+    }
+
+    @if (Model.IsOnline)
+    {
+        <FlowLineField Label="@Shared["Wizard.Where.MeetingLink"].Value" Name="wzd-link" Type="url" Value="@Model.MeetingLink" ValueChanged="OnLinkChanged" />
+        @if (Has(WhereError.MeetingLinkRequired))
+        {
+            <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrMeetingLink"]</p>
+        }
+    }
+
+    @if (Model.Format == EventFormat.Hybrid)
+    {
+        <p class="wzd-hint">@Shared["Wizard.Where.HybridHint"]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter] public IReadOnlyCollection<WhereError> Errors { get; set; } = [];
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string[] _formatLabels = [];
+    private string[] _placeLabels = [];
+
+    // The display order of the format segment, decoupled from the enum's numeric values (it maps to ClassFormat at save).
+    private static readonly EventFormat[] FormatOrder = [EventFormat.Offline, EventFormat.Online, EventFormat.Hybrid];
+
+    protected override void OnInitialized()
+    {
+        _formatLabels = [.. FormatOrder.Select(LabelFor)];
+        _placeLabels = [Shared["Wizard.Where.InStudio"].Value, Shared["Wizard.Where.Elsewhere"].Value];
+    }
+
+    // Spelled out per value, not built from a prefix: every localizer key must be a literal the resx guard can find.
+    private string LabelFor(EventFormat format) => format switch
+    {
+        EventFormat.Offline => Shared["Wizard.Where.Offline"].Value,
+        EventFormat.Online => Shared["Wizard.Where.Online"].Value,
+        EventFormat.Hybrid => Shared["Wizard.Where.Hybrid"].Value,
+        _ => string.Empty,
+    };
+
+    private int FormatIndex => Array.IndexOf(FormatOrder, Model.Format);
+
+    private bool Has(WhereError error) => Errors.Contains(error);
+
+    private async Task ChangedAsync() => await OnChanged.InvokeAsync();
+
+    private async Task OnFormatChanged(int index)
+    {
+        if (index >= 0 && index < FormatOrder.Length)
+        {
+            Model.Format = FormatOrder[index];
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnPlaceChanged(int index)
+    {
+        Model.Place = (EventPlace)index;
+        await ChangedAsync();
+    }
+
+    private async Task OnAddressChanged(string? value)
+    {
+        Model.Address = value ?? string.Empty;
+        await ChangedAsync();
+    }
+
+    private async Task OnLinkChanged(string? value)
+    {
+        Model.MeetingLink = value ?? string.Empty;
+        await ChangedAsync();
+    }
+}

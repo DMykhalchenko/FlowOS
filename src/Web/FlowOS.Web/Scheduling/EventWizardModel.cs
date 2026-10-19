@@ -13,6 +13,22 @@ public enum EventType
     Individual = 2,
 }
 
+// Step 3 «Формат» (DEC-196): an underlined segment. «Онлайн + офлайн» (Hybrid) is drawn per canon even though its
+// domain slice (#7308) is not built yet — the wizard holds the choice; the save-time mapping to ClassFormat is S5's.
+public enum EventFormat
+{
+    Offline = 0,
+    Online = 1,
+    Hybrid = 2,
+}
+
+// Step 3 «Місце» (D16-W2), shown for a format that includes offline: a space's own hall, or somewhere else.
+public enum EventPlace
+{
+    InStudio = 0,
+    Elsewhere = 1,
+}
+
 public enum EventRepeat
 {
     Once = 0,
@@ -39,6 +55,12 @@ public enum WhatError
     TitleRequired,
 }
 
+public enum WhereError
+{
+    AddressRequired,
+    MeetingLinkRequired,
+}
+
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
 // decide whether a step may be left live here too, so they are tested without a page. Times are the STUDIO's wall clock (StudioTime), never UTC: the
 // caller hands in "now" in that frame, and converts to an instant at the one place the class is saved.
@@ -59,6 +81,16 @@ public sealed class EventWizardModel
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string BringWhat { get; set; } = string.Empty;
+
+    // Step 3 «Де». The hall pick-row (У просторі), the «Обрати на мапі» picker and the D17 online-quota panel arrive in a
+    // later slice; this slice holds the format, the place, the off-site address and the online meeting link.
+    public EventFormat Format { get; set; } = EventFormat.Offline;
+    public EventPlace Place { get; set; } = EventPlace.InStudio;
+    public string Address { get; set; } = string.Empty;
+    public string MeetingLink { get; set; } = string.Empty;
+
+    public bool IsOffline => Format is EventFormat.Offline or EventFormat.Hybrid;
+    public bool IsOnline => Format is EventFormat.Online or EventFormat.Hybrid;
 
     public DateOnly Date { get; set; }
     public TimeOnly Start { get; set; }
@@ -108,6 +140,19 @@ public sealed class EventWizardModel
         var errors = new List<WhatError>();
         if (string.IsNullOrWhiteSpace(Title))
             errors.Add(WhatError.TitleRequired);
+
+        return errors;
+    }
+
+    // Step 3 leaves forward (D45) once the chosen format has what it needs to be joined: an off-site class an address, an
+    // online class a link. The hall of «У просторі» is chosen in a later slice, so it is not judged here.
+    public IReadOnlyList<WhereError> ValidateWhere()
+    {
+        var errors = new List<WhereError>();
+        if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
+            errors.Add(WhereError.AddressRequired);
+        if (IsOnline && string.IsNullOrWhiteSpace(MeetingLink))
+            errors.Add(WhereError.MeetingLinkRequired);
 
         return errors;
     }
