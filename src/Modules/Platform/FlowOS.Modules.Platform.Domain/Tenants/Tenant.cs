@@ -33,6 +33,11 @@ public sealed class Tenant : IHasDomainEvents
     // could never have succeeded.
     public const int MinReasonLength = 10;
 
+    // #8020 / DEC-229 — the ceiling for the studio name, wired to the `name` column
+    // (HasMaxLength(Tenant.MaxNameLength)). Both Create and Rename check it, so a name over the bound
+    // gets a typed error here instead of a provider exception at SaveChanges, on either path.
+    public const int MaxNameLength = 200;
+
     public TenantId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
@@ -143,7 +148,11 @@ public sealed class Tenant : IHasDomainEvents
         if (string.IsNullOrWhiteSpace(slug))
             throw new InvalidOperationException("tenant.slug_required");
 
-        return new Tenant(id, name.Trim(), slug.Trim().ToLowerInvariant());
+        var trimmedName = name.Trim();
+        if (trimmedName.Length > MaxNameLength)
+            throw new InvalidOperationException("tenant.name_too_long");
+
+        return new Tenant(id, trimmedName, slug.Trim().ToLowerInvariant());
     }
 
     // #3898 — the slug is the studio's public address (`/s/{slug}`, `/pages/{slug}/…`), so changing it
@@ -158,6 +167,23 @@ public sealed class Tenant : IHasDomainEvents
             throw new InvalidOperationException("tenant.slug_required");
 
         Slug = slug.Trim().ToLowerInvariant();
+    }
+
+    // #8020 / DEC-229 — the studio changes its display name from the edit surface. Unlike ChangeSlug this
+    // has no public-address consequence: the name is not an address, so no link breaks and nothing has to
+    // redirect. The premises wizard does NOT call this — it names the space at Create (venues/spec.md:148).
+    // No domain event: nothing downstream consumes "a studio renamed", matching ChangeSlug and the other
+    // storefront setters on this aggregate.
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new InvalidOperationException("tenant.name_required");
+
+        var trimmed = name.Trim();
+        if (trimmed.Length > MaxNameLength)
+            throw new InvalidOperationException("tenant.name_too_long");
+
+        Name = trimmed;
     }
 
     public void Suspend(string actor, string reason, DateTimeOffset now)

@@ -2493,4 +2493,16 @@ Email: {Email}
   <data name="Halls.StripNone" xml:space="preserve">
     <value>{0}: немає вільних годин</value>
   </data>
+  <data name="Halls.Requests" xml:space="preserve">
+    <value>Запити на оренду</value>
+  </data>
+  <data name="Halls.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Halls.RequesterUnknown" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Halls.ConfirmFailed" xml:space="preserve">
+    <value>Не вдалося підтвердити. Спробуйте ще раз.</value>
+  </data>
 </root>

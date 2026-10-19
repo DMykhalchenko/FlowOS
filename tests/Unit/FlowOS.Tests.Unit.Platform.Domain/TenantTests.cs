@@ -825,4 +825,47 @@ public sealed class TenantTests
 
         Assert.Equal(chosen.Key, tenant.DefaultGalleryItem?.Key);
     }
+
+    [Fact]
+    public void Create_OverLongName_Throws()
+    {
+        var tooLong = new string('x', Tenant.MaxNameLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Tenant.Create(Id, tooLong, "studio-a"));
+
+        Assert.Equal("tenant.name_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Rename_SetsTrimmedName()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.Rename("  Нова назва  ");
+
+        Assert.Equal("Нова назва", tenant.Name);
+    }
+
+    [Fact]
+    public void Rename_BlankName_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Rename("   "));
+
+        Assert.Equal("tenant.name_required", ex.Message);
+        Assert.Equal("Studio A", tenant.Name);
+    }
+
+    [Fact]
+    public void Rename_OverLongName_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        var tooLong = new string('x', Tenant.MaxNameLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => tenant.Rename(tooLong));
+
+        Assert.Equal("tenant.name_too_long", ex.Message);
+        Assert.Equal("Studio A", tenant.Name);
+    }
 }
