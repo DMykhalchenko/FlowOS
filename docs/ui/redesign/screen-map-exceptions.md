@@ -52,3 +52,22 @@ Trace ID: D44-A3, DEC-345
 | /admin/shop/orders/new | форма адміна, фаза 1: лишається без змін (у фазі 2 — шторки з комірок); route-map.md: «остаётся (фаза 1)» | DEC-186 (I10) |
 | /admin/shop/products/new | форма адміна, фаза 1: лишається без змін (у фазі 2 — шторки з комірок); route-map.md: «остаётся (фаза 1)» | DEC-186 (I10) |
 | /admin/shop/products/{ProductId}/edit | форма адміна, фаза 1: лишається без змін (у фазі 2 — шторки з комірок); route-map.md: «остаётся (фаза 1)» | DEC-186 (I10) |
+| /admin/content/new | форма контенту; зливається в `/content/new` — дошка у цільового маршруту (route-map #20) | DEC-186 (I6) |
+| /admin/content/{Id} | форма контенту; зливається в `/content/{id}` — дошка у цільового маршруту (route-map #21) | DEC-186 (I6) |
+| /practitioner/content/new | форма контенту; зливається в `/content/new` — дошка у цільового маршруту (route-map #106) | DEC-186 (I6) |
+| /practitioner/content/{Id} | форма контенту; зливається в `/content/{id}` — дошка у цільового маршруту (route-map #107) | DEC-186 (I6) |
+| /admin/learning-paths/new | форма плану навчання; зливається в `/learning-paths/new` — дошка у цільового маршруту (route-map #26) | DEC-186 (I6) |
+| /admin/learning-paths/{Id} | форма плану навчання; зливається в `/learning-paths/{id}` — дошка у цільового маршруту (route-map #27) | DEC-186 (I6) |
+| /practitioner/learning-paths/new | форма плану навчання; зливається в `/learning-paths/new` — дошка у цільового маршруту (route-map #115) | DEC-186 (I6) |
+| /practitioner/learning-paths/{Id} | форма плану навчання; зливається в `/learning-paths/{id}` — дошка у цільового маршруту (route-map #116) | DEC-186 (I6) |
+| /practitioner/profile | зливається в `/profile` — дошка профілю у цільового маршруту (route-map #119) | DEC-186 (I2) |
+| /practitioner/schedule | зливається в `/calendar` (джерело «Простори») — дошка у цільового маршруту (route-map #122) | DEC-186 (I3) |
+| /practitioner/collaborations | → ячейка/шторка «Контакти · Співпраці» (route-map #103) | DEC-186 (I8) |
+| /practitioner/rent-charges | → ячейка «Оплати» (route-map #121) | DEC-186 (I8) |
+| /practitioner/trust | → таблиця редиректів, ціль SettingsDeepLinks.TrustCellRoute (route-map #127) | DEC-186 (I9) |
+| /practitioner/venues | видаляється — розділ правки профілю простору, ціль `/profile` (route-map #128) | DEC-186 (I5) |
+| /activate | остаётся без змін — поза межами редизайну фази 1 (route-map #13 «остаётся») | route-map.md; власник 2026-10-19 (#7700) |
+| /onboarding/host | остаётся без змін — поза межами редизайну фази 1 (route-map #79 «остаётся») | route-map.md; власник 2026-10-19 (#7700) |
+| /payments/mono-terminal/return/{PaymentId} | сторінка повернення з терміналу; остаётся без змін — поза межами редизайну фази 1 (route-map #83 «остаётся») | route-map.md; власник 2026-10-19 (#7700) |
+| /me/notifications/c/{ConversationId} | підмаршрут inbox (та сама сторінка NotificationsPage, що й /me/notifications); стан відкритої розмови, не власний маршрут | route-map.md р.71; власник 2026-10-19 (#7700) |
+| /me/notifications/c/new | підмаршрут inbox (та сама сторінка NotificationsPage, що й /me/notifications); нова розмова, не власний маршрут | route-map.md р.71; власник 2026-10-19 (#7700) |
