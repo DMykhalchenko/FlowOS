@@ -77,7 +77,7 @@ is added or removed, so read the files when the two differ.
 | Flag | Staging | Production |
 |---|---|---|
 | `Release.Delivery.ReleaseNotifications` | on | **on** — the one flag `appsettings.Production.json` names as `true` |
-| `Release.Booking.EmbedWidget` | on (it is on through the compose environment; the task to switch it off is cancelled) | off |
+| `Release.Booking.EmbedWidget` | on — `true` in `appsettings.Staging.json` and, at the owner's ruling, also on through the compose environment; keep it; the task to switch it off is cancelled | off |
 | `Release.Scheduling.EventWizard` | on | off |
 | `Release.Attendance.StudioLessOccurrence` | on, once the fail-closed mail holds (below) | off; **a run with the owner's mailbox is a condition for production** |
 | `Release.Spaces.PremisesWizard` | on | off |
