@@ -9,11 +9,18 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Booking.Domain.Entities;
 
-// DEC-119 — sheds ITenantOwned for INullableTenantOwned: a venue-less (DEC-107/hoteling) booking has
-// no tenant at all. Subject and TenantId are the SAME axis here (unlike ScheduleSlot's Owner/TenantId,
-// which are independent) — this feature has no tenant-scoped PlatformActor booking and no venue-less
-// Client booking, so Subject.Kind == PlatformActor iff TenantId is null. Create()/CreateForVenuelessEvent()
-// are the only two places that construct one, and each enforces its own half of that coherence.
+// DEC-119, amended by DEC-276 items 2–4 (#7480) — sheds ITenantOwned for INullableTenantOwned: a
+// venue-less (DEC-107/hoteling) booking has no tenant at all. DEC-119 originally made Subject and
+// TenantId ONE axis (Subject.Kind == PlatformActor iff TenantId is null); DEC-276 relaxes the "iff" to
+// two implications, because a practitioner's slot may sit in a studio's LEASED hall and a booking of it
+// must keep the tenant of the PLACE yet stay the student's PlatformActor (no studio CRM Client):
+//   • TenantId is null  ⇒  Subject.Kind == PlatformActor   (equivalently: a Client subject always has a tenant)
+//   • Subject.Kind == PlatformActor  MAY now carry a tenant, but ONLY for a slot a practitioner owns.
+// The first implication holds for every booking and is guarded in the private constructor; the second
+// (the owner-kind condition) is enforced by CreateForActorOnTenantSlot, which the aggregate cannot check
+// itself — Booking must not reference Scheduling, so the caller states the owner kind. The four factories:
+// Create()/CreateForWalkIn() mint a Client subject with a tenant; CreateForVenuelessEvent() and
+// CreateForActorOnTenantSlot() mint an actor subject with, respectively, no tenant or the tenant of the place.
 public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
@@ -127,6 +134,17 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     private Booking(BookingId id, TenantId? tenantId, BookingSubject subject, SlotId slotId, DateTimeOffset requestedAtUtc, AttributionInfo? attribution, Guid? membershipId)
     {
+        // DEC-119 (amended by DEC-276) — the one coherence half that holds for EVERY booking, guarded at
+        // the single construction boundary so no factory can bypass it: a Client subject must have a tenant
+        // (equivalently, a tenant-less booking is always a PlatformActor). The other half — an actor subject
+        // may carry a tenant only on a practitioner's slot — needs the slot's owner kind, which this
+        // aggregate cannot see, so CreateForActorOnTenantSlot guards it. EF materialization uses the
+        // parameterless constructor, not this one, so legacy rows never reach this check.
+        if (subject.Kind == BookingSubjectKind.Client && tenantId is null)
+        {
+            throw new InvalidOperationException("booking.client_subject_requires_tenant");
+        }
+
         Id = id;
         TenantIdOrNull = tenantId;
         SubjectKind = subject.Kind;
@@ -319,6 +337,34 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // this aggregate's: Booking must not reference Platform/Auth, so the caller resolves the acting
     // person's identity, exactly as Create()'s own callers resolve ClientId today.
     public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
+        => CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, bookerIsSlotInstructor, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+
+    // #7480 / DEC-276 items 2–4 — a booking of a slot a PRACTITIONER owns that sits in a studio's LEASED
+    // hall (DEC-109: ScheduleSlot's Owner and TenantId are already independent). The subject is the
+    // student's PlatformActor — no studio CRM Client is minted — yet the booking keeps the tenant of the
+    // PLACE, so the studio's own tenant-scoped machinery (the hall's day, the outbox tenant stamp) still
+    // sees it. This is the third combination DEC-276 opens over DEC-119's single axis.
+    //
+    // slotOwnerIsPractitioner is REQUIRED and guarded, never defaulted — the #3067/#2719 lesson this file
+    // repeats. An actor subject is legitimate here ONLY because a practitioner owns the slot; a studio's
+    // own class must mint a Client through Create(), and routing its booking to an actor subject would be
+    // the CRM-capture DEC-276 forbids, inverted. Booking must not reference Scheduling, so the caller
+    // resolves the owner kind exactly as it resolves bookerIsSlotInstructor, and a test pins the refusal.
+    public static Booking CreateForActorOnTenantSlot(PlatformActorId participantActorId, TenantId tenantOfPlace, SlotId slotId, bool slotOwnerIsPractitioner, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
+    {
+        if (!slotOwnerIsPractitioner)
+        {
+            throw new InvalidOperationException("booking.actor_subject_requires_practitioner_slot");
+        }
+
+        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, bookerIsSlotInstructor, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution);
+    }
+
+    // The shared construction of an actor-subject booking — venue-less (tenantOfPlace is null) or on a
+    // practitioner's leased-hall slot (tenantOfPlace is the studio's). The universal guards are properties
+    // of the SLOT, not of tenancy, so both actor factories hold them; the tenant-of-place and the
+    // owner-kind are the only things that differ, and each public factory supplies or guards its own.
+    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution)
     {
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
@@ -333,8 +379,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         var subject = BookingSubject.OfActor(participantActorId);
-        var booking = new Booking(BookingId.New(), tenantId: null, subject, slotId, nowUtc, attribution, membershipId: null);
-        booking.AddEvent(new BookingCreated(null, booking.Id, subject, slotId, nowUtc));
+        var booking = new Booking(BookingId.New(), tenantOfPlace, subject, slotId, nowUtc, attribution, membershipId: null);
+        booking.AddEvent(new BookingCreated(tenantOfPlace, booking.Id, subject, slotId, nowUtc));
 
         return booking;
     }
