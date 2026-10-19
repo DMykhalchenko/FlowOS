@@ -20,6 +20,7 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<ActionItem> ActionItems => Set<ActionItem>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
     public DbSet<PlatformDigestPreference> DigestPreferences => Set<PlatformDigestPreference>();
     public DbSet<TenantNotificationDefaults> TenantNotificationDefaults => Set<TenantNotificationDefaults>();
@@ -226,6 +227,30 @@ public sealed class NotificationsDbContext : DbContext
                 nameof(PlatformNotificationPreference.Channel))
              .IsUnique()
              .HasDatabaseName("ix_platform_notification_preferences_unique");
+        });
+
+        // #7454 — a person's Web-Push subscription per device. IPlatformOwned: keyed by the person, no tenant. The endpoint is the device's
+        // identity and is unique, so a re-subscribe upserts one row rather than growing a second.
+        builder.Entity<PushSubscription>(b =>
+        {
+            b.ToTable("push_subscriptions", "notifications");
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Id)
+             .HasConversion(id => id.Value, raw => new PushSubscriptionId(raw))
+             .HasColumnName("id");
+            b.Property(s => s.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(s => s.Endpoint).HasColumnName("endpoint").HasMaxLength(PushSubscription.EndpointMaxLength);
+            b.Property(s => s.P256dh).HasColumnName("p256dh").HasMaxLength(PushSubscription.KeyMaxLength);
+            b.Property(s => s.Auth).HasColumnName("auth").HasMaxLength(PushSubscription.KeyMaxLength);
+            b.Property(s => s.Device).HasColumnName("device").HasMaxLength(PushSubscription.DeviceMaxLength);
+            b.Property(s => s.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(s => s.LastSeenAtUtc).HasColumnName("last_seen_at_utc");
+            b.Ignore(s => s.DomainEvents);
+
+            b.HasIndex(nameof(PushSubscription.Endpoint)).IsUnique().HasDatabaseName("ix_push_subscriptions_endpoint");
+            b.HasIndex(nameof(PushSubscription.ActorId)).HasDatabaseName("ix_push_subscriptions_actor");
         });
 
         // #2861 — a person's quiet-hours window. Tenant-agnostic (IPlatformOwned), keyed by the actor: one

@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Notifications;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7454 / DEC-264 D22-P4 — the minimum a push carries: title, a line of what happened, a link, a tag. No person's name: the resolver reads
+// only the shared template's output and the row's own parameters, never a recipient list.
+public sealed class WebPushPayloadResolverTests
+{
+    private static NotificationRequest ARequest(Dictionary<string, string>? parameters = null) =>
+        NotificationRequest.Create(
+            null, NotificationChannel.WebPush, "attendance.class.closed", $"actor:{Guid.NewGuid()}", "corr-123",
+            channelConfigured: true, duplicateRequest: false, parameters: parameters ?? []);
+
+    private static WebPushPayloadResolver Resolver(string title = "Ранкова хатха", string body = "Заняття за 15 хв")
+    {
+        var templates = Substitute.For<IEmailTemplateResolver>();
+        templates.Resolve(Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, string>?>()).Returns((title, body));
+        return new WebPushPayloadResolver(templates);
+    }
+
+    [Fact]
+    public void Title_And_Body_ComeFromTheSharedTemplate()
+    {
+        var payload = Resolver().Resolve(ARequest());
+
+        Assert.Equal("Ранкова хатха", payload.Title);
+        Assert.Equal("Заняття за 15 хв", payload.Body);
+    }
+
+    [Fact]
+    public void Url_IsTheTargetRouteWhenGiven_ElseTheFeed()
+    {
+        Assert.Equal("/me/feed", Resolver().Resolve(ARequest()).Url);
+        Assert.Equal("/calendar/42", Resolver().Resolve(ARequest(new() { [NotificationParameterKeys.TargetRoute] = "/calendar/42" })).Url);
+    }
+
+    [Fact]
+    public void Tag_IsTheActionItemWhenGiven_ElseTheCorrelationKey()
+    {
+        Assert.Equal("corr-123", Resolver().Resolve(ARequest()).Tag);
+        Assert.Equal("ai-7", Resolver().Resolve(ARequest(new() { [NotificationParameterKeys.ActionItemTag] = "ai-7" })).Tag);
+    }
+
+    [Fact]
+    public void ThePayload_CarriesNothingButTheTemplateOutput_AndTheParams()
+    {
+        // A student's name is nowhere in the template output or the params, so it cannot appear in the push.
+        var payload = Resolver(title: "Ранкова хатха", body: "Заняття завершено").Resolve(ARequest());
+
+        var all = $"{payload.Title}|{payload.Body}|{payload.Url}|{payload.Tag}";
+        Assert.DoesNotContain("Марія", all);
+        Assert.DoesNotContain("@", all);
+    }
+}

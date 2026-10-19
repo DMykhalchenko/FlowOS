@@ -87,6 +87,7 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        ["SubscribePushHandler"] = "#7455 — the service worker's POST /push subscribe endpoint is the first caller; #7454 builds the command + storage, #7455 wires the SW to it",
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
         // seat freed up, and WaitlistPromotionOnCancellationHandler answers it. RevokeTelegramBindingHandler

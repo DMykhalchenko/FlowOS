@@ -194,6 +194,8 @@ builder.Services.Configure<FlowOS.Modules.Notifications.Infrastructure.Email.Ema
 // #8027 — IEmailSender is the recipient policy in front of the real SMTP sender (off unless the settings turn it on: staging, owner decision 2026-10-18);
 // one registration so a test can resolve it. Held-back letters settle in the sink and the call reports success, so nothing is retried.
 FlowOS.Modules.Notifications.Infrastructure.Email.EmailChannelServiceCollectionExtensions.AddEmailChannel(builder.Services);
+FlowOS.Modules.Notifications.Infrastructure.WebPush.WebPushChannelServiceCollectionExtensions.AddWebPushChannel(builder.Services);
+builder.Services.AddScoped<FlowOS.Web.Notifications.IWebPushPayloadResolver, FlowOS.Web.Notifications.WebPushPayloadResolver>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
 // #4124 — the HTML half of every letter (the EmailLetter shell, component-canon.md §14). Scoped, because it
 // reads the request/worker culture through its IStringLocalizer: a singleton would freeze one language.
@@ -201,6 +203,8 @@ builder.Services.AddScoped<FlowOS.Web.Notifications.Letter.IEmailLetterComposer,
     FlowOS.Web.Notifications.Letter.EmailLetterComposer>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>(
     "notifications-email-dispatch", FlowOS.Web.Notifications.EmailNotificationDispatchWorker.CycleInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.WebPushNotificationDispatchWorker>(
+    "notifications-webpush-dispatch", FlowOS.Web.Notifications.WebPushNotificationDispatchWorker.CycleInterval);
 // #2862 — batches digest-flagged notifications into one email per recipient (the per-item workers skip them).
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.DigestDispatchWorker>(
     "notifications-digest-dispatch", FlowOS.Web.Notifications.DigestDispatchWorker.CycleInterval);
