@@ -143,13 +143,13 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     {
         public int Calls { get; private set; }
 
-        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => steps[Math.Min(Calls++, steps.Length - 1)]();
     }
 
     private sealed class StubActionItems(IReadOnlyList<ActionItemRow> rows) : IActionItemsClient
     {
-        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(rows);
     }
 

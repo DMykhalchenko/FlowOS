@@ -2317,8 +2317,7 @@
         var generation = ++_actionsGeneration;
         try
         {
-            var rows = await ActionItemsClient.GetOpenAsync(
-                actor.Value, _tenantId is { } space ? [space.Value] : [], CancellationToken.None);
+            var rows = await ActionItemsClient.GetOpenAsync(actor.Value, CancellationToken.None);
             if (generation != _actionsGeneration || _disposed)
                 return;
 

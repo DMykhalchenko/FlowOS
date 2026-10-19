@@ -616,8 +616,7 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullActionItemsClient : FlowOS.Web.Notifications.ActionItems.IActionItemsClient
     {
-        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetOpenAsync(
-            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken ct)
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
     }
 
