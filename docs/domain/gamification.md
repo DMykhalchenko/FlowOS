@@ -105,6 +105,7 @@ ADR-0019).
 - **A trust signal is never a trigger** (D20-R7, RES-007). `RewardTrigger` is a closed set with no member for one, Gamification references
   no Attendance, Relationships or Trust assembly, and `GamificationNeverRewardsTrustGuardTests` fails the build if a member, a reference
   or a consumer of a trust event appears. The attendance consumer, when it is built, counts presence and never an occurrence's issued signals.
+- **A known limit — redeeming a teacher's reward (#6575).** `GrantRewardHandler` finds a reward by the subject's *tenant* (`RewardRepository.FindAsync`), so a teacher's reward (no tenant) is reachable by **any** platform actor with enough points, and a platform actor has one ledger across every teacher (DEC-154: no tenant to tell two teachers apart). It is **latent**: the only endpoint that redeems takes a studio tenant claim and a client id, so no product path hands an actor to the handler. The day one does — a student redeeming, or the free class of #7400 for a teacher — it must check that the student is that teacher's. `AnActorWithPoints_CanRedeemAnyTeachersReward_TodayNoRelationshipIsChecked` pins the behaviour and is the test to turn around.
 - **Person data.** A teacher's own rules are their data: the three rule events describe themselves in the data export, the account merge
   re-points them at the survivor (a studio's rule that shares the Guid is never moved), and the emptiness probe counts them.
 
