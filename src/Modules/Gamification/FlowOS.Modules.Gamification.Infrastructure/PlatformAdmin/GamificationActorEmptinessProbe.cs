@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FlowOS.Modules.Gamification.Infrastructure.PlatformAdmin;
 
 /// <summary>DEC-154 item 2, DEC-137 §4. An achievement, a point entry or a reward grant naming the actor as its subject,
-/// or a reward the actor owns as a teacher. Kind-qualified on every read: a CRM client id or a tenant id sharing the actor's
+/// or a reward or a reward rule the actor owns as a teacher. Kind-qualified on every read: a CRM client id or a tenant id sharing the actor's
 /// Guid is not this person's row (a studio's client rows are CRM's to count, through the linked client).</summary>
 public sealed class GamificationActorEmptinessProbe : IEmptinessProbe
 {
@@ -33,6 +33,9 @@ public sealed class GamificationActorEmptinessProbe : IEmptinessProbe
                 .AnyAsync(g => g.SubjectKind == GamificationSubjectKind.PlatformActor && g.SubjectId == actor, cancellationToken)
                 .ConfigureAwait(false)
             || await _db.Rewards
+                .AnyAsync(r => r.OwnerKind == RewardOwnerKind.Practitioner && r.OwnerId == actor, cancellationToken)
+                .ConfigureAwait(false)
+            || await _db.RewardRules
                 .AnyAsync(r => r.OwnerKind == RewardOwnerKind.Practitioner && r.OwnerId == actor, cancellationToken)
                 .ConfigureAwait(false);
 

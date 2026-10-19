@@ -20,6 +20,7 @@ public sealed class GamificationDbContext : DbContext
     public DbSet<PointTransaction> PointTransactions => Set<PointTransaction>();
     public DbSet<Reward> Rewards => Set<Reward>();
     public DbSet<RewardGrant> RewardGrants => Set<RewardGrant>();
+    public DbSet<RewardRule> RewardRules => Set<RewardRule>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -118,10 +119,53 @@ public sealed class GamificationDbContext : DbContext
              .HasDatabaseName("ix_rewards_owner_active");
         });
 
+        builder.Entity<RewardRule>(b =>
+        {
+            // The same owner rule as rewards: a tenant is present iff the owner is a studio, and then equals it.
+            b.ToTable("reward_rules", "gamification", t => t.HasCheckConstraint(
+                "ck_reward_rules_tenant_matches_owner",
+                "(owner_kind = 'Studio' AND tenant_id IS NOT NULL AND tenant_id = owner_id) OR (owner_kind = 'Practitioner' AND tenant_id IS NULL)"));
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new RewardRuleId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.TenantId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new TenantId(raw.Value) : (TenantId?)null)
+             .HasColumnName("tenant_id");
+            b.Property(r => r.OwnerKind).HasColumnName("owner_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(r => r.OwnerId).HasColumnName("owner_id");
+            b.Ignore(r => r.Owner);
+            // Strings, not ordinals (AGENTS.md → Code Conventions): both sets grow, and a value inserted in the middle of an
+            // ordinal-persisted enum silently relabels rows already stored.
+            b.Property(r => r.Trigger).HasColumnName("trigger").HasConversion<string>().HasMaxLength(32);
+            b.Property(r => r.Threshold).HasColumnName("threshold");
+            b.Property(r => r.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(r => r.Value).HasColumnName("value");
+            b.Property(r => r.BadgeName).HasColumnName("badge_name").HasMaxLength(BadgeSpec.MaxName);
+            b.Property(r => r.BadgeIconKey).HasColumnName("badge_icon_key").HasMaxLength(BadgeSpec.MaxIconKey);
+            b.Property(r => r.BadgeDescription).HasColumnName("badge_description").HasMaxLength(BadgeSpec.MaxDescription);
+            b.Ignore(r => r.Badge);
+            b.Property(r => r.IsActive).HasColumnName("is_active");
+            b.Property(r => r.CreatedAt).HasColumnName("created_at");
+            b.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            b.Ignore(r => r.DomainEvents);
+
+            // A teacher's rules have tenant_id NULL, so they are found by owner, not by tenant. No DB rule says «a teacher gets badges
+            // only»: that restriction is temporary (RewardRule.AllowedKinds) and lifting it should not need a migration.
+            b.HasIndex(nameof(RewardRule.OwnerKind), nameof(RewardRule.OwnerId), nameof(RewardRule.Trigger), nameof(RewardRule.IsActive))
+             .HasDatabaseName("ix_reward_rules_owner_trigger_active");
+        });
+
         builder.Entity<RewardGrant>(b =>
         {
-            b.ToTable("reward_grants", "gamification", t => t.HasCheckConstraint(
-                "ck_reward_grants_tenant_matches_subject", TenantMatchesSubject));
+            // A grant is the redemption of a priced reward OR the outcome of a rule, never both and never neither (#7397).
+            b.ToTable("reward_grants", "gamification", t =>
+            {
+                t.HasCheckConstraint("ck_reward_grants_tenant_matches_subject", TenantMatchesSubject);
+                t.HasCheckConstraint("ck_reward_grants_reward_xor_rule", "(reward_id IS NOT NULL) <> (rule_id IS NOT NULL)");
+            });
             b.HasKey(g => g.Id);
             b.Property(g => g.Id)
              .HasConversion(id => id.Value, raw => new RewardGrantId(raw))
@@ -135,8 +179,21 @@ public sealed class GamificationDbContext : DbContext
             b.Property(g => g.SubjectId).HasColumnName("subject_id");
             b.Ignore(g => g.Subject);
             b.Property(g => g.RewardId)
-             .HasConversion(id => id.Value, raw => new RewardId(raw))
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new RewardId(raw.Value) : (RewardId?)null)
              .HasColumnName("reward_id");
+            b.Property(g => g.RuleId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new RewardRuleId(raw.Value) : (RewardRuleId?)null)
+             .HasColumnName("rule_id");
+            b.Property(g => g.RuleKind).HasColumnName("rule_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(g => g.BadgeName).HasColumnName("badge_name").HasMaxLength(BadgeSpec.MaxName);
+            b.Property(g => g.BadgeIconKey).HasColumnName("badge_icon_key").HasMaxLength(BadgeSpec.MaxIconKey);
+            b.Property(g => g.BadgeDescription).HasColumnName("badge_description").HasMaxLength(BadgeSpec.MaxDescription);
+            b.Property(g => g.RevokedAt).HasColumnName("revoked_at");
+            b.Ignore(g => g.IsRevoked);
             b.Property(g => g.PointsSpent).HasColumnName("points_spent");
             b.Property(g => g.Source).HasColumnName("source").HasMaxLength(256);
             b.Property(g => g.GrantedAt).HasColumnName("granted_at");

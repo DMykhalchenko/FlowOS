@@ -258,6 +258,15 @@ public sealed class OrphanedHandlerGuardTests
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
         ["CreateScheduleSlotDraftHandler"] = "#7317 — the event wizard's «Чернетка» key is the first caller; the aggregate and the transition that enforces the invariants are built here (#7306)",
         ["ListRentChargesForLandlordHandler"] = "#7354 — the host's «Оплати → Оренда» screen is the first caller (#7388 built the query; the landlord must come from the session, never a request field)",
+        // #7397 built the owner's reward rules end to end — domain, application, persistence, and the award path that READS them, which is
+        // reached today by the four LearningPaths consumers. What has no caller is the owner's side: the screen «за що → що» that creates,
+        // edits and deactivates a rule. It has no canon yet (spec and mockup first, the hard gate of AGENTS.md → UI), so it cannot be written
+        // in the same change, and a Web client that resolves these per operation (ADR-0014) is its first piece. They come off this list in
+        // the commit that wires that client. A deferral with a name, not a verdict.
+        ["CreateRewardRuleHandler"] = "#7401 — the owner's rule screen «за що → що» (W8-06) is the first caller; the owner comes from the session, never a request field",
+        ["UpdateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
+        ["DeactivateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
+        ["GetOwnerRewardRulesQueryHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["SetRentalTermsHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen (and the premises wizard, #7502) is the first caller; the terms are read by the rent handlers already",
         ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",

@@ -3,25 +3,22 @@ using FlowOS.Modules.Gamification.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Gamification.Application.Rewards;
 
-// DEC-248 items 1–2 (D20-R1, D20-R2) — what the owner of a learning plan rewards. Only the triggers of a plan are here: the
-// attendance and streak triggers belong to the consumers that read those facts.
-public enum RewardTrigger
-{
-    Enrolled,
-    StepCompleted,
-    PlanCompleted,
-}
-
-/// <summary>One thing a trigger earns: a number of points.</summary>
-public sealed record PointsRule(RewardTrigger Trigger, int Points);
+/// <summary>
+/// One thing a trigger gives, as it applies to a given owner now. <see cref="RuleId"/> is null for a default rule — code, not a
+/// stored row — and then the award keeps the plain source it always had; a stored rule keys its award by its own id.
+/// <see cref="Badge"/> is set iff <see cref="Kind"/> is a badge. <see cref="Threshold"/> is how many times the trigger must happen
+/// before the rule fires: always 1 for the triggers evaluated today (a plan is completed once), and the number a counting evaluator
+/// (attendances, a streak) must honour — it travels here so that evaluator cannot resolve a rule and forget it.
+/// </summary>
+public sealed record ResolvedRewardRule(RewardRuleId? RuleId, RewardKind Kind, int Value, BadgeSpec? Badge, int Threshold = 1);
 
 /// <summary>
-/// The seam between «something happened» and «what it earns» (#6571). Awards are decided by the owner's rules
-/// (DEC-248 D20-R1), not by constants in the consumer, so every consumer asks this instead of knowing a number.
-/// Until the owner can configure rules (#7397) the only implementation is <see cref="DefaultRewardRuleSource"/>; #7397
-/// replaces it with one that reads the owner's own rules, and no consumer changes.
+/// The seam between «something happened» and «what it gives» (#6571). Awards are decided by the owner's rules (DEC-248 D20-R1),
+/// not by constants in the consumer, so every consumer asks this instead of knowing a number. Since #7397 the implementation is
+/// <see cref="OwnerRewardRuleSource"/>: the owner's own active rules, with <see cref="DefaultRewardRuleSource"/> standing in for an
+/// owner who has never made one for the trigger. No consumer changed when it was swapped in.
 /// </summary>
 public interface IRewardRuleSource
 {
-    Task<IReadOnlyList<PointsRule>> GetPointsRulesAsync(RewardOwner owner, RewardTrigger trigger, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ResolvedRewardRule>> GetRulesAsync(RewardOwner owner, RewardTrigger trigger, CancellationToken cancellationToken);
 }

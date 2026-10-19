@@ -18,6 +18,24 @@ public sealed class RewardGrantRepository : IRewardGrantRepository
         => _db.RewardGrants.AnyAsync(
             g => g.TenantId == tenantId && g.SubjectKind == subject.Kind && g.SubjectId == subject.Id && g.Source == source, cancellationToken);
 
+    public async Task<IReadOnlyList<RewardGrant>> GetBySourcePrefixesAsync(
+        TenantId? tenantId, GamificationSubject subject, IReadOnlyList<string> prefixes, CancellationToken cancellationToken)
+    {
+        // One query per prefix, as PointTransactionRepository does: a prefix list does not translate into one LIKE.
+        var found = new Dictionary<RewardGrantId, RewardGrant>();
+        foreach (var prefix in prefixes)
+        {
+            var rows = await _db.RewardGrants
+                .Where(g => g.TenantId == tenantId && g.SubjectKind == subject.Kind && g.SubjectId == subject.Id
+                    && g.Source.StartsWith(prefix))
+                .ToListAsync(cancellationToken);
+            foreach (var row in rows)
+                found[row.Id] = row;
+        }
+
+        return found.Values.ToList();
+    }
+
     public async Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.RewardGrants
             .Where(g => g.SubjectKind == GamificationSubjectKind.PlatformActor && g.SubjectId == actorId.Value)

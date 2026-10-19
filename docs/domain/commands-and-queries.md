@@ -405,16 +405,28 @@ Queries:
 - GrantReward
 - UpdateChallengeProgress
 - CompleteChallenge
+- CreateRewardRule (#7397 — the owner, resolved from who is acting, never from a request field)
+- UpdateRewardRule (threshold, value, badge; the trigger and the kind are the rule's identity)
+- DeactivateRewardRule
+- AwardForLearningPlan (the owner's rules decide; a stored rule's award is keyed `<fact>@<ruleId>`)
+- ReverseLearningPlanAwards (points reversed, a rule's badge revoked)
 
 ### Queries
 - GetClientAchievements
 - GetClientRewards
 - GetClientChallengeProgress
+- GetOwnerRewardRules (an owner reads their own rules only)
 
 ### Typical errors
 - `gamification.achievement_already_unlocked`
 - `gamification.reward_already_granted`
 - `gamification.challenge_not_found`
+- `gamification.rule_not_found` (also for another owner's rule)
+- `gamification.rule_owner_required`, `gamification.rule_trigger_not_allowed`, `gamification.rule_trigger_not_available`
+- `gamification.rule_reward_kind_not_allowed_for_owner`, `gamification.rule_threshold_invalid`, `gamification.rule_value_invalid`
+- `gamification.rule_badge_required`, `gamification.rule_badge_not_allowed`, `gamification.rule_not_active`
+- `gamification.badge_name_invalid`, `gamification.badge_icon_invalid`, `gamification.badge_description_too_long`
+- `gamification.rule_subject_owner_mismatch`, `gamification.grant_not_revocable`
 
 ---
 

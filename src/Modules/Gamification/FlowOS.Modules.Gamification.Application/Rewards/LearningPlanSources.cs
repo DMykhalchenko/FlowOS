@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Gamification.Domain.ValueObjects;
+
 namespace FlowOS.Modules.Gamification.Application.Rewards;
 
 /// <summary>
@@ -17,6 +19,12 @@ public static class LearningPlanSources
     public static string Step(Guid enrollmentId, Guid stepId) => $"step:{enrollmentId}:{stepId}";
 
     public static string PlanCompleted(Guid enrollmentId) => $"completed:{enrollmentId}";
+
+    // #7397 — what a stored rule's award is keyed by: the fact's source plus the rule's own id, so «per (rule, subject, source)» is the
+    // existing unique key and a rule added or switched off later never makes another rule's award collide (a position in a list
+    // would). It still starts with the fact's source, so PrefixesOf finds it and a withdrawal reverses it. A default rule has no id
+    // and keeps the plain source.
+    public static string ForRule(string factSource, RewardRuleId ruleId) => $"{factSource}@{ruleId.Value}";
 
     // A reversal is linked to the entry it undoes, so a withdrawal that is delivered twice reverses it once.
     public static string Reversal(string originalSource) => ReversalPrefix + originalSource;

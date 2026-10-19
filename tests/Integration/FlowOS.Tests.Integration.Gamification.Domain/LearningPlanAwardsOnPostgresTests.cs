@@ -36,14 +36,16 @@ public sealed class LearningPlanAwardsOnPostgresTests(SharedPostgresContainer po
     private async Task AwardAsync(TenantId? tenant, RewardOwner owner, GamificationSubject subject, RewardTrigger trigger, string source)
     {
         await using var ctx = NewContext();
-        await new AwardForLearningPlanHandler(new DefaultRewardRuleSource(), new AwardPointsHandler(new PointTransactionRepository(ctx)))
+        await new AwardForLearningPlanHandler(
+                new DefaultRewardRuleSource(), new AwardPointsHandler(new PointTransactionRepository(ctx)),
+                new GrantRuleBadgeHandler(new RewardGrantRepository(ctx)))
             .HandleAsync(new AwardForLearningPlanCommand(tenant, owner, subject, trigger, source, "r"), CancellationToken.None);
     }
 
     private async Task ReverseAsync(TenantId? tenant, GamificationSubject subject, Guid enrollment)
     {
         await using var ctx = NewContext();
-        await new ReverseLearningPlanAwardsHandler(new PointTransactionRepository(ctx))
+        await new ReverseLearningPlanAwardsHandler(new PointTransactionRepository(ctx), new RewardGrantRepository(ctx))
             .HandleAsync(new ReverseLearningPlanAwardsCommand(tenant, subject, enrollment), CancellationToken.None);
     }
 

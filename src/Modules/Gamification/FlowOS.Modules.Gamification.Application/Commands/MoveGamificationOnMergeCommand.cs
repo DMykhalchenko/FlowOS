@@ -19,17 +19,20 @@ public sealed class MoveGamificationOnMergeHandler
     private readonly IPointTransactionRepository _points;
     private readonly IRewardGrantRepository _grants;
     private readonly IRewardRepository _rewards;
+    private readonly IRewardRuleRepository _ruleRepository;
 
     public MoveGamificationOnMergeHandler(
         IAchievementRepository achievements,
         IPointTransactionRepository points,
         IRewardGrantRepository grants,
-        IRewardRepository rewards)
+        IRewardRepository rewards,
+        IRewardRuleRepository ruleRepository)
     {
         _achievements = achievements;
         _points = points;
         _grants = grants;
         _rewards = rewards;
+        _ruleRepository = ruleRepository;
     }
 
     public async Task HandleAsync(MoveGamificationOnMergeCommand command, CancellationToken cancellationToken)
@@ -62,9 +65,12 @@ public sealed class MoveGamificationOnMergeHandler
             grant.MoveSubjectOnMerge(retired, survivor);
         }
 
-        // A reward has no unique key over its owner: nothing to collide with.
+        // A reward has no unique key over its owner: nothing to collide with. Neither has a rule (#7397).
         foreach (var reward in await _rewards.GetOwnedByActorAsync(retired, cancellationToken).ConfigureAwait(false))
             reward.MoveOwnerOnMerge(retired, survivor);
+
+        foreach (var rule in await _ruleRepository.GetOwnedByActorAsync(retired, cancellationToken).ConfigureAwait(false))
+            rule.MoveOwnerOnMerge(retired, survivor);
 
         await _achievements.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

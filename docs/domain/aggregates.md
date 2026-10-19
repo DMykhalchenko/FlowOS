@@ -514,10 +514,35 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 - Purpose: grant benefits tied to achievement/challenge logic.
 - Invariants:
   - reward grant is idempotent per qualifying business fact — since DEC-154, per (tenant, subject kind, subject id, source)
+  - a grant is the redemption of a priced reward OR the outcome of an owner's rule, never both and never neither (#7397)
+  - only a rule's grant can be revoked, once; a revoked grant stays as the record
 - Behaviors:
   - grant reward
+  - grant a badge from a rule
+  - revoke (a withdrawal from the plan that earned it)
 - Events:
   - RewardGranted
+  - RuleRewardGranted
+  - RuleRewardRevoked
+
+### Aggregate: RewardRule
+- Purpose: an owner's rule «за що → що» — a trigger, a threshold, and what it gives (#7397, DEC-248, DEC-369).
+- Scope: `INullableTenantOwned` with a `RewardOwner` (Studio | Practitioner); the tenant is derived from the owner.
+- Invariants:
+  - only the owner creates, edits or deactivates it; another owner's rule is «not found»
+  - the trigger is one an owner may choose and one something evaluates; a trust signal is never a trigger
+  - the kind is one the owner's kind may give (a teacher with no studio: points and badges)
+  - the threshold and value fit the trigger and the kind; a badge rule carries its badge and nothing else does
+  - the trigger and the kind never change after creation
+- Behaviors:
+  - create
+  - update (threshold, value, badge)
+  - deactivate (idempotent)
+  - move owner on account merge (a teacher's rule only)
+- Events:
+  - RewardRuleCreated
+  - RewardRuleUpdated
+  - RewardRuleDeactivated
 
 ---
 

@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.Gamification.Application.Rewards;
+using FlowOS.Modules.Gamification.Domain.ValueObjects;
 using FlowOS.Modules.LearningPaths.Domain.Events;
 
 namespace FlowOS.Web.Gamification;

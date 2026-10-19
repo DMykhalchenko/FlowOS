@@ -41,9 +41,17 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<GetLeaderboardQueryHandler>();
         services.AddScoped<GetTenantRewardsQueryHandler>();
 
-        // #6571 — what a learning plan's triggers earn, decided behind IRewardRuleSource (the owner's rules replace the
-        // default source in #7397), and the reversal of an enrollment's points when it is withdrawn.
-        services.AddScoped<IRewardRuleSource, DefaultRewardRuleSource>();
+        // #6571 — what a learning plan's triggers give, decided behind IRewardRuleSource, and the reversal of an enrollment's
+        // points when it is withdrawn. #7397 — the source reads the owner's own rules (the defaults only for an owner who never
+        // made one for the trigger), and the owner creates, edits and deactivates them.
+        services.AddScoped<IRewardRuleRepository, RewardRuleRepository>();
+        services.AddScoped<DefaultRewardRuleSource>();
+        services.AddScoped<IRewardRuleSource, OwnerRewardRuleSource>();
+        services.AddScoped<CreateRewardRuleHandler>();
+        services.AddScoped<UpdateRewardRuleHandler>();
+        services.AddScoped<DeactivateRewardRuleHandler>();
+        services.AddScoped<GetOwnerRewardRulesQueryHandler>();
+        services.AddScoped<GrantRuleBadgeHandler>();
         services.AddScoped<AwardForLearningPlanHandler>();
         services.AddScoped<ReverseLearningPlanAwardsHandler>();
 

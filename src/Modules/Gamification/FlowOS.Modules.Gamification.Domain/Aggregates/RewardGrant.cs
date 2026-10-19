@@ -11,6 +11,12 @@ namespace FlowOS.Modules.Gamification.Domain.Aggregates;
 /// Record of a reward granted to a subject (DEC-248 item 4). Idempotency is enforced by a unique
 /// (tenant, subject kind, subject, source) constraint in persistence (DEC-154 item 3).
 /// </summary>
+/// <remarks>
+/// A grant is one of two shapes, never both: the redemption of a priced <see cref="Reward"/> (<see cref="RewardId"/> set, points
+/// spent) or the outcome of an owner's <see cref="RewardRule"/> (<see cref="RuleId"/> set, nothing spent, #7397). A rule's badge is
+/// copied into the grant, so editing the rule later never rewrites what a person was given. A rule's grant can be revoked — a
+/// withdrawal from the plan that earned it — and a revoked grant stays as the record (<see cref="RevokedAt"/>), never deleted.
+/// </remarks>
 public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
@@ -20,10 +26,18 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
     public GamificationSubjectKind SubjectKind { get; private set; }
     public Guid SubjectId { get; private set; }
     public GamificationSubject Subject => new(SubjectKind, SubjectId);
-    public RewardId RewardId { get; private set; }
+    public RewardId? RewardId { get; private set; }
+    public RewardRuleId? RuleId { get; private set; }
+    public RewardKind? RuleKind { get; private set; }
+    public string? BadgeName { get; private set; }
+    public string? BadgeIconKey { get; private set; }
+    public string? BadgeDescription { get; private set; }
     public int PointsSpent { get; private set; }
     public string Source { get; private set; } = string.Empty;
     public DateTimeOffset GrantedAt { get; private set; }
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    public bool IsRevoked => RevokedAt is not null;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -35,7 +49,7 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
 
     private RewardGrant(
         RewardGrantId id, TenantId? tenantId, GamificationSubject subject,
-        RewardId rewardId, int pointsSpent, string source, DateTimeOffset grantedAt)
+        RewardId? rewardId, int pointsSpent, string source, DateTimeOffset grantedAt)
     {
         Id = id; TenantId = tenantId; SubjectKind = subject.Kind; SubjectId = subject.Id;
         RewardId = rewardId; PointsSpent = pointsSpent; Source = source; GrantedAt = grantedAt;
@@ -50,6 +64,39 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
         var grant = new RewardGrant(RewardGrantId.New(), tenantId, subject, rewardId, pointsSpent, source, now);
         grant._events.Add(new RewardGranted(tenantId, grant.Id, subject, rewardId, pointsSpent, now));
         return grant;
+    }
+
+    // #7397 — a badge given because an owner's rule fired. Only a badge: points go to the ledger, and a free class or a discount has
+    // no fulfilment yet (RewardRule.IsFulfilled).
+    public static RewardGrant GrantBadgeFromRule(
+        TenantId? tenantId, GamificationSubject subject, RewardRuleId ruleId, BadgeSpec badge, string source, DateTimeOffset now)
+    {
+        subject.EnsureTenantPairing(tenantId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+
+        var grant = new RewardGrant(RewardGrantId.New(), tenantId, subject, rewardId: null, pointsSpent: 0, source, now)
+        {
+            RuleId = ruleId,
+            RuleKind = RewardKind.Badge,
+            BadgeName = badge.Name,
+            BadgeIconKey = badge.IconKey,
+            BadgeDescription = badge.Description,
+        };
+        grant._events.Add(new RuleRewardGranted(tenantId, grant.Id, subject, ruleId, badge.Name, now));
+        return grant;
+    }
+
+    // Idempotent: a grant already revoked stays revoked and raises nothing. Only a rule's grant can be revoked — the redemption of a
+    // priced reward is a spend of points, and giving a reward back is not a case the rules have.
+    public void Revoke(DateTimeOffset now)
+    {
+        if (RuleId is null)
+            throw new InvalidOperationException("gamification.grant_not_revocable");
+        if (IsRevoked)
+            return;
+
+        RevokedAt = now;
+        _events.Add(new RuleRewardRevoked(TenantId, Id, Subject, RuleId.Value, now));
     }
 
     // DEC-137 §4 — see Achievement.MoveSubjectOnMerge.
