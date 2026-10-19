@@ -312,6 +312,54 @@ public sealed class BookingPageTests : FlowOSTestContext
         await _sms.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
+    // #7408 — a priced slot's guest form offers the payment WAY (DEC-240): three options, the honest full
+    // price («Разово») selected by default so nothing claims a trial the visitor has not asked for.
+    [Fact]
+    public async Task GuestForm_PricedSlot_OffersTheThreePaymentWays_DefaultingToSingle()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SubmitPhoneAsync(cut, "+380671237101");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+
+        Assert.Equal(3, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
+        var selected = cut.Find(".bk-pay-ways button.is-selected");
+        Assert.Contains("Single", selected.TextContent, StringComparison.Ordinal);
+    }
+
+    // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration
+    // switch is on; the CRM-only no-account path keeps its minimal auto-resolve and offers no radio.
+    [Fact]
+    public async Task GuestForm_WithoutTheRegistrationSwitch_ShowsNoWayChoice()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SubmitPhoneAsync(cut, "+380671237102");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+        Assert.NotEmpty(cut.FindAll(".bk-pay-ways"));
+
+        cut.Find(".bk-guest-register input[type=checkbox]").Change(false);
+
+        Assert.Empty(cut.FindAll(".bk-pay-ways"));
+    }
+
+    // #7408 — the picked way rides to the register door as a hidden field, and the public sheet carries the
+    // consent line (DEC-281) under the booking action.
+    [Fact]
+    public async Task GuestForm_ChosenWay_RidesToTheDoorAsAHiddenField_WithTheConsentLine()
+    {
+        var (cut, _) = RenderGuestForm();
+        await SubmitPhoneAsync(cut, "+380671237103");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=fullname]")));
+        cut.Find("input[name=fullname]").Change("Ada");
+
+        await cut.FindAll(".bk-pay-ways button[role=radio]")[0].ClickAsync(new()); // «безкоштовно» = FirstFree, first
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        Assert.Equal(nameof(PaymentChoice.FirstFree),
+            cut.Find("form[action='/public/book/register'] input[name=PaymentWay]").GetAttribute("value"));
+        Assert.Single(cut.FindAll("form[action='/public/book/register'] .bk-consent-line"));
+    }
+
     // #6230 — the number already keys an account: a SIGN-IN. The code goes out straight from the phone
     // step, the code step posts to the register door (a sign-in needs a cookie), and neither the name
     // fields nor the "create an account" checkbox is ever shown to someone who has one.

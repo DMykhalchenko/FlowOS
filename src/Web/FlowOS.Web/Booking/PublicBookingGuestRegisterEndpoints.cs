@@ -188,13 +188,69 @@ public static class PublicBookingGuestRegisterEndpoints
 
         try
         {
+            // #7408 — the chosen way decides what is booked; the lookups now VALIDATE the guest's pick rather
+            // than auto-picking the cheapest outcome they qualify for. A SignIn carries no way (PaymentWay null)
+            // and keeps the prior auto-resolve. Two ways can end WITHOUT a booking — and the account is already
+            // signed in by here, so each lands the visitor authenticated: FirstFree with the trial right gone →
+            // the full price on Ready (?priceChanged=1, DEC-240 item 3); Membership with no usable plan → the
+            // studio's plans (owner, 2026-10-18). Kept INSIDE this try so an InvalidOperationException from a
+            // lookup lands the same graceful guestError redirect the booking's own refusal does (code review
+            // #7408); the domain re-guards an unentitled trial regardless (Booking.Create).
+            bool trialRequested = false, hasPriorInDiscipline = false, trialDiscounted = false;
+            var isPriced = slot.PriceKopecks is > 0;
+
+            // The chosen way arrives as a string (see BookingGuestRegisterRequest). Empty/absent/unparsed → null,
+            // which the switch's default case reads as a SignIn's auto-resolve.
+            var paymentWay = Enum.TryParse<PaymentChoice>(request.PaymentWay, ignoreCase: false, out var pickedWay)
+                ? (PaymentChoice?)pickedWay
+                : null;
+
+            // #7408 / review — the usable membership is read ONCE here for every way EXCEPT an explicit
+            // «безкоштовно» trial, which overrides a membership (owner, 2026-10-18). «Разово» draws on it too,
+            // so a member who already has coverage is never charged (mirrors the signed-in Ready flow #4022);
+            // null → pay-per-class. Read inside this try so a lookup refusal lands the graceful guestError
+            // redirect the booking's own InvalidOperationException does.
+            Guid? membershipId = paymentWay == PaymentChoice.FirstFree
+                ? null
+                : await usableMembership.FindForAsync(slot.TenantId, crmClientId.Value, request.SlotId, cancellationToken);
+
+            switch (paymentWay)
+            {
+                case PaymentChoice.Single:
+                    break; // «Разово»: the membership above covers if present, otherwise pay-per-class.
+
+                case PaymentChoice.Membership:
+                    // No usable plan to draw on → the studio's plans, no booking (owner, 2026-10-18).
+                    if (membershipId is null)
+                        return Results.Redirect(StudioHomeUrl(request.Slug));
+                    break;
+
+                case PaymentChoice.FirstFree:
+                    {
+                        // An explicit trial request: a lapsed right reconciles to the full price on Ready rather
+                        // than booking at it (?priceChanged=1), and a membership does not override the pick here.
+                        var firstFreeTrial = await trialEligibility.ResolveAsync(
+                            slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);
+                        if (!firstFreeTrial.TrialApplies)
+                            return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?priceChanged=1");
+                        (trialRequested, hasPriorInDiscipline, trialDiscounted) =
+                            (true, firstFreeTrial.HasPriorInDiscipline, firstFreeTrial.IsDiscounted);
+                        break;
+                    }
+
+                default: // null — a SignIn (existing account): auto-resolve the trial (membership read above).
+                    {
+                        var autoTrial = await trialEligibility.ResolveAsync(
+                            slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);
+                        (trialRequested, hasPriorInDiscipline, trialDiscounted) =
+                            (autoTrial.TrialApplies, autoTrial.HasPriorInDiscipline, autoTrial.IsDiscounted);
+                        break;
+                    }
+            }
+
             var suspended = await tenantStatus.GetStatusAsync(slot.TenantId, cancellationToken) == TenantStatus.Suspended;
             var bookerIsSlotInstructor = await isSlotInstructor.HandleAsync(
                 new IsActorSlotInstructorQuery(new ScheduleSlotId(request.SlotId), actorId), cancellationToken);
-            var membershipId = await usableMembership.FindForAsync(slot.TenantId, crmClientId.Value, request.SlotId, cancellationToken);
-            var isPriced = slot.PriceKopecks is > 0;
-            var trial = await trialEligibility.ResolveAsync(
-                slot.TenantId, crmClientId.Value, slot.Discipline, isPriced, cancellationToken);
 
             var booking = await bookingHandler.HandleAsync(new CreateBookingCommand(
                 slot.TenantId, new ClientId(crmClientId.Value), new SlotId(request.SlotId),
@@ -204,9 +260,11 @@ public static class PublicBookingGuestRegisterEndpoints
                 // #7256 — this door is a plain HTTP POST with no JS interop, so it reads the first-touch value
                 // from the cookie attribution.js mirrors it into, as the account it just created did above.
                 Attribution: AttributionCookie.Resolve(ctx),
-                TrialRequested: trial.TrialApplies,
-                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
-                TrialIsDiscounted: trial.IsDiscounted,
+                // #7408 — the three trial facts below come from the chosen way resolved above, not an
+                // unconditional auto-resolve.
+                TrialRequested: trialRequested,
+                HasPriorConfirmedBookingInDiscipline: hasPriorInDiscipline,
+                TrialIsDiscounted: trialDiscounted,
                 // The escape from the email gate (#5317): this account's email, when it gave one, is not
                 // yet confirmed (no confirmation link was ever sent from this door), so the verified phone
                 // is what carries it past #4787's guard.
@@ -253,6 +311,10 @@ public static class PublicBookingGuestRegisterEndpoints
 
     private static string BookingPageUrl(string slug, Guid slotId) => $"/s/{Uri.EscapeDataString(slug)}/book/{slotId}";
 
+    // #7408 — «Абонемент» with no usable membership hands off here (the studio's public home lists its plans);
+    // no class booking is created (owner, 2026-10-18).
+    private static string StudioHomeUrl(string slug) => $"/s/{Uri.EscapeDataString(slug)}";
+
     private static string GuestFormUrl(BookingGuestRegisterRequest request, string error)
     {
         var url = BookingPageUrl(request.Slug, request.SlotId)
@@ -266,4 +328,12 @@ public static class PublicBookingGuestRegisterEndpoints
 }
 
 internal sealed record BookingGuestRegisterRequest(
-    string Slug, Guid SlotId, string? PhoneNumber, string? FullName, string? Email, string? Code);
+    string Slug, Guid SlotId, string? PhoneNumber, string? FullName, string? Email, string? Code,
+    // #7408 — the payment WAY the guest picked on Phase 1b (`NoAccount` only), bound as a STRING and parsed to
+    // PaymentChoice in the door. It must be a string, not PaymentChoice?: the [FromForm] complex-type binder
+    // 400s a form that OMITS any member (proven by the FullName field, which is posted empty for the same
+    // reason, and by BookingGuestRegisterDoorTests), so every POST — a SignIn included — has to send this
+    // field. A string sends and binds empty cleanly ("Email" does); a nullable enum given "" is not a shape
+    // this binder was confirmed to accept. The form posts the enum name ("FirstFree"/"Single"/"Membership")
+    // or empty for a SignIn; empty/absent/unparsed all mean null → the door's prior auto-resolve.
+    string? PaymentWay = null);

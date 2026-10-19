@@ -906,6 +906,24 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.PayInPersonNote" xml:space="preserve">
     <value>Online payment isn't available for this class — pay in person.</value>
   </data>
+  <data name="Booking.Way.Label" xml:space="preserve">
+    <value>How you'll pay</value>
+  </data>
+  <data name="Booking.Way.FirstFree" xml:space="preserve">
+    <value>First class · free</value>
+  </data>
+  <data name="Booking.Way.Single" xml:space="preserve">
+    <value>Single visit</value>
+  </data>
+  <data name="Booking.Way.Membership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Booking.ConsentLine" xml:space="preserve">
+    <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;. The space sees your name and phone.</value>
+  </data>
+  <data name="Booking.PriceChangedNote" xml:space="preserve">
+    <value>The free first class isn't available for you — here is the price for this class.</value>
+  </data>
   <data name="Booking.MembershipCovers" xml:space="preserve">
     <value>Your active membership covers this class — no payment needed.</value>
   </data>

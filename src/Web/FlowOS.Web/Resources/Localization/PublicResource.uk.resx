@@ -906,6 +906,24 @@
   <data name="Booking.PayInPersonNote" xml:space="preserve">
     <value>Онлайн-оплата для цього заняття недоступна — оплатіть на місці.</value>
   </data>
+  <data name="Booking.Way.Label" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="Booking.Way.FirstFree" xml:space="preserve">
+    <value>Перше заняття · безкоштовно</value>
+  </data>
+  <data name="Booking.Way.Single" xml:space="preserve">
+    <value>Разово</value>
+  </data>
+  <data name="Booking.Way.Membership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Booking.ConsentLine" xml:space="preserve">
+    <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. Простір бачить ваші імʼя й телефон.</value>
+  </data>
+  <data name="Booking.PriceChangedNote" xml:space="preserve">
+    <value>Безкоштовне перше заняття вам недоступне — ось ціна цього заняття.</value>
+  </data>
   <data name="Booking.MembershipCovers" xml:space="preserve">
     <value>Ваш активний абонемент покриває це заняття — оплата не потрібна.</value>
   </data>

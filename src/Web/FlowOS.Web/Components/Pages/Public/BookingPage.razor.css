@@ -475,3 +475,27 @@
     border-color: var(--take-line);
     color: var(--take-ink);
 }
+
+/* #7408 — DEC-240/281 consent line under a public sheet's main action: a quiet caption, the one sanctioned
+   exception to K4; the terms/privacy links inherit the muted tone, underlined so they read as reachable. */
+.bk-consent-line {
+    margin: 0;
+    text-align: center;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.bk-consent-line a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* #7408 — the reconcile note on Ready after a lapsed «безкоштовно» (?priceChanged): present and legible,
+   not alarming — the real price beneath it is the prominent fact; this only says why the free class is gone. */
+.bk-price-changed {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+}
