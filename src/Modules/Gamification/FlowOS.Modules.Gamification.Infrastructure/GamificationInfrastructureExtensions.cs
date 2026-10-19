@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.Gamification.Application.Queries;
+using FlowOS.Modules.Gamification.Application.Rewards;
 using FlowOS.Modules.Gamification.Infrastructure.PlatformAdmin;
 using FlowOS.Modules.Gamification.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,12 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<GetClientPointBalanceQueryHandler>();
         services.AddScoped<GetLeaderboardQueryHandler>();
         services.AddScoped<GetTenantRewardsQueryHandler>();
+
+        // #6571 — what a learning plan's triggers earn, decided behind IRewardRuleSource (the owner's rules replace the
+        // default source in #7397), and the reversal of an enrollment's points when it is withdrawn.
+        services.AddScoped<IRewardRuleSource, DefaultRewardRuleSource>();
+        services.AddScoped<AwardForLearningPlanHandler>();
+        services.AddScoped<ReverseLearningPlanAwardsHandler>();
 
         // DEC-137 §4 — the account merge's step and the emptiness probe for the person references this module holds.
         services.AddScoped<MoveGamificationOnMergeHandler>();

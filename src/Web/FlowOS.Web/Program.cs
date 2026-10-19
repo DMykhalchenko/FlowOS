@@ -300,6 +300,8 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>()
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStudentEnrolledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnStepCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsOnEnrollmentCompletedHandler>();
+// #6571 — the fourth LearningPaths consumer: a withdrawn enrollment's points are reversed (linked entries, ledger append-only).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PointsReversedOnEnrollmentWithdrawnHandler>();
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
