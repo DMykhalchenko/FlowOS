@@ -223,6 +223,11 @@ public interface IEventDetailClient
     Task<FlowOS.Web.Booking.OnlineJoinResult> JoinOnlineAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult(FlowOS.Web.Booking.OnlineJoinResult.NotAvailable);
 
+    // #7376 (D17-O6) — «у кімнаті · записані · ще ні» for the host of a running online class; null for everyone else (default: a client that
+    // knows nothing of online classes, and every existing test double, shows nothing).
+    Task<FlowOS.Web.Booking.OnlineRoomView?> GetOnlineRoomAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<FlowOS.Web.Booking.OnlineRoomView?>(null);
+
     // #6709 — the viewer's OWN face and name, for the one row a booked student sees in the sign-up area. The
     // viewer's own profile, never the sign-up list: this discloses nobody else and no contact data. Null
     // when the profile cannot be read; a default so a test double that does not care stays valid.
@@ -479,6 +484,14 @@ public sealed class EventDetailClient : IEventDetailClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IOnlineJoinClient>()
             .JoinAsync(slotId, actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<FlowOS.Web.Booking.OnlineRoomView?> GetOnlineRoomAsync(
+        Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.IOnlineJoinClient>()
+            .GetRoomAsync(slotId, actor, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<string?> TeacherAvatarAsync(IServiceProvider sp, Guid? actorId, CancellationToken cancellationToken)

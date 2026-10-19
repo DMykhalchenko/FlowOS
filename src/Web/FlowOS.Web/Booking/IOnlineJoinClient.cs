@@ -13,4 +13,8 @@ public interface IOnlineJoinClient
     // #7368 — the dock key's server step: the same read as GetAsync, but when the link is revealed to a
     // confirmed participant it records the join (publishing OnlineJoined) before the browser opens the link.
     Task<OnlineJoinResult> JoinAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken);
+
+    // #7376 (D17-O6) — the host screen «Іде зараз · онлайн»: how many confirmed participants are in the room, out of how many booked. Only the
+    // class's host and instructor are told; anyone else, and a class that is not online, get null — the same one undifferentiated answer.
+    Task<OnlineRoomView?> GetRoomAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken);
 }
