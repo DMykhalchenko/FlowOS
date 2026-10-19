@@ -42,7 +42,7 @@
 
 - **No counter on the dock key «Актуальне» (D14-H10).** The number is in this title; the unread counter is on «Вхідні».
 - **«Відмітити» is not visible before the class ends (D14-H11) and needs no case here:** the item is created at `ActOccurrenceOpened` with `VisibleFrom = ExpectedEndAt` and the query returns only `VisibleFrom ≤ now`. Marking from the slot sheet earlier closes it first; the next read no longer returns it.
-- The spaces read are the active facet's single tenant (the same claim the «Вхідні» conversations count uses); a person acting in several spaces sees the active one's actions until the badge and the list move to a shared space set together.
+- The spaces read are every space the person owns or administers, taken from the account (`ISpaceAuthority.GetSpacesOfAsync`), not from the claim of the role they are acting in. The class names are read in one batch per module (Scheduling for the slot, Attendance for the occurrence's slot) and never one per row.
 - A student with one role sees the same block (D14-H5); the role caption in the feed rows below is a separate piece (slice 2).
 
 ## Opening a row (D14-G3, H6)

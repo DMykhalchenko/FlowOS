@@ -28,6 +28,7 @@ public static class AttendanceInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance")));
 
         services.AddScoped<IActOccurrenceRepository, ActOccurrenceRepository>();
+        services.AddScoped<IActOccurrenceSlotLookup, ActOccurrenceSlotLookup>();
         services.AddScoped<IPresenceProof, MutualConfirmationPresenceProof>();
         services.AddScoped<IEmptinessProbe, AttendanceOccurrenceEmptinessProbe>();
         // #5787 — AttendanceRecordEmptinessProbe (#6064) still reads AttendanceDbContext.AttendanceRecords

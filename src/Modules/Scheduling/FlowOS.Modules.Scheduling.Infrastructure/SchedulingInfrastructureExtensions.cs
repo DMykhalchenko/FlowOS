@@ -28,6 +28,7 @@ public static class SchedulingInfrastructureExtensions
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
+        services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
         services.AddScoped<IHallRepository, HallRepository>();
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();

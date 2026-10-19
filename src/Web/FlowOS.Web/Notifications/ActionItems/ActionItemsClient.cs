@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -18,12 +19,17 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 // the badge of «Вхідні» counts through the same handler, so the number and the list cannot disagree (D24-Q14).
 public interface IActionItemsClient
 {
-    Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(
-        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken);
 }
 
 // Resolved per operation from a fresh scope (ADR-0014): the feed and the shell header read on the same circuit, and
 // two overlapping reads on one DbContext is #2453.
+//
+// The spaces are read from the ACCOUNT (ISpaceAuthority.GetSpacesOfAsync, #8024), not from the claim of the role the person
+// is acting in: «Потребує дії» about one studio of three is a wrong answer, and a teacher's facet carries no tenant at all.
+//
+// The class names are resolved by COMPOSITION here, one batched read per module and never one per row; a module's batch query
+// lives in that module's Application and no module references another (owner ruling 2026-10-19, #7311 slice 2b).
 public sealed class ActionItemsClient : IActionItemsClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -35,66 +41,55 @@ public sealed class ActionItemsClient : IActionItemsClient
         _time = time;
     }
 
-    public async Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(
-        Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
+        var actor = new PlatformActorId(actorId);
 
         var refs = await PersonalNotificationsClient.ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
-        var reader = new ActionItemReader(new PlatformActorId(actorId), refs, [.. spaceIds.Select(id => new TenantId(id))]);
+        var spaces = await sp.GetRequiredService<ISpaceAuthority>().GetSpacesOfAsync(actor, cancellationToken).ConfigureAwait(false);
+        var reader = new ActionItemReader(actor, refs, spaces);
 
         var items = await sp.GetRequiredService<GetOpenActionsQueryHandler>()
             .HandleAsync(new GetOpenActionsQuery(reader, _time.GetUtcNow()), cancellationToken)
             .ConfigureAwait(false);
+        if (items.Count == 0)
+            return [];
 
-        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
-        var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
+        var slotOf = await ResolveSlotsAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var titles = await sp.GetRequiredService<IScheduleSlotTitleLookup>()
+            .GetTitlesAsync([.. slotOf.Values.Distinct().Select(id => new ScheduleSlotId(id))], cancellationToken)
+            .ConfigureAwait(false);
 
-        var titles = new Dictionary<Guid, string?>();
-        var rows = new List<ActionItemRow>(items.Count);
-        foreach (var item in items)
-        {
-            var (title, slotId) = await ResolveClassAsync(item, slots, occurrences, titles, cancellationToken).ConfigureAwait(false);
-            rows.Add(new ActionItemRow(item, title, slotId));
-        }
-
-        return rows;
+        return [.. items.Select(item => RowOf(item, slotOf, titles))];
     }
 
-    // Slot and occurrence subjects name a class. The other kinds (a booking's payment, a hall request) have no resolver yet and
-    // the row shows the verb alone and opens nothing — #7311 slice 2.
-    private static async Task<(string? Title, Guid? SlotId)> ResolveClassAsync(
-        ActionItemDto item, IScheduleSlotRepository slots, IActOccurrenceRepository occurrences, Dictionary<Guid, string?> titles,
-        CancellationToken cancellationToken)
+    // The class (slot id) each item is about, for the subjects that name one: a Slot is the class itself, an Occurrence belongs to one.
+    // The other kinds (a booking's payment, a hall request) have no resolver yet — their rows show the verb alone and are not controls.
+    private static async Task<Dictionary<Guid, Guid>> ResolveSlotsAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {
-        Guid slotId;
-        switch (item.SubjectKind)
+        var slotOf = new Dictionary<Guid, Guid>();
+        foreach (var item in items.Where(i => i.SubjectKind == ActionItemSubjectKind.Slot))
+            slotOf[item.Id] = item.SubjectId;
+
+        var occurrences = items.Where(i => i.SubjectKind == ActionItemSubjectKind.Occurrence).ToList();
+        if (occurrences.Count > 0)
         {
-            case ActionItemSubjectKind.Slot:
-                slotId = item.SubjectId;
-                break;
-
-            case ActionItemSubjectKind.Occurrence:
-                var occurrenceId = new ActOccurrenceId(item.SubjectId);
-                var tenant = await occurrences.FindTenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false);
-                var occurrence = await occurrences.FindAsync(occurrenceId, tenant, cancellationToken).ConfigureAwait(false);
-                if (occurrence is null)
-                    return (null, null);
-                slotId = occurrence.SlotId.Value;
-                break;
-
-            default:
-                return (null, null);
+            var slots = await sp.GetRequiredService<IActOccurrenceSlotLookup>()
+                .GetSlotIdsAsync([.. occurrences.Select(i => new ActOccurrenceId(i.SubjectId)).Distinct()], cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var item in occurrences)
+                if (slots.TryGetValue(new ActOccurrenceId(item.SubjectId), out var slotId))
+                    slotOf[item.Id] = slotId;
         }
 
-        // Several items can name one class; read it once per call.
-        if (!titles.TryGetValue(slotId, out var title))
-        {
-            title = (await slots.FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false))?.Title;
-            titles[slotId] = title;
-        }
-
-        return title is null ? (null, null) : (title, slotId);
+        return slotOf;
     }
+
+    private static ActionItemRow RowOf(ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles) =>
+        slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
+            ? new ActionItemRow(item, title, slotId)
+            : new ActionItemRow(item, null, null);
 }
