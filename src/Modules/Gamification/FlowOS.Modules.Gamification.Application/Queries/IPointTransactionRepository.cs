@@ -13,6 +13,11 @@ public interface IPointTransactionRepository
 
     Task<int> GetBalanceAsync(TenantId? tenantId, GamificationSubject subject, CancellationToken cancellationToken);
 
+    // The subject's entries whose source starts with any of the prefixes — the awards one learning-plan enrollment
+    // raised, so a withdrawal can reverse them (#6571). Matches the tenant, the subject's Kind AND its Id.
+    Task<IReadOnlyList<PointTransaction>> GetBySourcePrefixesAsync(
+        TenantId? tenantId, GamificationSubject subject, IReadOnlyList<string> prefixes, CancellationToken cancellationToken);
+
     // Every entry whose subject is this platform actor (Kind = PlatformActor AND Id), for the account merge (DEC-137 §4).
     Task<IReadOnlyList<PointTransaction>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

@@ -23,6 +23,24 @@ public sealed class PointTransactionRepository : IPointTransactionRepository
             .Where(t => t.TenantId == tenantId && t.SubjectKind == subject.Kind && t.SubjectId == subject.Id)
             .SumAsync(t => t.Delta, cancellationToken);
 
+    public async Task<IReadOnlyList<PointTransaction>> GetBySourcePrefixesAsync(
+        TenantId? tenantId, GamificationSubject subject, IReadOnlyList<string> prefixes, CancellationToken cancellationToken)
+    {
+        // One query per prefix: a prefix list does not translate into one LIKE, and an enrollment has three.
+        var found = new Dictionary<PointTransactionId, PointTransaction>();
+        foreach (var prefix in prefixes)
+        {
+            var rows = await _db.PointTransactions
+                .Where(t => t.TenantId == tenantId && t.SubjectKind == subject.Kind && t.SubjectId == subject.Id
+                    && t.Source.StartsWith(prefix))
+                .ToListAsync(cancellationToken);
+            foreach (var row in rows)
+                found[row.Id] = row;
+        }
+
+        return found.Values.ToList();
+    }
+
     public async Task<IReadOnlyList<PointTransaction>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.PointTransactions
             .Where(t => t.SubjectKind == GamificationSubjectKind.PlatformActor && t.SubjectId == actorId.Value)

@@ -54,6 +54,24 @@ two shapes. Both follow the `EnrollmentSubject` / `PlanOwner` patterns.
   `client_id` is renamed `subject_id`.
 - `AchievementType` stays append-only, ordinal, with explicit numbers.
 
+### Learning-plan awards (#6571, DEC-154 item 5, DEC-248)
+
+Four outbox consumers in the web host (the only layer that may reference both modules) turn LearningPaths' events into points:
+`StudentEnrolled`, `StepCompleted` and `EnrollmentCompleted` award, `EnrollmentWithdrawn` reverses.
+
+- **Awards are decided behind `IRewardRuleSource`** (the plan owner's rules, DEC-248 D20-R1), not by a constant in a consumer. Until the
+  owner can configure rules (#7397) the only source is `DefaultRewardRuleSource`: **10** for enrolling, **5** per step, **50** for the plan —
+  the numbers the consumers already awarded, so moving the decision behind the seam changed no award. #7397 replaces the source and no
+  consumer changes. A trigger with several rules gets one entry per rule (`<source>`, `<source>#1`, …).
+- **Every subject earns**: a studio's CRM client (the tenant is present) and a platform actor on a teacher's plan (none). «Points stay on
+  studio plans» (DEC-146 rule 5) is what DEC-154 lifted. There is **no Pro gate on this path**: the gate of #3182 was lifted by the owner.
+- **The source of an award names the fact**: `enrolled:<enrollmentId>`, `step:<enrollmentId>:<stepId>`, `completed:<enrollmentId>`. They are
+  distinct by construction from the attendance consumer's `occurrence:<id>:<subject>`, so a step completed by the automatic «Зараховано»
+  and a class attended never award the same fact twice. A fixed label would collide with every other award of the subject (#5246).
+- **Reversal** gives back what an enrollment earned: each such entry gets one negative entry whose source is `reversal:<original source>`.
+  The ledger stays append-only (nothing is deleted); a reversal never reverses a reversal or a spend; a redelivered withdrawal finds the
+  linked entries already there and changes nothing. Points only — a reward already granted is not taken back.
+
 ## Core Concepts
 
 | Concept | Purpose |
