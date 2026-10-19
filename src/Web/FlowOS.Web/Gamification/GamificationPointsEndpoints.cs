@@ -23,7 +23,7 @@ internal static class GamificationPointsEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var balance = await handler.HandleAsync(
-                new GetClientPointBalanceQuery(tenantId, new AchievementClientId(clientId)), ct);
+                new GetClientPointBalanceQuery(tenantId, GamificationSubject.OfClient(clientId)), ct);
             return Results.Ok(balance);
         }).RequireAuthorization();
 
@@ -82,7 +82,7 @@ internal static class GamificationPointsEndpoints
             try
             {
                 await handler.HandleAsync(
-                    new GrantRewardCommand(tenantId, new AchievementClientId(request.ClientId), new RewardId(id), source), ct);
+                    new GrantRewardCommand(tenantId, GamificationSubject.OfClient(request.ClientId), new RewardId(id), source), ct);
                 return Results.NoContent();
             }
             catch (InvalidOperationException ex) when (ex.Message.StartsWith("gamification.", StringComparison.Ordinal))

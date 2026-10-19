@@ -7,8 +7,8 @@ using FlowOS.Modules.Gamification.Domain.ValueObjects;
 namespace FlowOS.Modules.Gamification.Application.Commands;
 
 public sealed record GrantRewardCommand(
-    TenantId TenantId,
-    AchievementClientId ClientId,
+    TenantId? TenantId,
+    GamificationSubject Subject,
     RewardId RewardId,
     string Source);
 
@@ -25,21 +25,24 @@ public sealed class GrantRewardHandler
 
     public async Task HandleAsync(GrantRewardCommand command, CancellationToken cancellationToken)
     {
-        // Idempotent per source.
-        if (await _grants.ExistsBySourceAsync(command.TenantId, command.Source, cancellationToken).ConfigureAwait(false))
+        // Idempotent per source and subject.
+        if (await _grants.ExistsBySourceAsync(command.TenantId, command.Subject, command.Source, cancellationToken).ConfigureAwait(false))
             return;
 
+        // A reward is found in the subject's own tenant scope: a studio's reward for its clients, a teacher's
+        // (no tenant) for platform actors. Anything else is «not available», not «forbidden» — it does not leak.
         var reward = await _rewards.FindAsync(command.TenantId, command.RewardId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("gamification.reward_not_available");
+
         reward.EnsureAvailable();
 
-        var balance = await _points.GetBalanceAsync(command.TenantId, command.ClientId, cancellationToken).ConfigureAwait(false);
+        var balance = await _points.GetBalanceAsync(command.TenantId, command.Subject, cancellationToken).ConfigureAwait(false);
         if (balance < reward.PointCost)
             throw new InvalidOperationException("gamification.insufficient_points");
 
         var now = DateTimeOffset.UtcNow;
-        var grant = RewardGrant.Grant(command.TenantId, command.ClientId, command.RewardId, reward.PointCost, command.Source, now);
-        var spend = PointTransaction.Spend(command.TenantId, command.ClientId, reward.PointCost, command.Source, $"reward:{command.RewardId.Value}", now);
+        var grant = RewardGrant.Grant(command.TenantId, command.Subject, command.RewardId, reward.PointCost, command.Source, now);
+        var spend = PointTransaction.Spend(command.TenantId, command.Subject, reward.PointCost, command.Source, $"reward:{command.RewardId.Value}", now);
 
         await _grants.AddAsync(grant, cancellationToken).ConfigureAwait(false);
         await _points.AddAsync(spend, cancellationToken).ConfigureAwait(false);

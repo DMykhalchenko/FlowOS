@@ -1019,6 +1019,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.Platfor
 // #6305 — the LearningPaths module's own step of the same merge (DEC-146 ended its exemption): move the
 // retired account's teacher plans, their enrolments' owner snapshot, and its actor-subject enrolments.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LearningPaths.PlatformAccountsMergedLearningPathsHandler>();
+// DEC-154 item 2 — the Gamification module's own step of the same merge (its exemption ended with the
+// GamificationSubject): move the retired actor's achievements, points, grants and a teacher's rewards.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Gamification.PlatformAccountsMergedGamificationHandler>();
 // #4435 — the practitioner personal Google Calendar's pull sync: every 15 minutes, reads busy blocks off
 // each Connected integration's calendar and persists them; GetPractitionerCalendarConflictsHandler then
 // composes those against the practitioner's own Scheduling commitments (read-only conflict surfacing).

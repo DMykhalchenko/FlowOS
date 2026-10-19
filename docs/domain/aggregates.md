@@ -500,7 +500,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 ### Aggregate: ClientAchievement
 - Purpose: achievement unlock lifecycle.
 - Invariants:
-  - achievement unlock is unique per client-achievement key
+  - achievement unlock is unique per client-achievement key — since DEC-154, per (tenant, subject kind, subject id, type), where the subject is a CRM client or a platform actor and the tenant is present iff it is a client
 - Behaviors:
   - unlock achievement
 - Events:
@@ -509,7 +509,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 ### Aggregate: RewardGrant
 - Purpose: grant benefits tied to achievement/challenge logic.
 - Invariants:
-  - reward grant is idempotent per qualifying business fact
+  - reward grant is idempotent per qualifying business fact — since DEC-154, per (tenant, subject kind, subject id, source)
 - Behaviors:
   - grant reward
 - Events:

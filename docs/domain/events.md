@@ -1016,21 +1016,21 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 
 ### AchievementUnlocked
 - Classification: Domain Event
-- Description: Client reached achievement criteria.
+- Description: A subject (a CRM client, or a platform actor on a teacher's plan) reached achievement criteria.
 - Producer Context: Gamification
 - Consumer Contexts: Notifications, Analytics, CRM timeline
-- Required Data: TenantId, ClientId, AchievementId, UnlockedAtUtc
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: dedupe by client-achievement unique key
+- Required Data: TenantId (null for a platform-actor subject), Subject (Kind, Id), AchievementId, UnlockedAtUtc
+- Tenant Requirements: TenantId present iff the subject is a Client (DEC-154); a platform actor has no tenant (DEC-011)
+- Idempotency Considerations: dedupe by (tenant, subject kind, subject id, achievement type); the event describes itself in a platform actor's data export (DEC-137)
 
 ### RewardGranted
 - Classification: Integration Event
-- Description: Reward allocated to client.
+- Description: Reward allocated to a subject (a CRM client, or a platform actor on a teacher's plan).
 - Producer Context: Gamification
 - Consumer Contexts: Notifications, Analytics, Commerce/Memberships (if applicable)
-- Required Data: TenantId, ClientId, RewardId, GrantedAtUtc, RewardType, RewardValue
-- Tenant Requirements: TenantId required
-- Idempotency Considerations: dedupe by reward grant id
+- Required Data: TenantId (null for a platform-actor subject), Subject (Kind, Id), RewardId, GrantedAtUtc, RewardType, RewardValue
+- Tenant Requirements: TenantId present iff the subject is a Client (DEC-154); a platform actor has no tenant (DEC-011)
+- Idempotency Considerations: dedupe by reward grant id and by (tenant, subject kind, subject id, source); the event describes itself in a platform actor's data export (DEC-137)
 
 ### ChallengeCompleted
 - Classification: Domain Event

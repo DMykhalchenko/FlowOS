@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.Gamification.Application.Queries;
@@ -11,15 +12,17 @@ namespace FlowOS.Tests.Unit.Gamification.Domain;
 file sealed class FakePointTransactionRepository : IPointTransactionRepository
 {
     public readonly List<PointTransaction> Store = [];
-    public Task<bool> ExistsBySourceAsync(TenantId t, string source, CancellationToken ct)
-        => Task.FromResult(Store.Any(x => x.TenantId == t && x.Source == source));
-    public Task<int> GetBalanceAsync(TenantId t, AchievementClientId c, CancellationToken ct)
-        => Task.FromResult(Store.Where(x => x.TenantId == t && x.ClientId == c).Sum(x => x.Delta));
+    public Task<bool> ExistsBySourceAsync(TenantId? t, GamificationSubject s, string source, CancellationToken ct)
+        => Task.FromResult(Store.Any(x => x.TenantId == t && x.Subject == s && x.Source == source));
+    public Task<int> GetBalanceAsync(TenantId? t, GamificationSubject c, CancellationToken ct)
+        => Task.FromResult(Store.Where(x => x.TenantId == t && x.Subject == c).Sum(x => x.Delta));
     public Task<IReadOnlyList<LeaderboardEntryDto>> GetLeaderboardAsync(TenantId t, int topN, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<LeaderboardEntryDto>>(
-            Store.Where(x => x.TenantId == t).GroupBy(x => x.ClientId)
-                 .Select(g => new LeaderboardEntryDto(g.Key.Value, g.Sum(x => x.Delta)))
+            Store.Where(x => x.TenantId == t && x.SubjectKind == GamificationSubjectKind.Client).GroupBy(x => x.SubjectId)
+                 .Select(g => new LeaderboardEntryDto(g.Key, g.Sum(x => x.Delta)))
                  .OrderByDescending(e => e.Points).Take(topN).ToList());
+    public Task<IReadOnlyList<PointTransaction>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PointTransaction>>(Store.Where(x => x.Subject == GamificationSubject.OfActor(actorId)).ToList());
     public Task AddAsync(PointTransaction tx, CancellationToken ct) { Store.Add(tx); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -27,10 +30,12 @@ file sealed class FakePointTransactionRepository : IPointTransactionRepository
 file sealed class FakeRewardRepository : IRewardRepository
 {
     public readonly List<Reward> Store = [];
-    public Task<Reward?> FindAsync(TenantId t, RewardId id, CancellationToken ct)
+    public Task<Reward?> FindAsync(TenantId? t, RewardId id, CancellationToken ct)
         => Task.FromResult(Store.FirstOrDefault(r => r.TenantId == t && r.Id == id));
     public Task<IReadOnlyList<Reward>> GetActiveAsync(TenantId t, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Reward>>(Store.Where(r => r.TenantId == t && r.IsActive).ToList());
+    public Task<IReadOnlyList<Reward>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Reward>>(Store.Where(r => r.Owner == RewardOwner.Practitioner(actorId)).ToList());
     public Task AddAsync(Reward r, CancellationToken ct) { Store.Add(r); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -38,8 +43,10 @@ file sealed class FakeRewardRepository : IRewardRepository
 file sealed class FakeRewardGrantRepository : IRewardGrantRepository
 {
     public readonly List<RewardGrant> Store = [];
-    public Task<bool> ExistsBySourceAsync(TenantId t, string source, CancellationToken ct)
-        => Task.FromResult(Store.Any(g => g.TenantId == t && g.Source == source));
+    public Task<bool> ExistsBySourceAsync(TenantId? t, GamificationSubject s, string source, CancellationToken ct)
+        => Task.FromResult(Store.Any(g => g.TenantId == t && g.Subject == s && g.Source == source));
+    public Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<RewardGrant>>(Store.Where(g => g.Subject == GamificationSubject.OfActor(actorId)).ToList());
     public Task AddAsync(RewardGrant g, CancellationToken ct) { Store.Add(g); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -47,7 +54,7 @@ file sealed class FakeRewardGrantRepository : IRewardGrantRepository
 public sealed class PointsAndRewardsTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly AchievementClientId Client = new(Guid.NewGuid());
+    private static readonly GamificationSubject Client = GamificationSubject.OfClient(Guid.NewGuid());
 
     [Fact]
     public void Award_RaisesPointsAwarded_WithPositivePoints()
@@ -81,14 +88,14 @@ public sealed class PointsAndRewardsTests
     [Fact]
     public void Reward_Create_Rejects_NegativeCost()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => Reward.Create(Tenant, "Free class", -1));
+        var ex = Assert.Throws<InvalidOperationException>(() => Reward.Create(RewardOwner.Studio(Tenant), "Free class", -1));
         Assert.Equal("gamification.reward_cost_invalid", ex.Message);
     }
 
     [Fact]
     public void Reward_EnsureAvailable_Throws_WhenDeactivated()
     {
-        var reward = Reward.Create(Tenant, "Free class", 100);
+        var reward = Reward.Create(RewardOwner.Studio(Tenant), "Free class", 100);
         reward.Deactivate();
         var ex = Assert.Throws<InvalidOperationException>(reward.EnsureAvailable);
         Assert.Equal("gamification.reward_not_available", ex.Message);
@@ -114,7 +121,7 @@ public sealed class PointsAndRewardsTests
         var points = new FakePointTransactionRepository();
         var rewards = new FakeRewardRepository();
         var grants = new FakeRewardGrantRepository();
-        var reward = Reward.Create(Tenant, "Free class", 100);
+        var reward = Reward.Create(RewardOwner.Studio(Tenant), "Free class", 100);
         rewards.Store.Add(reward);
         await new AwardPointsHandler(points).HandleAsync(new AwardPointsCommand(Tenant, Client, 30, "a:1", "x"), default);
 
@@ -130,7 +137,7 @@ public sealed class PointsAndRewardsTests
         var points = new FakePointTransactionRepository();
         var rewards = new FakeRewardRepository();
         var grants = new FakeRewardGrantRepository();
-        var reward = Reward.Create(Tenant, "Free class", 100);
+        var reward = Reward.Create(RewardOwner.Studio(Tenant), "Free class", 100);
         rewards.Store.Add(reward);
         await new AwardPointsHandler(points).HandleAsync(new AwardPointsCommand(Tenant, Client, 150, "a:1", "x"), default);
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Queries;
 using FlowOS.Modules.Gamification.Domain.Aggregates;
@@ -10,13 +11,19 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence;
 public sealed class AchievementRepository : IAchievementRepository
 {
     private readonly GamificationDbContext _db;
+
     public AchievementRepository(GamificationDbContext db) => _db = db;
 
-    public Task<Achievement?> FindAsync(TenantId tenantId, AchievementClientId clientId, AchievementType type, CancellationToken cancellationToken)
-        => _db.Achievements.FirstOrDefaultAsync(a => a.TenantId == tenantId && a.ClientId == clientId && a.Type == type, cancellationToken);
+    // Every read by subject matches the tenant, the subject's Kind AND its Id (ADR-0019): a ClientId and a
+    // PlatformActorId share one Guid column, so the Id alone would let a client read an actor's rows.
+    public Task<Achievement?> FindAsync(TenantId? tenantId, GamificationSubject subject, AchievementType type, CancellationToken cancellationToken)
+        => _db.Achievements.FirstOrDefaultAsync(
+            a => a.TenantId == tenantId && a.SubjectKind == subject.Kind && a.SubjectId == subject.Id && a.Type == type, cancellationToken);
 
-    public async Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, int skip, int take, CancellationToken cancellationToken)
-        => await _db.Achievements.Where(a => a.TenantId == tenantId && a.ClientId == clientId).OrderBy(a => a.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Achievement>> GetBySubjectAsync(TenantId? tenantId, GamificationSubject subject, int skip, int take, CancellationToken cancellationToken)
+        => await _db.Achievements
+            .Where(a => a.TenantId == tenantId && a.SubjectKind == subject.Kind && a.SubjectId == subject.Id)
+            .OrderBy(a => a.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
     // IsUnlocked is filtered on rather than assumed: today an Achievement is created and unlocked in the
     // same transaction (UnlockAchievementHandler), so every persisted row is unlocked and the predicate is
@@ -33,8 +40,14 @@ public sealed class AchievementRepository : IAchievementRepository
             .OrderByDescending(a => a.UnlockedAt)
             .ToListAsync(cancellationToken);
 
-    public Task<int> CountByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken cancellationToken)
-        => _db.Achievements.CountAsync(a => a.TenantId == tenantId && a.ClientId == clientId, cancellationToken);
+    public Task<int> CountBySubjectAsync(TenantId? tenantId, GamificationSubject subject, CancellationToken cancellationToken)
+        => _db.Achievements.CountAsync(
+            a => a.TenantId == tenantId && a.SubjectKind == subject.Kind && a.SubjectId == subject.Id, cancellationToken);
+
+    public async Task<IReadOnlyList<Achievement>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => await _db.Achievements
+            .Where(a => a.SubjectKind == GamificationSubjectKind.PlatformActor && a.SubjectId == actorId.Value)
+            .ToListAsync(cancellationToken);
 
     public Task AddAsync(Achievement achievement, CancellationToken cancellationToken)
     {
