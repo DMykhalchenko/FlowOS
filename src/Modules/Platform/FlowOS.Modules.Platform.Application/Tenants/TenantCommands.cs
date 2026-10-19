@@ -7,6 +7,12 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
+// #8020 — the edit surface renames an existing studio (name only). The premises wizard does not use this:
+// it names the space at Tenant.Create (venues/spec.md:148). Tenant-scoped; no OperatorContext — this is a
+// studio editing itself, not a platform operator acting on it. The page-address change is a separate
+// command (ChangeTenantSlug), deferred pending the old-slug redirect policy.
+public sealed record RenameTenantCommand(TenantId TenantId, string Name);
+
 public sealed record SuspendTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);
 public sealed record ActivateTenantCommand(TenantId TenantId, OperatorContext Operator);
 public sealed record DeactivateTenantCommand(TenantId TenantId, OperatorContext Operator, string Reason);

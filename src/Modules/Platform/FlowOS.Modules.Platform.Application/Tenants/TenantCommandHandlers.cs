@@ -7,6 +7,20 @@ using FlowOS.Modules.Platform.Domain.Audit;
 
 namespace FlowOS.Modules.Platform.Application.Tenants;
 
+public sealed class RenameTenantHandler
+{
+    private readonly ITenantRepository _repository;
+    public RenameTenantHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(RenameTenantCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.Rename(command.Name);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class SuspendTenantHandler
 {
     private readonly ITenantRepository _repository;
