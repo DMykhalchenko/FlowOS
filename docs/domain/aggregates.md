@@ -187,6 +187,14 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - InstructorAssigned
   - BookingOpened
   - ClassCancelled
+- Value objects:
+  - `MeetingLink` (BuildingBlocks `Online`) — an online class's validated https room URL on a slot
+    (DEC-163). Shown only to a confirmed participant inside the join window and to host staff; never on
+    a public DTO, feed or log (`MeetingLinkLeakGuardTests`). `MeetingLink.Provider` (DEC-232 item 2) is
+    a **derived**, never-stored enum — Zoom / GoogleMeet / Teams / YouTube / Other — computed from the
+    link's host, display only; it never accepts or refuses a link and FlowOS never fetches the link.
+    The provider name reaches a viewer only through `OnlineJoinResult`, which carries it exactly when it
+    carries the link (i.e. to an authorised viewer), never through the shared `ScheduleSlotDto`.
 
 ### Aggregate: PractitionerAvailability
 - Purpose: one practitioner's cross-studio Unavailable calendar (#4479, epic #4431 Feature 1) — gives
