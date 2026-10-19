@@ -52,6 +52,18 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.True(cut.FindAll(".wzo-stepper-btn")[1].HasAttribute("disabled")); // «+» off at the hall's 14
     }
 
+    // Owner Q5 / QA review: «Індивідуальне» is one seat, and step 4 hides the «Місць» stepper for it.
+    [Fact]
+    public void Individual_HidesTheSeatsStepper_ButKeepsThePrice()
+    {
+        _model.Type = EventType.Individual;
+
+        var cut = RenderStep();
+
+        Assert.Empty(cut.FindAll(".wzo-stepper"));
+        Assert.Single(cut.FindAll("input[name=wzo-price]"));
+    }
+
     [Fact]
     public void TypingAPrice_WritesItToTheModel()
     {

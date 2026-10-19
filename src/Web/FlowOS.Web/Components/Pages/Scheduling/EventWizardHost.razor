@@ -89,7 +89,7 @@
         if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
             _model.SetHall(Halls[0].Id, Halls[0].Capacity);
-            if (_model.Seats == 1) // the untouched default — fill the room (#2825); never discard a seat count already set
+            if (!_model.IsIndividual && _model.Seats == 1) // fill the room (#2825); not for «Індивідуальне» (one seat), nor over a set count
                 _model.Seats = Halls[0].Capacity;
             _hallDefaulted = true;
         }

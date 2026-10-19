@@ -11,24 +11,28 @@
    price is UAH wall value, 0 = free. State is the EventWizardModel the host passes; the leave rule is the model's. *@
 
 <div class="wzo">
-    <div class="wzo-group">
-        <div class="wzo-head"><span class="wzo-label">@Shared["Wizard.Who.Seats"]</span></div>
-        <div class="wzo-stepper">
-            <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Decrease"].Value"
-                    disabled="@(Model.Seats <= 1)" @onclick="Decrement">−</button>
-            <span class="wzo-stepper-value" aria-live="polite">@Model.Seats</span>
-            <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Increase"].Value"
-                    disabled="@AtCeiling" @onclick="Increment">+</button>
+    @* «Індивідуальне» is one-on-one: seats are fixed at 1 and the «Місць» control is hidden (owner Q5). *@
+    @if (!Model.IsIndividual)
+    {
+        <div class="wzo-group">
+            <div class="wzo-head"><span class="wzo-label">@Shared["Wizard.Who.Seats"]</span></div>
+            <div class="wzo-stepper">
+                <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Decrease"].Value"
+                        disabled="@(Model.Seats <= 1)" @onclick="Decrement">−</button>
+                <span class="wzo-stepper-value" aria-live="polite">@Model.Seats</span>
+                <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Increase"].Value"
+                        disabled="@AtCeiling" @onclick="Increment">+</button>
+            </div>
+            @if (SelectedHallCapacity is { } cap)
+            {
+                <p class="wzo-hint">@string.Format(Shared["Wizard.Who.SeatsHallHint"].Value, cap)</p>
+            }
+            @if (Has(WhoError.SeatsInvalid))
+            {
+                <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrSeats"]</p>
+            }
         </div>
-        @if (SelectedHallCapacity is { } cap)
-        {
-            <p class="wzo-hint">@string.Format(Shared["Wizard.Who.SeatsHallHint"].Value, cap)</p>
-        }
-        @if (Has(WhoError.SeatsInvalid))
-        {
-            <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrSeats"]</p>
-        }
-    </div>
+    }
 
     <FlowLineField Label="@Shared["Wizard.Who.Price"].Value" Name="wzo-price" Type="number" Value="@PriceText" ValueChanged="OnPriceChanged" />
     @if (Has(WhoError.PriceNegative))
@@ -78,7 +82,9 @@
 
     private async Task OnPriceChanged(string? value)
     {
-        Model.Price = decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) ? price : 0m;
+        // Allow the exponent a number input can emit ("1e3" → 1000), so a real figure is not silently read as 0 (free);
+        // an empty or genuinely non-numeric value is a free class (QA review #8062).
+        Model.Price = decimal.TryParse(value, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var price) ? price : 0m;
         await ChangedAsync();
     }
 }

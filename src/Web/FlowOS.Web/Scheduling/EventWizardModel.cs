@@ -105,6 +105,9 @@ public sealed class EventWizardModel
     public bool IsOffline => Format is EventFormat.Offline or EventFormat.Hybrid;
     public bool IsOnline => Format is EventFormat.Online or EventFormat.Hybrid;
 
+    // «Індивідуальне» is a one-on-one class: exactly one seat, and step 4 hides the «Місць» control for it (owner Q5).
+    public bool IsIndividual => Type == EventType.Individual;
+
     // Step 4 «Хто й скільки» (slice S4a): the seats and the price. «Веде», the memberships, the trial/queue switches and the
     // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
     // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
