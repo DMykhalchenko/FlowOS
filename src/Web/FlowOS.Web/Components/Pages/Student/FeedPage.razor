@@ -102,10 +102,14 @@
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
     @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
-    @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId && _actionsLoaded)
+    @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId)
     {
-        <NeedsActionBlock Rows="_actionRows" OnOpen="OpenActionAsync" />
+        @* The ear is mounted whenever the cell is lit, not only after a first read succeeded: a failed first read recovers on the next signal. *@
         <FlowOS.Web.Components.Layout.InboxLiveRefresh OnSignal="RefreshActionsAsync" />
+        @if (_actionsLoaded)
+        {
+            <NeedsActionBlock Rows="_actionRows" OnOpen="OpenActionAsync" />
+        }
     }
     @if (_actorId is null && _initialized)
     {
@@ -2344,7 +2348,6 @@
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
-        _ = RefreshActionsAsync();
         if (_active is null)
         {
             _feedState = FeedState.Loaded;
