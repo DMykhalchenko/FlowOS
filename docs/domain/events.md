@@ -437,11 +437,12 @@ the latter.
 - Classification: Domain Event
 - Description: A confirmed participant joined an online (or hybrid) class THROUGH FlowOS — the dock key ran the join command before the browser opened the link, so the platform learns the person went in (#7368, DEC-232 item 3, DEC-233).
 - Producer Context: Booking (raised by `Booking.MarkOnlineJoined`; the window check −30 min … +2 h and the host/participant distinction are composed in Web via `OnlineJoinDecision`, not re-checked in the aggregate)
-- Consumer Contexts: Attendance (self-attested presence, #7369); the host room «у кімнаті» counter (#7376)
+- Consumer Contexts: Attendance (self-attested presence, #7369 — `SelfAttestOnOnlineJoinedHandler` in Web, an `IOutboxEventHandler` that calls `ActOccurrence.TrySelfAttestFromOnlineJoin`; it sets `SelfAttestedAt`, so the evidence reads `SelfAttested`, with no new `CommitKind`, and it skips without a throw a sealed or abandoned occurrence, a participant with no expected part, a redelivery, and a part the host recorded as absent); the host room «у кімнаті» counter (#7376)
 - Required Data: TenantId (nullable — null for a venue-less/studio-less class), BookingId, Subject (the participant ref: Client-id or PlatformActor-id), SlotId, JoinedAtUtc
 - NO meeting link: the link is never printed, sent, or carried in this event (DEC-163 item 4). A dedicated leak-guard test (`BookingOnlineJoinTests`) asserts the record carries no `MeetingLink` — the assembly-wide `MeetingLinkLeakGuardTests` scans only Scheduling + Web, so a Booking-module event is outside its reach.
 - Tenant Requirements: nullable (`Booking` is `INullableTenantOwned`)
-- Idempotency Considerations: raised at most once per (participant, slot) — `Booking.OnlineJoinedAtUtc` guards the first join only, so an at-least-once redelivery and a double-tap are both no-ops
+- Idempotency Considerations: raised at most once per (participant, slot) — `Booking.OnlineJoinedAtUtc` guards the first join only, so an at-least-once redelivery and a double-tap are both no-ops; the Attendance consumer is idempotent on its own (a part that already carries `SelfAttestedAt` is left alone)
+- Narrows DEC-163 item 9 (DEC-233): entering through FlowOS is a presence evidence of the kind «self-attested»; opening a link outside FlowOS still creates none.
 
 ### WaitlistEntryCreated
 - Classification: Domain Event
