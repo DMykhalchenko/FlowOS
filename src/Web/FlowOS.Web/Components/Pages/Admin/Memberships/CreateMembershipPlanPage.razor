@@ -47,6 +47,8 @@
         <section aria-label="@Localizer["CreateMembershipPlan.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
+                @* D45-V3 (#7649): a save with errors focuses the first invalid field and, from two, names them here. *@
+                <FlowFormSummary />
                 <FlowLineField Label="@Localizer["CreateMembershipPlan.Name"]"
                                Name="plan-name"
                                @bind-Value="_model.Name" />

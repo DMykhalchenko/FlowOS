@@ -1,0 +1,96 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowFormSummary (D45-V3, #7649 part 2) — the form-level half of validation: after a submit with errors the focus goes to the first invalid field,
+   and from two errors a summary on top names the fields, each a link that focuses it. Put it inside the EditForm; it needs nothing else. See
+   docs/ui/components/FlowFormSummary/spec.md. *@
+@using FlowOS.Web.Profile
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_submitted && Invalid.Count >= 2)
+{
+    <div class="ffs" role="alert" data-testid="form-summary">
+        <b class="ffs-lead">@ProfileMetaFormatter.Plural(Shared, "Form.Summary", Invalid.Count)</b>
+        @for (var i = 0; i < Invalid.Count; i++)
+        {
+            var entry = Invalid[i];
+            <text>@(i > 0 ? ", " : " ")</text>
+            <a class="ffs-link" href="#@entry.ElementId" @onclick="() => entry.Focus()" @onclick:preventDefault>@entry.Label()</a>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    private EditContext? _bound;
+    private FormFieldRegistry? _registry;
+    private bool _submitted;
+    private bool _focusPending;
+
+    // The registered fields that have a message now, in the order they were drawn.
+    private IReadOnlyList<FormFieldRegistry.Entry> Invalid =>
+        _bound is null || _registry is null
+            ? []
+            : [.. _registry.Fields.Where(f => _bound.GetValidationMessages(f.Field).Any())];
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_bound, EditContext))
+            return;
+
+        Unbind();
+        _bound = EditContext;
+        if (_bound is null)
+            return;
+
+        _registry = FormFieldRegistry.For(_bound);
+        _registry.Changed += OnRegistryChanged;
+        _bound.OnValidationRequested += OnValidationRequested;
+        _bound.OnValidationStateChanged += OnValidationStateChanged;
+    }
+
+    // A submit (EditContext.Validate): from here the form is «submitted», and the next validation result moves the focus.
+    //
+    // It asks for a render itself: a validator subscribed BEFORE this component has already spoken and redrawn by the time this handler runs, so
+    // a render that only the validator caused would come without the flag. Whatever the order of the subscriptions, the render after this one sees it.
+    private void OnValidationRequested(object? sender, ValidationRequestedEventArgs e)
+    {
+        _submitted = true;
+        _focusPending = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    private void OnRegistryChanged() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPending)
+            return;
+
+        // The focus moves ONCE per submit, after the result has been drawn — and not again when the person fixes a field.
+        var first = Invalid.FirstOrDefault();
+        if (first is null && !_submitted)
+            return;
+
+        _focusPending = false;
+        if (first is not null)
+            await first.Focus();
+    }
+
+    private void Unbind()
+    {
+        if (_registry is not null)
+            _registry.Changed -= OnRegistryChanged;
+
+        if (_bound is not null)
+        {
+            _bound.OnValidationRequested -= OnValidationRequested;
+            _bound.OnValidationStateChanged -= OnValidationStateChanged;
+        }
+    }
+
+    public void Dispose() => Unbind();
+}
