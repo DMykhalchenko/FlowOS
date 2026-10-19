@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -8,6 +9,8 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 
 namespace FlowOS.Web.Booking;
@@ -26,22 +29,56 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
     public async Task<OnlineJoinResult> GetAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var sp = scope.ServiceProvider;
+        var (result, _) = await GatherAsync(scope.ServiceProvider, slotId, viewer, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
 
+    // The one place the reveal is decided: load the slot, resolve host vs confirmed participant, and run the
+    // guarded decision. GetAsync and JoinAsync BOTH go through here so the key's server step can never decide
+    // reveal by a different rule than the read that drew the key — it returns the matched booking id too, which
+    // only JoinAsync uses (to record the join). A null id means host-or-not-a-participant: nothing to record.
+    private async Task<(OnlineJoinResult Result, BookingId? BookingId)> GatherAsync(
+        IServiceProvider sp, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
 
         if (slot is null || slot.Format != ClassFormat.Online)
-            return OnlineJoinResult.NotAvailable;
+            return (OnlineJoinResult.NotAvailable, null);
 
         var isHost = IsPractitionerOwner(slot, viewer)
             || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
                 .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, viewer), cancellationToken).ConfigureAwait(false);
 
-        var isParticipant = !isHost
-            && await IsConfirmedParticipantAsync(sp, slot, viewer, cancellationToken).ConfigureAwait(false);
+        var bookingId = isHost
+            ? null
+            : await FindConfirmedBookingIdAsync(sp, slot, viewer, cancellationToken).ConfigureAwait(false);
 
-        return OnlineJoinDecision.Decide(slot, isHost, isParticipant, _clock.GetUtcNow());
+        var result = OnlineJoinDecision.Decide(slot, isHost, viewerIsConfirmedParticipant: bookingId is not null, _clock.GetUtcNow());
+        return (result, bookingId);
+    }
+
+    // #7368 — the dock key's server step: the same guarded decision as GetAsync, and when the link is being
+    // revealed to a CONFIRMED PARTICIPANT, record that they went in (publishing OnlineJoined) BEFORE the browser
+    // opens the link. The host/instructor opening the room has no booking, so nothing is recorded for them; a
+    // non-Revealed answer means the link is not opening, so nothing is recorded either. Idempotent downstream:
+    // Booking.MarkOnlineJoined raises the event only on the first join, so a second tap is a no-op. Returns the
+    // same OnlineJoinResult GetAsync would, so a failed/closed window still shows the one «не доступно» answer.
+    public async Task<OnlineJoinResult> JoinAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var (result, bookingId) = await GatherAsync(sp, slotId, viewer, cancellationToken).ConfigureAwait(false);
+
+        if (result.State == OnlineJoinState.Revealed && bookingId is { } id)
+        {
+            await sp.GetRequiredService<MarkBookingOnlineJoinedHandler>()
+                .HandleAsync(new MarkBookingOnlineJoinedCommand(id, new BookingSlotId(slotId), _clock.GetUtcNow()), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return result;
     }
 
     private static bool IsPractitionerOwner(ScheduleSlot slot, PlatformActorId viewer) =>
@@ -52,14 +89,22 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
     // actor itself (a venue-less class). Only a CONFIRMED booking counts: a requested one has not been granted a
     // seat, and a cancelled one has lost it — so cancelling revokes access on the very next read.
     internal static async Task<bool> IsConfirmedParticipantAsync(
+        IServiceProvider sp, ScheduleSlot slot, PlatformActorId viewer, CancellationToken cancellationToken) =>
+        await FindConfirmedBookingIdAsync(sp, slot, viewer, cancellationToken).ConfigureAwait(false) is not null;
+
+    // #7368 — the same confirmed-participant lookup, but returning the matched booking's id so the join command
+    // can record the join on it. IsConfirmedParticipantAsync is this reduced to a bool, so the two can never
+    // disagree about who is a participant.
+    internal static async Task<BookingId?> FindConfirmedBookingIdAsync(
         IServiceProvider sp, ScheduleSlot slot, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         var bookings = sp.GetRequiredService<IBookingRepository>();
         var slotGuid = slot.Id.Value;
 
         var own = await bookings.FindByActorSubjectAsync(viewer, cancellationToken).ConfigureAwait(false);
-        if (own.Any(b => b.SlotId.Value == slotGuid && b.Status == BookingStatus.Confirmed))
-            return true;
+        var ownMatch = own.FirstOrDefault(b => b.SlotId.Value == slotGuid && b.Status == BookingStatus.Confirmed);
+        if (ownMatch is not null)
+            return ownMatch.Id;
 
         var clients = await sp.GetRequiredService<IClientRepository>()
             .GetByLinkedActorAcrossTenantsAsync(viewer, cancellationToken).ConfigureAwait(false);
@@ -70,10 +115,11 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
                 .GetByClientAcrossTenantsAsync(new BookingClientId(client.Id.Value), cancellationToken)
                 .ConfigureAwait(false);
 
-            if (theirs.Any(b => b.SlotId.Value == slotGuid && b.Status == BookingStatus.Confirmed))
-                return true;
+            var match = theirs.FirstOrDefault(b => b.SlotId.Value == slotGuid && b.Status == BookingStatus.Confirmed);
+            if (match is not null)
+                return match.Id;
         }
 
-        return false;
+        return null;
     }
 }

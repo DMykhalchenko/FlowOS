@@ -63,6 +63,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     public DateTimeOffset? CancelledAtUtc { get; private set; }
     public string? CancellationReasonCode { get; private set; }
 
+    // #7368 — when this participant first joined the online class THROUGH FlowOS (the dock key ran the
+    // join command). Null until then; set once and never cleared, so it is also the per-(participant, slot)
+    // idempotency guard that makes a second tap and an outbox redelivery of OnlineJoined no-ops.
+    public DateTimeOffset? OnlineJoinedAtUtc { get; private set; }
+
     // #7328 — how the booking came to exist; SelfService (0) for every row that predates the column.
     public BookingSource Source { get; private set; }
 
@@ -530,6 +535,29 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         Cancel(nowUtc, classStartUtc, cancellationWindow, reasonCode);
+    }
+
+    // #7368 (DEC-232 item 3) — the person went into the online class through FlowOS. The window check
+    // (−30 min … +2 h) and the host/participant distinction live in Scheduling (OnlineJoinDecision) and are
+    // composed in Web before this is reached; Booking cannot see Scheduling, so it does not re-check them.
+    // What it DOES own: a join may be marked only on a confirmed booking, and only the FIRST one raises the
+    // event — a second tap, and an at-least-once redelivery of the command, both fall through silently. Returns
+    // true only on that first join, so the caller can skip a pointless SaveChanges on a repeat.
+    public bool MarkOnlineJoined(DateTimeOffset nowUtc)
+    {
+        if (Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.online_join_requires_confirmed");
+        }
+
+        if (OnlineJoinedAtUtc is not null)
+        {
+            return false;
+        }
+
+        OnlineJoinedAtUtc = nowUtc;
+        AddEvent(new OnlineJoined(TenantIdOrNull, Id, Subject, SlotId, nowUtc));
+        return true;
     }
 
     private void AddEvent(object @event)

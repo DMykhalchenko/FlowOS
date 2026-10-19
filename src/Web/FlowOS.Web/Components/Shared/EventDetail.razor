@@ -1355,15 +1355,38 @@
 
     private async Task ActivateJoinLinkAsync()
     {
+        // #7368 (DEC-232 item 3) — record the join on the server FIRST (publishing OnlineJoined), and only then
+        // open the link. If the window closed or the booking was lost since the key was drawn, the command
+        // answers not-Revealed: we open nothing and the re-render drops the key, leaving the single «не доступно»
+        // answer — never a distinct reason. The link stays the hidden href; it is never sent or carried in an event.
+        // _busy-guarded like every other dock action, so a double-tap cannot fire two concurrent join calls.
+        if (_actor is not { } viewer || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        RefreshDock(); StateHasChanged();
         try
         {
-            var module = await StepModuleAsync();
-            await module.InvokeVoidAsync("activate", _joinLinkRef);
+            _join = await Client.JoinOnlineAsync(SlotId, viewer, CancellationToken.None);
+            if (JoinLinkRevealed)
+            {
+                var module = await StepModuleAsync();
+                await module.InvokeVoidAsync("activate", _joinLinkRef);
+            }
         }
         catch (JSDisconnectedException)
         {
             // Circuit tearing down — nothing left to open.
         }
+        catch (InvalidOperationException)
+        {
+            // A failed join is the one undifferentiated «не доступно», never a distinct reason (DEC-163).
+            _join = FlowOS.Web.Booking.OnlineJoinResult.NotAvailable;
+        }
+        _busy = false;
+        RefreshDock(); StateHasChanged();
     }
     private string _cancelReason = string.Empty;
 

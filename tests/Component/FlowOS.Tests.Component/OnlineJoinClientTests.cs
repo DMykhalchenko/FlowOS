@@ -1,7 +1,9 @@
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -48,6 +50,7 @@ public sealed class OnlineJoinClientTests
         services.AddSingleton(_bookings);
         services.AddSingleton(_clients);
         services.AddScoped<IsActorSlotInstructorHandler>();
+        services.AddScoped<MarkBookingOnlineJoinedHandler>();
         return new OnlineJoinClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FixedClock(now));
     }
 
@@ -200,6 +203,55 @@ public sealed class OnlineJoinClientTests
         var result = await ClientAt(Start.AddDays(-2)).GetAsync(slot.Id.Value, instructorActor, CancellationToken.None);
 
         Assert.Equal(OnlineJoinState.Revealed, result.State);
+    }
+
+    // #7368 — JoinAsync is GetAsync plus the server step: when the link is revealed to a confirmed participant,
+    // it records the join (publishing OnlineJoined) before the browser opens the link.
+    [Fact]
+    public async Task JoinAsync_EnrolledClientInWindow_RecordsTheJoin_RaisingOnlineJoined()
+    {
+        var slot = StoredOnlineSlot();
+        var actor = PlatformActorId.New();
+        LinkedClient(actor, out var client);
+        var booking = ConfirmedClientBooking(slot, client);
+        _bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([booking]);
+        _bookings.GetBySlotIdsAsync(Arg.Any<IReadOnlyCollection<BookingSlotId>>(), Arg.Any<CancellationToken>()).Returns([booking]);
+
+        var result = await ClientAt(InWindow).JoinAsync(slot.Id.Value, actor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+        Assert.Single(booking.DomainEvents.OfType<OnlineJoined>());
+        await _bookings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task JoinAsync_Host_SeesTheLink_ButRecordsNothing()
+    {
+        var owner = PlatformActorId.New();
+        var slot = StoredOnlineSlot(tenant: null, owner: SlotOwner.Practitioner(owner));
+
+        var result = await ClientAt(InWindow).JoinAsync(slot.Id.Value, owner, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinState.Revealed, result.State);
+        await _bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task JoinAsync_WhenNotAParticipant_RecordsNothing()
+    {
+        var slot = StoredOnlineSlot();
+        var actor = PlatformActorId.New();
+        LinkedClient(actor, out var client);
+        var booking = ConfirmedClientBooking(slot, client);
+        booking.CancelBecauseClassCancelled(DateTimeOffset.UtcNow);
+        _bookings.FindByActorSubjectAsync(actor, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([booking]);
+
+        var result = await ClientAt(InWindow).JoinAsync(slot.Id.Value, actor, CancellationToken.None);
+
+        Assert.Equal(OnlineJoinResult.NotAvailable, result);
+        await _bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

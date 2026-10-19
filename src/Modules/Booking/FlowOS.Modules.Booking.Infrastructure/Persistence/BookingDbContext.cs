@@ -78,6 +78,10 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.ConfirmedAtUtc).HasColumnName("confirmed_at_utc");
             b.Property(x => x.CancelledAtUtc).HasColumnName("cancelled_at_utc");
             b.Property(x => x.CancellationReasonCode).HasColumnName("cancellation_reason_code");
+            // #7368 — when the participant first joined the online class through FlowOS. Nullable, no backfill:
+            // every existing booking genuinely had no such join (the join command did not exist). Also the
+            // per-(participant, slot) idempotency guard for OnlineJoined — see Booking.MarkOnlineJoined.
+            b.Property(x => x.OnlineJoinedAtUtc).HasColumnName("online_joined_at_utc");
             b.Property(x => x.Attribution)
              .HasColumnName("attribution")
              .HasColumnType("jsonb")
