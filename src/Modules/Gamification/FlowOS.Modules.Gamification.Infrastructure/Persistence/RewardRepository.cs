@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Queries;
 using FlowOS.Modules.Gamification.Domain.Aggregates;
@@ -10,15 +11,21 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence;
 public sealed class RewardRepository : IRewardRepository
 {
     private readonly GamificationDbContext _db;
+
     public RewardRepository(GamificationDbContext db) => _db = db;
 
-    public Task<Reward?> FindAsync(TenantId tenantId, RewardId rewardId, CancellationToken cancellationToken)
+    public Task<Reward?> FindAsync(TenantId? tenantId, RewardId rewardId, CancellationToken cancellationToken)
         => _db.Rewards.FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == rewardId, cancellationToken);
 
     public async Task<IReadOnlyList<Reward>> GetActiveAsync(TenantId tenantId, CancellationToken cancellationToken)
         => await _db.Rewards
             .Where(r => r.TenantId == tenantId && r.IsActive)
             .OrderBy(r => r.PointCost)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Reward>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => await _db.Rewards
+            .Where(r => r.OwnerKind == RewardOwnerKind.Practitioner && r.OwnerId == actorId.Value)
             .ToListAsync(cancellationToken);
 
     public Task AddAsync(Reward reward, CancellationToken cancellationToken)

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.Gamification.Application.Queries;
+using FlowOS.Modules.Gamification.Infrastructure.PlatformAdmin;
 using FlowOS.Modules.Gamification.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -37,6 +39,10 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<GetClientPointBalanceQueryHandler>();
         services.AddScoped<GetLeaderboardQueryHandler>();
         services.AddScoped<GetTenantRewardsQueryHandler>();
+
+        // DEC-137 §4 — the account merge's step and the emptiness probe for the person references this module holds.
+        services.AddScoped<MoveGamificationOnMergeHandler>();
+        services.AddScoped<IEmptinessProbe, GamificationActorEmptinessProbe>();
 
         return services;
     }

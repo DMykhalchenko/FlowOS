@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.Gamification.Application.Queries;
@@ -11,17 +12,19 @@ namespace FlowOS.Tests.Unit.Gamification.Domain;
 file sealed class FakeAchievementRepository : IAchievementRepository
 {
     private readonly List<Achievement> _store = [];
-    public Task<Achievement?> FindAsync(TenantId tenantId, AchievementClientId clientId, AchievementType type, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(a => a.TenantId == tenantId && a.ClientId == clientId && a.Type == type));
-    public Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, int skip, int take, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<Achievement>>(_store.Where(a => a.TenantId == tenantId && a.ClientId == clientId).Skip(skip).Take(take).ToList());
+    public Task<Achievement?> FindAsync(TenantId? tenantId, GamificationSubject subject, AchievementType type, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(a => a.TenantId == tenantId && a.Subject == subject && a.Type == type));
+    public Task<IReadOnlyList<Achievement>> GetBySubjectAsync(TenantId? tenantId, GamificationSubject subject, int skip, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Achievement>>(_store.Where(a => a.TenantId == tenantId && a.Subject == subject).Skip(skip).Take(take).ToList());
     public Task<IReadOnlyList<Achievement>> GetUnlockedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Achievement>>(_store
             .Where(a => a.TenantId == tenantId && a.IsUnlocked && a.UnlockedAt >= from && a.UnlockedAt <= to)
             .OrderByDescending(a => a.UnlockedAt)
             .ToList());
-    public Task<int> CountByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken ct)
-        => Task.FromResult(_store.Count(a => a.TenantId == tenantId && a.ClientId == clientId));
+    public Task<int> CountBySubjectAsync(TenantId? tenantId, GamificationSubject subject, CancellationToken ct)
+        => Task.FromResult(_store.Count(a => a.TenantId == tenantId && a.Subject == subject));
+    public Task<IReadOnlyList<Achievement>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Achievement>>(_store.Where(a => a.Subject == GamificationSubject.OfActor(actorId)).ToList());
     public Task AddAsync(Achievement a, CancellationToken ct) { _store.Add(a); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -29,7 +32,7 @@ file sealed class FakeAchievementRepository : IAchievementRepository
 public sealed class GamificationTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly AchievementClientId Client = new(Guid.NewGuid());
+    private static readonly GamificationSubject Client = GamificationSubject.OfClient(Guid.NewGuid());
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     // ── Achievement aggregate ────────────────────────────────────────────
@@ -101,7 +104,7 @@ public sealed class GamificationTests
     {
         // The whole point of the fold: the retired screen could only answer "what has THIS client
         // earned?" — the cell answers "who is progressing?", so a second client's unlock must appear.
-        var otherClient = new AchievementClientId(Guid.NewGuid());
+        var otherClient = GamificationSubject.OfClient(Guid.NewGuid());
         var repo = new FakeAchievementRepository();
         var unlock = new UnlockAchievementHandler(repo);
         await unlock.HandleAsync(new UnlockAchievementCommand(Tenant, Client, AchievementType.FirstBooking, "b:1"), CancellationToken.None);
@@ -110,7 +113,7 @@ public sealed class GamificationTests
         var result = await Window(repo, Now.AddDays(-90), Now.AddMinutes(1));
 
         Assert.Equal(2, result.Count);
-        Assert.Contains(result, a => a.ClientId == otherClient.Value);
+        Assert.Contains(result, a => a.ClientId == otherClient.Id);
     }
 
     [Fact]

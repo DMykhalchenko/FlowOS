@@ -18,6 +18,6 @@ internal sealed class AchievementUnlockAdapter : IAchievementUnlockPort
 
     public Task TryUnlockAsync(TenantId tenantId, Guid clientId, AchievementType type, string triggerRef, CancellationToken cancellationToken)
         => _handler.HandleAsync(
-            new UnlockAchievementCommand(tenantId, new AchievementClientId(clientId), type, triggerRef),
+            new UnlockAchievementCommand(tenantId, GamificationSubject.OfClient(clientId), type, triggerRef),
             cancellationToken);
 }

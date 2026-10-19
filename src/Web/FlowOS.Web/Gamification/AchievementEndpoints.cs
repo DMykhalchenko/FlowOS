@@ -24,7 +24,7 @@ internal static class AchievementEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var achievements = await handler.HandleAsync(
-                new GetClientAchievementsQuery(tenantId, new AchievementClientId(clientId), PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
+                new GetClientAchievementsQuery(tenantId, GamificationSubject.OfClient(clientId), PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
             return Results.Ok(achievements);
         }).RequireAuthorization();
 

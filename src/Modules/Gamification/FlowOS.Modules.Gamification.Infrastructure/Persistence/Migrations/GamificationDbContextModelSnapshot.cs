@@ -23,21 +23,206 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTimeOffset?>("HandledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handled_at_utc");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
+
+                    b.HasIndex("HandledAtUtc", "Sequence");
+
+                    b.ToTable("outbox_messages", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Privacy.PersonalDataErasure", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<int>("RemovedRecords")
+                        .HasColumnType("integer")
+                        .HasColumnName("removed_records");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("SubjectTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedAtUtc")
+                        .HasDatabaseName("ix_personal_data_erasures_pending")
+                        .HasFilter("completed_at_utc IS NULL");
+
+                    b.ToTable("personal_data_erasures", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Privacy.PersonalDataRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("ActorResolutionAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actor_resolution_attempted_at_utc");
+
+                    b.Property<string>("Fields")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fields");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("section");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("SubjectTenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_personal_data_records_actor_occurred");
+
+                    b.HasIndex("ActorResolutionAttemptedAtUtc", "SubjectTenantId", "SubjectId")
+                        .HasDatabaseName("ix_personal_data_records_unresolved")
+                        .HasFilter("actor_id IS NULL");
+
+                    b.ToTable("personal_data_records", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.Achievement", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
-
                     b.Property<bool>("IsUnlocked")
                         .HasColumnType("boolean")
                         .HasColumnName("is_unlocked");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
@@ -56,14 +241,19 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("ix_achievements_tenant_client");
+                    b.HasIndex("TenantId", "SubjectKind", "SubjectId")
+                        .HasDatabaseName("ix_achievements_tenant_subject");
 
-                    b.HasIndex("TenantId", "ClientId", "Type")
+                    b.HasIndex("TenantId", "SubjectKind", "SubjectId", "Type")
                         .IsUnique()
-                        .HasDatabaseName("uq_achievements_tenant_client_type");
+                        .HasDatabaseName("uq_achievements_tenant_subject_type");
 
-                    b.ToTable("achievements", "gamification");
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "SubjectKind", "SubjectId", "Type"), false);
+
+                    b.ToTable("achievements", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_achievements_tenant_matches_subject", "(subject_kind = 'Client' AND tenant_id IS NOT NULL) OR (subject_kind = 'PlatformActor' AND tenant_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.PointTransaction", b =>
@@ -71,10 +261,6 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
 
                     b.Property<int>("Delta")
                         .HasColumnType("integer")
@@ -96,20 +282,35 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("source");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("ix_point_transactions_tenant_client");
+                    b.HasIndex("TenantId", "SubjectKind", "SubjectId")
+                        .HasDatabaseName("ix_point_transactions_tenant_subject");
 
-                    b.HasIndex("TenantId", "Source")
+                    b.HasIndex("TenantId", "SubjectKind", "SubjectId", "Source")
                         .IsUnique()
-                        .HasDatabaseName("uq_point_transactions_tenant_source");
+                        .HasDatabaseName("uq_point_transactions_tenant_subject_source");
 
-                    b.ToTable("point_transactions", "gamification");
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "SubjectKind", "SubjectId", "Source"), false);
+
+                    b.ToTable("point_transactions", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_point_transactions_tenant_matches_subject", "(subject_kind = 'Client' AND tenant_id IS NOT NULL) OR (subject_kind = 'PlatformActor' AND tenant_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.Reward", b =>
@@ -128,11 +329,21 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("OwnerKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("owner_kind");
+
                     b.Property<int>("PointCost")
                         .HasColumnType("integer")
                         .HasColumnName("point_cost");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
@@ -141,7 +352,13 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "IsActive")
                         .HasDatabaseName("ix_rewards_tenant_active");
 
-                    b.ToTable("rewards", "gamification");
+                    b.HasIndex("OwnerKind", "OwnerId", "IsActive")
+                        .HasDatabaseName("ix_rewards_owner_active");
+
+                    b.ToTable("rewards", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_rewards_tenant_matches_owner", "(owner_kind = 'Studio' AND tenant_id IS NOT NULL AND tenant_id = owner_id) OR (owner_kind = 'Practitioner' AND tenant_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.RewardGrant", b =>
@@ -149,10 +366,6 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("client_id");
 
                     b.Property<DateTimeOffset>("GrantedAt")
                         .HasColumnType("timestamp with time zone")
@@ -172,20 +385,35 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("source");
 
-                    b.Property<Guid>("TenantId")
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("ix_reward_grants_tenant_client");
+                    b.HasIndex("TenantId", "SubjectKind", "SubjectId")
+                        .HasDatabaseName("ix_reward_grants_tenant_subject");
 
-                    b.HasIndex("TenantId", "Source")
+                    b.HasIndex("TenantId", "SubjectKind", "SubjectId", "Source")
                         .IsUnique()
-                        .HasDatabaseName("uq_reward_grants_tenant_source");
+                        .HasDatabaseName("uq_reward_grants_tenant_subject_source");
 
-                    b.ToTable("reward_grants", "gamification");
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "SubjectKind", "SubjectId", "Source"), false);
+
+                    b.ToTable("reward_grants", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_reward_grants_tenant_matches_subject", "(subject_kind = 'Client' AND tenant_id IS NOT NULL) OR (subject_kind = 'PlatformActor' AND tenant_id IS NULL)");
+                        });
                 });
 #pragma warning restore 612, 618
         }

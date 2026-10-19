@@ -19,13 +19,40 @@ Do not hardcode achievements, rewards, points, streaks, or leaderboards inside b
 
 ## Principles
 
-- Tenant-owned gamification data is scoped by `TenantId`.
+- Tenant-owned gamification data is scoped by `TenantId`. **The exception is a teacher with no studio** (DEC-154,
+  DEC-248): their students are platform actors, which have no tenant (DEC-011) — see *Subjects and owners* below.
 - Gamification is opt-in and configurable per tenant.
 - Modules expose events and read models; they do not own gamification rules.
 - Rewards must be understandable, reversible where practical, and auditable.
 - Engagement should support motivation without dark patterns or spam.
 - Sensitive or age-inappropriate competition can be disabled by tenant policy.
 - Public rankings are optional and must respect privacy settings.
+
+## Subjects and owners (DEC-154, DEC-248, slice #6570)
+
+Gamification serves the learning plans of both owner kinds (DEC-146), so a participant and a reward's owner each have
+two shapes. Both follow the `EnrollmentSubject` / `PlanOwner` patterns.
+
+| Concept | Shape | Tenant |
+|---|---|---|
+| **`GamificationSubject`** on `Achievement`, `PointTransaction`, `RewardGrant` | `(Kind = Client \| PlatformActor, Id)` — replaces the former client id | present **iff** the subject is a `Client`; null for a `PlatformActor` |
+| **`RewardOwner`** on `Reward` | `(Kind = Studio \| Practitioner, Id)` | derived from the owner: present iff the owner is a studio, and then equals it |
+
+- All four aggregates are `INullableTenantOwned`. The pairing is held in each factory and by a `CHECK` constraint in the
+  database, not left to callers.
+- A CRM `ClientId`, a `PlatformActorId` and a `TenantId` can share one `Guid` (ADR-0019). Every read, move and probe
+  matches the **Kind and the Id**, and a real-database test pins it.
+- **Idempotency** is `(TenantId, SubjectKind, SubjectId, Source)` for points and grants and
+  `(TenantId, SubjectKind, SubjectId, Type)` for achievements, as a `NULLS NOT DISTINCT` unique index: every teacher-plan row
+  has a null tenant, and a plain unique index never lets two nulls collide.
+- **Account merge** (DEC-137 §4/§6): `MoveGamificationOnMergeHandler` re-points a retired actor's rows and a teacher's rewards
+  at the survivor, on `PlatformAccountsMerged`. A row the survivor already holds under the same unique key is skipped and keeps
+  the retired id (the trade Booking and LearningPaths make). Client subjects and studio owners are never read.
+- **Emptiness** (`Gamification.Subject`) and the **data export** (`AchievementUnlocked`, `PointsAwarded`, `RewardGranted`
+  describe themselves for a platform actor; a client's data is CRM's to report).
+- **Migration:** additive. Every existing row becomes `Client` / `Studio` (`owner_id = tenant_id`), the tenant becomes nullable,
+  `client_id` is renamed `subject_id`.
+- `AchievementType` stays append-only, ordinal, with explicit numbers.
 
 ## Core Concepts
 
@@ -84,7 +111,7 @@ Point balances are derived from a ledger of transactions.
 | Reversal | Booking cancellation reverses previously granted points where policy requires. |
 
 Point rules:
-- Transactions include `TenantId`, participant, source event/reference, point type, amount, reason, and correlation id.
+- Transactions include `TenantId` (null for a platform-actor subject), the subject, source event/reference, point type, amount, reason, and correlation id.
 - Negative balances are disallowed unless tenant policy explicitly supports credit-like behavior.
 - Reversal uses linked transaction references instead of deleting history.
 - Points granted from uncertain payment or attendance states remain pending until the source state is settled.

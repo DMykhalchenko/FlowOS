@@ -1,0 +1,106 @@
+using System.Globalization;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Privacy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Gamification.Domain.Aggregates;
+using FlowOS.Modules.Gamification.Domain.Events;
+using FlowOS.Modules.Gamification.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Gamification.Domain;
+
+// DEC-154 / DEC-137 — the data export. A platform actor has no CRM record, so what a teacher plan's student earned
+// would be invisible to that person's own export unless the event describes it; a client's data is CRM's to report.
+public sealed class GamificationPersonalDataTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 10, 19, 12, 0, 0, TimeSpan.Zero);
+
+    private sealed class RecordingWriter : IPersonalDataWriter
+    {
+        public List<(PersonalDataSubject Subject, string Section, Dictionary<string, string?> Fields)> Records { get; } = [];
+
+        public IPersonalDataRecord About(PersonalDataSubject subject, string section)
+        {
+            var fields = new Dictionary<string, string?>();
+            Records.Add((subject, section, fields));
+            return new Record(fields);
+        }
+
+        private sealed class Record(Dictionary<string, string?> fields) : IPersonalDataRecord
+        {
+            public IPersonalDataRecord Field(string name, string? value)
+            {
+                fields[name] = value;
+                return this;
+            }
+
+            public IPersonalDataRecord Field(string name, DateTimeOffset value) =>
+                Field(name, value.ToString("O", CultureInfo.InvariantCulture));
+        }
+    }
+
+    [Fact]
+    public void AchievementUnlocked_ForAnActor_DescribesItselfInTheActorsExport()
+    {
+        var actor = PlatformActorId.New();
+        var a = Achievement.Create(null, GamificationSubject.OfActor(actor), AchievementType.FirstAttendance);
+        a.Unlock("occurrence:1", Now);
+        var writer = new RecordingWriter();
+
+        Assert.IsAssignableFrom<ICarriesPersonalData>(Assert.Single(a.DomainEvents)).Describe(writer);
+
+        var record = Assert.Single(writer.Records);
+        Assert.Equal(PersonalDataSubject.Actor(actor), record.Subject);
+        Assert.Equal("gamification.achievement", record.Section);
+        Assert.Equal("FirstAttendance", record.Fields["type"]);
+        Assert.Equal(a.Id.Value.ToString(), record.Fields["achievement_id"]);
+    }
+
+    [Fact]
+    public void PointsAwarded_ForAnActor_DescribesItselfInTheActorsExport()
+    {
+        var actor = PlatformActorId.New();
+        var tx = PointTransaction.Award(null, GamificationSubject.OfActor(actor), 40, "step:7", "r", Now);
+        var writer = new RecordingWriter();
+
+        Assert.IsAssignableFrom<ICarriesPersonalData>(Assert.Single(tx.DomainEvents)).Describe(writer);
+
+        var record = Assert.Single(writer.Records);
+        Assert.Equal(PersonalDataSubject.Actor(actor), record.Subject);
+        Assert.Equal("gamification.points", record.Section);
+        Assert.Equal("40", record.Fields["points"]);
+        Assert.Equal("step:7", record.Fields["source"]);
+    }
+
+    [Fact]
+    public void RewardGranted_ForAnActor_DescribesItselfInTheActorsExport()
+    {
+        var actor = PlatformActorId.New();
+        var grant = RewardGrant.Grant(null, GamificationSubject.OfActor(actor), RewardId.New(), 10, "badge:1", Now);
+        var writer = new RecordingWriter();
+
+        Assert.IsAssignableFrom<ICarriesPersonalData>(Assert.Single(grant.DomainEvents)).Describe(writer);
+
+        var record = Assert.Single(writer.Records);
+        Assert.Equal(PersonalDataSubject.Actor(actor), record.Subject);
+        Assert.Equal("gamification.reward_grant", record.Section);
+        Assert.Equal("10", record.Fields["points_spent"]);
+    }
+
+    [Fact]
+    public void TheEventsOfAClient_DescribeNothing_BecauseCrmReportsAStudiosClient()
+    {
+        var client = GamificationSubject.OfClient(Guid.NewGuid());
+        var a = Achievement.Create(Tenant, client, AchievementType.FirstBooking);
+        a.Unlock("booking:1", Now);
+        var tx = PointTransaction.Award(Tenant, client, 10, "s", "r", Now);
+        var grant = RewardGrant.Grant(Tenant, client, RewardId.New(), 5, "g", Now);
+        var writer = new RecordingWriter();
+
+        foreach (var evt in a.DomainEvents.Concat(tx.DomainEvents).Concat(grant.DomainEvents))
+            Assert.IsAssignableFrom<ICarriesPersonalData>(evt).Describe(writer);
+
+        Assert.Empty(writer.Records);
+    }
+}

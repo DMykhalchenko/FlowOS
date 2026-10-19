@@ -7,23 +7,23 @@ using FlowOS.Modules.Gamification.Domain.ValueObjects;
 namespace FlowOS.Modules.Gamification.Application.Commands;
 
 public sealed record UnlockAchievementCommand(
-    TenantId TenantId,
-    AchievementClientId ClientId,
+    TenantId? TenantId,
+    GamificationSubject Subject,
     AchievementType Type,
     string TriggerRef);
 
 public sealed class UnlockAchievementHandler
 {
     private readonly IAchievementRepository _repository;
+
     public UnlockAchievementHandler(IAchievementRepository repository) => _repository = repository;
 
     public async Task<AchievementDto> HandleAsync(UnlockAchievementCommand command, CancellationToken cancellationToken)
     {
-        var existing = await _repository.FindAsync(command.TenantId, command.ClientId, command.Type, cancellationToken).ConfigureAwait(false);
-
+        var existing = await _repository.FindAsync(command.TenantId, command.Subject, command.Type, cancellationToken).ConfigureAwait(false);
         if (existing is null)
         {
-            existing = Achievement.Create(command.TenantId, command.ClientId, command.Type);
+            existing = Achievement.Create(command.TenantId, command.Subject, command.Type);
             await _repository.AddAsync(existing, cancellationToken).ConfigureAwait(false);
         }
 

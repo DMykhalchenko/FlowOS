@@ -17,5 +17,5 @@ internal sealed class PointsAwardAdapter : IPointsAwardPort
 
     public Task AwardAsync(TenantId tenantId, Guid clientId, int points, string source, string reason, CancellationToken cancellationToken)
         => _handler.HandleAsync(
-            new AwardPointsCommand(tenantId, new AchievementClientId(clientId), points, source, reason), cancellationToken);
+            new AwardPointsCommand(tenantId, GamificationSubject.OfClient(clientId), points, source, reason), cancellationToken);
 }
