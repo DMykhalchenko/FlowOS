@@ -111,6 +111,13 @@ capabilities do not include.
   kernel's manual scheduling), `pro/Analytics`, `pro/Integrations` (at-scale connectors),
   `pro/WhiteLabel`. Pro slices are **additive**: they subscribe to kernel domain events
   and call kernel published contracts, exactly like a sibling module — never the reverse.
+- **`DeveloperPlatform` is kernel, not Pro** (DEC-367, owner ruling 2026-09-30) — the one case that
+  reads like it belongs in `pro/` and does not. The public third-party-app surface (API + webhooks,
+  ADR-0021) looks like an "external integration", which §2's Function axis otherwise places in `pro/`;
+  but it is the *base, manual-right* capability — the open platform's own published seams — not the
+  at-scale automation `pro/Integrations` sells. It lives under `src/Modules/DeveloperPlatform/`,
+  **Apache-2.0**, every file carrying `SPDX-License-Identifier: Apache-2.0`. Its domain model is
+  `developer-platform-blueprint.md`; installs are available on both Free and Pro tiers.
 
 **The one hard rule (enforced by the #1306 architecture test):** **kernel code must never
 reference `pro/`.** `pro/ → kernel` is allowed (same direction as

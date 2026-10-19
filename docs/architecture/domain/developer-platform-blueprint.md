@@ -26,6 +26,17 @@ ahead of the code, matching DEC-114's own stated pattern (the cheap moment to de
 file exists). Two sibling docs are cross-referenced rather than restated here: the authorization-model
 extension (epic child #5, #5039) and the AppMisconductReport design (epic child #6, #5040).
 
+**Placement & licence (DEC-367, owner ruling 2026-09-30).** `DeveloperPlatform` is an **open-kernel**
+module: it lives under `src/Modules/DeveloperPlatform/` (Domain/Application/Infrastructure, host
+composition in `src/Web/`), licensed **Apache-2.0**, every authored file carrying
+`SPDX-License-Identifier: Apache-2.0` (DEC-083) — **not** `pro/`. The public API + webhook surface is a
+base, manual-right capability (the open platform's published seams), not the at-scale automation
+`pro/Integrations` holds, so it sits on the Free side of the open-core Function axis
+(`open-core-boundary-blueprint.md` §2–3). This is what unblocks the module scaffold: the first source
+file is the first to meet `LicenseHeaderBoundaryGuardTests`. **Installs are available on both Free and
+Pro tiers** — installing an app is not Pro-gated; what an app may *do* is bounded by its scope grants and
+the §2 event surface, not by the installing studio's tier.
+
 ---
 
 ## Purpose
@@ -155,7 +166,7 @@ trust.
 | Membership (lifecycle only, no financials) | `Purchase`/`Cancelled`/`Activated`/`Expired`/`Suspended`, `PlanCreated`/`Updated`, `VisitConsumed` |
 | Attendance (operational subset only) | `AttendanceMarked`, `ParticipantMarkedPresent` — explicitly **not** `TrustSignalIssued` |
 | Client (tiered by data sensitivity) | `Client.ReadBasic` (name/contact status only) and `Client.ReadFull` (full profile) as separately grantable scopes |
-| Shop/Leasing (non-payment studio ops) | `OrderPlaced`/`Cancelled`, `ProductCreated`, `HostLeaseProposed`/`Activated`/`Ended`, `RentChargeRecorded`/`Settled` |
+| Shop/Leasing (non-payment studio ops) | `OrderPlaced`/`Cancelled`, `ProductCreated`, `HostLeaseProposed`/`Activated`/`Ended`. **`Leasing.Read` excludes the rent-charge payment events `RentChargeRecorded`/`Settled`** (DEC-367, owner 2026-09-30) — payment-touching, out by the all-Payments hard exclude below (DEC-094 rule 6). |
 
 **Out of scope (v1, hard excludes — not deferred, rejected):**
 
@@ -195,7 +206,8 @@ is how that boundary is actually held.
   outbox consumer — a `DeveloperAccount` or `AppRegistration` suspension is not fully applied until
   every installation it should invalidate has been (§1.1).
 - **Two-tier suspension due process**: developer self-suspend, and platform/abuse suspension that is
-  always severity-split with human review — never an automated decision on either tier.
+  always severity-split with human review — never an automated decision on either tier. The abuse-tier
+  review is done by the **`platform.operator`** role (DEC-367, owner 2026-09-30).
 - **Every grant/revoke IS the audit trail** — no separate audit write path to fall out of sync with the
   event stream (§1.3).
 
