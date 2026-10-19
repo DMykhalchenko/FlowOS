@@ -16,9 +16,17 @@ internal sealed class FakeSpaceHallsClient(SpaceHallsOverview? overview = null, 
 
     public int Loads { get; private set; }
 
+    public TenantId? HasHallsAskedFor { get; private set; }
+
     public Exception? Failure { get; set; }
 
     public Task<bool> HasHallsAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        HasHallsAskedFor = tenant;
+        return HasHallsCore(tenant, cancellationToken);
+    }
+
+    private Task<bool> HasHallsCore(TenantId tenant, CancellationToken cancellationToken)
         => Failure is null ? Task.FromResult(overview is { Halls.Count: > 0 }) : Task.FromException<bool>(Failure);
 
     public Task<IReadOnlyList<HallRequestRow>> PendingRequestsAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(_requests);
