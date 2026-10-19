@@ -2649,4 +2649,31 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Push.IosSteps" xml:space="preserve">
     <value>Open FlowOS in Safari → the Share button → «Add to Home Screen». Notifications then work from the home-screen app.</value>
   </data>
+  <data name="Actual.Actions.Title" xml:space="preserve">
+    <value>Needs action</value>
+  </data>
+  <data name="Actual.Actions.Empty" xml:space="preserve">
+    <value>Nothing is waiting for you</value>
+  </data>
+  <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
+    <value>Mark</value>
+  </data>
+  <data name="Actual.Actions.Verb.Refund" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="Actual.Actions.Verb.TakeSeat" xml:space="preserve">
+    <value>Take the seat</value>
+  </data>
+  <data name="Actual.Actions.Verb.Payment" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="Actual.Actions.Verb.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Actual.Actions.Verb.Join" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="Actual.Actions.Verb.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
 </root>

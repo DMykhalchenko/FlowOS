@@ -1,0 +1,131 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Потребує дії» — the action row of component-canon (D14, DEC-208): a 36px outlined type mark · time + name · a tinted pill. */
+.na {
+    margin: 0 0 12px;
+    padding: 0 16px;
+}
+
+.na-title {
+    margin: 0;
+    padding: 0 0 7px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.na-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.na-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 0;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .na-row:not(.na-row--static):hover {
+        background: var(--key-press);
+    }
+}
+
+.na-row--static {
+    cursor: default;
+}
+
+.na-row:not(.na-row--static):active {
+    background: var(--key-press);
+}
+
+.na-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+}
+
+.na-disc {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    box-sizing: border-box;
+}
+
+.na-disc--urgent {
+    color: var(--ouchre-ink);
+}
+
+.na-disc--offer {
+    color: var(--take-ink);
+}
+
+.na-disc--neutral {
+    color: var(--sumi-3);
+}
+
+.na-what {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 15px;
+}
+
+.na-when {
+    flex-shrink: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi);
+}
+
+.na-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--sumi);
+}
+
+.na-pill {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    border: 1px solid var(--take);
+    background: var(--take-lo);
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
+}
+
+.na-empty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 14px;
+    color: var(--sumi-3);
+}

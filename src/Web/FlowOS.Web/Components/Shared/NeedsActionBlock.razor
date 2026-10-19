@@ -1,0 +1,107 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Потребує дії · N» (D13-N2, D14-H1…H5, DEC-208/209, #7311): the open actions at the top of «Актуальне». One row is one action —
+   a type disc, the time and the name of the class, and a tinted pill on the right with the short verb; no second line (D14-G1, G2).
+   With nothing open the block folds to ONE row «✓ Нічого не чекає на вас» (D14-H4). The dock key carries no counter (D14-H10):
+   the number lives in this title, the unread counter lives on «Вхідні». *@
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.ActionItems
+@using FlowOS.Web.Notifications.ActionItems
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+@inject TimeProvider Time
+
+<section class="na" aria-labelledby="na-title" data-testid="needs-action">
+    @if (Rows.Count == 0)
+    {
+        <p class="na-empty" id="na-title">
+            <FlowIcon Name="success-check" Size="20" />
+            <span>@Shared["Actual.Actions.Empty"]</span>
+        </p>
+    }
+    else
+    {
+        <h2 class="na-title" id="na-title">@Shared["Actual.Actions.Title"] · @Rows.Count</h2>
+        <ul class="na-list">
+            @foreach (var row in Rows)
+            {
+                <li>
+                    @if (row.SlotId is not null)
+                    {
+                        <button type="button" class="na-row" data-action-type="@row.Item.Type" @onclick="() => OnOpen.InvokeAsync(row)">
+                            @Inner(row)
+                        </button>
+                    }
+                    else
+                    {
+                        @* No class to open yet (a payment, a hall request — #7311 slice 2): the row says it and is not a control. *@
+                        <div class="na-row na-row--static" data-action-type="@row.Item.Type">
+                            @Inner(row)
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private RenderFragment Inner(ActionItemRow row) =>@<text>
+        <span class="na-disc na-disc--@Tone(row.Item)" aria-hidden="true"><FlowIcon Name="@Icon(row.Item.Type)" Size="18" /></span>
+        <span class="na-what">
+            <span class="na-when">@When(row.Item)</span>
+            @if (!string.IsNullOrEmpty(row.Title))
+            {
+                <span class="na-name">@row.Title</span>
+            }
+        </span>
+        <span class="na-pill">@Verb(row.Item)</span>
+    </text>;
+
+    [Parameter, EditorRequired] public IReadOnlyList<ActionItemRow> Rows { get; set; } = [];
+
+    /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).
+    [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }
+
+    private static string Icon(ActionItemType type) => type switch
+    {
+        ActionItemType.MarkAttendance => "check",
+        ActionItemType.RefundOwed => "refund",
+        ActionItemType.TakeSeat => "spots",
+        ActionItemType.PaymentAwaiting => "payment",
+        ActionItemType.HallRentalRequest => "room",
+        ActionItemType.JoinOnline => "open_in_new",
+        _ => "info",
+    };
+
+    // Terracotta — urgent (a deadline within a day), green — an offer, neutral — the rest (D14-G1).
+    private string Tone(ActionItemDto item) => item.Type switch
+    {
+        ActionItemType.TakeSeat => "offer",
+        _ when item.DeadlineUtc is { } deadline && deadline - Time.GetUtcNow() < TimeSpan.FromDays(1) => "urgent",
+        _ => "neutral",
+    };
+
+    // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
+    private string When(ActionItemDto item)
+    {
+        if ((item.ClassStartsAtUtc ?? item.DeadlineUtc) is not { } at)
+            return string.Empty;
+
+        var local = StudioTime.ToDisplay(at);
+        var sameDay = local.Date == StudioTime.Today;
+        return local.ToString(sameDay ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    private string Verb(ActionItemDto item) => item.Type switch
+    {
+        ActionItemType.MarkAttendance => Shared["Actual.Actions.Verb.Mark"],
+        ActionItemType.RefundOwed => Shared["Actual.Actions.Verb.Refund"],
+        ActionItemType.TakeSeat => Shared["Actual.Actions.Verb.TakeSeat"],
+        ActionItemType.PaymentAwaiting => Shared["Actual.Actions.Verb.Payment"],
+        ActionItemType.HallRentalRequest => Shared["Actual.Actions.Verb.Confirm"],
+        ActionItemType.JoinOnline when item.ForSpace => Shared["Actual.Actions.Verb.Open"],
+        ActionItemType.JoinOnline => Shared["Actual.Actions.Verb.Join"],
+        _ => Shared["Actual.Actions.Verb.Open"],
+    };
+}

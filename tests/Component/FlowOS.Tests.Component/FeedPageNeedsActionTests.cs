@@ -1,0 +1,140 @@
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web;
+using FlowOS.Web.Components;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Notifications.ActionItems;
+using FlowOS.Web.Scheduling;
+using FlowOS.Web.Security;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+
+namespace FlowOS.Tests.Component;
+
+// #7311 (D14-H1, H4) — «Потребує дії · N» tops «Актуальне» and only there.
+public sealed class FeedPageNeedsActionTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+
+    public FeedPageNeedsActionTests()
+    {
+        var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
+        feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
+    }
+
+    [Fact]
+    public void Actual_ShowsTheOpenActions_WithTheirCount()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, [OpenRow("Ранкова хатха")]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
+        Assert.EndsWith("· 1", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent);
+    }
+
+    [Fact]
+    public void Actual_WithNothingOpen_ShowsTheOneEmptyRow()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, []);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-empty")));
+        Assert.Empty(cut.FindAll(".na-row"));
+    }
+
+    [Fact]
+    public void AnotherCell_DoesNotShowTheBlock()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.StudioId, [OpenRow("Ранкова хатха")]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb-views, .fd-empty-msg, .fd-item")));
+        Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+    }
+
+    private static ActionItemRow OpenRow(string title) =>
+        new(new ActionItemDto(
+                Guid.NewGuid(), ActionItemType.MarkAttendance, ActionItemSubjectKind.Slot, Guid.NewGuid(), null,
+                DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-3), ActionItemStatus.Open, null, false),
+            title, null);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, IReadOnlyList<ActionItemRow> rows)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new CellStore(cell));
+        Services.AddScoped<IActionItemsClient>(_ => new StubActionItems(rows));
+        Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={cell}");
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+    }
+
+    private sealed class StubActionItems(IReadOnlyList<ActionItemRow> rows) : IActionItemsClient
+    {
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+            => Task.FromResult(rows);
+    }
+
+    // One empty cell of the requested id: the block's presence depends on WHICH cell is lit, not on what its rows are.
+    private sealed class CellStore(string cellId) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            var role = cellId == FeedGroupPolicy.ActualId ? FeedRole.Student : FeedRole.Host;
+            return Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(cellId, "Feed.GroupStudio", false, role, (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
+            ]);
+        }
+    }
+
+    private sealed class NullAssist : IFeedAssistProvider
+    {
+        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => null;
+    }
+
+    private sealed class NullStudentClient : IStudentClient
+    {
+        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<StudentProfileDto?>(null);
+        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<StudentProfileDto> SetDisplayNameAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+        public Task<StudentProfileDto> SetTeacherContactDisclosureAsync(PlatformActorId actorId, TeacherContactDisclosureKind kind, string? rawValue, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
+    }
+}
