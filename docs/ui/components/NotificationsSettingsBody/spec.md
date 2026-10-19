@@ -544,11 +544,18 @@ decision they can reverse; an absent binding means there was never anywhere to w
   the **studio**.
 - Default is **enabled** for Operational (opt-out model); Marketing defaults **off** (opt-in) — both derived
   from the taxonomy classification, not re-decided here.
-- **Push permission wiring (#3841, prep only).** Turning a row **on** additionally asks the browser for
-  push permission (`Notification.requestPermission()`), never on load and never for the always-on
-  Transactional rows (they render no toggle, so this method is never reached for them). The browser itself
-  will not re-prompt once a person has granted or denied it. No subscription is created and no push send
-  pipeline exists yet — declining leaves delivery on every other channel exactly as configured.
+- **Push subscription (#3841 prep → #7455 live).** Turning a row **on** asks the browser for push
+  permission (`Notification.requestPermission()`), never on load and never for the always-on Transactional
+  rows (they render no toggle, so this method is never reached for them); the browser will not re-prompt
+  once granted or denied. **Since #7455, a granted permission now creates a real Web-Push subscription**
+  (`flowosEnsurePushSubscription`): the service worker's `pushManager.subscribe` with the VAPID public key
+  from `GET /api/push/key`, recorded by `POST /api/push/subscribe` → `SubscribePush` (#7454). Declining
+  leaves delivery on every other channel exactly as configured. The channel is dark until the server has
+  VAPID keys configured (`/api/push/key` → 204), and the end-to-end send is verified on staging, not here.
+- **iOS home-screen hint (#7455, DEC-264 D22-P2).** On an iPhone/iPad that is not already running as a
+  standalone PWA (decided client-side, `flowosNeedsIosHomeScreenHint`), a note at the top of the body reads
+  «На iPhone спершу додайте FlowOS на головний екран» with a «Як?» expander of the Share → Add-to-Home-Screen
+  steps — iOS 16.4+ delivers Web Push only to a home-screen PWA. Shown on no other platform.
 
 - **Eligibility is by taxonomy**: only **Low-priority Operational** types are batchable (blueprint §Digest).
   Critical/Transactional and Normal always deliver individually. Enforced by `DigestPolicy.IsEligible`.

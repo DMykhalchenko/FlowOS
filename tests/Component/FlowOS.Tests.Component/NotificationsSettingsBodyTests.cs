@@ -1377,6 +1377,35 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("A seat freed up for you", cut.Markup);
     }
 
+    [Fact]
+    // #7455 — the iOS "add to home screen" hint renders only when the client reports an iPhone/iPad not yet
+    // standalone; «Як?» expands the steps. Default (Loose JS → false) is covered by every other test not showing it.
+    public void IosHomeScreenHint_ShowsWhenTheClientReportsIt_AndHowExpandsTheSteps()
+    {
+        JSInterop.Setup<bool>("flowosNeedsIosHomeScreenHint").SetResult(true);
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ns-ios-hint")));
+        Assert.Contains("home screen", cut.Find(".ns-ios-hint").TextContent);
+        Assert.Empty(cut.FindAll(".ns-ios-hint-steps"));
+
+        cut.Find(".ns-ios-hint-how").Click();
+
+        Assert.Single(cut.FindAll(".ns-ios-hint-steps"));
+    }
+
+    [Fact]
+    public void IosHomeScreenHint_IsAbsentWhenTheClientDoesNotReportIt()
+    {
+        JSInterop.Setup<bool>("flowosNeedsIosHomeScreenHint").SetResult(false);
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-list")));
+        Assert.Empty(cut.FindAll(".ns-ios-hint"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
         bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,
