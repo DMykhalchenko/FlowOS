@@ -53,6 +53,9 @@ public enum WhenError
 public enum WhatError
 {
     TitleRequired,
+    // Added only by the final publish pass, never by ValidateWhat: a draft may be saved with no discipline, but «Створити»
+    // needs one (the create path's EnsureCompleteToOpen). So step 1 is left freely; publish is what refuses.
+    DisciplineRequired,
 }
 
 public enum WhereError
@@ -85,8 +88,11 @@ public sealed class EventWizardModel
     // The longest title the Web layer offers to type; the domain enforces its own bound on save.
     public const int TitleMaxLength = 120;
 
-    // Step 1 «Що за заняття». Складники (DEC-226), Організатор (#7431) and Обкладинка arrive in later slices;
-    // what this slice holds is the type, the name, the optional description and the optional «що взяти з собою».
+    // Step 1 «Що за заняття». Організатор (#7431) and Обкладинка arrive in later slices; this slice holds the type, the
+    // name, the optional description, the optional «що взяти з собою» and — the interim single-part «Складники практики» —
+    // one Discipline (owner, 2026-10-19). The part's who/minutes are the class's «Веде»/duration, not held here; «+ Додати
+    // частину» and a parts list arrive with the parts domain (DEC-229 item 3, #7345). The create command takes this one
+    // Discipline, which is what makes «Створити» reachable (EnsureCompleteToOpen requires a non-empty discipline).
     private EventType _type = EventType.Class;
     // «Індивідуальне» is one seat (owner Q5), enforced on the SETTER so the invariant holds however the type is set — the
     // UI, a later slice, a test — not only through a method a caller could bypass (code review #7317 S4b).
@@ -103,6 +109,10 @@ public sealed class EventWizardModel
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string BringWhat { get; set; } = string.Empty;
+
+    // The single part's discipline (taxonomy slug). Empty is legal for a DRAFT; «Створити» (publish) requires it, checked
+    // in the final pass — not in ValidateWhat, so a half-filled class can still be left for the next step and saved as a draft.
+    public string Discipline { get; set; } = string.Empty;
 
     // Step 3 «Де». The «Обрати на мапі» picker and the D17 online-quota panel arrive in a later slice; this slice holds the
     // format, the place, the chosen hall (У просторі), the off-site address and the online meeting link.

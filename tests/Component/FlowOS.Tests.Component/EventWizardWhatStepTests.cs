@@ -1,21 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
 using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Scheduling;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7317 step 1 — the body of «Що за заняття»: the type segment, the name, the collapsed optional description and «що взяти».
-// It draws the model and writes the person's choices back into it; the rules are the model's (EventWizardModelTests).
+// #7317 step 1 — the body of «Що за заняття»: the type segment, the single-part «Складники практики» discipline, the name,
+// the collapsed optional description and «що взяти». It draws the model and writes the person's choices back into it; the
+// rules are the model's (EventWizardModelTests).
 public sealed class EventWizardWhatStepTests : FlowOSTestContext
 {
     private readonly EventWizardModel _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
     private int _changes;
 
+    // A small list → the OptionPicker renders inline chips (not a sheet), so a test can click one directly.
+    private static readonly IReadOnlyList<PickerOption<string>> Disciplines =
+        [new("hatha", "Хатха-йога"), new("vinyasa", "Віньяса")];
+
     private IRenderedComponent<EventWizardWhatStep> RenderStep(params WhatError[] errors) =>
         Render<EventWizardWhatStep>(p => p
             .Add(x => x.Model, _model)
+            .Add(x => x.Disciplines, Disciplines)
             .Add(x => x.Errors, errors)
             .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
 
@@ -45,6 +52,36 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
     {
         Assert.Empty(RenderStep().FindAll(".wzt-err"));
         Assert.Single(RenderStep(WhatError.TitleRequired).FindAll(".wzt-err"));
+    }
+
+    // #7317 — «Складники практики», the interim single part: a discipline pick from the taxonomy (owner 2026-10-19).
+    [Fact]
+    public void TheDisciplinePicker_ShowsTheTaxonomyOptions()
+    {
+        var cut = RenderStep();
+
+        var chips = cut.FindAll(".opt-chip").Select(c => c.TextContent).ToArray();
+        Assert.Contains(chips, t => t.Contains("Хатха-йога"));
+        Assert.Contains(chips, t => t.Contains("Віньяса"));
+    }
+
+    [Fact]
+    public void PickingADiscipline_WritesTheSlugToTheModel()
+    {
+        var cut = RenderStep();
+
+        cut.FindAll(".opt-chip").First(c => c.TextContent.Contains("Віньяса")).Click();
+
+        Assert.Equal("vinyasa", _model.Discipline);
+        Assert.True(_changes > 0);
+    }
+
+    // The discipline error is a publish-time refusal (never a leave-rule), so it renders only when the final pass supplies it.
+    [Fact]
+    public void TheDisciplineError_RendersWhenPublishRefusesIt()
+    {
+        Assert.Empty(RenderStep().FindAll(".wzt-err"));
+        Assert.Single(RenderStep(WhatError.DisciplineRequired).FindAll(".wzt-err"));
     }
 
     [Fact]

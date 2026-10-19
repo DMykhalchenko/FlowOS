@@ -16,6 +16,20 @@
         <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
     </div>
 
+    @* «Складники практики», interim single part (owner 2026-10-19): one discipline pick from the taxonomy. The part's
+       leader and duration are the class's «Веде» (step 4) and duration (step 2), not re-entered here; «+ Додати частину»
+       and a parts list wait for the parts domain (DEC-229 item 3, #7345). In the wizard the teacher is step 4, so the
+       list is the FULL taxonomy — not filtered by the teacher the way the flat form does (#5871), which has it on screen. *@
+    <div class="wzt-group">
+        <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Parts"]</span></div>
+        <OptionPicker TValue="string" Name="wzt-discipline" Label="@Shared["Wizard.What.Discipline"].Value" Options="Disciplines"
+                      Placeholder="@Shared["Wizard.What.DisciplinePlaceholder"].Value" Value="@Model.Discipline" ValueChanged="OnDisciplineChanged" />
+        @if (Has(WhatError.DisciplineRequired))
+        {
+            <p class="wzt-err" role="alert">@Shared["Wizard.What.ErrDisciplineRequired"]</p>
+        }
+    </div>
+
     <FlowLineField Label="@Shared["Wizard.What.Title"].Value" Name="wzt-title" Value="@Model.Title" ValueChanged="OnTitleChanged"
                    MaxLength="EventWizardModel.TitleMaxLength" />
     @if (Has(WhatError.TitleRequired))
@@ -40,6 +54,10 @@
     [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
 
     [Parameter] public IReadOnlyCollection<WhatError> Errors { get; set; } = [];
+
+    // The discipline taxonomy, loaded once by the create page and threaded down — the single part's «Складники практики»
+    // pick. The wizard runs no query of its own, exactly as step 3/4 take their halls/instructors from the host.
+    [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
@@ -97,6 +115,12 @@
     private async Task OnBringChanged(string? value)
     {
         Model.BringWhat = value ?? string.Empty;
+        await ChangedAsync();
+    }
+
+    private async Task OnDisciplineChanged(string? value)
+    {
+        Model.Discipline = value ?? string.Empty;
         await ChangedAsync();
     }
 

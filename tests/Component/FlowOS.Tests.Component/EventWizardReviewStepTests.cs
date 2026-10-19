@@ -17,6 +17,8 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
     private static readonly Guid TeacherId = Guid.NewGuid();
     private static readonly IReadOnlyList<HallDto> Halls = [new(HallId, "Світлий зал", 14, null, null, [])];
     private static readonly IReadOnlyList<StudioInstructorDto> Teachers = [new(TeacherId, "Марія Бондар", null)];
+    private static readonly IReadOnlyList<FlowOS.Web.Components.Shared.PickerOption<string>> Disciplines =
+        [new("vinyasa", "Віньяса"), new("hatha", "Хатха-йога")];
 
     private readonly List<int> _edited = [];
 
@@ -24,6 +26,7 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
     {
         var m = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
         m.Title = "Вечірня віньяса";
+        m.Discipline = "vinyasa";
         m.InstructorId = TeacherId;
         m.HallId = HallId;
         m.HallCapacity = 14;
@@ -37,6 +40,7 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
             .Add(x => x.Model, model)
             .Add(x => x.Halls, Halls)
             .Add(x => x.Instructors, Teachers)
+            .Add(x => x.Disciplines, Disciplines)
             .Add(x => x.OnEdit, EventCallback.Factory.Create<int>(this, _edited.Add)));
 
     private static string Row(IRenderedComponent<EventWizardReviewStep> cut, int index) =>
@@ -61,9 +65,12 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WhatRow_NamesTheTitle()
+    public void WhatRow_NamesTheDisciplineAndTitle()
     {
-        Assert.Contains("Вечірня віньяса", Row(RenderReview(Model()), 0));
+        var what = Row(RenderReview(Model()), 0);
+
+        Assert.Contains("Віньяса", what);          // the single-part discipline, by label not slug
+        Assert.Contains("Вечірня віньяса", what);
     }
 
     [Fact]

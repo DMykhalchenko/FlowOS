@@ -34,6 +34,9 @@
     [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
 
+    // The discipline taxonomy, so the «Що» row can name the single part's discipline by its label, not its slug (#7317).
+    [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
+
     // «Змінити» on a row raises the step it edits; the host decides whether to go (D13-W2: a jump validates on the way).
     [Parameter] public EventCallback<int> OnEdit { get; set; }
 
@@ -52,8 +55,16 @@
     {
         get
         {
-            var type = TypeLabel(Model.Type);
-            return string.IsNullOrWhiteSpace(Model.Title) ? type : $"{type} · {Model.Title.Trim()}";
+            var parts = new List<string> { TypeLabel(Model.Type) };
+
+            var discipline = Disciplines.FirstOrDefault(d => d.Value == Model.Discipline)?.Label;
+            if (!string.IsNullOrWhiteSpace(discipline))
+                parts.Add(discipline);
+
+            if (!string.IsNullOrWhiteSpace(Model.Title))
+                parts.Add(Model.Title.Trim());
+
+            return string.Join(" · ", parts);
         }
     }
 
