@@ -81,4 +81,19 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         _model.Format = EventFormat.Online;
         Assert.Single(RenderStep(WhereError.MeetingLinkRequired).FindAll(".wzd-err"));
     }
+
+    // Code review #7317 S3a: switching away from online drops the typed link so it never reaches the save hidden.
+    [Fact]
+    public void SwitchingAwayFromOnline_ClearsTheMeetingLink()
+    {
+        var cut = RenderStep();
+        SegItems(cut, 0)[1].Click(); // Online
+        cut.Find("input[name=wzd-link]").Change("https://meet.example/x");
+        Assert.Equal("https://meet.example/x", _model.MeetingLink);
+
+        SegItems(cut, 0)[0].Click(); // back to Offline
+
+        Assert.Equal(string.Empty, _model.MeetingLink);
+        Assert.Empty(cut.FindAll("input[name=wzd-link]"));
+    }
 }

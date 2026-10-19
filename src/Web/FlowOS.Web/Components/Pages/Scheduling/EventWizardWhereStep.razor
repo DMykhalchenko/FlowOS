@@ -86,15 +86,18 @@
     {
         if (index >= 0 && index < FormatOrder.Length)
         {
-            Model.Format = FormatOrder[index];
+            Model.SetFormat(FormatOrder[index]);
             await ChangedAsync();
         }
     }
 
     private async Task OnPlaceChanged(int index)
     {
-        Model.Place = (EventPlace)index;
-        await ChangedAsync();
+        if (Enum.IsDefined(typeof(EventPlace), index))
+        {
+            Model.SetPlace((EventPlace)index);
+            await ChangedAsync();
+        }
     }
 
     private async Task OnAddressChanged(string? value)

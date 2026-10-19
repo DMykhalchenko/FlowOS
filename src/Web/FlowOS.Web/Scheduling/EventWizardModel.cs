@@ -144,14 +144,42 @@ public sealed class EventWizardModel
         return errors;
     }
 
+    // Changing the format drops what the new format no longer uses, so a value typed for one format and hidden by
+    // another never reaches the save (code review #7317 S3a): an offline class keeps no meeting link, an online one no address.
+    public void SetFormat(EventFormat format)
+    {
+        Format = format;
+        if (!IsOffline)
+            Address = string.Empty;
+        if (!IsOnline)
+            MeetingLink = string.Empty;
+    }
+
+    // «У просторі» has no off-site address; dropping it keeps a hidden value from reaching the save.
+    public void SetPlace(EventPlace place)
+    {
+        Place = place;
+        if (place == EventPlace.InStudio)
+            Address = string.Empty;
+    }
+
+    // «Any link is accepted» (canon) keeps this LENIENT — any meeting platform's URL, with or without a scheme
+    // (people paste «meet.google.com/abc»). It only rules out what is plainly not a link ("tomorrow", a value with a
+    // space, an empty one), so the step is not left with nothing to join. Provider recognition («Google Meet ✓») is #7367.
+    private static bool IsUsableLink(string link)
+    {
+        var trimmed = (link ?? string.Empty).Trim();
+        return trimmed.Length > 0 && !trimmed.Any(char.IsWhiteSpace) && trimmed.Contains('.');
+    }
+
     // Step 3 leaves forward (D45) once the chosen format has what it needs to be joined: an off-site class an address, an
-    // online class a link. The hall of «У просторі» is chosen in a later slice, so it is not judged here.
+    // online class a usable link. The hall of «У просторі» is chosen in a later slice, so it is not judged here.
     public IReadOnlyList<WhereError> ValidateWhere()
     {
         var errors = new List<WhereError>();
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
-        if (IsOnline && string.IsNullOrWhiteSpace(MeetingLink))
+        if (IsOnline && !IsUsableLink(MeetingLink))
             errors.Add(WhereError.MeetingLinkRequired);
 
         return errors;
