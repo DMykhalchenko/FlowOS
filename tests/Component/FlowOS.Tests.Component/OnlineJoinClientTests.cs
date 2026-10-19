@@ -254,6 +254,51 @@ public sealed class OnlineJoinClientTests
         await _bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #7376 (D17-O6) — «у кімнаті · записані · ще ні»: only the class's host is told, only confirmed bookings count, and «у кімнаті»
+    // is those who joined THROUGH FlowOS.
+    private void BookingsOfTheClass(ScheduleSlot slot, params BookingAggregate[] bookings) =>
+        _bookings.GetBySlotIdsAsync(Arg.Any<IReadOnlyCollection<BookingSlotId>>(), Arg.Any<CancellationToken>()).Returns(bookings);
+
+    [Fact]
+    public async Task GetRoomAsync_Host_CountsConfirmedBookings_AndThoseWhoJoinedThroughFlowOS()
+    {
+        var owner = PlatformActorId.New();
+        var slot = StoredOnlineSlot(tenant: null, owner: SlotOwner.Practitioner(owner));
+        var joined = ConfirmedClientBooking(slot, Client.Create(Studio, "Олена", "Коваль", email: null, phone: "+380671112233", gdprConsentGiven: true));
+        joined.MarkOnlineJoined(DateTimeOffset.UtcNow);
+        var notYet = ConfirmedClientBooking(slot, Client.Create(Studio, "Тарас", "Бондар", email: null, phone: "+380671112244", gdprConsentGiven: true));
+        var alsoNotYet = ConfirmedClientBooking(slot, Client.Create(Studio, "Ірина", "Новак", email: null, phone: "+380671112255", gdprConsentGiven: true));
+        var left = ConfirmedClientBooking(slot, Client.Create(Studio, "Марія", "Гнатюк", email: null, phone: "+380671112266", gdprConsentGiven: true));
+        left.MarkOnlineJoined(DateTimeOffset.UtcNow);
+        left.CancelBecauseClassCancelled(DateTimeOffset.UtcNow);
+        BookingsOfTheClass(slot, joined, notYet, alsoNotYet, left);
+
+        var room = await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, owner, CancellationToken.None);
+
+        Assert.Equal(new OnlineRoomView(InRoom: 1, Booked: 3), room);
+        Assert.Equal(2, room!.NotYet);
+    }
+
+    [Fact]
+    public async Task GetRoomAsync_ForAParticipantOrAStranger_IsNull()
+    {
+        var owner = PlatformActorId.New();
+        var slot = StoredOnlineSlot(tenant: null, owner: SlotOwner.Practitioner(owner));
+        BookingsOfTheClass(slot, ConfirmedClientBooking(slot, Client.Create(Studio, "Олена", "Коваль", email: null, phone: "+380671112233", gdprConsentGiven: true)));
+
+        Assert.Null(await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, PlatformActorId.New(), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetRoomAsync_ForAnInPersonClass_IsNull()
+    {
+        var owner = PlatformActorId.New();
+        var inPerson = ScheduleSlot.Create(null, "Yoga", new(Start, Start.AddHours(1)), 12, "Hatha", null, ownedBy: SlotOwner.Practitioner(owner));
+        _slots.FindByIdAsync(inPerson.Id, Arg.Any<CancellationToken>()).Returns(inPerson);
+
+        Assert.Null(await ClientAt(InWindow).GetRoomAsync(inPerson.Id.Value, owner, CancellationToken.None));
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

@@ -52,7 +52,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
         long? trialDiscountedPriceKopecks = null, BookingPaymentState? paymentState = null,
-        bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null)
+        bool membershipNotCovering = false, FlowOS.Web.Booking.OnlineJoinResult? onlineJoin = null,
+        FlowOS.Web.Booking.OnlineRoomView? onlineRoom = null)
     {
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
@@ -60,6 +61,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             PaymentState = paymentState,
             HoldsNonCoveringMembership = membershipNotCovering,
             OnlineJoin = onlineJoin ?? FlowOS.Web.Booking.OnlineJoinResult.NotAvailable,
+            OnlineRoom = onlineRoom,
         });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
@@ -3383,6 +3385,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public int OnlineJoinCalls { get; private set; }
         // #7368 / #7376 — how often the dock key's server step (record the join, then open) ran.
         public int JoinCommandCalls { get; private set; }
+        // #7376 (D17-O6) — what the host's room-count read answers.
+        public FlowOS.Web.Booking.OnlineRoomView? OnlineRoom { get; set; }
+        public Task<FlowOS.Web.Booking.OnlineRoomView?> GetOnlineRoomAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
+            Task.FromResult(OnlineRoom);
         public Task<FlowOS.Web.Booking.OnlineJoinResult> JoinOnlineAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
         {
             JoinCommandCalls++;
@@ -3641,6 +3647,69 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+    }
+
+    // #7376 (D17-O6) — «Іде зараз · онлайн»: the host's three numbers above the roster, and «Відкрити кімнату» on the dock.
+    [Fact]
+    public async Task Host_OnARunningOnlineClass_SeesTheThreeNumbersAndOpensTheRoomFromTheDock()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var activated = stepScroll.SetupVoid("activate", _ => true);
+        activated.SetVoidResult();
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var begun = DateTimeOffset.UtcNow.AddMinutes(-10);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", begun, begun.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null, Format: "Online"),
+            onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
+                FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)),
+            onlineRoom: new FlowOS.Web.Booking.OnlineRoomView(InRoom: 2, Booked: 3));
+        ActivateHostFacet();
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+        Assert.Empty(cut.FindAll(".ev-room"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Run the class").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-room")));
+        Assert.Equal("Happening now · online", cut.Find(".ev-room-title").TextContent);
+        Assert.Equal(["2", "3", "1"], cut.FindAll(".ev-room-n").Select(n => n.TextContent).ToArray());
+        Assert.Equal(["in the room", "booked", "not yet"], cut.FindAll(".ev-room-l").Select(n => n.TextContent).ToArray());
+        Assert.DoesNotContain(OnlineRoom, cut.Find(".ev-room").InnerHtml);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Open the room");
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Open the room").OnClick.InvokeAsync());
+
+        Assert.Equal(1, _fake!.JoinCommandCalls);
+        Assert.Single(activated.Invocations);
+    }
+
+    // The control: an in-person class's roster draws no room block and no «Open the room» key, whatever the read would say.
+    [Fact]
+    public async Task Host_OnAnInPersonClass_SeesNoRoomBlockAndNoOpenRoomKey()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var begun = DateTimeOffset.UtcNow.AddMinutes(-10);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", begun, begun.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null),
+            onlineRoom: new FlowOS.Web.Booking.OnlineRoomView(InRoom: 2, Booked: 3));
+        ActivateHostFacet();
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Run the class").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-step")));
+        Assert.Empty(cut.FindAll(".ev-room"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Open the room");
     }
 
     [Fact]
