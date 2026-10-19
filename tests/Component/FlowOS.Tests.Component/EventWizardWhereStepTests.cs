@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using AngleSharp.Dom;
 using Bunit;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
 using Xunit;
@@ -14,10 +15,18 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
     private readonly EventWizardModel _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
     private int _changes;
 
+    private static readonly IReadOnlyList<HallDto> Halls = [new(Guid.NewGuid(), "Світлий зал", 14, null, null, [])];
+
     private IRenderedComponent<EventWizardWhereStep> RenderStep(params WhereError[] errors) =>
         Render<EventWizardWhereStep>(p => p
             .Add(x => x.Model, _model)
             .Add(x => x.Errors, errors)
+            .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+
+    private IRenderedComponent<EventWizardWhereStep> RenderWithHalls() =>
+        Render<EventWizardWhereStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Halls, Halls)
             .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
 
     private static IReadOnlyList<IElement> SegItems(IRenderedComponent<EventWizardWhereStep> cut, int group) =>
@@ -80,6 +89,40 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
 
         _model.Format = EventFormat.Online;
         Assert.Single(RenderStep(WhereError.LinkRequired).FindAll(".wzd-err"));
+    }
+
+    [Fact]
+    public void InTheStudio_ShowsTheHallPicker_NotTheAddress()
+    {
+        var cut = RenderStep(); // default: Offline + InStudio
+
+        Assert.Single(cut.FindAll(".wzd-hall"));
+        Assert.Empty(cut.FindAll("input[name=wzd-address]"));
+    }
+
+    [Fact]
+    public void SomewhereElse_ReplacesTheHallPickerWithTheAddress()
+    {
+        var cut = RenderStep();
+
+        SegItems(cut, 1)[1].Click(); // place = Elsewhere
+
+        Assert.Empty(cut.FindAll(".wzd-hall"));
+        Assert.Single(cut.FindAll("input[name=wzd-address]"));
+    }
+
+    // Code review #7317 S3b: toggling to «Інше місце» and back must restore the default hall, not force a re-pick.
+    [Fact]
+    public void TogglingPlaceAwayAndBack_RestoresTheDefaultHall()
+    {
+        _model.HallId = Halls[0].Id; // the host preselected it
+        var cut = RenderWithHalls();
+
+        SegItems(cut, 1)[1].Click(); // «Інше місце» — SetPlace clears the hall
+        Assert.Null(_model.HallId);
+
+        SegItems(cut, 1)[0].Click(); // back to «У просторі»
+        Assert.Equal(Halls[0].Id, _model.HallId);
     }
 
     // Code review #7317 S3a: switching away from online drops the typed link so it never reaches the save hidden.

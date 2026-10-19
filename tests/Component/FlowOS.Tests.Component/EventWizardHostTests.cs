@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -23,6 +24,9 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     // The title is the first line-field of step 1 (the second is the optional «що взяти»).
     private Task NameItAsync(IRenderedComponent<EventWizardHost> cut) =>
         cut.InvokeAsync(() => cut.FindAll("input.lf-input")[0].Change("Практика"));
+
+    // Step 3 «У просторі» needs a hall (#7317 slice S3b); passing one lets the host preselect it so a test can move past step 3.
+    private static readonly IReadOnlyList<HallDto> OneHall = [new(Guid.NewGuid(), "Світлий зал", 14, null, null, [])];
 
     [Fact]
     public void Opens_OnStepOne_WithTheFiveTitles_AndTheCreateDock()
@@ -52,7 +56,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task OnTheLastStep_TheDockOffersTheFinishKey_AndNextCannotGoPastIt()
     {
-        var cut = Render<EventWizardHost>();
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall));
         await NameItAsync(cut);
         for (var i = 0; i < 4; i++)
             await PressAsync(cut, 2);
@@ -65,7 +69,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task ATapOnASegment_JumpsToThatStep()
     {
-        var cut = Render<EventWizardHost>();
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall));
         await NameItAsync(cut);
 
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());

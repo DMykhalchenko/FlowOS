@@ -58,6 +58,7 @@ public enum WhatError
 public enum WhereError
 {
     AddressRequired,
+    HallRequired,
     // Named «LinkRequired», not «MeetingLinkRequired», on purpose: MeetingLinkLeakGuardTests flags any public
     // member NAMED for the link, and an error code carries none — the rename keeps this enum off the leak allowlist.
     LinkRequired,
@@ -84,10 +85,11 @@ public sealed class EventWizardModel
     public string Description { get; set; } = string.Empty;
     public string BringWhat { get; set; } = string.Empty;
 
-    // Step 3 «Де». The hall pick-row (У просторі), the «Обрати на мапі» picker and the D17 online-quota panel arrive in a
-    // later slice; this slice holds the format, the place, the off-site address and the online meeting link.
+    // Step 3 «Де». The «Обрати на мапі» picker and the D17 online-quota panel arrive in a later slice; this slice holds the
+    // format, the place, the chosen hall (У просторі), the off-site address and the online meeting link.
     public EventFormat Format { get; set; } = EventFormat.Offline;
     public EventPlace Place { get; set; } = EventPlace.InStudio;
+    public Guid? HallId { get; set; }
     public string Address { get; set; } = string.Empty;
     public string MeetingLink { get; set; } = string.Empty;
 
@@ -152,17 +154,23 @@ public sealed class EventWizardModel
     {
         Format = format;
         if (!IsOffline)
+        {
             Address = string.Empty;
+            HallId = null;
+        }
         if (!IsOnline)
             MeetingLink = string.Empty;
     }
 
-    // «У просторі» has no off-site address; dropping it keeps a hidden value from reaching the save.
+    // Each place keeps only its own venue field: «У просторі» a hall (no address), «Інше місце» an address (no hall) —
+    // dropping the other keeps a hidden value from reaching the save.
     public void SetPlace(EventPlace place)
     {
         Place = place;
         if (place == EventPlace.InStudio)
             Address = string.Empty;
+        else
+            HallId = null;
     }
 
     // «Any link is accepted» (canon) keeps this LENIENT — any meeting platform's URL, with or without a scheme
@@ -174,11 +182,13 @@ public sealed class EventWizardModel
         return trimmed.Length > 0 && !trimmed.Any(char.IsWhiteSpace) && trimmed.Contains('.');
     }
 
-    // Step 3 leaves forward (D45) once the chosen format has what it needs to be joined: an off-site class an address, an
-    // online class a usable link. The hall of «У просторі» is chosen in a later slice, so it is not judged here.
+    // Step 3 leaves forward (D45) once the chosen format has what it needs to be joined: an in-studio class a hall, an
+    // off-site class an address, an online class a usable link.
     public IReadOnlyList<WhereError> ValidateWhere()
     {
         var errors = new List<WhereError>();
+        if (IsOffline && Place == EventPlace.InStudio && HallId is null)
+            errors.Add(WhereError.HallRequired);
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
         if (IsOnline && !IsUsableLink(MeetingLink))
