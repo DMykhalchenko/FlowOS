@@ -18,6 +18,17 @@ public readonly record struct MeetingLink
     private static readonly string[] PrivateSuffixes =
         [".localhost", ".local", ".internal", ".lan", ".intranet", ".home.arpa"];
 
+    // DEC-232 item 2 — the recognised platforms, matched by the link's host. A constant, never configuration.
+    // A host matches a domain only when it IS that domain or a subdomain of it, so a lookalike that merely
+    // contains the string (zoom.us.evil.example) does not match and falls through to Other.
+    private static readonly (MeetingProvider Provider, string[] Domains)[] KnownProviders =
+    [
+        (MeetingProvider.Zoom, ["zoom.us", "zoom.com"]),
+        (MeetingProvider.GoogleMeet, ["meet.google.com"]),
+        (MeetingProvider.Teams, ["teams.microsoft.com", "teams.live.com"]),
+        (MeetingProvider.YouTube, ["youtube.com", "youtu.be"]),
+    ];
+
     public string Value { get; }
 
     private MeetingLink(string value) => Value = value;
@@ -55,6 +66,25 @@ public readonly record struct MeetingLink
             throw new InvalidOperationException("schedule.meeting_link_invalid");
 
         return new MeetingLink(value);
+    }
+
+    // DEC-232 item 2 — derived, never stored, display only. The Value is already a validated absolute https DNS
+    // URL, so the host re-parse cannot fail for a created link; a default struct (null Value) has no provider.
+    public MeetingProvider Provider => ResolveProvider(Value);
+
+    private static MeetingProvider ResolveProvider(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || !Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            return MeetingProvider.Other;
+
+        var host = uri.IdnHost.TrimEnd('.').ToLowerInvariant();
+
+        foreach (var (provider, domains) in KnownProviders)
+            foreach (var domain in domains)
+                if (host == domain || host.EndsWith("." + domain, StringComparison.Ordinal))
+                    return provider;
+
+        return MeetingProvider.Other;
     }
 
     public override string ToString() => nameof(MeetingLink);
