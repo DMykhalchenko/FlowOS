@@ -172,4 +172,43 @@ public sealed class EventWizardModelTests
 
         Assert.Equal([WhenError.StartInPast, WhenError.SeriesCountInvalid], model.ValidateWhen(Now));
     }
+
+    // #7317 step 1 «Що за заняття» (slice S1)
+
+    [Fact]
+    public void TheDefault_IsAClassWithNoName_AndStep1IsRefusedUntilItIsNamed()
+    {
+        var model = Valid();
+
+        Assert.Equal(EventType.Class, model.Type);
+        Assert.Equal(string.Empty, model.Title);
+        Assert.Equal([WhatError.TitleRequired], model.ValidateWhat());
+
+        model.Title = "Ранкова практика";
+        Assert.Empty(model.ValidateWhat());
+    }
+
+    [Fact]
+    public void ANameThatIsOnlyWhitespace_IsNotAName()
+    {
+        var model = Valid();
+        model.Title = "   ";
+
+        Assert.Equal([WhatError.TitleRequired], model.ValidateWhat());
+    }
+
+    [Fact]
+    public void TheType_AndTheOptionalText_AreHeldOnTheModel()
+    {
+        var model = Valid();
+        model.Type = EventType.Masterclass;
+        model.Title = "Майстерня дихання";
+        model.Description = "Два блоки з перервою.";
+        model.BringWhat = "килимок, вода";
+
+        Assert.Equal(EventType.Masterclass, model.Type);
+        Assert.Equal("Два блоки з перервою.", model.Description);
+        Assert.Equal("килимок, вода", model.BringWhat);
+        Assert.Empty(model.ValidateWhat());
+    }
 }

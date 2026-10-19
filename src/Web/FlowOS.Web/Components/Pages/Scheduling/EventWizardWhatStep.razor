@@ -1,0 +1,104 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7317 step 1 «Що за заняття» (docs/ui/pages/admin/schedule/new/spec.md → The five steps), slice S1: the type as an
+   underlined segment (D13-W5: a single choice among 2–4 short options), the name as a line-field, an optional collapsed
+   description and the optional «Що взяти з собою» beneath it (owner Q1/Q7). Організатор (#7431), Складники практики
+   (DEC-226) and Обкладинка arrive in later slices. The state is the EventWizardModel the host passes, and the rule that
+   stops the step being left — a name is required — is the model's. *@
+
+<div class="wzt">
+    <div class="wzt-group">
+        <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Type"]</span></div>
+        <FlowSegmented Items="_typeLabels" AriaLabel="@Shared["Wizard.What.Type"].Value" ActiveIndex="TypeIndex" ActiveIndexChanged="OnTypeChanged" />
+    </div>
+
+    <FlowLineField Label="@Shared["Wizard.What.Title"].Value" Name="wzt-title" Value="@Model.Title" ValueChanged="OnTitleChanged"
+                   MaxLength="EventWizardModel.TitleMaxLength" />
+    @if (Has(WhatError.TitleRequired))
+    {
+        <p class="wzt-err" role="alert">@Shared["Wizard.What.ErrTitleRequired"]</p>
+    }
+
+    @if (_descriptionOpen)
+    {
+        <FlowTextarea Label="@Shared["Wizard.What.Description"].Value" Name="wzt-description" Rows="3"
+                      Value="@Model.Description" ValueChanged="OnDescriptionChanged" />
+    }
+    else
+    {
+        <button type="button" class="wzt-add" @onclick="OpenDescription">@Shared["Wizard.What.AddDescription"]</button>
+    }
+
+    <FlowLineField Label="@Shared["Wizard.What.Bring"].Value" Name="wzt-bring" Value="@Model.BringWhat" ValueChanged="OnBringChanged" Optional="true" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter] public IReadOnlyCollection<WhatError> Errors { get; set; } = [];
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    // The display order of the type segment, decoupled from the enum's numeric values: the labels and the ActiveIndex
+    // both read it, so a value added mid-enum (EventType is persisted by name, not ordinal) cannot silently mis-map here.
+    private static readonly EventType[] TypeOrder = [EventType.Class, EventType.Masterclass, EventType.Individual];
+
+    private bool _descriptionOpen;
+    private string[] _typeLabels = [];
+
+    protected override void OnInitialized()
+    {
+        _typeLabels = [.. TypeOrder.Select(LabelFor)];
+        // A description already on the model (edit/clone) opens expanded and STAYS open: gating on the model's own
+        // emptiness instead would snap the field shut the moment the person cleared it mid-edit (code review #7317).
+        _descriptionOpen = !string.IsNullOrEmpty(Model.Description);
+    }
+
+    // Spelled out per value, not built from a prefix: every localizer key must be a literal the resx guard can find.
+    private string LabelFor(EventType type) => type switch
+    {
+        EventType.Class => Shared["Wizard.What.TypeClass"].Value,
+        EventType.Masterclass => Shared["Wizard.What.TypeMasterclass"].Value,
+        EventType.Individual => Shared["Wizard.What.TypeIndividual"].Value,
+        _ => string.Empty,
+    };
+
+    private int TypeIndex => Array.IndexOf(TypeOrder, Model.Type);
+
+    private bool Has(WhatError error) => Errors.Contains(error);
+
+    private async Task ChangedAsync() => await OnChanged.InvokeAsync();
+
+    private async Task OnTypeChanged(int index)
+    {
+        if (index >= 0 && index < TypeOrder.Length)
+        {
+            Model.Type = TypeOrder[index];
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnTitleChanged(string? value)
+    {
+        Model.Title = value ?? string.Empty;
+        await ChangedAsync();
+    }
+
+    private async Task OnDescriptionChanged(string? value)
+    {
+        Model.Description = value ?? string.Empty;
+        await ChangedAsync();
+    }
+
+    private async Task OnBringChanged(string? value)
+    {
+        Model.BringWhat = value ?? string.Empty;
+        await ChangedAsync();
+    }
+
+    private void OpenDescription() => _descriptionOpen = true;
+}

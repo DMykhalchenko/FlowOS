@@ -19,6 +19,11 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     private Task PressAsync(IRenderedComponent<EventWizardHost> cut, int key) =>
         cut.InvokeAsync(() => Dock.Current!.Keys![key].OnClick.InvokeAsync());
 
+    // Step 1 refuses to be left without a name (#7317 slice S1); every test that moves past it first gives the class one.
+    // The title is the first line-field of step 1 (the second is the optional «що взяти»).
+    private Task NameItAsync(IRenderedComponent<EventWizardHost> cut) =>
+        cut.InvokeAsync(() => cut.FindAll("input.lf-input")[0].Change("Практика"));
+
     [Fact]
     public void Opens_OnStepOne_WithTheFiveTitles_AndTheCreateDock()
     {
@@ -34,6 +39,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public async Task Next_GoesForward_AndBack_GoesBack()
     {
         var cut = Render<EventWizardHost>();
+        await NameItAsync(cut);
 
         await PressAsync(cut, 2);
         Assert.Equal("When", cut.Find("h1").TextContent);
@@ -47,6 +53,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public async Task OnTheLastStep_TheDockOffersTheFinishKey_AndNextCannotGoPastIt()
     {
         var cut = Render<EventWizardHost>();
+        await NameItAsync(cut);
         for (var i = 0; i < 4; i++)
             await PressAsync(cut, 2);
 
@@ -59,6 +66,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public async Task ATapOnASegment_JumpsToThatStep()
     {
         var cut = Render<EventWizardHost>();
+        await NameItAsync(cut);
 
         await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
 
@@ -77,6 +85,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public async Task StepTwo_ShowsItsBody_AndTheDefaultIsAStartThatMayBeLeft()
     {
         var cut = Render<EventWizardHost>();
+        await NameItAsync(cut);
 
         await PressAsync(cut, 2);
 
@@ -90,6 +99,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public async Task AStartInThePast_StopsNext_ShowsWhy_AndFixingItClearsTheMessageAndLetsTheStepGo()
     {
         var cut = Render<EventWizardHost>();
+        await NameItAsync(cut);
         await PressAsync(cut, 2);
         await SetOtherDateAsync(cut, DateIn(-21));
 
@@ -109,6 +119,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     public async Task AJumpForward_CannotGoRoundAStepThatRefuses_ButBackIsAlwaysFree()
     {
         var cut = Render<EventWizardHost>();
+        await NameItAsync(cut);
         await PressAsync(cut, 2);
         await SetOtherDateAsync(cut, DateIn(-21));
 

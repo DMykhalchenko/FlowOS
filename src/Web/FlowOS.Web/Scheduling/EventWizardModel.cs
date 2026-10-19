@@ -4,6 +4,15 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Scheduling;
 
+// Step 1 «Тип» (D13-W5, owner Q5/CR-1): a single choice among three — an underlined segment, persisted by NAME
+// (ScheduleSlot.EventType is a string, not an ordinal), so a new value may be added without renumbering.
+public enum EventType
+{
+    Class = 0,
+    Masterclass = 1,
+    Individual = 2,
+}
+
 public enum EventRepeat
 {
     Once = 0,
@@ -25,6 +34,11 @@ public enum WhenError
     SeriesUntilInvalid,
 }
 
+public enum WhatError
+{
+    TitleRequired,
+}
+
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
 // decide whether a step may be left live here too, so they are tested without a page. Times are the STUDIO's wall clock (StudioTime), never UTC: the
 // caller hands in "now" in that frame, and converts to an instant at the one place the class is saved.
@@ -35,6 +49,16 @@ public sealed class EventWizardModel
     public const int DefaultDurationMinutes = 60;
     public const int DefaultSeriesCount = 8;
     public const int MaxSeriesCount = CreateSlotSeriesHandler.MaxOccurrences;
+
+    // The longest title the Web layer offers to type; the domain enforces its own bound on save.
+    public const int TitleMaxLength = 120;
+
+    // Step 1 «Що за заняття». Складники (DEC-226), Організатор (#7431) and Обкладинка arrive in later slices;
+    // what this slice holds is the type, the name, the optional description and the optional «що взяти з собою».
+    public EventType Type { get; set; } = EventType.Class;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string BringWhat { get; set; } = string.Empty;
 
     public DateOnly Date { get; set; }
     public TimeOnly Start { get; set; }
@@ -76,6 +100,17 @@ public sealed class EventWizardModel
 
     // The moment of the date change keeps the time of day and the duration — only the day moves (#7170).
     public void MoveToDate(DateOnly date) => Date = date;
+
+    // Step 1 leaves forward only with a name (D45). The domain is the final authority on the title; this is the
+    // per-step courtesy so the person is not carried to step 2 with nothing to call the class.
+    public IReadOnlyList<WhatError> ValidateWhat()
+    {
+        var errors = new List<WhatError>();
+        if (string.IsNullOrWhiteSpace(Title))
+            errors.Add(WhatError.TitleRequired);
+
+        return errors;
+    }
 
     public IReadOnlyList<WhenError> ValidateWhen(DateTime studioNow)
     {
