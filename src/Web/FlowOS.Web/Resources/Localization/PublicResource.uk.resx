@@ -5055,4 +5055,16 @@
   <data name="Booking.Guest.ClaimSent" xml:space="preserve">
     <value>Ми надіслали лист на пошту {0}. Підтвердіть там, що це ваш номер, і поверніться сюди, щоб записатися.</value>
   </data>
+  <data name="Detail.JoinStepAria" xml:space="preserve">
+    <value>Приєднатися до онлайн-заняття</value>
+  </data>
+  <data name="Detail.JoinIn" xml:space="preserve">
+    <value>через {0} хв</value>
+  </data>
+  <data name="Detail.JoinToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="Detail.JoinOnlineLabel" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
 </root>

@@ -152,6 +152,20 @@
   .state.live{color:var(--take);box-shadow:inset 0 0 0 1px var(--take)}
   .banner.own{color:var(--sumi-3);background:none;border-radius:0;padding:8px 2px;font-size:13px}
 
+
+  /* #7376 — the «Приєднатися» short sheet as a step (component-canon §4e) */
+  .ejs{display:flex;flex-direction:column;gap:4px;padding:6px 4px}
+  .ejs-title{font:700 26px/1.15 var(--serif, 'Cormorant Garamond', serif);color:var(--sumi);text-align:center}
+  .ejs-who{font-size:14px;color:var(--sumi-3);text-align:center;margin-bottom:8px}
+  .ejs-time{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .ejs-range{font:600 32px/1.1 var(--serif, 'Cormorant Garamond', serif);color:var(--sumi)}
+  .ejs-aside{font-size:14px;color:var(--sumi-3);text-align:right}
+  .ejs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+  .ejs-label{font-size:16px;color:var(--sumi)}
+  .ejs-value{font-size:14px;color:var(--sumi-3)}
+  .ejs-value.paid{color:var(--take)}
+  .ejs-value.awaiting{color:var(--ouchre, #b5532f)}
+
   /* morphed nav-dock */
   .dock{margin:18px auto 0;width:max-content;display:flex;gap:6px;background:var(--paper-1);
     border:1px solid var(--line-1);border-radius:16px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
@@ -399,6 +413,19 @@
     </div>
     <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">↗</span>Приєднатись</button><button class="dk primary"><span class="g">⇄</span>Перенести</button><button class="dk danger"><span class="g">×</span>Скасувати</button></div>
     <p class="note">#6978 / DEC-163 — an online class has no hall: the place block's «Місце» row reads <b>«Онлайн»</b> and there is no hall photo. For a CONFIRMED participant, inside the join window, the dock gains <b>«Приєднатись»</b> (Primary, verb only) which opens the room in a NEW tab with <code>noopener noreferrer</code>. The link is never printed in the body. It is also shown to the class's host/instructor with no window.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">5e · Booked · online class · «Приєднатись» short sheet (a participant, 12 min before the start)</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="ejs" role="group" aria-label="Приєднатися до онлайн-заняття">
+        <div class="ejs-title">Ранкова віньяса</div>
+        <div class="ejs-who">Марія Бондар</div>
+        <div class="ejs-time"><span class="ejs-range">08:00 – 09:00</span><span class="ejs-aside">через 12 хв</span></div>
+        <div class="ejs-row"><span class="ejs-label">Google Meet</span><span class="ejs-value paid">оплачено</span></div>
+      </div>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">↗</span>Приєднатись</button></div>
+    <p class="note">#7376 (D17-O3, O4; component-canon §4e) — a participant's «Приєднатись» key opens this STEP in the component's own body (§6b), not a nested sheet. Title and «who»; the time line with ONE clarification on the right — the countdown «через N хв» only under the person's threshold (30 min until the setting exists), otherwise «сьогодні» or the date, «Іде зараз» once it has begun; one fact row «platform · payment», the value coloured by urgency («оплачено» green, «не оплачено» terracotta, no value when there is nothing to say). No captions and <b>no link</b> — the platform's name is all it learns. Dock: «Назад · Приєднатись»; the key records the join first and only then opens the room. The class's host and instructor keep the direct key.</p>
   </div>
   <div class="frame">
     <p class="cap">5d · Booked · online class · before the join window</p>

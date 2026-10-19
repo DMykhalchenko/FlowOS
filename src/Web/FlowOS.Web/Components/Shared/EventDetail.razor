@@ -443,6 +443,17 @@
             </div>
         }
 
+        @* #7376 (D17-O3) — «Приєднатися»: the short-sheet body as a step. The dock carries «Назад · Приєднатись»; the key runs the join command
+           first and only then opens the room (ActivateJoinLinkAsync). The link is never drawn — only the platform's name. *@
+        @if (_step == Step.Join)
+        {
+            <div @ref="_stepRef">
+                <EventJoinStep Title="@_model.Title" Who="@(string.IsNullOrWhiteSpace(_model.InstructorDisplayName) ? _model.StudioName : _model.InstructorDisplayName)"
+                               Start="@_model.StartUtc" End="@_model.EndUtc" Now="@DateTimeOffset.UtcNow" Provider="@_join.Provider"
+                               PaymentLabel="@JoinPaymentLabel" PaymentModifier="@JoinPaymentModifier" />
+            </div>
+        }
+
         @* #3402 — the payment step. Not a nested sheet (component-canon §6b): a scriptless native form POST
            to LiqPay's hosted checkout, same CSP-safe pattern as BookingPage.razor's PayRedirect state. No
            dock confirm key — the form's own submit button IS the confirm action. *@
@@ -1235,7 +1246,7 @@
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, Join }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -1352,6 +1363,31 @@
     private ElementReference _joinLinkRef;
     private bool JoinOpensLineShown => _join is { State: FlowOS.Web.Booking.OnlineJoinState.NotYetOpen, OpensAtUtc: not null };
     private bool JoinLinkRevealed => _join is { State: FlowOS.Web.Booking.OnlineJoinState.Revealed, Link: not null };
+
+    // #7376 (D17-O2) — a PARTICIPANT's «Приєднатись» opens the short sheet first; the class's host and instructor keep the direct key
+    // («Відкрити» with the host room is a later slice), since the sheet is the participant's last look before going in.
+    private DockKey JoinEntryKey(bool isHostStaff) => isHostStaff
+        ? new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy)
+        : new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, OpenJoinStep), DockKeyKind.Primary, Enabled: !_busy);
+
+    private void OpenJoinStep()
+    {
+        _step = Step.Join;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // D17-L1 — the sheet states a payment only when it is a fact worth stating: paid (green), owed (terracotta), by membership. Nothing otherwise.
+    private string? JoinPaymentLabel => _paymentState?.Mark is BookingPaymentMark.Paid or BookingPaymentMark.AwaitingPayment or BookingPaymentMark.Membership
+        ? PaymentMarkLabel(_paymentState.Mark)
+        : null;
+
+    private string JoinPaymentModifier => _paymentState?.Mark switch
+    {
+        BookingPaymentMark.Paid => "paid",
+        BookingPaymentMark.AwaitingPayment => "awaiting",
+        _ => "neutral",
+    };
 
     private async Task ActivateJoinLinkAsync()
     {
@@ -1671,6 +1707,11 @@
     {
         // «Назад» is present in EVERY event-dock state — including loading/error/not-found and the
         // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
+        // #7376 — the window closed or the booking was lost while the «Приєднатися» sheet was open (the answer is no longer Revealed, however it was
+        // re-read): the sheet closes with its key, leaving the one «не доступно» answer rather than a step with nothing to confirm.
+        if (_step == Step.Join && !JoinLinkRevealed)
+            _step = Step.None;
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
@@ -1695,6 +1736,12 @@
                 // A move, not a destructive act — Primary, and enabled only once a new slot is picked.
                 keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmReschedule), DockKeyKind.Primary,
                     Enabled: _selectedNewSlotId is not null && !_busy));
+            }
+            else if (_step == Step.Join)
+            {
+                // #7376 — the confirm of the short sheet; the key only exists while the guarded read still says Revealed.
+                if (JoinLinkRevealed)
+                    keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
             else if (_step == Step.Pay)
             {
@@ -1805,7 +1852,7 @@
                 // #6978 — an online class by an independent practitioner is venue-less too: its attendee's booking
                 // is keyed by the actor (GetMyBookingId is tenant-only), so the guarded read decides, not a booking id.
                 if (JoinLinkRevealed)
-                    keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(JoinEntryKey(isHostStaff: _ownsVenuelessSlot));
 
                 if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow)
                 {
@@ -1886,7 +1933,7 @@
             // #6978 / DEC-163 — «Приєднатись»: only while the guarded read says Revealed (a confirmed participant
             // inside the join window, or the class's host staff). Before the window the body's line says when.
             if (JoinLinkRevealed)
-                keys.Add(new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(JoinEntryKey(isHostStaff: _canEdit || _canConduct));
 
             if (_myBookingId is not null)
             {
