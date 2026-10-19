@@ -39,6 +39,10 @@
     {
         <EventWizardWhereStep Model="_model" Halls="Halls" Errors="_whereErrors" OnChanged="WhereChanged" />
     }
+    else if (_step == 4)
+    {
+        <EventWizardWhoStep Model="_model" Halls="Halls" Errors="_whoErrors" OnChanged="WhoChanged" />
+    }
 </FlowWizardShell>
 
 @code {
@@ -55,6 +59,7 @@
     private IReadOnlyList<WhatError> _whatErrors = [];
     private IReadOnlyList<WhenError> _whenErrors = [];
     private IReadOnlyList<WhereError> _whereErrors = [];
+    private IReadOnlyList<WhoError> _whoErrors = [];
 
     private DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
 
@@ -84,6 +89,7 @@
         if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
             _model.HallId = Halls[0].Id;
+            _model.Seats = Halls[0].Capacity; // fill the room by default (#2825); step 4's stepper trims it down
             _hallDefaulted = true;
         }
     }
@@ -136,6 +142,9 @@
             case 3:
                 _whereErrors = _model.ValidateWhere();
                 return _whereErrors.Count == 0;
+            case 4:
+                _whoErrors = _model.ValidateWho();
+                return _whoErrors.Count == 0;
             default:
                 return true;
         }
@@ -158,6 +167,12 @@
     {
         if (_whereErrors.Count > 0)
             _whereErrors = _model.ValidateWhere();
+    }
+
+    private void WhoChanged()
+    {
+        if (_whoErrors.Count > 0)
+            _whoErrors = _model.ValidateWho();
     }
 
     private static Task NotYetAsync() => Task.CompletedTask;

@@ -64,6 +64,12 @@ public enum WhereError
     LinkRequired,
 }
 
+public enum WhoError
+{
+    SeatsInvalid,
+    PriceNegative,
+}
+
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
 // decide whether a step may be left live here too, so they are tested without a page. Times are the STUDIO's wall clock (StudioTime), never UTC: the
 // caller hands in "now" in that frame, and converts to an instant at the one place the class is saved.
@@ -95,6 +101,12 @@ public sealed class EventWizardModel
 
     public bool IsOffline => Format is EventFormat.Offline or EventFormat.Hybrid;
     public bool IsOnline => Format is EventFormat.Online or EventFormat.Hybrid;
+
+    // Step 4 «Хто й скільки» (slice S4a): the seats and the price. «Веде», the memberships, the trial/queue switches and the
+    // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
+    // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
+    public int Seats { get; set; } = 1;
+    public decimal Price { get; set; }
 
     public DateOnly Date { get; set; }
     public TimeOnly Start { get; set; }
@@ -193,6 +205,19 @@ public sealed class EventWizardModel
             errors.Add(WhereError.AddressRequired);
         if (IsOnline && !IsUsableLink(MeetingLink))
             errors.Add(WhereError.LinkRequired);
+
+        return errors;
+    }
+
+    // Step 4 leaves forward (D45) with at least one seat and a non-negative price. The hall's ceiling on the seats is a UI
+    // bound the stepper enforces, so it is not re-judged here; a free class (price 0) is always valid.
+    public IReadOnlyList<WhoError> ValidateWho()
+    {
+        var errors = new List<WhoError>();
+        if (Seats < 1)
+            errors.Add(WhoError.SeatsInvalid);
+        if (Price < 0)
+            errors.Add(WhoError.PriceNegative);
 
         return errors;
     }

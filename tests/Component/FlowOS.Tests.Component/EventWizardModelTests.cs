@@ -341,4 +341,23 @@ public sealed class EventWizardModelTests
         model.MeetingLink = "https://zoom.us/j/123";
         Assert.Empty(model.ValidateWhere());
     }
+
+    // #7317 step 4 «Хто й скільки» (slice S4a)
+
+    [Fact]
+    public void Step4_NeedsAtLeastOneSeat_AndANonNegativePrice()
+    {
+        var model = Valid();
+        Assert.Empty(model.ValidateWho()); // default: one seat, free
+
+        model.Seats = 0;
+        Assert.Equal([WhoError.SeatsInvalid], model.ValidateWho());
+
+        model.Seats = 1;
+        model.Price = -5m;
+        Assert.Equal([WhoError.PriceNegative], model.ValidateWho());
+
+        model.Price = 150m; // a priced class is fine, 0 (free) is too
+        Assert.Empty(model.ValidateWho());
+    }
 }

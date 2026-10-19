@@ -2310,6 +2310,21 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.ErrHall" xml:space="preserve">
     <value>Choose a hall</value>
   </data>
+  <data name="Wizard.Who.Seats" xml:space="preserve">
+    <value>Seats</value>
+  </data>
+  <data name="Wizard.Who.SeatsHallHint" xml:space="preserve">
+    <value>up to {0} in this hall</value>
+  </data>
+  <data name="Wizard.Who.ErrSeats" xml:space="preserve">
+    <value>At least one seat</value>
+  </data>
+  <data name="Wizard.Who.Price" xml:space="preserve">
+    <value>Price, ₴</value>
+  </data>
+  <data name="Wizard.Who.ErrPrice" xml:space="preserve">
+    <value>The price can't be negative</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Date</value>
   </data>
