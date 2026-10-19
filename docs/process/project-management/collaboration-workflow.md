@@ -58,6 +58,11 @@ Transition guards:
 - `In Progress -> In Review`: implementation + tests + docs updates complete.
 - `In Review -> Done`: review approved, CI green, DoD satisfied.
 - `Any -> Blocked`: explicit blocker and owner/time-to-unblock recorded.
+  - **A `status:blocked` label without a written reason is not allowed** (owner, 2026-10-19 15:10, DEC-368). The
+    reason is a native `blocked by` relation (`flowos issue block <N> --by <M>`, which writes GitHub's native
+    relation too) **and** a comment that says why. A relation to an already-closed issue records nothing.
+  - **No blocker, only no occasion → `status:deferred`**, with the condition to bring it back in a comment and
+    the claim released; not `blocked`.
 
 ## Weekly Collaboration Cadence
 
@@ -88,6 +93,13 @@ Transition guards:
   - traceability section is incomplete
   - required tests are missing without justification
   - architecture/process docs are stale for changed behavior
+- **A red CI is not for review** (owner, 2026-10-19 10:40, DEC-368). The author reads the run
+  (`flowos pipeline status <run-id>`), fixes it, and only a green head goes to the reviewer; the reviewer is not the
+  author, and nobody merges their own PR.
+- **Review identity.** Do not put an approve on a PR whose author is the same login as the token that would sign
+  the review (owner, 2026-10-19 15:10, a rule *until the second accounts exist*); a PR opened by `flowos-daemon`
+  can be approved. This narrows the earlier rule of 2026-10-18 14:20 — «QA формально не одобряет (общий
+  аккаунт), approve ставят Tesseract или Zenbook» — and the later wording governs where they differ.
 
 ## Early Feedback Guardrail Chain
 
