@@ -110,14 +110,14 @@
 
     private async Task OnHallSelected(HallDto hall)
     {
-        Model.HallId = hall.Id;
+        Model.SetHall(hall.Id, hall.Capacity);
         await ChangedAsync();
     }
 
     // Clearing leaves the required hall unset, so the step refuses to be left until another is picked (D45).
     private async Task OnHallCleared()
     {
-        Model.HallId = null;
+        Model.ClearHall();
         await ChangedAsync();
     }
 
@@ -153,7 +153,7 @@
             // Returning to «У просторі» restores the default hall (#2825), so a toggle away and back is not a forced
             // re-pick; a deliberate clear (the ×) stays cleared because it does not run through here (code review #7317 S3b).
             if (Model.Place == EventPlace.InStudio && Model.HallId is null && Halls.Count > 0)
-                Model.HallId = Halls[0].Id;
+                Model.SetHall(Halls[0].Id, Halls[0].Capacity);
             await ChangedAsync();
         }
     }

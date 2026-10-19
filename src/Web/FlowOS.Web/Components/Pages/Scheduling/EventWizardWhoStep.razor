@@ -1,6 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
-@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
@@ -45,21 +44,11 @@
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
-
-    // A hall chosen smaller than the seats already set (the person went back and changed rooms) trims the seats to its
-    // ceiling, so the step never holds a seat count the room cannot seat.
-    protected override void OnParametersSet()
-    {
-        if (SelectedHallCapacity is { } cap && Model.Seats > cap)
-            Model.Seats = cap;
-    }
-
-    // The hall ceiling applies only to an in-studio class; an online or off-site class has no hall, so no seat cap.
+    // The hall ceiling applies only to an in-studio class; an online or off-site class has no hall, so no seat cap. The
+    // capacity travels on the model (SetHall trims the seats at the source), so step 4 needs no halls list and no clamp
+    // of its own — the bound holds on every path, not only while this step is on screen.
     private int? SelectedHallCapacity =>
-        Model.IsOffline && Model.Place == EventPlace.InStudio
-            ? Halls.FirstOrDefault(h => h.Id == Model.HallId)?.Capacity
-            : null;
+        Model.IsOffline && Model.Place == EventPlace.InStudio ? Model.HallCapacity : null;
 
     private bool AtCeiling => SelectedHallCapacity is { } cap && Model.Seats >= cap;
 

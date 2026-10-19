@@ -41,7 +41,7 @@
     }
     else if (_step == 4)
     {
-        <EventWizardWhoStep Model="_model" Halls="Halls" Errors="_whoErrors" OnChanged="WhoChanged" />
+        <EventWizardWhoStep Model="_model" Errors="_whoErrors" OnChanged="WhoChanged" />
     }
 </FlowWizardShell>
 
@@ -88,8 +88,9 @@
         // value SetPlace/SetFormat drop (code review #7317 S3b).
         if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
-            _model.HallId = Halls[0].Id;
-            _model.Seats = Halls[0].Capacity; // fill the room by default (#2825); step 4's stepper trims it down
+            _model.SetHall(Halls[0].Id, Halls[0].Capacity);
+            if (_model.Seats == 1) // the untouched default — fill the room (#2825); never discard a seat count already set
+                _model.Seats = Halls[0].Capacity;
             _hallDefaulted = true;
         }
     }

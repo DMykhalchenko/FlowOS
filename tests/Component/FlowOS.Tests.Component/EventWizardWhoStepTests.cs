@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
-using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -9,22 +8,23 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #7317 step 4 — the body of «Хто й скільки» (slice S4a): the seats stepper and the price. It draws the model and writes
-// the person's choices back into it; the rules are the model's (EventWizardModelTests).
+// the person's choices back into it; the rules — including the hall's seat ceiling, which travels on the model — are the
+// model's (EventWizardModelTests).
 public sealed class EventWizardWhoStepTests : FlowOSTestContext
 {
     private readonly EventWizardModel _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
     private int _changes;
 
-    private static readonly IReadOnlyList<HallDto> Hall14 = [new(Guid.NewGuid(), "Світлий зал", 14, null, null, [])];
-
     private IRenderedComponent<EventWizardWhoStep> RenderStep(bool withHall = false, params WhoError[] errors)
     {
         if (withHall)
-            _model.HallId = Hall14[0].Id;
+        {
+            _model.HallId = Guid.NewGuid();
+            _model.HallCapacity = 14;
+        }
 
         return Render<EventWizardWhoStep>(p => p
             .Add(x => x.Model, _model)
-            .Add(x => x.Halls, withHall ? Hall14 : [])
             .Add(x => x.Errors, errors)
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
     }
@@ -50,16 +50,6 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         var cut = RenderStep(withHall: true);
 
         Assert.True(cut.FindAll(".wzo-stepper-btn")[1].HasAttribute("disabled")); // «+» off at the hall's 14
-    }
-
-    [Fact]
-    public void AHallSmallerThanTheSeats_TrimsThemToItsCeiling()
-    {
-        _model.Seats = 30; // carried over from a bigger room
-
-        RenderStep(withHall: true); // the hall seats 14
-
-        Assert.Equal(14, _model.Seats);
     }
 
     [Fact]
