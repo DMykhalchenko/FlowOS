@@ -131,7 +131,7 @@ Creating a premises is a five-step wizard on the shell of `FlowWizardShell` (#73
 
 A window does not cross midnight (B-2): a row's end is later than its start on the same day.
 
-**The evening (DEC-284 D28-E1…E3).** In «Правила оренди» → «Вечір» the evening is a window «Від – До» (18:00–22:00 by default), counted by the 30-minute rental step at the tariff of each step's hour; «Вихідні — увесь день за вечірнім» is off by default. The domain part (`RentalTerms`) is built **before** the price row of the wizard; until it is, step 5 shows no evening row.
+**The evening (DEC-284 D28-E1…E3).** In «Правила оренди» → «Вечір» the evening is a window «Від – До» (18:00–22:00 by default), counted by the 30-minute rental step at the tariff of each step's hour; «Вихідні — увесь день за вечірнім» is off by default. The domain part (`RentalTerms`) is built **before** the price row of the wizard; until it is, step 5 shows no evening row. The order is the domain first — a window instead of the single 17:00 threshold, with tests — and the UI after it (owner, 2026-10-18, DEC-368 item 28).
 
 **Order of work.** (1) the platform fields of DEC-229 item 1 (#7343), (2) the evening window in `RentalTerms`, (3) the wizard in slices behind a default-off release flag, the price step last.
 

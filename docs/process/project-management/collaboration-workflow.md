@@ -96,10 +96,14 @@ Transition guards:
 - **A red CI is not for review** (owner, 2026-10-19 10:40, DEC-368). The author reads the run
   (`flowos pipeline status <run-id>`), fixes it, and only a green head goes to the reviewer; the reviewer is not the
   author, and nobody merges their own PR.
-- **Review identity.** Do not put an approve on a PR whose author is the same login as the token that would sign
-  the review (owner, 2026-10-19 15:10, a rule *until the second accounts exist*); a PR opened by `flowos-daemon`
-  can be approved. This narrows the earlier rule of 2026-10-18 14:20 — «QA формально не одобряет (общий
-  аккаунт), approve ставят Tesseract или Zenbook» — and the later wording governs where they differ.
+- **Review identity is a rule about identities, not about a role** (owner, 2026-10-19 15:10 and 15:35, DEC-368).
+  An approve counts only if **the login of the reviewer's token is not the PR's author** — the check is the
+  `review identity` line of `flowos status`.
+  - A PR opened by `flowos-daemon` can be approved by any agent.
+  - A PR whose author is the login of the token cannot be approved with it: that is a self-review.
+  - The earlier wording of 2026-10-18 14:20, «QA формально не одобряет (общий аккаунт)», is **replaced** by this
+    one: the reason was the same, now stated exactly. The second accounts on the QA and Tesseract hosts are the
+    owner's to set up; after they exist the rule does not change.
 
 ## Early Feedback Guardrail Chain
 
