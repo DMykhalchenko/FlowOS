@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+using Bunit;
+using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7317 step 4 — the body of «Хто й скільки» (slice S4a): the seats stepper and the price. It draws the model and writes
+// the person's choices back into it; the rules — including the hall's seat ceiling, which travels on the model — are the
+// model's (EventWizardModelTests).
+public sealed class EventWizardWhoStepTests : FlowOSTestContext
+{
+    private readonly EventWizardModel _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+    private int _changes;
+
+    private IRenderedComponent<EventWizardWhoStep> RenderStep(bool withHall = false, params WhoError[] errors)
+    {
+        if (withHall)
+        {
+            _model.HallId = Guid.NewGuid();
+            _model.HallCapacity = 14;
+        }
+
+        return Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Errors, errors)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+    }
+
+    [Fact]
+    public void TheStepper_Increments_AndWillNotGoBelowOne()
+    {
+        _model.Seats = 1;
+        var cut = RenderStep();
+
+        var buttons = cut.FindAll(".wzo-stepper-btn");
+        Assert.True(buttons[0].HasAttribute("disabled")); // «−» off at one seat
+
+        buttons[1].Click(); // «+»
+        Assert.Equal(2, _model.Seats);
+        Assert.True(_changes > 0);
+    }
+
+    [Fact]
+    public void WithAHall_TheStepperCapsAtItsCapacity()
+    {
+        _model.Seats = 14;
+        var cut = RenderStep(withHall: true);
+
+        Assert.True(cut.FindAll(".wzo-stepper-btn")[1].HasAttribute("disabled")); // «+» off at the hall's 14
+    }
+
+    // Owner Q5 / QA review: «Індивідуальне» is one seat, and step 4 hides the «Місць» stepper for it.
+    [Fact]
+    public void Individual_HidesTheSeatsStepper_ButKeepsThePrice()
+    {
+        _model.Type = EventType.Individual;
+
+        var cut = RenderStep();
+
+        Assert.Empty(cut.FindAll(".wzo-stepper"));
+        Assert.Single(cut.FindAll("input[name=wzo-price]"));
+    }
+
+    [Fact]
+    public void TypingAPrice_WritesItToTheModel()
+    {
+        var cut = RenderStep();
+
+        cut.Find("input[name=wzo-price]").Change("150");
+
+        Assert.Equal(150m, _model.Price);
+    }
+
+    [Fact]
+    public void TheErrors_RenderWhenRefused()
+    {
+        var cut = RenderStep(withHall: false, WhoError.SeatsInvalid, WhoError.PriceNegative);
+
+        Assert.Equal(2, cut.FindAll(".wzo-err").Count);
+    }
+}

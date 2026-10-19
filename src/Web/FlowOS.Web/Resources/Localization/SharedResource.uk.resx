@@ -2283,6 +2283,21 @@ Email: {Email}
   <data name="Wizard.Where.ErrHall" xml:space="preserve">
     <value>Оберіть зал</value>
   </data>
+  <data name="Wizard.Who.Seats" xml:space="preserve">
+    <value>Місць</value>
+  </data>
+  <data name="Wizard.Who.SeatsHallHint" xml:space="preserve">
+    <value>у залі {0} місць</value>
+  </data>
+  <data name="Wizard.Who.ErrSeats" xml:space="preserve">
+    <value>Щонайменше одне місце</value>
+  </data>
+  <data name="Wizard.Who.Price" xml:space="preserve">
+    <value>Ціна, ₴</value>
+  </data>
+  <data name="Wizard.Who.ErrPrice" xml:space="preserve">
+    <value>Ціна не може бути відʼємною</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Дата</value>
   </data>

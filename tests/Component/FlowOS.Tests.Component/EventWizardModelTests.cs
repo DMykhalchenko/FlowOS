@@ -341,4 +341,62 @@ public sealed class EventWizardModelTests
         model.MeetingLink = "https://zoom.us/j/123";
         Assert.Empty(model.ValidateWhere());
     }
+
+    // #7317 step 4 «Хто й скільки» (slice S4a)
+
+    [Fact]
+    public void Step4_NeedsAtLeastOneSeat_AndANonNegativePrice()
+    {
+        var model = Valid();
+        Assert.Empty(model.ValidateWho()); // default: one seat, free
+
+        model.Seats = 0;
+        Assert.Equal([WhoError.SeatsInvalid], model.ValidateWho());
+
+        model.Seats = 1;
+        model.Price = -5m;
+        Assert.Equal([WhoError.PriceNegative], model.ValidateWho());
+
+        model.Price = 150m; // a priced class is fine, 0 (free) is too
+        Assert.Empty(model.ValidateWho());
+    }
+
+    [Fact]
+    public void SetHall_TrimsSeatsToTheCapacity_ButDoesNotGrowThem()
+    {
+        var model = Valid();
+        model.Seats = 30;
+
+        model.SetHall(Guid.NewGuid(), 14);
+        Assert.Equal(14, model.Seats); // trimmed to fit the room
+        Assert.Equal(14, model.HallCapacity);
+
+        model.SetHall(Guid.NewGuid(), 50);
+        Assert.Equal(14, model.Seats); // a bigger room does not inflate the chosen count
+    }
+
+    [Fact]
+    public void Step4_RefusesSeatsAboveTheHallCapacity_OnEveryPath()
+    {
+        // The seat count can only exceed the capacity if a path skipped SetHall (a progress jump past step 4) — the model
+        // catches it so the save never sees an over-capacity class.
+        var model = Valid();
+        model.HallCapacity = 10;
+        model.Seats = 30;
+
+        Assert.Equal([WhoError.SeatsInvalid], model.ValidateWho());
+    }
+
+    [Fact]
+    public void ClearingTheHall_DropsItsCapacity_SoAnOnlineClassHasNoCeiling()
+    {
+        var model = Valid();
+        model.SetHall(Guid.NewGuid(), 10);
+
+        model.SetFormat(EventFormat.Online);
+
+        Assert.Null(model.HallCapacity);
+        model.Seats = 100;
+        Assert.Empty(model.ValidateWho()); // online: no hall, no ceiling
+    }
 }

@@ -83,6 +83,19 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
         Assert.Equal(expected, _model.Type);
     }
 
+    // Owner Q5 / QA review: «Індивідуальне» is a one-on-one class, so choosing it fixes the seats at one at once.
+    [Fact]
+    public void ChoosingIndividual_FixesTheSeatsAtOne()
+    {
+        _model.Seats = 14; // carried from a hall default
+
+        var cut = RenderStep();
+        cut.FindAll(".seg .seg-item")[2].Click(); // «Індивідуальне»
+
+        Assert.Equal(EventType.Individual, _model.Type);
+        Assert.Equal(1, _model.Seats);
+    }
+
     // Guards finding #2: once the description field is open (pre-filled or opened), clearing it must not snap it shut mid-edit.
     [Fact]
     public void ClearingAPreFilledDescription_LeavesTheFieldOpen()

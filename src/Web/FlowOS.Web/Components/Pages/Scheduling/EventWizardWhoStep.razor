@@ -1,0 +1,90 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7317 step 4 «Хто й скільки» (docs/ui/pages/admin/schedule/new/spec.md → The five steps), slice S4a: the seats and the
+   price. «Веде» (teacher pick-row), the memberships, the trial/queue switches and the person/space payment blocks arrive
+   in later slices. Seats default to the chosen hall's capacity (set by the host) and the stepper caps them there; the
+   price is UAH wall value, 0 = free. State is the EventWizardModel the host passes; the leave rule is the model's. *@
+
+<div class="wzo">
+    @* «Індивідуальне» is one-on-one: seats are fixed at 1 and the «Місць» control is hidden (owner Q5). *@
+    @if (!Model.IsIndividual)
+    {
+        <div class="wzo-group">
+            <div class="wzo-head"><span class="wzo-label">@Shared["Wizard.Who.Seats"]</span></div>
+            <div class="wzo-stepper">
+                <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Decrease"].Value"
+                        disabled="@(Model.Seats <= 1)" @onclick="Decrement">−</button>
+                <span class="wzo-stepper-value" aria-live="polite">@Model.Seats</span>
+                <button type="button" class="wzo-stepper-btn" aria-label="@Shared["Common.Increase"].Value"
+                        disabled="@AtCeiling" @onclick="Increment">+</button>
+            </div>
+            @if (SelectedHallCapacity is { } cap)
+            {
+                <p class="wzo-hint">@string.Format(Shared["Wizard.Who.SeatsHallHint"].Value, cap)</p>
+            }
+            @if (Has(WhoError.SeatsInvalid))
+            {
+                <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrSeats"]</p>
+            }
+        </div>
+    }
+
+    <FlowLineField Label="@Shared["Wizard.Who.Price"].Value" Name="wzo-price" Type="number" Value="@PriceText" ValueChanged="OnPriceChanged" />
+    @if (Has(WhoError.PriceNegative))
+    {
+        <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrPrice"]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventWizardModel Model { get; set; } = default!;
+
+    [Parameter] public IReadOnlyCollection<WhoError> Errors { get; set; } = [];
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    // The hall ceiling applies only to an in-studio class; an online or off-site class has no hall, so no seat cap. The
+    // capacity travels on the model (SetHall trims the seats at the source), so step 4 needs no halls list and no clamp
+    // of its own — the bound holds on every path, not only while this step is on screen.
+    private int? SelectedHallCapacity =>
+        Model.IsOffline && Model.Place == EventPlace.InStudio ? Model.HallCapacity : null;
+
+    private bool AtCeiling => SelectedHallCapacity is { } cap && Model.Seats >= cap;
+
+    private bool Has(WhoError error) => Errors.Contains(error);
+
+    private string PriceText => Model.Price.ToString(CultureInfo.InvariantCulture);
+
+    private async Task ChangedAsync() => await OnChanged.InvokeAsync();
+
+    private async Task Decrement()
+    {
+        if (Model.Seats > 1)
+        {
+            Model.Seats--;
+            await ChangedAsync();
+        }
+    }
+
+    private async Task Increment()
+    {
+        if (!AtCeiling)
+        {
+            Model.Seats++;
+            await ChangedAsync();
+        }
+    }
+
+    private async Task OnPriceChanged(string? value)
+    {
+        // Allow the exponent a number input can emit ("1e3" → 1000), so a real figure is not silently read as 0 (free);
+        // an empty or genuinely non-numeric value is a free class (QA review #8062).
+        Model.Price = decimal.TryParse(value, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var price) ? price : 0m;
+        await ChangedAsync();
+    }
+}

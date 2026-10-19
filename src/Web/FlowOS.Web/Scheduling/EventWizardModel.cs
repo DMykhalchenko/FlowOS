@@ -64,6 +64,12 @@ public enum WhereError
     LinkRequired,
 }
 
+public enum WhoError
+{
+    SeatsInvalid,
+    PriceNegative,
+}
+
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
 // decide whether a step may be left live here too, so they are tested without a page. Times are the STUDIO's wall clock (StudioTime), never UTC: the
 // caller hands in "now" in that frame, and converts to an instant at the one place the class is saved.
@@ -90,11 +96,23 @@ public sealed class EventWizardModel
     public EventFormat Format { get; set; } = EventFormat.Offline;
     public EventPlace Place { get; set; } = EventPlace.InStudio;
     public Guid? HallId { get; set; }
+    // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
+    // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
+    public int? HallCapacity { get; set; }
     public string Address { get; set; } = string.Empty;
     public string MeetingLink { get; set; } = string.Empty;
 
     public bool IsOffline => Format is EventFormat.Offline or EventFormat.Hybrid;
     public bool IsOnline => Format is EventFormat.Online or EventFormat.Hybrid;
+
+    // «Індивідуальне» is a one-on-one class: exactly one seat, and step 4 hides the «Місць» control for it (owner Q5).
+    public bool IsIndividual => Type == EventType.Individual;
+
+    // Step 4 «Хто й скільки» (slice S4a): the seats and the price. «Веде», the memberships, the trial/queue switches and the
+    // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
+    // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
+    public int Seats { get; set; } = 1;
+    public decimal Price { get; set; }
 
     public DateOnly Date { get; set; }
     public TimeOnly Start { get; set; }
@@ -150,13 +168,29 @@ public sealed class EventWizardModel
 
     // Changing the format drops what the new format no longer uses, so a value typed for one format and hidden by
     // another never reaches the save (code review #7317 S3a): an offline class keeps no meeting link, an online one no address.
+    // The hall and its capacity are set together and the seats are trimmed to fit at once, so a smaller room chosen later
+    // never leaves a seat count the room cannot hold (code review #7317 S4a).
+    public void SetHall(Guid hallId, int capacity)
+    {
+        HallId = hallId;
+        HallCapacity = capacity;
+        if (Seats > capacity)
+            Seats = capacity;
+    }
+
+    public void ClearHall()
+    {
+        HallId = null;
+        HallCapacity = null;
+    }
+
     public void SetFormat(EventFormat format)
     {
         Format = format;
         if (!IsOffline)
         {
             Address = string.Empty;
-            HallId = null;
+            ClearHall();
         }
         if (!IsOnline)
             MeetingLink = string.Empty;
@@ -170,7 +204,7 @@ public sealed class EventWizardModel
         if (place == EventPlace.InStudio)
             Address = string.Empty;
         else
-            HallId = null;
+            ClearHall();
     }
 
     // «Any link is accepted» (canon) keeps this LENIENT — any meeting platform's URL, with or without a scheme
@@ -193,6 +227,19 @@ public sealed class EventWizardModel
             errors.Add(WhereError.AddressRequired);
         if (IsOnline && !IsUsableLink(MeetingLink))
             errors.Add(WhereError.LinkRequired);
+
+        return errors;
+    }
+
+    // Step 4 leaves forward (D45) with a seat count the room can hold — at least one, and no more than the chosen hall's
+    // capacity (a studio class only) — and a non-negative price; a free class (price 0) is always valid.
+    public IReadOnlyList<WhoError> ValidateWho()
+    {
+        var errors = new List<WhoError>();
+        if (Seats < 1 || (IsOffline && Place == EventPlace.InStudio && HallCapacity is { } cap && Seats > cap))
+            errors.Add(WhoError.SeatsInvalid);
+        if (Price < 0)
+            errors.Add(WhoError.PriceNegative);
 
         return errors;
     }
