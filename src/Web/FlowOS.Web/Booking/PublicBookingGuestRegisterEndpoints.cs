@@ -199,16 +199,22 @@ public static class PublicBookingGuestRegisterEndpoints
             bool trialRequested = false, hasPriorInDiscipline = false, trialDiscounted = false;
             var isPriced = slot.PriceKopecks is > 0;
 
+            // The chosen way arrives as a string (see BookingGuestRegisterRequest). Empty/absent/unparsed → null,
+            // which the switch's default case reads as a SignIn's auto-resolve.
+            var paymentWay = Enum.TryParse<PaymentChoice>(request.PaymentWay, ignoreCase: false, out var pickedWay)
+                ? (PaymentChoice?)pickedWay
+                : null;
+
             // #7408 / review — the usable membership is read ONCE here for every way EXCEPT an explicit
             // «безкоштовно» trial, which overrides a membership (owner, 2026-10-18). «Разово» draws on it too,
             // so a member who already has coverage is never charged (mirrors the signed-in Ready flow #4022);
             // null → pay-per-class. Read inside this try so a lookup refusal lands the graceful guestError
             // redirect the booking's own InvalidOperationException does.
-            Guid? membershipId = request.PaymentWay == PaymentChoice.FirstFree
+            Guid? membershipId = paymentWay == PaymentChoice.FirstFree
                 ? null
                 : await usableMembership.FindForAsync(slot.TenantId, crmClientId.Value, request.SlotId, cancellationToken);
 
-            switch (request.PaymentWay)
+            switch (paymentWay)
             {
                 case PaymentChoice.Single:
                     break; // «Разово»: the membership above covers if present, otherwise pay-per-class.
@@ -323,7 +329,11 @@ public static class PublicBookingGuestRegisterEndpoints
 
 internal sealed record BookingGuestRegisterRequest(
     string Slug, Guid SlotId, string? PhoneNumber, string? FullName, string? Email, string? Code,
-    // #7408 — the payment WAY the guest picked on Phase 1b (`NoAccount` only); a `SignIn` form carries none
-    // (null), and the door keeps its prior auto-resolve for that case. The enum binds from the form value by
-    // name ("FirstFree"/"Single"/"Membership"); an absent or unparsed value is null, i.e. the SignIn path.
-    PaymentChoice? PaymentWay = null);
+    // #7408 — the payment WAY the guest picked on Phase 1b (`NoAccount` only), bound as a STRING and parsed to
+    // PaymentChoice in the door. It must be a string, not PaymentChoice?: the [FromForm] complex-type binder
+    // 400s a form that OMITS any member (proven by the FullName field, which is posted empty for the same
+    // reason, and by BookingGuestRegisterDoorTests), so every POST — a SignIn included — has to send this
+    // field. A string sends and binds empty cleanly ("Email" does); a nullable enum given "" is not a shape
+    // this binder was confirmed to accept. The form posts the enum name ("FirstFree"/"Single"/"Membership")
+    // or empty for a SignIn; empty/absent/unparsed all mean null → the door's prior auto-resolve.
+    string? PaymentWay = null);

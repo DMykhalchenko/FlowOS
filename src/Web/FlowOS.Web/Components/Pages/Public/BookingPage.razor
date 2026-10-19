@@ -222,14 +222,12 @@ else if (_state == BookState.SignInRequired)
                    knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
                 <input type="hidden" name="FullName" value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
                 <input type="hidden" name="Email" value="@_guestEmail" />
-                @* #7408 — the chosen way for the account-creating NoAccount flow. A SignIn posts NO PaymentWay
-                   field at all: an absent nullable enum binds to null → the door's auto-resolve. An empty-string
-                   value would risk a nullable-enum binder rejecting the POST (code review #7408), so the field
-                   is omitted rather than blanked. *@
-                @if (_guestStanding != FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn)
-                {
-                    <input type="hidden" name="PaymentWay" value="@_payWay.ToString()" />
-                }
+                @* #7408 — the chosen way for the account-creating NoAccount flow, ALWAYS posted (empty for a
+                   SignIn) exactly like FullName above: the [FromForm] binder 400s a MISSING field, so omitting
+                   it broke every SignIn POST (CI on #8042). It binds as a string (see BookingGuestRegisterRequest),
+                   so an empty value is accepted and read as null → the door's auto-resolve. *@
+                <input type="hidden" name="PaymentWay"
+                       value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _payWay.ToString())" />
 
                 <p class="bk-pay-prompt">@CodeSentPrompt</p>
                 <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"

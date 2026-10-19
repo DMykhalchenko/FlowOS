@@ -202,6 +202,10 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
             ["FullName"] = fullName ?? string.Empty,
             ["Email"] = string.Empty,
             ["Code"] = code,
+            // #7408 — the page always posts PaymentWay (empty for a SignIn, which these tests all are); it was
+            // first omitted for the SignIn form and 400'd every POST here (CI on #8042). Empty → null → the
+            // door's auto-resolve, which is the SignIn path these tests exercise.
+            ["PaymentWay"] = string.Empty,
         };
 
         return client.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));
