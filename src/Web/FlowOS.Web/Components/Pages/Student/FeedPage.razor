@@ -3259,7 +3259,13 @@
 
     // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
     // cancel inside EventDetail must re-fetch the active feed to refresh the master card's availability.
-    private Task ReloadActiveAsync() => LoadActiveAsync();
+    // A booking, a cancel or a waitlist step in the class sheet can close an action item without sending a notification, and a signal
+    // only follows a notification — so this path re-reads «Потребує дії» itself (QA #8071).
+    private Task ReloadActiveAsync()
+    {
+        _ = RefreshActionsAsync();
+        return LoadActiveAsync();
+    }
 
     private async Task ResolveIdentityAsync()
     {
