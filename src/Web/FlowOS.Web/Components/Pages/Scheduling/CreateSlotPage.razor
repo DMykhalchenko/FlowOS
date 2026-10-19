@@ -50,7 +50,9 @@
 
 @* #7317 — behind `Release.Scheduling.EventWizard` (default-off): a CREATE shows the five-step wizard instead of the flat form below. The wizard is built in slices and
    merges dark; the flat form is deleted with the flag once all five steps and the overview are done. Edit keeps the flat form until its own slice. *@
-@if (UseWizard)
+@* A no-hall tenant must onboard a space first — step 3's «У просторі» needs a hall and the wizard has no add-hall path
+   (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
+@if (UseWizard && !_requiresSpaceOnboarding)
 {
     <EventWizardHost Halls="_halls" />
 }

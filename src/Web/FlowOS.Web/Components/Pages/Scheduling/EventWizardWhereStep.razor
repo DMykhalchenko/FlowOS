@@ -36,7 +36,6 @@
                               OnSelect="OnHallSelected"
                               OnClear="OnHallCleared"
                               Placeholder="@Shared["Wizard.Where.HallPlaceholder"].Value"
-                              EmptyText="@Shared["Wizard.Where.HallsEmpty"].Value"
                               EmptyMessage="@Shared["Wizard.Where.HallsEmpty"].Value">
                 <SelectedTemplate Context="hall">
                     <span>@hall.Name <span class="flow-muted">· @string.Format(Shared["Wizard.Where.HallSeats"].Value, hall.Capacity)</span></span>
@@ -151,6 +150,10 @@
         if (Enum.IsDefined(typeof(EventPlace), index))
         {
             Model.SetPlace((EventPlace)index);
+            // Returning to «У просторі» restores the default hall (#2825), so a toggle away and back is not a forced
+            // re-pick; a deliberate clear (the ×) stays cleared because it does not run through here (code review #7317 S3b).
+            if (Model.Place == EventPlace.InStudio && Model.HallId is null && Halls.Count > 0)
+                Model.HallId = Halls[0].Id;
             await ChangedAsync();
         }
     }

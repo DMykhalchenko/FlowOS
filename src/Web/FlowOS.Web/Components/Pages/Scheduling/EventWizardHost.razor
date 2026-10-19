@@ -78,7 +78,10 @@
     // arrive from the create page's async load, so default when they appear — once, never over a choice already made.
     protected override void OnParametersSet()
     {
-        if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null)
+        // Only default a hall onto a class that actually wants one (offline, in the studio): the halls can arrive after
+        // the person has already moved to «Інше місце» or «Онлайн», and stamping one then re-introduces the hidden venue
+        // value SetPlace/SetFormat drop (code review #7317 S3b).
+        if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
             _model.HallId = Halls[0].Id;
             _hallDefaulted = true;
