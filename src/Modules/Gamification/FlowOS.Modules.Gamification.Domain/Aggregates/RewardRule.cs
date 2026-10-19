@@ -60,6 +60,19 @@ public sealed class RewardRule : INullableTenantOwned, IHasDomainEvents
         _ => [],
     };
 
+    /// <summary>
+    /// How many ACTIVE rules one owner may have (DEC-369 addendum, owner 2026-10-19). One constant and no link to a plan or a tariff; a
+    /// deactivated rule does not count, so an owner who reached it deactivates one to make another.
+    /// </summary>
+    public const int MaxActivePerOwner = 20;
+
+    /// <summary>The check the create command makes with the owner's current count of active rules.</summary>
+    public static void EnsureRoomForAnother(int activeRules)
+    {
+        if (activeRules >= MaxActivePerOwner)
+            throw new InvalidOperationException("gamification.rule_limit_reached");
+    }
+
     /// <summary>The triggers an owner may choose. <see cref="RewardTrigger.Enrolled"/> and <see cref="RewardTrigger.StepCompleted"/> stay internal.</summary>
     public static bool IsOwnerSelectable(RewardTrigger trigger) =>
         trigger is RewardTrigger.PlanCompleted or RewardTrigger.Attendances or RewardTrigger.StreakWeeks;

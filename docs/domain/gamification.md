@@ -71,10 +71,10 @@ Four outbox consumers in the web host (the only layer that may reference both mo
   and a class attended never award the same fact twice. A fixed label would collide with every other award of the subject (#5246).
 - **Reversal** gives back what an enrollment earned: each such entry gets one negative entry whose source is `reversal:<original source>`.
   The ledger stays append-only (nothing is deleted); a reversal never reverses a reversal or a spend; a redelivered withdrawal finds the
-  linked entries already there and changes nothing. **A badge an owner's rule gave for that enrollment is revoked the same way** (#7397):
-  the grant stays as the record and is marked revoked once (`RevokedAt`); only what the enrollment's own sources name is touched, so
-  «reversed on withdrawal where the rule is plan-based» holds by construction. A priced reward the student redeemed is a spend and is not
-  taken back, and an issued membership or coupon would never be clawed back (no such fulfilment exists yet).
+  linked entries already there and changes nothing. **A reward already granted is not taken back — a badge an owner's rule gave included**
+  (#7397, DEC-369 addendum): only an *active* enrollment can be withdrawn (`Enrollment.Withdraw` refuses any other status) and a plan's badge
+  is given at completion, so a revocation would have nothing to fire on. One was built, found unreachable, and deleted. A priced reward the
+  student redeemed is a spend, and an issued membership or coupon would never be clawed back either.
 
 ### Owner's reward rules (#7397, DEC-248 D20-R1…R8, DEC-369)
 
@@ -96,9 +96,17 @@ ADR-0019).
 - **`Trigger` and `RewardKind` never change.** An award is keyed by the rule that made it, so a rule that changed meaning would be a
   different rule under one key. Edit the threshold, the value or the badge; to change the trigger or the kind, deactivate and create. An
   edit is prospective: it applies to facts that arrive afterwards, and a badge already given keeps its snapshot of the badge.
-- **A badge is data of the rule** (`BadgeSpec`: name ≤ 60, an icon key, an optional description ≤ 200), not an `AchievementType`. It is
+- **A badge is data of the rule** (`BadgeSpec`: name ≤ 60, an icon key from a fixed set of twelve, an optional description ≤ 200), not an `AchievementType`. It is
   recorded as a `RewardGrant` of the rule (`RuleId` set, `RewardId` null, nothing spent; exactly one of the two is set, held by a CHECK).
-  The icon keys that exist are the rule editor's registry — a UI slice that has no canon yet.
+  **The icon is one of twelve glyphs `FlowIcon` already draws** (DEC-369 addendum): `achievement`, `reward`, `crown`, `milestone-step`, `trust`,
+  `recurring`, `attendance`, `visit`, `discipline-tag`, `calendar`, `moon`, `gamification`. The set is the constant `BadgeSpec.IconKeys`; a key
+  outside it is `gamification.badge_icon_invalid`, and `BadgeIconsAreDrawnGlyphsGuardTests` fails the build if a key has no glyph. Growing the set
+  is a task of its own and only with a glyph drawn to `icon-system-spec.md`.
+- **At most 20 active rules per owner** (DEC-369 addendum): the 21st is `gamification.rule_limit_reached`. Only active rules count, so an
+  owner at the limit deactivates one to make another; there is no tie to a tariff. Best-effort — two creates racing at the 19th could both pass.
+- **What the counting triggers will mean** (DEC-369 addendum; the evaluators are #7398 and #7335): **cumulative from the moment the rule was
+  created** — visits and weeks before it do not count — and the rule fires **once per (rule, person)**, never again. Tests those Tasks owe: a
+  visit before the rule exists does not count; the Nth after it gives the reward; the N+1st gives nothing.
 - **Idempotent per (rule, subject, fact).** The rule's id is part of the award's source (`<fact>@<ruleId>`), so the existing unique key
   `(tenant, subject kind, subject id, source)` is the whole guarantee and a rule added or switched off later never makes another rule's
   award collide. (A position in a list — the first rule keeping the plain source — would have.)

@@ -15,10 +15,6 @@ internal sealed class InMemoryRewardGrantRepository : IRewardGrantRepository
     public Task<bool> ExistsBySourceAsync(TenantId? t, GamificationSubject s, string source, CancellationToken ct)
         => Task.FromResult(Store.Any(g => g.TenantId == t && g.Subject == s && g.Source == source));
 
-    public Task<IReadOnlyList<RewardGrant>> GetBySourcePrefixesAsync(TenantId? t, GamificationSubject s, IReadOnlyList<string> prefixes, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<RewardGrant>>(
-            Store.Where(g => g.TenantId == t && g.Subject == s && prefixes.Any(p => g.Source.StartsWith(p, StringComparison.Ordinal))).ToList());
-
     public Task<IReadOnlyList<RewardGrant>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<RewardGrant>>(Store.Where(g => g.Subject == GamificationSubject.OfActor(actorId)).ToList());
 
@@ -40,6 +36,9 @@ internal sealed class InMemoryRewardRuleRepository : IRewardRuleRepository
 
     public Task<IReadOnlyList<RewardRule>> GetForTriggerAsync(RewardOwner owner, RewardTrigger trigger, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<RewardRule>>(Store.Where(r => r.Owner == owner && r.Trigger == trigger).ToList());
+
+    public Task<int> CountActiveAsync(RewardOwner owner, CancellationToken ct)
+        => Task.FromResult(Store.Count(r => r.Owner == owner && r.IsActive));
 
     public Task<IReadOnlyList<RewardRule>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<RewardRule>>(Store.Where(r => r.Owner == RewardOwner.Practitioner(actorId)).ToList());

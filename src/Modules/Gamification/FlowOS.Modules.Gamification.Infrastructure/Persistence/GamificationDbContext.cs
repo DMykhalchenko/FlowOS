@@ -192,8 +192,6 @@ public sealed class GamificationDbContext : DbContext
             b.Property(g => g.BadgeName).HasColumnName("badge_name").HasMaxLength(BadgeSpec.MaxName);
             b.Property(g => g.BadgeIconKey).HasColumnName("badge_icon_key").HasMaxLength(BadgeSpec.MaxIconKey);
             b.Property(g => g.BadgeDescription).HasColumnName("badge_description").HasMaxLength(BadgeSpec.MaxDescription);
-            b.Property(g => g.RevokedAt).HasColumnName("revoked_at");
-            b.Ignore(g => g.IsRevoked);
             b.Property(g => g.PointsSpent).HasColumnName("points_spent");
             b.Property(g => g.Source).HasColumnName("source").HasMaxLength(256);
             b.Property(g => g.GrantedAt).HasColumnName("granted_at");

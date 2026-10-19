@@ -409,7 +409,7 @@ Queries:
 - UpdateRewardRule (threshold, value, badge; the trigger and the kind are the rule's identity)
 - DeactivateRewardRule
 - AwardForLearningPlan (the owner's rules decide; a stored rule's award is keyed `<fact>@<ruleId>`)
-- ReverseLearningPlanAwards (points reversed, a rule's badge revoked)
+- ReverseLearningPlanAwards (points reversed; a granted reward — a rule's badge included — is not taken back)
 
 ### Queries
 - GetClientAchievements
@@ -425,8 +425,8 @@ Queries:
 - `gamification.rule_owner_required`, `gamification.rule_trigger_not_allowed`, `gamification.rule_trigger_not_available`
 - `gamification.rule_reward_kind_not_allowed_for_owner`, `gamification.rule_threshold_invalid`, `gamification.rule_value_invalid`
 - `gamification.rule_badge_required`, `gamification.rule_badge_not_allowed`, `gamification.rule_not_active`
-- `gamification.badge_name_invalid`, `gamification.badge_icon_invalid`, `gamification.badge_description_too_long`
-- `gamification.rule_subject_owner_mismatch`, `gamification.grant_not_revocable`
+- `gamification.badge_name_invalid`, `gamification.badge_icon_invalid` (a key outside the fixed set of twelve), `gamification.badge_description_too_long`
+- `gamification.rule_subject_owner_mismatch`, `gamification.rule_limit_reached` (the 21st active rule of an owner)
 
 ---
 

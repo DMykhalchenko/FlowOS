@@ -1048,15 +1048,6 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId present iff the subject is a Client (DEC-154); a platform actor has no tenant (DEC-011)
 - Idempotency Considerations: dedupe by (tenant, subject kind, subject id, source), where the source names the fact and the rule (`<fact>@<ruleId>`); describes itself in a platform actor's data export (DEC-137)
 
-### RuleRewardRevoked
-- Classification: Domain Event
-- Description: A rule's badge was taken back because the learning plan that earned it was withdrawn from (#7397).
-- Producer Context: Gamification
-- Consumer Contexts: Analytics
-- Required Data: TenantId (null for a platform-actor subject), Subject (Kind, Id), GrantId, RuleId, RevokedAtUtc
-- Tenant Requirements: as RuleRewardGranted
-- Idempotency Considerations: raised once per grant — a grant already revoked raises nothing
-
 ### RewardRuleCreated / RewardRuleUpdated / RewardRuleDeactivated
 - Classification: Domain Event
 - Description: An owner created, edited or switched off a reward rule (#7397).

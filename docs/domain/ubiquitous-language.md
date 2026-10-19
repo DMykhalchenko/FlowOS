@@ -399,7 +399,7 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Context: Gamification.
 - Related terms: RewardRule, Achievement.
 - Must not be confused with: Achievement (a milestone of a closed set of types).
-- Example: "BadgeSpec(«Лотос», lotus, «за перший план»)."
+- Example: "BadgeSpec(«Лотос», achievement, «за перший план»)."
 
 ## Product
 - Meaning: sellable item in mini shop catalog.

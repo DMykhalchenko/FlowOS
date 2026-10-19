@@ -241,7 +241,7 @@ public sealed class LearningPlanAwardsTests
         await award.HandleAsync(Award(tenant, owner, subject, RewardTrigger.StepCompleted, LearningPlanSources.Step(enrollment, Guid.NewGuid())), CancellationToken.None);
         await award.HandleAsync(Award(tenant, owner, subject, RewardTrigger.StepCompleted, LearningPlanSources.Step(enrollment, Guid.NewGuid())), CancellationToken.None);
         await award.HandleAsync(Award(tenant, owner, subject, RewardTrigger.PlanCompleted, LearningPlanSources.PlanCompleted(enrollment)), CancellationToken.None);
-        return (repo, enrollment, new ReverseLearningPlanAwardsHandler(repo, new InMemoryRewardGrantRepository()));
+        return (repo, enrollment, new ReverseLearningPlanAwardsHandler(repo));
     }
 
     [Theory]
@@ -300,7 +300,7 @@ public sealed class LearningPlanAwardsTests
     {
         var repo = new InMemoryPointTransactionRepository();
 
-        await new ReverseLearningPlanAwardsHandler(repo, new InMemoryRewardGrantRepository()).HandleAsync(
+        await new ReverseLearningPlanAwardsHandler(repo).HandleAsync(
             new ReverseLearningPlanAwardsCommand(Tenant, Client, Guid.NewGuid()), CancellationToken.None);
 
         Assert.Empty(repo.Store);

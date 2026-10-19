@@ -15,7 +15,7 @@ public sealed class RewardRuleTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly RewardOwner Studio = RewardOwner.Studio(Tenant);
     private static readonly RewardOwner Teacher = RewardOwner.Practitioner(PlatformActorId.New());
-    private static readonly BadgeSpec Lotus = BadgeSpec.Create("Lotus", "lotus", null);
+    private static readonly BadgeSpec Lotus = BadgeSpec.Create("Lotus", "achievement", null);
 
     private static RewardRule Points(RewardOwner? owner = null, int value = 25) =>
         RewardRule.Create(owner ?? Studio, RewardTrigger.PlanCompleted, 1, RewardKind.Points, value, null, Now);
@@ -138,31 +138,66 @@ public sealed class RewardRuleTests
     public void ABadge_IsDataOfTheRule_NotAnEnumValue()
     {
         var rule = RewardRule.Create(Teacher, RewardTrigger.PlanCompleted, 1, RewardKind.Badge, 0,
-            BadgeSpec.Create("  Ранковий лотос ", "lotus-1", " за перший план "), Now);
+            BadgeSpec.Create("  Ранковий лотос ", "milestone-step", " за перший план "), Now);
 
         var badge = rule.Badge!.Value;
         Assert.Equal("Ранковий лотос", badge.Name);
-        Assert.Equal("lotus-1", badge.IconKey);
+        Assert.Equal("milestone-step", badge.IconKey);
         Assert.Equal("за перший план", badge.Description);
     }
 
     [Theory]
-    [InlineData("", "lotus", "gamification.badge_name_invalid")]
-    [InlineData("   ", "lotus", "gamification.badge_name_invalid")]
-    [InlineData("x", "", "gamification.badge_icon_invalid")]
-    [InlineData("x", "Lotus", "gamification.badge_icon_invalid")]
-    [InlineData("x", "lo tus", "gamification.badge_icon_invalid")]
-    public void ABadgeNeedsANameAndAnIconKeyOfTheRightShape(string name, string icon, string key)
+    [InlineData("", "achievement", "gamification.badge_name_invalid")]
+    [InlineData("   ", "achievement", "gamification.badge_name_invalid")]
+    public void ABadgeNeedsAName(string name, string icon, string key)
     {
         Assert.Equal(key, KeyOf(() => BadgeSpec.Create(name, icon, null)));
+    }
+
+    // DEC-369 addendum (owner, 2026-10-19): the icon is one of twelve glyphs `FlowIcon` already draws.
+    [Theory]
+    [InlineData("achievement")]
+    [InlineData("reward")]
+    [InlineData("crown")]
+    [InlineData("milestone-step")]
+    [InlineData("trust")]
+    [InlineData("recurring")]
+    [InlineData("attendance")]
+    [InlineData("visit")]
+    [InlineData("discipline-tag")]
+    [InlineData("calendar")]
+    [InlineData("moon")]
+    [InlineData("gamification")]
+    public void EveryIconOfTheFixedSet_IsAccepted(string icon)
+    {
+        Assert.Equal(icon, BadgeSpec.Create("x", icon, null).IconKey);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("lotus")]          // a well-formed key that is not in the set
+    [InlineData("Achievement")]    // the set is case-sensitive
+    [InlineData("lo tus")]
+    [InlineData("achievement ;")]
+    public void AnIconOutsideTheSet_IsRefused(string icon)
+    {
+        Assert.Equal("gamification.badge_icon_invalid", KeyOf(() => BadgeSpec.Create("x", icon, null)));
+    }
+
+    [Fact]
+    public void TheSet_HasTwelveDistinctKeys_AndEachFitsTheColumn()
+    {
+        Assert.Equal(12, BadgeSpec.IconKeys.Count);
+        Assert.Equal(12, BadgeSpec.IconKeys.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(BadgeSpec.IconKeys, k => Assert.InRange(k.Length, 1, BadgeSpec.MaxIconKey));
     }
 
     [Fact]
     public void ABadgeHasLengthLimits()
     {
-        Assert.Equal("gamification.badge_name_invalid", KeyOf(() => BadgeSpec.Create(new string('a', BadgeSpec.MaxName + 1), "lotus", null)));
+        Assert.Equal("gamification.badge_name_invalid", KeyOf(() => BadgeSpec.Create(new string('a', BadgeSpec.MaxName + 1), "achievement", null)));
         Assert.Equal("gamification.badge_icon_invalid", KeyOf(() => BadgeSpec.Create("x", new string('a', BadgeSpec.MaxIconKey + 1), null)));
-        Assert.Equal("gamification.badge_description_too_long", KeyOf(() => BadgeSpec.Create("x", "lotus", new string('a', BadgeSpec.MaxDescription + 1))));
+        Assert.Equal("gamification.badge_description_too_long", KeyOf(() => BadgeSpec.Create("x", "achievement", new string('a', BadgeSpec.MaxDescription + 1))));
     }
 
     [Fact]
@@ -197,7 +232,7 @@ public sealed class RewardRuleTests
     {
         var rule = RewardRule.Create(Studio, RewardTrigger.PlanCompleted, 1, RewardKind.Badge, 0, Lotus, Now);
 
-        rule.Update(1, 0, BadgeSpec.Create("Sun", "sun", "d"), Now);
+        rule.Update(1, 0, BadgeSpec.Create("Sun", "moon", "d"), Now);
 
         Assert.Equal("Sun", rule.Badge!.Value.Name);
         Assert.Equal("gamification.rule_badge_required", KeyOf(() => rule.Update(1, 0, null, Now)));

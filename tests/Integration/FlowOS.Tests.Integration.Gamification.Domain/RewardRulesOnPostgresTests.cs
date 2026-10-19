@@ -23,7 +23,7 @@ namespace FlowOS.Tests.Integration.Gamification.Domain;
 public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
     private const string PreviousMigration = "20261019132528_GamificationSubjectAndRewardOwner";
-    private static readonly BadgeSpec Lotus = BadgeSpec.Create("Lotus", "lotus", "first plan");
+    private static readonly BadgeSpec Lotus = BadgeSpec.Create("Lotus", "achievement", "first plan");
     private string _connectionString = "";
 
     public async Task InitializeAsync()
@@ -67,7 +67,7 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
     private async Task WithdrawAsync(TenantId? tenant, GamificationSubject subject, Guid enrollment)
     {
         await using var ctx = NewContext();
-        await new ReverseLearningPlanAwardsHandler(new PointTransactionRepository(ctx), new RewardGrantRepository(ctx))
+        await new ReverseLearningPlanAwardsHandler(new PointTransactionRepository(ctx))
             .HandleAsync(new ReverseLearningPlanAwardsCommand(tenant, subject, enrollment), CancellationToken.None);
     }
 
@@ -94,7 +94,6 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
         var grant = await read.RewardGrants.SingleAsync();
         Assert.Equal(new RewardId(rewardId), grant.RewardId);
         Assert.Null(grant.RuleId);
-        Assert.Null(grant.RevokedAt);
         Assert.Equal(20, grant.PointsSpent);
     }
 
@@ -155,6 +154,45 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
     }
 
     [Fact]
+    public async Task TheCapCounts_ActiveRulesOfOneOwner_ByKindAndId_NotAnotherOwnerSharingTheGuid()
+    {
+        await MigrateAsync();
+        var shared = Guid.NewGuid();
+        var studio = new RewardOwner(RewardOwnerKind.Studio, shared);
+        var teacher = new RewardOwner(RewardOwnerKind.Practitioner, shared);
+        for (var i = 0; i < RewardRule.MaxActivePerOwner; i++)
+            await CreateAsync(studio, RewardKind.Points, 10 + i);
+        var teachersRule = await CreateAsync(teacher, RewardKind.Points, 5);
+
+        await using (var ctx = NewContext())
+        {
+            var rules = new RewardRuleRepository(ctx);
+            Assert.Equal(20, await rules.CountActiveAsync(studio, CancellationToken.None));
+            Assert.Equal(1, await rules.CountActiveAsync(teacher, CancellationToken.None));
+        }
+
+        // Refused at the 21st through the real handler and database; a deactivated rule frees a place.
+        await using (var ctx = NewContext())
+        {
+            var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => new CreateRewardRuleHandler(new RewardRuleRepository(ctx))
+                .HandleAsync(new CreateRewardRuleCommand(studio, RewardTrigger.PlanCompleted, 1, RewardKind.Points, 5, null), CancellationToken.None));
+            Assert.Equal("gamification.rule_limit_reached", thrown.Message);
+        }
+
+        await using (var ctx = NewContext())
+        {
+            var first = await ctx.RewardRules.FirstAsync(r => r.OwnerKind == RewardOwnerKind.Studio && r.OwnerId == shared);
+            await new DeactivateRewardRuleHandler(new RewardRuleRepository(ctx))
+                .HandleAsync(new DeactivateRewardRuleCommand(studio, first.Id), CancellationToken.None);
+        }
+
+        await CreateAsync(studio, RewardKind.Points, 99);
+        await using var read = NewContext();
+        Assert.Equal(20, await new RewardRuleRepository(read).CountActiveAsync(studio, CancellationToken.None));
+        Assert.NotNull(await new RewardRuleRepository(read).FindAsync(teacher, teachersRule, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ARule_RoundTrips_WithItsBadge_AndItsTriggerAndKindStoredAsText()
     {
         await MigrateAsync();
@@ -209,7 +247,7 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
     }
 
     [Fact]
-    public async Task Withdrawal_RevokesTheBadge_AndOnlyTheWithdrawnEnrollmentsOfTheSubject_ThroughThePrefixRead()
+    public async Task ACompletedPlan_KeepsItsBadge_AndWithdrawalReadsOnlyThatSubjectsPoints()
     {
         await MigrateAsync();
         var tenant = TenantId.New();
@@ -221,21 +259,18 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
         var teacher = RewardOwner.Practitioner(PlatformActorId.New());
         await CreateAsync(studio, RewardKind.Badge, 0, Lotus);
         await CreateAsync(teacher, RewardKind.Badge, 0, Lotus);
-        var withdrawn = Guid.NewGuid();
-        var kept = Guid.NewGuid();
-        await AwardAsync(studio, client, withdrawn);
-        await AwardAsync(studio, client, kept);
-        await AwardAsync(teacher, actor, withdrawn);
+        var enrollment = Guid.NewGuid();
+        await AwardAsync(studio, client, enrollment);
+        await AwardAsync(teacher, actor, enrollment);
 
-        await WithdrawAsync(tenant, client, withdrawn);
-        await WithdrawAsync(tenant, client, withdrawn);
+        await WithdrawAsync(tenant, client, enrollment);
+        await WithdrawAsync(tenant, client, enrollment);
 
         await using var ctx = NewContext();
         var grants = await ctx.RewardGrants.ToListAsync();
-        Assert.Equal(3, grants.Count);
-        var revoked = Assert.Single(grants, g => g.IsRevoked);
-        Assert.Equal(client, revoked.Subject);
-        Assert.StartsWith(LearningPlanSources.PlanCompleted(withdrawn), revoked.Source, StringComparison.Ordinal);
+        Assert.Equal(2, grants.Count);
+        Assert.All(grants, g => Assert.NotNull(g.BadgeName));
+        Assert.Empty(await ctx.PointTransactions.ToListAsync());
     }
 
     [Fact]
