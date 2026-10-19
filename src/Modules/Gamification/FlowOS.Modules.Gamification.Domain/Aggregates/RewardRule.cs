@@ -48,7 +48,8 @@ public sealed class RewardRule : INullableTenantOwned, IHasDomainEvents
     private RewardRule() { }
 
     /// <summary>
-    /// What an owner of this kind may give (DEC-248 D20-R6). A pure function of the owner, not a lookup of whether a teacher has a
+    /// What an owner of this kind may give (DEC-248 D20-R6, widened by DEC-369 item 6: D20-R6 said a teacher with no studio gets badges
+    /// only, and points are allowed too). A pure function of the owner, not a lookup of whether a teacher has a
     /// studio: a free class is a membership and a discount a coupon, and neither can be issued to a person who has no tenant until
     /// Memberships and Payments can name a tenant-less subject. When they can, one row of this table changes.
     /// </summary>
