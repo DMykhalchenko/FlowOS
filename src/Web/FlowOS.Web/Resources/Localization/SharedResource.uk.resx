@@ -2202,6 +2202,33 @@ Email: {Email}
   <data name="Inbox.Card.Online" xml:space="preserve">
     <value>онлайн</value>
   </data>
+  <data name="Wizard.What.Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Wizard.What.TypeClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Wizard.What.TypeMasterclass" xml:space="preserve">
+    <value>Майстер-клас</value>
+  </data>
+  <data name="Wizard.What.TypeIndividual" xml:space="preserve">
+    <value>Індивідуальне</value>
+  </data>
+  <data name="Wizard.What.Title" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Wizard.What.Description" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="Wizard.What.AddDescription" xml:space="preserve">
+    <value>Додати опис</value>
+  </data>
+  <data name="Wizard.What.Bring" xml:space="preserve">
+    <value>Що взяти з собою</value>
+  </data>
+  <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
+    <value>Додайте назву</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Дата</value>
   </data>

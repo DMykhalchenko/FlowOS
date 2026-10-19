@@ -26,7 +26,11 @@
                  OnDraft="NotYetAsync"
                  OnFinish="NotYetAsync"
                  OnStepRequested="GoToAsync">
-    @if (_step == 2)
+    @if (_step == 1)
+    {
+        <EventWizardWhatStep Model="_model" Errors="_whatErrors" OnChanged="WhatChanged" />
+    }
+    else if (_step == 2)
     {
         <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" />
     }
@@ -39,6 +43,7 @@
     private int _step = 1;
     private IReadOnlyList<string> _titles = [];
     private EventWizardModel _model = default!;
+    private IReadOnlyList<WhatError> _whatErrors = [];
     private IReadOnlyList<WhenError> _whenErrors = [];
 
     private DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
@@ -96,14 +101,26 @@
     // A step is left forward only when the model has nothing to refuse (D45: per step); what it refuses is shown under the field, and the key stays where it is.
     private bool CanLeave(int step)
     {
-        if (step != 2)
-            return true;
-
-        _whenErrors = _model.ValidateWhen(StudioNow);
-        return _whenErrors.Count == 0;
+        switch (step)
+        {
+            case 1:
+                _whatErrors = _model.ValidateWhat();
+                return _whatErrors.Count == 0;
+            case 2:
+                _whenErrors = _model.ValidateWhen(StudioNow);
+                return _whenErrors.Count == 0;
+            default:
+                return true;
+        }
     }
 
     // An edit that fixes what was refused takes the message away at once, instead of leaving it until the next press.
+    private void WhatChanged()
+    {
+        if (_whatErrors.Count > 0)
+            _whatErrors = _model.ValidateWhat();
+    }
+
     private void WhenChanged()
     {
         if (_whenErrors.Count > 0)
