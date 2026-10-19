@@ -114,11 +114,19 @@ pinned by `FoundHallPrivacyTests`.
    instructors and enrolled people are never shown to an outside teacher. (`GetHallOccupancyQuery`
    tells Free / OwnSchedule / Rented apart; only «busy» leaves the server.)
 4. **The teacher's position is not stored.** Distance is counted from the point or district in the request.
-5. **Only a signed-in person with a practitioner profile can search.**
+5. **Only a signed-in person with a practitioner profile can search.** The test is the **profile**, not the
+   Teacher role (owner, 2026-10-18 14:20, DEC-368): the tile and the server read the same thing, and the
+   server refuses with `hall_search.practitioner_required`.
 
 Amendment of 10:25: the hall's photo is given out (the studio publishes it); a studio the searcher runs as
 Host is not offered back (they dispose of their own halls directly) — a studio where they only teach stays;
 a `Pending` request does not make an hour busy (the host confirms, the first confirmed wins).
+
+**One `Pending` request per hall, window and renter (owner, 2026-10-18 14:20, #8008, DEC-368).** «Одна
+Pending-заявка на пару (зал, окно, арендатор), повтор — идемпотентный ответ.» A second request for the same
+hall, the same window and the same renter does not create a second row: it returns the answer of the first.
+This is what makes «Спробувати ще раз» safe (*Required states*, *error*). It is **P1** and it blocks
+turning `Release.Leasing.FindHall` on in **production**, not at staging.
 
 ## Behaviour
 

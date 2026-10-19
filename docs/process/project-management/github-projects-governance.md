@@ -67,6 +67,11 @@ Recommended lifecycle values:
 
 - PR must close exact implementation issue(s).
 - Parent epic is closed only when all required child issues are complete.
+- An epic untouched for weeks is reviewed **one by one, never in bulk** (owner, 2026-10-19 15:10, DEC-368): all
+  children closed → close it; open children but none in work → `status:deferred` with a comment; the parent of
+  active work → keep it. The result is a table.
+- A status summary is over the **whole repo**, not only the children of epics, and contains nothing "from
+  memory": no measurement, no line (owner, 2026-10-19 10:40).
 
 ## References
 

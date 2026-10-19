@@ -49,6 +49,11 @@ Mirrors the Project status field for the tools that read labels rather than proj
 `status:open` · `status:ready` · `status:in-progress` · `status:in-review` · `status:blocked` ·
 `status:needs-info` · `status:deferred`
 
+`status:blocked` carries a written reason — a native `blocked by` relation plus a comment — or it is not
+allowed (owner, 2026-10-19; [collaboration-workflow.md](collaboration-workflow.md) → *Status Transition
+Policy*). Count blocked issues by this label on GitHub, not by `project-health`, which can list fewer
+(flowos-ops#2469).
+
 ## Domain — the one area-like family that is *read*
 
 `domain:*` drives **Owner Role**, and therefore which subagent an issue routes to (see
