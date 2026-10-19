@@ -2520,4 +2520,16 @@ Submitted: {SubmittedAt}</value>
   <data name="Halls.StripNone" xml:space="preserve">
     <value>{0}: no free hours</value>
   </data>
+  <data name="Halls.Requests" xml:space="preserve">
+    <value>Rental requests</value>
+  </data>
+  <data name="Halls.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Halls.RequesterUnknown" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Halls.ConfirmFailed" xml:space="preserve">
+    <value>Could not confirm. Try again.</value>
+  </data>
 </root>

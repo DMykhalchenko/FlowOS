@@ -100,6 +100,18 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".me-halls-switch"));
     }
 
+    // #7360 (review) — the gate is keyed to the ACTIVE tenant: the halls check is asked about the space in the claim, not a hardcoded or
+    // stale one, so a stale answer from another space can never light the switch.
+    [Fact]
+    public void TheHallsGate_IsAskedAboutTheActiveTenant()
+    {
+        var halls = new FakeSpaceHallsClient(OneHall());
+        var cut = RenderFeed(FlowOSRoles.Host, halls);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".me-halls-switch .seg-item").Count));
+        Assert.Equal(new TenantId(TenantGuid), halls.HasHallsAskedFor);
+    }
+
     [Fact]
     public void ATeachersSchedule_IsNotTheStudioCell_AndHasNoSwitch()
     {

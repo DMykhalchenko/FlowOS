@@ -26,6 +26,10 @@ internal static class FoundHallText
     public static string HourPrice(long kopecks, string perHour, CultureInfo culture)
         => string.Format(culture, perHour, Amount(kopecks, culture));
 
+    /// <summary>«300 / 400 ₴» — a hall's hour and evening price on one line (board W4-01).</summary>
+    public static string HourAndEvening(long hourKopecks, long eveningKopecks, CultureInfo culture)
+        => Amount(hourKopecks, culture) + " / " + Sum(eveningKopecks, culture);
+
     /// <summary>«900 ₴» — the sum the sheet shows for a window.</summary>
     public static string Sum(long kopecks, CultureInfo culture) => Amount(kopecks, culture) + " ₴";
 }
