@@ -103,4 +103,71 @@ public sealed class GamificationPersonalDataTests
 
         Assert.Empty(writer.Records);
     }
+
+    // #7397 — a teacher's own rules are that person's data; a studio's name nobody.
+    [Fact]
+    public void ARuleOfATeacher_DescribesItselfInTheTeachersExport_ForEveryStepOfItsLife()
+    {
+        var actor = PlatformActorId.New();
+        var rule = RewardRule.Create(RewardOwner.Practitioner(actor), RewardTrigger.PlanCompleted, 1, RewardKind.Points, 20, null, Now);
+        rule.Update(1, 30, null, Now);
+        rule.Deactivate(Now);
+        var writer = new RecordingWriter();
+
+        foreach (var e in rule.DomainEvents)
+            Assert.IsAssignableFrom<ICarriesPersonalData>(e).Describe(writer);
+
+        Assert.Equal(3, writer.Records.Count);
+        Assert.All(writer.Records, r =>
+        {
+            Assert.Equal(PersonalDataSubject.Actor(actor), r.Subject);
+            Assert.Equal("gamification.reward_rule", r.Section);
+            Assert.Equal(rule.Id.Value.ToString(), r.Fields["rule_id"]);
+            Assert.Equal("PlanCompleted", r.Fields["trigger"]);
+            Assert.Equal("Points", r.Fields["kind"]);
+        });
+        Assert.Contains("created_at", writer.Records[0].Fields.Keys);
+        Assert.Contains("updated_at", writer.Records[1].Fields.Keys);
+        Assert.Contains("deactivated_at", writer.Records[2].Fields.Keys);
+    }
+
+    [Fact]
+    public void ARuleOfAStudio_DescribesNobody()
+    {
+        var rule = RewardRule.Create(RewardOwner.Studio(Tenant), RewardTrigger.PlanCompleted, 1, RewardKind.Points, 20, null, Now);
+        var writer = new RecordingWriter();
+
+        Assert.IsAssignableFrom<ICarriesPersonalData>(Assert.Single(rule.DomainEvents)).Describe(writer);
+
+        Assert.Empty(writer.Records);
+    }
+
+    [Fact]
+    public void ABadgeGivenByARule_DescribesItselfInAnActorsExport_AndItsRevocationToo_ButNotAClients()
+    {
+        var actor = PlatformActorId.New();
+        var badge = BadgeSpec.Create("Lotus", "lotus", null);
+        var grant = RewardGrant.GrantBadgeFromRule(null, GamificationSubject.OfActor(actor), RewardRuleId.New(), badge, "completed:1@r", Now);
+        grant.Revoke(Now);
+        var writer = new RecordingWriter();
+
+        foreach (var e in grant.DomainEvents)
+            Assert.IsAssignableFrom<ICarriesPersonalData>(e).Describe(writer);
+
+        Assert.Equal(2, writer.Records.Count);
+        Assert.All(writer.Records, r =>
+        {
+            Assert.Equal(PersonalDataSubject.Actor(actor), r.Subject);
+            Assert.Equal("gamification.rule_badge", r.Section);
+        });
+        Assert.Equal("Lotus", writer.Records[0].Fields["badge"]);
+        Assert.Contains("revoked_at", writer.Records[1].Fields.Keys);
+
+        var clientGrant = RewardGrant.GrantBadgeFromRule(Tenant, GamificationSubject.OfClient(Guid.NewGuid()), RewardRuleId.New(), badge, "completed:2@r", Now);
+        clientGrant.Revoke(Now);
+        var clientWriter = new RecordingWriter();
+        foreach (var e in clientGrant.DomainEvents)
+            Assert.IsAssignableFrom<ICarriesPersonalData>(e).Describe(clientWriter);
+        Assert.Empty(clientWriter.Records);
+    }
 }

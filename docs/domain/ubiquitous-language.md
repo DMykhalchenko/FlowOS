@@ -387,6 +387,20 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Must not be confused with: one-time Achievement milestone.
 - Example: "Challenge: 8 visits in 30 days."
 
+## RewardRule
+- Meaning: an owner's rule «за що → що» — when a trigger happens (a plan completed; later N attendances, a streak of N weeks) the subject is given points, a badge, a free class or a discount. Owned by a studio or by a teacher with no studio. A trust signal is never a trigger.
+- Context: Gamification.
+- Related terms: Reward, Achievement, BadgeSpec.
+- Must not be confused with: Reward (a priced benefit a client redeems) or the code-only default rules (10 / 5 / 50 points) an owner has until they make their own for a trigger.
+- Example: "The studio's rule: plan completed → badge «Лотос»."
+
+## BadgeSpec
+- Meaning: the data of a badge a rule gives — a name, an icon key, an optional description. Copied into the grant, so editing the rule never rewrites a badge already given.
+- Context: Gamification.
+- Related terms: RewardRule, Achievement.
+- Must not be confused with: Achievement (a milestone of a closed set of types).
+- Example: "BadgeSpec(«Лотос», lotus, «за перший план»)."
+
 ## Product
 - Meaning: sellable item in mini shop catalog.
 - Context: Commerce.

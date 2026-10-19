@@ -59,10 +59,11 @@ two shapes. Both follow the `EnrollmentSubject` / `PlanOwner` patterns.
 Four outbox consumers in the web host (the only layer that may reference both modules) turn LearningPaths' events into points:
 `StudentEnrolled`, `StepCompleted` and `EnrollmentCompleted` award, `EnrollmentWithdrawn` reverses.
 
-- **Awards are decided behind `IRewardRuleSource`** (the plan owner's rules, DEC-248 D20-R1), not by a constant in a consumer. Until the
-  owner can configure rules (#7397) the only source is `DefaultRewardRuleSource`: **10** for enrolling, **5** per step, **50** for the plan —
-  the numbers the consumers already awarded, so moving the decision behind the seam changed no award. #7397 replaces the source and no
-  consumer changes. A trigger with several rules gets one entry per rule (`<source>`, `<source>#1`, …).
+- **Awards are decided behind `IRewardRuleSource`** (the plan owner's rules, DEC-248 D20-R1), not by a constant in a consumer. Since #7397
+  the source is `OwnerRewardRuleSource`: the owner's own active rules for the trigger (see *Owner's reward rules* below), and
+  `DefaultRewardRuleSource` — **10** for enrolling, **5** per step, **50** for the plan, the numbers the consumers already awarded —
+  only for an owner who has never made a rule for that trigger. No consumer changed when the source was swapped. A trigger with several
+  rules gets one entry per rule, each keyed by its rule (`<source>@<ruleId>`); a default rule keeps the plain `<source>`.
 - **Every subject earns**: a studio's CRM client (the tenant is present) and a platform actor on a teacher's plan (none). «Points stay on
   studio plans» (DEC-146 rule 5) is what DEC-154 lifted. There is **no Pro gate on this path**: the gate of #3182 was lifted by the owner.
 - **The source of an award names the fact**: `enrolled:<enrollmentId>`, `step:<enrollmentId>:<stepId>`, `completed:<enrollmentId>`. They are
@@ -70,7 +71,42 @@ Four outbox consumers in the web host (the only layer that may reference both mo
   and a class attended never award the same fact twice. A fixed label would collide with every other award of the subject (#5246).
 - **Reversal** gives back what an enrollment earned: each such entry gets one negative entry whose source is `reversal:<original source>`.
   The ledger stays append-only (nothing is deleted); a reversal never reverses a reversal or a spend; a redelivered withdrawal finds the
-  linked entries already there and changes nothing. Points only — a reward already granted is not taken back.
+  linked entries already there and changes nothing. **A badge an owner's rule gave for that enrollment is revoked the same way** (#7397):
+  the grant stays as the record and is marked revoked once (`RevokedAt`); only what the enrollment's own sources name is touched, so
+  «reversed on withdrawal where the rule is plan-based» holds by construction. A priced reward the student redeemed is a spend and is not
+  taken back, and an issued membership or coupon would never be clawed back (no such fulfilment exists yet).
+
+### Owner's reward rules (#7397, DEC-248 D20-R1…R8, DEC-369)
+
+A `RewardRule` is the owner's «за що → що»: `{Trigger, Threshold, RewardKind, Value, BadgeSpec?}` owned by a studio or by a teacher with no
+studio (`RewardOwner`, tenant derived from it — present iff the owner is a studio). The owner creates, edits and deactivates it; **nobody
+else can** — every load matches the owner's Kind AND Id, and a rule of another owner is «not found» (a tenant's Guid may equal an actor's,
+ADR-0019).
+
+| | Built | Not built (separate Task each) |
+|---|---|---|
+| Triggers | **a plan completed** (any plan of the owner, threshold 1) | **N attendances** and **a streak of N weeks** — defined, but creation is refused (`gamification.rule_trigger_not_available`) until the attendance consumer and the streak read model (#7335) exist, so no owner is misled by a rule that never fires |
+| Rewards | **points** (what the plan consumers already award, now rules) and a **badge** | **a free class** (a one-visit membership, Memberships) and **a discount** (a coupon, Payments): stored as rules, **fulfilled by nothing yet** — a rule of that kind gives nothing |
+| Owner | a studio: every kind; a teacher with no studio: points and badges only | a teacher's free class or discount — needs a payment subject and a membership with no tenant; one row of `RewardRule.AllowedKinds` changes then |
+
+- **A rule replaces the default for its trigger; it never adds to it.** The default applies only while the owner has *never* made a rule
+  for that trigger — a deactivated rule counts as made — so an owner can switch an award off and the default does not come back.
+  A consequence the rule editor must make visible: adding **one** rule of any kind on a trigger — a badge, or a free class that gives nothing
+  yet — ends the default points for that trigger, so an owner who wants both a badge and points makes two rules.
+- **`Trigger` and `RewardKind` never change.** An award is keyed by the rule that made it, so a rule that changed meaning would be a
+  different rule under one key. Edit the threshold, the value or the badge; to change the trigger or the kind, deactivate and create. An
+  edit is prospective: it applies to facts that arrive afterwards, and a badge already given keeps its snapshot of the badge.
+- **A badge is data of the rule** (`BadgeSpec`: name ≤ 60, an icon key, an optional description ≤ 200), not an `AchievementType`. It is
+  recorded as a `RewardGrant` of the rule (`RuleId` set, `RewardId` null, nothing spent; exactly one of the two is set, held by a CHECK).
+  The icon keys that exist are the rule editor's registry — a UI slice that has no canon yet.
+- **Idempotent per (rule, subject, fact).** The rule's id is part of the award's source (`<fact>@<ruleId>`), so the existing unique key
+  `(tenant, subject kind, subject id, source)` is the whole guarantee and a rule added or switched off later never makes another rule's
+  award collide. (A position in a list — the first rule keeping the plain source — would have.)
+- **A trust signal is never a trigger** (D20-R7, RES-007). `RewardTrigger` is a closed set with no member for one, Gamification references
+  no Attendance, Relationships or Trust assembly, and `GamificationNeverRewardsTrustGuardTests` fails the build if a member, a reference
+  or a consumer of a trust event appears. The attendance consumer, when it is built, counts presence and never an occurrence's issued signals.
+- **Person data.** A teacher's own rules are their data: the three rule events describe themselves in the data export, the account merge
+  re-points them at the survivor (a studio's rule that shares the Guid is never moved), and the emptiness probe counts them.
 
 ## Core Concepts
 

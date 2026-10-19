@@ -367,6 +367,21 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BadgeDescription")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("badge_description");
+
+                    b.Property<string>("BadgeIconKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("badge_icon_key");
+
+                    b.Property<string>("BadgeName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("badge_name");
+
                     b.Property<DateTimeOffset>("GrantedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("granted_at");
@@ -375,9 +390,22 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("points_spent");
 
-                    b.Property<Guid>("RewardId")
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid?>("RewardId")
                         .HasColumnType("uuid")
                         .HasColumnName("reward_id");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<string>("RuleKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("rule_kind");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -412,7 +440,87 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
 
                     b.ToTable("reward_grants", "gamification", t =>
                         {
+                            t.HasCheckConstraint("ck_reward_grants_reward_xor_rule", "(reward_id IS NOT NULL) <> (rule_id IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_reward_grants_tenant_matches_subject", "(subject_kind = 'Client' AND tenant_id IS NOT NULL) OR (subject_kind = 'PlatformActor' AND tenant_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.RewardRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BadgeDescription")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("badge_description");
+
+                    b.Property<string>("BadgeIconKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("badge_icon_key");
+
+                    b.Property<string>("BadgeName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("badge_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("OwnerKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("owner_kind");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Threshold")
+                        .HasColumnType("integer")
+                        .HasColumnName("threshold");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("trigger");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("integer")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerKind", "OwnerId", "Trigger", "IsActive")
+                        .HasDatabaseName("ix_reward_rules_owner_trigger_active");
+
+                    b.ToTable("reward_rules", "gamification", t =>
+                        {
+                            t.HasCheckConstraint("ck_reward_rules_tenant_matches_owner", "(owner_kind = 'Studio' AND tenant_id IS NOT NULL AND tenant_id = owner_id) OR (owner_kind = 'Practitioner' AND tenant_id IS NULL)");
                         });
                 });
 #pragma warning restore 612, 618

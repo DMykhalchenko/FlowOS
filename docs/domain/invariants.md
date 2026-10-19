@@ -978,6 +978,27 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `gamification.reward_already_granted`
 
+### INV-GAM-003
+- Context: Gamification
+- Aggregate: RewardRule
+- Rule: A reward rule is created, edited and deactivated only by its owner (Kind AND Id — a tenant's Guid may equal an actor's, ADR-0019); its trigger and kind never change; a teacher with no studio may give only points and badges until Memberships and Payments can name a tenant-less subject.
+- Severity: High
+- Error Code: `gamification.rule_not_found`, `gamification.rule_reward_kind_not_allowed_for_owner`
+
+### INV-GAM-004
+- Context: Gamification
+- Aggregate: RewardRule
+- Rule: A trust signal is never a reward trigger (DEC-248 D20-R7, RES-007). The trigger set is closed and names none; Gamification references no Attendance, Relationships or Trust type.
+- Severity: Critical
+- Error Code: `gamification.rule_trigger_not_allowed`
+
+### INV-GAM-005
+- Context: Gamification
+- Aggregate: RewardRule
+- Rule: What a rule gives is idempotent per (rule, subject, qualifying fact): the rule's id is part of the award's source. An owner's rules replace the default for their trigger, and the default applies only while the owner has never made a rule for it.
+- Severity: High
+- Error Code: —
+
 ---
 
 ## Learning Paths
