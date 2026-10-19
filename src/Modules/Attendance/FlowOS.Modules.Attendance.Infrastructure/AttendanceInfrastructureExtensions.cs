@@ -53,6 +53,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<RemoveWalkInPartHandler>();
         // #3088 — self-attested presence + host arbitration.
         services.AddScoped<ConfirmOwnPresenceHandler>();
+        services.AddScoped<SelfAttestFromOnlineJoinHandler>();
         services.AddScoped<DeclineOwnPresenceHandler>();
         services.AddScoped<SelfAttestAfterSealHandler>();
         services.AddScoped<JoinBySelfAttestHandler>();

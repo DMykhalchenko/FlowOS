@@ -460,6 +460,30 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
     }
 
     /// <summary>
+    /// #7369 (DEC-233) — the participant joined an online class through FlowOS: that is their self-attestation, written
+    /// without a form. Unlike <see cref="ConfirmOwnPresence"/> it is a CONSUMER's entry point, so every refusal is a
+    /// <c>false</c> and never a throw — an outbox handler that threw would poison the message for its co-subscribers.
+    /// It writes nothing when the occurrence is sealed or abandoned, when the subject has no expected part, when the
+    /// part already carries a self-attestation (redelivery), or when the HOST has recorded the participant as not there —
+    /// the host's word is not overridden by opening a link. CommitKind is untouched: it says where a part came from.
+    /// </summary>
+    public bool TrySelfAttestFromOnlineJoin(TrustSubjectRef self, DateTimeOffset now)
+    {
+        if (Status is OccurrenceStatus.Sealed or OccurrenceStatus.Abandoned)
+            return false;
+
+        var part = _parts.FirstOrDefault(p => p.Subject == self);
+        if (part is null || part.SelfAttestedAt.HasValue)
+            return false;
+        if (part is { Fulfilment: PartFulfilment.NotFulfilled, NonFulfilmentSource: NonFulfilmentSource.Host })
+            return false;
+
+        part.SelfAttestPresent(now);
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, self, part.CommitKind, now));
+        return true;
+    }
+
+    /// <summary>
     /// «I was not there.» The counterpart that makes confirmation meaningful: if the only button is
     /// «yes», then everyone who did not attend is left with silence, and silence is indistinguishable
     /// from never having opened the form.
