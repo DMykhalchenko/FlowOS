@@ -28,6 +28,12 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     // Step 3 «У просторі» needs a hall (#7317 slice S3b); passing one lets the host preselect it so a test can move past step 3.
     private static readonly IReadOnlyList<HallDto> OneHall = [new(Guid.NewGuid(), "Світлий зал", 14, null, null, [])];
 
+    // Step 4 «Веде» needs a teacher (#7317 slice S4b); unlike the hall it is not preselected, so a test picks one from the list.
+    private static readonly IReadOnlyList<StudioInstructorDto> OneTeacher = [new(Guid.NewGuid(), "Марія Бондар", null)];
+
+    private Task PickTeacherAsync(IRenderedComponent<EventWizardHost> cut) =>
+        cut.InvokeAsync(() => cut.FindAll(".wzo-teacher .fep-result-btn")[0].Click());
+
     [Fact]
     public void Opens_OnStepOne_WithTheFiveTitles_AndTheCreateDock()
     {
@@ -56,10 +62,13 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     [Fact]
     public async Task OnTheLastStep_TheDockOffersTheFinishKey_AndNextCannotGoPastIt()
     {
-        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall));
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
         await NameItAsync(cut);
-        for (var i = 0; i < 4; i++)
-            await PressAsync(cut, 2);
+        await PressAsync(cut, 2); // → 2
+        await PressAsync(cut, 2); // → 3
+        await PressAsync(cut, 2); // → 4
+        await PickTeacherAsync(cut); // «Веде» is required to leave step 4
+        await PressAsync(cut, 2); // → 5
 
         Assert.Equal("Review", cut.Find("h1").TextContent);
         Assert.Equal(["Back", "Draft", "Create class"], KeyLabels());

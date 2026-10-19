@@ -41,7 +41,7 @@
     }
     else if (_step == 4)
     {
-        <EventWizardWhoStep Model="_model" Errors="_whoErrors" OnChanged="WhoChanged" />
+        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" />
     }
 </FlowWizardShell>
 
@@ -51,6 +51,9 @@
 
     // The studio's halls, loaded once by the create page and threaded to step 3's «У просторі» picker.
     [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
+
+    // The studio's teachers/instructors, threaded to step 4's «Веде» picker — loaded once by the create page.
+    [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
 
     private int _step = 1;
     private bool _hallDefaulted;

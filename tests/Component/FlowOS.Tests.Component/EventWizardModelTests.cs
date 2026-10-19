@@ -345,9 +345,33 @@ public sealed class EventWizardModelTests
     // #7317 step 4 «Хто й скільки» (slice S4a)
 
     [Fact]
+    public void SetType_FixesSeatsAtOne_ForIndividualOnly()
+    {
+        var model = Valid();
+        model.Seats = 14;
+
+        model.SetType(EventType.Masterclass);
+        Assert.Equal(14, model.Seats); // not one-on-one — the count is kept
+
+        model.SetType(EventType.Individual);
+        Assert.Equal(1, model.Seats);
+    }
+
+    [Fact]
+    public void Step4_NeedsATeacher()
+    {
+        var model = Valid();
+        Assert.Contains(WhoError.TeacherRequired, model.ValidateWho());
+
+        model.InstructorId = Guid.NewGuid();
+        Assert.DoesNotContain(WhoError.TeacherRequired, model.ValidateWho());
+    }
+
+    [Fact]
     public void Step4_NeedsAtLeastOneSeat_AndANonNegativePrice()
     {
         var model = Valid();
+        model.InstructorId = Guid.NewGuid(); // isolate the seat/price rules from the teacher one
         Assert.Empty(model.ValidateWho()); // default: one seat, free
 
         model.Seats = 0;
@@ -381,6 +405,7 @@ public sealed class EventWizardModelTests
         // The seat count can only exceed the capacity if a path skipped SetHall (a progress jump past step 4) — the model
         // catches it so the save never sees an over-capacity class.
         var model = Valid();
+        model.InstructorId = Guid.NewGuid();
         model.HallCapacity = 10;
         model.Seats = 30;
 
@@ -391,6 +416,7 @@ public sealed class EventWizardModelTests
     public void ClearingTheHall_DropsItsCapacity_SoAnOnlineClassHasNoCeiling()
     {
         var model = Valid();
+        model.InstructorId = Guid.NewGuid();
         model.SetHall(Guid.NewGuid(), 10);
 
         model.SetFormat(EventFormat.Online);

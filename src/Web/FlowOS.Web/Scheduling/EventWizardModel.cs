@@ -66,6 +66,7 @@ public enum WhereError
 
 public enum WhoError
 {
+    TeacherRequired,
     SeatsInvalid,
     PriceNegative,
 }
@@ -108,9 +109,10 @@ public sealed class EventWizardModel
     // «Індивідуальне» is a one-on-one class: exactly one seat, and step 4 hides the «Місць» control for it (owner Q5).
     public bool IsIndividual => Type == EventType.Individual;
 
-    // Step 4 «Хто й скільки» (slice S4a): the seats and the price. «Веде», the memberships, the trial/queue switches and the
+    // Step 4 «Хто й скільки». The teacher «Веде», the seats and the price; the memberships, the trial/queue switches and the
     // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
     // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
+    public Guid? InstructorId { get; set; }
     public int Seats { get; set; } = 1;
     public decimal Price { get; set; }
 
@@ -168,6 +170,15 @@ public sealed class EventWizardModel
 
     // Changing the format drops what the new format no longer uses, so a value typed for one format and hidden by
     // another never reaches the save (code review #7317 S3a): an offline class keeps no meeting link, an online one no address.
+    // «Індивідуальне» is one seat (owner Q5): fixing it in the setter — not in a step's handler — keeps the invariant
+    // true however the type is chosen (QA review #8062).
+    public void SetType(EventType type)
+    {
+        Type = type;
+        if (type == EventType.Individual)
+            Seats = 1;
+    }
+
     // The hall and its capacity are set together and the seats are trimmed to fit at once, so a smaller room chosen later
     // never leaves a seat count the room cannot hold (code review #7317 S4a).
     public void SetHall(Guid hallId, int capacity)
@@ -236,6 +247,8 @@ public sealed class EventWizardModel
     public IReadOnlyList<WhoError> ValidateWho()
     {
         var errors = new List<WhoError>();
+        if (InstructorId is null)
+            errors.Add(WhoError.TeacherRequired);
         if (Seats < 1 || (IsOffline && Place == EventPlace.InStudio && HallCapacity is { } cap && Seats > cap))
             errors.Add(WhoError.SeatsInvalid);
         if (Price < 0)

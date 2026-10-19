@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
@@ -15,6 +16,8 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
     private readonly EventWizardModel _model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
     private int _changes;
 
+    private static readonly IReadOnlyList<StudioInstructorDto> OneTeacher = [new(Guid.NewGuid(), "Марія Бондар", null)];
+
     private IRenderedComponent<EventWizardWhoStep> RenderStep(bool withHall = false, params WhoError[] errors)
     {
         if (withHall)
@@ -27,6 +30,26 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.Model, _model)
             .Add(x => x.Errors, errors)
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+    }
+
+    [Fact]
+    public void TheTeacherPicker_IsShown_AndItsErrorRendersWhenRefused()
+    {
+        Assert.Single(RenderStep().FindAll(".wzo-teacher"));
+        Assert.Single(RenderStep(false, WhoError.TeacherRequired).FindAll(".wzo-err"));
+    }
+
+    [Fact]
+    public void PickingATeacher_WritesTheInstructorToTheModel()
+    {
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        cut.Find(".wzo-teacher .fep-result-btn").Click();
+
+        Assert.Equal(OneTeacher[0].Id, _model.InstructorId);
     }
 
     [Fact]
