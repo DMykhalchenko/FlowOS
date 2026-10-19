@@ -24,6 +24,7 @@ public static class BookingInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IBookingRepository, BookingRepository>();
+        services.AddScoped<IBookingSlotLookup, BookingSlotLookup>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
         services.AddScoped<CreateWalkInBookingHandler>();

@@ -31,6 +31,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
         services.AddScoped<IHallRepository, HallRepository>();
+        services.AddScoped<IHallNameLookup, HallNameLookup>();
         services.AddScoped<IPractitionerAvailabilityRepository, PractitionerAvailabilityRepository>();
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
