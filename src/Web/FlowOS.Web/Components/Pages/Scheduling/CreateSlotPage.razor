@@ -54,7 +54,7 @@
    (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
 @if (UseWizard && !_requiresSpaceOnboarding)
 {
-    <EventWizardHost Halls="_halls" />
+    <EventWizardHost Halls="_halls" Instructors="_instructors" />
 }
 else
 {

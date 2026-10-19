@@ -975,6 +975,19 @@
                 }
                 else
                 {
+                    @* #7376 (D17-O6) — «Іде зараз · онлайн»: the host's three numbers above the ordinary roster (the list with its switches). Counts
+                       only; the dock carries «Відкрити кімнату». Drawn only for an online class the read answered for. *@
+                    @if (_room is not null)
+                    {
+                        <div class="ev-room" role="group" aria-label="@Localizer["Detail.RoomAria"]">
+                            <div class="ev-room-title">@(RoomRunning ? Localizer["Detail.RoomNow"] : Localizer["Detail.RoomOnline"])</div>
+                            <div class="ev-room-nums">
+                                <div class="ev-room-num"><span class="ev-room-n">@_room.InRoom</span><span class="ev-room-l">@Localizer["Detail.RoomInRoom"]</span></div>
+                                <div class="ev-room-num"><span class="ev-room-n">@_room.Booked</span><span class="ev-room-l">@Localizer["Detail.RoomBooked"]</span></div>
+                                <div class="ev-room-num"><span class="ev-room-n">@_room.NotYet</span><span class="ev-room-l">@Localizer["Detail.RoomNotYet"]</span></div>
+                            </div>
+                        </div>
+                    }
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
                         {
@@ -1725,6 +1738,11 @@
                 // not disabled client-side when parts are still pending: the domain owns that rule and says
                 // so in its own words (`Не всі учасники підтверджені`), which is the #2277 friendly-notice
                 // pattern. A sealed act has nothing left to confirm, so the key goes.
+                // #7376 (D17-O6) — «Відкрити кімнату»: the host's own way into the running room, beside the roster. The host has no booking, so the
+                // join command records nothing for them; the key exists only while the guarded read still says Revealed.
+                if (_room is not null && JoinLinkRevealed)
+                    keys.Add(new DockKey(Localizer["Detail.OpenRoom"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), Enabled: !_busy));
+
                 if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
                     keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync),
@@ -2436,6 +2454,7 @@
         }
 
         _step = Step.None;
+        _room = null;
         _payTiming = null;
         _selectedNewSlotId = null;
         _checkout = null;
@@ -3059,12 +3078,19 @@
         };
     }
 
+    // #7376 — the host's «у кімнаті · записані · ще ні»; null unless this is an online class and the viewer is its host or instructor.
+    private FlowOS.Web.Booking.OnlineRoomView? _room;
+    private bool RoomRunning => _model is { } m && DateTimeOffset.UtcNow < m.EndUtc;
+
     private async Task LoadRosterAsync()
     {
         if (_model is null) return;
         _conductLoading = true;
         StateHasChanged();
         _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId!.Value, SlotId, CancellationToken.None);
+        _room = _model.IsOnline && _actor is { } roomViewer
+            ? await Client.GetOnlineRoomAsync(SlotId, roomViewer, CancellationToken.None)
+            : null;
         // #6362 PR 4b — what each walk-in who was asked to pay still owes, for «Очікує оплату» / «Оплата».
         var walkInParts = _roster?.Rows
             .Where(r => r.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn && r.PartId != Guid.Empty)

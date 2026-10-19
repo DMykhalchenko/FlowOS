@@ -831,3 +831,11 @@ a.ev-hero-studio:focus-visible,
 }
 
 .ev-cond--more { color: var(--sumi-3); }
+
+/* #7376 (D17-O6) — «Іде зараз · онлайн»: three numbers above the conduct roster; lines and tone, no cards. */
+.ev-room { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.ev-room-title { font-size: 14px; color: var(--take-ink); text-align: center; }
+.ev-room-nums { display: flex; justify-content: space-between; gap: 12px; }
+.ev-room-num { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ev-room-n { font: 600 32px/1.1 var(--serif); color: var(--sumi); }
+.ev-room-l { font-size: 13px; color: var(--sumi-3); }

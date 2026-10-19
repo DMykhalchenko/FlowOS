@@ -166,6 +166,15 @@
   .ejs-value.paid{color:var(--take)}
   .ejs-value.awaiting{color:var(--ouchre, #b5532f)}
 
+
+  /* #7376 (D17-O6) — the host's «Іде зараз · онлайн» block above the conduct roster */
+  .room{display:flex;flex-direction:column;gap:6px;padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .room-title{font-size:14px;color:var(--take);text-align:center}
+  .room-nums{display:flex;justify-content:space-between;gap:12px}
+  .room-num{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .room-n{font:600 32px/1.1 var(--serif, 'Cormorant Garamond', serif);color:var(--sumi)}
+  .room-l{font-size:13px;color:var(--sumi-3)}
+
   /* morphed nav-dock */
   .dock{margin:18px auto 0;width:max-content;display:flex;gap:6px;background:var(--paper-1);
     border:1px solid var(--line-1);border-radius:16px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
@@ -426,6 +435,25 @@
     </div>
     <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk primary"><span class="g">↗</span>Приєднатись</button></div>
     <p class="note">#7376 (D17-O3, O4; component-canon §4e) — a participant's «Приєднатись» key opens this STEP in the component's own body (§6b), not a nested sheet. Title and «who»; the time line with ONE clarification on the right — the countdown «через N хв» only under the person's threshold (30 min until the setting exists), otherwise «сьогодні» or the date, «Іде зараз» once it has begun; one fact row «platform · payment», the value coloured by urgency («оплачено» green, «не оплачено» terracotta, no value when there is nothing to say). No captions and <b>no link</b> — the platform's name is all it learns. Dock: «Назад · Приєднатись»; the key records the join first and only then opens the room. The class's host and instructor keep the direct key.</p>
+  </div>
+  <div class="frame">
+    <p class="cap">5f · Host · running online class · «Іде зараз · онлайн» (the conduct roster of an online class)</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <div class="room" role="group" aria-label="Хто в онлайн-кімнаті">
+        <div class="room-title">Іде зараз · онлайн</div>
+        <div class="room-nums">
+          <div class="room-num"><span class="room-n">5</span><span class="room-l">у кімнаті</span></div>
+          <div class="room-num"><span class="room-n">8</span><span class="room-l">записані</span></div>
+          <div class="room-num"><span class="room-n">3</span><span class="room-l">ще ні</span></div>
+        </div>
+      </div>
+      <ul class="roster">
+        <li class="rrow"><span>Олена Коваль</span></li>
+        <li class="rrow"><span>Тарас Бондар</span></li>
+      </ul>
+    </div>
+    <div class="dock"><button class="dk"><span class="g">←</span>Назад</button><button class="dk"><span class="g">↗</span>Відкрити кімнату</button><button class="dk primary"><span class="g">✓</span>Завершити</button></div>
+    <p class="note">#7376 (D17-O6, board W5-04) — for an ONLINE class the conduct roster gains three numbers above it: <b>«у кімнаті · записані · ще ні»</b>. «У кімнаті» counts the confirmed participants who joined THROUGH FlowOS; «ще ні» is the rest of the booked — not «відсутні»: someone may have opened the link elsewhere, and the host's switches below are the word that counts. Counts only, nobody is named in the block and no link is drawn. Title «Іде зараз · онлайн» while the class runs, «Онлайн» after it. Dock: «Назад · Відкрити кімнату» (the host has no booking, so opening records nothing) · «Завершити». An in-person class draws no block and no key.</p>
   </div>
   <div class="frame">
     <p class="cap">5d · Booked · online class · before the join window</p>

@@ -66,6 +66,7 @@ public enum WhereError
 
 public enum WhoError
 {
+    TeacherRequired,
     SeatsInvalid,
     PriceNegative,
 }
@@ -86,7 +87,19 @@ public sealed class EventWizardModel
 
     // Step 1 «Що за заняття». Складники (DEC-226), Організатор (#7431) and Обкладинка arrive in later slices;
     // what this slice holds is the type, the name, the optional description and the optional «що взяти з собою».
-    public EventType Type { get; set; } = EventType.Class;
+    private EventType _type = EventType.Class;
+    // «Індивідуальне» is one seat (owner Q5), enforced on the SETTER so the invariant holds however the type is set — the
+    // UI, a later slice, a test — not only through a method a caller could bypass (code review #7317 S4b).
+    public EventType Type
+    {
+        get => _type;
+        set
+        {
+            _type = value;
+            if (value == EventType.Individual)
+                Seats = 1;
+        }
+    }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string BringWhat { get; set; } = string.Empty;
@@ -108,9 +121,10 @@ public sealed class EventWizardModel
     // «Індивідуальне» is a one-on-one class: exactly one seat, and step 4 hides the «Місць» control for it (owner Q5).
     public bool IsIndividual => Type == EventType.Individual;
 
-    // Step 4 «Хто й скільки» (slice S4a): the seats and the price. «Веде», the memberships, the trial/queue switches and the
+    // Step 4 «Хто й скільки». The teacher «Веде», the seats and the price; the memberships, the trial/queue switches and the
     // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
     // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
+    public Guid? InstructorId { get; set; }
     public int Seats { get; set; } = 1;
     public decimal Price { get; set; }
 
@@ -236,6 +250,8 @@ public sealed class EventWizardModel
     public IReadOnlyList<WhoError> ValidateWho()
     {
         var errors = new List<WhoError>();
+        if (InstructorId is null)
+            errors.Add(WhoError.TeacherRequired);
         if (Seats < 1 || (IsOffline && Place == EventPlace.InStudio && HallCapacity is { } cap && Seats > cap))
             errors.Add(WhoError.SeatsInvalid);
         if (Price < 0)

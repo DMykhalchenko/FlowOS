@@ -5067,4 +5067,25 @@
   <data name="Detail.JoinOnlineLabel" xml:space="preserve">
     <value>Онлайн</value>
   </data>
+  <data name="Detail.RoomAria" xml:space="preserve">
+    <value>Хто в онлайн-кімнаті</value>
+  </data>
+  <data name="Detail.RoomNow" xml:space="preserve">
+    <value>Іде зараз · онлайн</value>
+  </data>
+  <data name="Detail.RoomOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Detail.RoomInRoom" xml:space="preserve">
+    <value>у кімнаті</value>
+  </data>
+  <data name="Detail.RoomBooked" xml:space="preserve">
+    <value>записані</value>
+  </data>
+  <data name="Detail.RoomNotYet" xml:space="preserve">
+    <value>ще ні</value>
+  </data>
+  <data name="Detail.OpenRoom" xml:space="preserve">
+    <value>Відкрити кімнату</value>
+  </data>
 </root>

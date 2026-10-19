@@ -81,6 +81,31 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
         return result;
     }
 
+    public async Task<OnlineRoomView?> GetRoomAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.Format != ClassFormat.Online)
+            return null;
+
+        var isHost = IsPractitionerOwner(slot, viewer)
+            || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
+                .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, viewer), cancellationToken).ConfigureAwait(false);
+        if (!isHost)
+            return null;
+
+        // Across tenants on purpose: a class with no studio has bookings keyed by the person, and the slot id alone says whose they are.
+        var confirmed = (await sp.GetRequiredService<IBookingRepository>()
+                .GetBySlotIdsAsync([new BookingSlotId(slotId)], cancellationToken).ConfigureAwait(false))
+            .Where(b => b.Status == BookingStatus.Confirmed)
+            .ToList();
+
+        return new OnlineRoomView(confirmed.Count(b => b.OnlineJoinedAtUtc is not null), confirmed.Count);
+    }
+
     private static bool IsPractitionerOwner(ScheduleSlot slot, PlatformActorId viewer) =>
         slot.Owner.Kind == SlotOwnerKind.Practitioner && slot.Owner.Id == viewer.Value;
 

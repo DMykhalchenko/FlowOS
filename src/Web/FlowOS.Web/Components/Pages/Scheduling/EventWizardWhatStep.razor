@@ -77,10 +77,7 @@
     {
         if (index >= 0 && index < TypeOrder.Length)
         {
-            Model.Type = TypeOrder[index];
-            // «Індивідуальне» is one seat and step 4 hides «Місць» (owner Q5) — fix the count the moment the type is chosen.
-            if (Model.IsIndividual)
-                Model.Seats = 1;
+            Model.Type = TypeOrder[index]; // the setter fixes seats at one for «Індивідуальне» (owner Q5)
             await ChangedAsync();
         }
     }
