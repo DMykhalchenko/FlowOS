@@ -40,7 +40,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     [Fact]
     public void Actual_ShowsTheOpenActions_WithTheirCount()
     {
-        var cut = RenderFeed(FeedGroupPolicy.ActualId, [OpenRow("Ранкова хатха")]);
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([OpenRow("Ранкова хатха")]));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
         Assert.EndsWith("· 1", cut.Find(".na-title").TextContent.Trim());
@@ -50,7 +50,7 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     [Fact]
     public void Actual_WithNothingOpen_ShowsTheOneEmptyRow()
     {
-        var cut = RenderFeed(FeedGroupPolicy.ActualId, []);
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([]));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-empty")));
         Assert.Empty(cut.FindAll(".na-row"));
@@ -59,10 +59,50 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
     [Fact]
     public void AnotherCell_DoesNotShowTheBlock()
     {
-        var cut = RenderFeed(FeedGroupPolicy.StudioId, [OpenRow("Ранкова хатха")]);
+        var cut = RenderFeed(FeedGroupPolicy.StudioId, new StubActionItems([OpenRow("Ранкова хатха")]));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb-views, .fd-empty-msg, .fd-item")));
         Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+    }
+
+    private ValueTask InboxChangedFor(Guid actor) => LiveBroker.PublishAsync(
+        FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalScope.ForActor(new PlatformActorId(actor)),
+        new FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignal(FlowOS.BuildingBlocks.Application.LiveSignals.LiveSignalKind.InboxChanged, Guid.NewGuid()),
+        CancellationToken.None);
+
+    // QA #8068 (2): the ear used to mount only after a successful first read, so a read that failed once could never recover by signal.
+    [Fact]
+    public async Task AFailedFirstRead_LeavesTheBlockOut_AndTheNextSignalBringsIt()
+    {
+        var actor = Guid.NewGuid();
+        var client = new SequencedActionItems(() => throw new InvalidOperationException("boom"), () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха")]));
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, client, actor);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, client.Calls));
+        Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+
+        await InboxChangedFor(actor);
+
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова хатха", cut.Find(".na-name").TextContent));
+    }
+
+    // The slower, older read must not overwrite the newer rows.
+    [Fact]
+    public async Task TheNewestReadWins_WhenAnOlderOneLandsLater()
+    {
+        var actor = Guid.NewGuid();
+        var older = new TaskCompletionSource<IReadOnlyList<ActionItemRow>>();
+        var client = new SequencedActionItems(() => older.Task, () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Новіша")]));
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, client, actor);
+        cut.WaitForAssertion(() => Assert.Equal(1, client.Calls));
+
+        await InboxChangedFor(actor);
+        cut.WaitForAssertion(() => Assert.Equal("Новіша", cut.Find(".na-name").TextContent));
+
+        older.SetResult([OpenRow("Старіша")]);
+        await Task.Delay(100);
+
+        Assert.Equal("Новіша", cut.Find(".na-name").TextContent);
     }
 
     private static ActionItemRow OpenRow(string title) =>
@@ -71,25 +111,40 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
                 DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-3), ActionItemStatus.Open, null, false),
             title, null);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, IReadOnlyList<ActionItemRow> rows)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string cell, IActionItemsClient actions, Guid? actor = null)
     {
+        var actorId = actor ?? Guid.NewGuid();
         Services.AddScoped<IActiveFeedStore>(_ => new CellStore(cell));
-        Services.AddScoped<IActionItemsClient>(_ => new StubActionItems(rows));
+        Services.AddScoped<IActionItemsClient>(_ => actions);
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.PlatformActorId, actorId.ToString()),
             new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
         ], "test"));
+
+        // The ear of the block listens for THIS person's signals, so the circuit must know who is signed in.
+        Services.AddSingleton(new FlowOS.Web.LiveSignals.CircuitLiveSignals(
+            LiveBroker, new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(user))),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.CircuitLiveSignals>.Instance));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={cell}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
+    }
+
+    // Answers each call from its own step, in order; the last step repeats.
+    private sealed class SequencedActionItems(params Func<Task<IReadOnlyList<ActionItemRow>>>[] steps) : IActionItemsClient
+    {
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken)
+            => steps[Math.Min(Calls++, steps.Length - 1)]();
     }
 
     private sealed class StubActionItems(IReadOnlyList<ActionItemRow> rows) : IActionItemsClient

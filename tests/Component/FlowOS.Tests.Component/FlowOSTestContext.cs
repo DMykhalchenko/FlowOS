@@ -31,6 +31,9 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+    // The broker every page in this context hears from; a test that signs a person in builds its own CircuitLiveSignals over it.
+    protected FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals LiveBroker { get; }
+
 
     // #3546 — today AS THE STUDIO SEES IT. Calendar surfaces window the week and month in studio time,
     // so a fixture seeded from DateTime.UtcNow.Date lands on a different day for the three hours either
@@ -127,6 +130,7 @@ public abstract class FlowOSTestContext : BunitContext
         // inbox needs both, and a page test that does not care about conversations should get an empty inbox, not a missing
         // service. A test that does care registers its own after this (last registration wins).
         var liveBroker = new FlowOS.Web.LiveSignals.LiveSignalBroker(Microsoft.Extensions.Logging.Abstractions.NullLogger<FlowOS.Web.LiveSignals.LiveSignalBroker>.Instance);
+        LiveBroker = liveBroker;
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals>(liveBroker);
         Services.AddSingleton(new FlowOS.Web.LiveSignals.CircuitLiveSignals(
             liveBroker,
