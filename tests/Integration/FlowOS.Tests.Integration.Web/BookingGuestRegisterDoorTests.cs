@@ -190,7 +190,29 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
         Assert.Null(StoredCode(key).ConsumedAtUtc);
     }
 
-    private static Task<HttpResponseMessage> PostRegisterAsync(HttpClient client, AccountPhoneKey key, string? fullName, string code)
+    // #7408 — the OTHER door shape: a NoAccount form posts a chosen PaymentWay ("Single" here), not an empty
+    // one. It must BIND (the regression on #8042 was a model-binding 400 on the [FromForm] PaymentWay member)
+    // and reach the slot lookup exactly as the empty-way SignIn shape above does — proving both shapes bind.
+    // No slot in this harness → the bare booking page, so the code is not spent and the booking half (where
+    // the way MAPS to a booking) is not reached; that per-way mapping is #8044's Postgres harness.
+    [Fact]
+    public async Task ANewNumber_WithAName_AndAChosenWay_BindsAndReachesTheSlotLookup()
+    {
+        var key = AccountPhoneKey.Create("+380671236005");
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", code, paymentWay: FlowOS.Web.Booking.PaymentChoice.Single);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Equal($"/s/{Slug}/book/{SlotId}", location);
+        Assert.DoesNotContain("/error/400", location);
+        Assert.Null(StoredCode(key).ConsumedAtUtc);
+    }
+
+    private static Task<HttpResponseMessage> PostRegisterAsync(
+        HttpClient client, AccountPhoneKey key, string? fullName, string code, FlowOS.Web.Booking.PaymentChoice? paymentWay = null)
     {
         var fields = new Dictionary<string, string>
         {
@@ -202,10 +224,10 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
             ["FullName"] = fullName ?? string.Empty,
             ["Email"] = string.Empty,
             ["Code"] = code,
-            // #7408 — the page always posts PaymentWay (empty for a SignIn, which these tests all are); it was
-            // first omitted for the SignIn form and 400'd every POST here (CI on #8042). Empty → null → the
-            // door's auto-resolve, which is the SignIn path these tests exercise.
-            ["PaymentWay"] = string.Empty,
+            // #7408 — the page ALWAYS posts PaymentWay: empty for a SignIn (these tests, which carry no way),
+            // the enum name for a NoAccount pick. Omitting it 400'd every POST here (CI on #8042). Empty/absent
+            // → null → the door's auto-resolve; a value rides to the way-switch.
+            ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
         };
 
         return client.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));
