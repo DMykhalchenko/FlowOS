@@ -3,6 +3,7 @@ using Bunit;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -155,17 +156,56 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.EndsWith("/admin/schedule", nav.Uri);
     }
 
-    // The dock keys that need rows to save are not wired yet; pressing them must not move the person or leave the page.
+    // #7317 S5 — «Чернетка» is wired (it saves a Draft through the page's OnSaveDraft). A draft needs only a title, so
+    // pressing it with none shows that on step 1 rather than raising a save of an untitled draft.
     [Fact]
-    public async Task DraftAndFinish_AreNotWiredYet_AndDoNothing()
+    public async Task Draft_WithNoTitle_ShowsTheTitleIsRequired_OnStepOne_AndDoesNotSave()
     {
-        var cut = Render<EventWizardHost>();
+        EventWizardModel? saved = null;
+        var cut = Render<EventWizardHost>(p => p
+            .Add(x => x.OnSaveDraft, EventCallback.Factory.Create<EventWizardModel>(this, m => saved = m)));
+
+        await PressAsync(cut, 1); // «Draft», with no title
+
+        Assert.Null(saved);
+        Assert.Equal("What kind of class", cut.Find("h1").TextContent);
+        Assert.Single(cut.FindAll(".wzt-err"));
+    }
+
+    [Fact]
+    public async Task Draft_WithATitle_RaisesTheSaveWithTheModel_AndTheHostDoesNotNavigate()
+    {
+        EventWizardModel? saved = null;
         var nav = Services.GetRequiredService<NavigationManager>();
         var before = nav.Uri;
+        var cut = Render<EventWizardHost>(p => p
+            .Add(x => x.OnSaveDraft, EventCallback.Factory.Create<EventWizardModel>(this, m => saved = m)));
+        await NameItAsync(cut);
 
-        await PressAsync(cut, 1);
+        await PressAsync(cut, 1); // «Draft»
+
+        Assert.NotNull(saved);
+        Assert.Equal("Практика", saved!.Title);
+        Assert.Equal(before, nav.Uri); // the page navigates on a successful save, not the host
+    }
+
+    // «Створити заняття» (OnFinish) stays a no-op until the slice that adds the discipline the create command requires.
+    [Fact]
+    public async Task Finish_IsNotWiredYet_AndDoesNothing()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        await NameItAsync(cut);
+        await PressAsync(cut, 2); // → 2
+        await PressAsync(cut, 2); // → 3
+        await PressAsync(cut, 2); // → 4
+        await PickTeacherAsync(cut);
+        await PressAsync(cut, 2); // → 5
+        var before = nav.Uri;
+
+        await PressAsync(cut, 2); // «Create class» — deferred
 
         Assert.Equal(before, nav.Uri);
-        Assert.Equal("What kind of class", cut.Find("h1").TextContent);
+        Assert.Equal("Review", cut.Find("h1").TextContent);
     }
 }

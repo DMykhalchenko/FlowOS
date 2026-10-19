@@ -12,8 +12,8 @@
    when the flag is on). It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of each step arrive in the next
    slices of #7317, one step at a time; a step that is not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never
    replace a working form. The state of the steps that exist is the EventWizardModel's (no field is added to the page), and so are the rules that stop a step
-   from being left; this host only asks the model and shows what it answers. «Чернетка» and «Створити заняття» are in the dock (the shell draws them on every step, D13-W3) but are not wired yet:
-   saving belongs to the slice that has the rows to save. *@
+   from being left; this host only asks the model and shows what it answers. «Чернетка» saves the model as a Draft via the page's OnSaveDraft (S5);
+   «Створити заняття» (OnFinish) stays a no-op until the slice that adds the discipline the create command requires (owner, 2026-10-19). *@
 
 <FlowWizardShell Mode="WizardMode.Create"
                  Step="_step"
@@ -24,7 +24,7 @@
                  OnCancel="CancelAsync"
                  OnBack="BackAsync"
                  OnNext="NextAsync"
-                 OnDraft="NotYetAsync"
+                 OnDraft="SaveDraftAsync"
                  OnFinish="NotYetAsync"
                  OnStepRequested="GoToAsync">
     @if (_step == 1)
@@ -43,6 +43,10 @@
     {
         <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" />
     }
+    else if (_step == 5)
+    {
+        <EventWizardReviewStep Model="_model" Halls="Halls" Instructors="Instructors" OnEdit="GoToAsync" />
+    }
 </FlowWizardShell>
 
 @code {
@@ -54,6 +58,11 @@
 
     // The studio's teachers/instructors, threaded to step 4's «Веде» picker — loaded once by the create page.
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
+
+    // «Чернетка» (D13-W3) — the page saves the model as a Draft (it owns the tenant, the actor and the client). The host
+    // raises it with the model; it does NOT save itself, keeping the auth/tenant resolution in one place (the page). The
+    // host guards the one field a draft cannot lack (the title) before raising, so the save never has to refuse one.
+    [Parameter] public EventCallback<EventWizardModel> OnSaveDraft { get; set; }
 
     private int _step = 1;
     private bool _hallDefaulted;
@@ -177,6 +186,20 @@
     {
         if (_whoErrors.Count > 0)
             _whoErrors = _model.ValidateWho();
+    }
+
+    // A draft needs only a title (CreateScheduleSlotDraftCommand); everything else a draft may lack. If the title is
+    // missing, show that on step 1 rather than letting the save refuse it — the same per-step message «Далі» would show.
+    private async Task SaveDraftAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Title))
+        {
+            _step = 1;
+            _whatErrors = _model.ValidateWhat();
+            return;
+        }
+
+        await OnSaveDraft.InvokeAsync(_model);
     }
 
     private static Task NotYetAsync() => Task.CompletedTask;

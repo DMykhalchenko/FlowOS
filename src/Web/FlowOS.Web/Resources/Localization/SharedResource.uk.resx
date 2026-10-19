@@ -2199,6 +2199,51 @@ Email: {Email}
   <data name="Wizard.Event.Step5" xml:space="preserve">
     <value>Перевірка</value>
   </data>
+  <data name="Wizard.Review.What" xml:space="preserve">
+    <value>Що</value>
+  </data>
+  <data name="Wizard.Review.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Wizard.Review.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Wizard.Review.Who" xml:space="preserve">
+    <value>Хто</value>
+  </data>
+  <data name="Wizard.Review.SeatsPrice" xml:space="preserve">
+    <value>Місця й ціна</value>
+  </data>
+  <data name="Wizard.Review.Change" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="Wizard.Review.Note" xml:space="preserve">
+    <value>«Чернетка» є на кожному кроці й зберігає без публікації. «Створити заняття» — одразу в розкладі.</value>
+  </data>
+  <data name="Wizard.Review.Free" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
+  <data name="Wizard.Review.SeatsInHall" xml:space="preserve">
+    <value>{0} у залі</value>
+  </data>
+  <data name="Wizard.Review.SeatsCount" xml:space="preserve">
+    <value>Місць: {0}</value>
+  </data>
+  <data name="Wizard.Review.SeriesCount" xml:space="preserve">
+    <value>Серія · занять: {0}</value>
+  </data>
+  <data name="Wizard.Review.SeriesUntil" xml:space="preserve">
+    <value>Серія · до {0}</value>
+  </data>
+  <data name="Wizard.Review.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Wizard.Review.PlusOnline" xml:space="preserve">
+    <value>{0} + онлайн</value>
+  </data>
+  <data name="Wizard.Review.PriceUah" xml:space="preserve">
+    <value>{0} ₴</value>
+  </data>
   <data name="Inbox.Card.Online" xml:space="preserve">
     <value>онлайн</value>
   </data>

@@ -54,7 +54,13 @@
    (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
 @if (UseWizard && !_requiresSpaceOnboarding)
 {
-    <EventWizardHost Halls="_halls" Instructors="_instructors" />
+    @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
+       form's `_message` block below, which the wizard replaces; surface it here, above the wizard, where the person is. *@
+    @if (!string.IsNullOrWhiteSpace(_message) && !_isSuccess)
+    {
+        <p class="@MessageClass" role="alert">@_message</p>
+    }
+    <EventWizardHost Halls="_halls" Instructors="_instructors" OnSaveDraft="SaveWizardDraftAsync" />
 }
 else
 {
@@ -1185,6 +1191,60 @@ else
     {
         if (_editContext.Validate())
             await CreateSlotAsync(openForBooking: false);
+    }
+
+    // #7317 S5 — the event wizard's «Чернетка». The host raises it with the model; this resolves the tenant and the actor
+    // (as every save on this page does) and writes a Draft through the LENIENT draft command (CreateSlotDraftAsync →
+    // CreateScheduleSlotDraftHandler), not the strict CreateSlotAsync(openForBooking:false) the flat form uses — a wizard
+    // draft may lack the discipline, the price, even the hall. On success it returns to the schedule; on failure the
+    // message shows in the wizard's own error line (the flat form's `_message` block is replaced by the wizard).
+    // «Створити заняття» (publish) is deferred: it needs a discipline the wizard does not collect yet (owner, 2026-10-19).
+    //
+    // Two states the tenant-scoped draft command cannot carry, mapped deliberately (both DRAFT-acceptable — the aggregate's
+    // full invariants run only when the draft is opened): Hybrid collapses to ClassFormat.Online (it carries the meeting
+    // link; the Hybrid domain #7308 is not built), and an off-site address (Place=Elsewhere) has no field on the draft
+    // command (venue-less is a separate surface) — a draft of an off-site class saves without it.
+    private async Task SaveWizardDraftAsync(EventWizardModel wizard)
+    {
+        if (_tenantId is null)
+            return;
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
+            var endUtc = StudioTime.FromWallClock(wizard.EndLocal);
+            var online = wizard.IsOnline;
+            var format = online ? ClassFormat.Online : ClassFormat.InPerson;
+            var meetingLink = online && !string.IsNullOrWhiteSpace(wizard.MeetingLink) ? wizard.MeetingLink.Trim() : null;
+            var hallId = !online && wizard.Place == EventPlace.InStudio ? wizard.HallId : null;
+            long? priceKopecks = wizard.Price > 0 ? Money.FromUah(wizard.Price).Kopecks : null;
+            var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
+            var actor = await GetActorIdAsync();
+
+            await ScheduleClient.CreateSlotDraftAsync(
+                _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
+                discipline: null, hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
+                CancellationToken.None);
+
+            Navigation.NavigateTo("/admin/schedule");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving wizard draft failed for tenant {TenantId}", _tenantId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     // #2981 — the payment context behind the free-class note. Loaded AFTER the first render, never in

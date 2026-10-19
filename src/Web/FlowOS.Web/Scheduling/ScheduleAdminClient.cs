@@ -25,6 +25,14 @@ public interface IScheduleAdminClient
     // notion of "the acting actor" (e.g. schedule import) studio-owned exactly as before.
     Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null);
 
+    // #7306 / DEC-204 item 7 — the event wizard's «Чернетка»: save an INCOMPLETE slot as a Draft. Only the
+    // title is required (the organiser is the tenant, or the actor for a tenant-less practitioner draft);
+    // everything else is optional and the aggregate's full invariants run when the draft is later opened for
+    // booking, not now (CreateScheduleSlotDraftHandler). The draft is always a single Class — type, series and
+    // cover are chosen when it is completed. Returns the new draft's id. Distinct from CreateSlotAsync's own
+    // openForBooking:false, which goes through the strict ScheduleSlot.Create and so cannot carry a half-filled slot.
+    Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken);
+
     // #6479 — the null-tenant create path CreateSlotAsync above cannot take: no hall/tenant to resolve,
     // and the practitioner IS the owner (SlotOwner.Practitioner, INV-SCH-005) rather than an optional
     // actor a tenant-scoped grant might override. A sibling method rather than widening CreateSlotAsync
@@ -123,6 +131,16 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
         return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType, OpenForBooking: openForBooking, CreatedByActorId: createdByActorId, ByInvitation: byInvitation, Format: format, MeetingLink: meetingLink), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotDraftHandler>();
+        var id = await handler.HandleAsync(
+            new CreateScheduleSlotDraftCommand(tenantId, title, CreatedByActorId: createdByActorId, StartUtc: startUtc, EndUtc: endUtc, Capacity: capacity, Discipline: discipline, HallId: hallId is null ? null : new HallId(hallId.Value), InstructorId: ToInstructorId(instructorId), PriceKopecks: priceKopecks, Description: description, Format: format, MeetingLink: meetingLink),
+            cancellationToken).ConfigureAwait(false);
+        return id.Value;
     }
 
     public async Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null)

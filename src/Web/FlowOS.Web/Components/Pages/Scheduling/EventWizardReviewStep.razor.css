@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7317 step 5 «Перевірка» — the read-out rows of the review (mockup: docs/ui/pages/admin/schedule/new/mockup.html,
+   .review .row). One row per step: an uppercase label on the left, the summary value on the right, and «Змінити» as a
+   13px text link whose hit area is >=44px (touch rule, spec §"Three control types"). Matches the mockup's .row rhythm;
+   the note closes the step. */
+.wzr { display: flex; flex-direction: column; }
+
+.wzr-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--line-1);
+}
+.wzr-lbl { flex: none; font-size: 12px; color: var(--sumi-3); text-transform: uppercase; letter-spacing: .06em; }
+
+.wzr-val { display: flex; align-items: center; justify-content: flex-end; gap: 10px; max-width: 70%; text-align: right; }
+.wzr-text { font-size: 15px; color: var(--sumi); }
+
+.wzr-change {
+    flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px;
+    border: none; background: transparent; cursor: pointer;
+    font: 13px var(--sans); color: var(--take-ink); text-decoration: underline; text-underline-offset: 3px;
+}
+/* Hover is a thicker underline, not a colour change — the ink stays var(--take-ink) (InkContrastGuard: no
+   var(--take) as text), and the hover rule sits behind @media (hover: hover) (component-canon §1a, HoverGuard). */
+.wzr-change:active { text-decoration-thickness: 2px; }
+.wzr-change:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+@media (hover: hover) {
+    .wzr-change:hover { text-decoration-thickness: 2px; }
+}
+
+.wzr-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--sumi-3); }

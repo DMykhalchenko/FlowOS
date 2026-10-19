@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+using Bunit;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7317 step 5 «Перевірка» (slice S5) — the read-out of the four steps, each row with «Змінити» that jumps back to that
+// step. It holds no state: the values are the model's and the hall/teacher NAMES come from the lists the host loads.
+// (The test context runs the default resource, so the labels assert the English values.)
+public sealed class EventWizardReviewStepTests : FlowOSTestContext
+{
+    private static readonly Guid HallId = Guid.NewGuid();
+    private static readonly Guid TeacherId = Guid.NewGuid();
+    private static readonly IReadOnlyList<HallDto> Halls = [new(HallId, "Світлий зал", 14, null, null, [])];
+    private static readonly IReadOnlyList<StudioInstructorDto> Teachers = [new(TeacherId, "Марія Бондар", null)];
+
+    private readonly List<int> _edited = [];
+
+    private static EventWizardModel Model()
+    {
+        var m = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+        m.Title = "Вечірня віньяса";
+        m.InstructorId = TeacherId;
+        m.HallId = HallId;
+        m.HallCapacity = 14;
+        m.Seats = 14;
+        m.Price = 350m;
+        return m;
+    }
+
+    private IRenderedComponent<EventWizardReviewStep> RenderReview(EventWizardModel model) =>
+        Render<EventWizardReviewStep>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.Halls, Halls)
+            .Add(x => x.Instructors, Teachers)
+            .Add(x => x.OnEdit, EventCallback.Factory.Create<int>(this, _edited.Add)));
+
+    private static string Row(IRenderedComponent<EventWizardReviewStep> cut, int index) =>
+        cut.FindAll(".wzr-text")[index].TextContent;
+
+    [Fact]
+    public void ShowsFiveRows_EachWithAnEditLink()
+    {
+        var cut = RenderReview(Model());
+
+        Assert.Equal(5, cut.FindAll(".wzr-row").Count);
+        Assert.Equal(5, cut.FindAll(".wzr-change").Count);
+    }
+
+    [Fact]
+    public void TheLabels_AreTheFiveStepNames()
+    {
+        var cut = RenderReview(Model());
+
+        var labels = cut.FindAll(".wzr-lbl").Select(e => e.TextContent).ToArray();
+        Assert.Equal(["What", "When", "Where", "Who", "Seats & price"], labels);
+    }
+
+    [Fact]
+    public void WhatRow_NamesTheTitle()
+    {
+        Assert.Contains("Вечірня віньяса", Row(RenderReview(Model()), 0));
+    }
+
+    [Fact]
+    public void WhoRow_ResolvesTheTeacherName()
+    {
+        Assert.Contains("Марія Бондар", Row(RenderReview(Model()), 3));
+    }
+
+    [Fact]
+    public void WhereRow_ResolvesTheChosenHallName()
+    {
+        Assert.Contains("Світлий зал", Row(RenderReview(Model()), 2));
+    }
+
+    [Fact]
+    public void WhereRow_ReadsOnline_ForAnOnlineClass()
+    {
+        var m = Model();
+        m.SetFormat(EventFormat.Online);
+        m.MeetingLink = "meet.google.com/abc";
+
+        Assert.Contains("online", Row(RenderReview(m), 2));
+    }
+
+    [Fact]
+    public void SeatsPriceRow_ShowsSeatsInHallAndThePrice()
+    {
+        var text = Row(RenderReview(Model()), 4);
+
+        Assert.Contains("14", text);
+        Assert.Contains("350", text);
+    }
+
+    [Fact]
+    public void AFreeClass_ReadsFree()
+    {
+        var m = Model();
+        m.Price = 0m;
+
+        Assert.Contains("Free", Row(RenderReview(m), 4));
+    }
+
+    // «Індивідуальне» is one seat by definition (step 4 hides the «Місць» control); the review states only the price so the
+    // seat count does not restate what «What» already says.
+    [Fact]
+    public void Individual_ShowsOnlyThePrice_NotTheOneSeat()
+    {
+        var m = Model();
+        m.Type = EventType.Individual;
+
+        var text = Row(RenderReview(m), 4);
+
+        Assert.Contains("350", text);
+        Assert.DoesNotContain("in the hall", text);
+    }
+
+    [Fact]
+    public void EditOnARow_RaisesTheStepItEdits()
+    {
+        var cut = RenderReview(Model());
+
+        cut.FindAll(".wzr-change")[1].Click(); // «When»
+
+        Assert.Equal([2], _edited);
+    }
+
+    // Both «Хто» and «Місця й ціна» edit step 4 (the mockup splits them into two rows).
+    [Fact]
+    public void BothWhoAndSeatsPrice_EditStepFour()
+    {
+        var cut = RenderReview(Model());
+
+        cut.FindAll(".wzr-change")[3].Click(); // «Who»
+        cut.FindAll(".wzr-change")[4].Click(); // «Seats & price»
+
+        Assert.Equal([4, 4], _edited);
+    }
+}
