@@ -271,6 +271,7 @@ public sealed class NotificationRequestTests
         Assert.Equal(2, (int)NotificationChannel.Email);
         Assert.Equal(3, (int)NotificationChannel.Messenger);
         Assert.Equal(4, (int)NotificationChannel.InApp);
+        Assert.Equal(5, (int)NotificationChannel.WebPush);
     }
 
     // The same trap for `Status` (#6412 added Undeliverable). Pinned the same way and for the same
