@@ -299,6 +299,42 @@ public sealed class OnlineJoinClientTests
         Assert.Null(await ClientAt(InWindow).GetRoomAsync(inPerson.Id.Value, owner, CancellationToken.None));
     }
 
+    // #7376 — the instructor branch of the room. A studio's class has no practitioner owner; its host is the instructor assigned to it, found
+    // through the studio's instructor row linked to a person. The count is the same as for an owner: confirmed bookings, and who went in.
+    [Fact]
+    public async Task GetRoomAsync_SlotInstructor_SeesTheRoom_WithTheSameCountsAsAnOwner()
+    {
+        var instructorActor = PlatformActorId.New();
+        var instructor = StudioInstructor.Create(Studio, "Марія");
+        instructor.LinkActor(instructorActor);
+        var slot = StoredOnlineSlot();
+        slot.AssignInstructor(instructor.Id);
+        _instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>()).Returns([instructor]);
+        var joined = ConfirmedClientBooking(slot, Client.Create(Studio, "Олена", "Коваль", email: null, phone: "+380671112233", gdprConsentGiven: true));
+        joined.MarkOnlineJoined(DateTimeOffset.UtcNow);
+        var notYet = ConfirmedClientBooking(slot, Client.Create(Studio, "Тарас", "Бондар", email: null, phone: "+380671112244", gdprConsentGiven: true));
+        BookingsOfTheClass(slot, joined, notYet);
+
+        var room = await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, instructorActor, CancellationToken.None);
+
+        Assert.Equal(new OnlineRoomView(InRoom: 1, Booked: 2), room);
+    }
+
+    // Owner ruling 2026-10-19 (D17-O6): the room is with whoever LEADS this class. A host of the studio who may conduct but is not the
+    // instructor assigned to it gets no room — to run it for the instructor, they first make themselves the leader (a substitution).
+    [Fact]
+    public async Task GetRoomAsync_AStudioHostWhoIsNotTheClassInstructor_IsNull()
+    {
+        var assigned = StudioInstructor.Create(Studio, "Марія");
+        assigned.LinkActor(PlatformActorId.New());
+        var slot = StoredOnlineSlot();
+        slot.AssignInstructor(assigned.Id);
+        _instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>()).Returns([assigned]);
+        BookingsOfTheClass(slot, ConfirmedClientBooking(slot, Client.Create(Studio, "Олена", "Коваль", email: null, phone: "+380671112233", gdprConsentGiven: true)));
+
+        Assert.Null(await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, PlatformActorId.New(), CancellationToken.None));
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
