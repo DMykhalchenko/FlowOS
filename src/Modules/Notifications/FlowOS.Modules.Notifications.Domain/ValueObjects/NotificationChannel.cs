@@ -21,5 +21,9 @@ public enum NotificationChannel
     // delivered the moment the person can see it, so it does not wait on a dispatcher and does not sit
     // in Requested forever. It goes LAST because the column stores the ordinal — putting it beside
     // Messenger, where it reads more naturally, would renumber Messenger's existing rows into it.
-    InApp = 4
+    InApp = 4,
+
+    // #7454 / DEC-264 (D22-P1) — Web Push (VAPID) through the existing service worker. An external transport like Telegram/Email, so it is dispatched (it waits
+    // on a PushSubscription of the person's device, not on display). LAST, because the column stores the ordinal (header rule).
+    WebPush = 5
 }

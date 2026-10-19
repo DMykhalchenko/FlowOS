@@ -50,4 +50,9 @@ public static class NotificationParameterKeys
 
     /// <summary>See <see cref="SenderIsTeacher"/>.</summary>
     public const string SenderName = "SenderName";
+
+    /// <summary>#7454 / DEC-264 D22-P4 — the Web-Push <c>tag</c>: the <c>ActionItemId</c> a handler carries, so a newer push about the SAME action
+    /// REPLACES the old one on the device and the service worker can close it once the action is resolved. Absent, the payload tags by the
+    /// notification's correlation key, which already identifies one fact.</summary>
+    public const string ActionItemTag = "ActionItemTag";
 }

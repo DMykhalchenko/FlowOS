@@ -82,5 +82,7 @@
     <PackageVersion Include="xunit.extensibility.core" Version="2.9.3" />
     <PackageVersion Include="Xunit.SkippableFact" Version="1.5.61" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.1" />
+    <!-- #7454 — Web Push (VAPID) sender: ECDH/HKDF/AES128GCM payload encryption + VAPID JWT. The de-facto .NET library (web-push-libs/web-push-csharp). -->
+    <PackageVersion Include="WebPush" Version="1.0.13" />
   </ItemGroup>
 </Project>

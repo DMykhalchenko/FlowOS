@@ -38,10 +38,12 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<INotificationReadStateRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();
+        services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();
         services.AddScoped<IDigestDeliveryQuery, DigestDeliveryQuery>();
         services.AddScoped<RequestNotificationHandler>();
+        services.AddScoped<SubscribePushHandler>();
         services.AddScoped<MarkNotificationSentHandler>();
         services.AddScoped<MarkNotificationFailedHandler>();
         services.AddScoped<MarkNotificationUndeliverableHandler>();
@@ -69,6 +71,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, PlatformDigestPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformQuietHoursEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PushSubscriptionEmptinessProbe>();
 
         return services;
     }
