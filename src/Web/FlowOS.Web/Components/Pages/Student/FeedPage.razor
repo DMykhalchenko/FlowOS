@@ -42,6 +42,7 @@
 @inject IPaymentProviderConnectionsClient PaymentConnections
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
+@inject FlowOS.Web.Notifications.ActionItems.IActionItemsClient ActionItemsClient
 @inject ITrustLedgerClient TrustLedger
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -100,6 +101,12 @@
     {
     <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null)">
         <Master>
+    @* #7311 (D14-H1) — «Потребує дії · N» tops «Актуальне», above the feed of all roles; it is not a feed cell of its own. *@
+    @if (_actorId is not null && _activeId == FeedGroupPolicy.ActualId && _actionsLoaded)
+    {
+        <NeedsActionBlock Rows="_actionRows" OnOpen="OpenActionAsync" />
+        <FlowOS.Web.Components.Layout.InboxLiveRefresh OnSignal="RefreshActionsAsync" />
+    }
     @if (_actorId is null && _initialized)
     {
         <FlowEmptyState Message="@Localizer["Feed.NoContext"]" />
@@ -1612,6 +1619,11 @@
 
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
+
+    // #7311 — «Потребує дії». `_actionsLoaded` keeps the block out of the first paint until the read answers, so «✓ Нічого не чекає»
+    // never flashes before the rows arrive (the #3192 shape).
+    private IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> _actionRows = [];
+    private bool _actionsLoaded;
     private bool _initialized;
     // #5175 — «Новий чек» (an online checkout link) must not be offered when the studio cannot actually
     // submit one. Same predicate as CheckoutPage's own gate (#6430) — see the assignment site.
@@ -2125,6 +2137,7 @@
         if (_cell is { HasSubViews: true })
             _viewByCell[_cell.Id] = _active!.ViewId;
         _activeId = _cell?.Id;
+        _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
         _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         // A retired cell id resolved through its alias (§6a-subview): the address bar takes the name the cell
@@ -2193,6 +2206,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         Facets.Changed -= OnFacetChanged;
         _skeletonDelayCts?.Cancel();
         _skeletonDelayCts?.Dispose();
@@ -2212,6 +2226,7 @@
         _cell = next;
         _active = next.ResolveView(_viewByCell.GetValueOrDefault(next.Id));
         _activeId = next.Id;
+        _ = RefreshActionsAsync();
         _query = string.Empty;
         ClearSelection();
         _welcomed.Clear();
@@ -2285,9 +2300,51 @@
         }
     }
 
+    // Newest read wins: a signal and a cell load can overlap, and the slower, older one must not overwrite the newer rows. A read that
+    // lands after the page is gone, or after the person left «Актуальне», is dropped.
+    private int _actionsGeneration;
+    private bool _disposed;
+
+    private async Task RefreshActionsAsync()
+    {
+        if (_actorId is not { } actor || _activeId != FeedGroupPolicy.ActualId)
+            return;
+
+        var generation = ++_actionsGeneration;
+        try
+        {
+            var rows = await ActionItemsClient.GetOpenAsync(
+                actor.Value, _tenantId is { } space ? [space.Value] : [], CancellationToken.None);
+            if (generation != _actionsGeneration || _disposed)
+                return;
+
+            _actionRows = rows;
+            _actionsLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            // The block is an addition to the feed, not the feed: a failed read leaves it out rather than the page.
+            Logger.LogWarning(ex, "Open actions failed to load.");
+            return;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // D14-G3: the details are in the class's own sheet (a panel from 768 — the FlowMasterDetail already does that). A row whose subject has
+    // no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
+    private Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
+    {
+        if (row.SlotId is { } slotId)
+            OpenClassFromDetail(slotId);
+
+        return Task.CompletedTask;
+    }
+
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
+        _ = RefreshActionsAsync();
         if (_active is null)
         {
             _feedState = FeedState.Loaded;

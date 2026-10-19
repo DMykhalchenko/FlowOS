@@ -1,0 +1,58 @@
+# NeedsActionBlock — spec
+
+| field | value |
+|---|---|
+| **Type** | `NeedsActionBlock` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/NeedsActionBlock.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) — *D14 (DEC-208) the action row* · [`../../page-canon.md`](../../page-canon.md) §5 — «Актуальне» (DEC-209) |
+| **Decisions** | D13-N2 · D14-G1…G4 · D14-H1, H4, H5, H6, H10, H11 (DEC-203, DEC-208, DEC-209) |
+| **Mockup** | the canvas boards, not a parallel file: `../../redesign/canvas/Actual.html` (W2-01), `ActualDone.html` (W2-05), `ActualOnline.html` (W5-01) |
+| **Status** | spec-done (slice 1 of #7311) |
+
+«Потребує дії · N» — the block at the top of «Актуальне», above the feed of all roles. It is not a ring cell of its own.
+
+## API
+
+| Parameter | Type | Purpose |
+|---|---|---|
+| `Rows` | `IReadOnlyList<ActionItemRow>` | the open items visible now, each with the name of its class; the order is the query's (deadline, then the start of the class, then creation — no special case for any type) |
+| `OnOpen` | `EventCallback<ActionItemRow>` | a row was pressed; the page decides where the action opens |
+
+`FeedPage` reads the rows through `IActionItemsClient` (a fresh DI scope per call, ADR-0014) and re-reads on the `InboxChanged` / `ConversationMessage` live signals; the block is not rendered until the first read answers, so the empty row never flashes before the rows arrive.
+
+## Row (D14-G1, G2)
+
+**One row is one action.** A 36px outlined type disc · the time · the class name · a tinted pill with the short verb on the right. **No second line.**
+
+- The disc is terracotta (`--ouchre-ink`) when the item has a deadline within a day, green (`--take-ink`) for an offer (`TakeSeat`), neutral otherwise (D14-G1).
+- The time is the start of the class, otherwise the deadline; today is the bare time (`08:00`), another day carries its weekday (`пт 10:00`).
+- The pill is `--take-lo` + a 1px `--take` border (D13-L6). The verb follows the type and who holds it: `MarkAttendance` «Відмітити», `RefundOwed` «Повернути», `TakeSeat` «Взяти місце», `PaymentAwaiting` «Оплата», `HallRentalRequest` «Підтвердити», `JoinOnline` «Приєднатися» (the student) / «Відкрити» (a space's holder, D17-O2).
+- A row whose subject is a class is a `<button>`; its hit height is 56px. A row with no class to open is the same layout as a static `<div>` (no hover, no press, no button role) until slice 2 gives it a sheet — it states the action without offering a control that does nothing.
+
+## States
+
+| State | Shape |
+|---|---|
+| rows | the title «Потребує дії · N» over the rows |
+| nothing open | **one row** «✓ Нічого не чекає на вас» (D14-H4); the feed stays below |
+| loading | nothing renders (no skeleton, no empty row) until the first read answers |
+| read failed | the block is left out and the failure is logged; the feed is not affected |
+
+## Rules it carries
+
+- **No counter on the dock key «Актуальне» (D14-H10).** The number is in this title; the unread counter is on «Вхідні».
+- **«Відмітити» is not visible before the class ends (D14-H11) and needs no case here:** the item is created at `ActOccurrenceOpened` with `VisibleFrom = ExpectedEndAt` and the query returns only `VisibleFrom ≤ now`. Marking from the slot sheet earlier closes it first; the next read no longer returns it.
+- The spaces read are the active facet's single tenant (the same claim the «Вхідні» conversations count uses); a person acting in several spaces sees the active one's actions until the badge and the list move to a shared space set together.
+- A student with one role sees the same block (D14-H5); the role caption in the feed rows below is a separate piece (slice 2).
+
+## Opening a row (D14-G3, H6)
+
+A row whose subject is a class (`Slot`, `Occurrence`) opens that class's detail in the existing sheet — from 768px that is the master-detail panel on the right, with the list left visible. **A row whose subject is not a class** (a booking's payment, a hall request, a refund) **is not a control yet** and shows the verb with no class name; resolving their title and their sheet is slice 2 of #7311.
+
+## Accessibility
+
+`<section aria-labelledby>`, the title (or the empty row) is the label; every openable row is a native button with a visible `:focus-visible` ring; the hover state is inside `@media (hover: hover)` and the touch press is `:active` (component-canon §1a). The disc is decorative (`aria-hidden`); the verb is text, so a status is never colour alone.
+
+## Composition
+
+**Composes:** `FlowIcon`. **Composed by:** `FeedPage`, on the «Актуальне» cell only.

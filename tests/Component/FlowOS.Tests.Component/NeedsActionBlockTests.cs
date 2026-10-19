@@ -1,0 +1,131 @@
+using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Notifications.ActionItems;
+using Microsoft.AspNetCore.Components;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class NeedsActionBlockTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Now = new(2026, 10, 19, 12, 0, 0, TimeSpan.Zero);
+
+    private static ActionItemRow Row(
+        ActionItemType type, string? title, DateTimeOffset? startsAt = null, DateTimeOffset? deadline = null, bool forSpace = false,
+        Guid? slotId = null) =>
+        new(new ActionItemDto(
+                Guid.NewGuid(), type, ActionItemSubjectKind.Slot, Guid.NewGuid(), deadline, Now.AddHours(-1), startsAt,
+                ActionItemStatus.Open, null, forSpace),
+            title, slotId);
+
+    private IRenderedComponent<NeedsActionBlock> RenderBlock(IReadOnlyList<ActionItemRow> rows, EventCallback<ActionItemRow>? onOpen = null)
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        return Render<NeedsActionBlock>(p =>
+        {
+            p.Add(x => x.Rows, rows);
+            if (onOpen is { } callback)
+                p.Add(x => x.OnOpen, callback);
+        });
+    }
+
+    [Fact]
+    public void NoRows_FoldsToOneEmptyRow_AndNoList()
+    {
+        var cut = RenderBlock([]);
+
+        Assert.Contains("Nothing is waiting for you", cut.Find(".na-empty").TextContent);
+        Assert.Empty(cut.FindAll(".na-list"));
+        Assert.Empty(cut.FindAll(".na-title"));
+    }
+
+    [Fact]
+    public void Rows_ShowTheCountInTheTitle_OneRowPerAction()
+    {
+        var cut = RenderBlock([
+            Row(ActionItemType.MarkAttendance, "Ранкова хатха", startsAt: Now.AddHours(-3)),
+            Row(ActionItemType.TakeSeat, "Mat Pilates", startsAt: Now.AddDays(1)),
+        ]);
+
+        Assert.EndsWith("· 2", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal(2, cut.FindAll(".na-row").Count);
+    }
+
+    [Fact]
+    public void Row_CarriesTheClassNameAndTheVerbAsPill_AndNoSecondLine()
+    {
+        var cut = RenderBlock([Row(ActionItemType.MarkAttendance, "Ранкова хатха", startsAt: Now.AddHours(-3))]);
+
+        var row = cut.Find(".na-row");
+        Assert.Equal("Ранкова хатха", row.QuerySelector(".na-name")!.TextContent);
+        Assert.Equal("Mark", row.QuerySelector(".na-pill")!.TextContent);
+        Assert.Single(row.QuerySelectorAll(".na-what"));
+    }
+
+    [Fact]
+    public void Row_WithoutATitle_ShowsTheVerbAlone()
+    {
+        var cut = RenderBlock([Row(ActionItemType.PaymentAwaiting, null, deadline: Now.AddDays(3))]);
+
+        Assert.Empty(cut.FindAll(".na-name"));
+        Assert.Equal("Pay", cut.Find(".na-pill").TextContent);
+    }
+
+    [Theory]
+    [InlineData(ActionItemType.JoinOnline, false, "Join")]
+    [InlineData(ActionItemType.JoinOnline, true, "Open")]
+    [InlineData(ActionItemType.TakeSeat, false, "Take the seat")]
+    [InlineData(ActionItemType.HallRentalRequest, true, "Confirm")]
+    public void Verb_FollowsTheTypeAndWhoHoldsIt(ActionItemType type, bool forSpace, string verb)
+    {
+        var cut = RenderBlock([Row(type, "Клас", startsAt: Now.AddHours(1), forSpace: forSpace)]);
+
+        Assert.Equal(verb, cut.Find(".na-pill").TextContent);
+    }
+
+    [Fact]
+    public void Tone_IsOfferForASeat_UrgentWithinADayOfTheDeadline_NeutralOtherwise()
+    {
+        var cut = RenderBlock([
+            Row(ActionItemType.TakeSeat, "A", startsAt: Now.AddDays(2)),
+            Row(ActionItemType.PaymentAwaiting, "B", deadline: Now.AddHours(5)),
+            Row(ActionItemType.PaymentAwaiting, "C", deadline: Now.AddDays(5)),
+        ]);
+
+        var discs = cut.FindAll(".na-disc").Select(d => d.ClassList.Single(c => c.StartsWith("na-disc--"))).ToArray();
+        Assert.Equal(["na-disc--offer", "na-disc--urgent", "na-disc--neutral"], discs);
+    }
+
+    [Fact]
+    public void PressingARow_HandsThatRowToTheCaller()
+    {
+        ActionItemRow? opened = null;
+        var row = Row(ActionItemType.MarkAttendance, "Ранкова хатха", startsAt: Now.AddHours(-3), slotId: Guid.NewGuid());
+        var cut = RenderBlock([row], EventCallback.Factory.Create<ActionItemRow>(this, r => opened = r));
+
+        cut.Find(".na-row").Click();
+
+        Assert.Same(row, opened);
+    }
+
+    [Fact]
+    public void EveryRow_IsAButton_WithAnAccessibleSection()
+    {
+        var cut = RenderBlock([Row(ActionItemType.MarkAttendance, "Ранкова хатха", startsAt: Now.AddHours(-3), slotId: Guid.NewGuid())]);
+
+        Assert.Equal("button", cut.Find(".na-row").TagName.ToLowerInvariant());
+        Assert.Equal("na-title", cut.Find("section.na").GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void RowWithNoClassToOpen_IsNotAControl()
+    {
+        var cut = RenderBlock([Row(ActionItemType.PaymentAwaiting, null, deadline: Now.AddDays(3))]);
+
+        var row = cut.Find(".na-row");
+        Assert.Equal("div", row.TagName.ToLowerInvariant());
+        Assert.Contains("na-row--static", row.ClassList);
+        Assert.Empty(cut.FindAll("button.na-row"));
+    }
+}

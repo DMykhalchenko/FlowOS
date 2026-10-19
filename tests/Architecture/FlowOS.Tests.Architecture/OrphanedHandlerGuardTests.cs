@@ -255,7 +255,6 @@ public sealed class OrphanedHandlerGuardTests
         // wiring (this slice) — and the four handlers are registered and resolvable. What does not exist yet is a CALLER: the
         // first one is the «Вхідні» screen (A6, #7459), whose Web client (ADR-0014: a per-operation scope) composes them. They
         // come off this list in the commit that wires that client. A deferral with a name, not a verdict.
-        ["GetOpenActionsQueryHandler"] = "#7459 — the «Потребує дії» screen (A6) is the first caller; also behind the count handler",
         ["GetClosedActionsQueryHandler"] = "#7459 — the «Вхідні» screen (A6) is the first caller",
         ["CreateScheduleSlotDraftHandler"] = "#7317 — the event wizard's «Чернетка» key is the first caller; the aggregate and the transition that enforces the invariants are built here (#7306)",
         ["ListRentChargesForLandlordHandler"] = "#7354 — the host's «Оплати → Оренда» screen is the first caller (#7388 built the query; the landlord must come from the session, never a request field)",
