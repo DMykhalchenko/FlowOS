@@ -217,3 +217,28 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 
 /* Brand glyph beside the channel name: currentColor, so it follows the dot's state text colour. */
 .ns-ch ::deep svg { flex: 0 0 auto; }
+
+/* #7455 — the iOS "add to home screen" hint, shown only on an iPhone/iPad not yet running standalone. A quiet note, not a card. */
+.ns-ios-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ns-ios-hint-how {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.ns-ios-hint-how:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.ns-ios-hint-steps { flex-basis: 100%; margin: 4px 0 0; font-size: 13px; color: var(--sumi-3); }

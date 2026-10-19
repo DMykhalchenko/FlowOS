@@ -33,6 +33,20 @@
 }
 else
 {
+    @* #7455 — on iOS, Web Push needs the PWA added to the home screen (iOS 16.4+). Shown only on an iPhone/iPad
+       that is not already running standalone (decided client-side, flowosNeedsIosHomeScreenHint). *@
+    @if (_iosHomeScreenHint)
+    {
+        <div class="ns-ios-hint" role="note">
+            <span>@Shared["Notifications.Push.IosHint"]</span>
+            <button type="button" class="ns-ios-hint-how" @onclick="() => _iosHowOpen = !_iosHowOpen">@Shared["Notifications.Push.IosHow"]</button>
+            @if (_iosHowOpen)
+            {
+                <p class="ns-ios-hint-steps">@Shared["Notifications.Push.IosSteps"]</p>
+            }
+        </div>
+    }
+
     @* #7149 — person-wide settings come first: Quiet hours, then Digest (Account scope only). The scope header
        «Ваші сповіщення» (#3867) is gone — see the spec. *@
     @if (ShowsAccountExtras)
@@ -394,6 +408,8 @@ else
     private QuietHoursDto _quietHours = QuietHoursDto.Disabled("UTC");
     private bool _qhSaving;
     private bool _quietHoursTimeZoneResolved;
+    private bool _iosHomeScreenHint;
+    private bool _iosHowOpen;
 
     // #7149 — the browser's own zone. The window is stored (and dispatched) in `_quietHours.TimeZoneId`; the
     // fields show and edit it in this one. Null until the first render has asked the browser.
@@ -767,9 +783,22 @@ else
             return;
         _quietHoursTimeZoneResolved = true;
 
+        // #7455 — the iOS "add to home screen" hint is a client-side fact (platform + standalone mode).
+        try
+        {
+            _iosHomeScreenHint = await JS.InvokeAsync<bool>("flowosNeedsIosHomeScreenHint");
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            _iosHomeScreenHint = false;
+        }
+
         var tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
         if (string.IsNullOrWhiteSpace(tz))
+        {
+            StateHasChanged();
             return;
+        }
 
         _viewerTimeZoneId = tz;
         if (!_quietHours.IsEnabled && _quietHours.TimeZoneId != tz)

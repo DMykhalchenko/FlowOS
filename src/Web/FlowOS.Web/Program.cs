@@ -1584,6 +1584,7 @@ app.MapPlaceCharacteristicsEndpoints();
 app.MapGeoSuggestionEndpoints();
 app.MapNearbyStudiosEndpoints();
 app.MapScheduleEndpoints();
+app.MapPushEndpoints();
 app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();
 app.MapPublicBookingPhoneOtpEndpoints();

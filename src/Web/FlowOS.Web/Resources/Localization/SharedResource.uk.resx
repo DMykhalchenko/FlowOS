@@ -2505,4 +2505,13 @@ Email: {Email}
   <data name="Halls.ConfirmFailed" xml:space="preserve">
     <value>Не вдалося підтвердити. Спробуйте ще раз.</value>
   </data>
+  <data name="Notifications.Push.IosHint" xml:space="preserve">
+    <value>На iPhone спершу додайте FlowOS на головний екран</value>
+  </data>
+  <data name="Notifications.Push.IosHow" xml:space="preserve">
+    <value>Як?</value>
+  </data>
+  <data name="Notifications.Push.IosSteps" xml:space="preserve">
+    <value>Відкрийте FlowOS у Safari → кнопка «Поділитися» → «На екран «Початок»». Далі сповіщення працюватимуть із застосунку на головному екрані.</value>
+  </data>
 </root>

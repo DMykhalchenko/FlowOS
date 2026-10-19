@@ -2532,4 +2532,13 @@ Submitted: {SubmittedAt}</value>
   <data name="Halls.ConfirmFailed" xml:space="preserve">
     <value>Could not confirm. Try again.</value>
   </data>
+  <data name="Notifications.Push.IosHint" xml:space="preserve">
+    <value>On iPhone, add FlowOS to the home screen first</value>
+  </data>
+  <data name="Notifications.Push.IosHow" xml:space="preserve">
+    <value>How?</value>
+  </data>
+  <data name="Notifications.Push.IosSteps" xml:space="preserve">
+    <value>Open FlowOS in Safari → the Share button → «Add to Home Screen». Notifications then work from the home-screen app.</value>
+  </data>
 </root>

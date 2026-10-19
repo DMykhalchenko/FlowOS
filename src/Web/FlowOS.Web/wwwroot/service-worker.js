@@ -126,10 +126,78 @@ self.addEventListener('fetch', (event) => {
     );
 });
 
-// Sign-out defense-in-depth purge — see sw-register.js. Harmless no-op given the design above (there
-// is never tenant data in these caches), kept explicit because the DoD calls for it directly.
+// #7454/#7455 — Web Push (DEC-264 D22-P1/P4). The payload is the minimum the server sends
+// (WebPushPayloadResolver): { title, body, url, tag }, optionally { actions:[{action,title}] }. The push
+// carries NO other person's data — the SW only renders what arrived. `tag` makes a newer push about the
+// SAME thing REPLACE the old one on the device (one fact, one notification), and lets the page close it
+// once the action is resolved (the CLOSE_NOTIFICATION message below).
+self.addEventListener('push', (event) => {
+    let payload = {};
+    try {
+        payload = event.data ? event.data.json() : {};
+    } catch {
+        // A push with a body we cannot parse still deserves a visible notification rather than a silent drop
+        // (a userVisibleOnly subscription must show one), so fall back to the raw text.
+        payload = { body: event.data ? event.data.text() : '' };
+    }
+
+    const title = payload.title || 'FlowOS';
+    const options = {
+        body: payload.body || '',
+        tag: payload.tag || undefined,
+        // A re-push on the same tag replaces silently rather than buzzing again for the same fact.
+        renotify: payload.tag ? false : undefined,
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
+        data: { url: payload.url || '/me/feed' },
+    };
+
+    // Action buttons only where the platform supports them (iOS Safari does not render notification
+    // actions): pass them only when the payload carries some AND the Notification API advertises support.
+    if (Array.isArray(payload.actions) && payload.actions.length > 0 && 'actions' in Notification.prototype) {
+        options.actions = payload.actions.slice(0, 2).map((a) => ({ action: a.action, title: a.title }));
+    }
+
+    event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// A tap on the notification (or one of its action buttons) opens the screen the push named, reusing an
+// already-open FlowOS tab when there is one rather than stacking another.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+
+    const url = (event.notification.data && event.notification.data.url) || '/me/feed';
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+            for (const client of clients) {
+                // Same-origin tab already open → focus it and route it to the target in-app.
+                if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+                    client.focus();
+                    if ('navigate' in client) client.navigate(url).catch(() => {});
+                    return;
+                }
+            }
+            return self.clients.openWindow(url);
+        }),
+    );
+});
+
 self.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'CLEAR_CACHES') {
+    if (!event.data) return;
+
+    // Sign-out defense-in-depth purge — see sw-register.js. Harmless no-op given the design above (there
+    // is never tenant data in these caches), kept explicit because the DoD calls for it directly.
+    if (event.data.type === 'CLEAR_CACHES') {
         event.waitUntil(caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))));
+        return;
+    }
+
+    // #7455 — the page resolved the action a notification was about (the host confirmed the rental, the
+    // student answered), so the device's standing notification for that fact is closed (D22-P4: "after the
+    // decision the service worker closes it"). Keyed by the same `tag` the push carried.
+    if (event.data.type === 'CLOSE_NOTIFICATION' && event.data.tag) {
+        event.waitUntil(
+            self.registration.getNotifications({ tag: event.data.tag }).then((list) => list.forEach((n) => n.close())),
+        );
     }
 });

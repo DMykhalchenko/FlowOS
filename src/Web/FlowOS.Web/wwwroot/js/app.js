@@ -276,10 +276,81 @@ window.flowosRequestPushPermission = function () {
     if (!('Notification' in window)) {
         return Promise.resolve('unsupported');
     }
-    if (Notification.permission !== 'default') {
-        return Promise.resolve(Notification.permission);
+    if (Notification.permission === 'granted') {
+        // Already allowed — make sure this device actually has a live subscription (#7455), then report granted.
+        return window.flowosEnsurePushSubscription().then(function () { return 'granted'; });
     }
-    return Notification.requestPermission();
+    if (Notification.permission === 'denied') {
+        return Promise.resolve('denied');
+    }
+    return Notification.requestPermission().then(function (outcome) {
+        if (outcome === 'granted') {
+            // Register the device the moment consent is given; the preference that triggered this is already saved.
+            window.flowosEnsurePushSubscription().catch(function () {});
+        }
+        return outcome;
+    });
+};
+
+// #7455 — turn the granted permission into a real Web-Push subscription and record it on the server
+// (POST /api/push/subscribe → SubscribePush, #7454). Idempotent: an existing subscription is re-sent so a
+// server that lost the row (or a rotated key) is healed. Returns a short status string for Blazor.
+window.flowosEnsurePushSubscription = async function () {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+    try {
+        const registration = await navigator.serviceWorker.ready;
+
+        // The server hands out the VAPID public key; 204 means the channel is not configured, so there is
+        // nothing to subscribe to and we stop quietly.
+        const keyResponse = await fetch('/api/push/key', { credentials: 'same-origin' });
+        if (keyResponse.status !== 200) return 'not-configured';
+        const { key } = await keyResponse.json();
+
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(key),
+            });
+        }
+
+        const json = subscription.toJSON();
+        await fetch('/api/push/subscribe', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                endpoint: subscription.endpoint,
+                p256dh: json.keys && json.keys.p256dh,
+                auth: json.keys && json.keys.auth,
+                device: (navigator.userAgent || '').slice(0, 256),
+            }),
+        });
+        return 'subscribed';
+    } catch {
+        return 'error';
+    }
+};
+
+// A VAPID key is base64url; PushManager.subscribe wants the raw bytes.
+function urlBase64ToUint8Array(base64) {
+    const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+    const normalised = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(normalised);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+}
+
+// #7455 — on iOS, Web Push works only for a PWA added to the home screen (iOS 16.4+). The settings row
+// shows a hint for exactly that case: an iPhone/iPad that is NOT already running as a standalone PWA.
+window.flowosNeedsIosHomeScreenHint = function () {
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isIos) return false;
+    const standalone = window.navigator.standalone === true
+        || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return !standalone;
 };
 
 // #3303 — land the horizontal photo drum (<Gallery>) on its FOCUS tile, the same logic feed-focus.js
