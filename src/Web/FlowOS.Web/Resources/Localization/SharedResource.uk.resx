@@ -2265,6 +2265,24 @@ Email: {Email}
   <data name="Wizard.Where.ErrMeetingLink" xml:space="preserve">
     <value>Додайте посилання</value>
   </data>
+  <data name="Wizard.Where.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="Wizard.Where.HallPlaceholder" xml:space="preserve">
+    <value>Оберіть зал</value>
+  </data>
+  <data name="Wizard.Where.HallsEmpty" xml:space="preserve">
+    <value>Залів ще немає</value>
+  </data>
+  <data name="Wizard.Where.HallSeats" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="Wizard.Where.HallCapacityCol" xml:space="preserve">
+    <value>Місць</value>
+  </data>
+  <data name="Wizard.Where.ErrHall" xml:space="preserve">
+    <value>Оберіть зал</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Дата</value>
   </data>

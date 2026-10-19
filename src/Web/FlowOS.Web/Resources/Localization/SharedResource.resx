@@ -2292,6 +2292,24 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.ErrMeetingLink" xml:space="preserve">
     <value>Add a meeting link</value>
   </data>
+  <data name="Wizard.Where.Hall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="Wizard.Where.HallPlaceholder" xml:space="preserve">
+    <value>Choose a hall</value>
+  </data>
+  <data name="Wizard.Where.HallsEmpty" xml:space="preserve">
+    <value>No halls yet</value>
+  </data>
+  <data name="Wizard.Where.HallSeats" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="Wizard.Where.HallCapacityCol" xml:space="preserve">
+    <value>Seats</value>
+  </data>
+  <data name="Wizard.Where.ErrHall" xml:space="preserve">
+    <value>Choose a hall</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Date</value>
   </data>

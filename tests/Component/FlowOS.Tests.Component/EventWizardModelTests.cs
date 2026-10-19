@@ -215,7 +215,7 @@ public sealed class EventWizardModelTests
     // #7317 step 3 «Де» (slice S3a)
 
     [Fact]
-    public void TheDefault_IsOffline_InTheStudio_AndStep3IsNotRefused()
+    public void TheDefault_IsOffline_InTheStudio()
     {
         var model = Valid();
 
@@ -223,8 +223,7 @@ public sealed class EventWizardModelTests
         Assert.Equal(EventPlace.InStudio, model.Place);
         Assert.True(model.IsOffline);
         Assert.False(model.IsOnline);
-        // The hall of «У просторі» is chosen in a later slice, so a default offline class leaves step 3 freely.
-        Assert.Empty(model.ValidateWhere());
+        // The default InStudio class needs a hall to leave step 3 — see AnInStudioClass_NeedsAHall.
     }
 
     [Fact]
@@ -290,6 +289,31 @@ public sealed class EventWizardModelTests
         model.SetPlace(EventPlace.InStudio);
 
         Assert.Equal(string.Empty, model.Address);
+    }
+
+    [Fact]
+    public void AnInStudioClass_NeedsAHall()
+    {
+        var model = Valid(); // default is Offline + InStudio with no hall chosen
+        Assert.Equal([WhereError.HallRequired], model.ValidateWhere());
+
+        model.HallId = Guid.NewGuid();
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void LeavingTheStudio_DropsTheHall()
+    {
+        var model = Valid();
+        model.HallId = Guid.NewGuid();
+
+        model.SetPlace(EventPlace.Elsewhere);
+        Assert.Null(model.HallId); // «Інше місце» has no hall
+
+        model.SetPlace(EventPlace.InStudio);
+        model.HallId = Guid.NewGuid();
+        model.SetFormat(EventFormat.Online);
+        Assert.Null(model.HallId); // an online class has no venue at all
     }
 
     [Theory]

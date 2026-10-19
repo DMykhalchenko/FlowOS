@@ -82,6 +82,26 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         Assert.Single(RenderStep(WhereError.LinkRequired).FindAll(".wzd-err"));
     }
 
+    [Fact]
+    public void InTheStudio_ShowsTheHallPicker_NotTheAddress()
+    {
+        var cut = RenderStep(); // default: Offline + InStudio
+
+        Assert.Single(cut.FindAll(".wzd-hall"));
+        Assert.Empty(cut.FindAll("input[name=wzd-address]"));
+    }
+
+    [Fact]
+    public void SomewhereElse_ReplacesTheHallPickerWithTheAddress()
+    {
+        var cut = RenderStep();
+
+        SegItems(cut, 1)[1].Click(); // place = Elsewhere
+
+        Assert.Empty(cut.FindAll(".wzd-hall"));
+        Assert.Single(cut.FindAll("input[name=wzd-address]"));
+    }
+
     // Code review #7317 S3a: switching away from online drops the typed link so it never reaches the save hidden.
     [Fact]
     public void SwitchingAwayFromOnline_ClearsTheMeetingLink()

@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
@@ -23,7 +24,34 @@
             <FlowSegmented Items="_placeLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
         </div>
 
-        @if (Model.Place == EventPlace.Elsewhere)
+        @if (Model.Place == EventPlace.InStudio)
+        {
+            <FlowEntityPicker T="HallDto"
+                              RootClass="wzd-hall"
+                              Label="@Shared["Wizard.Where.Hall"].Value"
+                              AutoLoad="true"
+                              Load="LoadHallsAsync"
+                              Columns="_hallColumns"
+                              Selected="SelectedHall"
+                              OnSelect="OnHallSelected"
+                              OnClear="OnHallCleared"
+                              Placeholder="@Shared["Wizard.Where.HallPlaceholder"].Value"
+                              EmptyText="@Shared["Wizard.Where.HallsEmpty"].Value"
+                              EmptyMessage="@Shared["Wizard.Where.HallsEmpty"].Value">
+                <SelectedTemplate Context="hall">
+                    <span>@hall.Name <span class="flow-muted">· @string.Format(Shared["Wizard.Where.HallSeats"].Value, hall.Capacity)</span></span>
+                </SelectedTemplate>
+                <ItemTemplate Context="hall">
+                    <span class="fep-result-name">@hall.Name</span>
+                    <span class="fep-result-contact">@string.Format(Shared["Wizard.Where.HallSeats"].Value, hall.Capacity)</span>
+                </ItemTemplate>
+            </FlowEntityPicker>
+            @if (Has(WhereError.HallRequired))
+            {
+                <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrHall"]</p>
+            }
+        }
+        else
         {
             <FlowLineField Label="@Shared["Wizard.Where.Address"].Value" Name="wzd-address" Value="@Model.Address" ValueChanged="OnAddressChanged" />
             @if (Has(WhereError.AddressRequired))
@@ -55,8 +83,12 @@
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
+    // The studio's halls, loaded once by the create page and passed down — the wizard runs no query of its own.
+    [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
+
     private string[] _formatLabels = [];
     private string[] _placeLabels = [];
+    private IReadOnlyList<FlowDataGridColumn<HallDto>> _hallColumns = [];
 
     // The display order of the format segment, decoupled from the enum's numeric values (it maps to ClassFormat at save).
     private static readonly EventFormat[] FormatOrder = [EventFormat.Offline, EventFormat.Online, EventFormat.Hybrid];
@@ -65,6 +97,29 @@
     {
         _formatLabels = [.. FormatOrder.Select(LabelFor)];
         _placeLabels = [Shared["Wizard.Where.InStudio"].Value, Shared["Wizard.Where.Elsewhere"].Value];
+        _hallColumns =
+        [
+            new() { Header = Shared["Wizard.Where.Hall"], Value = h => h.Name },
+            new() { Header = Shared["Wizard.Where.HallCapacityCol"], Value = h => h.Capacity.ToString(System.Globalization.CultureInfo.CurrentCulture) },
+        ];
+    }
+
+    private HallDto? SelectedHall => Halls.FirstOrDefault(h => h.Id == Model.HallId);
+
+    // The wizard runs no query of its own: the halls arrive already loaded from the create page.
+    private Task<IReadOnlyList<HallDto>> LoadHallsAsync(string? query) => Task.FromResult(Halls);
+
+    private async Task OnHallSelected(HallDto hall)
+    {
+        Model.HallId = hall.Id;
+        await ChangedAsync();
+    }
+
+    // Clearing leaves the required hall unset, so the step refuses to be left until another is picked (D45).
+    private async Task OnHallCleared()
+    {
+        Model.HallId = null;
+        await ChangedAsync();
     }
 
     // Spelled out per value, not built from a prefix: every localizer key must be a literal the resx guard can find.

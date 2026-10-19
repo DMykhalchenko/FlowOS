@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
@@ -36,7 +37,7 @@
     }
     else if (_step == 3)
     {
-        <EventWizardWhereStep Model="_model" Errors="_whereErrors" OnChanged="WhereChanged" />
+        <EventWizardWhereStep Model="_model" Halls="Halls" Errors="_whereErrors" OnChanged="WhereChanged" />
     }
 </FlowWizardShell>
 
@@ -44,7 +45,11 @@
     private const int StepCount = 5;
     private const string ScheduleHref = "/admin/schedule";
 
+    // The studio's halls, loaded once by the create page and threaded to step 3's «У просторі» picker.
+    [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
+
     private int _step = 1;
+    private bool _hallDefaulted;
     private IReadOnlyList<string> _titles = [];
     private EventWizardModel _model = default!;
     private IReadOnlyList<WhatError> _whatErrors = [];
@@ -67,6 +72,17 @@
             Shared["Wizard.Event.Step4"].Value,
             Shared["Wizard.Event.Step5"].Value,
         ];
+    }
+
+    // The default space is the first hall, preselected in create so «У просторі» starts satisfied (#2825). The halls
+    // arrive from the create page's async load, so default when they appear — once, never over a choice already made.
+    protected override void OnParametersSet()
+    {
+        if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null)
+        {
+            _model.HallId = Halls[0].Id;
+            _hallDefaulted = true;
+        }
     }
 
     private Task CancelAsync()
