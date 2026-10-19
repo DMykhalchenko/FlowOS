@@ -135,7 +135,7 @@ self.addEventListener('push', (event) => {
     let payload = {};
     try {
         payload = event.data ? event.data.json() : {};
-    } catch (e) {
+    } catch {
         // A push with a body we cannot parse still deserves a visible notification rather than a silent drop
         // (a userVisibleOnly subscription must show one), so fall back to the raw text.
         payload = { body: event.data ? event.data.text() : '' };

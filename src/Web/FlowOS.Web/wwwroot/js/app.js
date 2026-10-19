@@ -327,7 +327,7 @@ window.flowosEnsurePushSubscription = async function () {
             }),
         });
         return 'subscribed';
-    } catch (e) {
+    } catch {
         return 'error';
     }
 };
