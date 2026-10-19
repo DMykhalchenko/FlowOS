@@ -76,6 +76,15 @@ Four outbox consumers in the web host (the only layer that may reference both mo
   «reversed on withdrawal where the rule is plan-based» holds by construction. A priced reward the student redeemed is a spend and is not
   taken back, and an issued membership or coupon would never be clawed back (no such fulfilment exists yet).
 
+### Plan-progress reporting — «who is progressing» (#6574, DEC-154, D25-K8)
+
+Reuses `EventRollup` (#4148 / #4149) — **no Gamification-specific read model.** The rollup counts every outbox event type by `(tenant, type, hour)`, so the four events of a learning plan — `StudentEnrolled`, `StepCompleted`, `EnrollmentCompleted`, `EnrollmentWithdrawn` — are covered by construction; `PlanProgressRollupTests` pins the parts that could silently break it (the real type names, the tenant each series lands under, the hour split). Live per-subject unlocking stays in the award path above — a different question.
+
+What it answers: *how many* started, finished a step, finished or withdrew in a space in a period (a period is the sum of its hourly buckets). What it **cannot** answer, by design of the rollup:
+
+- **Who.** It has no subject and no plan dimension; it counts events.
+- **A teacher's own students.** A teacher's plan has no tenant (DEC-146), so its events roll up under the single platform scope of their type — every teacher together. Attributing them needs a new dimension (the plan owner) or a read of the enrollments themselves; neither is built, and the choice is open.
+
 ### Owner's reward rules (#7397, DEC-248 D20-R1…R8, DEC-369)
 
 A `RewardRule` is the owner's «за що → що»: `{Trigger, Threshold, RewardKind, Value, BadgeSpec?}` owned by a studio or by a teacher with no
