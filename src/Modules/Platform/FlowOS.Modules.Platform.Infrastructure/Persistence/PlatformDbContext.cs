@@ -204,7 +204,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(t => t.Id)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("id");
-            b.Property(t => t.Name).HasColumnName("name").HasMaxLength(200);
+            b.Property(t => t.Name).HasColumnName("name").HasMaxLength(Tenant.MaxNameLength);
             b.Property(t => t.Slug).HasColumnName("slug").HasMaxLength(100);
             b.Property(t => t.Status).HasColumnName("status");
             b.Property(t => t.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(64)
