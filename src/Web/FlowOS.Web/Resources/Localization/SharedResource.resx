@@ -2256,6 +2256,42 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
     <value>Add a name</value>
   </data>
+  <data name="Wizard.Where.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Wizard.Where.Offline" xml:space="preserve">
+    <value>In person</value>
+  </data>
+  <data name="Wizard.Where.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Wizard.Where.Hybrid" xml:space="preserve">
+    <value>Online + in person</value>
+  </data>
+  <data name="Wizard.Where.Place" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="Wizard.Where.InStudio" xml:space="preserve">
+    <value>In the space</value>
+  </data>
+  <data name="Wizard.Where.Elsewhere" xml:space="preserve">
+    <value>Somewhere else</value>
+  </data>
+  <data name="Wizard.Where.Address" xml:space="preserve">
+    <value>Address or landmark</value>
+  </data>
+  <data name="Wizard.Where.MeetingLink" xml:space="preserve">
+    <value>Meeting link</value>
+  </data>
+  <data name="Wizard.Where.HybridHint" xml:space="preserve">
+    <value>In the hall — by its seats. Online — no seat limit.</value>
+  </data>
+  <data name="Wizard.Where.ErrAddress" xml:space="preserve">
+    <value>Add an address</value>
+  </data>
+  <data name="Wizard.Where.ErrMeetingLink" xml:space="preserve">
+    <value>Add a meeting link</value>
+  </data>
   <data name="Wizard.When.Date" xml:space="preserve">
     <value>Date</value>
   </data>

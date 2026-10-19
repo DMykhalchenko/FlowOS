@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7317 step 3 — the format/place segments, the address and meeting-link fields of «Де». The segments and line-fields are
+   the shared controls; this only lays them out, matching step 2's rhythm (EventWizardWhenStep.razor.css). */
+.wzd { display: flex; flex-direction: column; gap: 20px; }
+.wzd-group { display: flex; flex-direction: column; gap: 6px; }
+.wzd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.wzd-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3); }
+.wzd-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
+.wzd-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }

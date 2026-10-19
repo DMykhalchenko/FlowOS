@@ -35,7 +35,7 @@ Each of (b)–(e) is its own issue and PR; (a) can go with (b).
 
 ## 4. The sender is the teacher (D42-W3)
 
-D42-W3: a message is sent in the name of the space or of the teacher; FlowOS speaks only for security, documents and data. For a class with no studio the name is the teacher's. The owner answered both (§6, items 1 and 2): the name falls back from the display name to the profile's first and last name to «Ваш викладач», and the address stays the platform's, the name reading «{Викладач} через FlowOS».
+D42-W3: a message is sent in the name of the space or of the teacher; FlowOS speaks only for security, documents and data. For a class with no studio the name is the teacher's. The owner answered both (§6, items 1 and 2): the name falls back from the display name to the profile's first and last name to «Ваш викладач» (*narrowed by the owner on 2026-10-18: there are no separate first/last-name fields yet, so the order is the teacher's `DisplayName` → «Ваш викладач», DEC-368 item 25*), and the address stays the platform's, the name reading «{Викладач} через FlowOS».
 
 ## 5. What a tenant protected, and what replaces it
 
@@ -45,11 +45,11 @@ A studio's notifications are read by the studio's admin screens and counted in i
 
 General principle: **a class with no studio behaves like a studio class, only the host is the teacher themself.** No rules of its own for this branch.
 
-1. **Sender with no display name.** Order: the display name, then the first and last name from the profile, then «Ваш викладач». An empty name, or an e-mail address in place of a name, does not occur. A test for all three cases.
+1. **Sender with no display name.** Order: the display name, then the first and last name from the profile, then «Ваш викладач» — **until separate name fields exist the middle step is empty**: `StudentProfile.DisplayName` / `PractitionerProfile.DisplayName` are used, and the order is the teacher's `DisplayName` → «Ваш викладач» (owner, 2026-10-18, DEC-368 item 25). An empty name, or an e-mail address in place of a name, does not occur. A test for all three cases.
 2. **`From`.** The address is the platform's (`no-reply@…`); the name is «{Викладач} через FlowOS», as D42-K-E2 does for a space. No separate sending identity.
 3. **Reminders with no host.** Yes: to the teacher at +2 h and at +24 h after the end, as to the host in a studio. Both fall inside the 48 h reflection window (D20-T2). If the mark is already set, the reminder is not sent.
 4. **The closed-class email.** The same recipients as in a studio: the teacher and the students by the same presence rule. No exceptions.
-5. **Channels — not «email only».** The same dispatcher as for a studio (D22-R1…R3, D42-C1): **in-app** («Потребує дії» / «Вхідні») always; **push** by the urgency class and the person's settings; **e-mail only if the person turned it on** — the reminder and the closed-class email are not mandatory (D42-K-C2).
+5. **Channels — not «email only».** The same dispatcher as for a studio (D22-R1…R3, D42-C1): **in-app** («Потребує дії» / «Вхідні») always; **push** by the urgency class and the person's settings; **e-mail only if the person turned it on** — the reminder and the closed-class email are not mandatory (D42-K-C2). **As built and as the owner accepted it (2026-10-18, DEC-368 item 10): these e-mails are opt-out, on by default, as a studio's are** — a deviation of the code from D42-K-C2 for *every* key, not only these, corrected by #7622 and not in this chain; in-app is decided by the dispatcher (D22), and condition (c) of the flag counts as met with a link to that task.
 
 **Accepted:** the invariant «a null tenant is legal only with an `actor:` recipient» — it needs a test. The unique indexes are rebuilt `NULLS NOT DISTINCT` (D24-Q15).
 

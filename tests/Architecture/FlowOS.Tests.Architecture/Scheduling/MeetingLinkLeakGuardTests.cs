@@ -50,6 +50,10 @@ public sealed class MeetingLinkLeakGuardTests
         // #6957 / DEC-165 slice b — the owner's own default room, read only by that owner's settings and the create
         // form (ClassDefaultsClient); it is on no DTO, event, feed or public surface.
         typeof(FlowOS.Web.Scheduling.ClassDefaults).FullName!,
+        // #7317 S3a — the event wizard's own form model carries the link the host typed IN, mapped onto
+        // CreateScheduleSlotCommand at save (S5). It is server-side Blazor circuit state, on no DTO, event, feed or
+        // public surface — the same «carries it in» case as the draft/create commands above.
+        typeof(FlowOS.Web.Scheduling.EventWizardModel).FullName!,
     ];
 
     private static bool IsLinkBearing(Type type, string name) =>

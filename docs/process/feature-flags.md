@@ -65,6 +65,30 @@ that turns it on.
 FlowOS turned on (measured on the running staging container, flowos-ops#2461). Staging composes default to
 `true`; prod and demo to `false`.
 
+**Enabling a flag in production is a separate PR, on the owner's word** (owner, 2026-10-18 14:20). Nothing
+else turns one on there, including the PR that declares it.
+
+### The six flags — the owner's ruling per environment (DEC-368)
+
+This table records the owner's intent and the condition each flag has before production. What is *actually*
+on is `appsettings.*.json` and `ReleaseFlags.All`; the table does not replace them and goes stale when a flag
+is added or removed, so read the files when the two differ.
+
+| Flag | Staging | Production |
+|---|---|---|
+| `Release.Delivery.ReleaseNotifications` | on | **on** — the one flag `appsettings.Production.json` names as `true` |
+| `Release.Booking.EmbedWidget` | on — `true` in `appsettings.Staging.json` and, at the owner's ruling, also on through the compose environment; keep it; the task to switch it off is cancelled | off |
+| `Release.Scheduling.EventWizard` | on | off |
+| `Release.Attendance.StudioLessOccurrence` | on, once the fail-closed mail holds (below) | off; **a run with the owner's mailbox is a condition for production** |
+| `Release.Spaces.PremisesWizard` | on | off |
+| `Release.Leasing.FindHall` | on | off; to production **after #8008 and on the owner's word** |
+
+**A flag that sends mail is turned on at staging only after the mail cannot reach a real person.**
+`StudioLessOccurrence` starts sending reminders and closing letters (owner, 2026-10-18 14:20): staging must
+send only to the sink or to test mailboxes. The recipient policy is fail-closed (#8029), and the check after
+switching it on is a letter to an address outside the list: it did not leave, and it is in the log and in the
+sink (owner, 2026-10-18 21:40).
+
 ## Lifecycle
 
 A release flag has exactly three stages, and the third is not optional.

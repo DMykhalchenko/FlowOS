@@ -95,6 +95,8 @@ DEC-119 (decided, owner ruling 2026-09-05) is already marked *superseded in part
 (a) this note + the reviewer's pass + the owner's word → (b) domain: the factory, the two implications, **and `BookingDto` made subject-aware (the switch of §7.1)**, tests — **no caller yet** → (c) the selector in Web, behind the existing behaviour (rented slots still refused) → (d) the readers, **one PR per group with a rented-slot test each**, because §7.1 is where this fails → (e) switch the route on, delete `booking.not_a_venueless_slot`, amend DEC-119, update `docs/domain/aggregates.md`.
 Order matters: **the readers (d) are made safe before the route (e) is opened**, never the reverse, or a rented-class booking reaches a reader that throws.
 
+**The gate before (b) (owner, 2026-10-18, DEC-368 item 19).** Code starts after this note (#7926) has been reviewed by someone who is not its author. If the reviewer sees a **privacy question** (who sees what), the code does not start and the question goes to the owner. If there is none, the reviewer writes in the chat `#7926 review ok, приватность без вопросов` and the code starts, in the slices above.
+
 ## 9. Questions for the owner
 
 1. **Q1.** Is "the studio sees only a number in the day of the hall" (D18) the whole of what the studio host may know about a rented class's bookings — or may the hall owner see the *count of the class*, as the roster slice 3 of #7674 assumes? (This note assumes the count of the class, no names.)

@@ -131,9 +131,13 @@ Creating a premises is a five-step wizard on the shell of `FlowWizardShell` (#73
 
 A window does not cross midnight (B-2): a row's end is later than its start on the same day.
 
-**The evening (DEC-284 D28-E1…E3).** In «Правила оренди» → «Вечір» the evening is a window «Від – До» (18:00–22:00 by default), counted by the 30-minute rental step at the tariff of each step's hour; «Вихідні — увесь день за вечірнім» is off by default. The domain part (`RentalTerms`) is built **before** the price row of the wizard; until it is, step 5 shows no evening row.
+**The evening (DEC-284 D28-E1…E3).** In «Правила оренди» → «Вечір» the evening is a window «Від – До» (18:00–22:00 by default), counted by the 30-minute rental step at the tariff of each step's hour; «Вихідні — увесь день за вечірнім» is off by default. The domain part (`RentalTerms`) is built **before** the price row of the wizard; until it is, step 5 shows no evening row. The order is the domain first — a window instead of the single 17:00 threshold, with tests — and the UI after it (owner, 2026-10-18, DEC-368 item 28).
 
 **Order of work.** (1) the platform fields of DEC-229 item 1 (#7343), (2) the evening window in `RentalTerms`, (3) the wizard in slices behind a default-off release flag, the price step last.
+
+**Slices of steps 3–4 (owner, 2026-10-18 14:20, DEC-368).** «4a» the condition pills (D48, the top 8) → «4b» the detail sheet and «+ Додати своє» → «4c» «Поруч» → «4d» «Під час тривоги» (D16-S4). It is the order the work is built in, not a renumbering of the steps above; everything is behind `Release.Spaces.PremisesWizard`.
+
+**The texts «Свій розклад» / «Обидва» (owner, 2026-10-18 14:20).** The author's drafts go into the PR as a block «Тексти на погодження» and the owner edits them; until then the drafts stay behind the flag.
 
 ### «Створити» — two entries, what each saves, in which order, and what a failure leaves (#7359, owner rulings 2026-10-18)
 
@@ -145,7 +149,7 @@ A window does not cross midnight (B-2): a row's end is later than its start on t
 | Saves | the Tenant (name, page address, city), kind and mode, the conditions and shelter, the hall, the terms | the hall, the terms |
 | Mounted at | its own entry (until it replaces `/onboarding/host`) | `/practitioner/venues/new` |
 
-The Tenant is **new** in «Новий простір»: its name and page address are set when it is created (`Tenant.Create`), so there is no rename, no `ChangeSlug`, and no old address to redirect; the slug check of step 2 (`IsStudioSlugAvailableQuery`, #7999) is advisory and the unique index decides. There are no stored values to prefill or to restore.
+The Tenant is **new** in «Новий простір»: its name and page address are set when it is created (`Tenant.Create`), so there is no rename, no `ChangeSlug`, and no old address to redirect; the slug check of step 2 (`IsStudioSlugAvailableQuery`, #7999) is advisory and the unique index decides. There are no stored values to prefill or to restore. **A taken slug does not block «Далі»** (owner, 2026-10-18 14:20): the warning sits under the field (D45), and only at «Створити» does the error come back at the field, with a return to step 2. `Tenant.Rename` / `ChangeSlug` (#8020) belong to the «редагувати» entry only, so #8020 is **not a blocker of the final slice** (the owner's condition of 2026-10-18 21:40; the measurement is the paragraph above).
 
 **A failure leaves nothing, or a draft — never a half-made premises (owner).** A server draft (DEC-204 item 7) is not built, so the first version **rolls back**. Everything the domain can refuse is asked before the first write (the same bounds the aggregates enforce: slug free, minutes 0–30, threshold 1–240, own conditions ≤ 10, the rentable-halls quota). The writes then run in this order and a failure at step *n* undoes *1…n−1* in reverse; a failed undo is logged and shown («Не вдалося скасувати зміни»), never silently dropped. The person returns to the step that owns the refused value, with the typed error at its field (a taken slug goes to step 2).
 
