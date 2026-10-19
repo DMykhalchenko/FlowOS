@@ -36,7 +36,7 @@
     @if (Model.IsOnline)
     {
         <FlowLineField Label="@Shared["Wizard.Where.MeetingLink"].Value" Name="wzd-link" Type="url" Value="@Model.MeetingLink" ValueChanged="OnLinkChanged" />
-        @if (Has(WhereError.MeetingLinkRequired))
+        @if (Has(WhereError.LinkRequired))
         {
             <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrMeetingLink"]</p>
         }

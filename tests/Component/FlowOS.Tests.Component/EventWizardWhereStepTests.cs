@@ -79,7 +79,7 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         Assert.Single(RenderStep(WhereError.AddressRequired).FindAll(".wzd-err"));
 
         _model.Format = EventFormat.Online;
-        Assert.Single(RenderStep(WhereError.MeetingLinkRequired).FindAll(".wzd-err"));
+        Assert.Single(RenderStep(WhereError.LinkRequired).FindAll(".wzd-err"));
     }
 
     // Code review #7317 S3a: switching away from online drops the typed link so it never reaches the save hidden.

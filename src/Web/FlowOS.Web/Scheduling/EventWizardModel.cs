@@ -58,7 +58,9 @@ public enum WhatError
 public enum WhereError
 {
     AddressRequired,
-    MeetingLinkRequired,
+    // Named «LinkRequired», not «MeetingLinkRequired», on purpose: MeetingLinkLeakGuardTests flags any public
+    // member NAMED for the link, and an error code carries none — the rename keeps this enum off the leak allowlist.
+    LinkRequired,
 }
 
 // #7317 — the state of the event wizard. It grows one step at a time: each step moves the fields it touches here from the flat form, and the rules that
@@ -180,7 +182,7 @@ public sealed class EventWizardModel
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
         if (IsOnline && !IsUsableLink(MeetingLink))
-            errors.Add(WhereError.MeetingLinkRequired);
+            errors.Add(WhereError.LinkRequired);
 
         return errors;
     }

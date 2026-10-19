@@ -246,7 +246,7 @@ public sealed class EventWizardModelTests
 
         Assert.True(model.IsOnline);
         Assert.False(model.IsOffline);
-        Assert.Equal([WhereError.MeetingLinkRequired], model.ValidateWhere());
+        Assert.Equal([WhereError.LinkRequired], model.ValidateWhere());
 
         model.MeetingLink = "https://meet.example/abc";
         Assert.Empty(model.ValidateWhere());
@@ -261,7 +261,7 @@ public sealed class EventWizardModelTests
 
         Assert.True(model.IsOffline);
         Assert.True(model.IsOnline);
-        Assert.Equal([WhereError.AddressRequired, WhereError.MeetingLinkRequired], model.ValidateWhere());
+        Assert.Equal([WhereError.AddressRequired, WhereError.LinkRequired], model.ValidateWhere());
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public sealed class EventWizardModelTests
         model.Format = EventFormat.Online;
         model.MeetingLink = link;
 
-        Assert.Equal([WhereError.MeetingLinkRequired], model.ValidateWhere());
+        Assert.Equal([WhereError.LinkRequired], model.ValidateWhere());
     }
 
     [Fact]
