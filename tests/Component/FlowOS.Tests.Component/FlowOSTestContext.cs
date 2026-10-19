@@ -379,6 +379,9 @@ public abstract class FlowOSTestContext : BunitContext
         // MainLayout injects IPersonalNotificationsClient for the unread badge (#1964); register a
         // no-op stub so any test that renders MainLayout doesn't require the full notifications stack.
         Services.AddScoped<IPersonalNotificationsClient, NullPersonalNotificationsClient>();
+        // #7311 — «Потребує дії» at the top of Актуальне reads through this; a test that wants rows registers its own.
+        Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IActionItemsClient, NullActionItemsClient>();
+        Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
         Services.AddScoped<NotificationReadSignal>();
         Services.AddScoped<IFeedReadState, NullFeedReadState>();
@@ -605,6 +608,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<bool> MarkRowReadAsync(PlatformActorId actorId, Guid rowId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+    }
+
+    private sealed class NullActionItemsClient : FlowOS.Web.Notifications.ActionItems.IActionItemsClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetOpenAsync(
+            Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
     }
 
     private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient

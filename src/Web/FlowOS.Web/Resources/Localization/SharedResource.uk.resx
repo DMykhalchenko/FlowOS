@@ -2622,4 +2622,31 @@ Email: {Email}
   <data name="Notifications.Push.IosSteps" xml:space="preserve">
     <value>Відкрийте FlowOS у Safari → кнопка «Поділитися» → «На екран «Початок»». Далі сповіщення працюватимуть із застосунку на головному екрані.</value>
   </data>
+  <data name="Actual.Actions.Title" xml:space="preserve">
+    <value>Потребує дії</value>
+  </data>
+  <data name="Actual.Actions.Empty" xml:space="preserve">
+    <value>✓ Нічого не чекає на вас</value>
+  </data>
+  <data name="Actual.Actions.Verb.Mark" xml:space="preserve">
+    <value>Відмітити</value>
+  </data>
+  <data name="Actual.Actions.Verb.Refund" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
+  <data name="Actual.Actions.Verb.TakeSeat" xml:space="preserve">
+    <value>Взяти місце</value>
+  </data>
+  <data name="Actual.Actions.Verb.Payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Actual.Actions.Verb.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Actual.Actions.Verb.Join" xml:space="preserve">
+    <value>Приєднатися</value>
+  </data>
+  <data name="Actual.Actions.Verb.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
 </root>
