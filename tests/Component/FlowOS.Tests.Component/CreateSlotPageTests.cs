@@ -2661,6 +2661,24 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? CreateErrorKey { get; set; }
         public Guid? LastHallId { get; private set; }
 
+        public bool DraftCalled { get; private set; }
+        public string? LastDraftTitle { get; private set; }
+        public Guid? LastDraftHallId { get; private set; }
+        public ClassFormat LastDraftFormat { get; private set; }
+        public string? LastDraftMeetingLink { get; private set; }
+        public long? LastDraftPriceKopecks { get; private set; }
+
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken)
+        {
+            DraftCalled = true;
+            LastDraftTitle = title;
+            LastDraftHallId = hallId;
+            LastDraftFormat = format;
+            LastDraftMeetingLink = meetingLink;
+            LastDraftPriceKopecks = priceKopecks;
+            return Task.FromResult(Guid.NewGuid());
+        }
+
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,

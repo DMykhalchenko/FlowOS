@@ -2226,6 +2226,51 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Event.Step5" xml:space="preserve">
     <value>Review</value>
   </data>
+  <data name="Wizard.Review.What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="Wizard.Review.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Wizard.Review.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Wizard.Review.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="Wizard.Review.SeatsPrice" xml:space="preserve">
+    <value>Seats &amp; price</value>
+  </data>
+  <data name="Wizard.Review.Change" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Wizard.Review.Note" xml:space="preserve">
+    <value>«Draft» is on every step and saves without publishing. «Create class» puts it straight on the schedule.</value>
+  </data>
+  <data name="Wizard.Review.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Wizard.Review.SeatsInHall" xml:space="preserve">
+    <value>{0} in the hall</value>
+  </data>
+  <data name="Wizard.Review.SeatsCount" xml:space="preserve">
+    <value>Seats: {0}</value>
+  </data>
+  <data name="Wizard.Review.SeriesCount" xml:space="preserve">
+    <value>Series · {0} classes</value>
+  </data>
+  <data name="Wizard.Review.SeriesUntil" xml:space="preserve">
+    <value>Series · until {0}</value>
+  </data>
+  <data name="Wizard.Review.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Wizard.Review.PlusOnline" xml:space="preserve">
+    <value>{0} + online</value>
+  </data>
+  <data name="Wizard.Review.PriceUah" xml:space="preserve">
+    <value>{0} ₴</value>
+  </data>
   <data name="Inbox.Card.Online" xml:space="preserve">
     <value>online</value>
   </data>
