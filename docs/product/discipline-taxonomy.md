@@ -58,11 +58,32 @@ real scope. Owner ruling, 2026-09-16, recorded on
 - **Every discipline carries one of the five elements**, non-movement ones included, assigned by
   the character of the practice using the families above. There is no neutral / no-element case.
 - **Curated, not user-extensible.** A new discipline is a PR to `config/disciplines/taxonomy.json`
-  with an `element` and a `nameUk`. A practitioner-proposal flow would be its own feature.
+  with an `element`, a `nameUk` and a `nameEn` (v4; see below). A practitioner-proposal flow would be its own feature.
 - **The picker stays a flat searchable list** (see *View filtering*), whatever the length.
 - **The landing and the taxonomy cannot drift apart:** `LandingDisciplinesInTaxonomyTests` fails
   when `Home.ScopeTitle` or `Home.ScopeDisciplines` names a discipline the taxonomy lacks (English
   against `name`, Ukrainian against `nameUk`).
+
+### Three levels: direction → family → discipline (taxonomy v4, DEC-353)
+
+`config/disciplines/taxonomy.json` is **v4**. It keeps the flat `disciplines` list (the leaf a pill
+holds) and adds a `directions` section so the catalogue filter and «Що викладаю» can navigate
+**direction → family → discipline** (D49-D1):
+
+- **Nine directions** (D49-D2): Рух і тіло, Психологічна підтримка, Перша допомога й безпека,
+  Реабілітація, Музика, Мистецтво й ремесла, Мови, Розум і дихання, Навички.
+- Each discipline now carries `direction`, `family`, `nameEn` (filled for **all** entries —
+  previously the English name was the key), and optional `synonyms` for uk/en search
+  (D49-D10, e.g. «power yoga» → Віньяса, «violin» → Скрипка).
+- **The stored name is still the key and is NOT renamed** (`PractitionerDiscipline`,
+  `ScheduleSlot.Discipline`, `DisciplineMastery`); new entries get a `slug` (D49-D11). The
+  `element` is unchanged and remains the pill colour (D49-D9).
+
+Scope boundaries of the v4 **content** change (#7667): the readers tolerate the new fields but do
+not consume them yet — the direction/family picker is #7668 and search-by-synonyms is a P3 task.
+D49-D2 names families only for the first four directions; the other five carry a direction but no
+family until the owner defines them (tracked in the file's `_ownerReview`). `taxonomy.json` content
+is owner-checked.
 
 ### Two sources, two visual channels
 
