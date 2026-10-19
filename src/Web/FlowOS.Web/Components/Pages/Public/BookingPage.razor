@@ -182,6 +182,25 @@ else if (_state == BookState.SignInRequired)
                     <span>@Localizer["Booking.Guest.RegisterCheckbox"]</span>
                 </label>
 
+                @* #7408 — the payment way (DEC-240). Priced slots only, and only on the account-creating
+                   flow (the registration switch on); the CRM-only path keeps its minimal auto-resolve. The
+                   choice is optimistic here and re-checked post-OTP — a «безкоштовно» that has lapsed
+                   reconciles to the full price before any confirmation (register door), never a silent charge. *@
+                @if (IsPriced && _guestRegister)
+                {
+                    <div class="bk-pay-options bk-pay-ways" role="radiogroup" aria-label="@Localizer["Booking.Way.Label"]">
+                        <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree)"
+                                class="bk-pay-opt @(_payWay == FlowOS.Web.Booking.PaymentChoice.FirstFree ? "is-selected" : "")"
+                                @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.FirstFree)">@Localizer["Booking.Way.FirstFree"]</button>
+                        <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Single)"
+                                class="bk-pay-opt @(_payWay == FlowOS.Web.Booking.PaymentChoice.Single ? "is-selected" : "")"
+                                @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Single)">@Localizer["Booking.Way.Single"]</button>
+                        <button type="button" role="radio" aria-checked="@(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership)"
+                                class="bk-pay-opt @(_payWay == FlowOS.Web.Booking.PaymentChoice.Membership ? "is-selected" : "")"
+                                @onclick="@(() => _payWay = FlowOS.Web.Booking.PaymentChoice.Membership)">@Localizer["Booking.Way.Membership"]</button>
+                    </div>
+                }
+
                 <button class="bk-confirm-btn" disabled="@_guestSending" @onclick="SendGuestCodeAsync">
                     @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.SendCode"])
                 </button>
@@ -203,6 +222,14 @@ else if (_state == BookState.SignInRequired)
                    knows it was a sign-in (review of #6230). Still posted (empty): the binder 400s a missing field. *@
                 <input type="hidden" name="FullName" value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _guestFullName)" />
                 <input type="hidden" name="Email" value="@_guestEmail" />
+                @* #7408 — the chosen way for the account-creating NoAccount flow. A SignIn posts NO PaymentWay
+                   field at all: an absent nullable enum binds to null → the door's auto-resolve. An empty-string
+                   value would risk a nullable-enum binder rejecting the POST (code review #7408), so the field
+                   is omitted rather than blanked. *@
+                @if (_guestStanding != FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn)
+                {
+                    <input type="hidden" name="PaymentWay" value="@_payWay.ToString()" />
+                }
 
                 <p class="bk-pay-prompt">@CodeSentPrompt</p>
                 <FlowLineField @ref="_guestField" Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
@@ -211,6 +238,7 @@ else if (_state == BookState.SignInRequired)
 
                 <button type="submit" class="bk-confirm-btn">@Localizer["Booking.Guest.Confirm"]</button>
                 <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                @GuestConsentLine
             </form>
         }
         else
@@ -226,6 +254,7 @@ else if (_state == BookState.SignInRequired)
                     @(_guestSending ? Localizer["Booking.Submitting"] : Localizer["Booking.Guest.Confirm"])
                 </button>
                 <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                @GuestConsentLine
             </div>
         }
     </div>
@@ -412,6 +441,14 @@ else
            neither pay button pressed silently did nothing (CanConfirm required a choice from BookingPayFlow.Choice
            that this viewer was never going to need). Stated plainly instead of just hiding the step, mirroring
            the trial badge above. *@
+        @* #7408 — the free first class was unavailable after the OTP (DEC-240 item 3): the booking was NOT
+           made at full price, and this states why, above the price + Confirm below — the reconcile is
+           explicit, never a silent charge. Suppressed when a membership covers the class, so it never
+           contradicts the covers note below (code review #7408). *@
+        @if (PriceChanged && !_hasMembership)
+        {
+            <p class="bk-price-changed" role="status">@Localizer["Booking.PriceChangedNote"]</p>
+        }
         @if (_hasMembership)
         {
             <p class="bk-membership-covers">@Localizer["Booking.MembershipCovers"]</p>
@@ -499,6 +536,15 @@ else
     // writes: a query value is anybody's, and «we sent a letter to …» with free text in it is a phishing line.
     [SupplyParameterFromQuery(Name = "guestClaimTo")]
     public string? GuestClaimToQuery { get; set; }
+
+    // #7408 (DEC-240 item 3) — the register door redirects here with ?priceChanged=1 when a guest who picked
+    // «безкоштовно» had the first-class right lapse after the OTP. The account is signed in and NO booking was
+    // made at full price; the visitor lands on the signed-in Ready sheet, which states this (below) above the
+    // real price and the Confirm key — so the reconcile is explicit and no charge happens silently.
+    [SupplyParameterFromQuery(Name = "priceChanged")]
+    public string? PriceChangedQuery { get; set; }
+
+    private bool PriceChanged => PriceChangedQuery is not null;
 
     private static readonly System.Text.RegularExpressions.Regex MaskedEmailShape =
         new(@"^[^\s@•]?•••@[A-Za-z0-9.-]{1,100}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -671,6 +717,17 @@ else
     private string? _guestCode;
     private bool _guestSending;
     private string? _guestErrorKey;
+
+    // #7408 — the payment WAY the guest picked on Phase 1b (DEC-240/281). Default is the honest full price
+    // («Разово»); the visitor opts into a trial or a membership. Shown only on the account-creating flow
+    // (the registration switch on), so «Абонемент» — which needs an account to hold — is never offered
+    // without one; the CRM-only path keeps its minimal auto-resolve. Carried to the register door (hidden
+    // field below) and re-validated post-OTP, so a lapsed «безкоштовно» reconciles to the price, never charges.
+    private FlowOS.Web.Booking.PaymentChoice _payWay = FlowOS.Web.Booking.PaymentChoice.Single;
+
+    // #7408 — DEC-240/281 consent line, public sheet only, under the main action. No checkbox: the basis is
+    // the performance of a contract. The two links (terms, privacy) are composed into the localized string.
+    private RenderFragment GuestConsentLine => @<p class="bk-consent-line">@((MarkupString)Localizer["Booking.ConsentLine", "/terms", "/privacy"].Value)</p>;
 
     // #6230 — Phone → (Details, only when no account holds the number) → Code.
     private enum GuestStep { Phone, Details, Code }
