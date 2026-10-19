@@ -47,7 +47,9 @@
 
 ## Opening a row (D14-G3, H6)
 
-A row whose subject is a class (`Slot`, `Occurrence`) opens that class's detail in the existing sheet — from 768px that is the master-detail panel on the right, with the list left visible. **A row whose subject is not a class** (a booking's payment, a hall request, a refund) **is not a control yet** and shows the verb with no class name; resolving their title and their sheet is slice 2 of #7311.
+A row whose subject leads to a class opens that class's detail in the existing sheet — from 768px that is the master-detail panel on the right, with the list left visible. What leads to a class: a `Slot` (the class itself), an `Occurrence`, a `Booking` («Оплата очікується»), and a `Payment` whose order was paid for a booking («Повернути» — the order's current subject, the booking it covers now). **A row whose subject leads to no class** — a payment for a membership or a shop order — **is not a control** and shows the verb with no class name. **A rental request** names a hall, not a class: the hall's name is its title and the row is not a control until it gets its own sheet.
+
+The names are read in one batch per module, never one per row (Scheduling: slot titles and hall names; Attendance: an occurrence's slot; Booking: a booking's slot; Payments: an order's current subject; Leasing: a request's hall). Each is a narrow cross-tenant read of ids that come from the person's own action items.
 
 ## Accessibility
 

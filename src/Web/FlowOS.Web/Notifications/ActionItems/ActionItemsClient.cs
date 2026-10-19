@@ -4,10 +4,17 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Payments;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
@@ -61,12 +68,18 @@ public sealed class ActionItemsClient : IActionItemsClient
         var titles = await sp.GetRequiredService<IScheduleSlotTitleLookup>()
             .GetTitlesAsync([.. slotOf.Values.Distinct().Select(id => new ScheduleSlotId(id))], cancellationToken)
             .ConfigureAwait(false);
+        var hallNameOf = await ResolveHallNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
-        return [.. items.Select(item => RowOf(item, slotOf, titles))];
+        return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf))];
     }
 
-    // The class (slot id) each item is about, for the subjects that name one: a Slot is the class itself, an Occurrence belongs to one.
-    // The other kinds (a booking's payment, a hall request) have no resolver yet — their rows show the verb alone and are not controls.
+    // The class (slot id) each item is about, for the subjects that lead to one — ONE batched read per module:
+    //   Slot        — the class itself;
+    //   Occurrence  — Attendance says which class it belongs to;
+    //   Booking     — Booking says which class it is for («Оплата очікується»);
+    //   Payment     — Payments says what the order was paid for (a booking's subject ref, or something that is not a class — a membership,
+    //                 a shop order — which leads nowhere), then the booking leads to its class («Повернути»).
+    // A subject that leads to no class leaves the item out of the result; its row shows the verb alone and is not a control.
     private static async Task<Dictionary<Guid, Guid>> ResolveSlotsAsync(
         IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {
@@ -85,11 +98,60 @@ public sealed class ActionItemsClient : IActionItemsClient
                     slotOf[item.Id] = slotId;
         }
 
+        // The booking behind each item that has one — directly, or through the payment's order.
+        var bookingOf = items.Where(i => i.SubjectKind == ActionItemSubjectKind.Booking).ToDictionary(i => i.Id, i => i.SubjectId);
+
+        var payments = items.Where(i => i.SubjectKind == ActionItemSubjectKind.Payment).ToList();
+        if (payments.Count > 0)
+        {
+            var subjects = await sp.GetRequiredService<IPaymentOrderSubjectLookup>()
+                .GetCurrentSubjectRefsAsync([.. payments.Select(i => new PaymentId(i.SubjectId)).Distinct()], cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var item in payments)
+                if (subjects.TryGetValue(new PaymentId(item.SubjectId), out var subjectRef)
+                    && BookingPaymentOrderId.TryParseBookingId(subjectRef, out var bookingId))
+                    bookingOf[item.Id] = bookingId;
+        }
+
+        if (bookingOf.Count > 0)
+        {
+            var slots = await sp.GetRequiredService<IBookingSlotLookup>()
+                .GetSlotIdsAsync([.. bookingOf.Values.Distinct().Select(id => new BookingId(id))], cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var (itemId, bookingId) in bookingOf)
+                if (slots.TryGetValue(new BookingId(bookingId), out var slotId))
+                    slotOf[itemId] = slotId;
+        }
+
         return slotOf;
     }
 
-    private static ActionItemRow RowOf(ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles) =>
+    // A rental request names a HALL, not a class: the hall's name is its title, and with no class to open the row is not a control.
+    private static async Task<Dictionary<Guid, string>> ResolveHallNamesAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var requests = items.Where(i => i.SubjectKind == ActionItemSubjectKind.HallRentalRequest).ToList();
+        if (requests.Count == 0)
+            return [];
+
+        var hallOf = await sp.GetRequiredService<IHallRentalRequestHallLookup>()
+            .GetHallIdsAsync([.. requests.Select(i => new HallRentalRequestId(i.SubjectId)).Distinct()], cancellationToken)
+            .ConfigureAwait(false);
+        var names = await sp.GetRequiredService<IHallNameLookup>()
+            .GetNamesAsync([.. hallOf.Values.Distinct()], cancellationToken)
+            .ConfigureAwait(false);
+
+        var result = new Dictionary<Guid, string>();
+        foreach (var item in requests)
+            if (hallOf.TryGetValue(new HallRentalRequestId(item.SubjectId), out var hallId) && names.TryGetValue(hallId, out var name))
+                result[item.Id] = name;
+
+        return result;
+    }
+
+    private static ActionItemRow RowOf(
+        ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles, Dictionary<Guid, string> hallNameOf) =>
         slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
             ? new ActionItemRow(item, title, slotId)
-            : new ActionItemRow(item, null, null);
+            : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
 }

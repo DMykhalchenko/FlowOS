@@ -3,17 +3,23 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Notifications.ActionItems;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 
 namespace FlowOS.Tests.Component;
 
@@ -65,6 +71,35 @@ public sealed class ActionItemsClientTests
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
+    private sealed class Bookings(IReadOnlyDictionary<BookingId, Guid> slots) : IBookingSlotLookup
+    {
+        public List<IReadOnlyCollection<BookingId>> Calls { get; } = [];
+
+        public Task<IReadOnlyDictionary<BookingId, Guid>> GetSlotIdsAsync(IReadOnlyCollection<BookingId> ids, CancellationToken cancellationToken)
+        {
+            Calls.Add(ids);
+            return Task.FromResult<IReadOnlyDictionary<BookingId, Guid>>(ids.Where(slots.ContainsKey).ToDictionary(id => id, id => slots[id]));
+        }
+    }
+
+    private sealed class PaymentSubjects(IReadOnlyDictionary<PaymentId, string> subjects) : IPaymentOrderSubjectLookup
+    {
+        public Task<IReadOnlyDictionary<PaymentId, string>> GetCurrentSubjectRefsAsync(IReadOnlyCollection<PaymentId> ids, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<PaymentId, string>>(ids.Where(subjects.ContainsKey).ToDictionary(id => id, id => subjects[id]));
+    }
+
+    private sealed class RequestHalls(IReadOnlyDictionary<HallRentalRequestId, Guid> halls) : IHallRentalRequestHallLookup
+    {
+        public Task<IReadOnlyDictionary<HallRentalRequestId, Guid>> GetHallIdsAsync(IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<HallRentalRequestId, Guid>>(ids.Where(halls.ContainsKey).ToDictionary(id => id, id => halls[id]));
+    }
+
+    private sealed class HallNames(IReadOnlyDictionary<Guid, string> names) : IHallNameLookup
+    {
+        public Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IReadOnlyCollection<Guid> hallIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, string>>(hallIds.Where(names.ContainsKey).ToDictionary(id => id, id => names[id]));
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -77,7 +112,9 @@ public sealed class ActionItemsClientTests
 
     private static (ActionItemsClient Client, CountingTitles Titles, CountingOccurrences Occurrences) Arrange(
         IReadOnlyList<ActionItem> items, IReadOnlyList<TenantId> spaces,
-        IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null)
+        IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null,
+        Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
+        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null)
     {
         var clients = Substitute.For<IClientRepository>();
         clients.GetByLinkedActorAcrossTenantsAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Client>>([]));
@@ -99,6 +136,10 @@ public sealed class ActionItemsClientTests
             .AddScoped(_ => authority)
             .AddScoped<IScheduleSlotTitleLookup>(_ => titleLookup)
             .AddScoped<IActOccurrenceSlotLookup>(_ => occurrenceLookup)
+            .AddScoped<IBookingSlotLookup>(_ => bookings ?? new Bookings(new Dictionary<BookingId, Guid>()))
+            .AddScoped<IPaymentOrderSubjectLookup>(_ => new PaymentSubjects(paymentSubjects ?? new Dictionary<PaymentId, string>()))
+            .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>()))
+            .AddScoped<IHallNameLookup>(_ => new HallNames(hallNames ?? new Dictionary<Guid, string>()))
             .BuildServiceProvider();
 
         return (new ActionItemsClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now)), titleLookup, occurrenceLookup);
@@ -210,5 +251,96 @@ public sealed class ActionItemsClientTests
         Assert.Empty(await client.GetOpenAsync(Actor, default));
         Assert.Empty(titles.Calls);
         Assert.Equal(0, occurrences.Calls);
+    }
+
+    [Fact]
+    public async Task ABookingItem_TakesTheNameOfTheClassTheBookingIsFor_AndOpensIt()
+    {
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, booking)], [],
+            titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Хатха-йога" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot }));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Хатха-йога", row.Title);
+        Assert.Equal(slot, row.SlotId);
+    }
+
+    // A refund is about a PAYMENT; what it was paid for is the order's current subject, and only a booking's subject leads to a class.
+    [Fact]
+    public async Task APaymentItem_LeadsToTheClassThroughTheOrdersBooking()
+    {
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var payment = Guid.NewGuid();
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment)], [],
+            titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Вечірня віньяса" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot }),
+            paymentSubjects: new Dictionary<PaymentId, string> { [new PaymentId(payment)] = $"booking-{booking}" });
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Вечірня віньяса", row.Title);
+        Assert.Equal(slot, row.SlotId);
+    }
+
+    [Fact]
+    public async Task APaymentForSomethingThatIsNotAClass_LeadsNowhere_AndIsNotAControl()
+    {
+        var payment = Guid.NewGuid();
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment)], [],
+            paymentSubjects: new Dictionary<PaymentId, string> { [new PaymentId(payment)] = $"membership-{Guid.NewGuid()}" });
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Null(row.Title);
+        Assert.Null(row.SlotId);
+    }
+
+    // The booking batch is shared: an item about a booking and a refund of the same booking ask Booking once, for that booking once.
+    [Fact]
+    public async Task ABookingAndAPaymentOfTheSameBooking_AreOneBatch_ForOneBooking()
+    {
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var payment = Guid.NewGuid();
+        var bookings = new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot });
+        var (client, _, _) = Arrange(
+            [
+                ForActor(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, booking),
+                ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment),
+            ], [],
+            titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Хатха-йога" },
+            bookings: bookings,
+            paymentSubjects: new Dictionary<PaymentId, string> { [new PaymentId(payment)] = $"booking-{booking}" });
+
+        var rows = await client.GetOpenAsync(Actor, default);
+
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Equal("Хатха-йога", r.Title));
+        var call = Assert.Single(bookings.Calls);
+        Assert.Single(call);
+    }
+
+    // A rental request is about a HALL: its name is the row's title and there is no class to open, so the row is not a control.
+    [Fact]
+    public async Task ARentalRequestItem_TakesTheHallsName_AndOpensNothing()
+    {
+        var hall = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, request)], [],
+            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(request)] = hall },
+            hallNames: new Dictionary<Guid, string> { [hall] = "Світлий зал" });
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Світлий зал", row.Title);
+        Assert.Null(row.SlotId);
     }
 }
