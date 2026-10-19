@@ -2274,6 +2274,18 @@ Email: {Email}
   <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
     <value>Додайте назву</value>
   </data>
+  <data name="Wizard.What.Parts" xml:space="preserve">
+    <value>Складники практики</value>
+  </data>
+  <data name="Wizard.What.Discipline" xml:space="preserve">
+    <value>Дисципліна</value>
+  </data>
+  <data name="Wizard.What.DisciplinePlaceholder" xml:space="preserve">
+    <value>Оберіть дисципліну</value>
+  </data>
+  <data name="Wizard.What.ErrDisciplineRequired" xml:space="preserve">
+    <value>Оберіть дисципліну заняття</value>
+  </data>
   <data name="Wizard.Where.Format" xml:space="preserve">
     <value>Формат</value>
   </data>

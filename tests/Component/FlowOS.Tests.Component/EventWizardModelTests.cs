@@ -197,6 +197,19 @@ public sealed class EventWizardModelTests
         Assert.Equal([WhatError.TitleRequired], model.ValidateWhat());
     }
 
+    // The single-part discipline is a PUBLISH-time requirement, not a step-1 leave rule: ValidateWhat never refuses a
+    // missing one, so an incomplete class can still be left for the next step and saved as a draft (owner, 2026-10-19).
+    [Fact]
+    public void ValidateWhat_NeverRefusesAMissingDiscipline()
+    {
+        var model = Valid();
+        model.Title = "Ранкова практика";
+
+        Assert.Equal(string.Empty, model.Discipline);
+        Assert.Empty(model.ValidateWhat());
+        Assert.DoesNotContain(WhatError.DisciplineRequired, model.ValidateWhat());
+    }
+
     [Fact]
     public void TheType_AndTheOptionalText_AreHeldOnTheModel()
     {

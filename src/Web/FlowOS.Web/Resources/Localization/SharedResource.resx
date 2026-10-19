@@ -2301,6 +2301,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.What.ErrTitleRequired" xml:space="preserve">
     <value>Add a name</value>
   </data>
+  <data name="Wizard.What.Parts" xml:space="preserve">
+    <value>Practice parts</value>
+  </data>
+  <data name="Wizard.What.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Wizard.What.DisciplinePlaceholder" xml:space="preserve">
+    <value>Choose a discipline</value>
+  </data>
+  <data name="Wizard.What.ErrDisciplineRequired" xml:space="preserve">
+    <value>Choose the class discipline</value>
+  </data>
   <data name="Wizard.Where.Format" xml:space="preserve">
     <value>Format</value>
   </data>

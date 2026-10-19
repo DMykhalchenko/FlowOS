@@ -60,7 +60,7 @@
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Instructors="_instructors" OnSaveDraft="SaveWizardDraftAsync" />
+    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" />
 }
 else
 {
@@ -775,6 +775,9 @@ else
     // Дисципліна (#2154) — the Practitioner discipline taxonomy read by the Web host; option value =
     // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
     private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
+    // #7317 — the full taxonomy for the wizard's step 1 «Складники практики», distinct from the teacher-filtered
+    // _disciplineOptions the flat form uses (the wizard picks the discipline before the teacher).
+    private IReadOnlyList<PickerOption<string>> _wizardDisciplines = [];
     private string? _selectedDiscipline;
     private bool _disciplinesLoaded;
 
@@ -1142,6 +1145,12 @@ else
     {
         var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
 
+        // #7317 — the wizard's step 1 «Складники практики» pick is the FULL taxonomy: the teacher is step 4, so unlike the
+        // flat form (#5871, which filters by the selected teacher) there is no chosen teacher here to filter by yet.
+        _wizardDisciplines = taxonomy
+            .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
+            .ToList();
+
         var linkedActorId = _instructors
             .FirstOrDefault(i => i.Id.ToString() == _selectedInstructorId)?.LinkedActorId;
         if (linkedActorId is { } actorGuid
@@ -1238,6 +1247,81 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving wizard draft failed for tenant {TenantId}", _tenantId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // #7317 — «Створити заняття»: the wizard OPENS the class for booking. The host guarantees the model is complete (its
+    // final pass runs every step's rule plus the single-part discipline), so this maps and calls the SAME CreateSlotAsync /
+    // CreateSlotSeriesAsync the flat form uses, with openForBooking: true. A series goes through the series command (its
+    // type is forced to Series); a single class carries its EventType. byInvitation is false — the wizard pre-adds no
+    // participant, so the one-participant invitation path the flat form has (INV-SCH-007) does not apply. The error, if the
+    // domain refuses (e.g. a start that fell into the past), shows in the wizard's own `_message` banner.
+    private async Task SaveWizardPublishAsync(EventWizardModel wizard)
+    {
+        if (_tenantId is null)
+            return;
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
+            var endUtc = StudioTime.FromWallClock(wizard.EndLocal);
+            var online = wizard.IsOnline;
+            var format = online ? ClassFormat.Online : ClassFormat.InPerson;
+            var meetingLink = online && !string.IsNullOrWhiteSpace(wizard.MeetingLink) ? wizard.MeetingLink.Trim() : null;
+            var hallId = !online && wizard.Place == EventPlace.InStudio ? wizard.HallId : null;
+            long? priceKopecks = wizard.Price > 0 ? Money.FromUah(wizard.Price).Kopecks : null;
+            var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
+            var discipline = wizard.Discipline.Trim();
+            var actor = await GetActorIdAsync();
+
+            if (wizard.IsSeries)
+            {
+                var frequency = wizard.Repeat == EventRepeat.Weekly ? RecurrenceFrequency.Weekly : wizard.Frequency;
+                int? occurrenceCount = null;
+                DateTimeOffset? untilUtc = null;
+                if (wizard.Repeat == EventRepeat.Weekly || wizard.SeriesEnd == EventSeriesEnd.Count)
+                    occurrenceCount = wizard.SeriesCount ?? EventWizardModel.DefaultSeriesCount;
+                else if (wizard.SeriesUntil is { } untilDate)
+                    untilUtc = StudioTime.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
+
+                await ScheduleClient.CreateSlotSeriesAsync(
+                    _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
+                    hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
+                    CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink);
+            }
+            else
+            {
+                var eventType = wizard.Type switch
+                {
+                    EventType.Masterclass => ScheduleEventType.Masterclass,
+                    EventType.Individual => ScheduleEventType.Individual,
+                    _ => ScheduleEventType.Class,
+                };
+                await ScheduleClient.CreateSlotAsync(
+                    _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
+                    wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
+                    eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
+                    format: format, meetingLink: meetingLink);
+            }
+
+            Navigation.NavigateTo("/admin/schedule");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Publishing wizard class failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

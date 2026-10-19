@@ -13,7 +13,8 @@
    slices of #7317, one step at a time; a step that is not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never
    replace a working form. The state of the steps that exist is the EventWizardModel's (no field is added to the page), and so are the rules that stop a step
    from being left; this host only asks the model and shows what it answers. «Чернетка» saves the model as a Draft via the page's OnSaveDraft (S5);
-   «Створити заняття» (OnFinish) stays a no-op until the slice that adds the discipline the create command requires (owner, 2026-10-19). *@
+   «Створити заняття» (OnFinish) opens the class for booking via the page's OnPublish, once the final pass is clean — the only field no leave-rule
+   enforces is the single-part discipline (step 1), so the final pass is what refuses publish with none (owner, 2026-10-19; «Складники практики» interim). *@
 
 <FlowWizardShell Mode="WizardMode.Create"
                  Step="_step"
@@ -25,11 +26,11 @@
                  OnBack="BackAsync"
                  OnNext="NextAsync"
                  OnDraft="SaveDraftAsync"
-                 OnFinish="NotYetAsync"
+                 OnFinish="FinishAsync"
                  OnStepRequested="GoToAsync">
     @if (_step == 1)
     {
-        <EventWizardWhatStep Model="_model" Errors="_whatErrors" OnChanged="WhatChanged" />
+        <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Errors="_whatErrors" OnChanged="WhatChanged" />
     }
     else if (_step == 2)
     {
@@ -45,7 +46,7 @@
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Instructors="Instructors" OnEdit="GoToAsync" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" />
     }
 </FlowWizardShell>
 
@@ -63,6 +64,13 @@
     // raises it with the model; it does NOT save itself, keeping the auth/tenant resolution in one place (the page). The
     // host guards the one field a draft cannot lack (the title) before raising, so the save never has to refuse one.
     [Parameter] public EventCallback<EventWizardModel> OnSaveDraft { get; set; }
+
+    // The discipline taxonomy for step 1's single-part «Складники практики», loaded once by the create page.
+    [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
+
+    // «Створити заняття» (D13-W3) — the page opens the class for booking (it owns the tenant, actor and client), exactly
+    // as OnSaveDraft does for a draft. Raised only after the final pass is clean, so the page never has to refuse the model.
+    [Parameter] public EventCallback<EventWizardModel> OnPublish { get; set; }
 
     private int _step = 1;
     private bool _hallDefaulted;
@@ -164,10 +172,18 @@
     }
 
     // An edit that fixes what was refused takes the message away at once, instead of leaving it until the next press.
+    // The discipline error is a publish-time one (not a leave-rule), so it is kept until a discipline is actually chosen —
+    // editing the title must not clear it while the discipline is still empty.
     private void WhatChanged()
     {
-        if (_whatErrors.Count > 0)
-            _whatErrors = _model.ValidateWhat();
+        if (_whatErrors.Count == 0)
+            return;
+
+        var errors = _model.ValidateWhat().ToList();
+        if (_whatErrors.Contains(WhatError.DisciplineRequired) && string.IsNullOrWhiteSpace(_model.Discipline))
+            errors.Add(WhatError.DisciplineRequired);
+
+        _whatErrors = errors;
     }
 
     private void WhenChanged()
@@ -202,5 +218,28 @@
         await OnSaveDraft.InvokeAsync(_model);
     }
 
-    private static Task NotYetAsync() => Task.CompletedTask;
+    // «Створити заняття» — the final pass (D45, #7208): every step's rule, then the single-part discipline that no
+    // leave-rule enforces (a draft may lack it). Steps 1–4 were already passed to reach step 5, so in practice the only
+    // field that can refuse here is the discipline — but re-checking the steps is cheap and catches a start that fell into
+    // the past while the person reviewed; a refusal lands on the first step at fault and shows its own message there.
+    private async Task FinishAsync()
+    {
+        for (var step = 1; step <= 4; step++)
+        {
+            if (!CanLeave(step))
+            {
+                _step = step;
+                return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(_model.Discipline))
+        {
+            _step = 1;
+            _whatErrors = [.. _model.ValidateWhat(), WhatError.DisciplineRequired];
+            return;
+        }
+
+        await OnPublish.InvokeAsync(_model);
+    }
 }

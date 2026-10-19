@@ -32,8 +32,28 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     // Step 4 «Веде» needs a teacher (#7317 slice S4b); unlike the hall it is not preselected, so a test picks one from the list.
     private static readonly IReadOnlyList<StudioInstructorDto> OneTeacher = [new(Guid.NewGuid(), "Марія Бондар", null)];
 
+    // Step 1 «Складники практики»: a small (>1) list → the OptionPicker renders inline chips a test can click directly
+    // (a single-option list would render statically, with no chip).
+    private static readonly IReadOnlyList<FlowOS.Web.Components.Shared.PickerOption<string>> TwoDisciplines =
+        [new("hatha", "Хатха-йога"), new("vinyasa", "Віньяса")];
+
     private Task PickTeacherAsync(IRenderedComponent<EventWizardHost> cut) =>
         cut.InvokeAsync(() => cut.FindAll(".wzo-teacher .fep-result-btn")[0].Click());
+
+    // On step 1: pick the single discipline chip (the final publish pass refuses with none).
+    private Task PickDisciplineAsync(IRenderedComponent<EventWizardHost> cut) =>
+        cut.InvokeAsync(() => cut.FindAll(".opt-chip").First(c => c.TextContent.Contains("Хатха-йога")).Click());
+
+    // Name the class and walk to step 5, picking the required teacher on step 4. Leaves the discipline alone.
+    private async Task DriveToReviewAsync(IRenderedComponent<EventWizardHost> cut)
+    {
+        await NameItAsync(cut);
+        await PressAsync(cut, 2); // → 2
+        await PressAsync(cut, 2); // → 3
+        await PressAsync(cut, 2); // → 4
+        await PickTeacherAsync(cut);
+        await PressAsync(cut, 2); // → 5
+    }
 
     [Fact]
     public void Opens_OnStepOne_WithTheFiveTitles_AndTheCreateDock()
@@ -189,23 +209,37 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Equal(before, nav.Uri); // the page navigates on a successful save, not the host
     }
 
-    // «Створити заняття» (OnFinish) stays a no-op until the slice that adds the discipline the create command requires.
+    // #7317 — «Створити заняття» (OnFinish) opens the class via OnPublish. The discipline is the only field no leave-rule
+    // enforces (a draft may lack it), so the final pass is what refuses publish with none — it lands back on step 1.
     [Fact]
-    public async Task Finish_IsNotWiredYet_AndDoesNothing()
+    public async Task Finish_WithNoDiscipline_RefusesOnStepOne_AndDoesNotPublish()
     {
-        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
-        var nav = Services.GetRequiredService<NavigationManager>();
-        await NameItAsync(cut);
-        await PressAsync(cut, 2); // → 2
-        await PressAsync(cut, 2); // → 3
-        await PressAsync(cut, 2); // → 4
-        await PickTeacherAsync(cut);
-        await PressAsync(cut, 2); // → 5
-        var before = nav.Uri;
+        EventWizardModel? published = null;
+        var cut = Render<EventWizardHost>(p => p
+            .Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher).Add(x => x.Disciplines, TwoDisciplines)
+            .Add(x => x.OnPublish, EventCallback.Factory.Create<EventWizardModel>(this, m => published = m)));
+        await DriveToReviewAsync(cut); // title, hall, teacher — but no discipline
 
-        await PressAsync(cut, 2); // «Create class» — deferred
+        await PressAsync(cut, 2); // «Create class»
 
-        Assert.Equal(before, nav.Uri);
-        Assert.Equal("Review", cut.Find("h1").TextContent);
+        Assert.Null(published);
+        Assert.Equal("What kind of class", cut.Find("h1").TextContent); // jumped back to step 1
+        Assert.Single(cut.FindAll(".wzt-err"));                          // the discipline error
+    }
+
+    [Fact]
+    public async Task Finish_WithADiscipline_PublishesTheModel()
+    {
+        EventWizardModel? published = null;
+        var cut = Render<EventWizardHost>(p => p
+            .Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher).Add(x => x.Disciplines, TwoDisciplines)
+            .Add(x => x.OnPublish, EventCallback.Factory.Create<EventWizardModel>(this, m => published = m)));
+        await PickDisciplineAsync(cut); // on step 1, before advancing
+        await DriveToReviewAsync(cut);
+
+        await PressAsync(cut, 2); // «Create class»
+
+        Assert.NotNull(published);
+        Assert.Equal("hatha", published!.Discipline);
     }
 }
