@@ -15,4 +15,9 @@ public enum ActionItemType
     // «Підтвердити оренду» (D18-H1, #7360): a teacher asked for a window of a hall and the host has to answer. Opened by HallRentalRequested
     // while the request is still Pending, closed by its confirmation, decline or cancellation.
     HallRentalRequest,
+
+    // «Приєднатися» (D17-O2, #7376): a confirmed booking on an online class, shown from 15 minutes before the start until the class ends.
+    // Opened by BookingConfirmed, closed by BookingCancelled and by the lapse of its deadline. The host and the instructor see the same
+    // action as «Відкрити»; the type does not change, only who holds it.
+    JoinOnline,
 }

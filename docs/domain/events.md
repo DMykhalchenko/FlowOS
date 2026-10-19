@@ -368,6 +368,12 @@ the latter.
   `FreeCancelHours` (a SNAPSHOT of the terms taken when the request was made, carried on the event — DEC-362 B-4) before the window → the charge is Cancelled; later → it stays Due and is marked late (`RentChargeLateCancelled`); a
   cancellation by the LANDLORD always cancels the charge; withdrawing an unanswered request touches nothing. A class cancelled under a per-class lease in a studio with NO `RentalTerms` has no window
   (DEC-362 B-1): its charge is cancelled at any hour — the domain carries no default.
+- «Приєднатися» is the PARTICIPANT's item (#7376, D17-O2): `BookingConfirmed` on an ONLINE class opens `ActionItemType.JoinOnline` (Web `JoinOnlineOnBookingConfirmedActionItemHandler`;
+  subject = the slot, recipient = the booker's own ref — a CRM client ref for a studio booking, the person's ref for a class with no studio), `VisibleFrom` = start − 15 min
+  (the −30 min window of the link in the domain is unchanged; 15 is only when the row appears) and the deadline = the end of the class, so `ActionItemExpiryWorker` closes it.
+  `BookingCancelled` closes that recipient's item (`JoinOnlineOnBookingCancelledActionItemHandler`) — a class cancelled cancels its bookings, so it closes the item too.
+  An in-person class, a cancelled or ended one and a missing slot open nothing. **Hybrid opens nothing yet:** which participants chose the room is `AttendanceMode` (DEC-233 item 5), not built.
+  The host's and instructor's «Відкрити» is a separate slice. Nothing renders the list yet — the surface is #7311.
 - A hall rental request is the HOST's item (#7360, D18-H1): `HallRentalRequested` opens `ActionItemType.HallRentalRequest` for the space (subject = the request,
   Web `HallRentalRequestedActionItemHandler`) **only while the request is still Pending** — under Auto confirmation the request is confirmed in the same unit of
   work, so the host is shown nothing. The deadline is the start of the window (`HallRentalRequest.Confirm` refuses a window that has begun, so a request nobody
