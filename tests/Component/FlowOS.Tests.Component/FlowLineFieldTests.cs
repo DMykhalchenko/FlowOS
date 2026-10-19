@@ -50,6 +50,22 @@ public sealed class FlowLineFieldTests : FlowOSTestContext
     }
 
     [Fact]
+    // #7773 — the error sits INSIDE the field box (.lf), not as a sibling after it. As a sibling it became an
+    // extra flex child inside FlowFieldRow and rode to the top-right of the row instead of under its field.
+    public void InvalidMessage_RendersInsideTheFieldBox_NotAsASibling()
+    {
+        var model = new Model();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, _ => FieldFragment(model)));
+        cut.Find("form").Submit();
+
+        var field = cut.Find(".lf");
+        Assert.NotNull(field.QuerySelector(".lf-msg"));                 // the message is a descendant of .lf
+        Assert.Equal(cut.FindAll(".lf-msg").Count, field.QuerySelectorAll(".lf-msg").Count);  // every .lf-msg is inside .lf
+    }
+
+    [Fact]
     public void InsideEditForm_ValidField_HasNoValidationState()
     {
         var model = new Model { Name = "Ok" };

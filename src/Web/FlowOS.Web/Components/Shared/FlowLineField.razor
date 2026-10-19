@@ -71,28 +71,28 @@
             }
         </button>
     }
+
+    @if (invalid)
+    {
+        @* D45-V2: under the field, an icon AND words, never the colour alone (D41-R1). *@
+        <p id="@_errorId" class="lf-msg" role="alert"><span class="lf-msg-icon" aria-hidden="true"><FlowIcon Name="error" Size="14" /></span><span class="lf-msg-text">@messages[0]</span></p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Hint))
+    {
+        <p id="@_hintId" class="lf-hint flow-muted">@Hint</p>
+    }
+
+    @if (CounterThreshold is { } threshold)
+    {
+        <p class="lf-counter @(LiveLength > threshold ? "lf-counter-over" : "")" aria-live="polite">@LiveLength/@threshold</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(ForgotLink))
+    {
+        <a href="@ForgotLink" class="lf-forgot">@EffectiveForgotLabel</a>
+    }
 </div>
-
-@if (invalid)
-{
-    @* D45-V2: under the field, an icon AND words, never the colour alone (D41-R1). *@
-    <p id="@_errorId" class="lf-msg" role="alert"><span class="lf-msg-icon" aria-hidden="true"><FlowIcon Name="error" Size="14" /></span><span class="lf-msg-text">@messages[0]</span></p>
-}
-
-@if (!string.IsNullOrWhiteSpace(Hint))
-{
-    <p id="@_hintId" class="lf-hint flow-muted">@Hint</p>
-}
-
-@if (CounterThreshold is { } threshold)
-{
-    <p class="lf-counter @(LiveLength > threshold ? "lf-counter-over" : "")" aria-live="polite">@LiveLength/@threshold</p>
-}
-
-@if (!string.IsNullOrWhiteSpace(ForgotLink))
-{
-    <a href="@ForgotLink" class="lf-forgot">@EffectiveForgotLabel</a>
-}
 
 @code {
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
