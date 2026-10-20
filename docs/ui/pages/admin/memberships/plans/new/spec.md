@@ -47,3 +47,5 @@ Proper client-side validation throughout: `[Required]` data annotations drive in
 
 - No inline success confirmation before navigating away, same posture as `CreateProductPage` — page-canon §8 allows either an inline confirm or a toast, but this page does neither.
 - Withdrawing a plan (Status → «Знято з продажу») does not warn that memberships already issued from it are unaffected — `MembershipPlan.Deactivate`'s own doc comment states this, but nothing on this form repeats it to the operator. Recorded, not silently dropped; revisit if it causes real confusion.
+
+**The form summary (D45-V3, #7649 part 2).** The form carries [`FlowFormSummary`](../../../../../components/FlowFormSummary/spec.md): pressing the save key with errors focuses the first invalid field and, from two errors, a summary above the fields names them with a link to each. First adopter; the other forms join by one line each.

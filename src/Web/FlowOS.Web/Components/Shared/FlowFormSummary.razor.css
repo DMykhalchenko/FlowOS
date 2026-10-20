@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The form summary (D45-V3) — the board «ValidationPhone»: a terracotta wash, a 1px terracotta border, the lead in bold, the fields as links. */
+.ffs {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--field-error-bg);
+    border: 1px solid var(--rose);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--sumi);
+}
+
+.ffs-lead {
+    color: var(--ouchre-ink);
+}
+
+.ffs-link {
+    color: inherit;
+    text-decoration: underline;
+}
+
+@media (hover: hover) {
+    .ffs-link:hover {
+        text-decoration-thickness: 2px;
+    }
+}
+
+.ffs-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}

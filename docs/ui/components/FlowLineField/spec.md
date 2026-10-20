@@ -36,6 +36,8 @@ Bottom-line text input with a **floating label** and a **live grow-underline** (
 | `Value` / `ValueChanged` / `ValueExpression` | *(inherited `InputBase<string?>`)* | — | `@bind-Value` binding. Inside an `<EditForm>` this drives field-level validation (#2192). |
 | `AdditionalAttributes` | *(inherited)* | `null` | Splatted onto the input. |
 
+**The form summary (D45-V3, #7649 part 2).** Inside an `EditForm` the field also joins the form's `FormFieldRegistry` (its identifier, its label read when needed, and its own `FocusAsync`), which is what [`FlowFormSummary`](../FlowFormSummary/spec.md) lists and focuses. Nothing changes for a form that carries no summary.
+
 **EditContext (#2192).** `FlowLineField` extends `InputBase<string?>`, so `@bind-Value="model.Prop"` inside an `<EditForm>` gives field-level validation — the resting line, floating label and grow-bar tone to `--rose` (`.lf-invalid`) and a `.lf-msg` message renders below. Outside an `<EditForm>` the field is fully backward-compatible: `Value` + `OnValueChange` render unchanged (a self-referential `ValueExpression` fallback satisfies `InputBase` so no validation is shown).
 
 `placeholder=" "` (single space) is intentional — it drives `:not(:placeholder-shown)` for the floating-label state without showing placeholder text.

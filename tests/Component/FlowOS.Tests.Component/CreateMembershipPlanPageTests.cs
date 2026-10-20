@@ -21,6 +21,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
     public CreateMembershipPlanPageTests()
     {
         Services.AddSingleton<IMembershipAdminClient>(_client);
+        BrowserCannotOrderFormFields();
     }
 
     [Fact]

@@ -181,6 +181,25 @@
     // context, so no validation line is shown — the ValueExpression fallback below is never a real field.
     private bool HasEditContext => EditContext is not null;
 
+    // D45-V3 (#7649 part 2): inside an EditForm the field joins the form's registry — its identifier, its element id, its label read when a summary draws,
+    // and its own focus — which is what FlowFormSummary lists and focuses. Once, the first time the EditContext is known.
+    private IDisposable? _registration;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (_registration is null && EditContext is not null)
+            _registration = FormFieldRegistry.For(EditContext).Register(FieldIdentifier, _id, () => Label, () => FocusAsync());
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _registration?.Dispose();
+
+        base.Dispose(disposing);
+    }
+
     public override Task SetParametersAsync(ParameterView parameters)
     {
         // Preserve the pre-#2192 standalone contract: call sites that pass Value + OnValueChange (no

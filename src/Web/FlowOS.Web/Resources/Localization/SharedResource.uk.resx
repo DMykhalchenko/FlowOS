@@ -2706,4 +2706,13 @@ Email: {Email}
   <data name="Actual.Actions.Verb.Open" xml:space="preserve">
     <value>Відкрити</value>
   </data>
+  <data name="Form.Summary.One" xml:space="preserve">
+    <value>Перевірте {0} поле:</value>
+  </data>
+  <data name="Form.Summary.Few" xml:space="preserve">
+    <value>Перевірте {0} поля:</value>
+  </data>
+  <data name="Form.Summary.Many" xml:space="preserve">
+    <value>Перевірте {0} полів:</value>
+  </data>
 </root>

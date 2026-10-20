@@ -14,7 +14,8 @@
 }
 
 <div class="lfa @(invalid ? "lfa-invalid" : "")">
-    <textarea id="@_id"
+    <textarea @ref="_input"
+              id="@_id"
               name="@Name"
               rows="@Rows"
               required="@Required"
@@ -49,7 +50,29 @@
 
     private readonly string _id = $"lfa-{Guid.NewGuid():N}";
 
+    private ElementReference _input;
+
     private bool HasEditContext => EditContext is not null;
+
+    public ValueTask FocusAsync(bool preventScroll = false) => _input.FocusAsync(preventScroll);
+
+    // D45-V3 (#7649): inside an EditForm the field joins the form's registry, as FlowLineField does — the summary names it and a failed submit can focus it.
+    private IDisposable? _registration;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (_registration is null && EditContext is not null)
+            _registration = FormFieldRegistry.For(EditContext).Register(FieldIdentifier, _id, () => Label, () => FocusAsync());
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _registration?.Dispose();
+
+        base.Dispose(disposing);
+    }
 
     public override Task SetParametersAsync(ParameterView parameters)
     {
