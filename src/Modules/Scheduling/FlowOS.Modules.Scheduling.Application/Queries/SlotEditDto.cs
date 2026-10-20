@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Geo;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
@@ -28,7 +29,10 @@ public sealed record SlotEditDto(
     // #6538 — the address a venue-less slot was created with, shown read-only on its edit page; null when none was stored.
     string? Location = null,
     // #6608 — the pin a venue-less slot was created with, so a clone can carry the address AND its coordinate.
-    GeoCoordinates? GeoLocation = null)
+    GeoCoordinates? GeoLocation = null,
+    // #7317 — the class's format, so the wizard's edit view can show it (it is fixed at creation, INV-SCH-011). The meeting link is NOT
+    // here on purpose: DEC-163 keeps it out of every shared DTO, and a record's ToString would print it.
+    ClassFormat Format = ClassFormat.InPerson)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -45,5 +49,6 @@ public sealed record SlotEditDto(
         slot.InstructorId?.Value,
         slot.EventType.ToString(),
         slot.Location,
-        slot.GeoLocation);
+        slot.GeoLocation,
+        slot.Format);
 }
