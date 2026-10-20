@@ -361,6 +361,16 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Equal("", img.GetAttribute("alt"));
     }
 
+    // #7381 — a cover whose request fails must leave no empty tile: the image opts in to js/app.js's error handling
+    // (data-hide-on-error), and the card's CSS removes it once marked data-load-failed. The behaviour itself needs a browser.
+    [Fact]
+    public void TheCover_OptsInToBeingHiddenWhenItsRequestFails()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, imageUrl: "/media/cover-1"));
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find("img.cls-card-cover").HasAttribute("data-hide-on-error")));
+    }
+
     // Absence is omission, not a placeholder: a studio that has uploaded nothing must not render a column
     // of identical grey squares, which reads as broken rather than as unphotographed (canon § Cover image).
     [Fact]

@@ -47,6 +47,10 @@
     background: var(--paper-1, #efe7d6);
 }
 
+.cls-card-cover[data-load-failed] {
+    display: none;
+}
+
 .cls-card--urgent {
     border-color: var(--ouchre-line, rgba(184,146,60,.4));
     background: var(--ouchre-lo, rgba(184,146,60,.06));

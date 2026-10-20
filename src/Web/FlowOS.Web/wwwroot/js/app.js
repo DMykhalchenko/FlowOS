@@ -520,3 +520,32 @@ window.flowosSubmitForm = function (id) {
     var form = document.getElementById(id);
     if (form) form.requestSubmit();
 };
+
+// #7381 — an <img data-hide-on-error> whose request failed (a missing blob, a blocked or dropped request) is marked data-load-failed, and the
+// component's own CSS removes it: a failed image is then exactly an image that was never there. Delegated and in the CAPTURE phase because `error`
+// does not bubble; a plain listener rather than an inline onerror because CSP `script-src 'self'` forbids that and the public pages are static SSR
+// with no circuit. The sweep covers an image that failed before this script ran (its error event is gone). The attribute is not one Blazor tracks,
+// so a re-render does not undo it.
+(function () {
+    function markFailed(img) {
+        img.setAttribute('data-load-failed', '');
+    }
+
+    document.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t instanceof HTMLImageElement && t.hasAttribute('data-hide-on-error'))
+            markFailed(t);
+    }, true);
+
+    function sweep() {
+        var images = document.querySelectorAll('img[data-hide-on-error]');
+        for (var i = 0; i < images.length; i++) {
+            var img = images[i];
+            if (img.complete && img.naturalWidth === 0 && img.getAttribute('src'))
+                markFailed(img);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', sweep);
+    window.addEventListener('load', sweep);
+}());

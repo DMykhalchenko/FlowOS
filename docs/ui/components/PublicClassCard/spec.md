@@ -25,6 +25,12 @@ rows. The cover is now **96×72 (4:3)**, the proportion a class photograph is sh
 before the image resolves; a card with no image, and a cancelled one, still render no placeholder and reserve no column — the
 head row is then the text alone.
 
+**A cover that fails to load is a card with no image (#7381).** The reserved 96×72 box used to stay when the request failed (a missing
+blob, a blocked or dropped request), and with `alt=""` it read as an empty beige tile — the opposite of «no image, no placeholder». The
+`<img>` now carries `data-hide-on-error`; `js/app.js` (a delegated, capture-phase `error` listener plus one sweep for an image that failed
+before the script ran — the public pages are static SSR with no circuit, and CSP forbids an inline `onerror`) marks the failed image
+`data-load-failed`, and the card's CSS removes it, so the head row is the text alone, exactly as for a card that never had an image.
+
 **The teacher's face (#6926).** The 24px circle beside the teacher's name is the *person's* photo (`FlowOSUser.AvatarRef`, #6749), and the
 card only draws what its model carries (`TeacherAvatarRef`). The classes list fills it in `PublicScheduleClient.WithTeacherAvatarsAsync`;
 the studio home had no such step and passed nothing, so every home card showed the generated initial next to a name whose face the
