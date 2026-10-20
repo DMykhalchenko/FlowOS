@@ -6,6 +6,7 @@
 @using FlowOS.Web.Scheduling
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Admin
 @inject StudioTime StudioClock
 
 @* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
@@ -16,17 +17,19 @@
    «Створити заняття» (OnFinish) opens the class for booking via the page's OnPublish, once the final pass is clean — the only field no leave-rule
    enforces is the single-part discipline (step 1), so the final pass is what refuses publish with none (owner, 2026-10-19; «Складники практики» interim). *@
 
-<FlowWizardShell Mode="WizardMode.Create"
+<FlowWizardShell Mode="ShellMode"
+                 Title="@(_isEdit ? _model.Title : null)"
                  Step="_step"
                  StepCount="StepCount"
                  StepTitles="_titles"
-                 Eyebrow="@Shared["Wizard.Event.Eyebrow"].Value"
+                 Eyebrow="@(_isEdit ? Admin["EditSlot.PageTitle"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
                  FinishLabel="@Shared["Wizard.Event.Finish"].Value"
                  OnCancel="CancelAsync"
                  OnBack="BackAsync"
                  OnNext="NextAsync"
                  OnDraft="SaveDraftAsync"
                  OnFinish="FinishAsync"
+                 OnSave="SaveAsync"
                  OnStepRequested="GoToAsync">
     @if (_step == 1)
     {
@@ -72,6 +75,13 @@
     // as OnSaveDraft does for a draft. Raised only after the final pass is clean, so the page never has to refuse the model.
     [Parameter] public EventCallback<EventWizardModel> OnPublish { get; set; }
 
+    // #7317 E1 — EDIT. A class that already exists, handed in by the page. The wizard then opens on the overview (step 5), a «Змінити» opens a step,
+    // and «Зберегти» (OnSave) runs the same final pass as «Створити заняття» before raising it. Nothing here saves: the page owns the tenant and the client.
+    [Parameter] public EventWizardModel? Existing { get; set; }
+
+    [Parameter] public EventCallback<EventWizardModel> OnSave { get; set; }
+
+    private bool _isEdit;
     private int _step = 1;
     private bool _hallDefaulted;
     private IReadOnlyList<string> _titles = [];
@@ -81,6 +91,8 @@
     private IReadOnlyList<WhereError> _whereErrors = [];
     private IReadOnlyList<WhoError> _whoErrors = [];
 
+    private WizardMode ShellMode => !_isEdit ? WizardMode.Create : _step >= StepCount ? WizardMode.EditOverview : WizardMode.EditStep;
+
     private DateTime StudioNow => StudioClock.ToDisplay(DateTimeOffset.UtcNow).DateTime;
 
     private DateOnly Today => DateOnly.FromDateTime(StudioNow);
@@ -88,7 +100,9 @@
     // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
     protected override void OnInitialized()
     {
-        _model = EventWizardModel.CreateDefault(StudioNow);
+        _isEdit = Existing is not null;
+        _model = Existing ?? EventWizardModel.CreateDefault(StudioNow);
+        _step = _isEdit ? StepCount : 1;
         _titles =
         [
             Shared["Wizard.Event.Step1"].Value,
@@ -106,7 +120,11 @@
         // Only default a hall onto a class that actually wants one (offline, in the studio): the halls can arrive after
         // the person has already moved to «Інше місце» or «Онлайн», and stamping one then re-introduces the hidden venue
         // value SetPlace/SetFormat drop (code review #7317 S3b).
-        if (!_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
+        // An existing class keeps the hall it has; only its capacity (the seat ceiling) is filled in once the halls arrive.
+        if (_isEdit && _model.HallId is { } heldHall && _model.HallCapacity is null)
+            _model.HallCapacity = Halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity;
+
+        if (!_isEdit && !_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
             _model.SetHall(Halls[0].Id, Halls[0].Capacity);
             if (!_model.IsIndividual && _model.Seats == 1) // fill the room (#2825); not for «Індивідуальне» (one seat), nor over a set count
@@ -123,6 +141,15 @@
 
     private Task BackAsync()
     {
+        // In edit «Назад» returns from a step to the overview, and only once the step has nothing to refuse — a half-edited step must not be left silently.
+        if (_isEdit)
+        {
+            if (CanLeave(_step))
+                _step = StepCount;
+
+            return Task.CompletedTask;
+        }
+
         _step = Math.Max(1, _step - 1);
         return Task.CompletedTask;
     }
@@ -224,12 +251,26 @@
     // the past while the person reviewed; a refusal lands on the first step at fault and shows its own message there.
     private async Task FinishAsync()
     {
+        if (FinalPass())
+            await OnPublish.InvokeAsync(_model);
+    }
+
+    // «Зберегти» of an existing class: the same final pass, then the page's update.
+    private async Task SaveAsync()
+    {
+        if (FinalPass())
+            await OnSave.InvokeAsync(_model);
+    }
+
+    // True when nothing refuses; otherwise it has moved to the first step at fault, which shows its own message.
+    private bool FinalPass()
+    {
         for (var step = 1; step <= 4; step++)
         {
             if (!CanLeave(step))
             {
                 _step = step;
-                return;
+                return false;
             }
         }
 
@@ -237,9 +278,9 @@
         {
             _step = 1;
             _whatErrors = [.. _model.ValidateWhat(), WhatError.DisciplineRequired];
-            return;
+            return false;
         }
 
-        await OnPublish.InvokeAsync(_model);
+        return true;
     }
 }

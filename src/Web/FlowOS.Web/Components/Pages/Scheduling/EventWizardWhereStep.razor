@@ -14,15 +14,26 @@
 <div class="wzd">
     <div class="wzd-group">
         <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Format"]</span></div>
-        <FlowSegmented Items="_formatLabels" AriaLabel="@Shared["Wizard.Where.Format"].Value" ActiveIndex="FormatIndex" ActiveIndexChanged="OnFormatChanged" />
+        @if (Model.IsEditing)
+        {
+            @* The format is fixed at creation (INV-SCH-011), so an existing class shows it and offers no choice. *@
+            <p class="wzd-hint">@LabelFor(Model.Format)</p>
+        }
+        else
+        {
+            <FlowSegmented Items="_formatLabels" AriaLabel="@Shared["Wizard.Where.Format"].Value" ActiveIndex="FormatIndex" ActiveIndexChanged="OnFormatChanged" />
+        }
     </div>
 
     @if (Model.IsOffline)
     {
-        <div class="wzd-group">
-            <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Place"]</span></div>
-            <FlowSegmented Items="_placeLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
-        </div>
+        @if (!Model.IsEditing)
+        {
+            <div class="wzd-group">
+                <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Place"]</span></div>
+                <FlowSegmented Items="_placeLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
+            </div>
+        }
 
         @if (Model.Place == EventPlace.InStudio)
         {
@@ -60,7 +71,8 @@
         }
     }
 
-    @if (Model.IsOnline)
+    @* An existing class never shows its link here: it is not read into the wizard (DEC-163) and the save leaves the current one in place. *@
+    @if (Model.IsOnline && !Model.IsEditing)
     {
         <FlowLineField Label="@Shared["Wizard.Where.MeetingLink"].Value" Name="wzd-link" Type="url" Value="@Model.MeetingLink" ValueChanged="OnLinkChanged" />
         @if (Has(WhereError.LinkRequired))

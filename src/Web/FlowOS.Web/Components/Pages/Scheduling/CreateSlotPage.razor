@@ -52,7 +52,11 @@
    merges dark; the flat form is deleted with the flag once all five steps and the overview are done. Edit keeps the flat form until its own slice. *@
 @* A no-hall tenant must onboard a space first — step 3's «У просторі» needs a hall and the wizard has no add-hall path
    (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
-@if (UseWizard && !_requiresSpaceOnboarding)
+@if (EditWizardDecisionPending)
+{
+    @* An edit with the flag on does not yet know which form it opens (the class is still loading), so it draws neither — the flat form would flash. *@
+}
+else if (UseWizard && !_requiresSpaceOnboarding)
 {
     @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
        form's `_message` block below, which the wizard replaces; surface it here, above the wizard, where the person is. *@
@@ -60,7 +64,7 @@
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" />
+    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="SaveWizardEditAsync" />
 }
 else
 {
@@ -622,7 +626,17 @@ else
 }
 
 @code {
-    private bool UseWizard => !IsEdit && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+    // Create always; an edit only once its class is loaded and the wizard can hold it (EventWizardModel.CanEdit) — a series, an off-site class and a clone stay on the flat form.
+    private bool UseWizard => WizardFlagOn && (!IsEdit || _editWizardModel is not null);
+
+    private bool WizardFlagOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+
+    private bool EditWizardDecisionPending => IsEdit && WizardFlagOn && _tenantId is not null && !_editDecided;
+
+    // Set once the edit read has answered (found or not), not when it is merely started: `_editLoaded` flips before the await.
+    private bool _editDecided;
+
+    private EventWizardModel? _editWizardModel;
 
     private string? _pendingTime;   // a time picked before any date survives the date pick (#7170)
     [CascadingParameter]
@@ -1257,6 +1271,52 @@ else
         }
     }
 
+    // #7317 E1 — «Зберегти» of an existing class in the wizard: the SAME UpdateSlotAsync the flat form's edit uses. Format and link are not sent
+    // (the update command reads «no format» as unchecked and «no link» as keep the current one); the cover is the one the class already had.
+    private async Task SaveWizardEditAsync(EventWizardModel wizard)
+    {
+        if (_tenantId is null)
+            return;
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
+            var endUtc = StudioTime.FromWallClock(wizard.EndLocal);
+            var hallId = wizard.IsOnline ? null : wizard.HallId;
+            var priceKopecks = wizard.PriceKopecksForSave();
+            var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
+            var eventType = wizard.Type switch
+            {
+                EventType.Masterclass => ScheduleEventType.Masterclass,
+                EventType.Individual => ScheduleEventType.Individual,
+                _ => ScheduleEventType.Class,
+            };
+
+            await ScheduleClient.UpdateSlotAsync(
+                _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
+                priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType);
+
+            Navigation.NavigateTo("/admin/schedule");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving wizard edit failed for tenant {TenantId}, slot {SlotId}", _tenantId, SlotId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
     // #7317 — «Створити заняття»: the wizard OPENS the class for booking. The host guarantees the model is complete (its
     // final pass runs every step's rule plus the single-part discipline), so this maps and calls the SAME CreateSlotAsync /
     // CreateSlotSeriesAsync the flat form uses, with openForBooking: true. A series goes through the series command (its
@@ -1533,10 +1593,19 @@ else
         {
             _isSuccess = false;
             _message = Localizer["EditSlot.NotFound"];
+            _editDecided = true;
             return;
         }
 
         SeedFormFrom(slot, forClone: false);
+
+        if (WizardFlagOn && EventWizardModel.CanEdit(slot))
+        {
+            var hallCapacity = slot.HallId is { } heldHall ? _halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity : null;
+            _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity);
+        }
+
+        _editDecided = true;
 
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
         _bookedCount = availability?.BookedCount;
