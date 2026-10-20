@@ -2,7 +2,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
-using FlowOS.Modules.Leasing.Domain.Rentals;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
@@ -20,22 +19,8 @@ public interface IRentalTermsClient
 
     // An upsert on (studio, hall). Refusals are the domain's typed codes (platform.quota_exceeded.rentable_halls, schedule.hall_not_found, the
     // rental_terms.* bounds), thrown as InvalidOperationException for the caller to put at its field. Returns the row read back.
-    Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsInput input, CancellationToken cancellationToken);
+    Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsForm input, CancellationToken cancellationToken);
 }
-
-// What the wizard's step 5 sends. The confirmation travels as its name, like every enum the Web hands across the wire.
-public sealed record RentalTermsInput(
-    Guid? HallId,
-    long HourPriceKopecks,
-    long EveningPriceKopecks,
-    TimeOnly EveningFrom,
-    int EveningToMinutes,
-    bool WeekendAllDayEvening,
-    string Confirmation,
-    int FreeCancelHours,
-    IReadOnlyList<Guid> FreeForActorIds,
-    IReadOnlyList<RentalDaySpanDto> Hours,
-    bool IsRentable);
 
 public sealed class RentalTermsClient : IRentalTermsClient
 {
@@ -59,25 +44,15 @@ public sealed class RentalTermsClient : IRentalTermsClient
             .HandleAsync(new GetRentableHallQuotaQuery(landlordTenantId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsInput input, CancellationToken cancellationToken)
+    public async Task<RentalTermsDto> SaveAsync(TenantId landlordTenantId, RentalTermsForm input, CancellationToken cancellationToken)
     {
-        if (!Enum.TryParse<ConfirmationMode>(input.Confirmation, ignoreCase: false, out var confirmation) || !Enum.IsDefined(confirmation))
-            throw new InvalidOperationException("rental_terms.confirmation_invalid");
+        await using (var write = _scopeFactory.CreateAsyncScope())
+        {
+            await write.ServiceProvider.GetRequiredService<SetRentalTermsHandler>()
+                .HandleAsync(input.ToCommand(landlordTenantId), cancellationToken).ConfigureAwait(false);
+        }
 
-        var hours = RentalHours.Of(input.Hours.Select(h => (h.Day, h.FromMinutes, h.ToMinutes)));
-
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var sp = scope.ServiceProvider;
-
-        await sp.GetRequiredService<SetRentalTermsHandler>().HandleAsync(
-            new SetRentalTermsCommand(
-                landlordTenantId, input.HallId, input.HourPriceKopecks, input.EveningPriceKopecks, input.EveningFrom,
-                input.EveningToMinutes, input.WeekendAllDayEvening, confirmation, input.FreeCancelHours, input.FreeForActorIds,
-                hours, input.IsRentable),
-            cancellationToken).ConfigureAwait(false);
-
-        // Read back what the store holds, in the same scope's fresh read: the caller renders the row, not the outcome it expected.
-        return (await sp.GetRequiredService<GetRentalTermsHandler>()
-            .HandleAsync(new GetRentalTermsQuery(landlordTenantId, input.HallId), cancellationToken).ConfigureAwait(false))!;
+        // Read back in a SECOND scope, so the row is what the store holds and not the tracked instance the save just touched.
+        return (await GetAsync(landlordTenantId, input.HallId, cancellationToken).ConfigureAwait(false))!;
     }
 }

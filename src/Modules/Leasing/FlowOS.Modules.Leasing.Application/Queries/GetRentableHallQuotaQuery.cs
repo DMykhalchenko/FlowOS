@@ -6,7 +6,7 @@ using FlowOS.Modules.Leasing.Application.Commands;
 namespace FlowOS.Modules.Leasing.Application.Queries;
 
 // «Залів для оренди · 1 з 1 · Pro — без ліміту»: the limit and the count, in one read. `Limit` is null for Pro (no limit). `Used` is the studio's rentable halls
-// counted by the SAME arithmetic the guard on SetRentalTerms uses, so the row a form shows and the refusal it can get never disagree.
+// counted by the SAME arithmetic the guard on SetRentalTerms uses, so the row and the refusal agree on a quiet studio. It is three reads without the studio lock the guard takes: a save landing between them can show a count that matches neither state, for one render.
 public sealed record RentableHallQuotaDto(int? Limit, int Used)
 {
     public bool IsOver => Limit is { } max && Used > max;

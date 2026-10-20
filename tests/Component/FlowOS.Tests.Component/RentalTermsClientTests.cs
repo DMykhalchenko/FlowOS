@@ -4,7 +4,6 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
-using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
 using FlowOS.Web.Leasing;
 using Microsoft.EntityFrameworkCore;
@@ -49,7 +48,7 @@ public sealed class RentalTermsClientTests : IDisposable
 
     private RentalTermsClient Client() => new(_services.GetRequiredService<IServiceScopeFactory>());
 
-    private static RentalTermsInput Input(Guid? hall, bool rentable = true, string confirmation = "Manual") => new(
+    private static RentalTermsForm Input(Guid? hall, bool rentable = true, string confirmation = "Manual") => new(
         hall, 35_000, 45_000, new TimeOnly(18, 0), 22 * 60, true, confirmation, 24, [],
         [new RentalDaySpanDto(DayOfWeek.Monday, 8 * 60, 22 * 60)], rentable);
 
