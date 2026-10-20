@@ -118,4 +118,34 @@ public sealed class PlaceAmenitiesStorageTests
 
         Assert.Null(back.ShelterOutcome);
     }
+
+    [Fact]
+    public void Nearby_RoundTripsByName_AndAnUnknownKindIsDroppedNotThrown()
+    {
+        var converter = Property(nameof(PlaceCharacteristics.Nearby)).GetValueConverter()!;
+        IReadOnlyList<PlaceNearby> source =
+        [
+            PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400),
+            PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InYard),
+        ];
+
+        var json = (string)converter.ConvertToProvider(source)!;
+        var back = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider(json)!;
+
+        Assert.Equal(source, back);
+        Assert.Contains("\"Metro\"", json);
+        var withUnknown = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider(
+            """[{"Kind":"Shelter","Metres":10,"Place":null},{"Kind":"Metro","Metres":90000,"Place":null}]""")!;
+        Assert.Equal(90000, Assert.Single(withUnknown).Metres);
+        var withUnknownPlace = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider("""[{"Kind":"Parking","Metres":null,"Place":"OnRoof"}]""")!;
+        Assert.Empty(withUnknownPlace);
+    }
+
+    [Fact]
+    public void Nearby_EmptyArray_IsTheMigrationsDefault_AndReadsAsEmpty()
+    {
+        var converter = Property(nameof(PlaceCharacteristics.Nearby)).GetValueConverter()!;
+
+        Assert.Empty((IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider("[]")!);
+    }
 }

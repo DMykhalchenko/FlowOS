@@ -21,6 +21,7 @@ public static class DomainErrorFields
     public static class Names
     {
         public const string Amenities = "amenities";
+        public const string Nearby = "nearby";
         public const string Amount = "amount";
         public const string Body = "body";
         public const string CancellationWindow = "cancellation_window";
@@ -97,6 +98,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.Place.OwnAmenityTextTooLong] = Names.Amenities,
         [DomainErrorCodes.Place.OwnAmenitiesLimit] = Names.Amenities,
         [DomainErrorCodes.Place.OwnAmenityDuplicate] = Names.Amenities,
+        [DomainErrorCodes.Place.NearbyKindInvalid] = Names.Nearby,
+        [DomainErrorCodes.Place.NearbyDuplicate] = Names.Nearby,
+        [DomainErrorCodes.Place.NearbyDistanceRequired] = Names.Nearby,
+        [DomainErrorCodes.Place.NearbyDistanceAmbiguous] = Names.Nearby,
+        [DomainErrorCodes.Place.NearbyMetresInvalid] = Names.Nearby,
+        [DomainErrorCodes.Place.NearbyPlaceInvalid] = Names.Nearby,
         [DomainErrorCodes.Place.OwnAmenityGroupUnknown] = Names.Amenities,
 
         // Conversations
