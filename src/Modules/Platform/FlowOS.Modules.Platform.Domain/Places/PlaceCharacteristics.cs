@@ -60,8 +60,12 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
         if (nearby.Select(n => n.Kind).Distinct().Count() != nearby.Count)
             throw new InvalidOperationException("place.nearby_duplicate");
 
+        // Every row is checked again here: Rehydrate is the storage's door and builds without checking, so a row that came through it
+        // must not reach a write unchecked.
+        var checkedRows = nearby.Select(n => PlaceNearby.Build(n.Kind, n.Metres, n.Place)).ToList();
+
         _nearby.Clear();
-        _nearby.AddRange(nearby);
+        _nearby.AddRange(checkedRows);
         _events.Add(new PlaceNearbyUpdated(TenantId, nearby.Select(n => n.Kind).ToList(), actor, now));
     }
 }

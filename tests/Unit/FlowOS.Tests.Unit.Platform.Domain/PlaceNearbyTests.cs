@@ -59,6 +59,26 @@ public sealed class PlaceNearbyTests
     }
 
     [Fact]
+    public void APlaceWord_AnswersOnlyForParking_AMetroIsADistance()
+    {
+        Assert.Equal("place.nearby_place_invalid",
+            Assert.Throws<InvalidOperationException>(() => PlaceNearby.At(PlaceNearbyKind.Metro, PlaceNearbyPlace.InYard)).Message);
+        Assert.Equal(PlaceNearbyPlace.InBuilding, PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InBuilding).Place);
+    }
+
+    [Fact]
+    public void SetNearby_ChecksARowThatCameInThroughRehydrate()
+    {
+        var place = PlaceCharacteristics.Create(TenantId);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            place.SetNearby([PlaceNearby.Rehydrate(PlaceNearbyKind.Metro, null, null)], "owner", Now));
+
+        Assert.Equal("place.nearby_distance_required", ex.Message);
+        Assert.Empty(place.Nearby);
+    }
+
+    [Fact]
     public void Rehydrate_NeverThrows_ForAValueTheBoundsWouldRefuse()
     {
         var stored = PlaceNearby.Rehydrate(PlaceNearbyKind.Metro, 50_000, null);

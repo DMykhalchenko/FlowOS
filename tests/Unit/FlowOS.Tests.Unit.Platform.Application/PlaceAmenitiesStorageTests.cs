@@ -137,6 +137,8 @@ public sealed class PlaceAmenitiesStorageTests
         var withUnknown = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider(
             """[{"Kind":"Shelter","Metres":10,"Place":null},{"Kind":"Metro","Metres":90000,"Place":null}]""")!;
         Assert.Equal(90000, Assert.Single(withUnknown).Metres);
+        var withUnknownPlace = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider("""[{"Kind":"Parking","Metres":null,"Place":"OnRoof"}]""")!;
+        Assert.Empty(withUnknownPlace);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Places;
 
@@ -27,16 +28,17 @@ public sealed class SetPlaceNearbyHandler
         return PlaceNearbyDto.From(characteristics);
     }
 
-    private static PlaceNearby Build(PlaceNearbyItemDto dto)
+    // A null element of the list is as unreadable as an unknown kind, and answers the same.
+    private static PlaceNearby Build(PlaceNearbyItemDto? dto)
     {
-        if (!Enum.TryParse<PlaceNearbyKind>(dto.Kind, ignoreCase: false, out var kind) || !Enum.IsDefined(kind))
-            throw new InvalidOperationException("place.nearby_kind_invalid");
+        if (dto is null || !Enum.TryParse<PlaceNearbyKind>(dto.Kind, ignoreCase: false, out var kind) || !Enum.IsDefined(kind))
+            throw new InvalidOperationException(DomainErrorCodes.Place.NearbyKindInvalid);
 
         PlaceNearbyPlace? place = null;
         if (dto.Place is not null)
         {
             if (!Enum.TryParse<PlaceNearbyPlace>(dto.Place, ignoreCase: false, out var parsed) || !Enum.IsDefined(parsed))
-                throw new InvalidOperationException("place.nearby_place_invalid");
+                throw new InvalidOperationException(DomainErrorCodes.Place.NearbyPlaceInvalid);
             place = parsed;
         }
 

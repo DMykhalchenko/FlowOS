@@ -111,7 +111,7 @@ by `GetPlaceNearbyQuery`; the event is `PlaceNearbyUpdated` (the kinds that were
 |---|---|---|
 | `Kind` | `Metro = 1`, `Parking = 2` — by name in storage, numbers written out | one row per kind (`place.nearby_duplicate`) |
 | `Metres` | the distance in whole metres | 1–20 000 (`place.nearby_metres_invalid`) |
-| `Place` | `InBuilding = 1`, `InYard = 2` — «у будівлі», «у дворі» | instead of a distance, never with one (`place.nearby_distance_ambiguous`, `place.nearby_distance_required`) |
+| `Place` | `InBuilding = 1`, `InYard = 2` — «у будівлі», «у дворі»; **parking only** (a metro is a distance, `place.nearby_place_invalid`) | instead of a distance, never with one (`place.nearby_distance_ambiguous`, `place.nearby_distance_required`) |
 
 **The shelter is not a kind here.** It is an amenity with its walking minutes and the alarm rule (DEC-359); a second statement of it would be two
 answers to one question. `Parking` here is the **place** of the parking («у дворі», 150 м); the amenity «Парковка — безкоштовна / платна» is its

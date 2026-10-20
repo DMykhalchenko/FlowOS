@@ -1030,11 +1030,18 @@ public sealed class PlatformDbContext : IdentityDbContext<
     {
         public static StoredNearby FromDomain(PlaceNearby n) => new(n.Kind.ToString(), n.Metres, n.Place?.ToString());
 
-        // A kind this build does not know (a value a later release wrote) is dropped rather than thrown: a read never throws.
-        public static PlaceNearby? ToDomain(StoredNearby n) =>
-            Enum.TryParse<PlaceNearbyKind>(n.Kind, false, out var kind) && Enum.IsDefined(kind)
-                ? PlaceNearby.Rehydrate(
-                    kind, n.Metres, Enum.TryParse<PlaceNearbyPlace>(n.Place, false, out var word) && Enum.IsDefined(word) ? word : null)
+        // A kind or a place word this build does not know (a value a later release wrote) drops the whole row rather than throwing: a read
+        // never throws, and a row with neither a distance nor a place would be one the domain forbids.
+        public static PlaceNearby? ToDomain(StoredNearby n)
+        {
+            if (!Enum.TryParse<PlaceNearbyKind>(n.Kind, false, out var kind) || !Enum.IsDefined(kind))
+                return null;
+            if (n.Place is null)
+                return PlaceNearby.Rehydrate(kind, n.Metres, null);
+
+            return Enum.TryParse<PlaceNearbyPlace>(n.Place, false, out var word) && Enum.IsDefined(word)
+                ? PlaceNearby.Rehydrate(kind, n.Metres, word)
                 : null;
+        }
     }
 }

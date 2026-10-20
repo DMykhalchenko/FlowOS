@@ -65,6 +65,16 @@ public sealed class SetPlaceNearbyHandlerTests
     }
 
     [Fact]
+    public async Task ANullElement_IsATypedRefusal_NotANullReference()
+    {
+        var (set, _, _) = Create();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Set(set, Tenant, [null!]));
+
+        Assert.Equal("place.nearby_kind_invalid", ex.Message);
+    }
+
+    [Fact]
     public async Task AnUnknownPlaceName_IsATypedRefusal()
     {
         var (set, _, _) = Create();
