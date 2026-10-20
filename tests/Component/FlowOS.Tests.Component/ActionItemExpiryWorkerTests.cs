@@ -51,7 +51,8 @@ public sealed class ActionItemExpiryWorkerTests
 
     private static async Task<bool> WaitForAsync(Func<Task<bool>> condition)
     {
-        var until = DateTime.UtcNow.AddSeconds(5);
+        // #8073 — generous on purpose: a pass returns at once, and a tick that is merely late on a loaded host is not the failure under test.
+        var until = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < until)
         {
             if (await condition())
@@ -87,9 +88,12 @@ public sealed class ActionItemExpiryWorkerTests
             Assert.True(rows.Single(i => i.Id == notYet.Id).IsOpen);
             Assert.True(rows.Single(i => i.Id == none.Id).IsOpen);
 
-            var heartbeat = services.GetRequiredService<IWorkerHeartbeatRegistry>().Get("test-action-item-expiry");
-            Assert.NotNull(heartbeat);
-            Assert.True(heartbeat.TotalTicks > 0);
+            // #8073 — the heartbeat is stamped by PeriodicWorker AFTER the tick returns, while the item is already Expired once the
+            // handler's SaveChanges lands: reading it right after the item check races the worker's own bookkeeping, and a loaded host
+            // widens the gap. Wait for it like the item.
+            var registry = services.GetRequiredService<IWorkerHeartbeatRegistry>();
+            var ticked = await WaitForAsync(() => Task.FromResult(registry.Get("test-action-item-expiry") is { TotalTicks: > 0 }));
+            Assert.True(ticked);
         }
         finally
         {
