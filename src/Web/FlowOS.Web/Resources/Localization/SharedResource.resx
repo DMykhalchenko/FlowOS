@@ -2265,6 +2265,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Review.Free" xml:space="preserve">
     <value>Free</value>
   </data>
+  <data name="Wizard.Review.TrialSuffix" xml:space="preserve">
+    <value>first class free</value>
+  </data>
   <data name="Wizard.Review.SeatsInHall" xml:space="preserve">
     <value>{0} in the hall</value>
   </data>
@@ -2396,6 +2399,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Who.ErrPrice" xml:space="preserve">
     <value>The price can't be negative</value>
+  </data>
+  <data name="Wizard.Who.TrialPolicy" xml:space="preserve">
+    <value>First class free · the space's policy applies</value>
   </data>
   <data name="Wizard.Who.Teacher" xml:space="preserve">
     <value>Led by</value>

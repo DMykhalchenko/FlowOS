@@ -113,4 +113,27 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
 
         Assert.Equal(2, cut.FindAll(".wzo-err").Count);
     }
+
+    // «Перше заняття безкоштовне» is a studio policy shown as a FACT line, not a switch (owner 2026-10-20). Drawn only while the policy is on AND the class has a
+    // price (a trial is a discount on a priced class, #5010). The positive case is in the same test as the absences, so a missing selector cannot pass them.
+    [Theory]
+    [InlineData(true, 350, true)]    // policy on, priced → the line
+    [InlineData(true, 0, false)]     // policy on, free class → nothing to discount
+    [InlineData(false, 350, false)]  // no policy → no line
+    public void TheTrialFact_IsShownOnlyForAPricedClass_UnderAnActivePolicy(bool policy, int price, bool expected)
+    {
+        _model.Price = price;
+
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.StudioTrialPolicy, policy));
+
+        Assert.Equal(expected, cut.FindAll(".wzo-fact").Count == 1);
+        if (expected)
+        {
+            Assert.Contains("First class free", cut.Find(".wzo-fact").TextContent);
+            Assert.Empty(cut.FindAll("[role=switch]"));   // a fact, never a switch
+        }
+    }
 }
