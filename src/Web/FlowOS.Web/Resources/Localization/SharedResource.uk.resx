@@ -2868,4 +2868,10 @@ Email: {Email}
   <data name="Wizard.What.TypeSeries" xml:space="preserve">
     <value>Серія занять</value>
   </data>
+  <data name="Wizard.Organiser.OwnSpace" xml:space="preserve">
+    <value>{0} · мій простір</value>
+  </data>
+  <data name="Wizard.Organiser.Self" xml:space="preserve">
+    <value>{0} · особисто</value>
+  </data>
 </root>

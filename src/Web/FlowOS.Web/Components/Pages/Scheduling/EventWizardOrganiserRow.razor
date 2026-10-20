@@ -1,0 +1,98 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject ActiveFacetRoles FacetRoles
+@inject IStudioSettingsClient StudioSettings
+@inject IPractitionerClient Practitioners
+
+@* #7431 — step 1's «Організатор» row (D21-O1, DEC-249): «Простір Дихання · мій простір ›», a pick row over the variants the person has. It replaces, inside the wizard, the
+   segmented control of the flat form (EventCreateModeSwitch): the wizard had NO way to the personal form, so a person with a studio and the Teacher role could not reach it with
+   the flag on. Two variants today — the studio's own space (this page) and «особисто» (the venue-less page, reached the same way the switch reaches it); a foreign studio
+   «за запитом» is a request and arrives with its own slice. A ROW that opens a sheet even with two variants — D21-O1 removed the segment of two (review of #8153). Renders nothing for anyone who has no choice (Host-only, tenant-less teachers) and in edit mode. *@
+
+@if (_visible)
+{
+    <div class="wzor">
+        <OptionPicker TValue="string" Name="wzt-organiser" Label="@Shared["EventMode.Label"].Value" Options="_options" Value="@StudioKey"
+                      ValueChanged="OnChosen" Clearable="false" Mode="PickerMode.Sheet" />
+    </div>
+}
+
+@code {
+    private const string StudioKey = "studio";
+    private const string SelfKey = "self";
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    /// <summary>An existing class has no organiser choice: the two edit routes are separate pages.</summary>
+    [Parameter] public bool Hidden { get; set; }
+
+    private IReadOnlyList<PickerOption<string>> _options = [];
+    private bool _visible;
+    private bool _read;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Hidden || AuthenticationStateTask is null)
+        {
+            _visible = false;
+            return;
+        }
+
+        var user = (await AuthenticationStateTask).User;
+        // HoldsAsync, not IsActiveAsync: the choice exists because the PERSON holds both pages, whichever hat is on (the same rule as EventCreateModeSwitch).
+        var hasTenant = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId);
+        _visible = hasTenant && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
+        if (!_visible || _read)
+            return;
+
+        // The names are a courtesy for recognising oneself; a failed read keeps the fallbacks and the row stays usable — hiding it would remove a choice the person has.
+        _read = true;
+        var studioName = user.FindFirst(FlowClaimTypes.StudioName)?.Value
+            ?? await TryReadAsync(async () => (await StudioSettings.GetAsync(tenantId, CancellationToken.None))?.Name);
+        string? ownName = null;
+        if (Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+            ownName = await TryReadAsync(async () => (await Practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None))?.DisplayName);
+
+        _options =
+        [
+            new(StudioKey, string.Format(Shared["Wizard.Organiser.OwnSpace"].Value, Named(studioName, "EventMode.StudioFallback"))),
+            new(SelfKey, string.Format(Shared["Wizard.Organiser.Self"].Value, Named(ownName, "EventMode.SelfFallback"))),
+        ];
+    }
+
+    private string Named(string? name, string fallbackKey) => string.IsNullOrWhiteSpace(name) ? Shared[fallbackKey].Value : name.Trim();
+
+    private static async Task<string?> TryReadAsync(Func<Task<string?>> read)
+    {
+        try
+        {
+            return await read();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    // The studio's own space is this page: choosing it again is nothing. «Особисто» is the venue-less form, reached with `replace` so Back does not ping-pong; only `?date=` travels.
+    private void OnChosen(string? key)
+    {
+        if (key != SelfKey)
+            return;
+
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        var date = query.TryGetValue("date", out var d) ? d.ToString() : null;
+        Navigation.NavigateTo(EventCreateRoute.Sibling(toStudio: false, date), replace: true);
+    }
+}
