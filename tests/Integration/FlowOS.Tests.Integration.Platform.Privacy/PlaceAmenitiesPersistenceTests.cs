@@ -36,6 +36,38 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
             .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
             .Options);
 
+    // #7344 — «Поруч» in its own jsonb column: it survives a round trip, a second save replaces it, and a row that existed before the
+    // migration (the column's default) reads as «declared nothing».
+    [Fact]
+    public async Task Nearby_SurvivesARoundTrip_ASecondSaveReplacesIt_AndAnOldRowReadsEmpty()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var before = new TenantId(Guid.NewGuid());
+        await using (var write = Db())
+        {
+            var place = PlaceCharacteristics.Create(tenant);
+            place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400), PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InYard)], "owner", DateTimeOffset.UtcNow);
+            write.PlaceCharacteristics.Add(place);
+            write.PlaceCharacteristics.Add(PlaceCharacteristics.Create(before));
+            await write.SaveChangesAsync();
+        }
+
+        await using (var read = Db())
+        {
+            var place = await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == tenant);
+            Assert.Equal(400, place.Nearby.Single(n => n.Kind == PlaceNearbyKind.Metro).Metres);
+            Assert.Equal(PlaceNearbyPlace.InYard, place.Nearby.Single(n => n.Kind == PlaceNearbyKind.Parking).Place);
+
+            place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 150)], "owner", DateTimeOffset.UtcNow);
+            await read.SaveChangesAsync();
+        }
+
+        await using var again = Db();
+        var replaced = await again.PlaceCharacteristics.SingleAsync(p => p.TenantId == tenant);
+        Assert.Equal(150, Assert.Single(replaced.Nearby).Metres);
+        Assert.Empty((await again.PlaceCharacteristics.SingleAsync(p => p.TenantId == before)).Nearby);
+    }
+
     [Fact]
     public async Task Amenities_SurviveARoundTrip_AndASecondSaveReplacesThem()
     {

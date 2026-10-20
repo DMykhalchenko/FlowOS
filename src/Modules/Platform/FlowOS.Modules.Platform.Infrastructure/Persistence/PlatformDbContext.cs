@@ -353,6 +353,25 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                 v => (IReadOnlyList<OwnAmenity>)v.ToList()));
+            // #7344 / D16-S3 — «Поруч», stored like the amenities: a flat shape in jsonb, the kind and the place word by NAME, and a row
+            // already stored before the column existed reads as empty (the column is NOT NULL DEFAULT '[]').
+            var nearbyProp = b.Property(p => p.Nearby)
+             .HasColumnName("nearby")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => System.Text.Json.JsonSerializer.Serialize(
+                     v.Select(StoredNearby.FromDomain).ToList(),
+                     (System.Text.Json.JsonSerializerOptions?)null),
+                 v => (IReadOnlyList<PlaceNearby>)(System.Text.Json.JsonSerializer
+                     .Deserialize<List<StoredNearby>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<StoredNearby>())
+                     .Select(StoredNearby.ToDomain)
+                     .OfType<PlaceNearby>()
+                     .ToList());
+            nearbyProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<PlaceNearby>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<PlaceNearby>)v.ToList()));
+            nearbyProp.HasDefaultValueSql("'[]'::jsonb");
             b.Ignore(p => p.DomainEvents);
         });
 
@@ -1006,4 +1025,23 @@ public sealed class PlatformDbContext : IdentityDbContext<
     }
 
     private sealed record StoredOwnAmenity(string Text, string? Group);
+
+    private sealed record StoredNearby(string Kind, int? Metres, string? Place)
+    {
+        public static StoredNearby FromDomain(PlaceNearby n) => new(n.Kind.ToString(), n.Metres, n.Place?.ToString());
+
+        // A kind or a place word this build does not know (a value a later release wrote) drops the whole row rather than throwing: a read
+        // never throws, and a row with neither a distance nor a place would be one the domain forbids.
+        public static PlaceNearby? ToDomain(StoredNearby n)
+        {
+            if (!Enum.TryParse<PlaceNearbyKind>(n.Kind, false, out var kind) || !Enum.IsDefined(kind))
+                return null;
+            if (n.Place is null)
+                return PlaceNearby.Rehydrate(kind, n.Metres, null);
+
+            return Enum.TryParse<PlaceNearbyPlace>(n.Place, false, out var word) && Enum.IsDefined(word)
+                ? PlaceNearby.Rehydrate(kind, n.Metres, word)
+                : null;
+        }
+    }
 }
