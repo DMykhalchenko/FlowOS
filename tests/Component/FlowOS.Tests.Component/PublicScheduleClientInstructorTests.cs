@@ -237,4 +237,14 @@ public sealed class PublicScheduleClientInstructorTests
 
         public void Dispose() => _provider.Dispose();
     }
+
+    // #8104 — seats left are the capacity less the confirmed bookings, never below zero, and none for a slot with no capacity.
+    [Theory]
+    [InlineData(8, 5, 3)]
+    [InlineData(8, 0, 8)]
+    [InlineData(8, 8, 0)]
+    [InlineData(8, 9, 0)]
+    [InlineData(null, 2, 0)]
+    public void SeatsLeft_IsCapacityLessConfirmed_FlooredAtZero(int? capacity, int confirmed, int expected) =>
+        Assert.Equal(expected, PublicScheduleClient.SeatsLeft(capacity, confirmed));
 }
