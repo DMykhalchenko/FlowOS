@@ -18,11 +18,13 @@ namespace FlowOS.Tests.Component;
 public sealed class PremisesWizardHostTests : FlowOSTestContext
 {
     private readonly FakePremisesClient _premises = new();
+    private readonly FakeRentalTermsClient _rentals = new();
     private readonly TenantId _tenant = TenantId.New();
 
     public PremisesWizardHostTests()
     {
         Services.AddSingleton<IPremisesClient>(_premises);
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(_rentals);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson([File.ReadAllText(RepoFile("config", "disciplines", "taxonomy.json")), File.ReadAllText(RepoFile("config", "catalogues", "amenities.json"))]));
     }
@@ -580,8 +582,126 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("step", cut.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
     }
 
+    // ── slice 5b-2 (#8140): step 5 — the model line, the prices, the caption, the quota row ──
+
+    private async Task GoToHallStepFiveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        await TypeHallAsync(cut, "Hall A", "12");
+        await PressAsync(cut, 2);
+    }
+
+    private static string QuotaRow(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".premises-rent-quota").SingleOrDefault()?.TextContent.Replace("\u00A0", " ").Trim() ?? string.Empty;
+
     [Fact]
-    public async Task HallMode_StepFive_IsEmptyForNow_AndBackReturnsToTheHallWithItsValues()
+    public async Task StepFive_ShowsTheModelAsALine_TwoPriceFieldsAndTheCaption()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Contains("Hourly rental · no commission", cut.Find(".premises-rent-lines").TextContent);
+        Assert.Empty(cut.FindAll(".premises-rent-lines input, .premises-rent-lines button"));   // a line, not a choice
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-evening-price]"));
+        Assert.Contains("Evening · 18–22", cut.Markup);
+        Assert.Contains("FlowOS takes no percentage", cut.Markup);
+    }
+
+    [Fact]
+    public async Task StepFive_PricesAreHeldInTheHost_AndComeBackWithTheStep()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input("300"));
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-evening-price]").Input("400"));
+
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Equal("300", cut.Find("input[name=premises-hour-price]").GetAttribute("value"));
+        Assert.Equal("400", cut.Find("input[name=premises-evening-price]").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("-5", false)]
+    [InlineData("+5", false)]
+    [InlineData("1,000", false)]
+    [InlineData("1000001", false)]
+    [InlineData("", false)]
+    [InlineData("1", true)]
+    [InlineData("300", true)]
+    [InlineData("1000000", true)]
+    public void StepFive_APriceIsWholeHryvnias_OneToAMillion(string typed, bool expected) =>
+        Assert.Equal(expected, PremisesStepFive.IsValidPrice(typed));
+
+    [Fact]
+    public async Task StepFive_InHallMode_TheQuotaRowCountsTheHallBeingCreated_ForTheViewersOwnTenant()
+    {
+        _rentals.Quota = new(1, 0);
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        var row = QuotaRow(cut);
+        Assert.Contains("Halls for rent", row);
+        Assert.Contains("1 of 1", row);
+        Assert.Contains("Pro — no limit", row);
+        Assert.DoesNotContain("over the limit", row);
+        Assert.Empty(cut.FindAll(".premises-rent-over"));
+        Assert.Contains(_tenant, _rentals.QuotaAskedBy);
+    }
+
+    [Fact]
+    public async Task StepFive_InHallMode_APastTheLimitRowSaysSo_AndExplains()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Contains("2 of 1", QuotaRow(cut));
+        Assert.Contains("over the limit", QuotaRow(cut));
+        Assert.Contains("create the hall without rental", cut.Find(".premises-rent-over").TextContent);
+        Assert.NotEmpty(cut.FindAll(".premises-rent-quota--over"));
+    }
+
+    [Fact]
+    public async Task StepFive_InHallMode_AProStudio_HasNoQuotaRow()
+    {
+        _rentals.Quota = new(null, 7);
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Empty(cut.FindAll(".premises-rent-quota"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));   // the step itself is there: the absence is the row, not the page
+    }
+
+    [Fact]
+    public async Task StepFive_InHallMode_AFailedQuotaRead_ShowsNoRow_NotAMadeUpCount()
+    {
+        _rentals.QuotaFails = true;
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Empty(cut.FindAll(".premises-rent-quota"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+    }
+
+    [Fact]
+    public async Task StepFive_InSpaceMode_ShowsThePricesAndNoQuotaRow_ItsTenantDoesNotExistYet()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = RenderHost();
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+        await PressAsync(cut, 2);
+
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+        Assert.Empty(cut.FindAll(".premises-rent-quota"));
+        Assert.Empty(_rentals.QuotaAskedBy);
+    }
+
+    [Fact]
+    public async Task HallMode_BackFromStepFive_ReturnsToTheHallWithItsValues()
     {
         var cut = RenderHallHost();
         await TypeHallAsync(cut, "Hall A", "12");
@@ -787,6 +907,25 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("Basement", cut.Find("input[name=premises-shelter-where]").GetAttribute("value"));
         Assert.Equal("3", cut.Find("input[name=premises-shelter-minutes]").GetAttribute("value"));
         Assert.Equal("true", cut.FindAll(".premises-rule")[2].GetAttribute("aria-checked"));
+    }
+
+    internal sealed class FakeRentalTermsClient : FlowOS.Web.Leasing.IRentalTermsClient
+    {
+        public FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto Quota { get; set; } = new(1, 0);
+        public bool QuotaFails { get; set; }
+        public List<TenantId> QuotaAskedBy { get; } = [];
+
+        public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto?> GetAsync(TenantId landlordTenantId, Guid? hallId, CancellationToken cancellationToken) =>
+            Task.FromResult<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto?>(null);
+
+        public Task<FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto> GetQuotaAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
+        {
+            QuotaAskedBy.Add(landlordTenantId);
+            return QuotaFails ? throw new InvalidOperationException("quota.unreadable") : Task.FromResult(Quota);
+        }
+
+        public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto> SaveAsync(TenantId landlordTenantId, FlowOS.Modules.Leasing.Application.Commands.RentalTermsForm input, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("«Створити» is slice 5b-5");
     }
 
     internal sealed class FakePremisesClient : IPremisesClient

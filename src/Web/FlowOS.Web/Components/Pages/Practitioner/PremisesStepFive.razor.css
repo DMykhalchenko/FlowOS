@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.premises-step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 1rem);
+}
+
+.premises-step-hint {
+    margin: 0;
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.premises-rent-lines {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.premises-rent-lines > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+}
+
+.premises-rent-lines dt { color: var(--sumi-2); font-size: 0.8125rem; }
+.premises-rent-lines dd { margin: 0; color: var(--sumi); text-align: right; }
+
+.premises-rent-quota-count { font-weight: 600; }
+.premises-rent-quota-hint { margin-left: 0.5rem; color: var(--sumi-2); font-size: 0.8125rem; }
+.premises-rent-quota--over .premises-rent-quota-count,
+.premises-rent-quota--over .premises-rent-quota-hint { color: var(--ouchre-ink); }
+.premises-rent-over { color: var(--ouchre-ink); }
