@@ -3,8 +3,10 @@
    and from two errors a summary on top names the fields, each a link that focuses it. Put it inside the EditForm; it needs nothing else. See
    docs/ui/components/FlowFormSummary/spec.md. *@
 @using FlowOS.Web.Profile
-@implements IDisposable
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
 @inject IStringLocalizer<SharedResource> Shared
+@inject IJSRuntime JS
 
 @if (_submitted && Invalid.Count >= 2)
 {
@@ -24,14 +26,44 @@
 
     private EditContext? _bound;
     private FormFieldRegistry? _registry;
+    private IJSObjectReference? _module;
     private bool _submitted;
     private bool _focusPending;
 
+    // The page order the browser reported for the invalid fields, and the draw-order signature it was reported for. Without it (no script, a failed
+    // call, nothing asked yet) the invalid fields stay in the order they were drawn.
+    private IReadOnlyList<string>? _pageOrder;
+    private string? _pageOrderFor;
+
     // The registered fields that have a message now, in the order they were drawn.
-    private IReadOnlyList<FormFieldRegistry.Entry> Invalid =>
+    private IReadOnlyList<FormFieldRegistry.Entry> DrawOrderInvalid() =>
         _bound is null || _registry is null
             ? []
             : [.. _registry.Fields.Where(f => _bound.GetValidationMessages(f.Field).Any())];
+
+    private static string Signature(IReadOnlyList<FormFieldRegistry.Entry> entries) => string.Join('|', entries.Select(e => e.ElementId));
+
+    // …and in the order they stand on the page, once the browser has said so for THIS set of fields.
+    private IReadOnlyList<FormFieldRegistry.Entry> Invalid
+    {
+        get
+        {
+            var drawn = DrawOrderInvalid();
+            if (_pageOrder is null || _pageOrderFor != Signature(drawn))
+                return drawn;
+
+            return [.. drawn.OrderBy(e => IndexOf(_pageOrder, e.ElementId))];
+        }
+    }
+
+    private static int IndexOf(IReadOnlyList<string> order, string id)
+    {
+        for (var i = 0; i < order.Count; i++)
+            if (order[i] == id)
+                return i;
+
+        return int.MaxValue;
+    }
 
     protected override void OnParametersSet()
     {
@@ -53,10 +85,12 @@
     //
     // It asks for a render itself: a validator subscribed BEFORE this component has already spoken and redrawn by the time this handler runs, so
     // a render that only the validator caused would come without the flag. Whatever the order of the subscriptions, the render after this one sees it.
+    // And the page order is asked for afresh: the fields may have moved since the last submit.
     private void OnValidationRequested(object? sender, ValidationRequestedEventArgs e)
     {
         _submitted = true;
         _focusPending = true;
+        _pageOrderFor = null;
         _ = InvokeAsync(StateHasChanged);
     }
 
@@ -67,17 +101,44 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_focusPending)
-            return;
+        var drawn = DrawOrderInvalid();
+        var changed = false;
 
-        // The focus moves ONCE per submit, after the result has been drawn — and not again when the person fixes a field.
-        var first = Invalid.FirstOrDefault();
-        if (first is null && !_submitted)
-            return;
+        // Which field is first is the browser's to say (FormFieldRegistry keeps the order of DRAWING). Asked once per set of invalid fields.
+        if (_submitted && drawn.Count > 0 && _pageOrderFor != Signature(drawn))
+        {
+            var before = Signature(Invalid);
+            _pageOrder = await AskPageOrderAsync(drawn.Select(e => e.ElementId).ToArray());
+            _pageOrderFor = Signature(drawn);
+            changed = Signature(Invalid) != before;
+        }
 
-        _focusPending = false;
-        if (first is not null)
-            await first.Focus();
+        // The focus moves ONCE per submit, after the result has been drawn and ordered — and not again when the person fixes a field.
+        if (_focusPending)
+        {
+            _focusPending = false;
+            var first = Invalid.FirstOrDefault();
+            if (first is not null)
+                await first.Focus();
+        }
+
+        if (changed)
+            StateHasChanged();
+    }
+
+    // The ids of the invalid fields in document order, or null when the browser cannot say (no script yet, a dropped connection, a failed call):
+    // the summary then keeps the order the fields were drawn in, which is right for a form drawn once, top to bottom.
+    private async Task<IReadOnlyList<string>?> AskPageOrderAsync(string[] ids)
+    {
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/form-order.js?v={FlowOS.Web.AssetVersion.Current}");
+            return await _module.InvokeAsync<string[]>("orderByDocument", [ids]);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     private void Unbind()
@@ -92,5 +153,10 @@
         }
     }
 
-    public void Dispose() => Unbind();
+    public async ValueTask DisposeAsync()
+    {
+        Unbind();
+        if (_module is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+    }
 }

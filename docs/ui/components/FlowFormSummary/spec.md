@@ -17,9 +17,10 @@ Put `<FlowFormSummary />` **inside** the `EditForm`, above the fields. It takes 
 
 ## How it knows the fields — `FormFieldRegistry`
 
-A field joins the registry of its `EditContext` when it is drawn and leaves when it is disposed: `FormFieldRegistry.For(editContext).Register(fieldIdentifier, elementId, label, focus)` returns the handle to dispose. `FlowLineField` does it itself. The registry keeps the fields **in the order they were drawn**, which is the order on the page for a form drawn top to bottom.
+A field joins the registry of its `EditContext` when it is drawn and leaves when it is disposed: `FormFieldRegistry.For(editContext).Register(fieldIdentifier, elementId, label, focus)` returns the handle to dispose. `FlowLineField` does it itself. The registry keeps the fields **in the order they were drawn** — which is **not** always the order on the page: a block drawn again (the type block of the membership plan form, swapped between «Назва» and «Ціна» when the type is chosen) registers after its neighbours although it stands between them.
 
 - **Only registered fields are named.** A control that does not register — a checkbox, a select, a custom picker — is not in the summary and does not take the focus. The board's «згода з умовами» is such a case until that control registers; the summary then counts and lists fewer fields than the form has errors. This is a known limit, not a defect: a control joins by one `Register` call.
+- **The page order is the browser's to say** (`wwwroot/js/form-order.js`, `orderByDocument`): once a submit has produced errors, the summary hands over the invalid fields' input ids and gets them back in document order; that order is what the summary lists and where the focus goes. Asked once per set of invalid fields and again on every new submit (the fields may have moved). **If the browser cannot say** — no script yet, a dropped connection, a failed call — the order of drawing stands, which is right for a form drawn once, top to bottom, and nothing throws.
 - The label is read **when the summary is drawn**, so a field whose label changes (a locale switch) is named correctly.
 
 ## Behaviour (D45-V3)

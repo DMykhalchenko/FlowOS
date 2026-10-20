@@ -25,8 +25,32 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         public string? Email { get; set; }
     }
 
-    private IRenderedComponent<EditForm> RenderForm(Model model, bool withSummary = true) =>
-        Render<EditForm>(p => p
+    // The page order the summary asks the browser for (js/form-order.js). A test says what the browser answers; one that does not care gets «cannot say»
+    // — the same JSException a dropped connection or a missing script gives — and the summary keeps the order of drawing.
+    private bool _browserConfigured;
+
+    private BunitJSModuleInterop BrowserSays(params string[] ids)
+    {
+        var module = JSInterop.SetupModule($"./js/form-order.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<string[]>("orderByDocument", _ => true).SetResult(ids);
+        _browserConfigured = true;
+        return module;
+    }
+
+    private void BrowserCannotSay()
+    {
+        JSInterop.SetupModule($"./js/form-order.js?v={FlowOS.Web.AssetVersion.Current}")
+            .Setup<string[]>("orderByDocument", _ => true)
+            .SetException(new Microsoft.JSInterop.JSException("no script"));
+        _browserConfigured = true;
+    }
+
+    private IRenderedComponent<EditForm> RenderForm(Model model, bool withSummary = true)
+    {
+        if (!_browserConfigured)
+            BrowserCannotSay();
+
+        return Render<EditForm>(p => p
             .Add(x => x.Model, model)
             .Add(x => x.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
             {
@@ -38,20 +62,22 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
                     builder.CloseComponent();
                 }
 
-                Field(builder, 2, "Name", model.Name, v => model.Name = v, () => model.Name);
-                Field(builder, 3, "Phone", model.Phone, v => model.Phone = v, () => model.Phone);
-                Field(builder, 4, "Email", model.Email, v => model.Email = v, () => model.Email);
+                builder.AddContent(2, FieldOf("Name", model.Name, v => model.Name = v, () => model.Name));
+                builder.AddContent(3, FieldOf("Phone", model.Phone, v => model.Phone = v, () => model.Phone));
+                builder.AddContent(4, FieldOf("Email", model.Email, v => model.Email = v, () => model.Email));
             })));
-
-    private static void Field(RenderTreeBuilder builder, int sequence, string label, string? value, Action<string?> set, System.Linq.Expressions.Expression<Func<string?>> expression)
-    {
-        builder.OpenComponent<FlowLineField>(sequence);
-        builder.AddAttribute(sequence + 100, nameof(FlowLineField.Label), label);
-        builder.AddAttribute(sequence + 200, nameof(FlowLineField.Value), value);
-        builder.AddAttribute(sequence + 300, nameof(FlowLineField.ValueChanged), EventCallback.Factory.Create<string?>(new object(), set));
-        builder.AddAttribute(sequence + 400, nameof(FlowLineField.ValueExpression), expression);
-        builder.CloseComponent();
     }
+
+    // A field as a render fragment. Sequence numbers are literals (ASP0006), and the caller places it with its own literal.
+    private static RenderFragment FieldOf(string label, string? value, Action<string?> set, System.Linq.Expressions.Expression<Func<string?>> expression) => builder =>
+    {
+        builder.OpenComponent<FlowLineField>(0);
+        builder.AddAttribute(1, nameof(FlowLineField.Label), label);
+        builder.AddAttribute(2, nameof(FlowLineField.Value), value);
+        builder.AddAttribute(3, nameof(FlowLineField.ValueChanged), EventCallback.Factory.Create<string?>(new object(), set));
+        builder.AddAttribute(4, nameof(FlowLineField.ValueExpression), expression);
+        builder.CloseComponent();
+    };
 
     [Fact]
     public void BeforeTheFirstSubmit_ThereIsNoSummary_AndNoFocusMove()
@@ -59,7 +85,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         var cut = RenderForm(new Model());
 
         Assert.Empty(cut.FindAll("[data-testid=form-summary]"));
-        Assert.Empty(JSInterop.Invocations.Where(i => i.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -82,7 +108,7 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         var cut = RenderForm(new Model());
         cut.Find("form").Submit();
 
-        var hrefs = cut.FindAll("a.ffs-link").Select(a => a.GetAttribute("href")).ToList();
+        var hrefs = cut.FindAll("a.ffs-link").Select(a => a.GetAttribute("href")!).ToList();
         var ids = cut.FindAll("input.lf-input").Select(i => "#" + i.Id).ToList();
 
         Assert.Equal(ids, hrefs);
@@ -144,11 +170,16 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         }
     }
 
-    private IRenderedComponent<CascadingValue<EditContext>> RenderSummary(Probe probe) =>
-        Render<CascadingValue<EditContext>>(p => p
+    private IRenderedComponent<CascadingValue<EditContext>> RenderSummary(Probe probe)
+    {
+        if (!_browserConfigured)
+            BrowserCannotSay();
+
+        return Render<CascadingValue<EditContext>>(p => p
             .Add(x => x.Value, probe.Context)
             .Add(x => x.IsFixed, true)
             .AddChildContent<FlowFormSummary>());
+    }
 
     [Fact]
     public void ASubmitWithOneError_FocusesThatField_AndShowsNoSummary()
@@ -220,8 +251,8 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
             .Add(x => x.ChildContent, (RenderFragment<EditContext>)(ctx => builder =>
             {
                 captured = ctx;
-                Field(builder, 2, "Name", model.Name, v => model.Name = v, () => model.Name);
-                Field(builder, 3, "Phone", model.Phone, v => model.Phone = v, () => model.Phone);
+                builder.AddContent(2, FieldOf("Name", model.Name, v => model.Name = v, () => model.Name));
+                builder.AddContent(3, FieldOf("Phone", model.Phone, v => model.Phone = v, () => model.Phone));
             })));
 
         var fields = FormFieldRegistry.For(captured!).Fields;
@@ -232,8 +263,59 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         cut.Render(p => p
             .Add(x => x.Model, model)
             .Add(x => x.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
-                Field(builder, 2, "Name", model.Name, v => model.Name = v, () => model.Name))));
+                builder.AddContent(2, FieldOf("Name", model.Name, v => model.Name = v, () => model.Name)))));
         Assert.Equal(["Name"], FormFieldRegistry.For(captured!).Fields.Select(f => f.Label()));
+    }
+
+    // The registry keeps the order of DRAWING; the page order is the browser's to say (QA #8084: a block drawn again between two fields registers after
+    // the second one). Here the browser's answer is controlled: B was drawn after C but stands before it, and the summary and the focus follow the browser.
+    [Fact]
+    public void WhenTheBrowserSaysAFieldDrawnLaterStandsEarlier_TheSummaryAndTheFocusFollowThePage()
+    {
+        BrowserSays("id-B", "id-C");
+        var probe = new Probe("B", "C");
+        using var a = probe.Add("A");
+        using var c = probe.Add("C");
+        using var b = probe.Add("B");   // drawn after C, standing before it
+        var cut = RenderSummary(probe);
+
+        cut.InvokeAsync(() => probe.Context.Validate());
+
+        cut.WaitForAssertion(() => Assert.Equal(["B", "C"], cut.FindAll("a.ffs-link").Select(l => l.TextContent)));
+        cut.WaitForAssertion(() => Assert.Equal(["B"], probe.Focused));
+    }
+
+    // No answer from the browser (no script, a dropped connection): the order of drawing stands, and nothing throws.
+    [Fact]
+    public void WhenTheBrowserCannotSay_TheOrderOfDrawingStands()
+    {
+        var probe = new Probe("B", "C");
+        using var a = probe.Add("A");
+        using var c = probe.Add("C");
+        using var b = probe.Add("B");
+        var cut = RenderSummary(probe);
+
+        cut.InvokeAsync(() => probe.Context.Validate());
+
+        cut.WaitForAssertion(() => Assert.Equal(["C", "B"], cut.FindAll("a.ffs-link").Select(l => l.TextContent)));
+        cut.WaitForAssertion(() => Assert.Equal(["C"], probe.Focused));
+    }
+
+    // A fresh submit asks again: the fields may have moved since the last one.
+    [Fact]
+    public void AFreshSubmit_AsksTheBrowserForThePageOrderAgain()
+    {
+        var module = BrowserSays("id-C", "id-B");
+        var probe = new Probe("B", "C");
+        using var a = probe.Add("C");
+        using var b = probe.Add("B");
+        var cut = RenderSummary(probe);
+
+        cut.InvokeAsync(() => probe.Context.Validate());
+        cut.WaitForAssertion(() => Assert.Single(module.Invocations["orderByDocument"]));
+        cut.InvokeAsync(() => probe.Context.Validate());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, module.Invocations["orderByDocument"].Count));
     }
 
     [Fact]

@@ -34,6 +34,14 @@ public abstract class FlowOSTestContext : BunitContext
     // The broker every page in this context hears from; a test that signs a person in builds its own CircuitLiveSignals over it.
     protected FlowOS.BuildingBlocks.Application.LiveSignals.ILiveSignals LiveBroker { get; }
 
+    // A page that carries FlowFormSummary asks the browser for the page order of its invalid fields (js/form-order.js) after a submit with errors. A page test that
+    // submits an invalid form says the browser cannot answer — the same JSException a dropped connection gives — and the summary keeps the order of drawing.
+    // A test of the ordering itself configures the module its own way (FlowFormSummaryTests).
+    protected void BrowserCannotOrderFormFields() =>
+        JSInterop.SetupModule($"./js/form-order.js?v={FlowOS.Web.AssetVersion.Current}")
+            .Setup<string[]>("orderByDocument", _ => true)
+            .SetException(new Microsoft.JSInterop.JSException("no script"));
+
 
     // #3546 — today AS THE STUDIO SEES IT. Calendar surfaces window the week and month in studio time,
     // so a fixture seeded from DateTime.UtcNow.Date lands on a different day for the three hours either
