@@ -143,6 +143,8 @@ public interface IEventFeedItem : IFeedItem
     bool IsDraft => false;
     DateTimeOffset? OriginalStartUtc => null;
     DateTimeOffset? ResumeAtUtc => null;
+    //   • QueueCount — how many people wait for a place on this class (#8141, D13-R4 «+N»); null = not read, 0 = nobody waits. Read in one batch by the host / teacher cells.
+    int? QueueCount => null;
 
     // #6962 — whose event this is, for the calendar's colour-coding and the student's show/hide filter.
     // Defaults Own: only the tracked (followed) legs of «Актуальне» stamp anything else, and a tracked slot

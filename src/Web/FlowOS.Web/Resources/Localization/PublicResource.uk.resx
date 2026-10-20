@@ -5172,4 +5172,7 @@
   <data name="ClassRow.MarkMembership" xml:space="preserve">
     <value>А</value>
   </data>
+  <data name="ClassRow.MarkQueue" xml:space="preserve">
+    <value>у черзі, {0}</value>
+  </data>
 </root>

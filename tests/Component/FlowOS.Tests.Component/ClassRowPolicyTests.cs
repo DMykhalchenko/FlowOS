@@ -15,13 +15,13 @@ public sealed class ClassRowPolicyTests
     private static FeedEventItemDto Item(
         TimeSpan? startsIn = null, int minutes = 60, int capacity = 12, int? booked = 3, Guid? bookingId = null,
         ViewerAttendanceMark past = ViewerAttendanceMark.Unknown, int? attended = null, BookingPaymentMark payment = BookingPaymentMark.None,
-        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false)
+        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false, int? queue = null)
     {
         var start = Now + (startsIn ?? TimeSpan.FromHours(2));
         return new FeedEventItemDto(
             Guid.NewGuid(), "Вечірня віньяса", start, start.AddMinutes(minutes), "Студія", "Марія Бондар", CapacityTotal: capacity, CapacityBooked: booked,
             BookingId: bookingId, PastMark: past, AttendedCount: attended, PaymentMark: payment, IsIndividual: individual,
-            OriginalStart: original, ResumeAt: resume);
+            OriginalStart: original, ResumeAt: resume, QueueCount: queue);
     }
 
     private sealed record CancelledItem(IEventFeedItem Inner) : IEventFeedItem
@@ -57,6 +57,20 @@ public sealed class ClassRowPolicyTests
     [InlineData(null, "")]
     public void TeacherShort_IsFirstNameAndTheLastInitial(string? full, string expected) =>
         Assert.Equal(expected, ClassRowPolicy.TeacherShort(full));
+
+    [Fact]
+    public void AQueue_IsTheFirstMark_AheadOfMoney_AndOnlyTwoAreDrawn()
+    {
+        var facts = Facts(Item(capacity: 12, booked: 12, queue: 2, payment: BookingPaymentMark.AwaitingPayment));
+
+        Assert.Equal([ClassRowMark.Queue, ClassRowMark.PendingMoney], facts.Marks);
+        Assert.Equal(ClassRowStateKind.Full, facts.State);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void NoQueue_DrawsNoQueueMark(int? queue) => Assert.DoesNotContain(ClassRowMark.Queue, Facts(Item(queue: queue)).Marks);
 
     [Fact]
     public void ACancelledClass_SaysCancelled_AndIsStruckAndMuted()
