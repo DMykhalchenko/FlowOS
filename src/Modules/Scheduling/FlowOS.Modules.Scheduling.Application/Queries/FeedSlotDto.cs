@@ -33,4 +33,6 @@ public sealed record FeedSlotDto(
     string EventType = "Class",
     // #6978 — ClassFormat name (a string, like EventType, so no consumer needs Scheduling.Domain). An online
     // class has no place: a feed row must not fall back to the studio's city for it.
-    string Format = "InPerson");
+    string Format = "InPerson",
+    // #7307 — the start the attendees were first told, when the class has been moved (D13-R5); null otherwise.
+    DateTimeOffset? OriginalStart = null);

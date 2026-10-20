@@ -459,6 +459,76 @@ public sealed class ScheduleSlotTests
         Assert.Equal("schedule.class_cancelled", ex.Message);
     }
 
+    // ── #7307 (DEC-201 D13-R5) — OriginalStart: the start the attendees were first told ──────
+
+    // ValidRange() reads the clock on every call, so two calls are two different ranges: shift one captured range instead.
+    private static TimeRange Shifted(TimeRange range, int hours) => new(range.StartUtc.AddHours(hours), range.EndUtc.AddHours(hours));
+
+    [Fact]
+    public void OriginalStart_IsNullOnASlotThatWasNeverMoved()
+    {
+        var original = ValidRange();
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", original, 8, "Hatha", Space);
+        slot.OpenBooking();
+
+        slot.UpdateTimeRange(original, DateTimeOffset.UtcNow);
+
+        Assert.Null(slot.OriginalStart);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_FirstMoveOfAnOpenSlot_RecordsTheStartPeopleHadAndCarriesItOnTheEvent()
+    {
+        var original = ValidRange();
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", original, 8, "Hatha", Space);
+        slot.OpenBooking();
+        slot.ClearDomainEvents();
+
+        slot.UpdateTimeRange(Shifted(original, 2), DateTimeOffset.UtcNow);
+
+        Assert.Equal(original.StartUtc, slot.OriginalStart);
+        var updated = Assert.IsType<ScheduleUpdated>(Assert.Single(slot.DomainEvents));
+        Assert.Equal(original.StartUtc, updated.OriginalStart);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_RepeatMove_KeepsTheFirstOriginalStart()
+    {
+        var original = ValidRange();
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", original, 8, "Hatha", Space);
+        slot.OpenBooking();
+
+        slot.UpdateTimeRange(Shifted(original, 2), DateTimeOffset.UtcNow);
+        slot.UpdateTimeRange(Shifted(original, 5), DateTimeOffset.UtcNow);
+
+        Assert.Equal(original.StartUtc, slot.OriginalStart);
+        Assert.Equal(Shifted(original, 5).StartUtc, slot.TimeRange!.Value.StartUtc);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_OnADraft_DoesNotSetOriginalStart()
+    {
+        var original = ValidRange();
+        var slot = ScheduleSlot.CreateDraft(TenantId.New(), "Чернетка", timeRange: original, capacity: 8, discipline: "Hatha");
+
+        slot.UpdateTimeRange(Shifted(original, 2), DateTimeOffset.UtcNow);
+
+        Assert.Equal(ScheduleSlotStatus.Draft, slot.Status);
+        Assert.Null(slot.OriginalStart);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_OnACancelledSlot_IsRefusedAndLeavesOriginalStartUnset()
+    {
+        var original = ValidRange();
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", original, 8, "Hatha", Space);
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
+
+        Assert.Throws<InvalidOperationException>(() => slot.UpdateTimeRange(Shifted(original, 2), DateTimeOffset.UtcNow));
+
+        Assert.Null(slot.OriginalStart);
+    }
+
     // ── #3067 — a class that has begun is a record of what happened ──────
     //
     // The rule is not "past classes are frozen" but the narrower one: fields OTHER AGGREGATES point at

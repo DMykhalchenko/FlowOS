@@ -416,6 +416,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("moved_online_at_utc");
 
+                    b.Property<DateTimeOffset?>("OriginalStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("original_start_utc");
+
                     b.Property<long?>("PriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("price_kopecks");

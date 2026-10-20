@@ -457,6 +457,15 @@ This is a source of truth for:
 - Error Code: as above; `schedule.slot_not_a_draft` (`UpdateDraftDetails` on a slot that is open), `schedule.slot_has_no_time` (a reader of classes met a timeless draft — `ScheduledRange`)
 - Notes: readers of classes (feeds, calendars, availability, the public listings) read the range through `ScheduledRange`; every list is cut by a time window, which a timeless draft is in none of. A reader that can be handed a draft by id (event detail, class availability, slots-by-ids, the edit read, the claim) answers "not found" / "not open" for a draft without a time.
 
+### INV-SCH-015 — the first time people were told is kept
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7307 / DEC-201 (D13-R5) — when the time of a `BookingOpen` slot first changes, `ScheduleSlot.OriginalStart` takes the start it had before the change, and keeps it through every later move (the row strikes through the time the attendees were first told, not the previous hop). A `Draft` never sets it, because editing a draft tells nobody anything, and a cancelled slot cannot be moved at all (`schedule.class_cancelled`). An unchanged resubmission is not a move.
+- Events: `ScheduleUpdated` carries `OriginalStart` (null until the first move); outbox JSON written before the field existed still deserialises.
+- Severity: Medium
+- Error Code: none new
+- Notes: the choice left open by the issue (first move vs last move) is first move, because the row needs the first time attendees were told. Existing moved slots have no value, so their rows show no «Перенесено» until moved again.
+
 ---
 
 ## Booking

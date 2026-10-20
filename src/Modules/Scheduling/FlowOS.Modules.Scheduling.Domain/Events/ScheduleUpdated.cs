@@ -24,4 +24,7 @@ public sealed record ScheduleUpdated(
     SlotOwner Owner,
     // #6978 — the format only, NEVER the link (see SlotMeetingLinkChanged). Trailing with a default so outbox
     // JSON written before this field existed still deserialises as InPerson.
-    ClassFormat Format = ClassFormat.InPerson);
+    ClassFormat Format = ClassFormat.InPerson,
+    // #7307 — the start the attendees were first told, null until the slot's time first changes while it is open.
+    // Trailing with a default so outbox JSON written before this field existed still deserialises.
+    DateTimeOffset? OriginalStart = null);

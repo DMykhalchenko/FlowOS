@@ -38,7 +38,9 @@ public sealed record ScheduleSlotDto(
     string Format = "InPerson",
     // DEC-236 item 5 / #7385 — when an in-person class was moved online, else null. A moment, not the link: it tells a student whether they booked a
     // hall before it changed, and nothing else.
-    DateTimeOffset? MovedOnlineAtUtc = null)
+    DateTimeOffset? MovedOnlineAtUtc = null,
+    // #7307 — see ScheduleSlot.OriginalStart.
+    DateTimeOffset? OriginalStart = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -57,5 +59,6 @@ public sealed record ScheduleSlotDto(
         PriceKopecks: slot.PriceKopecks,
         ByInvitation: slot.ByInvitation,
         Format: slot.Format.ToString(),
-        MovedOnlineAtUtc: slot.MovedOnlineAtUtc);
+        MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
+        OriginalStart: slot.OriginalStart);
 }

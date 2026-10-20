@@ -44,4 +44,6 @@ public sealed record EventDetailDto(
     string EventType = "Class",
     // #6978 / DEC-163 — "InPerson" | "Online". The FORMAT only: the meeting link is never on this shared DTO
     // (public pages read it too); it leaves only through the guarded OnlineJoinClient.
-    string Format = "InPerson");
+    string Format = "InPerson",
+    // #7307 — the start the attendees were first told, when the class has been moved (D13-R5); null otherwise.
+    DateTimeOffset? OriginalStart = null);
