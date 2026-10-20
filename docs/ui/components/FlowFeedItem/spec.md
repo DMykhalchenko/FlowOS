@@ -8,7 +8,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — Feed-item (z2) · §6a flow-feed groups · TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001 |
 | **Vocabulary** | FeedItem |
 | **Mockup** | [`./mockup.html`](./mockup.html) — **required** beside this spec |
-| **Status** | spec-done |
+| **Status** | spec-done · the class row (D13) specced in #8120, built by #8121 — until then `FlowCard` still draws the person-focus row for classes |
 
 The **feed-item** — the single row composition every source projects into (classes, payments, CRM contacts, new students). One unified grid, not N cards per type; that is why an event, a payment, and a contact fit one frame. **Detail = the same item expanded**, not a separate component.
 
@@ -161,6 +161,61 @@ gain a fake focus pulse from a channel it did not ask to join.
 Static fallbacks (`@supports not (animation-timeline: view())`, `prefers-reduced-motion`) hold the same
 two endpoints — quiet / focus-rich — statically via `data-fd-now`, exactly as `fd-depth`/`fd-line`
 already degrade; the field's *animation* is dropped, not the distinction itself.
+
+## The class row — D13 (DEC-201), spec-first #8120, built by #8121
+
+> **Scope, stated once.** This section governs the row of a **class** — a feed item of `FeedItemKind.Schedule` (a slot, a booking of a slot, a class in «Актуальне», in the studio's «Розклад», in the calendar's day list). It **supersedes**, for those rows only, the person-focus row law (the three-line left column: studio · instructor · practice, with the circular accent and the capacity dots). The person-focus law stays in force for every row whose subject is **a person or a record** — a client, a student, a payer, a payment, an order, a membership — and for `ProfileEventRow`. D13-R4's last clause («the same marks in rows with a person») is how the two meet: a person row may carry the marks, it does not take the one-line anatomy. The board is `canvas/Statuses.html` (W1-M8-02); the render is [`class-row.mockup.html`](./class-row.mockup.html).
+
+**Anatomy — one line.** `time · title · teacher short · online/hybrid mark · state`, with at most two marks beside the state and, only when an action is needed, a second line.
+
+| # | Part | Rule | ID |
+|---|---|---|---|
+| 1 | Time | `HH:mm`, 17px 600, `min-width: 52px`; struck through on a moved or cancelled class | D13-R1, R5 |
+| 2 | Title | the class name, 15px 600, the essence (the person is no longer the essence on this row); ellipsised, never wrapped | D13-R1 |
+| 3 | Teacher short | first name + initial («Марія Б.»), 13px `--sumi-3`; dropped when the class has no named instructor | D13-R1 |
+| 4 | Format mark | an online / hybrid glyph, 14px, after the teacher; none for an in-person class (the hybrid glyph arrives with #7308's data) | D13-R1 |
+| 5 | Marks | at most **two** outlined 20px circles, left of the state: `₴` green — paid · `₴` terracotta — payment pending · `А` — membership · `+N` — queue. A person row carries the same marks | D13-R4 |
+| 6 | State | **exactly one**, right-aligned, 13px 600 (below) | D13-R3 |
+| 7 | Alert line | a second line, 12px, colour `fire` (`--ouchre-ink`), **only** for an alert that needs an action (below) | D13-R2 |
+
+**The state — one word, by priority** (the first that applies): **now / paused** («зараз» green, «пауза» terracotta) → **yours** (the viewer's own relation: «записано», «у черзі · N», «було», «пропущено») → **capacity** («5/8», «Повно» — §6d wording; an individual session has none, #6767) → **past** (a host's «N присутні», «завершено»; «скасовано» for a cancelled class). «чернетка» is the host's state of a draft. Row height is at least 56px (a one-line row), 72px with an alert line; the hit area is the whole row.
+
+**The alert line has two sources and the row computes neither** (D14-H8):
+
+| Alert | Source | Examples |
+|---|---|---|
+| An action someone must take | the **open `ActionItem` of the row's subject** (the same item «Потребує дії» lists, #7311) — read by the subject reference, shown only while the item is open | «Відмітьте присутніх», «Оплатіть до 09:00 · 350 ₴», «2 не оплатили · 700 ₴», «Поверніть 3 оплати · 1 050 ₴» |
+| A state of the slot | **Scheduling**, derived from the slot (`Paused` #7309, `OriginalStart` #7307) — not an `ActionItem` | «Пауза · продовжимо о 12:40», «Перенесено на 20:30» |
+
+**Past, cancelled, moved** (D13-R5, R6). A past class is muted (opacity 0.6 on time, title, teacher and state) **unless it has an alert** — then it reads at full weight, because someone has to act. A cancelled class is struck through (time and title) and says «скасовано»; with an alert it is not muted. A moved class shows the **struck original time** and the alert «Перенесено на …». A host's past class shows «N присутні» (the attended count, `RunAttendedCount`); the viewer's own past class shows «було» / «пропущено» (`ViewerPastMark`).
+
+**Accessibility** (WCAG 2.2 AA; the mockup carries each of these, both themes side by side).
+
+- **The row's accessible name is its meaning, not its parts**: «time, title, teacher, state, alert» — e.g. «10:00, Mat Pilates, Катерина Л., записано, Оплатіть до 09:00 · 350 ₴». The state and the alert are in the name because they are why the row is on screen. The row is one control (`role="button"` / the host's link), the whole row is the hit area, and its focus ring is `:focus-visible` — 2px `--take`, drawn inset so it is not clipped by the column; hover is `--key-press`.
+- **A mark names itself** (`aria-label`, never the glyph): «сплачено», «очікує оплати», «абонемент», «у черзі, N». The format mark names itself too («онлайн», «гібрид»). The marks are decoration for a sighted reader only in the sense that the row's name already carries the state; the alert line always repeats a pending payment in words, so the mark is never the only carrier.
+- **The two `₴` differ by more than colour** (WCAG 1.4.1): green = **solid** outline, terracotta = **dashed** outline, in the mockup; the board draws them by colour alone, so this is a shape channel added to it (Decision 7 below).
+- **The muted past is made with ink and weight, not opacity** (Decision 8). Measured on the live tokens: `--sumi` at opacity 0.6 on `--paper` is **3.69:1** in the light theme (below the 4.5:1 AA floor for 13–17px text; 5.72:1 in dark), while `--sumi-2` is **5.99:1** light / **7.25:1** dark. The state words `--take-ink` (5.33 / 7.39) and the alert's `--ouchre-ink` (5.20 / 7.27) pass in both themes. This is the same trade the feed's opacity ladder already settled (§6a-floor, #3572).
+- **Strikethrough is never the only signal**: a cancelled row says «скасовано», a moved row carries «Перенесено на …».
+
+**What this retires on a class row** (named, so nothing is removed by silence): the circular avatar accent and the element aura, the studio eyebrow, the three-line left column, the **capacity dots** (capacity is the state word), the «зараз» focus row's bold take-ink essence (the lit state «зараз» replaces it) and the `FlowFeedItem` right-stripe order of #6845. The ambient field (#5939) and the guest-instructor marker (#4936) are **not decided here** — see the open points. `Stream` rows (the student's living stream, #3334) take the same anatomy; they simply show no past mark.
+
+**Decisions** (`Decision: … — источник: …`):
+
+1. **Decision: the class row replaces the person-focus law for `Schedule`-kind rows only; person and record rows keep it.** — source: D13-R1 and R4 («the same marks in rows with a person» presupposes person rows survive); the Statuses board draws class rows only, so it decides nothing about person rows.
+2. **Decision: capacity is the state word («5/8», «Повно»); the capacity dots are not drawn on a class row.** — source: D13-R3, board Statuses («1/12», «Повно»).
+3. **Decision: when three marks apply, the order is `+N`, `₴`, `А`, and the first two are drawn.** — source: none ratified; the three are never all true at once in the boards (a membership-covered class is not separately paid), so the rule only names a tie-break. Flagged for the registry.
+4. **Decision: the row is 56px min / 72px with an alert, the whole row is the hit area, and a title that does not fit is ellipsised on the one line.** — source: board Statuses (the truncated «Вечірня він…»), §9 touch targets.
+5. **Decision: the studio is not named in the row.** — source: boards draw none; a row opens its sheet for it. A mixed-studio feed («Актуальне» of a student following several) loses the studio eyebrow — see the open points; **the reviewer's reading is that this is what a person reads in the row, so it goes to the owner as a question** (below), not as a default.
+6. **Decision: the accessible name of the row is «time, title, teacher, state, alert»; a mark carries its own `aria-label`; the focus ring is the 2px inset `--take`.** — source: component-canon §9, review of #8123.
+7. **Decision: the pending `₴` is drawn with a dashed outline, the paid `₴` solid, so the two differ by shape as well as colour.** — source: WCAG 1.4.1, review of #8123 (the board draws them by colour alone; the dash is an addition to the board).
+8. **Decision: the past/cancelled muting is `--sumi-2` ink at weight 500, not `opacity: 0.6`.** The intent of D13-R5 («muted») is kept; the means changes because the opacity fails AA in the light theme (3.69:1 measured). — source: component-canon §9 / §6a-floor (#3572), review of #8123.
+
+**Open points** (none blocks S0; recommendations in brackets):
+- **Studio in a mixed-studio feed** («Актуальне», a student's calendar) — **an owner question** (the reviewer: it is what a person reads in the row). The boards omit it. [Recommendation: show the studio as a trailing word after the teacher only where the loaded set mixes studios (the `FeedEyebrowPolicy` rule, #5948), never a second line; none in a single-studio cell.]
+- **The ambient field (#5939) and the element aura.** The boards draw no aura on a class row. [Retired with the avatar; the discipline stays in the sheet and the filter.]
+- **Guest-instructor marker (#4936, «· гість»)** lived in the eyebrow that this row drops. [A one-word suffix to the teacher short: «Марія Б. · гість»; viewer-relative as before (DEC-131).]
+- **The hybrid glyph** is drawn from #7308's `ClassFormat.Hybrid`; the online glyph exists. [Register a `hybrid` glyph in `FlowIcon`, three tiers, with S1.]
+- **Marks on person rows** (D13-R4 «the same marks in rows with a person») — which person rows, and where the mark sits in the person anatomy, is not on a board. [Only the «Гроші» host rows of the board: the pending-payment mark beside the attended count.]
 
 ## Capacity
 
