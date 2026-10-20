@@ -22,7 +22,7 @@
     <div class="cls-card-head">
     @if (!cancelled && !string.IsNullOrWhiteSpace(Slot.ImageUrl))
     {
-        <img class="cls-card-cover" src="@Slot.ImageUrl" alt="" loading="lazy" decoding="async" />
+        <img class="cls-card-cover" src="@Slot.ImageUrl" alt="" loading="lazy" decoding="async" data-hide-on-error />
     }
     <div class="cls-card-body">
         <div class="cls-card-title">@Slot.Title</div>
