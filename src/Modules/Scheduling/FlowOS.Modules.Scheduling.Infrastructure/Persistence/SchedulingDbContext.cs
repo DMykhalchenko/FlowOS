@@ -102,6 +102,7 @@ public sealed class SchedulingDbContext : DbContext
              .HasDefaultValue(ClassFormat.InPerson);
             b.Property(s => s.MovedOnlineAtUtc).HasColumnName("moved_online_at_utc");
             b.Property(s => s.OriginalStart).HasColumnName("original_start_utc");
+            b.Property(s => s.ResumeAtUtc).HasColumnName("resume_at_utc");
             b.Property(s => s.MeetingLink)
              .HasConversion(
                  v => v.HasValue ? v.Value.Value : null,

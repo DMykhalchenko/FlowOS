@@ -972,6 +972,15 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Error Codes: `schedule.slot_not_found`, `schedule.meeting_link_requires_online`, `schedule.meeting_link_invalid`,
   `schedule.meeting_link_too_long`, `schedule.slot_already_ended`, `schedule.class_cancelled`
 
+### PauseSlot / ResumeSlot
+- Owning Context: Scheduling
+- Aggregate: ScheduleSlot
+- Purpose: #7309 / DEC-182 item 3, DEC-192 F2 — the host stops a class by hand (`Pause`, with the time it goes on) and puts it back (`Resume`). No reason is asked.
+- Preconditions: Pause — the slot is `BookingOpen` (not a draft, not cancelled, not already paused), has not ended, and the resume time is in the future. Resume — the slot is `Paused`. A tenant-scoped caller is authorised upstream and the lookup is scoped to the tenant; a venue-less slot's caller must be its practitioner owner (anything else answers `schedule.slot_not_found`).
+- State Transition: `BookingOpen -> Paused (ResumeAtUtc set) -> BookingOpen (ResumeAtUtc cleared)`; `Paused -> Cancelled` is the ordinary cancel.
+- Events Produced: `ClassPaused` (with the resume time), `ClassResumed`. Resume time passing raises nothing: it is a promise shown to people, not a timer.
+- Error Codes: `schedule.slot_not_found`, `schedule.class_cancelled`, `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
+
 ### RequestBooking
 - Owning Context: Booking
 - Aggregate: Booking
