@@ -216,7 +216,8 @@
                         @foreach (var item in _panelDay.Items)
                         {
                             var it = item;
-                            <CalendarDayRow Element="@it.AccentElement"
+                            <CalendarDayRow Item="@it"
+                                            Element="@it.AccentElement"
                                             HasDiscipline="@it.HasDiscipline"
                                             Initial="@NameInitials.Of(RowEssence(it))"
                                             AvatarRef="@it.InstructorPhotoUrl"

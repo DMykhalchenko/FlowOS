@@ -1,6 +1,9 @@
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -11,6 +14,97 @@ namespace FlowOS.Tests.Component;
 // booking/tracked distinction, capacity, and any past/payment mark.
 public sealed class CalendarDayRowTests : FlowOSTestContext
 {
+    private static readonly DateTimeOffset Start = new(2027, 3, 2, 16, 0, 0, TimeSpan.Zero);
+
+    private static FeedEventItemDto ClassItem(bool individual = false) =>
+        new(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddHours(1), "Простір Дихання", "Марія Бондар", CapacityTotal: 12, CapacityBooked: 5, IsIndividual: individual);
+
+    private IRenderedComponent<CalendarDayRow> RenderHosted(
+        bool flagOn, string? eyebrow = null, CalendarEventSource source = CalendarEventSource.Own, bool showSource = false, string? typeLabel = null)
+    {
+        Services.AddSingleton<IReleaseFlagGate>(flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow) : new OffReleaseFlagGate());
+        return Render<CalendarDayRow>(p => p
+            .Add(c => c.Item, ClassItem())
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.Eyebrow, eyebrow)
+            .Add(c => c.Source, source)
+            .Add(c => c.ShowSource, showSource)
+            .Add(c => c.TypeLabel, typeLabel)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+    }
+
+    // #8135 — the day list takes the class row only while Release.Feed.ClassRow is on; off, the shipped row is untouched.
+    [Fact]
+    public void WithTheFlagOff_TheShippedRowIsDrawn_NotTheClassRow()
+    {
+        var cut = RenderHosted(flagOn: false);
+
+        Assert.NotEmpty(cut.FindAll(".cdr"));
+        Assert.Empty(cut.FindAll(".cr"));
+    }
+
+    [Fact]
+    public void WithTheFlagOn_ADayRowOfAClass_IsTheClassRow()
+    {
+        var cut = RenderHosted(flagOn: true);
+
+        Assert.NotEmpty(cut.FindAll(".cr"));
+        Assert.Empty(cut.FindAll(".cdr"));
+        Assert.Equal("5/12", cut.Find(".cr-s").TextContent.Trim());
+    }
+
+    [Fact]
+    public void WithTheFlagOn_NoItem_KeepsTheShippedRow()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+
+        var cut = Render<CalendarDayRow>(p => p.Add(c => c.Title, "Class").Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.NotEmpty(cut.FindAll(".cdr"));
+        Assert.Empty(cut.FindAll(".cr"));
+    }
+
+    // The two things the calendar keeps of its own: the source chip above the state, and «Індивідуальне» as a plain word after the teacher.
+    [Fact]
+    public void TheSourceChip_RidesAboveTheState_AndIsPartOfTheRowsName()
+    {
+        var cut = RenderHosted(flagOn: true, source: CalendarEventSource.FollowedTeacher, showSource: true);
+
+        var column = cut.Find(".cr-sc");
+        Assert.NotNull(column.QuerySelector(".csm"));
+        Assert.NotNull(column.QuerySelector(".cr-s"));
+        Assert.True(column.InnerHtml.IndexOf("csm", StringComparison.Ordinal) < column.InnerHtml.IndexOf("cr-s ", StringComparison.Ordinal));
+        Assert.Contains(column.QuerySelector(".csm")!.TextContent, cut.Find(".cr").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void AnOwnClass_DrawsNoChip_AndNoWrapper()
+    {
+        var cut = RenderHosted(flagOn: true, source: CalendarEventSource.Own, showSource: true);
+
+        Assert.Empty(cut.FindAll(".csm"));
+        Assert.Empty(cut.FindAll(".cr-sc"));
+    }
+
+    [Fact]
+    public void TheIndividualWord_FollowsTheTeacher_AsAPlainWord_NotInTheStateSlot()
+    {
+        var cut = RenderHosted(flagOn: true, typeLabel: "Individual");
+
+        var words = cut.FindAll(".cr-w").Select(w => w.TextContent).ToList();
+        Assert.Equal(["Марія Б.", "Individual"], words);
+        Assert.DoesNotContain("Individual", cut.Find(".cr-s").TextContent);
+    }
+
+    // The positive half and the negative half are two tests: a context takes its services once.
+    [Fact]
+    public void ADayThatMixesStudios_NamesTheStudio_AfterTheTeacher() =>
+        Assert.Contains("Простір Дихання", RenderHosted(flagOn: true, eyebrow: "Простір Дихання").Find(".cr-b").TextContent);
+
+    [Fact]
+    public void ADayOfOneStudio_DropsTheStudio() =>
+        Assert.DoesNotContain("Простір Дихання", RenderHosted(flagOn: true, eyebrow: null).Find(".cr-b").TextContent);
+
     [Fact]
     public void RendersTitleDetailAndTime()
     {
