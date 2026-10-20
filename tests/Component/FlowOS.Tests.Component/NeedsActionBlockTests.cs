@@ -16,7 +16,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Guid? slotId = null) =>
         new(new ActionItemDto(
                 Guid.NewGuid(), type, ActionItemSubjectKind.Slot, Guid.NewGuid(), deadline, Now.AddHours(-1), startsAt,
-                ActionItemStatus.Open, null, forSpace),
+                ActionItemStatus.Open, null, forSpace, null),
             title, slotId);
 
     private IRenderedComponent<NeedsActionBlock> RenderBlock(IReadOnlyList<ActionItemRow> rows, EventCallback<ActionItemRow>? onOpen = null)

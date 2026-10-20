@@ -393,6 +393,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<IPersonalNotificationsClient, NullPersonalNotificationsClient>();
         // #7311 — «Потребує дії» at the top of Актуальне reads through this; a test that wants rows registers its own.
         Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IActionItemsClient, NullActionItemsClient>();
+        // #8142 — the sums behind a class row's money lines; a test that wants lines registers its own.
+        Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, NullClassMoneyClient>();
         Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         // #6257 — the feed marks notifications read through this, and the bell listens on the signal.
         Services.AddScoped<NotificationReadSignal>();
@@ -620,6 +622,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<bool> MarkRowReadAsync(PlatformActorId actorId, Guid rowId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+    }
+
+    private sealed class NullClassMoneyClient : FlowOS.Web.Notifications.ActionItems.IClassMoneyClient
+    {
+        public Task<IReadOnlyDictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>> GetAsync(
+            IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> rows, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>>(new Dictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>());
     }
 
     private sealed class NullActionItemsClient : FlowOS.Web.Notifications.ActionItems.IActionItemsClient

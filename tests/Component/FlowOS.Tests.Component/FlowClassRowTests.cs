@@ -48,6 +48,32 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheHostsMoneyLine_IsTheAlertLine_WithTheDashedMark()
+    {
+        var cut = Render<FlowClassRow>(p => p
+            .Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(-5)))
+            .Add(x => x.HideEyebrow, true).Add(x => x.Now, Now)
+            .Add(x => x.Alert, "2 unpaid · 700 ₴").Add(x => x.AlertKind, ClassRowAlertKind.Unpaid));
+
+        Assert.Equal("2 unpaid · 700 ₴", cut.Find(".cr-al").TextContent);
+        Assert.Single(cut.FindAll(".cr-mk--pending"));
+        Assert.Contains("2 unpaid · 700 ₴", cut.Find(".cr").GetAttribute("aria-label"));
+        Assert.DoesNotContain("cr--muted", cut.Find(".cr").ClassName);
+    }
+
+    [Fact]
+    public void ARefundLine_IsDrawnOnACancelledClass_WithNoMoneyMark()
+    {
+        var cut = Render<FlowClassRow>(p => p
+            .Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(-5)))
+            .Add(x => x.HideEyebrow, true).Add(x => x.Now, Now)
+            .Add(x => x.Alert, "Refund 3 payments · 1 050 ₴").Add(x => x.AlertKind, ClassRowAlertKind.RefundOwed));
+
+        Assert.Equal("Refund 3 payments · 1 050 ₴", cut.Find(".cr-al").TextContent);
+        Assert.Empty(cut.FindAll(".cr-mk"));
+    }
+
+    [Fact]
     public void AClassNobodyWaitsFor_DrawsNoQueueMark() => Assert.Empty(Render(Item(booked: 12, queue: 0)).FindAll(".cr-mk--queue"));
 
     [Fact]

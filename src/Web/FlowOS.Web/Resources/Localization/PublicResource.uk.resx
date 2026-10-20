@@ -5160,6 +5160,24 @@
   <data name="ClassRow.AlertMoved" xml:space="preserve">
     <value>Перенесено на {0}</value>
   </data>
+  <data name="ClassRow.AlertUnpaidOne" xml:space="preserve">
+    <value>{0} не оплатив · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertUnpaidFew" xml:space="preserve">
+    <value>{0} не оплатили · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertUnpaidMany" xml:space="preserve">
+    <value>{0} не оплатили · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertRefundOne" xml:space="preserve">
+    <value>Поверніть {0} оплату · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertRefundFew" xml:space="preserve">
+    <value>Поверніть {0} оплати · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertRefundMany" xml:space="preserve">
+    <value>Поверніть {0} оплат · {1} ₴</value>
+  </data>
   <data name="ClassRow.AlertMarkAttendance" xml:space="preserve">
     <value>Відмітьте присутніх</value>
   </data>
