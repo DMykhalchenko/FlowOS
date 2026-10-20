@@ -2670,6 +2670,30 @@ Email: {Email}
   <data name="Wizard.Premises.Nearby.DistanceHint" xml:space="preserve">
     <value>Від 1 до 20 000 метрів пішки.</value>
   </data>
+  <data name="Wizard.Premises.StepHall" xml:space="preserve">
+    <value>Новий зал</value>
+  </data>
+  <data name="Wizard.Premises.HallName" xml:space="preserve">
+    <value>Назва зали</value>
+  </data>
+  <data name="Wizard.Premises.HallCapacity" xml:space="preserve">
+    <value>Місткість</value>
+  </data>
+  <data name="Wizard.Premises.HallProfileNote" xml:space="preserve">
+    <value>Тип і режим належать простору — змінюються в його налаштуваннях.</value>
+  </data>
+  <data name="Wizard.Premises.HallPhotoAdd" xml:space="preserve">
+    <value>Додати фото</value>
+  </data>
+  <data name="Wizard.Premises.HallPhotoAlt" xml:space="preserve">
+    <value>Фото зали</value>
+  </data>
+  <data name="Wizard.Premises.HallPhotoTooLarge" xml:space="preserve">
+    <value>Файл завеликий. Оберіть менший.</value>
+  </data>
+  <data name="Wizard.Premises.HallPhotoError" xml:space="preserve">
+    <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Заняття</value>
   </data>

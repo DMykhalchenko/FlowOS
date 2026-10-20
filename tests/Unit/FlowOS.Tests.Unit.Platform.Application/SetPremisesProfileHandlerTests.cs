@@ -54,3 +54,32 @@ public sealed class SetPremisesProfileHandlerTests
         Assert.Equal(OperatingMode.Rental, other.OperatingMode);
     }
 }
+
+// «Додати зал» shows the space's kind and mode read-only (#8136).
+public sealed class GetPremisesProfileHandlerTests
+{
+    [Fact]
+    public async Task ReadsTheKindAndTheModeOfThatTenantOnly()
+    {
+        var repo = new FakeTenantRepository();
+        var mine = Tenant.Create(TenantId.New(), "Studio A", "studio-a");
+        mine.SetPremisesProfile(PremisesKind.Classroom, OperatingMode.OwnSchedule);
+        var other = Tenant.Create(TenantId.New(), "Studio B", "studio-b");
+        other.SetPremisesProfile(PremisesKind.Office, OperatingMode.Both);
+        repo.Add(mine);
+        repo.Add(other);
+
+        var profile = await new GetPremisesProfileHandler(repo).HandleAsync(new GetPremisesProfileQuery(mine.Id), CancellationToken.None);
+
+        Assert.Equal(new PremisesProfileDto(PremisesKind.Classroom, OperatingMode.OwnSchedule), profile);
+    }
+
+    [Fact]
+    public async Task AnUnknownTenant_IsATypedRefusal_NotADefault()
+    {
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new GetPremisesProfileHandler(new FakeTenantRepository()).HandleAsync(new GetPremisesProfileQuery(TenantId.New()), CancellationToken.None));
+
+        Assert.Equal("tenant.not_found", error.Message);
+    }
+}

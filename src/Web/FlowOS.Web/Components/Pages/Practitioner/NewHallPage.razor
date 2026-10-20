@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/spaces/new-hall"
+@attribute [Authorize]
+@inject NavigationManager Nav
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+
+<PageTitle>@Shared["Wizard.Premises.StepHall"] — FlowOS</PageTitle>
+
+@* #7359 / #8136 — the entry «Додати зал» of the premises wizard while its «Створити» is not built (slice 5b-5): the hall mode of the host on its OWN address, dark behind
+   `Release.Spaces.PremisesWizard` (an unknown address while the flag is off). `/practitioner/venues/new` keeps the flat form — staging runs every flagged thing, and a hall
+   step that cannot yet save must not replace the form that can. The last slice of the hall path moves the entry there and removes this page. See
+   docs/ui/pages/practitioner/venues/spec.md → Premises wizard. *@
+@if (_enabled)
+{
+    <PremisesWizardHost Mode="PremisesWizardMode.Hall" />
+}
+
+@code {
+    [Inject] private IStringLocalizer<SharedResource> Shared { get; set; } = default!;
+
+    private bool _enabled;
+
+    protected override void OnInitialized()
+    {
+        _enabled = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard);
+        if (!_enabled)
+            Nav.NavigateTo("/error/404");
+    }
+}
