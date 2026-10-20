@@ -42,6 +42,9 @@
     // «Змінити» on a row raises the step it edits; the host decides whether to go (D13-W2: a jump validates on the way).
     [Parameter] public EventCallback<int> OnEdit { get; set; }
 
+    // The studio's trial-class policy is on (the page reads it from Payments).
+    [Parameter] public bool StudioTrialPolicy { get; set; }
+
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     private IReadOnlyList<(string Label, string Value, int Step)> Rows() =>
@@ -135,6 +138,10 @@
             var price = Model.Price <= 0
                 ? Shared["Wizard.Review.Free"].Value
                 : string.Format(Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture));
+
+            // The studio's first-class-free policy shows beside a priced class (board EditOverview: «14 у залі · 350 ₴ · перше безкоштовне»).
+            if (StudioTrialPolicy && Model.Price > 0)
+                price = $"{price} · {Shared["Wizard.Review.TrialSuffix"].Value}";
 
             // «Індивідуальне» is one seat by definition (the «Місць» control is hidden in step 4), so the seat count would
             // only restate what «Що» already says — show the price alone.

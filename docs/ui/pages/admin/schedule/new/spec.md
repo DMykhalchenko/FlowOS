@@ -49,7 +49,7 @@
 | | | **Учасники** — who may book and how many seats (owner, Q7) | field |
 | | | **Ціна, ₴** | field |
 | | | **Абонементи** (owner, Q2; D13-W1) — in the payment block: which of the space's memberships are accepted. **Only when the organiser is a space**; for «особисто» there is no such block | rows |
-| | | **Перше заняття безкоштовне** — «для нових учнів простору» | switch — a **read-out of the studio policy**, see *Domain not yet built* |
+| | | **Перше заняття безкоштовне** — «для нових учнів простору» | a **fact line, not a switch** (owner 2026-10-20): «Перше заняття безкоштовне · діє політика простору», drawn only while the studio's policy is on **and** the class has a price; no policy — no line. See *Domain not yet built* |
 | | | **Черга, коли повно** — «звільнене місце — першому в черзі» | switch |
 | | | for a **person as organiser** (D21-P1/P2, DEC-250): **Оплата** «Передоплата \| На місці», **Перше заняття** «Безкоштовно \| −50% \| Повна \| Своя» («Своя» opens «Знижка на перше заняття · %»), «Черга, коли повно» | segments · switch |
 | | | once the class has a booking (D21-P3): the payment segments are inert with the line «Умови оплати зафіксовано · 3 записи» | read-out |
@@ -94,7 +94,7 @@ The wizard uses `FlowDock`'s *contextual, morphed keys* mode (Mode 3 of [`FlowDo
 ### Domain not yet built — the wizard shows a read-out, it does not invent a field
 
 - **Hybrid** («Онлайн + офлайн», #7308): the third segment and its hint are drawn; the link/venue rules need the domain slice (DEC-196 item 3).
-- **«Перше заняття безкоштовне»** is today a **tenant policy** (Payments `TenantTrialPolicy`, Booking `TrialClassClaimed`), not a per-class field. For a space the switch is a **read-out of that policy** until the per-class `PaymentTerms` + `TrialOffer` of DEC-250 are built; Booking does not yet charge the discount (DEC-250 item 3). The UI implements no domain that is not there.
+- **«Перше заняття безкоштовне»** is today a **tenant policy** (Payments `TenantTrialPolicy`, Booking `TrialClassClaimed`), not a per-class field. For a space it is a **read-out of that policy** — a fact line on step 4 (and «· перше безкоштовне» after the price on the overview, board EditOverview) — until the per-class `PaymentTerms` + `TrialOffer` of DEC-250 are built; Booking does not yet charge the discount (DEC-250 item 3). The UI implements no domain that is not there.
 - **Cancellation terms:** no per-class terms exist (the window lives on the owner — `Tenant.CancellationWindowHours` / `PractitionerProfile.CancellationWindowHours`, D26-K5) and no canvas draws a control for them, so the wizard shows none.
 - **«Пауза» (#7309)** is not part of the wizard: it is a dock key of the slot's detail sheet (D12-F2).
 - **Parts of a practice** (DEC-226 W1), the **D17 online quota**, **instructors** (DEC-254) and `SlotHostingRequest` (DEC-249 K1) may land after the wizard shell; each step draws its rows only when its domain exists.
