@@ -6,7 +6,6 @@
 @using FlowOS.Web.Scheduling
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<AdminResource> Admin
 @inject StudioTime StudioClock
 
 @* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
@@ -22,7 +21,7 @@
                  Step="_step"
                  StepCount="StepCount"
                  StepTitles="_titles"
-                 Eyebrow="@(_isEdit ? Admin["EditSlot.PageTitle"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
+                 Eyebrow="@(_isEdit ? Shared["Wizard.Event.EyebrowEdit"].Value : Shared["Wizard.Event.Eyebrow"].Value)"
                  FinishLabel="@Shared["Wizard.Event.Finish"].Value"
                  OnCancel="CancelAsync"
                  OnBack="BackAsync"

@@ -149,12 +149,14 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.Equal([4, 4], _edited);
     }
 
-    // The overview's note names «Чернетка» and «Створити заняття». An existing class has neither, so its overview shows no note (#7317 E1);
-    // the same step on a NEW class keeps it — the positive half of the assertion, so an absent selector cannot pass it.
+    // A new class says what «Чернетка» / «Створити заняття» do; an existing class has neither, so its overview says what a change does to those already
+    // booked (board W1-M5-06 EditOverview). Both notes are asserted by text, so a swap or a missing note cannot pass (#7317 E2).
     [Fact]
-    public void TheNote_IsShownForANewClass_AndNotForAnExistingOne()
+    public void TheNote_ForANewClassIsTheDraftNote_AndForAnExistingOneItIsTheNotifyNote()
     {
-        Assert.Single(RenderReview(Model()).FindAll(".wzr-note"));
+        var created = RenderReview(Model()).Find(".wzr-note").TextContent;
+        Assert.Contains("Draft", created);
+        Assert.DoesNotContain("notifies", created);
 
         var existing = EventWizardModel.FromSlot(
             new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", DateTimeOffset.UtcNow.AddDays(2), DateTimeOffset.UtcNow.AddDays(2).AddHours(1), 14, HallId, "vinyasa",
@@ -163,6 +165,8 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         var cut = RenderReview(existing);
 
         Assert.NotEmpty(cut.FindAll(".wzr-row"));
-        Assert.Empty(cut.FindAll(".wzr-note"));
+        var edited = cut.Find(".wzr-note").TextContent;
+        Assert.Contains("notifies those booked", edited);
+        Assert.DoesNotContain("Draft", edited);
     }
 }
