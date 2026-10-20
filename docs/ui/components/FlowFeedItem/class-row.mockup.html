@@ -12,7 +12,7 @@ h1{font-size:15px;margin:0 0 2px}h2{font:600 11px var(--sans);letter-spacing:.08
 .sub{color:var(--sumi-2);font-size:12px;margin:0 0 16px;max-width:560px}
 .tt{position:fixed;top:14px;right:16px;z-index:9;font:12px var(--sans);color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
-.col{width:390px;background:var(--paper);border:1px solid var(--line-1);border-radius:14px;padding:6px 0 10px}
+.col{width:390px;background:var(--paper);color:var(--sumi);border:1px solid var(--line-1);border-radius:14px;padding:6px 0 10px}
 .col.wide{width:760px}
 .cap{font-size:11px;color:var(--sumi-2);margin:0 0 6px;max-width:390px}
 /* the row */
@@ -29,17 +29,18 @@ h1{font-size:15px;margin:0 0 2px}h2{font:600 11px var(--sans);letter-spacing:.08
 .al{font:12px var(--sans);color:var(--ouchre-ink);margin-top:2px}
 .s{display:flex;align-items:center;gap:8px;justify-self:end;font:600 13px var(--sans);white-space:nowrap}
 .mk{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1.5px solid currentColor;font:700 11px var(--sans)}
-.mk.paid{color:var(--take-ink)}.mk.pend{color:var(--ouchre-ink)}.mk.mem{color:var(--sumi-2)}.mk.q{color:var(--sumi-2)}
+.mk.paid{color:var(--take-ink)}.mk.pend{color:var(--ouchre-ink);border-style:dashed} /* the two ₴ differ by the outline too (dashed = pending), not by colour alone — WCAG 1.4.1 */.mk.mem{color:var(--sumi-2)}.mk.q{color:var(--sumi-2)}
 .s.now{color:var(--take-ink)}.s.pause{color:var(--ouchre-ink)}.s.yours{color:var(--take-ink)}.s.cap{color:var(--sumi)}.s.past{color:var(--sumi-2)}
-.r.past:not(.has-alert) .t,.r.past:not(.has-alert) .n,.r.past:not(.has-alert) .w,.r.past:not(.has-alert) .s{opacity:.6}
+/* muted = ink + weight, NOT opacity: sumi at opacity .6 is 3.69:1 on the light paper (< AA 4.5); --sumi-2 is 5.99:1 light / 7.25:1 dark */
+.r.past:not(.has-alert) .t,.r.past:not(.has-alert) .n,.r.past:not(.has-alert) .s{color:var(--sumi-2);font-weight:500}
 .r.cancelled .t,.r.cancelled .n{text-decoration:line-through}
-.r.cancelled:not(.has-alert) .t,.r.cancelled:not(.has-alert) .n,.r.cancelled:not(.has-alert) .w,.r.cancelled:not(.has-alert) .s{opacity:.6}
+.r.cancelled:not(.has-alert) .t,.r.cancelled:not(.has-alert) .n,.r.cancelled:not(.has-alert) .s{color:var(--sumi-2);font-weight:500}
 .r.moved .t{text-decoration:line-through}
 .empty{padding:20px 16px;color:var(--sumi-2);font-size:13px}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>The D13 class row</h1>
-<p class="sub">One line — <b>time · title · teacher short · online/hybrid mark · state</b>. One state on the right by priority (now/paused → yours → capacity → past); up to two outlined marks beside it; a second line only for an alert that needs an action. The same rows serve the studio schedule, «Актуальне» and the calendar. Hover and the focus ring are live; ◐ switches the theme.</p>
+<p class="sub">One line — <b>time · title · teacher short · online/hybrid mark · state</b>. One state on the right by priority (now/paused → yours → capacity → past); up to two outlined marks beside it; a second line only for an alert that needs an action. The same rows serve the studio schedule, «Актуальне» and the calendar. Hover and the focus ring are live. Every list is drawn in BOTH themes side by side (the right-hand column is `data-theme="dark"`); ◐ still switches the whole page.</p>
 
 <h2>Anatomy — what each part is called in the spec</h2>
 <div class="row"><div class="col" id="anatomy"></div>
@@ -49,13 +50,13 @@ Order of the marks when three apply: <b>+N</b> queue, then <b>₴</b>, then <b>�
 The studio name is not in the row: the boards draw none, and a row opens its sheet for the rest (open point in the spec).</div></div>
 
 <h2>Заняття · Розклад і календар (host, teacher)</h2>
-<div class="row"><div class="col" id="host"></div></div>
+<div class="row"><div class="col" id="host"></div><div class="col" id="hostD" data-theme="dark"></div></div>
 
 <h2>Учень · Актуальне й календар</h2>
-<div class="row"><div class="col" id="student"></div></div>
+<div class="row"><div class="col" id="student"></div><div class="col" id="studentD" data-theme="dark"></div></div>
 
 <h2>Гроші · Хост і викладач</h2>
-<div class="row"><div class="col" id="money"></div></div>
+<div class="row"><div class="col" id="money"></div><div class="col" id="moneyD" data-theme="dark"></div></div>
 
 <h2>1440 — the same row in the list column (a row does not grow, the column does)</h2>
 <div class="row"><div class="col wide" id="wide"></div></div>
@@ -68,7 +69,8 @@ const MK={paid:['paid','₴'],pend:['pend','₴'],mem:['mem','А'],q:['q','+2']}
 function row(r){
   const marks=(r.marks||[]).slice(0,2).map(k=>`<span class="mk ${MK[k][0]}" aria-label="${{paid:'сплачено',pend:'очікує оплати',mem:'абонемент',q:'черга'}[k]}">${k==='q'&&r.q?'+'+r.q:MK[k][1]}</span>`).join('');
   const cls=['r',r.past?'past':'',r.cancelled?'cancelled':'',r.moved?'moved':'',r.alert?'has-alert':''].filter(Boolean).join(' ');
-  return `<div class="${cls}" tabindex="0" role="button">
+  const name=[r.t,r.n,r.w,r.s,r.alert].filter(Boolean).join(', ');
+  return `<div class="${cls}" tabindex="0" role="button" aria-label="${name}">
     <span class="t">${r.t}</span>
     <span class="b"><span class="l1"><span class="n">${r.n}</span><span class="w">${r.w||''}</span>${r.m?`<span class="m" aria-label="${r.m==='mon'?'онлайн':'гібрид'}">${I[r.m]}</span>`:''}</span>${r.alert?`<div class="al">${r.alert}</div>`:''}</span>
     <span class="s ${r.k}">${marks}<span>${r.s}</span></span></div>`;
@@ -98,6 +100,7 @@ const MONEY=[
 ];
 const put=(id,rows)=>document.getElementById(id).innerHTML=rows.map(row).join('');
 put('host',HOST);put('student',STUDENT);put('money',MONEY);
+put('hostD',HOST);put('studentD',STUDENT);put('moneyD',MONEY); // each theme side by side: the fire/terracotta, take-ink and muted-past contrast is read here, not only behind the ◐ toggle
 put('wide',[HOST[1],HOST[3],HOST[7],{...STUDENT[2]}]);
 document.getElementById('anatomy').innerHTML=row({t:'10:00',n:'Mat Pilates',w:'Катерина Л.',m:'mon',k:'yours',s:'записано',marks:['pend'],alert:'Оплатіть до 09:00 · 350 ₴'});
 </script>

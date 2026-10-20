@@ -352,3 +352,5 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 **FlowFilter S0 (#8114):** R19 и R20 внесены в `component-canon.md` (новый §6a-filter + пометки у плашки и §6a-subview); спека и макет — `components/FlowFilter/`. Новых пунктов не добавлено.
 
 **Feed row S0 (#8120):** R49 дополнен — строка класса D13 теперь описана в `components/FlowFeedItem/spec.md` и `components/CalendarDayRow/spec.md`, макет `components/FlowFeedItem/class-row.mockup.html`; закон person-focus ограничен строками с человеком или записью (component-canon §6). Новых пунктов не добавлено.
+
+**Feed row S0 — ревью #8123:** два уточнения средств (намерение D13-R5/R4 сохранено): приглушение прошедшего — цветом и весом, а не `opacity: 0.6` (3.69:1 на светлой бумаге < AA; измерено), и «очікує оплати» — пунктирный контур, чтобы два `₴` не различались только цветом (WCAG 1.4.1). Записано в component-canon §6 и в спеке `FlowFeedItem` (Decision 7, 8).
