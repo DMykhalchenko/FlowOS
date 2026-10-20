@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Scheduling;
@@ -160,11 +163,56 @@ public sealed class EventWizardModel
 
     public bool IsSeries => Repeat != EventRepeat.Once;
 
+    // True when the model describes an existing class. Its format is then fixed (INV-SCH-011), its link is not held here, and a start that has not been
+    // moved is not «in the past» even if the class has begun (a title or a description may still be corrected).
+    public bool IsEditing { get; private init; }
+
+    // The cover the class already has, carried to the update unchanged: the wizard has no cover field yet, and an update that sent none would clear it.
+    public string? CoverImageUrl { get; private init; }
+
+    public DateTime? OriginalStartLocal { get; private init; }
+
     // The same suggestion the flat form makes: the next full hour in the studio, which is a time that has not passed (#3750).
     public static EventWizardModel CreateDefault(DateTime studioNow)
     {
         var start = studioNow.Date.AddHours(studioNow.Hour + 1);
         return new EventWizardModel { Date = DateOnly.FromDateTime(start), Start = TimeOnly.FromDateTime(start) };
+    }
+
+    // #7317 E1 — EDIT. The wizard opens a class that already exists: a single (not series) studio class that is either online or held in one of the
+    // studio's halls. Anything else (a series, an off-site address — which the update command cannot write —, a class with neither) stays on the flat form,
+    // so the flag never takes away a path that works.
+    public static bool CanEdit(SlotEditDto slot) =>
+        !slot.EventType.Equals("Series", StringComparison.OrdinalIgnoreCase)
+        && (slot.Format == ClassFormat.Online || slot.HallId is not null);
+
+    // The wizard's state for an existing class. `startLocal` is the class's start in the STUDIO's wall clock (the caller converts, as for CreateDefault);
+    // `hallCapacity` is its hall's capacity when known. Two things are deliberately NOT here: the meeting link (DEC-163 — it never travels in a shared DTO;
+    // the update command reads «no link» as «keep the current one») and the cover (carried through as a URL, see CoverImageUrl).
+    public static EventWizardModel FromSlot(SlotEditDto slot, DateTime startLocal, int? hallCapacity)
+    {
+        var online = slot.Format == ClassFormat.Online;
+        var model = new EventWizardModel
+        {
+            IsEditing = true,
+            Title = slot.Title,
+            Description = slot.Description ?? string.Empty,
+            Discipline = slot.Discipline ?? string.Empty,
+            Format = online ? EventFormat.Online : EventFormat.Offline,
+            Place = EventPlace.InStudio,
+            HallId = online ? null : slot.HallId,
+            HallCapacity = online ? null : hallCapacity,
+            InstructorId = slot.InstructorId,
+            Seats = slot.Capacity,
+            Price = slot.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah : 0m,
+            Date = DateOnly.FromDateTime(startLocal),
+            Start = TimeOnly.FromDateTime(startLocal),
+            DurationMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes),
+            CoverImageUrl = slot.CoverImageUrl,
+            OriginalStartLocal = startLocal,
+        };
+        model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
+        return model;
     }
 
     // Monday to Sunday of the week the day belongs to — the strip of step 2.
@@ -249,7 +297,7 @@ public sealed class EventWizardModel
             errors.Add(WhereError.HallRequired);
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
-        if (IsOnline && !IsUsableLink(MeetingLink))
+        if (IsOnline && !IsEditing && !IsUsableLink(MeetingLink))
             errors.Add(WhereError.LinkRequired);
 
         return errors;
@@ -276,7 +324,7 @@ public sealed class EventWizardModel
 
         // The domain refuses a class that has already started (schedule.slot_start_in_past); the minute is the granularity a person reads.
         var now = new DateTime(studioNow.Year, studioNow.Month, studioNow.Day, studioNow.Hour, studioNow.Minute, 0);
-        if (StartLocal < now)
+        if (StartLocal < now && StartLocal != OriginalStartLocal)
             errors.Add(WhenError.StartInPast);
 
         if (Repeat != EventRepeat.Custom)

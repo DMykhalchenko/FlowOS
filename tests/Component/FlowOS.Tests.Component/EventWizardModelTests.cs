@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Xunit;
@@ -437,5 +439,89 @@ public sealed class EventWizardModelTests
         Assert.Null(model.HallCapacity);
         model.Seats = 100;
         Assert.Empty(model.ValidateWho()); // online: no hall, no ceiling
+    }
+
+    // #7317 E1 — an EXISTING class. The model is built from the edit read; the rules that decide whether the wizard may hold it live here too.
+    private static readonly DateTimeOffset SlotStart = new(2026, 10, 20, 9, 0, 0, TimeSpan.Zero);
+
+    private static SlotEditDto Slot(ClassFormat format = ClassFormat.InPerson, Guid? hall = null, string eventType = "Class", long? price = null) => new(
+        Guid.NewGuid(), "Ранкова хатха", SlotStart, SlotStart.AddMinutes(75), 12, hall, "hatha", price, "BookingOpen", "Опис", "/media/cover.jpg",
+        Guid.NewGuid(), eventType, Format: format);
+
+    [Fact]
+    public void FromSlot_CarriesEveryFieldTheWizardEdits_AndTheCoverItDoesNot()
+    {
+        var hall = Guid.NewGuid();
+        var dto = Slot(hall: hall, eventType: "Masterclass", price: 25000);
+        var local = new DateTime(2026, 10, 20, 12, 0, 0);
+
+        var model = EventWizardModel.FromSlot(dto, local, hallCapacity: 20);
+
+        Assert.True(model.IsEditing);
+        Assert.Equal("Ранкова хатха", model.Title);
+        Assert.Equal("Опис", model.Description);
+        Assert.Equal("hatha", model.Discipline);
+        Assert.Equal(EventType.Masterclass, model.Type);
+        Assert.Equal(EventFormat.Offline, model.Format);
+        Assert.Equal(hall, model.HallId);
+        Assert.Equal(20, model.HallCapacity);
+        Assert.Equal(dto.InstructorId, model.InstructorId);
+        Assert.Equal(12, model.Seats);
+        Assert.Equal(250m, model.Price);
+        Assert.Equal(new DateOnly(2026, 10, 20), model.Date);
+        Assert.Equal(new TimeOnly(12, 0), model.Start);
+        Assert.Equal(75, model.DurationMinutes);
+        Assert.Equal("/media/cover.jpg", model.CoverImageUrl);
+        Assert.Equal(EventRepeat.Once, model.Repeat);
+    }
+
+    [Fact]
+    public void FromSlot_AnOnlineClass_HoldsNoHall_AndTheFormatItWasCreatedWith()
+    {
+        var model = EventWizardModel.FromSlot(Slot(ClassFormat.Online, hall: Guid.NewGuid()), new DateTime(2026, 10, 20, 12, 0, 0), hallCapacity: 20);
+
+        Assert.Equal(EventFormat.Online, model.Format);
+        Assert.Null(model.HallId);
+        Assert.Null(model.HallCapacity);
+        Assert.Equal(string.Empty, model.MeetingLink);
+    }
+
+    [Theory]
+    [InlineData(ClassFormat.InPerson, true, "Class", true)]    // in one of the studio's halls
+    [InlineData(ClassFormat.Online, false, "Class", true)]     // online needs no hall
+    [InlineData(ClassFormat.InPerson, false, "Class", false)]  // off-site: the update command cannot write an address
+    [InlineData(ClassFormat.InPerson, true, "Series", false)]  // a series stays on the flat form until the scope question (Q9) is built
+    [InlineData(ClassFormat.Online, false, "Series", false)]
+    public void CanEdit_OnlyASingleHallOrOnlineClass(ClassFormat format, bool hasHall, string eventType, bool expected)
+        => Assert.Equal(expected, EventWizardModel.CanEdit(Slot(format, hasHall ? Guid.NewGuid() : null, eventType)));
+
+    [Fact]
+    public void AnExistingOnlineClass_IsNotRefusedForLackingALink_ItsLinkIsNotHeldHere()
+    {
+        var model = EventWizardModel.FromSlot(Slot(ClassFormat.Online), new DateTime(2026, 10, 20, 12, 0, 0), hallCapacity: null);
+
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void ANewOnlineClass_StillNeedsALink()
+    {
+        var model = Valid();
+        model.SetFormat(EventFormat.Online);
+
+        Assert.Contains(WhereError.LinkRequired, model.ValidateWhere());
+    }
+
+    [Fact]
+    public void AClassThatHasBegun_IsNotInThePast_WhileItsStartIsUnmoved_ButMovingItToAnotherPastTimeIs()
+    {
+        var local = new DateTime(2026, 10, 14, 9, 0, 0);
+        var model = EventWizardModel.FromSlot(Slot(), local, hallCapacity: null);
+
+        Assert.Empty(model.ValidateWhen(Now));
+
+        model.Start = new TimeOnly(10, 0);
+
+        Assert.Contains(WhenError.StartInPast, model.ValidateWhen(Now));
     }
 }

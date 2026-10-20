@@ -1794,15 +1794,114 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form"));
     }
 
-    [Fact]
-    public void EventWizardFlag_On_AnEditKeepsTheFlatForm_UntilTheEditSlice()
+    private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+        new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
+
+    private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null)
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
+        var at = start ?? DateTimeOffset.UtcNow.AddDays(3);
+        return new SlotEditDto(
+            id, "Ранкова хатха", at, at.AddHours(1), 12, hall, "Ashtanga Mysore", 15000, "BookingOpen", "Опис заняття", "/media/cover.jpg",
+            FakeStudioInstructorClient.DefaultInstructorId, eventType, Format: format);
+    }
 
-        var cut = RenderEditPage(Guid.NewGuid());
+    // #7317 E1 — an EDIT in the wizard is only for a class it can hold whole: a series, an off-site class and anything not loaded keep the flat form.
+    [Theory]
+    [InlineData("Series")]
+    [InlineData("Class")]
+    public void EventWizardFlag_On_AnEditThatTheWizardCannotHold_KeepsTheFlatForm(string eventType)
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        // a series with a hall, and a class with neither a hall nor an online format (off-site)
+        _scheduleClient.SlotForEdit = EditableSlot(id, eventType == "Series" ? FakeScheduleAdminClient.DefaultSpaceId : null, eventType);
 
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form")));
         Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    [Fact]
+    public void EventWizardFlag_On_AnEditOfASingleHallClass_OpensTheWizardOnItsOverview_WithSaveAndNoDraft()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll("form"));
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check");     // «Зберегти»
+        Assert.DoesNotContain(dock.Current.Keys!, k => k.IconName == "draft"); // an existing class has no draft key
+        Assert.Contains("Ранкова хатха", cut.Markup);                          // the overview is titled with the class
+    }
+
+    [Fact]
+    public async Task EventWizardFlag_On_EditSave_UpdatesTheSameSlot_AndCarriesTheCoverAndEverythingElseUnchanged()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        var start = DateTimeOffset.UtcNow.AddDays(3);
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, start: start);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Equal(id, _scheduleClient.LastUpdateSlotId);
+        Assert.Equal("Ранкова хатха", _scheduleClient.LastUpdateTitle);
+        Assert.Equal(12, _scheduleClient.LastUpdateCapacity);
+        Assert.Equal(FakeScheduleAdminClient.DefaultSpaceId, _scheduleClient.LastUpdateHallId);
+        Assert.Equal("Ashtanga Mysore", _scheduleClient.LastUpdateDiscipline);
+        Assert.Equal(FakeStudioInstructorClient.DefaultInstructorId, _scheduleClient.LastUpdateInstructorId);
+        Assert.Equal(15000, _scheduleClient.LastUpdatePriceKopecks);
+        Assert.Equal("Опис заняття", _scheduleClient.LastUpdateDescription);
+        Assert.Equal("/media/cover.jpg", _scheduleClient.LastUpdateCoverImageUrl);   // the wizard has no cover field: a save must not clear it
+        Assert.Equal(start.ToUnixTimeSeconds() / 60, _scheduleClient.LastUpdateStartUtc.ToUnixTimeSeconds() / 60);
+    }
+
+    // A class that has already begun can still be corrected (a description, a title): its UNMOVED start is not «in the past».
+    [Fact]
+    public async Task EventWizardFlag_On_EditSave_OfAClassThatHasBegun_StillSaves()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        var begun = DateTimeOffset.UtcNow.AddMinutes(-20);
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, start: begun);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+    }
+
+    // An online class has no hall and its link is not held by the wizard: saving needs neither, and sends no hall.
+    [Fact]
+    public async Task EventWizardFlag_On_EditSave_OfAnOnlineClass_NeedsNoLinkAndSendsNoHall()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, hall: null, format: ClassFormat.Online);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.Null(_scheduleClient.LastUpdateHallId);
     }
 
     // #7317 S5 — «Чернетка» in the wizard saves through the LENIENT draft client (CreateSlotDraftAsync), never the
