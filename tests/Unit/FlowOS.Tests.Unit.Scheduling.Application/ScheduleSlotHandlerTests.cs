@@ -1366,4 +1366,36 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal(2, result.Items.Count);
         Assert.All(result.Items, dto => Assert.Equal("Draft", dto.Status));
     }
+
+    // #8129 — an edit that moves a term (time here, price there) raises ONE ClassTermsChanged through the real handler, however many aggregate calls it ran; an edit
+    // that moves none raises nothing. Both halves in one place, so the absence is not just a handler that never reached ConcludeEdit.
+    [Fact]
+    public async Task UpdateSlot_ATimeAndPriceEdit_RaisesOneClassTermsChanged_AndATitleOnlyEditNone()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var slot = ScheduleSlot.Create(Tenant, "Original", new TimeRange(Now.AddDays(2), Now.AddDays(2).AddHours(1)), 10, "Hatha", hall.Id, priceKopecks: 30000, hallCapacity: 20);
+        slot.OpenBooking(silent: true);
+        slot.ClearDomainEvents();
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Original", Now.AddDays(2).AddHours(3), Now.AddDays(2).AddHours(4), 10, "Hatha", HallId: hall.Id, PriceKopecks: 50000),
+            CancellationToken.None);
+
+        var terms = Assert.Single(slot.DomainEvents.OfType<ClassTermsChanged>());
+        Assert.Equal(ClassTermsChange.Time | ClassTermsChange.Price, terms.Changed);
+        Assert.Equal(2, slot.DomainEvents.OfType<ScheduleUpdated>().Count());   // the old event DID fire twice: that is why this one exists
+
+        slot.ClearDomainEvents();
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Retitled", Now.AddDays(2).AddHours(3), Now.AddDays(2).AddHours(4), 10, "Hatha", HallId: hall.Id, PriceKopecks: 50000),
+            CancellationToken.None);
+
+        Assert.NotEmpty(slot.DomainEvents.OfType<ScheduleUpdated>());
+        Assert.Empty(slot.DomainEvents.OfType<ClassTermsChanged>());
+    }
 }

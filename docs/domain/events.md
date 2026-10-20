@@ -331,6 +331,16 @@ the latter.
   `SaveChanges`, so consuming the later one loses nothing. `OpenBooking()` has no idempotence guard, so a
   second open on an already-open slot re-announces.
 
+### ClassTermsChanged
+- Classification: Domain Event
+- Description: The TIME, PLACE or PRICE of a published class changed in one edit (#8129, owner 2026-10-20) — the three terms a booked person agreed to. Raised ONCE per edit by `ScheduleSlot.ConcludeEdit`, which the update handler calls after `UpdateTimeRange` / `UpdateDetails`; `Changed` is a `[Flags]` `ClassTermsChange` (Time = 1, Place = 2, Price = 4, append-only), and the event carries the previous and the new value of each. It exists because `ScheduleUpdated` cannot say what changed: it is a full snapshot, fires up to twice per edit (and from `MoveOnline`), carries no price or hall id, and its subscribers (Google Calendar, the studio announcement) share one outbox try with any new one — the same reason `ClassMovedOnline` is its own event.
+- Producer Context: Scheduling
+- Consumer Contexts: Notifications (Web `ClassTermsChangedNotificationHandler`, #8129 slice 3 — not built yet: every person holding a CONFIRMED booking made BEFORE the change is told once per channel, in-app and e-mail, e-mail mandatory)
+- Required Data: TenantId, SlotId, ChangeId, ChangedAtUtc, Changed, PreviousStartUtc/PreviousEndUtc, StartUtc/EndUtc, PreviousHallId/HallId, PreviousPriceKopecks/PriceKopecks
+- Tenant Requirements: TenantId nullable like every class event (DEC-109): a venue-less class has no tenant, and its bookings are read cross-tenant by slot id in the consumer.
+- `ChangeId` is minted in the aggregate and travels in the payload, so a replayed outbox message keeps it; the consumer's dedup key is `{bookingId}:{changeId}`. It carries **no link** (INV-SCH-012) and names no person.
+- Silent (raises nothing, and the baseline is dropped) for: an edit that moved no term (title, capacity, description, discipline); a draft, a creation-pending or a cancelled slot; a class that has already begun; a `MoveOnline` (`ClassMovedOnline` owns that notice); a repeat `ConcludeEdit`. A booking's price is not touched by a price edit: it is fixed on its Payments Order at confirmation.
+
 ### ClassMovedOnline
 - Classification: Domain Event
 - Description: An in-person class became an online one — `ScheduleSlot.MoveOnline`, as part of cancelling the hall rental it sat in (#7384, #7389, DEC-236). The class keeps its owner, its tenant and its bookings; its hall, address and GPS point go. `ScheduleUpdated` (with `Format = Online`) is raised beside it, but nothing that reaches people consumes that one — this event exists for them (#7902).

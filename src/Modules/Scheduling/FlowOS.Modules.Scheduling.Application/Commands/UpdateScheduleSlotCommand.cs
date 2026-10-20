@@ -200,6 +200,10 @@ public sealed class UpdateScheduleSlotHandler
         if (command.PaymentTerms is { } edit)
             slot.SetPaymentTerms(edit.Terms, edit.HasBookings);
 
+        // #8129 — the end of the edit: ONE ClassTermsChanged for the whole of it, so the people booked into the class are told once even though the calls above can
+        // raise ScheduleUpdated twice. Silent when no term (time, hall, price) moved.
+        slot.ConcludeEdit(_clock.GetUtcNow());
+
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);

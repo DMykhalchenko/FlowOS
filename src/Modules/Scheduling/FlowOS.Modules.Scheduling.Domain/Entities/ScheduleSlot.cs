@@ -731,6 +731,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.slot_already_started");
         }
 
+        CaptureTermsBaseline();
+
         var moved = timeRange != TimeRange;
         if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused && OriginalStart is null && TimeRange is { } told)
             OriginalStart = told.StartUtc;
@@ -743,6 +745,49 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
                 TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
                 OriginalStart));
         }
+    }
+
+    // #8129 — what the booked agreed to, as it stood BEFORE the first mutation of this unit of work: time, hall and price. Not persisted (EF maps only properties, a
+    // private field is ignored, like DomainEvents) and never read outside ConcludeEdit. Captured once — by whichever of UpdateTimeRange / UpdateDetails runs first —
+    // so an edit that calls both is compared against the state it started from, not against the half-edited one.
+    private readonly record struct TermsBaseline(TimeRange? Range, HallId? HallId, long? PriceKopecks);
+
+    private TermsBaseline? _termsBaseline;
+
+    private void CaptureTermsBaseline() => _termsBaseline ??= new TermsBaseline(TimeRange, HallId, PriceKopecks);
+
+    // #8129 — the end of an edit: raises exactly ONE ClassTermsChanged naming which terms moved, so the people booked into the class can be told once per edit however
+    // many aggregate calls it took. The caller invokes it after UpdateTimeRange / UpdateDetails, before saving. Silent (and the baseline is dropped) when: nothing a
+    // booked person agreed to changed (a title, capacity, description or discipline edit); the slot is a draft, creation-pending or cancelled (nobody is booked into
+    // it); or the class had already begun (the same ground StudioAnnouncementHandlers suppresses on — what was agreed has been delivered). MoveOnline does not capture
+    // a baseline, so it raises nothing here: ClassMovedOnline owns that notice.
+    public void ConcludeEdit(DateTimeOffset nowUtc)
+    {
+        if (_termsBaseline is not { } before)
+            return;
+
+        _termsBaseline = null;
+
+        if (CreationPending || Status is ScheduleSlotStatus.Draft or ScheduleSlotStatus.Cancelled)
+            return;
+
+        if (before.Range is not { } previous || TimeRange is not { } current || nowUtc >= previous.StartUtc)
+            return;
+
+        var changed = ClassTermsChange.None;
+        if (current != previous)
+            changed |= ClassTermsChange.Time;
+        if (HallId != before.HallId)
+            changed |= ClassTermsChange.Place;
+        if (PriceKopecks != before.PriceKopecks)
+            changed |= ClassTermsChange.Price;
+
+        if (changed == ClassTermsChange.None)
+            return;
+
+        AddDomainEvent(new ClassTermsChanged(
+            TenantId, Id, Guid.NewGuid(), nowUtc, changed, previous.StartUtc, previous.EndUtc, current.StartUtc, current.EndUtc,
+            before.HallId, HallId, before.PriceKopecks, PriceKopecks));
     }
 
     // Edit an existing slot's descriptive fields (#2173). Re-runs the same invariants Create enforces —
@@ -815,6 +860,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             || capacity != Capacity
             || priceKopecks != PriceKopecks
             || normalizedDescription != Description;
+
+        CaptureTermsBaseline();
 
         Title = normalizedTitle;
         Discipline = normalizedDiscipline;
