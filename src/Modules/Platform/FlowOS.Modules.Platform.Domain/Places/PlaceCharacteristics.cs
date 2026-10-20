@@ -9,12 +9,14 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
     private readonly List<string> _disciplinesWelcomed = [];
     private readonly List<PlaceAmenity> _amenities = [];
     private readonly List<OwnAmenity> _ownAmenities = [];
+    private readonly List<PlaceNearby> _nearby = [];
     private readonly List<object> _events = [];
 
     public TenantId TenantId { get; private set; }
     public IReadOnlyList<string> DisciplinesWelcomed => _disciplinesWelcomed.AsReadOnly();
     public IReadOnlyList<PlaceAmenity> Amenities => _amenities.AsReadOnly();
     public IReadOnlyList<OwnAmenity> OwnAmenities => _ownAmenities.AsReadOnly();
+    public IReadOnlyList<PlaceNearby> Nearby => _nearby.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -49,5 +51,17 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
         _ownAmenities.Clear();
         _ownAmenities.AddRange(ownAmenities);
         _events.Add(new PlaceAmenitiesUpdated(TenantId, amenities.Select(a => a.Key).ToList(), ownAmenities.Count, actor, now));
+    }
+
+    // «Поруч»: a set apart from the amenities (DEC-229 item 2), replaced whole like them. One row per kind — a space has one nearest
+    // metro and one parking answer, and two rows of a kind would be two answers. Empty means the host declared nothing.
+    public void SetNearby(IReadOnlyList<PlaceNearby> nearby, string actor, DateTimeOffset now)
+    {
+        if (nearby.Select(n => n.Kind).Distinct().Count() != nearby.Count)
+            throw new InvalidOperationException("place.nearby_duplicate");
+
+        _nearby.Clear();
+        _nearby.AddRange(nearby);
+        _events.Add(new PlaceNearbyUpdated(TenantId, nearby.Select(n => n.Kind).ToList(), actor, now));
     }
 }

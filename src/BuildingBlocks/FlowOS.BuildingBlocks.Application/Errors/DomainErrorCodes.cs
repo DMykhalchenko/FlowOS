@@ -59,6 +59,14 @@ public static class DomainErrorCodes
         public const string OwnAmenitiesLimit = "place.own_amenities_limit";
         public const string OwnAmenityDuplicate = "place.own_amenity_duplicate";
         public const string OwnAmenityGroupUnknown = "place.own_amenity_group_unknown";
+
+        // #7344 / D16-S3 — «Поруч» of a place.
+        public const string NearbyKindInvalid = "place.nearby_kind_invalid";
+        public const string NearbyDuplicate = "place.nearby_duplicate";
+        public const string NearbyDistanceRequired = "place.nearby_distance_required";
+        public const string NearbyDistanceAmbiguous = "place.nearby_distance_ambiguous";
+        public const string NearbyMetresInvalid = "place.nearby_metres_invalid";
+        public const string NearbyPlaceInvalid = "place.nearby_place_invalid";
     }
 
     public static class Schedule

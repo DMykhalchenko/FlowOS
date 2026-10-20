@@ -728,6 +728,13 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("disciplines_welcomed");
 
+                    b.Property<string>("Nearby")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("nearby")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<string>("OwnAmenities")
                         .IsRequired()
                         .HasColumnType("jsonb")

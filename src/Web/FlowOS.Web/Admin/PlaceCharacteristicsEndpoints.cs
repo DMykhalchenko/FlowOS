@@ -88,8 +88,44 @@ internal static class PlaceCharacteristicsEndpoints
             }
         }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
 
+        group.MapGet("/nearby", async (
+            ClaimsPrincipal user,
+            GetPlaceNearbyHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.Forbid();
+
+            var dto = await handler.HandleAsync(new GetPlaceNearbyQuery(tenantId), ct);
+            return Results.Ok(new { nearby = dto.Nearby });
+        }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
+
+        group.MapPut("/nearby", async (
+            NearbyRequest request,
+            ClaimsPrincipal user,
+            SetPlaceNearbyHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.Forbid();
+
+            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "admin";
+
+            try
+            {
+                var dto = await handler.HandleAsync(new SetPlaceNearbyCommand(tenantId, request.Nearby ?? [], actor), ct);
+                return Results.Ok(new { nearby = dto.Nearby });
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
+
         return app;
     }
+
+    internal sealed record NearbyRequest(IReadOnlyList<PlaceNearbyItemDto>? Nearby);
 
     internal sealed record AmenitiesRequest(IReadOnlyList<PlaceAmenityDto>? Amenities, IReadOnlyList<OwnAmenityDto>? Own);
 

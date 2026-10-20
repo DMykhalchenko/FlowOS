@@ -101,6 +101,22 @@ read through `ICatalogueReader`) plus up to 10 **own** ones, stored as `jsonb` o
 A hall-level override (a nullable set of the same fields on a hall that differs from the place) is
 ratified in DEC-359 and **not built**: the place is the default and the only level today.
 
+## Nearby — «Поруч» (D16-S3, DEC-229 item 2, #7344)
+
+What is near the place is a **separate set** from the amenities, stored as `jsonb` on `PlaceCharacteristics` (`nearby`, default `[]`, so a row
+that existed before the column reads as «declared nothing»). It is replaced whole by `SetPlaceNearbyCommand`, like the amenities, and read
+by `GetPlaceNearbyQuery`; the event is `PlaceNearbyUpdated` (the kinds that were set, the actor).
+
+| Field | Meaning | Bounds |
+|---|---|---|
+| `Kind` | `Metro = 1`, `Parking = 2` — by name in storage, numbers written out | one row per kind (`place.nearby_duplicate`) |
+| `Metres` | the distance in whole metres | 1–20 000 (`place.nearby_metres_invalid`) |
+| `Place` | `InBuilding = 1`, `InYard = 2` — «у будівлі», «у дворі» | instead of a distance, never with one (`place.nearby_distance_ambiguous`, `place.nearby_distance_required`) |
+
+**The shelter is not a kind here.** It is an amenity with its walking minutes and the alarm rule (DEC-359); a second statement of it would be two
+answers to one question. `Parking` here is the **place** of the parking («у дворі», 150 м); the amenity «Парковка — безкоштовна / платна» is its
+**terms** — two facts, not one (an open point for the owner: whether the wizard should ask for both).
+
 ---
 
 ## Implementation notes
