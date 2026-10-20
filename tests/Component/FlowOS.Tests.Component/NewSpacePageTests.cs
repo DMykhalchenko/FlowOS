@@ -15,8 +15,11 @@ namespace FlowOS.Tests.Component;
 // is the five-step wizard. Staging runs the flag ON, production OFF, so both states are tested.
 public sealed class NewSpacePageTests : FlowOSTestContext
 {
-    public NewSpacePageTests() =>
+    public NewSpacePageTests()
+    {
         Services.AddSingleton<FlowOS.Web.Admin.IPremisesClient>(new PremisesWizardHostTests.FakePremisesClient());
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {

@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Leasing.Application.Queries
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Modules.Platform.Domain.Tenants
@@ -12,6 +13,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IPremisesClient Premises
+@inject FlowOS.Web.Leasing.IRentalTermsClient Rentals
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -48,6 +50,10 @@ else
             {
                 <PremisesHallStep @bind-Name="_hallName" @bind-Capacity="_hallCapacity" Profile="_profile" PhotoPreview="@_hallPhotoPreview" OnPhoto="HallPhoto" />
             }
+            else
+            {
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" Quota="_quota" />
+            }
         }
         else
         {
@@ -62,6 +68,10 @@ else
             else if (_step == 4)
             {
                 <PremisesStepFour @bind-Where="_shelterWhere" @bind-Minutes="_shelterMinutes" @bind-Rule="_shelterRule" @bind-Transfer="_shelterTransfer" />
+            }
+            else if (_step == 5)
+            {
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" />
             }
             else if (_step == 3)
             {
@@ -86,6 +96,9 @@ else
     private string? _hallPhotoPreview;
     private CroppedImage? _hallPhoto;
     private PremisesProfileDto? _profile;
+    private RentableHallQuotaDto? _quota;
+    private string _hourPrice = string.Empty;
+    private string _eveningPrice = string.Empty;
     private PremisesKind _kind = PremisesKind.Studio;
     private OperatingMode _mode = OperatingMode.Rental;
     private string _name = string.Empty;
@@ -162,6 +175,17 @@ else
             catch (InvalidOperationException)
             {
                 _profile = null;
+            }
+
+            // The quota row is the studio's own count: a read that fails shows no row, never a made-up count.
+            try
+            {
+                _quota = await Rentals.GetQuotaAsync(tenant, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A hint must not take the page down: any failure of the read is «no row».
+                _quota = null;
             }
         }
     }
