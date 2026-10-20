@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
 @using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
@@ -60,7 +61,7 @@
 
     protected override void OnInitialized()
     {
-        _text = Value?.Metres?.ToString() ?? string.Empty;
+        _text = Value?.Metres?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         _mode = Value?.Place switch
         {
             PlaceNearbyPlace.InBuilding => Mode.InBuilding,
@@ -70,7 +71,7 @@
     }
 
     private bool Valid => _mode != Mode.Distance
-        || (int.TryParse(_text, out var metres) && metres is >= PlaceNearby.MinMetres and <= PlaceNearby.MaxMetres);
+        || (int.TryParse(_text, NumberStyles.None, CultureInfo.InvariantCulture, out var metres) && metres is >= PlaceNearby.MinMetres and <= PlaceNearby.MaxMetres);
 
     private void OnInput(string? value) => _text = value ?? string.Empty;
 
@@ -80,6 +81,6 @@
         {
             Mode.InBuilding => new PremisesNearbyValue(null, PlaceNearbyPlace.InBuilding),
             Mode.InYard => new PremisesNearbyValue(null, PlaceNearbyPlace.InYard),
-            _ => new PremisesNearbyValue(int.Parse(_text), null),
+            _ => new PremisesNearbyValue(int.Parse(_text, NumberStyles.None, CultureInfo.InvariantCulture), null),
         });
 }

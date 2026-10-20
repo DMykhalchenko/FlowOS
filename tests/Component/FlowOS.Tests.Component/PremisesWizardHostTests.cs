@@ -411,6 +411,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [InlineData("20001")]
     [InlineData("")]
     [InlineData("-5")]
+    [InlineData("+5")]
+    [InlineData("1,000")]
+    [InlineData("4 00")]
     public async Task StepThree_Nearby_TheSheetRefusesADistanceOutsideTheDomainsBound(string typed)
     {
         var cut = RenderHost();

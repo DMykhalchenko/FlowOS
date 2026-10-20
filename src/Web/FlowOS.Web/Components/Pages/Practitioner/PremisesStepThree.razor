@@ -63,7 +63,8 @@
 
 @if (_nearbyFor is { } nearbyKind)
 {
-    <PremisesNearbySheet Title="@NearbyName(nearbyKind)"
+    <PremisesNearbySheet @key="nearbyKind"
+                         Title="@NearbyName(nearbyKind)"
                          AllowsPlace="@(nearbyKind == PlaceNearbyKind.Shelter)"
                          Value="@(Nearby.TryGetValue(nearbyKind, out var current) ? current : null)"
                          CanRemove="@Nearby.ContainsKey(nearbyKind)"
