@@ -306,6 +306,56 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         Assert.Equal("#" + cut.Find("textarea").Id, links[1].GetAttribute("href"));
     }
 
+    private sealed class WhenModel
+    {
+        [Required(ErrorMessage = "Name is required")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Date is required")]
+        public string? Start { get; set; }
+    }
+
+    private static RenderFragment DateTimeOf(WhenModel model, string label, bool timeOnly) => builder =>
+    {
+        builder.OpenComponent<FlowDateTimeField>(0);
+        builder.AddAttribute(1, nameof(FlowDateTimeField.Label), label);
+        builder.AddAttribute(2, nameof(FlowDateTimeField.DateOnlyMode), !timeOnly);
+        builder.AddAttribute(3, nameof(FlowDateTimeField.TimeOnlyMode), timeOnly);
+        builder.AddAttribute(4, nameof(FlowDateTimeField.Value), model.Start);
+        builder.AddAttribute(5, nameof(FlowDateTimeField.ValueChanged), EventCallback.Factory.Create<string?>(new object(), (string? v) => model.Start = v));
+        builder.AddAttribute(6, nameof(FlowDateTimeField.ValueExpression), (System.Linq.Expressions.Expression<Func<string?>>)(() => model.Start));
+        builder.CloseComponent();
+    };
+
+    // FlowDateTimeField registers too (#7649 part 6): its trigger carries the id the summary links to. The date and the time of ONE value are two
+    // controls and one error — the time instance does not register, and two date instances on the same value are named once.
+    [Fact]
+    public void AFlowDateTimeField_JoinsTheSummary_ItsTriggerIsTheLinkTarget_AndOneValueIsNamedOnce()
+    {
+        BrowserCannotSay();
+        var model = new WhenModel();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
+            {
+                builder.OpenComponent<DataAnnotationsValidator>(0);
+                builder.CloseComponent();
+                builder.OpenComponent<FlowFormSummary>(1);
+                builder.CloseComponent();
+                builder.AddContent(2, FieldOf("Name", model.Name, v => model.Name = v, () => model.Name));
+                builder.AddContent(3, DateTimeOf(model, "Date", timeOnly: false));
+                builder.AddContent(4, DateTimeOf(model, "Time", timeOnly: true));
+                builder.AddContent(5, DateTimeOf(model, "Date again", timeOnly: false));
+            })));
+
+        cut.Find("form").Submit();
+
+        var links = cut.FindAll("a.ffs-link");
+        Assert.Equal(["Name", "Date"], links.Select(a => a.TextContent));
+        Assert.Equal("#" + cut.Find("button.dtf-trigger").Id, links[1].GetAttribute("href"));
+        Assert.Contains("Check 2 fields:", cut.Find("[data-testid=form-summary]").TextContent);
+    }
+
     // The registry keeps the order of DRAWING; the page order is the browser's to say (QA #8084: a block drawn again between two fields registers after
     // the second one). Here the browser's answer is controlled: B was drawn after C but stands before it, and the summary and the focus follow the browser.
     [Fact]

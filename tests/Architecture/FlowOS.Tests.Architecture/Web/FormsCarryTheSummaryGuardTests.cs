@@ -4,7 +4,7 @@ namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
 /// D45-V3 (#7649): a submit with errors focuses the first invalid field and, from two, a summary names them — but only on a form that carries
-/// <c>FlowFormSummary</c>. A control joins the summary by registering (<c>FlowLineField</c> and <c>FlowTextarea</c> do); one that does not — a
+/// <c>FlowFormSummary</c>. A control joins the summary by registering (<c>FlowLineField</c>, <c>FlowTextarea</c> and <c>FlowDateTimeField</c> do); one that does not — a
 /// checkbox, a picker, a date-time field — is simply not named. So the rule this guard holds is the one that can be held without a design for those
 /// controls: a page whose form is built ONLY from registering controls must carry the summary, or its first error never takes the focus. A form that
 /// also holds an unregistered control is left out on purpose (the summary would count fewer fields than the form has errors) until that control
@@ -104,12 +104,12 @@ public sealed partial class FormsCarryTheSummaryGuardTests
     [GeneratedRegex(@"<FlowFormSummary\b")]
     private static partial Regex SummaryTag();
 
-    [GeneratedRegex(@"<(FlowLineField|FlowTextarea)\b")]
+    [GeneratedRegex(@"<(FlowLineField|FlowTextarea|FlowDateTimeField)\b")]
     private static partial Regex RegisteringControl();
 
-    // Every control a form can hold that is NOT a registrant: OptionPicker, FlowCheckbox, the date/time fields, every picker, a segmented control, an
+    // Every control a form can hold that is NOT a registrant: OptionPicker, FlowCheckbox, the time field, every picker, a segmented control, an
     // InputX of the framework. A new control type on a form is unregistered until it joins the registry, which is the safe default.
-    [GeneratedRegex(@"<(OptionPicker|FlowCheckbox|FlowDateTimeField|FlowTimeField|FlowSegmented|DisciplineMultiSelect|AddressMapPicker|OgImagePicker|Flow\w*Picker|Input\w+)\b")]
+    [GeneratedRegex(@"<(OptionPicker|FlowCheckbox|FlowTimeField|FlowSegmented|DisciplineMultiSelect|AddressMapPicker|OgImagePicker|Flow\w*Picker|Input\w+)\b")]
     private static partial Regex UnregisteredControl();
 
     private static IEnumerable<string> FormFiles() =>

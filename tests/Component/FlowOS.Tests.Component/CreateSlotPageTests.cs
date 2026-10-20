@@ -51,6 +51,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     public CreateSlotPageTests()
     {
+        BrowserCannotOrderFormFields();
         // FlowClientPicker → FlowEntityPicker → FlowDataGrid renders through Radzen.
         Services.AddRadzenComponents();
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);

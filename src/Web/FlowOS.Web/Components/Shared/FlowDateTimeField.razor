@@ -44,6 +44,8 @@
             <span class="dtf-label">@Label</span>
         }
         <button type="button"
+                @ref="_trigger"
+                id="@_id"
                 class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
                 disabled="@Disabled"
                 aria-haspopup="dialog"
@@ -192,6 +194,24 @@
     // context and no message line — matches FlowLineField's standalone contract.
     private bool HasEditContext => EditContext is not null;
 
+    private readonly string _id = $"dtf-{Guid.NewGuid():N}";
+    private ElementReference _trigger;
+
+    public ValueTask FocusAsync(bool preventScroll = false) => _trigger.FocusAsync(preventScroll);
+
+    // D45-V3 (#7649): inside an EditForm the field joins the form's registry, so the summary names it and a failed submit can focus its trigger. Not in
+    // TimeOnlyMode: that instance draws FlowTimeField and has no trigger to link to, and it edits the SAME value as the date instance beside it, which is
+    // the one that registers (the summary names one control per value).
+    private IDisposable? _registration;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _registration?.Dispose();
+
+        base.Dispose(disposing);
+    }
+
     private bool _open;
     // No initialiser: OnInitialized sets this to Today after injection runs, and Today needs the
     // injected StudioTime, which a field initialiser does not have (#5260, same shape as #5253).
@@ -201,7 +221,12 @@
 
     protected override void OnInitialized() => _view = Today;
 
-    protected override void OnParametersSet() => SyncFromValue();
+    protected override void OnParametersSet()
+    {
+        SyncFromValue();
+        if (_registration is null && EditContext is not null && !TimeOnlyMode)
+            _registration = FormFieldRegistry.For(EditContext).Register(FieldIdentifier, _id, () => Label ?? string.Empty, () => FocusAsync());
+    }
 
     // InputBase plumbing — the value is the "yyyy-MM-ddTHH:mm" string, so parsing is identity.
     protected override bool TryParseValueFromString(string? value, out string? result, out string validationErrorMessage)
