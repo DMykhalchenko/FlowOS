@@ -114,6 +114,12 @@ public sealed class SlotHostingRequest : ITenantOwned, IHasDomainEvents
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.capacity_invalid");
 
+        // A hosting request mints a single slot at Confirm (CreateHostedClass passes no RecurrenceGroupId), so a
+        // Series spec could never be confirmed (CreateCore's EnsureEventTypeAgreesWithRecurrence refuses it) —
+        // refuse it at the door rather than leave it Pending for the studio to discover it cannot confirm.
+        if (eventType == ScheduleEventType.Series)
+            throw new InvalidOperationException("schedule.event_type_series_requires_recurrence");
+
         // INV-SCH-007 / the individual-seat rule, mirrored so the request carries a spec Confirm will accept.
         if (byInvitation && eventType != ScheduleEventType.Individual)
             throw new InvalidOperationException("schedule.by_invitation_requires_individual");
@@ -132,6 +138,13 @@ public sealed class SlotHostingRequest : ITenantOwned, IHasDomainEvents
 
         if (format == ClassFormat.InPerson && normalizedLink is not null)
             throw new InvalidOperationException("schedule.meeting_link_requires_online");
+
+        // Validate the link's FORMAT at the door, exactly as CreateCore will when the slot is minted
+        // (ResolveMeetingLink → MeetingLink.Create). Without this a non-empty-but-malformed link ("hello")
+        // passes Request and then fails Confirm with schedule.meeting_link_invalid — a request stuck Pending
+        // until it expires, the very "refused at the door" promise this method makes.
+        if (normalizedLink is not null)
+            FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(normalizedLink);
 
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (normalizedDescription is { Length: > 2000 })

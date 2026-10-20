@@ -50,6 +50,26 @@ public sealed class SlotHostingRequestTests
         Assert.Equal(FutureRange.StartUtc, evt.StartUtc);
     }
 
+    // A non-empty but malformed online link passes the online_link_required check yet could never be minted
+    // (CreateHostedClass → MeetingLink.Create rejects it) — so it is refused at the door, not left Pending.
+    [Fact]
+    public void Request_OnlineWithMalformedLink_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => APendingRequest(ClassFormat.Online, meetingLink: "hello"));
+        Assert.Equal("schedule.meeting_link_invalid", ex.Message);
+    }
+
+    // A hosting request mints ONE slot at Confirm (no RecurrenceGroupId), so a Series spec could never be
+    // confirmed — refused at the door, like the malformed link above.
+    [Fact]
+    public void Request_Series_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => APendingRequest(eventType: ScheduleEventType.Series));
+        Assert.Equal("schedule.event_type_series_requires_recurrence", ex.Message);
+    }
+
     [Fact]
     public void Request_WithEmptyRequester_Throws()
     {
