@@ -36,4 +36,17 @@ internal static class SlotSeries
                         && s.TimeRange is { } range && range.StartUtc > from && range.StartUtc > now)
             .OrderBy(s => s.TimeRange!.Value.StartUtc)];
     }
+
+    // The studio's wall clock at an instant, with no zone attached: the unit a «same hour, next week» step is measured in.
+    internal static DateTime LocalDateTime(DateTimeOffset instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(instant, zone).DateTime;
+
+    // A wall-clock time back to an instant. An hour that does not exist (the spring-forward gap) is read by the platform with the standard offset, which is the same
+    // instant as the first hour that does exist — 03:30 in the gap is 04:30 after it. An hour that happens twice (the autumn fall-back) takes its first occurrence — the
+    // class starts at the earlier of the two, as a person reading the clock would expect.
+    internal static DateTimeOffset ToUtc(DateTime local, TimeZoneInfo zone)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        var offset = zone.IsAmbiguousTime(unspecified) ? zone.GetAmbiguousTimeOffsets(unspecified).Max() : zone.GetUtcOffset(unspecified);
+        return new DateTimeOffset(unspecified, offset).ToUniversalTime();
+    }
 }
