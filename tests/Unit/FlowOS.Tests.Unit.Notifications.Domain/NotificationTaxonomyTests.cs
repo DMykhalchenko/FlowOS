@@ -126,7 +126,7 @@ public sealed class NotificationTaxonomyTests
         Assert.False(terms.IsOptOutable);
 
         Assert.False(NotificationTaxonomy.Classify("booking.class_moved_online").IsOptOutable);   // the precedent it follows
-        Assert.True(NotificationTaxonomy.RegisteredKeys.Any(k => NotificationTaxonomy.Classify(k).IsOptOutable));   // the control: some key CAN be opted out
+        Assert.Contains(NotificationTaxonomy.RegisteredKeys, k => NotificationTaxonomy.Classify(k).IsOptOutable);   // the control: some key CAN be opted out
     }
 
     [Fact]

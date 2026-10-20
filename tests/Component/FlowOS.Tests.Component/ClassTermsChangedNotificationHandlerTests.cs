@@ -221,7 +221,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
         // the positive half, same bookings: with the edit AFTER the confirmation only the live confirmed one is told (the cancelled and the unconfirmed stay out)
         await handler.HandleAsync(Message(Changed(slot, _studio, ClassTermsChange.Time)), CancellationToken.None);
         Assert.NotEmpty(sent);
-        Assert.Equal(1, sent.Select(s => s.Recipient).Distinct().Count());
+        Assert.Single(sent.Select(s => s.Recipient).Distinct());
         Assert.Equal(RecipientRef.ForClient(after.Id.Value).ToString(), sent[0].Recipient);
     }
 
