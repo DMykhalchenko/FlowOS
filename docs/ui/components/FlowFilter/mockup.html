@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFilter — FAB, fan, card, summary line</title>
+<!-- D13-F1…F6, D13-A5, D13-L4/L5/L7 (DEC-200). Canon: spec.md next to this file; component-canon §6a-filter.
+     Layers over content are glass (radzen-theme.css --glass-*). The card has NO «Очистити» (spec Decision 10);
+     the artboard canvas/FeedSearch.html draws one — the spec follows the owner-question recommendation.
+     Not copied from FilterRail.dc.html (back arrow, «Скасовані», hard-coded colours, non-glass FAB). -->
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:26px 16px 60px}
+h1{font-size:15px;margin:0 0 2px}h2{font-size:13px;margin:34px 0 4px}.sub{color:var(--sumi-2);font-size:12px;margin:0 0 16px;max-width:520px}
+.tt{position:fixed;top:14px;right:16px;z-index:99;font:12px var(--sans);color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.cap{font-size:11px;color:var(--sumi-2);margin:0 0 6px;max-width:390px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* phone frame */
+.ph{position:relative;width:390px;height:844px;overflow:hidden;background:var(--paper);border:1px solid var(--line-1);border-radius:18px;isolation:isolate}
+.ph .bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font:600 20px var(--serif,serif)}
+.ph .ring{display:flex;justify-content:center;gap:28px;font:600 13px var(--sans);color:var(--sumi-2);padding:10px 0 12px;border-bottom:1px solid var(--line-1)}
+.ph .ring b{color:var(--sumi)}
+.ph .plate{height:44px}
+.sum{display:flex;align-items:center;justify-content:space-between;padding:0 16px;min-height:44px;font:13px var(--sans);color:var(--sumi-2);border-bottom:1px solid var(--line-1)}
+.sum span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum button{border:0;background:none;font:600 13px var(--sans);color:var(--take);min-height:44px;padding:0 0 0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.day{display:flex;justify-content:space-between;padding:14px 16px 6px;font:600 11px var(--sans);color:var(--sumi-2);border-bottom:1px solid var(--line-1)}
+.ev{display:flex;align-items:baseline;gap:12px;padding:0 16px;min-height:56px;align-items:center;border-bottom:1px solid var(--line-1)}
+.ev .t{font:600 17px var(--sans);width:52px}.ev .n{font:600 15px var(--sans)}.ev .w{font:13px var(--sans);color:var(--sumi-3)}.ev .c{margin-left:auto;font:600 13px var(--sans)}
+.empty{padding:36px 24px;text-align:center;font:14px var(--sans);color:var(--sumi-2)}
+.empty button{display:block;margin:10px auto 0;border:0;background:none;font:600 14px var(--sans);color:var(--take);min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* layers */
+.scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--paper) 50%,transparent);backdrop-filter:blur(2px);z-index:20}
+.dock{position:absolute;left:50px;right:50px;bottom:14px;height:58px;display:flex;justify-content:space-around;align-items:center;border-radius:20px;z-index:30;background:var(--paper-1);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);backdrop-filter:var(--glass-blur);font:600 11px var(--sans)}
+.fab{position:absolute;right:16px;bottom:96px;width:56px;height:56px;border-radius:50%;border:1px solid var(--glass-border);background:var(--header-glass);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shadow);color:var(--sumi);display:flex;align-items:center;justify-content:center;z-index:40;cursor:pointer;padding:0}
+.fab:focus-visible,.cat:focus-visible,.opt:focus-visible{outline:2px solid var(--take);outline-offset:2px}
+.fab.on{box-shadow:0 0 0 1.5px var(--take),var(--glass-shadow)}
+.fab .bd{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--take);color:var(--paper);font:700 11px/20px var(--sans);text-align:center;padding:0 5px;box-sizing:border-box}
+.fan{position:absolute;right:20px;bottom:166px;display:flex;flex-direction:column-reverse;gap:10px;align-items:flex-end;z-index:40}
+.fan .it{display:flex;align-items:center;gap:10px}
+.fan .lab{display:inline-flex;align-items:center;padding:0 14px;height:30px;border-radius:15px;background:var(--header-glass);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);font:600 13px var(--sans);white-space:nowrap}
+.fan .lab em{font-style:normal;font-weight:400;color:var(--sumi-2)}
+.cat{width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-border);background:var(--header-glass);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shadow);color:var(--sumi);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.cat.on{box-shadow:0 0 0 1.5px var(--take)}
+.card{position:absolute;left:0;right:0;bottom:0;padding:10px 20px 172px;border-radius:24px 24px 0 0;background:linear-gradient(#f4eee4,#ece3d2);border-top:1px solid var(--glass-border);box-shadow:var(--glass-shadow);z-index:25;color:#2a2620}
+[data-theme=dark] .card{background:linear-gradient(#2c2b24,#211f1a);color:var(--sumi)}
+.card .grab{width:40px;height:4px;border-radius:2px;background:var(--line-1);margin:0 auto 14px}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.card h3{margin:0;font:500 22px/1.2 var(--serif,serif)}
+.card .hint{font:600 13px var(--sans);color:var(--take-ink)}
+.card .help{font:13px var(--sans);color:var(--sumi-2);margin:12px 0 0}
+.card .fld{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--sumi-2);min-height:48px;color:var(--sumi-2)}
+.card .fld input{flex:1;border:0;background:none;font:16px var(--sans);color:inherit;outline:0;min-height:44px}
+.card .lnk{display:inline-block;margin-top:14px;min-height:44px;line-height:44px;font:600 14px var(--sans);color:var(--take-ink);text-decoration:underline;text-underline-offset:3px}
+.opts{display:flex;flex-direction:column}
+.opt{display:flex;align-items:center;justify-content:space-between;min-height:48px;border:0;border-bottom:1px solid var(--line-1);background:none;font:15px var(--sans);color:inherit;text-align:left;padding:0;cursor:pointer}
+.opt[aria-checked=true]{font-weight:600;color:var(--take-ink)}
+.opt .ck{width:20px;height:20px;border:1.5px solid var(--sumi-3);border-radius:5px;display:flex;align-items:center;justify-content:center}
+.opt[aria-checked=true] .ck{background:var(--take);border-color:var(--take);color:var(--paper)}
+.opt .ck svg{width:14px;height:14px;opacity:0}.opt[aria-checked=true] .ck svg{opacity:1}
+.opt[aria-disabled=true]{color:var(--sumi-3)}.opt small{font:12px var(--sans);color:var(--sumi-3)}
+/* >=768 */
+.wide{position:relative;width:760px;border:1px solid var(--line-1);border-radius:12px;background:var(--paper);padding:16px 24px 220px}
+.crow{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.cb{min-height:44px;border:0;background:none;font:500 14px var(--sans);color:var(--sumi-2);padding:0 12px;border-radius:12px;cursor:pointer;position:relative}
+.cb:hover,.cb[aria-expanded=true]{background:var(--key-press);color:var(--sumi)}
+.cb:focus-visible{outline:2px solid var(--take);outline-offset:-2px}
+.cb.lit{color:var(--take-ink)}.cb.lit::after{content:"";position:absolute;top:10px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--take)}
+.pop{position:absolute;width:320px;padding:16px 18px 12px;border-radius:16px;background:var(--header-glass);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);z-index:5}
+.pop h3{margin:0 0 8px;font:500 20px var(--serif,serif)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowFilter</h1>
+<p class="sub">One filter on every list surface except the profile. 56px glass FAB → fan of categories → category card (a sheet). Studio schedule on a phone below — the S1 surface; «Пошук» and «Дисципліна» are the only wired categories there. Toggle ◐ for the dark theme.</p>
+
+<h2>1 · Phone, 390 × 844 — the five states</h2>
+<div class="row">
+  <div><p class="cap">Rest — nothing narrowed, no badge. «Відкриті» is the default view and does not count (D13-F4).</p>
+    <div class="ph" id="p1"></div></div>
+  <div><p class="cap">Fan open — the FAB shows ×; a label plate names each category, then « · » its value when not the default. «Пошук» is nearest the thumb.</p>
+    <div class="ph" id="p2"></div></div>
+  <div><p class="cap">Card «Дисципліна» — a Multi: check rows, applies live, the card stays open; the dock stays above it (D13-L1); tap the scrim → back to the fan, swipe down → the same.</p>
+    <div class="ph" id="p3"></div></div>
+  <div><p class="cap">Card «Пошук» — a line field and «Шукати в усіх стрічках →». No «Очистити» in the card: «Скинути» is the one reset (spec Decision 10).</p>
+    <div class="ph" id="p4"></div></div>
+  <div><p class="cap">Narrowed — FAB ringed with badge 2, the summary line is a list row at the list's «зараз» end — here the list starts there, so it is the first row (values only, «Скинути» always visible).</p>
+    <div class="ph" id="p5"></div></div>
+  <div><p class="cap">Narrowed, no rows — «За цими умовами нічого немає.» + «Скинути». A cell with no rows at all keeps its own empty text.</p>
+    <div class="ph" id="p6"></div></div>
+</div>
+
+<h2>2 · Live — tap the FAB, then a category, pick values</h2>
+<div class="row"><div><p class="cap">Real behaviour of the primitive on the same cell: the FAB opens the fan, a category opens its card, the scrim steps back, × closes, «Скинути» clears.</p><div class="ph" id="live"></div></div></div>
+
+<h2>3 · ≥ 768 — the same categories as a row, the card a popover (D13-A5)</h2>
+<div class="row"><div class="wide">
+  <p class="cap" style="max-width:none">No FAB. Each category is a 44px text button; a narrowed one is <b>lit</b> (<code>--take-ink</code> + 6px dot) and names its value. Esc closes the popover.</p>
+  <div class="crow">
+    <button class="cb">Пошук</button><button class="cb">Період</button><button class="cb">Вид</button>
+    <button class="cb lit">Зал · Світлий</button><button class="cb">Формат</button><button class="cb lit" aria-expanded="true">Дисципліна · 2</button>
+  </div>
+  <div class="sum" style="padding:0"><span>Світлий зал · Віньяса, Інь-йога</span><button>Скинути</button></div>
+  <div class="pop" style="left:455px;top:70px"><h3>Дисципліна</h3><div class="opts" role="group" aria-label="Дисципліна">
+    <button class="opt" role="checkbox" aria-checked="true">Віньяса<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+    <button class="opt" role="checkbox" aria-checked="true">Інь-йога<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+    <button class="opt" role="checkbox" aria-checked="false">Мобільність<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+    <button class="opt" role="checkbox" aria-checked="false">Pilates<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span></button></div></div>
+</div></div>
+
+<script>
+const IC={
+ filter:'<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>',
+ close:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ search:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
+ clock:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>',
+ view:'<svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+ room:'<svg class="i" viewBox="0 0 24 24"><path d="M6 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15M4 20h16M13 12h.01"/></svg>',
+ fmt:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></svg>',
+ disc:'<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12.5" cy="16" r="3"/></svg>',
+ ck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>'};
+const CATS=[{id:'q',n:'Пошук',i:'search'},{id:'p',n:'Період',i:'clock',def:'Усе'},{id:'v',n:'Вид',i:'view',def:'Відкриті'},{id:'h',n:'Зал',i:'room'},{id:'f',n:'Формат',i:'fmt'},{id:'d',n:'Дисципліна',i:'disc'}];
+const DISC=['Віньяса','Інь-йога','Мобільність','Pilates','Хатха'];
+const ROWS=[['Сьогодні','пн, 12 жовтня'],['19:00','Вечірня віньяса','Марія Б.','1/12','Віньяса','Світлий'],['Завтра','вт, 13 жовтня'],['19:00','Yin та розслаблення','Марія Б.','2/14','Інь-йога','Світлий'],['10:00','Мобільність','Олена К.','4/14','Мобільність','Темний'],['12:00','Хатха','Катерина Л.','6/10','Хатха','Темний']];
+function list(S){ // S: {q,d:[],h}
+  const keep=r=>(!S.d.length||S.d.includes(r[4]))&&(!S.h||S.h===r[5]);
+  const out=[];let pend=null;
+  for(const r of ROWS){ if(r.length===2){pend=r;continue;} if(!keep(r)) continue; if(pend){out.push(`<div class="day"><span>${pend[0]}</span><span>${pend[1]}</span></div>`);pend=null;}
+    out.push(`<div class="ev"><span class="t">${r[0]}</span><span class="n">${r[1]}</span><span class="w">${r[2]}</span><span class="c">${r[3]}</span></div>`);}
+  return out.length?out.join(''):`<div class="empty">За цими умовами нічого немає.<button>Скинути</button></div>`;
+}
+function summary(S){const parts=[];if(S.q)parts.push('«'+S.q+'»');if(S.h)parts.push(S.h+' зал');if(S.d.length)parts.push(S.d.join(', '));return parts;}
+function count(S){return (S.q?1:0)+(S.h?1:0)+(S.d.length?1:0);}
+function frame(S,layer,sheetCat){ // layer: rest|fan|card|none
+  const n=count(S), sm=summary(S);
+  let h=`<div class="bar"><span>flow<sup style="font-size:9px">OS</sup></span><span style="font:600 13px var(--sans)">О</span></div>
+  <div class="ring"><span>Оплати</span><b>Розклад</b><span>Абонементи</span></div><div class="plate"></div>`;
+  if(n) h+=`<div class="sum"><span>${sm.join(' · ')}</span><button data-act="reset">Скинути</button></div>`;
+  h+=list(S);
+  h+=`<div class="dock"><span>Актуальне</span><span>Меню</span><span>Календар</span></div>`;
+  const open=layer==='fan'||layer==='card';
+  if(open) h+=`<div class="scrim" data-act="back"></div>`;
+  if(layer==='fan') h+=`<div class="fan" role="menu">`+CATS.map(c=>{const v=c.id==='d'&&S.d.length?S.d.length+'':c.id==='h'&&S.h?S.h:c.id==='q'&&S.q?'«'+S.q+'»':c.def;return `<div class="it"><span class="lab">${c.n}${v&&!c.def?'':''}${v?` · <em>${v}</em>`:''}</span><button class="cat ${v&&!c.def?'on':''}" role="menuitem" aria-label="${c.n}" data-cat="${c.id}">${IC[c.i]}</button></div>`}).join('')+`</div>`;
+  if(layer==='card') h+=cardHtml(sheetCat,S);
+  h+=`<button class="fab ${n&&!open?'on':''}" aria-label="Фільтр${n?', '+n:''}" aria-expanded="${open}" aria-haspopup="menu" data-act="fab">${open?IC.close:IC.filter}${n&&!open?`<span class="bd">${n}</span>`:''}</button>`;
+  return h;
+}
+function cardHtml(c,S){
+  if(c==='q') return `<div class="card" role="dialog" aria-label="Пошук"><div class="grab"></div><div class="hd"><h3>Пошук</h3></div>
+   <div class="fld">${IC.search}<input placeholder="Назва, викладач, дисципліна" value="${S.q||''}" data-q></div><a class="lnk" href="#">Шукати в усіх стрічках →</a>
+   <p class="help">Шукаю в цій стрічці. «Скинути» очищає пошук разом з іншими звуженнями.</p></div>`;
+  if(c==='d') return `<div class="card" role="dialog" aria-label="Дисципліна"><div class="grab"></div><div class="hd"><h3>Дисципліна</h3><span class="hint">${S.d.length?S.d.length+' обрано':'Усі'}</span></div>
+   <div class="opts" role="group">`+DISC.map(d=>`<button class="opt" role="checkbox" aria-checked="${S.d.includes(d)}" data-disc="${d}">${d}<span class="ck">${IC.ck}</span></button>`).join('')+`</div></div>`;
+  return '';
+}
+const mk=(id,S,layer,card)=>{document.getElementById(id).innerHTML=frame(S,layer,card)};
+mk('p1',{q:'',d:[],h:''},'rest');
+mk('p2',{q:'',d:[],h:''},'fan');
+mk('p3',{q:'',d:['Віньяса'],h:''},'card','d');
+mk('p4',{q:'ран',d:[],h:''},'card','q');
+mk('p5',{q:'',d:['Віньяса','Інь-йога'],h:'Світлий'},'rest');
+mk('p6',{q:'',d:['Pilates'],h:'Світлий'},'rest');
+// live
+const L={S:{q:'',d:[],h:''},layer:'rest',card:null};
+const live=document.getElementById('live');
+function draw(){live.innerHTML=frame(L.S,L.layer,L.card);}
+live.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act],[data-cat],[data-disc]');if(!t)return;
+  if(t.dataset.act==='fab'){L.layer=L.layer==='rest'?'fan':'rest';L.card=null;}
+  else if(t.dataset.act==='back'){if(L.layer==='card'){L.layer='fan';L.card=null}else L.layer='rest';}
+  else if(t.dataset.act==='reset'){L.S={q:'',d:[],h:''};}
+  else if(t.dataset.cat){const c=t.dataset.cat;if(c==='q'||c==='d'){L.layer='card';L.card=c}}
+  else if(t.dataset.disc){const d=t.dataset.disc,a=L.S.d;L.S.d=a.includes(d)?a.filter(x=>x!==d):[...a,d];}
+  draw();
+});
+live.addEventListener('input',e=>{if(e.target.matches('[data-q]')){L.S.q=e.target.value;const v=e.target.value;draw();const i=live.querySelector('[data-q]');i.focus();i.setSelectionRange(v.length,v.length);}});
+live.addEventListener('keydown',e=>{if(e.key==='Escape'){if(L.layer==='card'){L.layer='fan';L.card=null}else L.layer='rest';draw();}});
+draw();
+</script>
+</body></html>

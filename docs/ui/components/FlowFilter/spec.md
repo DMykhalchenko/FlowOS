@@ -1,0 +1,153 @@
+# FlowFilter — spec
+
+> **D13 (DEC-200, owner 2026-10-12) + DEC-184/185/188:** one filter on every list surface except the profile. A 56px glass FAB → a fan of categories → a category card as a sheet; search is the category «Пошук» and the header search field is gone; «Відкриті» is the default view and is not a narrowing; an active narrowing names itself in a summary line with «Скинути» and the FAB badge counts the active categories; from 768 the categories are a row above the list and the card is a popover. It absorbs the period key, the sub-view axis, the catalogue bar, the classes panel and the list segments (DEC-185).
+
+| field | value |
+|---|---|
+| **Type** | `FlowFilter` (+ `FilterCategory` model, `FilterCategoryKind`) |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFilter.razor` (+ `.razor.css`), `FilterCategory.cs` — **not built yet** (S1, #8115) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a-filter (new), §6a (the plate it leaves), §4d/§4e (sheets); [`../../page-canon.md`](../../page-canon.md) §6 → *A narrowing names itself* |
+| **Vocabulary** | Feed chrome *(primitive; replaces `FlowFeedToolbar`'s period and sub-view axes, `FlowHeaderSearch`, the calendar's «Фільтр подій» panel)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) — rest, fan, card, narrowed, empty, search, ≥768; light and dark |
+| **Boards** | W1-M1-02 `FeedFan`, W1-M1-03 `FeedCard`, W1-M1-03b `FeedSearch` (`../../redesign/canvas/`); also `FeedNarrowedDark`, `DeskSpace`, `Calendar`, `RoleFilter` |
+| **Decisions** | D13-F1…F6, D13-A5, D13-L4, D13-L7, D13-N5; D12-A2, B1…B7, B12, C3; DEC-184/185/188/200 |
+| **Status** | spec-done (S0, #8114). Built on the studio schedule, phone, by S1 (#8115) — only «Пошук» and «Дисципліна» wired |
+
+## What it is
+
+The one narrowing control of the app. It owns **no data**: a surface hands it a list of categories (what can be narrowed on this cell) and receives back the chosen values; the surface keeps the query. That is the only way ten different surfaces (the feed, the calendar, the public catalogue, «Учні», …) can share it.
+
+It is **not** a view switch: Місяць / Тиждень / Список is a view of the calendar, not a narrowing (D12-B1). It is not «Прочитати все» either (D12-B5). The profile has no filter (D11b, DEC-206).
+
+## Anatomy (phone)
+
+| Part | Rule | ID |
+|---|---|---|
+| **FAB** | 56px round, `right: 16`, `bottom: 96` (above the dock, which is `--dock-h`). Rest: glass (§ *Layer*), icon `filter` (Medium tier). Narrowed: glass + `--take` 1.5px ring, never a dark disc. Open: the icon becomes `close` (×). | D13-F1, D13-L7 |
+| **Badge** | A 20px count at the FAB's top-right, `--take` on `--paper`: **the number of active categories** (not of values). Absent at 0. «Відкриті» (the default view) is not a narrowing and never counts. | D13-F5, D13-F4 |
+| **Fan** | Round 48px category buttons stacked upward from the FAB (`right: 20`, `bottom: 166`, `column-reverse`, 10px gap). Each has an icon and a glass label plate to its left: the category name, and after « · » the current value when it is not the default. Order bottom→top: **Пошук**, Період, Вид, Зал, Формат, Дисципліна (the categories the cell has, in that order). | D13-F1, D12-B4 |
+| **Scrim** | Over the content, under the FAB/fan/card, ≈50% paper with a 2px blur. Tap on it with the fan open closes the fan; with a card open it returns to the fan. | D13-L5, D13-F2 |
+| **Card** | A `FlowSheet` (no back arrow) over the dock's reserve: title Cormorant 22 left, a «Усі» / current-value hint right, then the choice, then at most one line of help. Swipe down and the scrim return to the fan. | D12-A2, D13-F2, D13-R7 |
+| **Summary line** | While at least one category is narrowed: one line, `Світлий зал · Віньяса, Інь-йога` left (`--sumi-2`, values only, 13px) and **«Скинути»** right (`--take`, 44px hit area). It is a row of the list at the list's **«зараз» end** — where the feed lands (#6388) — not part of the pinned stack (see *Decisions*). | D13-F5 |
+
+### Layer law
+
+The FAB, the fan's buttons and plates, and the card are over content, so they are **glass**: translucent surface tone + `backdrop-filter: var(--glass-blur)` + `1px var(--glass-border)` + `var(--glass-shadow)` (`radzen-theme.css`, D13-L4). No solid colour plates. The card's body is the sheet gradient (D13-L5). The dock stays **above** the card (D13-L1: sheets z27/28, dock z29/30); the FAB is above the dock's layer so it can always close the card.
+
+**One floating element at a time (D12-C3).** The FAB hides while another floating element owns the bottom zone (a contextual action dock, a cookie banner, a keyboard). It never stacks with them.
+
+## Categories (D12-B4 — composed from the cell's properties)
+
+A category exists on a cell **only if the cell can be narrowed by it**, and a category with ≤ 1 distinct value is not drawn (the invariant `StudioClassesPageTests` already holds for «Дисципліна»). «Пошук» is the only category every cell has.
+
+| Surface | Categories | Notes |
+|---|---|---|
+| Studio schedule (phone) | Пошук · Період · Вид · Зал · Формат · Дисципліна | `canvas/FeedFan.html`, `FeedNarrowedDark.html`, `DeskSpace.html` |
+| Calendar | Пошук · Роль · Статус · Формат · Дисципліна | «Роль» = Усі · Викладаю · Мій простір · Відвідую, **multi** (D13-N5, DEC-188 B2); «Статус» = Майбутні · Завершені · Закриті |
+| «Актуальне» | Роль | D13-N5 |
+| Other feed cells | Пошук, plus Період / Вид where the cell has a «зараз» axis / sub-views | D12-B4 |
+| Public catalogue, `/s/{slug}/classes`, «Мої учні», «Учні» | *deferred — not in this spec* | S6/S7; «Учні» is blocked by an owner question |
+
+Each category has one **kind**, which decides what its card shows:
+
+| Kind | Card | Selection |
+|---|---|---|
+| `Search` | one `FlowLineField` (search variant), placeholder «Назва, викладач, дисципліна», and the link «Шукати в усіх стрічках →» | text → `?q=` |
+| `Single` | ≤ 3 options → a `FlowSegmented`-style segment row; 4+ → line-rows with a check | one value; picking applies and returns to the fan |
+| `Multi` | line-rows with a check (a `FlowCheckbox` row, 44px) | any number; applies live; the card stays open |
+
+Two rules for every kind: an option **unavailable** on this cell is muted with its reason, never removed (D47-L); a card with more than 7 options gets a search field at its top (D47-L).
+
+## Narrowing names itself
+
+The summary line is the canonical text of page-canon §6 → *A narrowing names itself*. Its text is built from the active categories **in fan order**, values only, categories separated by « · », multiple values of one category by «, »:
+
+- `Світлий зал · Віньяса, Інь-йога` — «Зал» and «Дисципліна»;
+- «Пошук» renders as `«ран»` (the text in guillemets);
+- a default value is never written («Відкриті», «Усе»); a category left at its default does not appear and does not count;
+- the line is one row, ellipsised at its right with `+N` when it does not fit (the count of values hidden), «Скинути» always stays visible.
+
+**«Скинути»** clears every category **including `?q=`** and closes any open search; there is nothing to undo, so it needs no confirmation. It leaves the default view («Відкриті») and the default period as they are.
+
+**Empty under a narrowing** — «За цими умовами нічого немає.» with the inline action «Скинути» (the same words and action as the line). It is not the cell's own empty state: a cell with no rows keeps its own text, so a person can tell *nothing exists* from *nothing matches*.
+
+## Persistence and URL (extension of `view=` / `?q=` / `?group=`)
+
+| Category | Where | Parameter |
+|---|---|---|
+| Пошук | URL | `q` (unchanged — the card writes the same `?q=`; the header search is retired) |
+| Вид | URL | `view` (unchanged; the default is not written) |
+| Період | device, per cell (D12-B3) | none — `flowos-feed-period` as today |
+| Дисципліна, Зал, Формат | URL | `discipline=`, `hall=`, `format=` — comma-separated stable keys, never display names |
+| Роль, Статус | URL | `role=`, `status=` — comma-separated |
+| Disciplines of a student, city | account (D12-B3) | none — the saved filter state of #6959 |
+
+Parameters are written with `replace: true`, as `view=` is today. A parameter the cell does not offer is ignored on read (a shared link must not narrow a cell by something it cannot show) — and is **not** counted in the badge.
+
+## ≥ 768 (D13-A5)
+
+There is no FAB. The categories are **a row above the list**: each a 44px text button, `Назва · значення` when narrowed (`--take-ink`, a 6px dot), `Назва` otherwise. The row follows the page's column and wraps to a second line before it scrolls. A card is a **popover** anchored under its button (a glass panel, max 360px wide, closes on outside click and Esc — `FlowSheetPanel` is a sheet only and has no popover mode, so `FlowFilter` draws this panel itself in the manner of `OptionPicker`'s popover, #7658 / D47-L1, which switches at 640 where the filter switches at 768), with the same contents and the same selection rules as the phone card. The summary line and «Скинути» are the same, directly under the row. The mechanism is the same component: the category model is identical and only the host differs.
+
+## States
+
+| State | Phone | ≥ 768 |
+|---|---|---|
+| Rest, nothing narrowed | glass FAB, no badge | row of category buttons, none lit |
+| Fan open | FAB shows ×, fan and scrim | — |
+| Card open | card + scrim, FAB shows × | popover under its button |
+| Narrowed | FAB ringed, badge N, summary line | lit buttons, summary line |
+| Narrowed, no rows | narrowed + the empty text | the same |
+| Loading a category's options | the card shows a skeleton of its rows (150ms show-delay) | the same |
+| Options failed to load | «Не вдалося завантажити» + «Спробувати ще» in the card; the rest of the filter keeps working | the same |
+
+## Behaviour
+
+- **Keyboard and focus.** The FAB is a `button` with `aria-expanded` and `aria-haspopup="menu"`, accessible name «Фільтр», `title` the same, and when narrowed «Фільтр, N». The fan is a `role="menu"` of `menuitem`s (arrow keys, Esc); each carries its category and current value in its name. The card is a `role="dialog"` with a focus trap; **Esc** closes the card to the fan, a second Esc closes the fan; focus returns to the button that opened it. Tab order follows visual order. Hover and `:focus-visible` are the `--key-press` tone on every button; nothing is hover-only.
+- **Touch targets.** FAB 56px, fan buttons 48px, rows 44px, «Скинути» 44px hit area.
+- **Motion.** The fan staggers in (≤ 180ms total) and the card slides as any sheet does; under `prefers-reduced-motion` both appear without movement. The FAB itself never animates at rest.
+- **Idempotent.** Choosing the value already chosen changes nothing; choosing a `Single`'s «Усі» removes that category from the narrowing.
+- **Scroll.** Narrowing resets the list to its «зараз» landing, as `?q=` does today.
+- **Safe area.** The FAB's `bottom` is `calc(96px + env(safe-area-inset-bottom) - 10px)` clamped at 96 (the dock's own rule), so it clears the dock on every device.
+
+## Composition
+
+- **Composes:** `FlowIcon` (`filter`, `close`, `search`, `clock`, `room`, `discipline-tag`, `feed`; the *Формат* glyph is not registered yet — see open points), `FlowSheet` (phone card), its own popover panel (≥ 768), `FlowLineField` (search card), `FlowSegmented` (≤ 3 options), `FlowCheckbox` (multi).
+- **Composed by:** `FeedPage` (one instance per cell), `FlowCalendar`, and later the public catalogue and «Учні». A surface supplies `IReadOnlyList<FilterCategory>` and reads back `FilterState`.
+- **Does not compose `OptionPicker`'s Sheet mode** — it would open a sheet on a sheet. It reuses `PickerOption` as the option type and the row look of `OptionPicker` (§2) — see *Decisions*.
+
+## Replaced, and what each surface keeps
+
+| Retired | By | Spec to amend |
+|---|---|---|
+| `FlowHeaderSearch` in the app header | category «Пошук» | `FlowHeaderSearch` (already marked retired by DEC-200; its public `/p` use remains) |
+| `FlowFeedToolbar` period scope, 44px period key, sub-view axis | categories «Період», «Вид» | `FlowFeedToolbar` (S2 builds it; this slice only records the target) |
+| the plate «ONE axis at a time» | nothing on the plate; «Прочитати все» is an assist row (D12-B5) | `component-canon.md` §6a, §6a-subview |
+| calendar «Фільтр подій» panel, `flowos-calendar-sources` | «Роль», «Статус» | `FlowCalendar` (S4) |
+
+## Decisions (reversible, in canon — «Decision: … — источник: …»)
+
+1. **Decision: the component is `FlowFilter` with a `FilterCategory` model (id, label, icon, kind, options, current value, default).** — source: audit comment on #7313 («Decide yourself»).
+2. **Decision: the badge counts categories, not values.** — source: D13-F5 (newer than D12-B5).
+3. **Decision: fan order bottom→top is Пошук, Період, Вид, Зал, Формат, Дисципліна; «Пошук» first (nearest the thumb).** — source: `canvas/FeedFan.html`, audit comment.
+4. **Decision: the summary line is a row of the list at its «зараз» end, not in the pinned stack.** Where that end coincides with the list's start it is the first row; that is a coincidence of the cell, not the rule. The pinned stack's height is the invariant #3332 protects (switching cells must move nothing), and a line that exists only while narrowed would change it. D13-F5's «під табами» is a positional wording, not an attachment. — source: page-canon §6 → *A narrowing names itself* (owner 2026-09-27: the line stands at the «зараз» end of the list, #6388), component-canon §6a (#3332). *The artboard `FeedNarrowedDark` draws it under the tabs; on a list whose «зараз» end is its start the two coincide.*
+5. **Decision: summary abbreviation is « · » between categories, «, » between values, `+N` at the overflow.** — source: audit comment («Світлий зал · Віньяса, Інь-йога»).
+6. **Decision: the card does not nest `OptionPicker`'s Sheet; it reuses `PickerOption` and the row look.** — source: component-canon §4d (one sheet at a time), D47-L1. S1 may host `OptionPicker`'s inline body instead if it can be rendered without its own sheet; the contract above does not change.
+7. **Decision: URL parameters are `discipline`, `hall`, `format`, `role`, `status` (keys, comma-separated), next to the existing `q` and `view`; an unknown parameter is ignored and not counted.** — source: audit comment («URL params as an extension of `view=`/`?q=`/`?group=`»).
+8. **Decision: popover focus trap, Esc → fan → closed, focus back to the opener; the card shows a search field from 8 options.** — source: audit comment, D47-L.
+9. **Decision: «За цими умовами нічого немає.» + «Скинути» is the narrowed-empty state, distinct from the cell's own empty.** — source: `period-filtered-empty` (component-canon §6a, #6382), page-canon §6.
+10. **Decision: the «Пошук» card has no own «Очистити»; «Скинути» is the one reset.** The artboard `FeedSearch` draws «Очистити» in the card's header; the audit lists this as an owner question with the recommendation **no**, so the spec follows the recommendation and the mockup omits it (Zenbook confirmed, #8116: the global «Скинути» is the one reset). — source: #7313 audit comment (owner-question registry, recommendation «no»).
+
+## Open points (owner questions, none blocks S0/S1)
+
+- **«Період» / «Вид» option lists and default** — recommendation «Сьогодні · Тиждень · Усе»; «Відкриті» + the existing sub-views (S2).
+- **«Формат» / «Зал» vocabularies, drop «Час»** — recommendation: drop «Час»; derive «Формат»/«Зал» per cell like «Дисципліна», shown when ≥ 2 values.
+- **«Учні» categories** — DEC-216 (Стан, Абонемент) against DEC-277 / D27-S7 (four chips); recommendation: «Стан» = D27-S7 values, «Абонемент» = subscription state, segments stay a tab row. Blocks S6 only.
+- **Public lists on the filter, staff lists later** — recommendation yes (S7).
+- **The «Формат» glyph.** `FlowIcon` has no monitor/format glyph registered; the board draws one. S2 registers it (three tiers) before «Формат» is wired.
+- **Constraint for «Мої учні»:** a filter there must not expose more than D27-T3 allows (name and count for studio-sourced students).
+
+## Discrepancies / backlog
+
+- `FilterRail.dc.html` (`../../redesign/project/`) is the older prototype — a back arrow in the card, «Скасовані», hard-coded colours, a non-glass FAB. **Do not copy it** (NEW-P6 §6, «Не переносити»).
+- Stale text to propagate (done in this slice): `component-canon.md` §6a / §6a-subview (the plate carries the filter, «456 against 314», «one axis at a time»), `FlowHeaderSearch` and `FlowFeedToolbar` specs, `canon-changes.md` R19/R20.
+- Guards that will have to follow the plate in S2, not here: `FeedTopOccluderCssGuardTests`, `FeedWideOffsetTests`, `FlowSegmentedTouchTargetGuardTests`, `InkContrastGuardTests` (`.ftb-x`), E2E `FeedBottomFadeGeometryTests`.
