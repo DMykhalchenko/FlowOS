@@ -148,9 +148,11 @@
 
 /* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
 .cl-act-primary {
-    background: var(--take-dark);
-    color: var(--ink-on-take);
-    border-color: transparent;
+    background: var(--take-glass);
+    color: var(--take-glass-ink);
+    border: 1px solid var(--take-glass-border);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
 }
 
 /* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */

@@ -34,7 +34,7 @@
 }
 .chs-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .chs-key:disabled { opacity: .6; cursor: default; }
-.chs-primary { flex: 1; min-height: 48px; background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
+.chs-primary { flex: 1; min-height: 48px; background: var(--take-glass); color: var(--take-glass-ink); border-color: var(--take-glass-border); -webkit-backdrop-filter: var(--take-glass-blur); backdrop-filter: var(--take-glass-blur); }
 .chs-primary:disabled { background: var(--paper-2); color: var(--sumi-3); border-color: var(--line-1); opacity: 1; }
 @media (hover: hover) {
     .chs-key:hover:not(:disabled) { border-color: var(--sumi-3); }

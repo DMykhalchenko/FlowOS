@@ -24,4 +24,4 @@
 }
 .ox-sheet-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .ox-sheet-key:disabled { opacity: .5; cursor: default; }
-.ox-sheet-primary { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
+.ox-sheet-primary { background: var(--take-glass); color: var(--take-glass-ink); border-color: var(--take-glass-border); -webkit-backdrop-filter: var(--take-glass-blur); backdrop-filter: var(--take-glass-blur); }

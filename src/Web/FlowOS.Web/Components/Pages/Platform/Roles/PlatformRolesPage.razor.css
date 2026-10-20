@@ -45,7 +45,7 @@
     font: 600 13px var(--sans); color: var(--sumi); background: var(--paper-2);
     border: 1px solid var(--line-1); border-radius: var(--r-sm); padding: 0 14px; min-height: 44px; cursor: pointer;
 }
-.rl-key-primary { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
+.rl-key-primary { background: var(--take-glass); color: var(--take-glass-ink); border-color: var(--take-glass-border); -webkit-backdrop-filter: var(--take-glass-blur); backdrop-filter: var(--take-glass-blur); }
 @media (hover: hover) {
     .rl-key:hover:not(:disabled) { border-color: var(--sumi-3); }
 }
