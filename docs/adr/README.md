@@ -61,3 +61,4 @@ Each ADR must include:
 | [0025](0025-conversations-module-and-ownership.md) | Conversations Is a New Module; a Conversation Is Owned by Its Participants, Not by a Tenant | Accepted |
 | [0026](0026-live-signals-and-listen-notify-backplane.md) | Live Signals Are Data-Free and Carried by an In-Process Broker with a PostgreSQL LISTEN/NOTIFY Backplane | Accepted |
 | [0027](0027-one-reference-catalogue-of-system-entries.md) | One Reference Catalogue of System Entries — Disciplines and Space Amenities Read Through the Same Contract | Proposed |
+| [0028](0028-public-api-and-install-consent-protocol.md) | Public API and Install/Consent Protocol — Opaque Hashed Tokens, Authorization Code + PKCE, Derived Per-Pair Webhook Secrets, Per-(Tenant,App) Rate Limits | Proposed |

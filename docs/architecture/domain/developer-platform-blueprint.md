@@ -263,9 +263,9 @@ see ADR-0021 §Decision. Concretely:
 - Epic child #6 — the `AppMisconductReport` mechanism and its cross-reference into
   `trust-economy.md`'s invariants (why it does not touch the real Trust ledger yet).
 - Public API surface shape and the OAuth-style per-tenant install/consent flow's concrete protocol
-  (epic child #12) — this blueprint fixes the domain model the API sits on top of, not the API contract
+  (epic child #12; token, flow, credential, revocation and secret-key decisions proposed in ADR-0028, #6635) — this blueprint fixes the domain model the API sits on top of, not the API contract
   itself.
-- Rate limiting's concrete algorithm/thresholds (epic child #13) — §3 states the boundary (per
+- Rate limiting's concrete algorithm/thresholds (epic child #13; proposed in ADR-0028) — §3 states the boundary (per
   (tenant,app)), not the mechanism.
 
 ---
