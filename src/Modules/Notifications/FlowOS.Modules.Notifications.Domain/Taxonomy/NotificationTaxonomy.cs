@@ -44,6 +44,9 @@ public static class NotificationTaxonomy
         // #7902 — the class a person booked in a hall is now online. Transactional like the cancellation beside it: a person cannot be allowed to opt
         // out of hearing that what they booked is no longer what they booked, or they turn up to a room that is empty.
         ["booking.class_moved_online"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #8129 — the time, place or price of a class a person booked changed: what they agreed to moved, so (as for class_moved_online and the cancellation notice) it cannot
+        // be opted out of. Owner 2026-10-20: e-mail mandatory.
+        ["booking.terms_changed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3872 — money arrived, told to the studio side. Fanned out over all four settlement events, so
         // one key covers card, Monobank, in-person terminal and hand-recorded cash alike. Operational/Normal
