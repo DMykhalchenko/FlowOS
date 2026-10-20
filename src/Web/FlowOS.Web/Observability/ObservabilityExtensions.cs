@@ -2,6 +2,7 @@
 using System.Reflection;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
+using FlowOS.Modules.Telegram.Application;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -64,7 +65,9 @@ internal static class ObservabilityExtensions
                     .AddMeter(WorkerHeartbeatRegistry.MeterName)
                     .AddMeter(OutboxDrainer.MeterName)
                     // #7239 — circuit lifecycle: server events, disconnect gaps, browser-reported reconnect episodes.
-                    .AddMeter(CircuitTelemetry.MeterName);
+                    .AddMeter(CircuitTelemetry.MeterName)
+                    // #7244 — the Telegram update counters and the Mini App auth counter were created on this meter and never exported: it was only a tracing source.
+                    .AddMeter(TelegramUpdateDispatcher.MeterName);
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     metrics.AddOtlpExporter(ConfigureOtlp);
