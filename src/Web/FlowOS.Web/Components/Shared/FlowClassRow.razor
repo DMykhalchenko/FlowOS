@@ -28,6 +28,15 @@ else
     /// <summary>The text of the alert an open ActionItem asks for («Відмітьте присутніх»), read by the host from the row's subject — the row computes none (D14-H8).</summary>
     [Parameter] public string? Alert { get; set; }
 
+    /// <summary>A plain word after the teacher («Індивідуальне», #6767 — the type is a word, the state slot belongs to the one state).</summary>
+    [Parameter] public string? TypeWord { get; set; }
+
+    /// <summary>The calendar's source chip («Викладач» / «Студія»), drawn top-right above the state; null for every other host.</summary>
+    [Parameter] public RenderFragment? Chip { get; set; }
+
+    /// <summary>The chip's word, for the row's accessible name — a button's own children are not read, so the source is part of the name.</summary>
+    [Parameter] public string? ChipName { get; set; }
+
     /// <summary>Which line <see cref="Alert"/> is (the attendance one by default); the policy orders it against paused / moved.</summary>
     [Parameter] public ClassRowAlertKind AlertKind { get; set; } = ClassRowAlertKind.MarkAttendance;
 
@@ -61,6 +70,10 @@ else
                 {
                     <span class="cr-w">@_studio</span>
                 }
+                @if (!string.IsNullOrEmpty(TypeWord))
+                {
+                    <span class="cr-w">@TypeWord</span>
+                }
                 @if (Item.ClassFormat != ClassFormat.InPerson)
                 {
                     <span class="cr-m" aria-hidden="true"><FlowIcon Name="@(Item.ClassFormat == ClassFormat.Online ? "online" : "hybrid")" Size="14" Decorative="true" /></span>
@@ -71,6 +84,22 @@ else
                 <span class="cr-al">@_alert</span>
             }
         </span>
+        @if (Chip is not null)
+        {
+            @* The calendar's source chip rides above the state (CalendarDayRow spec → The D13 class row); only a host that asks for it gets the wrapper. *@
+            <span class="cr-sc">
+                @Chip
+                @State
+            </span>
+        }
+        else
+        {
+            @State
+        }
+    };
+
+    private RenderFragment State => __builder =>
+    {
         <span class="@("cr-s cr-s--" + _facts.State.ToString().ToLowerInvariant())">
             @foreach (var mark in _facts.Marks)
             {
@@ -98,7 +127,7 @@ else
         // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
         var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
         var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
-        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 
     private string StateText() => _facts.State switch

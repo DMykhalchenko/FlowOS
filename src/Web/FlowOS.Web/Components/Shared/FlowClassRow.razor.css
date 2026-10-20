@@ -80,6 +80,14 @@
     color: var(--ouchre-ink);
 }
 
+.cr-sc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    justify-self: end;
+}
+
 .cr-s {
     display: flex;
     align-items: center;
