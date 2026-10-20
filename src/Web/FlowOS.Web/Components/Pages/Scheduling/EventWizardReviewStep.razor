@@ -23,11 +23,9 @@
             </span>
         </div>
     }
-    @* The note names «Чернетка» and «Створити заняття»; an existing class has neither, so its overview carries no note. *@
-    @if (!Model.IsEditing)
-    {
-        <p class="wzr-note">@Shared["Wizard.Review.Note"]</p>
-    }
+    @* A new class says what «Чернетка» and «Створити заняття» do; an existing class has neither, and its overview says what a change does to those already booked
+       (board W1-M5-06 EditOverview: «Зміна часу, місця чи ціни сповістить записаних. «Скасувати» — без змін.»). *@
+    <p class="wzr-note">@(Model.IsEditing ? Shared["Wizard.Review.EditNote"] : Shared["Wizard.Review.Note"])</p>
 </div>
 
 @code {
