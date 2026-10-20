@@ -11556,3 +11556,17 @@ broken one (#4788).
 - Impacted Docs: `docs/ui/component-canon.md` §6, §6a-filter; `docs/ui/components/FlowFilter/spec.md`; `docs/ui/components/FlowFeedItem/spec.md`; `docs/ui/components/CalendarDayRow/spec.md`; `docs/ui/redesign/canon-changes.md` (R49).
 - Next Action: #8121 builds the class row to these answers (the glyph with it); S2 of #7313 builds «Період», «Вид», «Зал», «Формат» and the `discipline=` key, unblocked by the answers to items 11–13; the guest suffix and the mixed-studio name arrive with #8121.
 
+## DEC-371
+- Title: «Поруч» holds only external places — the metro and the shelter; parking is the D48 amenity and leaves it (#7359 slice 4c)
+- Status: **RATIFIED BY THE OWNER 2026-10-20** — the owner's answers to the register (team chat, 2026-10-20 21:20, item 29): *«Парковка: ОДИН факт, без дубля — парковка это пилюля удобства D48 с деталью "безкоштовна / платна"; "Поруч" — только ВНЕШНИЕ места: метро, укриття.»* The author's reconciliation (items 2–3) was left to the author and is recorded for ratification in the next slice's list.
+- Priority: P2
+- Owner: Danylo
+- Related: #7359, #7344, #8124, #8128, DEC-229 item 2, DEC-359, D16-S3, D16-S4, D48-A2, D48-A3, D19-S3
+- Context: D16-S3 named the group «Поруч» «метро, парковка», and #8124 (#7344) built it that way: `PlaceNearbyKind { Metro = 1, Parking = 2 }`, a distance or a place word per row. The D48 catalogue already carries «Парковка — безкоштовна / платна» as an amenity, so the same fact would have had two homes and two answers.
+- Decision:
+  1. **Parking leaves «Поруч».** It is the D48 amenity pill with its detail «безкоштовна / платна» (D48-A2/A3), and nothing else.
+  2. *(Author's reconciliation.)* **`PlaceNearbyKind` is now `Metro = 1` and `Shelter = 3`.** The value 2 is **retired and never reused** (a persisted name that was given is not handed out again — AGENTS.md, enums). `Parking = 2` shipped with #8124 and was written by no screen; a stored row that still names it reads as an unknown kind and is **dropped on read, never thrown** (the storage rule of `StoredNearby`). No migration of data is needed, none exists.
+  3. *(Author's reconciliation.)* **The place word («у будівлі» / «у дворі») answers only for the shelter**, where it was for the parking: a metro station is a distance. A row is a distance in metres (1–20 000) **or** a place word, never both.
+  4. *(Author's reconciliation.)* **The shelter has two homes that answer two questions, not one:** «Поруч · Укриття» is WHERE it is on the map of the neighbourhood (a distance or a place word); step 4's amenity «Укриття» is how long it takes to walk there and what the class does during an alarm (DEC-359). Whether the wizard should ask for both, or derive one from the other, is put to the owner in the register — it is a text and a new-entity question, not the author's.
+- Impacted Docs: `docs/domain/place-characteristics-schema.md` (*Nearby*), `docs/ui/pages/practitioner/venues/spec.md` (*Step 3, «Поруч»*).
+- Next Action: the owner's answer on item 4; the board W3-03c / NewSpace3 still draws a parking row and is superseded by this entry for that row.

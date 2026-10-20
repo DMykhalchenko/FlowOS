@@ -235,6 +235,80 @@ public sealed class RentalTermsQuotaTests(SharedPostgresContainer postgres) : IA
         }
     }
 
+    private async Task<RentableHallQuotaDto> QuotaOfAsync(TenantId? studio = null)
+    {
+        await using var ctx = new LeasingDbContext(Options());
+        return await new GetRentableHallQuotaHandler(new RentalTermsRepository(ctx), _halls, _plan)
+            .HandleAsync(new GetRentableHallQuotaQuery(studio ?? Studio), CancellationToken.None);
+    }
+
+    // #8126 — the row «Залів для оренди · 1 з 1» is read by the same arithmetic the guard counts by.
+    [Fact]
+    public async Task TheQuotaRead_ReportsTheLimitAndTheUsedCount_AtAndOverTheLimit()
+    {
+        _plan.Limit = 1;
+        await SetAsync(HallA, rentable: true);
+
+        var atLimit = await QuotaOfAsync();
+        Assert.Equal(new RentableHallQuotaDto(1, 1), atLimit);
+        Assert.False(atLimit.IsOver);
+
+        _plan.Limit = 2;
+        await SetAsync(HallB, rentable: true);
+        _plan.Limit = 1;
+
+        var over = await QuotaOfAsync();
+        Assert.Equal(2, over.Used);
+        Assert.True(over.IsOver);
+    }
+
+    [Fact]
+    public async Task TheQuotaRead_ForAProStudio_HasNoLimit()
+    {
+        _plan.Limit = null;
+        await SetAsync(HallA, rentable: true);
+        await SetAsync(HallB, rentable: true);
+
+        var quota = await QuotaOfAsync();
+
+        Assert.Null(quota.Limit);
+        Assert.Equal(2, quota.Used);
+        Assert.False(quota.IsOver);
+    }
+
+    [Fact]
+    public async Task TheQuotaRead_NeverCountsAnotherStudiosHalls()
+    {
+        _plan.Limit = 3;
+        await SetAsync(HallA, rentable: true);
+
+        Assert.Equal(0, (await QuotaOfAsync(TenantId.New())).Used);
+    }
+
+    [Fact]
+    public async Task TheTermsRead_ReturnsTheHallsOwnRow_ElseTheStudiosDefault_ElseNone()
+    {
+        _plan.Limit = null;
+        await using var ctx = new LeasingDbContext(Options());
+        var read = new GetRentalTermsHandler(new RentalTermsRepository(ctx));
+        Assert.Null(await read.HandleAsync(new GetRentalTermsQuery(Studio, HallA), CancellationToken.None));
+
+        await SetAsync(null, rentable: true, hour: 30_000);
+        var fallback = await read.HandleAsync(new GetRentalTermsQuery(Studio, HallA), CancellationToken.None);
+        Assert.NotNull(fallback);
+        Assert.False(fallback.IsOwnRow);
+        Assert.Equal(30_000, fallback.HourPriceKopecks);
+
+        await SetAsync(HallA, rentable: true, hour: 45_000);
+        var own = await read.HandleAsync(new GetRentalTermsQuery(Studio, HallA), CancellationToken.None);
+        Assert.NotNull(own);
+        Assert.True(own.IsOwnRow);
+        Assert.Equal(45_000, own.HourPriceKopecks);
+        Assert.Equal(7, own.Hours.Count);
+        Assert.Equal("Manual", own.Confirmation);
+        Assert.Null(await read.HandleAsync(new GetRentalTermsQuery(TenantId.New(), HallA), CancellationToken.None));
+    }
+
     private sealed class Plan : IPlanQuotaQuery
     {
         public int? Limit { get; set; } = 1;

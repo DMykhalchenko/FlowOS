@@ -63,6 +63,13 @@
     {
         <p class="wzo-err" role="alert">@Shared["Wizard.Who.ErrPrice"]</p>
     }
+
+    @* «Перше заняття безкоштовне» is a STUDIO policy, not a field of the class: a fact line, not a switch (owner 2026-10-20; board EventWho). It is drawn only
+       while the policy is on AND the class has a price — a trial is a discount on a priced class (#5010, TrialEligibility.None for an unpriced one). *@
+    @if (TrialPolicyApplies)
+    {
+        <p class="wzo-fact">@Shared["Wizard.Who.TrialPolicy"]</p>
+    }
 </div>
 
 @code {
@@ -74,6 +81,11 @@
 
     // The studio's teachers/instructors, loaded once by the create page and passed down — the wizard runs no query of its own.
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
+
+    // The studio's trial-class policy is on (read by the page from Payments); this step only shows it.
+    [Parameter] public bool StudioTrialPolicy { get; set; }
+
+    private bool TrialPolicyApplies => StudioTrialPolicy && Model.Price > 0;
 
     private StudioInstructorDto? SelectedInstructor => Instructors.FirstOrDefault(t => t.Id == Model.InstructorId);
 
