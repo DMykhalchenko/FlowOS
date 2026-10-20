@@ -6,6 +6,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<FlowCalendar<TItem>> Logger
 @implements IAsyncDisposable
 
 @* FlowCalendar — the consolidated calendar (component-canon §5 · §4a, TRC-CALENDAR-001).
@@ -966,10 +967,12 @@
         if (want && !_sheetBound)
         {
             _sheetBound = true;
-            _sheetSwipe ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
-            _sheetSelf = DotNetObjectReference.Create(this);
-            await _sheetSwipe.InvokeVoidAsync("attach", _panelRef, _sheetSelf);
+            _sheetSwipe ??= await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
+            if (_sheetSwipe is not null)
+            {
+                _sheetSelf = DotNetObjectReference.Create(this);
+                await OptionalJsModule.InvokeVoidAsync(_sheetSwipe, Logger, "attach", _panelRef, _sheetSelf);
+            }
         }
         else if (!want && _sheetBound)
         {

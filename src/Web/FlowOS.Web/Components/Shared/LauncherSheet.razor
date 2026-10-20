@@ -12,6 +12,7 @@
 @inject ActiveFacetState Facets
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<LauncherSheet> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
@@ -132,11 +133,13 @@
 
         // Focus moves onto the dialog itself on open, so no tile is pre-focused and a screen reader
         // announces «Меню» (spec → Focus and keyboard); Escape is heard from there.
-        await _sheet.FocusAsync();
-        _module = await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+        await OptionalJsModule.FocusAsync(_sheet, Logger);
+        _module = await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
+        if (_module is null)
+            return;
+
         _self = DotNetObjectReference.Create(this);
-        await _module.InvokeVoidAsync("attach", _sheet, _self);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _sheet, _self);
     }
 
     // Called by js/sheet-swipe.js once per recognised downward swipe, never per move.

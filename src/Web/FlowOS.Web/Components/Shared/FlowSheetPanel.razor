@@ -4,6 +4,7 @@
    launcher's own ruling, #6392, now the rule). *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject ILogger<FlowSheetPanel> Logger
 
 <div class="fsh-scrim" aria-hidden="true" @onclick="CloseAsync"></div>
 <section class="fsh-sheet @CssClass" role="dialog" aria-modal="true" aria-label="@(LabelledBy is null ? Label : null)" aria-labelledby="@LabelledBy"
@@ -34,13 +35,15 @@
         // D41-F3 (#7613): js/sheet-focus.js remembers what opened the sheet, moves the focus to the title (the
         // dialog itself when it carries only an aria-label, so Escape is still heard from inside it), keeps Tab
         // inside, and hands the focus back on detach. Local to the browser, no circuit round-trip.
-        _focus = await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/sheet-focus.js?v={FlowOS.Web.AssetVersion.Current}");
-        await _focus.InvokeVoidAsync("attach", _sheet, LabelledBy);
-        _module = await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
-        _self = DotNetObjectReference.Create(this);
-        await _module.InvokeVoidAsync("attach", _sheet, _self);
+        _focus = await OptionalJsModule.ImportAsync(JS, "sheet-focus", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_focus, Logger, "attach", _sheet, LabelledBy);
+        _module = await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
+        if (_module is not null)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _sheet, _self);
+        }
+
         if (OnOpened is not null)
             await OnOpened();
     }
