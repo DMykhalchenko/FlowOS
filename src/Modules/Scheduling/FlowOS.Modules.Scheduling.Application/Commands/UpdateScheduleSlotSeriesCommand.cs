@@ -101,14 +101,12 @@ public sealed class UpdateScheduleSlotSeriesHandler
     // The studio's wall clock at an instant, with no zone attached: the unit a «same hour, next day» shift is measured in.
     private static DateTime LocalDateTime(DateTimeOffset instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(instant, zone).DateTime;
 
-    // A wall-clock time back to an instant. An hour that does not exist (the spring-forward gap) moves to the first one that does; an hour that happens twice (the
-    // autumn fall-back) takes its first occurrence — the class starts at the earlier of the two, as a person reading the clock would expect.
+    // A wall-clock time back to an instant. An hour that does not exist (the spring-forward gap) is read by the platform with the standard offset, which is the same
+    // instant as the first hour that does exist — 03:30 in the gap is 04:30 after it. An hour that happens twice (the autumn fall-back) takes its first occurrence — the
+    // class starts at the earlier of the two, as a person reading the clock would expect.
     private static DateTimeOffset ToUtc(DateTime local, TimeZoneInfo zone)
     {
         var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        if (zone.IsInvalidTime(unspecified))
-            unspecified = unspecified.AddHours(1);
-
         var offset = zone.IsAmbiguousTime(unspecified) ? zone.GetAmbiguousTimeOffsets(unspecified).Max() : zone.GetUtcOffset(unspecified);
         return new DateTimeOffset(unspecified, offset).ToUniversalTime();
     }

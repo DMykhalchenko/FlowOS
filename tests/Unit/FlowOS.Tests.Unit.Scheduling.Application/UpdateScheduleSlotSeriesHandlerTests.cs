@@ -37,9 +37,10 @@ public sealed class UpdateScheduleSlotSeriesHandlerTests
         FakeHallRepository Halls,
         Hall Hall,
         List<ScheduleSlot> Series,
-        UpdateScheduleSlotSeriesHandler Handler);
+        UpdateScheduleSlotSeriesHandler Handler,
+        UpdateScheduleSlotHandler Single);
 
-    private static async Task<Rig> RigAsync(Guid? groupId = null)
+    private static async Task<Rig> RigAsync(Guid? groupId = null, (int Month, int Day, int Hour, int Minute)[]? locals = null, DateTimeOffset? today = null)
     {
         var repo = new FakeScheduleSlotRepository();
         var halls = new FakeHallRepository();
@@ -48,17 +49,18 @@ public sealed class UpdateScheduleSlotSeriesHandlerTests
 
         var group = groupId ?? Guid.NewGuid();
         var series = new List<ScheduleSlot>();
-        foreach (var (month, day) in Saturdays)
+        foreach (var (month, day, hour, minute) in locals ?? Saturdays.Select(d => (d.Month, d.Day, 18, 0)).ToArray())
         {
-            var start = Saturday1800(month, day);
+            var local = new DateTime(2027, month, day, hour, minute, 0, DateTimeKind.Unspecified);
+            var start = new DateTimeOffset(local, Kyiv.GetUtcOffset(local)).ToUniversalTime();
             var slot = ScheduleSlot.Create(Tenant, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha", hall.Id, recurrenceGroupId: group, eventType: ScheduleEventType.Series);
             await repo.AddAsync(slot, CancellationToken.None);
             series.Add(slot);
         }
 
-        var clock = new FixedClock(Today);
+        var clock = new FixedClock(today ?? Today);
         var single = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader(), clock);
-        return new Rig(repo, halls, hall, series, new UpdateScheduleSlotSeriesHandler(single, repo, new KyivZone(), clock));
+        return new Rig(repo, halls, hall, series, new UpdateScheduleSlotSeriesHandler(single, repo, new KyivZone(), clock), single);
     }
 
     private static UpdateScheduleSlotCommand Edit(Rig rig, ScheduleSlot anchor, string title, DateTimeOffset? start = null, long? price = null)
@@ -96,6 +98,33 @@ public sealed class UpdateScheduleSlotSeriesHandlerTests
         Assert.Equal(new DateTimeOffset(2027, 11, 13, 17, 0, 0, TimeSpan.Zero), rig.Series[3].TimeRange!.Value.StartUtc);
         Assert.Equal(TimeSpan.FromHours(1), rig.Series[2].TimeRange!.Value.EndUtc - rig.Series[2].TimeRange!.Value.StartUtc);
         Assert.Equal(new DateTimeOffset(2027, 10, 23, 15, 0, 0, TimeSpan.Zero), rig.Series[0].TimeRange!.Value.StartUtc);
+    }
+
+    // QA review of #8145: the two branches of ToUtc that only a shift INTO the clock change reaches. 28 March 2027 03:00 → 04:00 (the hour 03:xx does not exist),
+    // 31 October 2027 04:00 → 03:00 (the hour 03:xx happens twice).
+    [Fact]
+    public async Task AShiftIntoTheHourThatDoesNotExist_LandsOnTheNextHour_OfThatDay()
+    {
+        var rig = await RigAsync(locals: [(3, 21, 2, 30), (3, 28, 2, 30)], today: new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.Zero));
+        var moved = rig.Series[0].TimeRange!.Value.StartUtc.AddHours(1);   // 02:30 → 03:30 local on 21 March (UTC+2)
+
+        await rig.Handler.HandleAsync(new UpdateScheduleSlotSeriesCommand(Edit(rig, rig.Series[0], "Hatha", start: moved)), CancellationToken.None);
+
+        var local = TimeZoneInfo.ConvertTime(rig.Series[1].TimeRange!.Value.StartUtc, Kyiv);
+        Assert.Equal(new DateTime(2027, 3, 28, 4, 30, 0), local.DateTime);   // 03:30 does not exist that morning: 04:30, UTC+3
+        Assert.Equal(new DateTimeOffset(2027, 3, 28, 1, 30, 0, TimeSpan.Zero), rig.Series[1].TimeRange!.Value.StartUtc);
+    }
+
+    [Fact]
+    public async Task AShiftIntoTheHourThatHappensTwice_TakesTheFirstOccurrence()
+    {
+        var rig = await RigAsync(locals: [(10, 24, 2, 30), (10, 31, 2, 30)], today: new DateTimeOffset(2027, 10, 1, 9, 0, 0, TimeSpan.Zero));
+        var moved = rig.Series[0].TimeRange!.Value.StartUtc.AddHours(1);   // 02:30 → 03:30 local on 24 October (UTC+3)
+
+        await rig.Handler.HandleAsync(new UpdateScheduleSlotSeriesCommand(Edit(rig, rig.Series[0], "Hatha", start: moved)), CancellationToken.None);
+
+        // 03:30 on 31 October is at 00:30 UTC (still UTC+3) and again at 01:30 UTC (UTC+2): the earlier one.
+        Assert.Equal(new DateTimeOffset(2027, 10, 31, 0, 30, 0, TimeSpan.Zero), rig.Series[1].TimeRange!.Value.StartUtc);
     }
 
     [Fact]
@@ -170,5 +199,20 @@ public sealed class UpdateScheduleSlotSeriesHandlerTests
 
         Assert.Equal("schedule.slot_not_in_series", ex.Message);
         Assert.Equal("Single", single.Title);
+    }
+
+    // Review of #8145: a class refused AFTER the instructor was named must not keep it. The series edit goes on to the next class with the same tracked context, and a
+    // half-changed refused class would be saved with it.
+    [Fact]
+    public async Task AClassRefusedAfterTheInstructorWasNamed_KeepsItsOwnInstructor()
+    {
+        var rig = await RigAsync();
+        var before = rig.Series[1].InstructorId;
+        var instructor = StudioInstructorId.New();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Single.HandleAsync(
+            Edit(rig, rig.Series[1], "Hatha") with { Capacity = 0, InstructorId = instructor }, CancellationToken.None));
+
+        Assert.Equal(before, rig.Series[1].InstructorId);
     }
 }
