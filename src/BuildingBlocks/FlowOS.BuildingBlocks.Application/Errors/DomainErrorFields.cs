@@ -179,6 +179,7 @@ public static class DomainErrorFields
         // #7981 — the evening window is a row of «Правила оренди».
         [DomainErrorCodes.RentalTerms.EveningWindowInvalid] = Names.Time,
         [DomainErrorCodes.RentalTerms.EveningOutsideRentalHours] = Names.Time,
+        [DomainErrorCodes.RentalTerms.ConfirmationInvalid] = Names.Time,
         [DomainErrorCodes.HallRental.WindowOutsideRentableHours] = Names.Time,
         [DomainErrorCodes.HallRental.HallNotRentable] = Names.General,
         [DomainErrorCodes.HallSearch.DurationInvalid] = Names.Time,

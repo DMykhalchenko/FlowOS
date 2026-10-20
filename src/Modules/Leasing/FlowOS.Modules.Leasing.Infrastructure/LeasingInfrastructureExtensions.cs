@@ -29,6 +29,8 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<IHostLeaseRepository, HostLeaseRepository>();
         services.AddScoped<IRentalTermsRepository, RentalTermsRepository>();
         services.AddScoped<SetRentalTermsHandler>();
+        services.AddScoped<GetRentalTermsHandler>();
+        services.AddScoped<GetRentableHallQuotaHandler>();
         services.AddScoped<IHallRentalRequestRepository, HallRentalRequestRepository>();
         services.AddScoped<IHallRentalRequestHallLookup, HallRentalRequestHallLookup>();
         services.AddScoped<RequestHallRentalHandler>();

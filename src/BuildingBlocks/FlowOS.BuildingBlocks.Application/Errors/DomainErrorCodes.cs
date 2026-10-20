@@ -172,6 +172,7 @@ public static class DomainErrorCodes
     {
         public const string EveningWindowInvalid = "rental_terms.evening_window_invalid";
         public const string EveningOutsideRentalHours = "rental_terms.evening_outside_rental_hours";
+        public const string ConfirmationInvalid = "rental_terms.confirmation_invalid";
     }
 
     // #7361 — «Знайти зал»: the search of a teacher across studios. A request the form could not build, or a searcher with no practitioner profile.
