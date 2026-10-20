@@ -64,7 +64,20 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="SaveWizardEditAsync" />
+    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    @* #7317 E3 — «Зберегти» of a class that belongs to a series asks WHICH classes the edit is for. «Лише це» is the default (the safer reading) and so the primary key. *@
+    @if (_scopeAsk is { } ask)
+    {
+        <FlowSheet OnClose="CancelScopeAsk" Label="@Shared["Wizard.Series.ScopeTitle"].Value">
+            <div class="flow-confirm">
+                <p class="flow-confirm-text">@Shared["Wizard.Series.ScopeTitle"]</p>
+                <div class="flow-confirm-actions">
+                    <button type="button" class="flow-btn-link" @onclick="@(() => ChooseScopeAsync(false))">@Shared["Wizard.Series.OnlyThis"]</button>
+                    <button type="button" class="flow-btn-link" @onclick="@(() => ChooseScopeAsync(true))">@string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Series.ThisAndFollowing"].Value, ask.FollowingInSeries)</button>
+                </div>
+            </div>
+        </FlowSheet>
+    }
 }
 else
 {
@@ -664,6 +677,9 @@ else
     private bool _editLoaded;
     private int? _bookedCount;
     private bool _cancelConfirmOpen;
+
+    // #7317 E3 — the wizard edit waiting for the answer to «this class or it and the following ones». Null = nothing asked.
+    private EventWizardModel? _scopeAsk;
 
     private string? _message;
     private bool _isSuccess;
@@ -1273,7 +1289,29 @@ else
 
     // #7317 E1 — «Зберегти» of an existing class in the wizard: the SAME UpdateSlotAsync the flat form's edit uses. Format and link are not sent
     // (the update command reads «no format» as unchecked and «no link» as keep the current one); the cover is the one the class already had.
-    private async Task SaveWizardEditAsync(EventWizardModel wizard)
+    // A class with later classes in its series asks first; the last one of a series (or a class of none) saves straight away as «only this».
+    private async Task RequestWizardSaveAsync(EventWizardModel wizard)
+    {
+        if (wizard.FollowingInSeries is > 0)
+        {
+            _scopeAsk = wizard;
+            return;
+        }
+
+        await SaveWizardEditAsync(wizard, wholeSeries: false);
+    }
+
+    private void CancelScopeAsk() => _scopeAsk = null;
+
+    private async Task ChooseScopeAsync(bool wholeSeries)
+    {
+        var wizard = _scopeAsk;
+        _scopeAsk = null;
+        if (wizard is not null)
+            await SaveWizardEditAsync(wizard, wholeSeries);
+    }
+
+    private async Task SaveWizardEditAsync(EventWizardModel wizard, bool wholeSeries)
     {
         if (_tenantId is null)
             return;
@@ -1287,12 +1325,35 @@ else
             var hallId = wizard.IsOnline ? null : wizard.HallId;
             var priceKopecks = wizard.PriceKopecksForSave();
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
-            var eventType = wizard.Type switch
+            // A series class keeps its type (Series cannot be retyped, and the wizard locks the control), so none is sent for it.
+            ScheduleEventType? eventType = wizard.InSeries
+                ? null
+                : wizard.Type switch
+                {
+                    EventType.Masterclass => ScheduleEventType.Masterclass,
+                    EventType.Individual => ScheduleEventType.Individual,
+                    _ => ScheduleEventType.Class,
+                };
+
+            if (wholeSeries)
             {
-                EventType.Masterclass => ScheduleEventType.Masterclass,
-                EventType.Individual => ScheduleEventType.Individual,
-                _ => ScheduleEventType.Class,
-            };
+                var result = await ScheduleClient.UpdateSlotSeriesAsync(
+                    _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
+                    priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None);
+
+                // The classes that could not follow are named, not swallowed: the person stays on the page with what happened and where to look.
+                if (result.Conflicts.Count > 0)
+                {
+                    _isSuccess = false;
+                    _message = string.Format(
+                        CultureInfo.CurrentUICulture, Shared["Wizard.Series.Conflicts"].Value,
+                        result.Conflicts.Count, result.Considered, DomainErrorLocalizer.Localize(result.Conflicts[0].ReasonKey));
+                    return;
+                }
+
+                Navigation.NavigateTo("/admin/schedule");
+                return;
+            }
 
             await ScheduleClient.UpdateSlotAsync(
                 _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,

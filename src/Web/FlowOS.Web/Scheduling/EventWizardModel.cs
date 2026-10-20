@@ -167,6 +167,12 @@ public sealed class EventWizardModel
     // moved is not «in the past» even if the class has begun (a title or a description may still be corrected).
     public bool IsEditing { get; private init; }
 
+    // #7317 E3 — set only for a class that belongs to a series: how many LATER classes of it an edit for «this and the following» would reach (0 = it is the last one,
+    // so there is nothing to ask). Null = not a series class. A series class cannot be retyped, so the «Тип» control is locked for it.
+    public int? FollowingInSeries { get; private init; }
+
+    public bool InSeries => FollowingInSeries is not null;
+
     // The cover the class already has, carried to the update unchanged: the wizard has no cover field yet, and an update that sent none would clear it.
     public string? CoverImageUrl { get; private init; }
 
@@ -190,12 +196,10 @@ public sealed class EventWizardModel
         return new EventWizardModel { Date = DateOnly.FromDateTime(start), Start = TimeOnly.FromDateTime(start) };
     }
 
-    // #7317 E1 — EDIT. The wizard opens a class that already exists: a single (not series) studio class that is either online or held in one of the
-    // studio's halls. Anything else (a series, an off-site address — which the update command cannot write —, a class with neither) stays on the flat form,
-    // so the flag never takes away a path that works.
-    public static bool CanEdit(SlotEditDto slot) =>
-        !slot.EventType.Equals("Series", StringComparison.OrdinalIgnoreCase)
-        && (slot.Format == ClassFormat.Online || slot.HallId is not null);
+    // #7317 E1 — EDIT. The wizard opens a class that already exists: a studio class that is either online or held in one of the studio's halls. Anything else (an
+    // off-site address — which the update command cannot write —, a class with neither) stays on the flat form, so the flag never takes away a path that works.
+    // E3: a class of a SERIES opens too; «Зберегти» then asks whether the edit is for this class only or for it and the following ones.
+    public static bool CanEdit(SlotEditDto slot) => slot.Format == ClassFormat.Online || slot.HallId is not null;
 
     // The wizard's state for an existing class. `startLocal` is the class's start in the STUDIO's wall clock (the caller converts, as for CreateDefault);
     // `hallCapacity` is its hall's capacity when known. Two things are deliberately NOT here: the meeting link (DEC-163 — it never travels in a shared DTO;
@@ -222,6 +226,7 @@ public sealed class EventWizardModel
             CoverImageUrl = slot.CoverImageUrl,
             OriginalStartLocal = startLocal,
             OriginalPriceKopecks = slot.PriceKopecks,
+            FollowingInSeries = slot.InSeries ? slot.FollowingCount : null,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         return model;

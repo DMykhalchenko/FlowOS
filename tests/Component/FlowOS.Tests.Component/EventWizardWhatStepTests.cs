@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Scheduling;
@@ -25,6 +26,24 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
             .Add(x => x.Disciplines, Disciplines)
             .Add(x => x.Errors, errors)
             .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+
+    // #7317 E3 — a class of a series cannot be retyped, so its type is a fact on the page and not a control.
+    [Fact]
+    public void ASeriesClass_ShowsItsTypeAsAFact_AndOffersNoChoice()
+    {
+        var series = EventWizardModel.FromSlot(
+            new SlotEditDto(Guid.NewGuid(), "Хатха", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 10, Guid.NewGuid(), "hatha", null, "BookingOpen", EventType: "Series", InSeries: true, FollowingCount: 2),
+            new DateTime(2027, 10, 30, 18, 0, 0), hallCapacity: null);
+
+        var cut = Render<EventWizardWhatStep>(p => p
+            .Add(x => x.Model, series)
+            .Add(x => x.Disciplines, Disciplines)
+            .Add(x => x.Errors, Array.Empty<WhatError>())
+            .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+
+        Assert.Equal("Series of classes", cut.Find(".wzt-fixed").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".seg .seg-item"));
+    }
 
     [Fact]
     public void TheTypeOffersThreeChoices_WithClassSelectedByDefault()

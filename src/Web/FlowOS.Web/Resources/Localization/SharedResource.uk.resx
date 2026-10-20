@@ -2853,4 +2853,19 @@ Email: {Email}
   <data name="Form.Summary.Many" xml:space="preserve">
     <value>Перевірте {0} полів:</value>
   </data>
+  <data name="Wizard.Series.ScopeTitle" xml:space="preserve">
+    <value>Змінити це й наступні заняття?</value>
+  </data>
+  <data name="Wizard.Series.OnlyThis" xml:space="preserve">
+    <value>Лише це</value>
+  </data>
+  <data name="Wizard.Series.ThisAndFollowing" xml:space="preserve">
+    <value>Це й наступні ({0})</value>
+  </data>
+  <data name="Wizard.Series.Conflicts" xml:space="preserve">
+    <value>Не всі заняття змінено: {0} з {1} конфліктують ({2}). Решту змінено — перевірте їх у календарі.</value>
+  </data>
+  <data name="Wizard.What.TypeSeries" xml:space="preserve">
+    <value>Серія занять</value>
+  </data>
 </root>

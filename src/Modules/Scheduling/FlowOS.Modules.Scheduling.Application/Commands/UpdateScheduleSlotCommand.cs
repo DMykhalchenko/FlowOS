@@ -141,11 +141,6 @@ public sealed class UpdateScheduleSlotHandler
                     .ConfigureAwait(false);
             }
 
-            // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary
-            // edit does not raise a spurious SlotInstructorAssigned event on every save. A null InstructorId
-            // means "leave the current assignment" (a caller that does not manage the instructor at all).
-            if (command.InstructorId is { } instructorId && slot.InstructorId != instructorId)
-                slot.AssignInstructor(instructorId);
         }
         else
         {
@@ -199,6 +194,13 @@ public sealed class UpdateScheduleSlotHandler
         // bookings (the mutator's own no-op guard makes an unchanged resubmit silent).
         if (command.PaymentTerms is { } edit)
             slot.SetPaymentTerms(edit.Terms, edit.HasBookings);
+
+        // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
+        // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before
+        // the end of the edit (review of #8145): the calls above can still refuse, and a refused class must not keep an instructor it was never successfully edited into —
+        // the series edit carries on to the next class with the same tracked context, which would save it.
+        if (command.TenantId is not null && command.InstructorId is { } instructorId && slot.InstructorId != instructorId)
+            slot.AssignInstructor(instructorId);
 
         // #8129 — the end of the edit: ONE ClassTermsChanged for the whole of it, so the people booked into the class are told once even though the calls above can
         // raise ScheduleUpdated twice. Silent when no term (time, hall, price) moved.

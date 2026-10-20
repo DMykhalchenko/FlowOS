@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
@@ -18,8 +20,13 @@ public sealed record GetSlotForEditQuery(TenantId? TenantId, ScheduleSlotId Slot
 public sealed class GetSlotForEditHandler
 {
     private readonly IScheduleSlotRepository _slots;
+    private readonly TimeProvider _clock;
 
-    public GetSlotForEditHandler(IScheduleSlotRepository slots) => _slots = slots;
+    public GetSlotForEditHandler(IScheduleSlotRepository slots, TimeProvider? clock = null)
+    {
+        _slots = slots;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<SlotEditDto?> HandleAsync(GetSlotForEditQuery query, CancellationToken cancellationToken)
     {
@@ -28,7 +35,7 @@ public sealed class GetSlotForEditHandler
             var tenantScopedSlot = await _slots.FindAsync(query.SlotId, tenantId, cancellationToken).ConfigureAwait(false);
             // #7306 — a draft with no time yet has no edit model on this (pre-wizard) form, which needs one; the
             // wizard (#7317) reads drafts through its own nullable projection.
-            return tenantScopedSlot is null || tenantScopedSlot.TimeRange is null ? null : SlotEditDto.From(tenantScopedSlot);
+            return tenantScopedSlot is null || tenantScopedSlot.TimeRange is null ? null : await WithSeriesAsync(tenantScopedSlot, cancellationToken).ConfigureAwait(false);
         }
 
         // #6523 — a venue-less slot has no tenant to scope the lookup on (cross-tenant by-id, the same
@@ -42,6 +49,16 @@ public sealed class GetSlotForEditHandler
         if (query.RequestingActorId is not { } actorId || slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id != actorId.Value)
             return null;
 
-        return SlotEditDto.From(slot);
+        return await WithSeriesAsync(slot, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<SlotEditDto> WithSeriesAsync(ScheduleSlot slot, CancellationToken cancellationToken)
+    {
+        var dto = SlotEditDto.From(slot);
+        if (!dto.InSeries)
+            return dto;
+
+        var following = await SlotSeries.FollowingAsync(_slots, slot, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return dto with { FollowingCount = following.Count };
     }
 }

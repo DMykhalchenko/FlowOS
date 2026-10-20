@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using AngleSharp.Dom;
 using Bunit;
+using Bunit.TestDoubles;
 using NSubstitute;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -1797,24 +1798,22 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
         new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
 
-    private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null)
+    private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null, int? following = null)
     {
         var at = start ?? DateTimeOffset.UtcNow.AddDays(3);
         return new SlotEditDto(
             id, "Ранкова хатха", at, at.AddHours(1), 12, hall, "Ashtanga Mysore", 15000, "BookingOpen", "Опис заняття", "/media/cover.jpg",
-            FakeStudioInstructorClient.DefaultInstructorId, eventType, Format: format);
+            FakeStudioInstructorClient.DefaultInstructorId, eventType, Format: format, InSeries: following is not null, FollowingCount: following ?? 0);
     }
 
-    // #7317 E1 — an EDIT in the wizard is only for a class it can hold whole: a series, an off-site class and anything not loaded keep the flat form.
-    [Theory]
-    [InlineData("Series")]
-    [InlineData("Class")]
-    public void EventWizardFlag_On_AnEditThatTheWizardCannotHold_KeepsTheFlatForm(string eventType)
+    // #7317 E1 — an EDIT in the wizard is only for a class it can hold whole: an off-site class and anything not loaded keep the flat form.
+    [Fact]
+    public void EventWizardFlag_On_AnEditThatTheWizardCannotHold_KeepsTheFlatForm()
     {
         WizardFlagOn();
         var id = Guid.NewGuid();
-        // a series with a hall, and a class with neither a hall nor an online format (off-site)
-        _scheduleClient.SlotForEdit = EditableSlot(id, eventType == "Series" ? FakeScheduleAdminClient.DefaultSpaceId : null, eventType);
+        // a class with neither a hall nor an online format (off-site)
+        _scheduleClient.SlotForEdit = EditableSlot(id, null);
 
         var cut = RenderEditPage(id);
 
@@ -1867,6 +1866,87 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("Опис заняття", _scheduleClient.LastUpdateDescription);
         Assert.Equal("/media/cover.jpg", _scheduleClient.LastUpdateCoverImageUrl);   // the wizard has no cover field: a save must not clear it
         Assert.Equal(start.ToUnixTimeSeconds() / 60, _scheduleClient.LastUpdateStartUtc.ToUnixTimeSeconds() / 60);
+    }
+
+    // ── #7317 E3: «Зберегти» of a class that belongs to a series asks which classes the edit is for ──
+
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> SaveSeriesClassAsync(int following)
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, eventType: "Series", following: following);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+        return cut;
+    }
+
+    [Fact]
+    public async Task EventWizardFlag_On_SavingASeriesClassWithLaterOnes_AsksFirst_AndSavesNothingYet()
+    {
+        var cut = await SaveSeriesClassAsync(following: 3);
+
+        cut.WaitForAssertion(() => Assert.Contains("Change this and the following classes?", cut.Markup));
+        Assert.Contains("This and the following (3)", cut.Markup);
+        Assert.Contains("Only this one", cut.Markup);
+        Assert.False(_scheduleClient.UpdateCalled);
+        Assert.False(_scheduleClient.SeriesCalled);
+    }
+
+    [Fact]
+    public async Task EventWizardFlag_On_OnlyThis_SavesTheOneClass_AndSendsNoEventType()
+    {
+        var cut = await SaveSeriesClassAsync(following: 3);
+        cut.WaitForAssertion(() => Assert.Contains("Only this one", cut.Markup));
+
+        await cut.InvokeAsync(() => cut.FindAll("button").Single(b => b.TextContent.Trim() == "Only this one").Click());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.False(_scheduleClient.SeriesCalled);
+        Assert.Null(_scheduleClient.LastUpdateEventType);   // a series cannot be retyped: nothing is sent, not «Class»
+    }
+
+    [Fact]
+    public async Task EventWizardFlag_On_ThisAndFollowing_SavesTheSeries_NotTheSingleClass()
+    {
+        var cut = await SaveSeriesClassAsync(following: 3);
+        cut.WaitForAssertion(() => Assert.Contains("This and the following (3)", cut.Markup));
+
+        await cut.InvokeAsync(() => cut.FindAll("button").Single(b => b.TextContent.Trim() == "This and the following (3)").Click());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.SeriesCalled));
+        Assert.False(_scheduleClient.UpdateCalled);
+        Assert.Equal("Ранкова хатха", _scheduleClient.LastSeriesTitle);
+    }
+
+    [Fact]
+    public async Task EventWizardFlag_On_ThisAndFollowing_WhenSomeClassesConflict_SaysHowManyAndWhy_AndStaysOnThePage()
+    {
+        _scheduleClient.SeriesResult = new SeriesEditResult(
+            new ScheduleSlotDto(Guid.NewGuid(), "Ранкова хатха", DateTimeOffset.UtcNow.AddDays(3), DateTimeOffset.UtcNow.AddDays(3).AddHours(1), 12, "BookingOpen"),
+            [new ScheduleSlotDto(Guid.NewGuid(), "Ранкова хатха", DateTimeOffset.UtcNow.AddDays(10), DateTimeOffset.UtcNow.AddDays(10).AddHours(1), 12, "BookingOpen")],
+            [new SeriesEditConflict(new ScheduleSlotId(Guid.NewGuid()), DateTimeOffset.UtcNow.AddDays(17), "schedule.hall_unavailable"),
+             new SeriesEditConflict(new ScheduleSlotId(Guid.NewGuid()), DateTimeOffset.UtcNow.AddDays(24), "schedule.hall_unavailable")]);
+        var cut = await SaveSeriesClassAsync(following: 3);
+        cut.WaitForAssertion(() => Assert.Contains("This and the following (3)", cut.Markup));
+
+        await cut.InvokeAsync(() => cut.FindAll("button").Single(b => b.TextContent.Trim() == "This and the following (3)").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("Not all classes were changed: 2 of 3 conflict", cut.Markup));
+        Assert.Contains("The rest were changed", cut.Markup);
+        Assert.DoesNotContain(((BunitNavigationManager)Services.GetRequiredService<NavigationManager>()).History, h => h.Uri == "/admin/schedule");
+    }
+
+    [Fact]
+    public async Task EventWizardFlag_On_SavingTheLastClassOfASeries_AsksNothing_AndSavesIt()
+    {
+        var cut = await SaveSeriesClassAsync(following: 0);
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.DoesNotContain("Change this and the following classes?", cut.Markup);
+        Assert.False(_scheduleClient.SeriesCalled);
     }
 
     // QA #8119: a class stored with price 0 must go back as 0 — sending null makes the update write null and raise ScheduleUpdated for nothing (#4598).
@@ -2881,6 +2961,21 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // #6523 — the venue-less manage page's own client calls, this page's edit route never calls.
         public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+        {
+            SeriesCalled = true;
+            LastSeriesSlotId = slotId;
+            LastSeriesStartUtc = startUtc;
+            LastSeriesTitle = title;
+            return Task.FromResult(SeriesResult ?? new SeriesEditResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "BookingOpen"), [], []));
+        }
+
+        public bool SeriesCalled { get; private set; }
+        public Guid LastSeriesSlotId { get; private set; }
+        public DateTimeOffset LastSeriesStartUtc { get; private set; }
+        public string? LastSeriesTitle { get; private set; }
+        public SeriesEditResult? SeriesResult { get; set; }
+
         public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
