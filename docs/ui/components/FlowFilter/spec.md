@@ -28,7 +28,7 @@ It is **not** a view switch: Місяць / Тиждень / Список is a v
 | **Fan** | Round 48px category buttons stacked upward from the FAB (`right: 20`, `bottom: 166`, `column-reverse`, 10px gap). Each has an icon and a glass label plate to its left: the category name, and after « · » the current value when it is not the default. Order bottom→top: **Пошук**, Період, Вид, Зал, Формат, Дисципліна (the categories the cell has, in that order). | D13-F1, D12-B4 |
 | **Scrim** | Over the content, under the FAB/fan/card, ≈50% paper with a 2px blur. Tap on it with the fan open closes the fan; with a card open it returns to the fan. | D13-L5, D13-F2 |
 | **Card** | A `FlowSheet` (no back arrow) over the dock's reserve: title Cormorant 22 left, a «Усі» / current-value hint right, then the choice, then at most one line of help. Swipe down and the scrim return to the fan. | D12-A2, D13-F2, D13-R7 |
-| **Summary line** | While at least one category is narrowed: one line, `Світлий зал · Віньяса, Інь-йога` left (`--sumi-2`, values only, 13px) and **«Скинути»** right (`--take`, 44px hit area). It is the first row of the list, not part of the pinned stack (see *Decisions*). | D13-F5 |
+| **Summary line** | While at least one category is narrowed: one line, `Світлий зал · Віньяса, Інь-йога` left (`--sumi-2`, values only, 13px) and **«Скинути»** right (`--take`, 44px hit area). It is a row of the list at the list's **«зараз» end** — where the feed lands (#6388) — not part of the pinned stack (see *Decisions*). | D13-F5 |
 
 ### Layer law
 
@@ -129,13 +129,13 @@ There is no FAB. The categories are **a row above the list**: each a 44px text b
 1. **Decision: the component is `FlowFilter` with a `FilterCategory` model (id, label, icon, kind, options, current value, default).** — source: audit comment on #7313 («Decide yourself»).
 2. **Decision: the badge counts categories, not values.** — source: D13-F5 (newer than D12-B5).
 3. **Decision: fan order bottom→top is Пошук, Період, Вид, Зал, Формат, Дисципліна; «Пошук» first (nearest the thumb).** — source: `canvas/FeedFan.html`, audit comment.
-4. **Decision: the summary line is the first row of the list and scrolls with it; it is not pinned.** The pinned stack's height is the invariant #3332 protects (switching cells must move nothing), and a line that exists only while narrowed would change it. — source: component-canon §6a (#3332), #6388's amendment («the line moves to the list's end where the eye lands»). *The artboard `FeedNarrowedDark` draws it under the tabs; whether that is pinned is not stated — see open points.*
+4. **Decision: the summary line is a row of the list at its «зараз» end, not in the pinned stack.** Where that end coincides with the list's start it is the first row; that is a coincidence of the cell, not the rule. The pinned stack's height is the invariant #3332 protects (switching cells must move nothing), and a line that exists only while narrowed would change it. D13-F5's «під табами» is a positional wording, not an attachment. — source: page-canon §6 → *A narrowing names itself* (owner 2026-09-27: the line stands at the «зараз» end of the list, #6388), component-canon §6a (#3332). *The artboard `FeedNarrowedDark` draws it under the tabs; on a list whose «зараз» end is its start the two coincide.*
 5. **Decision: summary abbreviation is « · » between categories, «, » between values, `+N` at the overflow.** — source: audit comment («Світлий зал · Віньяса, Інь-йога»).
 6. **Decision: the card does not nest `OptionPicker`'s Sheet; it reuses `PickerOption` and the row look.** — source: component-canon §4d (one sheet at a time), D47-L1. S1 may host `OptionPicker`'s inline body instead if it can be rendered without its own sheet; the contract above does not change.
 7. **Decision: URL parameters are `discipline`, `hall`, `format`, `role`, `status` (keys, comma-separated), next to the existing `q` and `view`; an unknown parameter is ignored and not counted.** — source: audit comment («URL params as an extension of `view=`/`?q=`/`?group=`»).
 8. **Decision: popover focus trap, Esc → fan → closed, focus back to the opener; the card shows a search field from 8 options.** — source: audit comment, D47-L.
 9. **Decision: «За цими умовами нічого немає.» + «Скинути» is the narrowed-empty state, distinct from the cell's own empty.** — source: `period-filtered-empty` (component-canon §6a, #6382), page-canon §6.
-10. **Decision: the «Пошук» card has no own «Очистити»; «Скинути» is the one reset.** The artboard `FeedSearch` draws «Очистити» in the card's header; the audit lists this as an owner question with the recommendation **no**, so the spec follows the recommendation and the mockup omits it. — source: owner-question registry, #7313 audit.
+10. **Decision: the «Пошук» card has no own «Очистити»; «Скинути» is the one reset.** The artboard `FeedSearch` draws «Очистити» in the card's header; the audit lists this as an owner question with the recommendation **no**, so the spec follows the recommendation and the mockup omits it (Zenbook confirmed, #8116: the global «Скинути» is the one reset). — source: #7313 audit comment (owner-question registry, recommendation «no»).
 
 ## Open points (owner questions, none blocks S0/S1)
 
@@ -143,7 +143,6 @@ There is no FAB. The categories are **a row above the list**: each a 44px text b
 - **«Формат» / «Зал» vocabularies, drop «Час»** — recommendation: drop «Час»; derive «Формат»/«Зал» per cell like «Дисципліна», shown when ≥ 2 values.
 - **«Учні» categories** — DEC-216 (Стан, Абонемент) against DEC-277 / D27-S7 (four chips); recommendation: «Стан» = D27-S7 values, «Абонемент» = subscription state, segments stay a tab row. Blocks S6 only.
 - **Public lists on the filter, staff lists later** — recommendation yes (S7).
-- **The summary line: pinned under the tabs or scrolling?** The spec chooses scrolling (Decision 4); if the owner wants it pinned the pinned stack's height changes between a narrowed and a clean cell and #3332 must be reopened.
 - **The «Формат» glyph.** `FlowIcon` has no monitor/format glyph registered; the board draws one. S2 registers it (three tiers) before «Формат» is wired.
 - **Constraint for «Мої учні»:** a filter there must not expose more than D27-T3 allows (name and count for studio-sourced students).
 
