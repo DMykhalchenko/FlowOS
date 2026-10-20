@@ -184,6 +184,12 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Related terms: Slot Owner (the organiser resolves to it), StudioCollaboration, SlotHostingRequest (the `HostStudio` confirmation lifecycle, DEC-249 D21-K1).
 - Must not be confused with: Slot Owner (the organiser is the richer intent; `OwnSpace` and `HostStudio` resolve to the same `Studio` owner) or the Instructor/leader «Веде» (DEC-254 — an instructor without an account is never an organiser).
 - Example: "«Особисто» organiser → the class is owned by the practitioner, even in a studio's rented hall."
+## Payment Terms
+- Meaning: a slot-level pair (DEC-250) — the payment **Timing** (`Prepay | OnSite`) and the **Trial offer** (`None | Free | Percent(n)`, n ∈ 1..99; trial price = slot price × (1 − n%)). Set in the wizard, locked after the first booking.
+- Context: Scheduling (`PaymentTerms` on `ScheduleSlot`); read by Booking/Payments to charge (#7424).
+- Related terms: `PaymentTimingPolicy` (the studio-wide timing authority for a venue slot), `TenantTrialPolicy` (a studio's absolute trial price, kept separately).
+- Must not be confused with: the studio's `PaymentTimingPolicy` — a venue-less class carries its own Timing, but for a studio class the studio policy wins and the slot's Timing is an unread default (DEC-250 K3). The Trial offer is always the slot's.
+- Example: "«Особисто» class: Prepay, first lesson −50% → PaymentTerms(Prepay, Percent 50)."
 
 ## Individual Session
 - Meaning: a one-to-one session — a Schedule Slot of type `Individual`, with exactly one seat (INV-SCH-006).

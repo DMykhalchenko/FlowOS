@@ -27,7 +27,9 @@ public sealed record CreateScheduleSlotDraftCommand(
     string? MeetingLink = null,
     // DEC-249 item 6 (#7421) — the organiser chosen at wizard step 1. Authoritative for the owner when set;
     // `HostStudio` is refused (a hosting request, DEC-249 D21-K1). Null keeps the pre-#7421 behaviour.
-    SlotOrganizer? Organizer = null);
+    SlotOrganizer? Organizer = null,
+    // DEC-250 (#7423) — terms are chosen at wizard step 4, so a draft may carry them; null = the default.
+    PaymentTerms? PaymentTerms = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -89,7 +91,8 @@ public sealed class CreateScheduleSlotDraftHandler
             command.Description,
             command.Format,
             command.MeetingLink,
-            organisedBy: command.Organizer);
+            organisedBy: command.Organizer,
+            paymentTerms: command.PaymentTerms);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -51,7 +51,10 @@ public sealed record CreateSlotSeriesCommand(
     // The Pro gate runs once, first, on the series' OWNER (the studio when a tenant is named, the
     // practitioner otherwise), exactly as CreateScheduleSlotCommand does for a single class.
     ClassFormat Format = ClassFormat.InPerson,
-    string? MeetingLink = null);
+    string? MeetingLink = null,
+    // DEC-250 (#7423) — the payment terms, resolved once and copied unchanged onto every occurrence of the
+    // series (D21-P3: "a series copies the terms"). Null = the default.
+    PaymentTerms? PaymentTerms = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -212,7 +215,8 @@ public sealed class CreateSlotSeriesHandler
                 location: hall?.Name,
                 ownedBy: owner,
                 format: command.Format,
-                meetingLink: command.MeetingLink);
+                meetingLink: command.MeetingLink,
+                paymentTerms: command.PaymentTerms);
 
             slots.Add(slot);
         }

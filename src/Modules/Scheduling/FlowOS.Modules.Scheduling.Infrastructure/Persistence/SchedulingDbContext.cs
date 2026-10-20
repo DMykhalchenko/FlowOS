@@ -135,6 +135,16 @@ public sealed class SchedulingDbContext : DbContext
                 o.Property(x => x.Id).HasColumnName("organizer_id");
             });
 
+            // DEC-250 (#7423) — the slot's payment terms. Enums as STRINGS (like EventType/Format/Owner.Kind),
+            // so the ordinal is not load-bearing; the trial percent is a small integer (0 for None/Free).
+            // Never null — every row carries the backfilled default (OnSite + None).
+            b.ComplexProperty(s => s.PaymentTerms, pt =>
+            {
+                pt.Property(x => x.Timing).HasColumnName("payment_timing").HasConversion<string>().HasMaxLength(16);
+                pt.Property(x => x.TrialKind).HasColumnName("trial_kind").HasConversion<string>().HasMaxLength(16);
+                pt.Property(x => x.TrialPercent).HasColumnName("trial_percent");
+            });
+
             b.Ignore(s => s.DomainEvents);
 
             b.HasIndex(nameof(ScheduleSlot.TenantId)).HasDatabaseName("ix_schedule_slots_tenant_id");

@@ -35,6 +35,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // backfills exactly that. Never travels in a domain event (keeps the outbox ordinal trap dormant —
     // SlotOrganizerKind.cs).
     public SlotOrganizer Organizer { get; private set; }
+    // DEC-250 (#7423) — the slot's payment terms: the timing (Prepay | OnSite) and the trial offer. Never
+    // null (Default = OnSite + None, what every pre-#7423 slot behaved as). A studio slot's Timing is a
+    // harmless unread default — the studio's PaymentTimingPolicy governs there (DEC-250 K3); the TrialOffer
+    // is always authoritative. Set freely at creation, locked after the first booking (SetPaymentTerms). Read
+    // fresh by Payments/Booking off the slot (#7424), never carried in a domain event.
+    public PaymentTerms PaymentTerms { get; private set; } = PaymentTerms.Default;
     public string Title { get; private set; } = string.Empty;
     // #7306 — null only on a DRAFT that has not been given a time yet (the event wizard's «Чернетка», DEC-204): every
     // other state carries one, because OpenBooking refuses a slot without it. Read it through IsComplete / the
@@ -149,12 +155,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? location,
         bool byInvitation,
         ClassFormat format,
-        MeetingLink? meetingLink)
+        MeetingLink? meetingLink,
+        PaymentTerms paymentTerms)
     {
         Id = id;
         TenantId = tenantId;
         Owner = owner;
         Organizer = organizer;
+        PaymentTerms = paymentTerms;
         Title = title;
         TimeRange = timeRange;
         Capacity = capacity;
@@ -237,12 +245,15 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         bool byInvitation = false,
         // #6978 — Online needs a link and no venue; the Pro gate is the Application handler's, not ours.
         ClassFormat format = ClassFormat.InPerson,
-        string? meetingLink = null)
+        string? meetingLink = null,
+        // DEC-250 (#7423) — the slot's payment terms. Last in the list so the many positional callers of
+        // Create are unaffected; null resolves to PaymentTerms.Default (today's behaviour) in CreateCore.
+        PaymentTerms? paymentTerms = null)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy, geoLocation, byInvitation, format, meetingLink);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy, geoLocation, byInvitation, format, meetingLink, paymentTerms);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -271,8 +282,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // occurrences are online. The flag is the same pair Create takes; nothing else passes it here.
         ClassFormat format = ClassFormat.InPerson,
         string? meetingLink = null)
-        // #7421 — a historical fixture names no organiser; it is derived from the owner (ResolveOwnership).
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink);
+        // #7421/#7423 — a historical fixture names no organiser (derived from the owner) and carries the
+        // default terms (OnSite + None); no seed producer sets either.
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink, paymentTerms: null);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,
@@ -294,7 +306,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         GeoCoordinates? geoLocation,
         bool byInvitation,
         ClassFormat format,
-        string? meetingLink)
+        string? meetingLink,
+        PaymentTerms? paymentTerms)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -353,7 +366,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // name a practitioner (a Studio-kind owner is meaningless with no tenant to name).
         var (resolvedOwner, resolvedOrganizer) = ResolveOwnership(tenantId, ownedBy, organisedBy);
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link);
+        // #7423 — null means "the default terms" (OnSite + None), today's behaviour; a provided value is
+        // re-validated so a malformed TrialOffer is refused at creation, not stored.
+        var resolvedTerms = paymentTerms ?? PaymentTerms.Default;
+        resolvedTerms.EnsureValid();
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link, resolvedTerms);
         slot.AddDomainEvent(new ScheduleCreated(
             tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format));
 
@@ -390,8 +408,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         string? meetingLink = null,
         // DEC-249 item 6 (#7421) — the organiser is chosen at step 1, so it is known on the first draft. Same
         // rule as Create: authoritative when given (HostStudio refused), derived from the owner otherwise.
-        // Last in the list so the many positional callers of CreateDraft are unaffected.
-        SlotOrganizer? organisedBy = null)
+        SlotOrganizer? organisedBy = null,
+        // DEC-250 (#7423) — the terms are chosen at wizard step 4, so a draft may carry them; null resolves to
+        // PaymentTerms.Default. Both are last in the list so the positional callers of CreateDraft are unaffected.
+        PaymentTerms? paymentTerms = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -422,6 +442,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         var (resolvedOwner, resolvedOrganizer) = ResolveOwnership(tenantId, ownedBy, organisedBy);
 
+        var resolvedTerms = paymentTerms ?? PaymentTerms.Default;
+        resolvedTerms.EnsureValid();
+
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (normalizedDescription is { Length: > 2000 })
             throw new InvalidOperationException("schedule.slot_description_too_long");
@@ -431,7 +454,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             recurrenceGroupId: null, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
             priceKopecks, normalizedDescription, coverImageUrl: null, ScheduleEventType.Class, geoLocation: null,
             location: null, byInvitation: false, format,
-            string.IsNullOrWhiteSpace(meetingLink) ? null : FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink))
+            string.IsNullOrWhiteSpace(meetingLink) ? null : FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink),
+            resolvedTerms)
         {
             CreationPending = true,
         };
@@ -965,6 +989,29 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public void SetIncludeInPublicFeed(bool includeInPublicFeed)
     {
         IncludeInPublicFeed = includeInPublicFeed;
+        Touch();
+    }
+
+    // DEC-250 D21-P3/K4 (#7423) — edit the payment terms. They are set freely at creation (no bookings can
+    // exist yet) and LOCKED once the class has its first booking: changing what a class costs after people
+    // have paid-or-committed rewrites the deal they signed up for. `hasBookings` is a fact Scheduling cannot
+    // know (it holds no booking state) — the Web composition hands it over, exactly as EnsureFormatUnchanged
+    // is given the posted format. The no-op guard comes BEFORE the lock (like UpdateDetails/UpdateTimeRange):
+    // the edit form resubmits every field, so an unchanged resubmit must stay silent and must not trip the
+    // lock. The whole VO locks atomically — timing and trial freeze together. Raises no event; a reader of
+    // terms (Payments/Booking) polls the slot, it does not subscribe.
+    public void SetPaymentTerms(PaymentTerms terms, bool hasBookings)
+    {
+        EnsureNotCancelled();
+        terms.EnsureValid();
+
+        if (terms == PaymentTerms)
+            return;
+
+        if (hasBookings)
+            throw new InvalidOperationException("schedule.payment_terms_locked");
+
+        PaymentTerms = terms;
         Touch();
     }
 

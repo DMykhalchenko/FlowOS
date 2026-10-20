@@ -211,6 +211,18 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
     slot that predates #7421 derives its organiser from the owner (`Studio → OwnSpace`,
     `Practitioner → Self`), which the migration backfills. Never carried in a domain event (keeps the outbox
     ordinal-serialisation trap dormant).
+  - `PaymentTerms` (DEC-250, #7423) — a slot-level pair: the payment `Timing` (`Prepay | OnSite`) and the
+    trial offer (`TrialOfferKind {None, Free, Percent}` + a `TrialPercent` 1–99 for `Percent`). Never null —
+    every slot carries `PaymentTerms.Default` (OnSite + None, the pre-#7423 behaviour the migration
+    backfills). **Authority:** the `Timing` is authoritative only for a venue-less slot (`TenantId is null` —
+    a class with no venue has no desk, DEC-250 K3); for a studio/venue slot the studio's Payments
+    `PaymentTimingPolicy` governs and the slot's stored Timing is an unread default. The trial offer is
+    always slot-authoritative (K2), and coexists with a studio's absolute `TenantTrialPolicy` (which «stays
+    for the studio»). **Lock:** set freely at creation, refused after the first booking
+    (`ScheduleSlot.SetPaymentTerms`, `schedule.payment_terms_locked`); the `hasBookings` fact is passed from
+    the Web composition (Scheduling holds no booking state). A series copies the terms onto every occurrence.
+    Persisted as strings + a smallint (no event carries it; Payments/Booking read it fresh off the slot, the
+    same discipline `PriceKopecks` follows — the trial charge of #7424 reads `slot.PaymentTerms` in Web).
 
 ### Aggregate: PractitionerAvailability
 - Purpose: one practitioner's cross-studio Unavailable calendar (#4479, epic #4431 Feature 1) — gives

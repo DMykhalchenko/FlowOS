@@ -48,7 +48,14 @@ public sealed record UpdateScheduleSlotCommand(
     // INV-SCH-011): a differing value is refused, null = not stated. MeetingLink null = leave the current one;
     // a value equal to the current link is a no-op, so resubmitting a finished online class still saves.
     ClassFormat? Format = null,
-    string? MeetingLink = null);
+    string? MeetingLink = null,
+    // DEC-250 (#7423) — the payment terms to set, PAIRED with the Web-composition fact "this class already
+    // has bookings" (Scheduling holds no booking state, DEC-250 K4). They are one optional value, not two
+    // separate params, on purpose: a caller cannot state the terms without also stating the booking fact
+    // that locks them, so the post-booking lock cannot be silently bypassed by forgetting a flag (the
+    // compiler names every call site, the way #2507 made `discipline` required). Null = leave terms
+    // unchanged; the handler calls SetPaymentTerms, which refuses a real change once HasBookings is true.
+    (PaymentTerms Terms, bool HasBookings)? PaymentTerms = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -187,6 +194,11 @@ public sealed class UpdateScheduleSlotHandler
 
         if (retypeTo is not null && !leavingIndividual)
             slot.SetEventType(retypeTo.Value);
+
+        // DEC-250 (#7423) — null leaves the terms unchanged; a real change is refused once the class has
+        // bookings (the mutator's own no-op guard makes an unchanged resubmit silent).
+        if (command.PaymentTerms is { } edit)
+            slot.SetPaymentTerms(edit.Terms, edit.HasBookings);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
