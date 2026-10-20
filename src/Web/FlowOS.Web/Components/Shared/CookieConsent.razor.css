@@ -99,15 +99,15 @@
 /* #6688 — component-canon §3a tinted glass, the same key as the landing primary. */
 .cc-key-primary {
     min-height: 48px;
-    color: var(--key-fill-ink);
-    background: var(--key-fill);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border-color: transparent;
+    color: var(--take-glass-ink);
+    background: var(--take-glass);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
+    border-color: var(--take-glass-border);
 }
 /* §3a — the hover used to resolve to --take-hi, its own resting value, so it showed no hover at all. */
 @media (hover: hover) {
-    .cc-key-primary:hover { background: var(--key-fill-hover); }
+    .cc-key-primary:hover { background: var(--take-glass-hover); }
 }
 
 /* Ghost = «Керувати». Equal-prominence reject stays a plain key (no dark pattern). */

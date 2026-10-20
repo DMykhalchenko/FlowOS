@@ -101,12 +101,14 @@
 /* Primary = install. The one lit key. */
 .ip-key-primary {
     min-height: 48px;
-    color: var(--ink-on-take);
-    background: var(--take-dark);
-    border-color: transparent;
+    color: var(--take-glass-ink);
+    background: var(--take-glass);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
+    border-color: var(--take-glass-border);
 }
 @media (hover: hover) {
-    .ip-key-primary:hover { background: var(--take-hi); }
+    .ip-key-primary:hover { background: var(--take-glass-hover); }
 }
 
 /* Ghost = «Не зараз». Equal-prominence dismissal, no dark pattern. */

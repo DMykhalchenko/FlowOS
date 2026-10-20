@@ -6,7 +6,9 @@
     position: fixed;
     inset: 0;
     z-index: 27;
-    background: rgba(0, 0, 0, .28);
+    background: var(--scrim);
+    -webkit-backdrop-filter: var(--scrim-blur);
+    backdrop-filter: var(--scrim-blur);
 }
 
 .fsh-sheet {
@@ -21,8 +23,9 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    background: var(--paper);
-    border-top: 1px solid var(--line-1);
+    background: var(--sheet-grad);
+    border-top: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: 8px 16px calc(24px + var(--dock-fade-h));
     animation: fsh-sheet-in .28s var(--ease-out) backwards;
@@ -52,7 +55,7 @@
    height leaves its footprint clear. */
 @media (min-width: 640px) {
     .fsh-scrim {
-        background: rgba(0, 0, 0, .14);
+        background: var(--scrim);
     }
 
     .fsh-sheet {
@@ -61,7 +64,7 @@
         width: min(560px, calc(100% - 32px));
         height: fit-content;
         max-height: calc(100% - 2 * (var(--dock-h) + 16px));
-        border: 1px solid var(--line-1);
+        border: 1px solid var(--glass-border);
         border-radius: var(--r-xl);
         padding: 20px 24px;
         animation: fsh-window-in .2s var(--ease-out) backwards;

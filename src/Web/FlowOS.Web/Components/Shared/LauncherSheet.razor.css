@@ -13,7 +13,9 @@
     position: fixed;
     inset: 0;
     z-index: 27;
-    background: rgba(0, 0, 0, .28);
+    background: var(--scrim);
+    -webkit-backdrop-filter: var(--scrim-blur);
+    backdrop-filter: var(--scrim-blur);
 }
 
 /* NARROW — a bottom sheet in FlowMasterDetail's sheet geometry: flush to the viewport edges, --r-xl top
@@ -34,8 +36,9 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    background: var(--paper);
-    border-top: 1px solid var(--line-1);
+    background: var(--sheet-grad);
+    border-top: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: 8px 16px calc(24px + var(--dock-h));
     animation: ls-sheet-in .28s var(--ease-out) backwards;
@@ -76,7 +79,7 @@
    animation is free to move only on Y. */
 @media (min-width: 880px) {
     .ls-scrim {
-        background: rgba(0, 0, 0, .14);
+        background: var(--scrim);
     }
 
     .ls-sheet {
@@ -87,8 +90,9 @@
         width: fit-content;
         max-width: calc(100% - 32px);
         max-height: calc(100% - var(--dock-h) - 64px);
-        background: var(--paper);
-        border: 1px solid var(--line-1);
+        background: var(--sheet-grad);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
         border-radius: var(--r-xl);
         padding: 8px 24px 28px;
         animation: ls-window-in .2s var(--ease-out) backwards;
@@ -192,7 +196,7 @@
 
 .ws-tile:active .ws-sq,
 .ws-tile:focus-visible .ws-sq {
-    background: linear-gradient(var(--key-press), var(--key-press)), var(--dock);
+    background: linear-gradient(var(--key-press), var(--key-press)), var(--tile-plane);
 }
 
 .ws-tile:focus-visible {
@@ -211,7 +215,7 @@
     border-radius: 22%;
     /* At rest: the dock's own plane (#6368). The #6107 ring-only rest answered "a uniform fill reads as
        current"; the sheet's explicit current state (.is-current below) answers that now. */
-    background: var(--dock);
+    background: var(--tile-plane);
     display: grid;
     place-items: center;
     transition: background .1s, box-shadow .1s;
