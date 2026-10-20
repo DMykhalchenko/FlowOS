@@ -45,6 +45,13 @@ public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel, stri
     // #6767 — one seat, one participant: FlowCard marks the session instead of drawing a fill indicator.
     bool IEventFeedItem.IsIndividual => Slot.EventType == nameof(Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual);
 
+    // #7315 — the facts the one-line class row reads, straight off the slot (ScheduleSlotDto.Status / Format / OriginalStart / ResumeAtUtc).
+    FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => FlowOS.Web.Feed.FeedSlotMapper.ParseFormat(Slot.Format);
+    bool IEventFeedItem.IsCancelled => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled);
+    bool IEventFeedItem.IsDraft => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft);
+    DateTimeOffset? IEventFeedItem.OriginalStartUtc => Slot.OriginalStart;
+    DateTimeOffset? IEventFeedItem.ResumeAtUtc => Slot.ResumeAtUtc;
+
     int IEventFeedItem.CapacityTotal => Slot.Capacity;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;

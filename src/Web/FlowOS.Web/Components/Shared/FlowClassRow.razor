@@ -1,0 +1,144 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowClassRow — the one-line row of a class (D13-R1…R7 = DEC-201, #7315; components/FlowFeedItem/spec.md → *The class row*). `time · title · teacher short · format mark ·
+   state`, up to two marks beside the state, and a second line only for an alert. It draws what ClassRowPolicy decided; the order of the states and the muting rule are
+   there. Behind `Release.Feed.ClassRow` — FlowCard hands a class to this row only while the flag is on. *@
+@using FlowOS.Web.Feed
+@using FlowOS.BuildingBlocks.Domain.Online
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@if (_clickable)
+{
+    @* A real <button>: Enter and Space activate it and Space does not scroll the page, with no key handling of ours (review of #8137). *@
+    <button type="button" class="@_class" aria-label="@_name" @onclick="HandleOpen">@Body</button>
+}
+else
+{
+    <div class="@_class" role="article" aria-label="@_name">@Body</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>The cell's context eyebrow is identical on every loaded row (FeedEyebrowPolicy, #5948), so a row drops the studio. The studio follows the teacher only in a
+    /// feed that mixes studios (DEC-370 item 3).</summary>
+    [Parameter] public bool HideEyebrow { get; set; }
+
+    /// <summary>The text of the alert an open ActionItem asks for («Відмітьте присутніх»), read by the host from the row's subject — the row computes none (D14-H8).</summary>
+    [Parameter] public string? Alert { get; set; }
+
+    /// <summary>The instant the row is judged at; null = now. A test sets it.</summary>
+    [Parameter] public DateTimeOffset? Now { get; set; }
+
+    private ClassRowFacts _facts = default!;
+    private string _time = string.Empty;
+    private string _teacher = string.Empty;
+    private string? _studio;
+    private string? _alert;
+    private string _stateText = string.Empty;
+    private string _formatLabel = string.Empty;
+    private string _name = string.Empty;
+    private string _class = "cr";
+    private bool _clickable => OnOpen.HasDelegate;
+
+    // The row's content, one fragment for both elements. The marks and the format glyph are presentational here (aria-hidden): inside a button a child's own label is
+    // not read, so their names are part of the row's accessible name instead (_name).
+    private RenderFragment Body => __builder =>
+    {
+        <span class="cr-t">@_time</span>
+        <span class="cr-b">
+            <span class="cr-l1">
+                <span class="cr-n">@Item.Title</span>
+                @if (_teacher.Length > 0)
+                {
+                    <span class="cr-w">@_teacher</span>
+                }
+                @if (_studio is not null)
+                {
+                    <span class="cr-w">@_studio</span>
+                }
+                @if (Item.ClassFormat != ClassFormat.InPerson)
+                {
+                    <span class="cr-m" aria-hidden="true"><FlowIcon Name="@(Item.ClassFormat == ClassFormat.Online ? "online" : "hybrid")" Size="14" Decorative="true" /></span>
+                }
+            </span>
+            @if (_alert is not null)
+            {
+                <span class="cr-al">@_alert</span>
+            }
+        </span>
+        <span class="@("cr-s cr-s--" + _facts.State.ToString().ToLowerInvariant())">
+            @foreach (var mark in _facts.Marks)
+            {
+                <span class="@("cr-mk cr-mk--" + MarkModifier(mark))" aria-hidden="true">@MarkGlyph(mark)</span>
+            }
+            @if (_stateText.Length > 0)
+            {
+                <span>@_stateText</span>
+            }
+        </span>
+    };
+
+    protected override void OnParametersSet()
+    {
+        _facts = ClassRowPolicy.For(Item, Now ?? DateTimeOffset.UtcNow, !string.IsNullOrWhiteSpace(Alert));
+        _time = StudioTime.ToDisplay(_facts.TimeShown).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _teacher = ClassRowPolicy.TeacherShort(Item.InstructorName) + (Item.IsGuestInstructor ? $" · {Localizer["Feed.GuestInstructor"]}" : string.Empty);
+        _studio = !HideEyebrow && Item.StudioNameIsEntityName && !string.IsNullOrWhiteSpace(Item.StudioName) ? Item.StudioName : null;
+        _stateText = StateText();
+        _alert = AlertText();
+        _formatLabel = Item.ClassFormat == ClassFormat.Online ? Localizer["ClassRow.FormatOnline"] : Localizer["ClassRow.FormatHybrid"];
+        _class = "cr" + (_facts.Muted ? " cr--muted" : string.Empty) + (_facts.TimeStruck ? " cr--time-struck" : string.Empty)
+            + (_facts.TitleStruck ? " cr--title-struck" : string.Empty) + (_clickable ? " cr--clickable" : string.Empty);
+        // The row's name is its meaning, not its parts: the format, the marks, the state and the alert are why the row is on screen (spec → Accessibility). A pending
+        // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
+        var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
+        var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
+        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
+    }
+
+    private string StateText() => _facts.State switch
+    {
+        ClassRowStateKind.Draft => Localizer["ClassRow.StateDraft"],
+        ClassRowStateKind.Cancelled => Localizer["ClassRow.StateCancelled"],
+        ClassRowStateKind.Now => Localizer["ClassRow.StateNow"],
+        ClassRowStateKind.Paused => Localizer["ClassRow.StatePaused"],
+        ClassRowStateKind.Booked => Localizer["ClassRow.StateBooked"],
+        ClassRowStateKind.Capacity => $"{_facts.StateFirst}/{_facts.StateSecond}",
+        ClassRowStateKind.Full => Localizer["ClassRow.StateFull"],
+        ClassRowStateKind.Attended => Localizer["ClassRow.StateAttended"],
+        ClassRowStateKind.Missed => Localizer["ClassRow.StateMissed"],
+        ClassRowStateKind.AttendedCount => string.Format(Localizer["ClassRow.StateAttendedCount"].Value, _facts.StateFirst),
+        ClassRowStateKind.Ended => Localizer["ClassRow.StateEnded"],
+        _ => string.Empty,
+    };
+
+    private string? AlertText() => _facts.Alert switch
+    {
+        ClassRowAlertKind.Paused => string.Format(Localizer["ClassRow.AlertPaused"].Value, StudioTime.ToDisplay(_facts.AlertAt!.Value).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+        ClassRowAlertKind.Moved => string.Format(Localizer["ClassRow.AlertMoved"].Value, StudioTime.ToDisplay(_facts.AlertAt!.Value).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+        ClassRowAlertKind.MarkAttendance => Alert,
+        _ => null,
+    };
+
+    private static string MarkModifier(ClassRowMark mark) => mark switch
+    {
+        ClassRowMark.PaidMoney => "paid",
+        ClassRowMark.PendingMoney => "pending",
+        _ => "membership",
+    };
+
+    // «А» is the membership mark of the board (D13-R4) — a letter, so a word the user reads and a resource like any other.
+    private string MarkGlyph(ClassRowMark mark) => mark == ClassRowMark.Membership ? Localizer["ClassRow.MarkMembership"] : "₴";
+
+    // The names the board's marks carry for a screen reader; the same words FlowCard's payment mark already localizes.
+    private string MarkLabel(ClassRowMark mark) => mark switch
+    {
+        ClassRowMark.PaidMoney => Localizer["Feed.PaymentPaid"],
+        ClassRowMark.PendingMoney => Localizer["Feed.PaymentAwaiting"],
+        _ => Localizer["Feed.PaymentMembership"],
+    };
+
+    private Task HandleOpen() => _clickable ? OnOpen.InvokeAsync() : Task.CompletedTask;
+}

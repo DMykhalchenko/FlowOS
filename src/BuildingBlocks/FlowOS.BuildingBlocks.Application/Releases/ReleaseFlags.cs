@@ -81,5 +81,16 @@ public static class ReleaseFlags
         purpose: "The «Знайти зал» tile, page and rental sheet (#7361, slices 2–3). On at staging; dark in production until #8008 (duplicate "
             + "Pending request, server-side practitioner check) is merged and the owner says so.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall];
+    /// <summary>The one-line class row of the feed and the calendar (D13-R1…R7 = DEC-201, #7315): one state, at most two marks, an alert line only when someone must
+    /// act, in place of the person-focus row for a class. It is built in slices — the row, then the alerts that need order data, then the calendar's day list — and
+    /// each slice merges dark: a half-built row must never replace the row a studio and its students read today. Flipped on by the owner once the slices are done and
+    /// verified on staging with the real action; the person-focus row for a class is then deleted with this flag.</summary>
+    public static readonly ReleaseFlag FeedClassRow = new(
+        name: "Release.Feed.ClassRow",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The one-line class row (#7315, D13-R1…R7) in place of the person-focus row for a class. Dark until the row, its alerts and the calendar "
+            + "day list are built and verified on staging with the real action; then the old row goes with the flag.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow];
 }
