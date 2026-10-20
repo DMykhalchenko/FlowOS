@@ -20,6 +20,22 @@ namespace FlowOS.Tests.Component;
 // folded into /me/profile and /me/feed by #2903/#2912, not standalone pages.
 public sealed class LauncherSheetTests : FlowOSTestContext
 {
+    // #8021 — the swipe module only adds a gesture. A failed import (a versioned asset gone after a deploy, a network error) used to escape
+    // OnAfterRenderAsync, tear the circuit down and raise a prod S2 alert; now the sheet renders and works without it.
+    [Fact]
+    public async Task AFailedImportOfTheSwipeModule_DoesNotBreakTheSheet()
+    {
+        // bUnit refuses to script a failing import through Setup<IJSObjectReference>, so the browser is wrapped: everything goes to bUnit's runtime except
+        // the one import that "fails to load".
+        var inner = JSInterop.JSRuntime;
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(new ImportOfSwipeModuleFails(inner));
+
+        var cut = Render(Student());
+        await Task.Delay(100);
+
+        Assert.NotEmpty(TileHrefs(cut));
+    }
+
     [Fact]
     public void Student_RendersFeedTiles_WithoutThePublicPractitionersLink()
     {
@@ -647,5 +663,15 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds) =>
             Task.FromResult(counts ?? new Dictionary<string, int?>());
+    }
+
+    private sealed class ImportOfSwipeModuleFails(Microsoft.JSInterop.IJSRuntime inner) : Microsoft.JSInterop.IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+            => identifier == "import" && args is [string module, ..] && module.Contains("sheet-swipe.js")
+                ? throw new Microsoft.JSInterop.JSException("Importing a module script failed.")
+                : inner.InvokeAsync<TValue>(identifier, cancellationToken, args);
     }
 }

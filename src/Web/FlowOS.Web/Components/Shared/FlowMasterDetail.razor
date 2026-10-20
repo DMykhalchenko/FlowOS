@@ -6,6 +6,7 @@
 
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject ILogger<FlowMasterDetail> Logger
 
 <div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "")">
     <div class="fmd-master">
@@ -56,10 +57,12 @@
         if (want && !_attached)
         {
             _attached = true;
-            _swipe ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
-            _self = DotNetObjectReference.Create(this);
-            await _swipe.InvokeVoidAsync("attach", _detail, _self);
+            _swipe ??= await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
+            if (_swipe is not null)
+            {
+                _self = DotNetObjectReference.Create(this);
+                await OptionalJsModule.InvokeVoidAsync(_swipe, Logger, "attach", _detail, _self);
+            }
         }
         else if (!want && _attached)
         {
@@ -85,12 +88,11 @@
             return;
 
         _panelOpen = open;
-        _focus ??= await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        _focus ??= await OptionalJsModule.ImportAsync(JS, "panel-focus", Logger);
         if (open)
-            await _focus.InvokeVoidAsync("open", _focusToken, _detail);
+            await OptionalJsModule.InvokeVoidAsync(_focus, Logger, "open", _focusToken, _detail);
         else
-            await _focus.InvokeVoidAsync("close", _focusToken);
+            await OptionalJsModule.InvokeVoidAsync(_focus, Logger, "close", _focusToken);
     }
 
     // Called by js/sheet-swipe.js once per recognised downward swipe on the detail sheet.

@@ -549,11 +549,10 @@
         if (_sheetOpen && !_swipeBound)
         {
             _swipeBound = true;
-            _swipe ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+            _swipe ??= await OptionalJsModule.ImportAsync(JS, "sheet-swipe", Logger);
             _self ??= DotNetObjectReference.Create(this);
-            await _sheetEl.FocusAsync();
-            await _swipe.InvokeVoidAsync("attach", _sheetEl, _self);
+            await OptionalJsModule.FocusAsync(_sheetEl, Logger);
+            await OptionalJsModule.InvokeVoidAsync(_swipe, Logger, "attach", _sheetEl, _self);
         }
         else if (!_sheetOpen && _swipeBound)
         {
