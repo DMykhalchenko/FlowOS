@@ -15,8 +15,11 @@ namespace FlowOS.Tests.Component;
 // /practitioner/venues/new is untouched (CreateHallPageTests pins that).
 public sealed class NewHallPageTests : FlowOSTestContext
 {
-    public NewHallPageTests() =>
+    public NewHallPageTests()
+    {
         Services.AddSingleton<IPremisesClient>(new PremisesWizardHostTests.FakePremisesClient());
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {

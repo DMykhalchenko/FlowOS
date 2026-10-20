@@ -2724,6 +2724,39 @@ Email: {Email}
   <data name="Wizard.Premises.HallPhotoError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
   </data>
+  <data name="Wizard.Premises.Model" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="Wizard.Premises.ModelLine" xml:space="preserve">
+    <value>Погодинна оренда · без комісії</value>
+  </data>
+  <data name="Wizard.Premises.QuotaLabel" xml:space="preserve">
+    <value>Залів для оренди</value>
+  </data>
+  <data name="Wizard.Premises.QuotaValue" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Wizard.Premises.QuotaPro" xml:space="preserve">
+    <value>Pro — без ліміту</value>
+  </data>
+  <data name="Wizard.Premises.QuotaOver" xml:space="preserve">
+    <value>понад ліміт</value>
+  </data>
+  <data name="Wizard.Premises.QuotaOverNote" xml:space="preserve">
+    <value>Без Pro в оренду здається обмежена кількість залів ({0}). Активуйте Pro або створіть зал без оренди: свій розклад працює й так.</value>
+  </data>
+  <data name="Wizard.Premises.HourPrice" xml:space="preserve">
+    <value>Година, ₴</value>
+  </data>
+  <data name="Wizard.Premises.EveningPrice" xml:space="preserve">
+    <value>Вечір · {0}, ₴</value>
+  </data>
+  <data name="Wizard.Premises.RentCaption" xml:space="preserve">
+    <value>Викладач платить вам напряму. FlowOS не бере відсоток — лише тариф. Змінити — Простір → Правила оренди.</value>
+  </data>
+  <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
+    <value>Ціна — ціле число гривень, від 1 до 1 000 000.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Заняття</value>
   </data>

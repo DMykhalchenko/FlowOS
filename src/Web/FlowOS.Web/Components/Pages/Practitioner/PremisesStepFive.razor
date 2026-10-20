@@ -1,0 +1,86 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Leasing.Application.Queries
+@using FlowOS.Modules.Leasing.Domain.Rentals
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (#8140, slice 5b-2; board W3-03e / NewSpace5, NewSpaceQuota) — step 5 «Умови оренди»: the model as a LINE (no choice, D16-S5), in the hall mode the quota row,
+   the hour price and the evening price (whole hryvnias; the window shown is the default 18–22, its editor is «Правила оренди», DEC-284), and the caption. The rows after
+   these — hours, «Безкоштовно для», the confirmation, the free cancellation — arrive in later slices. The values live in the host until «Створити». *@
+
+<div class="premises-step premises-rent">
+    <dl class="premises-rent-lines">
+        <div>
+            <dt>@Shared["Wizard.Premises.Model"].Value</dt>
+            <dd>@Shared["Wizard.Premises.ModelLine"].Value</dd>
+        </div>
+        @if (Quota is { Limit: not null } quota)
+        {
+            <div class="premises-rent-quota @(IsOver(quota) ? "premises-rent-quota--over" : null)">
+                <dt>@Shared["Wizard.Premises.QuotaLabel"].Value</dt>
+                <dd>
+                    <span class="premises-rent-quota-count">@QuotaCount(quota)</span>
+                    <span class="premises-rent-quota-hint">@(IsOver(quota) ? Shared["Wizard.Premises.QuotaOver"].Value : Shared["Wizard.Premises.QuotaPro"].Value)</span>
+                </dd>
+            </div>
+        }
+    </dl>
+
+    @if (Quota is { Limit: { } limit } overQuota && IsOver(overQuota))
+    {
+        <p class="premises-step-hint premises-rent-over" role="status">@Shared["Wizard.Premises.QuotaOverNote", limit].Value</p>
+    }
+
+    <FlowLineField Label="@Shared["Wizard.Premises.HourPrice"].Value"
+                   Name="premises-hour-price"
+                   Type="number"
+                   Value="@HourPrice"
+                   OnLiveInput="value => HourPriceChanged.InvokeAsync(value ?? string.Empty)"
+                   Required="true" />
+    @if (!string.IsNullOrEmpty(HourPrice) && !IsValidPrice(HourPrice))
+    {
+        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
+    }
+
+    <FlowLineField Label="@Shared["Wizard.Premises.EveningPrice", EveningWindow].Value"
+                   Name="premises-evening-price"
+                   Type="number"
+                   Value="@EveningPrice"
+                   OnLiveInput="value => EveningPriceChanged.InvokeAsync(value ?? string.Empty)"
+                   Required="true" />
+    @if (!string.IsNullOrEmpty(EveningPrice) && !IsValidPrice(EveningPrice))
+    {
+        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
+    }
+
+    <p class="premises-step-hint">@Shared["Wizard.Premises.RentCaption"].Value</p>
+</div>
+
+@code {
+    public const int MinPrice = 1;
+    public const int MaxPrice = 1_000_000;
+
+    // The default window of the evening, read from the domain's own defaults so the label cannot drift from what is saved: shown, not edited here.
+    private static readonly string EveningWindow = $"{RentalTerms.DefaultEveningFrom.Hour}–{RentalTerms.DefaultEveningToMinutes / 60}";
+
+    [Parameter] public string HourPrice { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> HourPriceChanged { get; set; }
+    [Parameter] public string EveningPrice { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> EveningPriceChanged { get; set; }
+
+    // Hall mode only: the limit (null for Pro) and the studio's rentable halls today. Null = not read, or the «Новий простір» path — no row.
+    [Parameter] public RentableHallQuotaDto? Quota { get; set; }
+
+    // The hall being created counts too: it is rentable by default, so the row says what the count WILL be.
+    private static int Shown(RentableHallQuotaDto quota) => quota.Used + 1;
+
+    private static bool IsOver(RentableHallQuotaDto quota) => quota.Limit is { } limit && Shown(quota) > limit;
+
+    private string QuotaCount(RentableHallQuotaDto quota) =>
+        string.Format(CultureInfo.CurrentUICulture, Shared["Wizard.Premises.QuotaValue"].Value, Shown(quota), quota.Limit);
+
+    public static bool IsValidPrice(string value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var price) && price is >= MinPrice and <= MaxPrice;
+}
