@@ -524,4 +524,34 @@ public sealed class EventWizardModelTests
 
         Assert.Contains(WhenError.StartInPast, model.ValidateWhen(Now));
     }
+
+    // An untouched price goes back exactly as it was stored: «free» is null for some paths and 0 for others, and the update calls any other value a change.
+    [Theory]
+    [InlineData(null, null, null)]       // stored null, untouched → null
+    [InlineData(0L, null, 0L)]           // stored 0, untouched → 0 (not a silent null)
+    [InlineData(15000L, null, 15000L)]   // stored 150 UAH, untouched → the same kopecks
+    [InlineData(15000L, 200, 20000L)]    // changed → the new value
+    [InlineData(15000L, 0, null)]        // changed to free → null
+    [InlineData(null, 80, 8000L)]        // priced from free
+    public void PriceKopecksForSave_SendsTheStoredValueWhileThePriceIsUntouched(long? stored, int? newPriceUah, long? expected)
+    {
+        var dto = Slot(price: stored);
+        var model = EventWizardModel.FromSlot(dto, new DateTime(2026, 10, 20, 12, 0, 0), hallCapacity: null);
+
+        if (newPriceUah is { } uah)
+            model.Price = uah;
+
+        Assert.Equal(expected, model.PriceKopecksForSave());
+    }
+
+    [Fact]
+    public void PriceKopecksForSave_ForANewClass_IsTheUahValueInKopecks_AndFreeIsNull()
+    {
+        var model = Valid();
+        Assert.Null(model.PriceKopecksForSave());
+
+        model.Price = 350m;
+
+        Assert.Equal(35000L, model.PriceKopecksForSave());
+    }
 }

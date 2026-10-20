@@ -1285,7 +1285,7 @@ else
             var startUtc = StudioTime.FromWallClock(wizard.StartLocal);
             var endUtc = StudioTime.FromWallClock(wizard.EndLocal);
             var hallId = wizard.IsOnline ? null : wizard.HallId;
-            long? priceKopecks = wizard.Price > 0 ? Money.FromUah(wizard.Price).Kopecks : null;
+            var priceKopecks = wizard.PriceKopecksForSave();
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
             var eventType = wizard.Type switch
             {

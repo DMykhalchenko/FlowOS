@@ -172,6 +172,17 @@ public sealed class EventWizardModel
 
     public DateTime? OriginalStartLocal { get; private init; }
 
+    // The price the class was stored with, in kopecks. «Free» is stored as null by some paths and as 0 by others, and the update treats a different value as a change
+    // (it writes it and raises ScheduleUpdated, #4598) — so a save that did not touch the price must send back exactly what was stored, not a re-derived null.
+    public long? OriginalPriceKopecks { get; private init; }
+
+    // What the save sends as the price: the stored value while the price is untouched (no silent 0 → null, no event for nothing), otherwise the UAH value in
+    // kopecks, with «free» as null.
+    public long? PriceKopecksForSave() =>
+        IsEditing && Price == (OriginalPriceKopecks is { } original ? Money.FromKopecks(original).Uah : 0m)
+            ? OriginalPriceKopecks
+            : Price > 0 ? Money.FromUah(Price).Kopecks : null;
+
     // The same suggestion the flat form makes: the next full hour in the studio, which is a time that has not passed (#3750).
     public static EventWizardModel CreateDefault(DateTime studioNow)
     {
@@ -210,6 +221,7 @@ public sealed class EventWizardModel
             DurationMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes),
             CoverImageUrl = slot.CoverImageUrl,
             OriginalStartLocal = startLocal,
+            OriginalPriceKopecks = slot.PriceKopecks,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         return model;

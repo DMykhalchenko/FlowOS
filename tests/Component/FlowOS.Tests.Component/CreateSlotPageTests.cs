@@ -1869,6 +1869,27 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(start.ToUnixTimeSeconds() / 60, _scheduleClient.LastUpdateStartUtc.ToUnixTimeSeconds() / 60);
     }
 
+    // QA #8119: a class stored with price 0 must go back as 0 — sending null makes the update write null and raise ScheduleUpdated for nothing (#4598).
+    [Fact]
+    public async Task EventWizardFlag_On_EditSave_OfAFreeClassStoredAsZero_SendsZeroBack()
+    {
+        WizardFlagOn();
+        var id = Guid.NewGuid();
+        var at = DateTimeOffset.UtcNow.AddDays(3);
+        _scheduleClient.SlotForEdit = new SlotEditDto(
+            id, "Безкоштовна практика", at, at.AddHours(1), 12, FakeScheduleAdminClient.DefaultSpaceId, "Ashtanga Mysore", 0, "BookingOpen", null, null,
+            FakeStudioInstructorClient.DefaultInstructorId);
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.Equal(0L, _scheduleClient.LastUpdatePriceKopecks);
+    }
+
     // A class that has already begun can still be corrected (a description, a title): its UNMOVED start is not «in the past».
     [Fact]
     public async Task EventWizardFlag_On_EditSave_OfAClassThatHasBegun_StillSaves()
