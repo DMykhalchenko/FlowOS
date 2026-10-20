@@ -39,6 +39,7 @@ else
         @* ── Title + Slug fields ──────────────────────────────────────── *@
         <EditForm EditContext="@_editContext" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
+            <FlowFormSummary />
             <FlowLineField Label="@Localizer["CreateContent.FieldTitle"]"
                            Name="page-title"
                            @bind-Value="_model.Title"

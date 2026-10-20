@@ -32,6 +32,7 @@
         <section aria-label="@Localizer["CreateContent.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
                 <FlowForm>
                     <FlowLineField Label="@Localizer["CreateContent.FieldTitle"]"
                                    Name="content-title"

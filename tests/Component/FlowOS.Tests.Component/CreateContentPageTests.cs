@@ -21,6 +21,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
     public CreateContentPageTests()
     {
         Services.AddSingleton<IContentAdminClient>(_contentClient);
+        BrowserCannotOrderFormFields();
     }
 
     [Fact]

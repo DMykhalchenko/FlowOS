@@ -62,6 +62,7 @@
                the EditContext field-validation wiring from #2192, so inline validation survives 1:1. *@
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
                 @* #2857 — the product photo leads the form (a product's image is its most recognizable
                    attribute). Buffered on pick and previewed inline; the upload runs on Save, once the
                    product has an id. Same canon FlowUpload as the hall form — its default accept IS the
