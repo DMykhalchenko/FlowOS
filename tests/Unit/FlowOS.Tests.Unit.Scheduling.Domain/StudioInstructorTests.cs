@@ -161,4 +161,37 @@ public sealed class StudioInstructorTests
 
         Assert.Equal("scheduling.instructor_delete_requires_unlinked", ex.Message);
     }
+
+    // DEC-254 D21-N3 — an unlinked instructor is not an organiser (DEC-249) and cannot send a hosting
+    // request (DEC-249 D21-K1). The capability is the linked actor; both refusals share this guard.
+    [Fact]
+    public void CanOrganise_IsFalseWhenUnlinked_TrueAfterLink()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Liam");
+
+        Assert.False(instructor.CanOrganise);
+
+        instructor.LinkActor(PlatformActorId.New());
+
+        Assert.True(instructor.CanOrganise);
+    }
+
+    [Fact]
+    public void EnsureCanOrganise_WhenUnlinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Mallory");
+
+        var ex = Assert.Throws<InvalidOperationException>(instructor.EnsureCanOrganise);
+
+        Assert.Equal("scheduling.instructor_unlinked_cannot_organise", ex.Message);
+    }
+
+    [Fact]
+    public void EnsureCanOrganise_WhenLinked_DoesNotThrow()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Niaj");
+        instructor.LinkActor(PlatformActorId.New());
+
+        instructor.EnsureCanOrganise();
+    }
 }

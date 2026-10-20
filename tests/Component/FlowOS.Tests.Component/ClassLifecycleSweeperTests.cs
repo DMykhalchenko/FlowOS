@@ -71,8 +71,12 @@ public sealed class ClassLifecycleSweeperTests
         Assert.Equal(TrustSubjectRef.From(teacher), Assert.Single(h.Store).Conductor);
     }
 
+    // DEC-254 D21-N3 / #7426 — a class led by an UNLINKED instructor (a leader who is only a name, no
+    // platform account) names nobody as conductor, and its presence is marked by the HOST: the opened
+    // occurrence still anchors a Pending Host part, exactly as a slot with no instructor does (the keystone
+    // above). This locks the "led by an instructor → presence marked by the host" half of #7426's DoD.
     [Fact]
-    public async Task StartedClass_WithAnUnlinkedTeacher_NamesNoConductor()
+    public async Task StartedClass_LedByAnUnlinkedInstructor_NamesNoConductor_AndAnchorsTheHost()
     {
         var slot = SlotStartedAt(Now.AddMinutes(-10));
         var instructor = StudioInstructor.Create(slot.TenantId!.Value, "Олена Марчук");
@@ -81,7 +85,9 @@ public sealed class ClassLifecycleSweeperTests
 
         await h.Sweeper.SweepAsync(Now, CancellationToken.None);
 
-        Assert.Null(Assert.Single(h.Store).Conductor);
+        var occ = Assert.Single(h.Store);
+        Assert.Null(occ.Conductor);
+        Assert.Equal(PartFulfilment.Pending, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
     }
 
     [Fact]

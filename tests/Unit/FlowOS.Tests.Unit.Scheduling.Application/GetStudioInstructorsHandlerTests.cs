@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using Xunit;
@@ -35,5 +36,22 @@ public sealed class GetStudioInstructorsHandlerTests
             .HandleAsync(new GetStudioInstructorsQuery(_tenant), CancellationToken.None);
 
         Assert.Empty(result);
+    }
+
+    // #7426 (DEC-254 D21-N2/N4) — an instructor created from the wizard sheet «Хто веде» or the import
+    // sheet «Немає серед викладачів…» is selectable AT ONCE: the create command and the roster read share
+    // the tenant's store, so the newly minted unlinked row appears in the picker with no linked account.
+    [Fact]
+    public async Task CreatedInstructor_IsReturnedBy_GetStudioInstructors_AtOnce()
+    {
+        await new CreateStudioInstructorHandler(_repository)
+            .HandleAsync(new CreateStudioInstructorCommand(_tenant, "Нова інструкторка"), CancellationToken.None);
+
+        var result = await new GetStudioInstructorsHandler(_repository)
+            .HandleAsync(new GetStudioInstructorsQuery(_tenant), CancellationToken.None);
+
+        var created = Assert.Single(result);
+        Assert.Equal("Нова інструкторка", created.DisplayName);
+        Assert.Null(created.LinkedActorId);
     }
 }

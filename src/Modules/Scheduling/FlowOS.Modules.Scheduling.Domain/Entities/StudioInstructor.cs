@@ -95,5 +95,19 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new StudioInstructorDeleted(TenantId, Id, DateTimeOffset.UtcNow));
     }
 
+    // DEC-254 D21-N3 — an instructor without a linked account cannot be a slot ORGANISER (DEC-249) nor the
+    // SENDER of a hosting request (SlotHostingRequest, DEC-249 D21-K1, not built yet). Both refusals share one
+    // precondition: the organiser is a known platform actor (SlotOrganizer.Self carries a PlatformActorId) and
+    // a hosting request is sent by a teacher choosing HostStudio — an unlinked row names no such actor, so it
+    // can reach neither path. The capability IS the linked actor: the future organiser / hosting-request code
+    // consults CanOrganise (or calls EnsureCanOrganise) rather than guessing eligibility from the row.
+    public bool CanOrganise => LinkedActorId.HasValue;
+
+    public void EnsureCanOrganise()
+    {
+        if (!CanOrganise)
+            throw new InvalidOperationException("scheduling.instructor_unlinked_cannot_organise");
+    }
+
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
 }
