@@ -521,7 +521,7 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
 
                     b.ToTable("schedule_slots", "scheduling", t =>
                         {
-                            t.HasCheckConstraint("ck_schedule_slots_online_link", "(format = 'Online') = (meeting_link IS NOT NULL)");
+                            t.HasCheckConstraint("ck_schedule_slots_online_link", "(format IN ('Online', 'Hybrid')) = (meeting_link IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_schedule_slots_online_no_hall", "format <> 'Online' OR hall_id IS NULL");
                         });

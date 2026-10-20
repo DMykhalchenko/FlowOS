@@ -127,6 +127,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.OnlineLinkRequired] = Names.Link,
         [DomainErrorCodes.Schedule.MeetingLinkRequiresOnline] = Names.Link,
         [DomainErrorCodes.Schedule.OnlineClassHasNoVenue] = Names.General,
+        [DomainErrorCodes.Schedule.HybridClassRequiresPlace] = Names.General,
         [DomainErrorCodes.Schedule.FormatLocked] = Names.General,
         [DomainErrorCodes.Schedule.SlotAlreadyEnded] = Names.General,
         [DomainErrorCodes.Schedule.SlotAlreadyStarted] = Names.General,

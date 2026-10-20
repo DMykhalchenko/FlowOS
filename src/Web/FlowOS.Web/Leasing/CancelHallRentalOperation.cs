@@ -147,7 +147,7 @@ public sealed class CancelHallRentalOperation
             .. owned
                 .Where(s => s.TenantId == request.TenantId
                          && s.HallId?.Value == request.HallId
-                         && s.Format == ClassFormat.InPerson
+                         && s.Format.HasPlace()
                          && s.Status != ScheduleSlotStatus.Cancelled
                          && s.ScheduledRange.StartUtc >= request.WindowStartUtc
                          && s.ScheduledRange.StartUtc < request.WindowEndUtc)

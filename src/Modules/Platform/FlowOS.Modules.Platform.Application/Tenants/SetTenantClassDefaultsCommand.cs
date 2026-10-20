@@ -28,7 +28,7 @@ public sealed class SetTenantClassDefaultsHandler
             ?? throw new InvalidOperationException("tenant.not_found");
 
         var newLink = string.IsNullOrWhiteSpace(command.MeetingLink) ? null : command.MeetingLink.Trim();
-        var intoGated = (command.Format == ClassFormat.Online && tenant.DefaultClassFormat != ClassFormat.Online)
+        var intoGated = (command.Format is ClassFormat.Online or ClassFormat.Hybrid && tenant.DefaultClassFormat is not (ClassFormat.Online or ClassFormat.Hybrid))
             || (newLink is not null && newLink != tenant.DefaultMeetingLink);
 
         if (intoGated && !await _pro.IsProAsync(command.TenantId, cancellationToken).ConfigureAwait(false))

@@ -103,7 +103,7 @@ public sealed class OpenSlotForBookingHandler
     private async Task EnsureDraftMayOpenAsync(
         Domain.Entities.ScheduleSlot slot, TenantId? tenantId, CancellationToken cancellationToken)
     {
-        if (slot.Format == ClassFormat.Online && slot.TimeRange is { } onlineRange)
+        if (slot.Format.HasOnlinePart() && slot.TimeRange is { } onlineRange)
         {
             await OnlineClassQuota
                 .EnsureWithinAsync(
@@ -113,7 +113,7 @@ public sealed class OpenSlotForBookingHandler
                     [onlineRange.StartUtc], cancellationToken, excludeSlotId: slot.Id)
                 .ConfigureAwait(false);
         }
-        else if (slot.Format == ClassFormat.Online && _quota is null)
+        else if (slot.Format.HasOnlinePart() && _quota is null)
         {
             throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
         }
@@ -128,7 +128,7 @@ public sealed class OpenSlotForBookingHandler
         // Create resolves the studio's own space for an in-person class named without one (#2534) and compares against
         // THAT hall; a draft opened without a hall is given the same space first, so the capacity and overlap checks
         // below have a hall to use and the class does not open hall-less. A studio with none is the same refusal.
-        if (slot.Format == ClassFormat.InPerson && slot.HallId is null && slot.TenantId is not null && slot.Owner.Kind == SlotOwnerKind.Studio)
+        if (slot.Format.HasPlace() && slot.HallId is null && slot.TenantId is not null && slot.Owner.Kind == SlotOwnerKind.Studio)
         {
             var halls = _halls ?? throw new InvalidOperationException("schedule.studio_has_no_space");
             var spaces = await halls.GetByTenantAsync(slot.TenantId.Value, cancellationToken).ConfigureAwait(false);

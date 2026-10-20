@@ -264,4 +264,100 @@ public sealed class ScheduleSlotOnlineTests
         Assert.Equal(ClassFormat.InPerson, slot.Format);
         Assert.Null(slot.MeetingLink);
     }
+    // ── #7308 / DEC-196 — Hybrid: a place AND a room link ──────
+
+    private static ScheduleSlot Hybrid(HallId? hall, string? link = Room, string? location = null) =>
+        ScheduleSlot.Create(TenantId.New(), "Yoga hybrid", Range(), 12, "Hatha", hall,
+            format: ClassFormat.Hybrid, meetingLink: link, location: location);
+
+    [Fact]
+    public void Create_Hybrid_KeepsItsHallAndItsLink()
+    {
+        var hall = HallId.New();
+
+        var slot = Hybrid(hall);
+
+        Assert.Equal(ClassFormat.Hybrid, slot.Format);
+        Assert.Equal(hall, slot.HallId);
+        Assert.Equal(Room, slot.MeetingLink!.Value.Value);
+    }
+
+    [Fact]
+    public void Create_Hybrid_WithoutLink_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Hybrid(HallId.New(), link: null));
+
+        Assert.Equal("schedule.online_link_required", ex.Message);
+    }
+
+    [Fact]
+    public void Create_Hybrid_WithoutAHallOrAddress_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Hybrid(hall: null));
+
+        Assert.Equal("schedule.hybrid_class_requires_place", ex.Message);
+    }
+
+    [Fact]
+    public void Create_Hybrid_WithATypedAddressInsteadOfAHall_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(null, "Yoga hybrid", Range(), 12, "Hatha", hallId: null,
+            ownedBy: SlotOwner.Practitioner(PlatformActorId.New()), format: ClassFormat.Hybrid, meetingLink: Room, location: "вул. Хрещатик 1");
+
+        Assert.Equal(ClassFormat.Hybrid, slot.Format);
+        Assert.Null(slot.HallId);
+    }
+
+    [Fact]
+    public void Hybrid_Event_CarriesTheFormatButNeverTheLink()
+    {
+        var slot = Hybrid(HallId.New());
+
+        var json = JsonSerializer.Serialize(Assert.IsType<ScheduleCreated>(Assert.Single(slot.DomainEvents)));
+
+        Assert.DoesNotContain(Room, json);
+        Assert.Contains("\"Format\":2", json);
+    }
+
+    [Fact]
+    public void Hybrid_UpdateDetails_MayKeepOrChangeItsHall()
+    {
+        var slot = Hybrid(HallId.New());
+
+        slot.UpdateDetails("Yoga", "Hatha", HallId.New(), 12, null, null);
+
+        Assert.NotNull(slot.HallId);
+    }
+
+    [Fact]
+    public void Hybrid_DraftWithoutAPlace_CannotBeOpened()
+    {
+        var draft = ScheduleSlot.CreateDraft(TenantId.New(), "Yoga hybrid", timeRange: Range(), capacity: 12, discipline: "Hatha",
+            format: ClassFormat.Hybrid, meetingLink: Room);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => draft.OpenBooking());
+
+        Assert.Equal("schedule.hybrid_class_requires_place", ex.Message);
+    }
+
+    [Fact]
+    public void Hybrid_SetMeetingLink_Works_AndTheFormatStaysLocked()
+    {
+        var slot = Hybrid(HallId.New());
+
+        slot.SetMeetingLink("https://meet.google.com/abc-defg-hij", DateTimeOffset.UtcNow);
+
+        Assert.Equal("https://meet.google.com/abc-defg-hij", slot.MeetingLink!.Value.Value);
+        Assert.Throws<InvalidOperationException>(() => slot.EnsureFormatUnchanged(ClassFormat.Online));
+    }
+
+    [Theory]
+    [InlineData(ClassFormat.InPerson, false, true)]
+    [InlineData(ClassFormat.Online, true, false)]
+    [InlineData(ClassFormat.Hybrid, true, true)]
+    public void ClassFormat_AnswersWhetherItHasAnOnlinePartAndAPlace(ClassFormat format, bool online, bool place)
+    {
+        Assert.Equal(online, format.HasOnlinePart());
+        Assert.Equal(place, format.HasPlace());
+    }
 }
