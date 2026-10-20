@@ -2217,6 +2217,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Event.Eyebrow" xml:space="preserve">
     <value>New class</value>
   </data>
+  <data name="Wizard.Event.EyebrowEdit" xml:space="preserve">
+    <value>Change class</value>
+  </data>
   <data name="Wizard.Event.Finish" xml:space="preserve">
     <value>Create class</value>
   </data>
@@ -2255,6 +2258,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Review.Note" xml:space="preserve">
     <value>«Draft» is on every step and saves without publishing. «Create class» puts it straight on the schedule.</value>
+  </data>
+  <data name="Wizard.Review.EditNote" xml:space="preserve">
+    <value>Changing the time, place or price notifies those booked. «Cancel» leaves it unchanged.</value>
   </data>
   <data name="Wizard.Review.Free" xml:space="preserve">
     <value>Free</value>
