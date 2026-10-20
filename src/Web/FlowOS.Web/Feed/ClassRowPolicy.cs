@@ -159,7 +159,8 @@ public static class ClassRowPolicy
     private static IReadOnlyList<ClassRowMark> MarksOf(IEventFeedItem item, bool ended)
     {
         var marks = new List<ClassRowMark>();
-        if (item.QueueCount is > 0)
+        // A queue is a promise about a class still to come: once it has ended, or was cancelled or never published, a leftover entry is not news.
+        if (item.QueueCount is > 0 && !ended && !item.IsCancelled && !item.IsDraft)
             marks.Add(ClassRowMark.Queue);
         switch (item.PaymentMark)
         {

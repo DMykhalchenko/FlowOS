@@ -67,6 +67,14 @@ public sealed class ClassRowPolicyTests
         Assert.Equal(ClassRowStateKind.Full, facts.State);
     }
 
+    [Fact]
+    public void ALeftoverQueue_OnAClassThatEnded_DrawsNoMark_AndDoesNotCostMoneyItsPlace()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromHours(-5), capacity: 12, booked: 12, queue: 3, payment: BookingPaymentMark.Paid));
+
+        Assert.Equal([ClassRowMark.PaidMoney], facts.Marks);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(0)]

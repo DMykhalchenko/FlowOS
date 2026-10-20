@@ -637,7 +637,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private async Task<IReadOnlyList<IEventFeedItem>> EnrichQueuesAsync(Task<IReadOnlyList<IEventFeedItem>> loaded)
     {
         var feed = await loaded.ConfigureAwait(false);
-        var slotIds = feed.OfType<FeedEventItemDto>().Where(d => d.CapacityTotal > 0).Select(d => new SlotId(d.SlotId)).Distinct().ToList();
+        // Only a FULL class has a queue worth a mark (D13-R4: «+N» beside «Повно»), so only those slots are read — the booked counts it follows have just been stamped.
+        var slotIds = feed.OfType<FeedEventItemDto>().Where(IsFull).Select(d => new SlotId(d.SlotId)).Distinct().ToList();
         if (slotIds.Count == 0)
             return feed;
 
@@ -659,7 +660,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     }
 
     internal static IReadOnlyList<IEventFeedItem> ApplyQueueCounts(IReadOnlyList<IEventFeedItem> feed, IReadOnlyDictionary<Guid, int> queuedBySlot) =>
-        [.. feed.Select(i => i is FeedEventItemDto d && d.CapacityTotal > 0 ? d with { QueueCount = queuedBySlot.GetValueOrDefault(d.SlotId) } : i)];
+        [.. feed.Select(i => i is FeedEventItemDto d && IsFull(d) ? d with { QueueCount = queuedBySlot.GetValueOrDefault(d.SlotId) } : i)];
+
+    private static bool IsFull(FeedEventItemDto d) => d.CapacityTotal > 0 && d.CapacityBooked >= d.CapacityTotal;
 
     // The slot a capacity-bearing card counts against. Only the two slot DTOs that carry a real capacity
     // qualify; an own-booking row has CapacityTotal == 0 (its read-model holds no capacity), so FlowCard
