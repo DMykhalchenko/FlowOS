@@ -58,6 +58,8 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     {
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
 
+        cut.Find(".op-sheet-trigger").Click();   // a row that opens the sheet «Хто організовує», even with two variants (D21-O1)
+
         Assert.Contains("Простір Дихання · my space", cut.Markup);
         Assert.Contains("Марія Коваленко · in person", cut.Markup);
     }
@@ -67,6 +69,8 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     public void WithoutNames_TheRowStaysUsable_WithTheFallbacks()
     {
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: null, ownName: null);
+
+        cut.Find(".op-sheet-trigger").Click();
 
         Assert.Contains("Space · my space", cut.Markup);
         Assert.Contains("Me · in person", cut.Markup);
@@ -79,11 +83,12 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
         nav.NavigateTo("/admin/schedule/new?date=2026-10-12&type=class");
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
 
-        // The picker lists its options as buttons/chips; pick by the visible text.
-        cut.FindAll("button, li").First(e => e.TextContent.Trim().StartsWith("Простір Дихання")).Click();
+        cut.Find(".op-sheet-trigger").Click();
+        cut.FindAll("button").Last(e => e.TextContent.Contains("Простір Дихання")).Click();
         Assert.DoesNotContain("/practitioner/events/new", nav.Uri);
 
-        cut.FindAll("button, li").First(e => e.TextContent.Trim().StartsWith("Марія Коваленко")).Click();
+        cut.Find(".op-sheet-trigger").Click();
+        cut.FindAll("button").Last(e => e.TextContent.Contains("Марія Коваленко")).Click();
         Assert.EndsWith("/practitioner/events/new?date=2026-10-12", nav.Uri);
     }
 

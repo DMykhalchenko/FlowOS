@@ -18,13 +18,13 @@
 @* #7431 — step 1's «Організатор» row (D21-O1, DEC-249): «Простір Дихання · мій простір ›», a pick row over the variants the person has. It replaces, inside the wizard, the
    segmented control of the flat form (EventCreateModeSwitch): the wizard had NO way to the personal form, so a person with a studio and the Teacher role could not reach it with
    the flag on. Two variants today — the studio's own space (this page) and «особисто» (the venue-less page, reached the same way the switch reaches it); a foreign studio
-   «за запитом» is a request and arrives with its own slice. Renders nothing for anyone who has no choice (Host-only, tenant-less teachers) and in edit mode. *@
+   «за запитом» is a request and arrives with its own slice. A ROW that opens a sheet even with two variants — D21-O1 removed the segment of two (review of #8153). Renders nothing for anyone who has no choice (Host-only, tenant-less teachers) and in edit mode. *@
 
 @if (_visible)
 {
     <div class="wzor">
         <OptionPicker TValue="string" Name="wzt-organiser" Label="@Shared["EventMode.Label"].Value" Options="_options" Value="@StudioKey"
-                      ValueChanged="OnChosen" Clearable="false" />
+                      ValueChanged="OnChosen" Clearable="false" Mode="PickerMode.Sheet" />
     </div>
 }
 
