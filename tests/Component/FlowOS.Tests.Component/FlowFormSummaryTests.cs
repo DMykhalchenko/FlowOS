@@ -267,6 +267,45 @@ public sealed class FlowFormSummaryTests : FlowOSTestContext
         Assert.Equal(["Name"], FormFieldRegistry.For(captured!).Fields.Select(f => f.Label()));
     }
 
+    private sealed class NotesModel
+    {
+        [Required(ErrorMessage = "Name is required")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Notes are required")]
+        public string? Notes { get; set; }
+    }
+
+    // FlowTextarea is a field too (#7649 part 4): it registers, so the summary names it and links to its own textarea, beside a FlowLineField.
+    [Fact]
+    public void AFlowTextarea_JoinsTheSummary_BesideAFlowLineField_WithALinkToItsTextarea()
+    {
+        BrowserCannotSay();
+        var model = new NotesModel();
+        var cut = Render<EditForm>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
+            {
+                builder.OpenComponent<DataAnnotationsValidator>(0);
+                builder.CloseComponent();
+                builder.OpenComponent<FlowFormSummary>(1);
+                builder.CloseComponent();
+                builder.AddContent(2, FieldOf("Name", model.Name, v => model.Name = v, () => model.Name));
+                builder.OpenComponent<FlowTextarea>(3);
+                builder.AddAttribute(4, nameof(FlowTextarea.Label), "Notes");
+                builder.AddAttribute(5, nameof(FlowTextarea.Value), model.Notes);
+                builder.AddAttribute(6, nameof(FlowTextarea.ValueChanged), EventCallback.Factory.Create<string?>(new object(), (string? v) => model.Notes = v));
+                builder.AddAttribute(7, nameof(FlowTextarea.ValueExpression), (System.Linq.Expressions.Expression<Func<string?>>)(() => model.Notes));
+                builder.CloseComponent();
+            })));
+
+        cut.Find("form").Submit();
+
+        var links = cut.FindAll("a.ffs-link");
+        Assert.Equal(["Name", "Notes"], links.Select(a => a.TextContent));
+        Assert.Equal("#" + cut.Find("textarea").Id, links[1].GetAttribute("href"));
+    }
+
     // The registry keeps the order of DRAWING; the page order is the browser's to say (QA #8084: a block drawn again between two fields registers after
     // the second one). Here the browser's answer is controlled: B was drawn after C but stands before it, and the summary and the focus follow the browser.
     [Fact]
