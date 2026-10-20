@@ -176,7 +176,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Purpose: own schedule slots and publication lifecycle.
 - Invariants:
   - schedule slots do not violate tenant scheduling constraints
-  - slot status transitions are valid
+  - slot status transitions are valid; `Paused = 3` (#7309, DEC-182) is a `BookingOpen` class the host stopped by hand, with `ResumeAtUtc` (null in every other status). A paused class is not bookable, keeps its hall, bookings and place in every availability check, and is read by the teacher's feed and the detail reads (`ResumeAtUtc` on the DTOs); the student and public listings still list `BookingOpen` only, until the row state UI (#7315–#7317) says how a paused class reads there.
   - `OriginalStart` (#7307, DEC-201 D13-R5) — the start the attendees were first told: set once, by the first change of the time of a `BookingOpen` slot, and never overwritten by a later move; null on a slot that was never moved, and not set by edits of a `Draft` (nobody was told) or of a cancelled slot (the move is refused). Carried on `ScheduleUpdated` and read by the feed, event-detail and host-detail DTOs, which draw «Перенесено на …». Column `schedule_slots.original_start_utc`.
 - Behaviors:
   - add/update/cancel slot
@@ -188,6 +188,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - InstructorAssigned
   - BookingOpened
   - ClassCancelled
+  - ClassPaused / ClassResumed (#7309)
 - Value objects:
   - `MeetingLink` (BuildingBlocks `Online`) — an online class's validated https room URL on a slot
     (DEC-163). Shown only to a confirmed participant inside the join window and to host staff; never on

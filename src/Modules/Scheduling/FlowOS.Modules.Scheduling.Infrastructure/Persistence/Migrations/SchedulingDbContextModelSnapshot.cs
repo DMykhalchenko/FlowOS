@@ -428,6 +428,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("recurrence_group_id");
 
+                    b.Property<DateTimeOffset?>("ResumeAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resume_at_utc");
+
                     b.Property<int>("Sequence")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

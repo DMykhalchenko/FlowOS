@@ -40,7 +40,9 @@ public sealed record ScheduleSlotDto(
     // hall before it changed, and nothing else.
     DateTimeOffset? MovedOnlineAtUtc = null,
     // #7307 — see ScheduleSlot.OriginalStart.
-    DateTimeOffset? OriginalStart = null)
+    DateTimeOffset? OriginalStart = null,
+    // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
+    DateTimeOffset? ResumeAtUtc = null)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -60,5 +62,6 @@ public sealed record ScheduleSlotDto(
         ByInvitation: slot.ByInvitation,
         Format: slot.Format.ToString(),
         MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
-        OriginalStart: slot.OriginalStart);
+        OriginalStart: slot.OriginalStart,
+        ResumeAtUtc: slot.ResumeAtUtc);
 }

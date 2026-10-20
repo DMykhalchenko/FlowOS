@@ -77,6 +77,7 @@ public sealed class GetEventDetailHandler
             slot.Location,
             slot.EventType.ToString(),
             slot.Format.ToString(),
-            slot.OriginalStart);
+            slot.OriginalStart,
+            slot.ResumeAtUtc);
     }
 }

@@ -40,7 +40,7 @@ public sealed class GetTeacherFeedHandler
         var slots = (await _slots
             .GetOwnedOrLedInWindowAsync(query.TeacherActorId, instructorIds, query.From, query.To, cancellationToken)
             .ConfigureAwait(false))
-            .Where(s => s.Status == ScheduleSlotStatus.BookingOpen)
+            .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused)
             .ToList();
 
         var instructorMap = instructors.ToDictionary(i => i.Id);
@@ -64,7 +64,8 @@ public sealed class GetTeacherFeedHandler
                     s.Discipline,
                     s.EventType.ToString(),
                     s.Format.ToString(),
-                    s.OriginalStart);
+                    s.OriginalStart,
+                    s.ResumeAtUtc);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
