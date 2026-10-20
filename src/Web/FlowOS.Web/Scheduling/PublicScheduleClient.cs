@@ -254,6 +254,10 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             .ToList();
     }
 
+    // #8104 — `slot.Capacity ?? 0 - confirmed` parsed as `slot.Capacity ?? (0 - confirmed)` since the capacity became nullable (#7306): the booked seats
+    // were ignored whenever a capacity existed, and the page showed every seat free. A draft's missing capacity has no seats.
+    internal static int SeatsLeft(int? capacity, int confirmed) => Math.Max(0, (capacity ?? 0) - confirmed);
+
     public async Task<PublicSlotLookup> GetSlotDetailAsync(
         string tenantSlug, Guid slotId, CancellationToken cancellationToken)
     {
@@ -291,7 +295,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var available = Math.Max(0, slot.Capacity ?? 0 - confirmed);
+        var available = SeatsLeft(slot.Capacity, confirmed);
 
         // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
         // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).
