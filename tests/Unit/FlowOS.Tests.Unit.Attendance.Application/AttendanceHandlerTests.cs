@@ -355,6 +355,29 @@ public sealed class OpenActOccurrenceHandlerTests
         var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
         Assert.Single(stored!.Parts);
     }
+
+    // #8065 (DEC-233 item 1) — OnlineJoined was consumed before the occurrence existed and declined quietly.
+    [Fact]
+    public async Task Open_WithOnlineJoin_SelfAttestsOnlyThatExpectedStudent()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var handler = new OpenActOccurrenceHandler(repo);
+        var slotId = SlotId.New();
+        var joined = ASubject();
+        var notJoined = ASubject();
+        var joinedAt = DateTimeOffset.UtcNow.AddMinutes(-47);
+
+        await handler.HandleAsync(
+            new OpenActOccurrenceCommand(
+                Tenant, slotId, ASubject(), DateTimeOffset.UtcNow, ExpectedStudents: [joined, notJoined],
+                OnlineJoins: new Dictionary<TrustSubjectRef, DateTimeOffset> { [joined] = joinedAt, [ASubject()] = joinedAt }),
+            CancellationToken.None);
+
+        var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+        var attested = Assert.Single(stored!.Parts, p => p.Subject == joined);
+        Assert.Equal(joinedAt, attested.SelfAttestedAt);
+        Assert.Null(Assert.Single(stored.Parts, p => p.Subject == notJoined).SelfAttestedAt);
+    }
 }
 
 // #2278 — the occurrence + parts read model for the class-conduct roster sheet.
