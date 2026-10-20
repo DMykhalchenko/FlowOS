@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
@@ -8,7 +9,10 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 public sealed record GetHostFeedQuery(
     TenantId TenantId,
     DateTimeOffset From,
-    DateTimeOffset To);
+    DateTimeOffset To,
+    // #8134 — also list a PAUSED class (D13-R3 «пауза · продовжимо о …»): a running class the host stopped is not BookingOpen, so without it the one-line class row had no class to
+    // say «пауза» on. Off by default so every other consumer of this feed reads what it always read; the Web host turns it on only while Release.Feed.ClassRow is on.
+    bool IncludePaused = false);
 
 public sealed class GetHostFeedHandler
 {
@@ -25,9 +29,12 @@ public sealed class GetHostFeedHandler
         GetHostFeedQuery query,
         CancellationToken cancellationToken)
     {
-        var slots = await _slots
-            .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
+        // One query either way. The paused-inclusive read takes every slot of the window and keeps the two statuses, bounded like the open read (start < to).
+        var slots = query.IncludePaused
+            ? (await _slots.GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false))
+                .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused && s.ScheduledRange.StartUtc < query.To)
+                .ToList()
+            : await _slots.GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false);
 
         if (slots.Count == 0)
             return [];
@@ -61,7 +68,10 @@ public sealed class GetHostFeedHandler
                     instructor?.LinkedActorId?.Value,
                     s.Discipline,
                     s.EventType.ToString(),
-                    s.Format.ToString());
+                    s.Format.ToString(),
+                    s.OriginalStart,
+                    s.ResumeAtUtc,
+                    s.Status.ToString());
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
