@@ -877,6 +877,15 @@
   <data name="Notifications.Type.ReleasePublished" xml:space="preserve">
     <value>See what's new in FlowOS</value>
   </data>
+  <data name="Notifications.Type.SlotHostingConfirmed" xml:space="preserve">
+    <value>Your class was confirmed by the studio</value>
+  </data>
+  <data name="Notifications.Type.SlotHostingDeclined" xml:space="preserve">
+    <value>Your class request was declined</value>
+  </data>
+  <data name="Notifications.Type.SlotHostingExpired" xml:space="preserve">
+    <value>Your class request expired unanswered</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
     <value>{Name} sent feedback through the public form</value>
   </data>

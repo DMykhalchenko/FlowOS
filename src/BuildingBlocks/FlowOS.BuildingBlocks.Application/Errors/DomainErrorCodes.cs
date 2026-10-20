@@ -142,6 +142,17 @@ public static class DomainErrorCodes
         public const string LandlordCannotMoveOnline = "hall_rental.landlord_cannot_move_online";
     }
 
+    // #7422 / DEC-249 D21-K1 — the refusals of a teacher's request to run a class in a foreign studio that a user
+    // can meet. The programmer errors of the aggregate (an empty requester, a blank reason, an invalid party) are
+    // not here: nothing a user does reaches them — same convention as HallRental above.
+    public static class SlotHosting
+    {
+        public const string NotFound = "slot_hosting.not_found";
+        public const string NotPending = "slot_hosting.not_pending";
+        public const string WindowInPast = "slot_hosting.window_in_past";
+        public const string NotTheRequester = "slot_hosting.not_the_requester";
+    }
+
     // #7981 / DEC-284 D28-E1 — the refusals of the host's evening window «Від – До». The rest of RentalTerms' errors are
     // programmer errors that a form cannot reach.
     public static class RentalTerms

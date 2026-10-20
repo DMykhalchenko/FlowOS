@@ -67,6 +67,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.ContentHub.Domain.Aggregates.PlatformContentPage"] = "ContentHub.PlatformContentPage",
         ["FlowOS.Modules.Leasing.Domain.HostLeases.HostLease"] = "Leasing.HostLease",
         ["FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest"] = "Leasing.HallRentalRequest",
+        ["FlowOS.Modules.Scheduling.Domain.Entities.SlotHostingRequest"] = "Scheduling.SlotHostingRequest",
         ["FlowOS.Modules.Conversations.Domain.Aggregates.Message"] = "Conversations.Message",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerIdentityBinding"] = "Messenger.MessengerIdentityBinding",
         ["FlowOS.Modules.Messenger.Domain.Entities.MessengerLinkCode"] = "Messenger.MessengerLinkCode",
@@ -124,6 +125,15 @@ public sealed class EmptinessProbeRegistryCoverageTests
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
         ["FlowOS.Modules.Attendance.Domain.Entities.ComposedTrustLedgerEdge"] =
             "covered by Attendance.ActOccurrence probe via TrustSubjectRef, not PlatformActorId — invisible to this scan's member-type filter, not a gap",
+
+        // #7422 — ScheduleSlot's ONLY PlatformActorId member is OrganisingTeacherActorId (DEC-249 D21-K1), set only
+        // on a HostStudio-organised slot to attribute the visiting teacher. The slot is TENANT-OWNED by the studio,
+        // and the teacher's own record of the hosting is the SlotHostingRequest that produced it, which IS probed
+        // (Scheduling.SlotHostingRequest, Covered above). Probing the slot would be redundant with that — every
+        // confirmed slot has its request. Excluded on purpose, not deferred.
+        ["FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot"] =
+            "its only PlatformActorId member (OrganisingTeacherActorId, #7422) is attribution on a studio-owned slot — "
+          + "the teacher's own record is the probed SlotHostingRequest; not deferred",
 
         // LearningPaths (#6305, DEC-146 (item 5 is DEC-154's)) — a teacher plan's owner and an actor enrolment's subject are
         // (Kind, Guid) pairs, PlanOwner/EnrollmentSubject, so this scan does not see them. Both ARE probed

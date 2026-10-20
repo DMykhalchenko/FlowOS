@@ -92,6 +92,14 @@ public static class NotificationTaxonomy
         // studio) it shares.
         ["interest.requested"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #7422 — the outcome of a hosting request the teacher sent a studio (confirmed, declined, or expired
+        // unanswered). News about something the teacher asked for, carrying no legal deadline and with the
+        // state visible in their own list either way, so Operational (opt-out-able) at Normal urgency — the
+        // same classification as interest.acknowledged, whose shape (the answer to an ask you made) it shares.
+        [SlotHostingNotificationTemplateKeys.Confirmed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [SlotHostingNotificationTemplateKeys.Declined] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [SlotHostingNotificationTemplateKeys.Expired] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #6796 — the practitioner accepted your session request. News about something you asked for, with no
         // deadline and nothing lost by muting it (the answer is in your own «Інтерес» list either way), so
         // Operational at Normal urgency — the same classification as the request it answers, directly above.

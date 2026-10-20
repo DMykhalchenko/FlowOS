@@ -54,6 +54,12 @@ public sealed class MeetingLinkLeakGuardTests
         // CreateScheduleSlotCommand at save (S5). It is server-side Blazor circuit state, on no DTO, event, feed or
         // public surface — the same «carries it in» case as the draft/create commands above.
         typeof(FlowOS.Web.Scheduling.EventWizardModel).FullName!,
+        // #7422 — a hosting request carries the teacher's proposed online link IN (SendSlotHostingRequestCommand),
+        // and the aggregate holds it until Confirm mints the slot. SlotHostingRequest is tenant-owned by the
+        // confirming studio and read only by that studio (host staff, DEC-163) and the requesting teacher — never
+        // on a shared DTO, event (the events carry no ProposedClass) or feed row.
+        typeof(SendSlotHostingRequestCommand).FullName!,
+        typeof(FlowOS.Modules.Scheduling.Domain.Entities.SlotHostingRequest).FullName!,
     ];
 
     private static bool IsLinkBearing(Type type, string name) =>

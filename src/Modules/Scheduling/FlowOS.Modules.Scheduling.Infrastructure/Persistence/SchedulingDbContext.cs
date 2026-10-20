@@ -19,6 +19,7 @@ public sealed class SchedulingDbContext : DbContext
     public SchedulingDbContext(DbContextOptions<SchedulingDbContext> options) : base(options) { }
 
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
+    public DbSet<SlotHostingRequest> SlotHostingRequests => Set<SlotHostingRequest>();
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
     public DbSet<Hall> Halls => Set<Hall>();
     public DbSet<PractitionerAvailability> PractitionerAvailabilities => Set<PractitionerAvailability>();
@@ -108,6 +109,14 @@ public sealed class SchedulingDbContext : DbContext
              .HasColumnName("meeting_link")
              .HasMaxLength(MeetingLink.MaxLength)
              .IsRequired(false);
+            // #7422 / DEC-249 D21-K1 — the visiting teacher who organised a HostStudio class, set only by
+            // CreateHostedClass (the confirmation of a SlotHostingRequest). Null on every other slot; an opaque
+            // actor id, never a cross-context FK, like Owner.Id/Organizer.Id.
+            b.Property(s => s.OrganisingTeacherActorId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new PlatformActorId(raw.Value) : (PlatformActorId?)null)
+             .HasColumnName("organising_teacher_actor_id");
             // TRC-ICAL-FEED-001 (#4405) — LAST-MODIFIED/SEQUENCE source for the public iCal feed.
             b.Property(s => s.UpdatedAt).HasColumnName("updated_at");
             b.Property(s => s.Sequence).HasColumnName("sequence").HasDefaultValue(0);
@@ -149,6 +158,74 @@ public sealed class SchedulingDbContext : DbContext
             b.Ignore(s => s.DomainEvents);
 
             b.HasIndex(nameof(ScheduleSlot.TenantId)).HasDatabaseName("ix_schedule_slots_tenant_id");
+        });
+
+        // #7422 / DEC-249 D21-K1 — a teacher's request to run a class in a foreign studio. Tenant-owned by the
+        // TARGET studio; the requester travels as an opaque PlatformActorId (no cross-context FK). The proposed
+        // class is held inline (flat columns, like ScheduleSlot's own), so EF binds it without the
+        // constructor-complex-type hazard (#7423). Enums are STRINGS, like ScheduleSlot's — the ordinal is not
+        // load-bearing and events never carry these VOs.
+        builder.Entity<SlotHostingRequest>(b =>
+        {
+            b.ToTable("slot_hosting_requests", "scheduling");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new SlotHostingRequestId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(r => r.RequesterActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("requester_actor_id");
+            b.Property(r => r.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
+            b.Property(r => r.Title).HasColumnName("title").HasMaxLength(120);
+            b.Property(r => r.Capacity).HasColumnName("capacity");
+            b.Property(r => r.Discipline).HasColumnName("discipline").HasMaxLength(120);
+            b.Property(r => r.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(r => r.Description).HasColumnName("description").HasMaxLength(2000);
+            b.Property(r => r.CoverImageUrl).HasColumnName("cover_image_url").HasMaxLength(2048);
+            b.Property(r => r.EventType).HasColumnName("event_type").HasConversion<string>().HasMaxLength(32);
+            b.Property(r => r.Format).HasColumnName("format").HasConversion<string>().HasMaxLength(16);
+            // The raw meeting link for an online class (the aggregate holds a string, not the MeetingLink VO —
+            // it is resolved into one only when the slot is minted at Confirm). Null for an in-person class.
+            b.Property(r => r.MeetingLink).HasColumnName("meeting_link").HasMaxLength(MeetingLink.MaxLength);
+            b.Property(r => r.ByInvitation).HasColumnName("by_invitation");
+            b.Property(r => r.ResponseDeadlineUtc).HasColumnName("response_deadline_utc");
+            b.Property(r => r.PublishedSlotId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new ScheduleSlotId(raw.Value) : (ScheduleSlotId?)null)
+             .HasColumnName("published_slot_id");
+            b.Property(r => r.RequestedAt).HasColumnName("requested_at");
+            b.Property(r => r.DecidedAt).HasColumnName("decided_at");
+            b.Property(r => r.CancelledAt).HasColumnName("cancelled_at");
+            b.Property(r => r.CancelledBy).HasColumnName("cancelled_by").HasConversion<string>().HasMaxLength(16);
+            b.Property(r => r.ReasonCode).HasColumnName("reason_code").HasMaxLength(64);
+
+            // The proposed class's window — the same ComplexProperty shape as ScheduleSlot.TimeRange, but
+            // non-nullable here (a request always names a proposed range).
+            b.ComplexProperty(r => r.ProposedRange, tr =>
+            {
+                tr.Property(t => t.StartUtc).HasColumnName("proposed_start_utc");
+                tr.Property(t => t.EndUtc).HasColumnName("proposed_end_utc");
+            });
+
+            // DEC-250 (#7423) — the proposed payment terms, carried onto the minted slot at Confirm. Enums as
+            // strings, like ScheduleSlot.PaymentTerms.
+            b.ComplexProperty(r => r.PaymentTerms, pt =>
+            {
+                pt.Property(x => x.Timing).HasColumnName("payment_timing").HasConversion<string>().HasMaxLength(16);
+                pt.Property(x => x.TrialKind).HasColumnName("trial_kind").HasConversion<string>().HasMaxLength(16);
+                pt.Property(x => x.TrialPercent).HasColumnName("trial_percent");
+            });
+
+            b.Ignore(r => r.DomainEvents);
+
+            b.HasIndex(nameof(SlotHostingRequest.TenantId)).HasDatabaseName("ix_slot_hosting_requests_tenant_id");
+            // The teacher's own cross-tenant list (ListForRequesterAsync) and the sweeper's due query
+            // (Status + ResponseDeadlineUtc) are the two reads that do not lead with the tenant.
+            b.HasIndex(nameof(SlotHostingRequest.RequesterActorId)).HasDatabaseName("ix_slot_hosting_requests_requester");
         });
 
         builder.Entity<StudioInstructor>(b =>

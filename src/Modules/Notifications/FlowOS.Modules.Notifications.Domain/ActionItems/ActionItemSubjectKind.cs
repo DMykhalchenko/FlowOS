@@ -11,4 +11,5 @@ public enum ActionItemSubjectKind
     Payment,
     Message,
     HallRentalRequest,
+    SlotHostingRequest,
 }

@@ -20,4 +20,9 @@ public enum ActionItemType
     // Opened by BookingConfirmed, closed by BookingCancelled and by the lapse of its deadline. The host and the instructor see the same
     // action as «Відкрити»; the type does not change, only who holds it.
     JoinOnline,
+
+    // «Підтвердити заняття» (DEC-249 D21-K1, #7422): a teacher asked to run a class in THIS studio, and the studio
+    // has to answer «Підтвердити / Відхилити». Opened by SlotHostingRequestSent while the request is still Pending,
+    // closed by its confirmation/decline/cancellation, and by the lapse of its deadline (the class start).
+    SlotHostingRequest,
 }
