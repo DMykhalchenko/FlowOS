@@ -1,0 +1,86 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Domain.Places
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (D16-S3, slice 4c) — the sheet of a «Поруч» row. The metro takes a distance in metres; the shelter takes a distance OR «у будівлі» / «у дворі» (the place word
+   answers only for the shelter — `PlaceNearby`). Nothing is set until «Готово»; «Прибрати» clears a row that is set. *@
+<FlowSheet Label="@Title" OnClose="OnClose">
+    <div class="pns-sheet">
+        <div class="pns-title">@Title</div>
+
+        @if (AllowsPlace)
+        {
+            <div class="pns-choices" role="group" aria-label="@Title">
+                <button type="button" class="pns-choice @(_mode == Mode.Distance ? "pns-choice--on" : null)" aria-pressed="@(_mode == Mode.Distance ? "true" : "false")"
+                        @onclick="() => _mode = Mode.Distance">@Shared["Wizard.Premises.Nearby.Distance"].Value</button>
+                <button type="button" class="pns-choice @(_mode == Mode.InBuilding ? "pns-choice--on" : null)" aria-pressed="@(_mode == Mode.InBuilding ? "true" : "false")"
+                        @onclick="() => _mode = Mode.InBuilding">@Shared["Wizard.Premises.Nearby.InBuilding"].Value</button>
+                <button type="button" class="pns-choice @(_mode == Mode.InYard ? "pns-choice--on" : null)" aria-pressed="@(_mode == Mode.InYard ? "true" : "false")"
+                        @onclick="() => _mode = Mode.InYard">@Shared["Wizard.Premises.Nearby.InYard"].Value</button>
+            </div>
+        }
+
+        @if (_mode == Mode.Distance)
+        {
+            <FlowLineField Label="@Shared["Wizard.Premises.Nearby.DistanceLabel"].Value"
+                           Name="premises-nearby-metres"
+                           Type="number"
+                           Value="@_text"
+                           OnLiveInput="OnInput"
+                           Required="true" />
+
+            <p class="pns-hint">@Shared["Wizard.Premises.Nearby.DistanceHint"].Value</p>
+        }
+
+        <div class="pns-dock">
+            @if (CanRemove)
+            {
+                <button type="button" class="pns-btn pns-btn--quiet" @onclick="OnRemove">@Shared["Wizard.Premises.Remove"].Value</button>
+            }
+            <button type="button" class="pns-btn" disabled="@(!Valid)" @onclick="DoneAsync">@Shared["Wizard.Premises.Done"].Value</button>
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    private enum Mode { Distance, InBuilding, InYard }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public bool AllowsPlace { get; set; }
+    [Parameter] public PremisesNearbyValue? Value { get; set; }
+    [Parameter] public bool CanRemove { get; set; }
+    [Parameter] public EventCallback<PremisesNearbyValue> OnDone { get; set; }
+    [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private Mode _mode = Mode.Distance;
+    private string _text = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _text = Value?.Metres?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        _mode = Value?.Place switch
+        {
+            PlaceNearbyPlace.InBuilding => Mode.InBuilding,
+            PlaceNearbyPlace.InYard => Mode.InYard,
+            _ => Mode.Distance,
+        };
+    }
+
+    private bool Valid => _mode != Mode.Distance
+        || (int.TryParse(_text, NumberStyles.None, CultureInfo.InvariantCulture, out var metres) && metres is >= PlaceNearby.MinMetres and <= PlaceNearby.MaxMetres);
+
+    private void OnInput(string? value) => _text = value ?? string.Empty;
+
+    private Task DoneAsync() => !Valid
+        ? Task.CompletedTask
+        : OnDone.InvokeAsync(_mode switch
+        {
+            Mode.InBuilding => new PremisesNearbyValue(null, PlaceNearbyPlace.InBuilding),
+            Mode.InYard => new PremisesNearbyValue(null, PlaceNearbyPlace.InYard),
+            _ => new PremisesNearbyValue(int.Parse(_text, NumberStyles.None, CultureInfo.InvariantCulture), null),
+        });
+}

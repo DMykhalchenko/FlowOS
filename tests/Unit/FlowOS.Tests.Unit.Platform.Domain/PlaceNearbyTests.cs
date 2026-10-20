@@ -14,7 +14,7 @@ public sealed class PlaceNearbyTests
     public void ADistance_OrAPlaceWord_IsAValidRow()
     {
         var metro = PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400);
-        var parking = PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InYard);
+        var parking = PlaceNearby.At(PlaceNearbyKind.Shelter, PlaceNearbyPlace.InYard);
 
         Assert.Equal(400, metro.Metres);
         Assert.Null(metro.Place);
@@ -55,15 +55,15 @@ public sealed class PlaceNearbyTests
         Assert.Equal("place.nearby_kind_invalid",
             Assert.Throws<InvalidOperationException>(() => PlaceNearby.AtDistance((PlaceNearbyKind)99, 10)).Message);
         Assert.Equal("place.nearby_place_invalid",
-            Assert.Throws<InvalidOperationException>(() => PlaceNearby.At(PlaceNearbyKind.Parking, (PlaceNearbyPlace)99)).Message);
+            Assert.Throws<InvalidOperationException>(() => PlaceNearby.At(PlaceNearbyKind.Shelter, (PlaceNearbyPlace)99)).Message);
     }
 
     [Fact]
-    public void APlaceWord_AnswersOnlyForParking_AMetroIsADistance()
+    public void APlaceWord_AnswersOnlyForTheShelter_AMetroIsADistance()
     {
         Assert.Equal("place.nearby_place_invalid",
             Assert.Throws<InvalidOperationException>(() => PlaceNearby.At(PlaceNearbyKind.Metro, PlaceNearbyPlace.InYard)).Message);
-        Assert.Equal(PlaceNearbyPlace.InBuilding, PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InBuilding).Place);
+        Assert.Equal(PlaceNearbyPlace.InBuilding, PlaceNearby.At(PlaceNearbyKind.Shelter, PlaceNearbyPlace.InBuilding).Place);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class PlaceNearbyTests
     public void SetNearby_ReplacesTheWholeSet_AndRaisesOneEventEach()
     {
         var place = PlaceCharacteristics.Create(TenantId);
-        place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400), PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InYard)], "owner", Now);
+        place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400), PlaceNearby.At(PlaceNearbyKind.Shelter, PlaceNearbyPlace.InYard)], "owner", Now);
 
         place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 150)], "owner", Now);
 
@@ -127,7 +127,8 @@ public sealed class PlaceNearbyTests
     public void TheEnumNumbers_AreWrittenOut_AndNeverShift()
     {
         Assert.Equal(1, (int)PlaceNearbyKind.Metro);
-        Assert.Equal(2, (int)PlaceNearbyKind.Parking);
+        Assert.Equal(3, (int)PlaceNearbyKind.Shelter);
+        Assert.False(Enum.IsDefined((PlaceNearbyKind)2), "2 was Parking and is retired — the number is never reused");
         Assert.Equal(1, (int)PlaceNearbyPlace.InBuilding);
         Assert.Equal(2, (int)PlaceNearbyPlace.InYard);
     }

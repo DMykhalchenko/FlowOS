@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Web.Localization
 @inject ICatalogueReader Catalogue
 @inject IStringLocalizer<SharedResource> Shared
@@ -8,7 +9,7 @@
 @* #7359 (D16-S3, D48-A1…A4; mockup NewSpace3 = W3-03c) — step 3 «Умови»: what the premises has, as pills from the system catalogue (the top of it, by `Pinned`),
    plus the space's own conditions. Outline = not chosen, take tone with ✓ = chosen, 44px high. An entry that takes hours opens its sheet on a tap (D48-A3); «Укриття»
    is not here, it belongs to step 4 with the alarm rule (D48-K2). «+ Додати своє» adds an own condition (a name ≤ 30, a group or «Інше», up to 10), dashed in the editor.
-   «Поруч» is the next slice. The choice lives in the host until «Створити». *@
+   Under them «Поруч» (D16-S3, slice 4c): two rows, the metro and the shelter, each opening a sheet. The choices live in the host until «Створити». *@
 
 <fieldset class="premises-cond">
     <legend class="premises-cond-legend">@Shared["Wizard.Premises.InPlace"].Value</legend>
@@ -38,6 +39,18 @@
     }
 </fieldset>
 
+<fieldset class="premises-cond premises-near">
+    <legend class="premises-cond-legend">@Shared["Wizard.Premises.Nearby"].Value</legend>
+    @foreach (var kind in _nearbyKinds)
+    {
+        <button type="button" class="premises-near-row" aria-haspopup="dialog" @onclick="() => _nearbyFor = kind">
+            <span class="premises-near-label">@NearbyName(kind)</span>
+            <span class="premises-near-value">@NearbyText(kind)</span>
+            <span class="premises-near-chevron" aria-hidden="true">›</span>
+        </button>
+    }
+</fieldset>
+
 @if (_hoursFor is { } hoursEntry)
 {
     <PremisesHoursSheet Title="@NameOf(hoursEntry)"
@@ -46,6 +59,18 @@
                         OnDone="hours => SetHoursAsync(hoursEntry.Key, hours)"
                         OnRemove="() => RemoveAsync(hoursEntry.Key)"
                         OnClose="() => _hoursFor = null" />
+}
+
+@if (_nearbyFor is { } nearbyKind)
+{
+    <PremisesNearbySheet @key="nearbyKind"
+                         Title="@NearbyName(nearbyKind)"
+                         AllowsPlace="@(nearbyKind == PlaceNearbyKind.Shelter)"
+                         Value="@(Nearby.TryGetValue(nearbyKind, out var current) ? current : null)"
+                         CanRemove="@Nearby.ContainsKey(nearbyKind)"
+                         OnDone="value => SetNearbyAsync(nearbyKind, value)"
+                         OnRemove="() => RemoveNearbyAsync(nearbyKind)"
+                         OnClose="() => _nearbyFor = null" />
 }
 
 @if (_addingOwn)
@@ -63,11 +88,15 @@
     [Parameter] public EventCallback<string> OnRemove { get; set; }
     [Parameter] public EventCallback<PremisesOwnCondition> OnAddOwn { get; set; }
     [Parameter] public EventCallback<PremisesOwnCondition> OnRemoveOwn { get; set; }
+    [Parameter] public IReadOnlyDictionary<PlaceNearbyKind, PremisesNearbyValue> Nearby { get; set; } = new Dictionary<PlaceNearbyKind, PremisesNearbyValue>();
+    [Parameter] public EventCallback<(PlaceNearbyKind Kind, PremisesNearbyValue? Value)> OnNearby { get; set; }
 
     private IReadOnlyList<CatalogueEntry> _entries = [];
     private IReadOnlyList<(string Key, string Name)> _groups = [];
     private CatalogueEntry? _hoursFor;
     private bool _addingOwn;
+    private PlaceNearbyKind? _nearbyFor;
+    private static readonly PlaceNearbyKind[] _nearbyKinds = [PlaceNearbyKind.Metro, PlaceNearbyKind.Shelter];
 
     // The shelter has its own step; the other details (floor, parking) are not in the top eight, and arrive with the full list.
     protected override void OnInitialized()
@@ -102,6 +131,32 @@
         _hoursFor = null;
         await OnRemove.InvokeAsync(key);
     }
+
+    private async Task SetNearbyAsync(PlaceNearbyKind kind, PremisesNearbyValue value)
+    {
+        _nearbyFor = null;
+        await OnNearby.InvokeAsync((kind, value));
+    }
+
+    private async Task RemoveNearbyAsync(PlaceNearbyKind kind)
+    {
+        _nearbyFor = null;
+        await OnNearby.InvokeAsync((kind, null));
+    }
+
+    private string NearbyName(PlaceNearbyKind kind) => kind == PlaceNearbyKind.Metro
+        ? Shared["Wizard.Premises.Nearby.Metro"].Value
+        : Shared["Wizard.Premises.Nearby.Shelter"].Value;
+
+    private string NearbyText(PlaceNearbyKind kind) => Nearby.TryGetValue(kind, out var value)
+        ? value switch
+        {
+            { Place: PlaceNearbyPlace.InBuilding } => Shared["Wizard.Premises.Nearby.InBuilding"].Value,
+            { Place: PlaceNearbyPlace.InYard } => Shared["Wizard.Premises.Nearby.InYard"].Value,
+            { Metres: { } metres } => Shared["Wizard.Premises.Nearby.Metres", metres.ToString("N0", CultureInfo.CurrentUICulture)].Value,
+            _ => Shared["Wizard.Premises.Nearby.Empty"].Value,
+        }
+        : Shared["Wizard.Premises.Nearby.Empty"].Value;
 
     private async Task AddOwnAsync(PremisesOwnCondition own)
     {

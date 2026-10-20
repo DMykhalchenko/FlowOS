@@ -54,7 +54,8 @@ else
         else if (_step == 3)
         {
             <PremisesStepThree Chosen="_amenities" Own="_own"
-                               OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn" />
+                               OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn"
+                               Nearby="_nearby" OnNearby="SetNearby" />
         }
     </FlowWizardShell>
 }
@@ -71,6 +72,7 @@ else
     private string _city = string.Empty;
     private readonly Dictionary<string, int?> _amenities = [];
     private readonly List<PremisesOwnCondition> _own = [];
+    private readonly Dictionary<PlaceNearbyKind, PremisesNearbyValue> _nearby = [];
     private string _shelterWhere = string.Empty;
     private string _shelterMinutes = string.Empty;
     private ShelterAlarmOutcome _shelterRule = ShelterAlarmOutcome.PauseAndShelter;
@@ -125,6 +127,14 @@ else
     }
 
     private void RemoveOwn(PremisesOwnCondition own) => _own.Remove(own);
+
+    private void SetNearby((PlaceNearbyKind Kind, PremisesNearbyValue? Value) choice)
+    {
+        if (choice.Value is { } value)
+            _nearby[choice.Kind] = value;
+        else
+            _nearby.Remove(choice.Kind);
+    }
 
     private Task CancelAsync()
     {

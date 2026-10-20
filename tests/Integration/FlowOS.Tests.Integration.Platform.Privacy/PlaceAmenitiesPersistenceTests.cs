@@ -46,7 +46,7 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
         await using (var write = Db())
         {
             var place = PlaceCharacteristics.Create(tenant);
-            place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400), PlaceNearby.At(PlaceNearbyKind.Parking, PlaceNearbyPlace.InYard)], "owner", DateTimeOffset.UtcNow);
+            place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400), PlaceNearby.At(PlaceNearbyKind.Shelter, PlaceNearbyPlace.InYard)], "owner", DateTimeOffset.UtcNow);
             write.PlaceCharacteristics.Add(place);
             write.PlaceCharacteristics.Add(PlaceCharacteristics.Create(before));
             await write.SaveChangesAsync();
@@ -56,7 +56,7 @@ public sealed class PlaceAmenitiesPersistenceTests(SharedPostgresContainer postg
         {
             var place = await read.PlaceCharacteristics.SingleAsync(p => p.TenantId == tenant);
             Assert.Equal(400, place.Nearby.Single(n => n.Kind == PlaceNearbyKind.Metro).Metres);
-            Assert.Equal(PlaceNearbyPlace.InYard, place.Nearby.Single(n => n.Kind == PlaceNearbyKind.Parking).Place);
+            Assert.Equal(PlaceNearbyPlace.InYard, place.Nearby.Single(n => n.Kind == PlaceNearbyKind.Shelter).Place);
 
             place.SetNearby([PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 150)], "owner", DateTimeOffset.UtcNow);
             await read.SaveChangesAsync();
