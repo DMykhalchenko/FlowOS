@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* components/FlowFeedItem/spec.md → The class row (D13-R1…R7, DEC-370). One line, 56px at least, 72px with an alert; tokens only, both themes. The muted past is made
+   with ink and weight, not opacity: --sumi at opacity .6 is 3.69:1 on the light paper (below AA), --sumi-2 is 5.99:1 light / 7.25:1 dark (DEC-370 item 1). */
+.cr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+}
+
+.cr--clickable {
+    cursor: pointer;
+}
+
+.cr--clickable:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    .cr--clickable:hover {
+        background: var(--key-press);
+    }
+}
+
+.cr-t {
+    min-width: 52px;
+    font: 600 17px var(--sans);
+}
+
+.cr-b {
+    min-width: 0;
+}
+
+.cr-l1 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.cr-n {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: 600 15px var(--sans);
+}
+
+.cr-w {
+    flex: none;
+    font: 13px var(--sans);
+    color: var(--sumi-3);
+}
+
+.cr-m {
+    flex: none;
+    display: inline-flex;
+    align-self: center;
+    color: var(--sumi-2);
+}
+
+.cr-al {
+    display: block;
+    margin-top: 2px;
+    font: 12px var(--sans);
+    color: var(--ouchre-ink);
+}
+
+.cr-s {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+    font: 600 13px var(--sans);
+    white-space: nowrap;
+}
+
+.cr-s--now,
+.cr-s--booked,
+.cr-s--attended {
+    color: var(--take-ink);
+}
+
+.cr-s--paused {
+    color: var(--ouchre-ink);
+}
+
+.cr-mk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font: 700 11px var(--sans);
+}
+
+.cr-mk--paid {
+    color: var(--take-ink);
+}
+
+/* The pending mark is DASHED: the two ₴ differ by shape, not by colour alone (WCAG 1.4.1, DEC-370 item 1). */
+.cr-mk--pending {
+    color: var(--ouchre-ink);
+    border-style: dashed;
+}
+
+.cr-mk--membership {
+    color: var(--sumi-2);
+}
+
+.cr--muted .cr-t,
+.cr--muted .cr-n,
+.cr--muted .cr-s {
+    color: var(--sumi-2);
+    font-weight: 500;
+}
+
+.cr--time-struck .cr-t,
+.cr--title-struck .cr-n {
+    text-decoration: line-through;
+}

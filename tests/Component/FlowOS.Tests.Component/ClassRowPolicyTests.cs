@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Feed;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// components/FlowFeedItem/spec.md → The class row (D13-R1…R7, DEC-370): the one state by priority, the two-mark ceiling, the alert precedence and the muting rule,
+// stated as facts apart from any markup.
+public sealed class ClassRowPolicyTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
+
+    private static FeedEventItemDto Item(
+        TimeSpan? startsIn = null, int minutes = 60, int capacity = 12, int? booked = 3, Guid? bookingId = null,
+        ViewerAttendanceMark past = ViewerAttendanceMark.Unknown, int? attended = null, BookingPaymentMark payment = BookingPaymentMark.None,
+        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false)
+    {
+        var start = Now + (startsIn ?? TimeSpan.FromHours(2));
+        return new FeedEventItemDto(
+            Guid.NewGuid(), "Вечірня віньяса", start, start.AddMinutes(minutes), "Студія", "Марія Бондар", CapacityTotal: capacity, CapacityBooked: booked,
+            BookingId: bookingId, PastMark: past, AttendedCount: attended, PaymentMark: payment, IsIndividual: individual,
+            OriginalStart: original, ResumeAt: resume);
+    }
+
+    private sealed record CancelledItem(IEventFeedItem Inner) : IEventFeedItem
+    {
+        Guid IFeedItem.Id => Inner.Id;
+        string IFeedItem.Title => Inner.Title;
+        DateTimeOffset IFeedItem.FeedTime => Inner.FeedTime;
+        string? IFeedItem.AccentElement => null;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
+        DateTimeOffset IEventFeedItem.StartUtc => Inner.StartUtc;
+        DateTimeOffset IEventFeedItem.EndUtc => Inner.EndUtc;
+        string? IEventFeedItem.InstructorName => Inner.InstructorName;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string IEventFeedItem.StudioName => Inner.StudioName;
+        string? IEventFeedItem.Location => null;
+        int IEventFeedItem.CapacityTotal => Inner.CapacityTotal;
+        int? IEventFeedItem.CapacityBooked => Inner.CapacityBooked;
+        Guid? IEventFeedItem.BookingId => Inner.BookingId;
+        bool IEventFeedItem.IsCancelled => true;
+    }
+
+    private static ClassRowFacts Facts(IEventFeedItem item, bool alert = false) => ClassRowPolicy.For(item, Now, alert);
+
+    [Theory]
+    [InlineData("Марія Бондар", "Марія Б.")]
+    [InlineData("марія бондар", "марія Б.")]
+    [InlineData("Марія", "Марія")]
+    [InlineData("Марія Іванівна Бондар", "Марія Б.")]
+    [InlineData("  ", "")]
+    [InlineData(null, "")]
+    public void TeacherShort_IsFirstNameAndTheLastInitial(string? full, string expected) =>
+        Assert.Equal(expected, ClassRowPolicy.TeacherShort(full));
+
+    [Fact]
+    public void ACancelledClass_SaysCancelled_AndIsStruckAndMuted()
+    {
+        var facts = Facts(new CancelledItem(Item(startsIn: TimeSpan.FromHours(-5), bookingId: Guid.NewGuid())));
+
+        Assert.Equal(ClassRowStateKind.Cancelled, facts.State);
+        Assert.True(facts.TimeStruck);
+        Assert.True(facts.TitleStruck);
+        Assert.True(facts.Muted);
+    }
+
+    [Fact]
+    public void ACancelledClass_WithAnAlert_IsNotMuted()
+    {
+        var facts = Facts(new CancelledItem(Item()), alert: true);
+
+        Assert.Equal(ClassRowAlertKind.MarkAttendance, facts.Alert);
+        Assert.False(facts.Muted);
+    }
+
+    [Fact]
+    public void AClassInProgress_IsNow()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromMinutes(-10)));
+
+        Assert.Equal(ClassRowStateKind.Now, facts.State);
+        Assert.False(facts.Muted);
+    }
+
+    [Fact]
+    public void APausedClass_IsPaused_BeatsNow_AndNamesWhenItResumes()
+    {
+        var resume = Now.AddMinutes(40);
+
+        var facts = Facts(Item(startsIn: TimeSpan.FromMinutes(-10), resume: resume));
+
+        Assert.Equal(ClassRowStateKind.Paused, facts.State);
+        Assert.Equal(ClassRowAlertKind.Paused, facts.Alert);
+        Assert.Equal(resume, facts.AlertAt);
+    }
+
+    [Fact]
+    public void TheViewersOwnBooking_BeatsCapacity()
+    {
+        var facts = Facts(Item(bookingId: Guid.NewGuid(), booked: 12));
+
+        Assert.Equal(ClassRowStateKind.Booked, facts.State);
+    }
+
+    [Fact]
+    public void Capacity_IsBookedOverTotal_AndFullWhenNoSeatIsLeft()
+    {
+        var open = Facts(Item(capacity: 12, booked: 5));
+        var full = Facts(Item(capacity: 12, booked: 12));
+
+        Assert.Equal((ClassRowStateKind.Capacity, 5, 12), (open.State, open.StateFirst, open.StateSecond));
+        Assert.Equal(ClassRowStateKind.Full, full.State);
+    }
+
+    [Fact]
+    public void AnIndividualSession_HasNoCapacityState()
+    {
+        Assert.Equal(ClassRowStateKind.None, Facts(Item(individual: true, capacity: 1, booked: 0)).State);
+    }
+
+    [Fact]
+    public void ADraft_IsADraft()
+    {
+        var item = new DraftItem(Item());
+
+        Assert.Equal(ClassRowStateKind.Draft, Facts(item).State);
+    }
+
+    private sealed record DraftItem(IEventFeedItem Inner) : IEventFeedItem
+    {
+        Guid IFeedItem.Id => Inner.Id;
+        string IFeedItem.Title => Inner.Title;
+        DateTimeOffset IFeedItem.FeedTime => Inner.FeedTime;
+        string? IFeedItem.AccentElement => null;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
+        DateTimeOffset IEventFeedItem.StartUtc => Inner.StartUtc;
+        DateTimeOffset IEventFeedItem.EndUtc => Inner.EndUtc;
+        string? IEventFeedItem.InstructorName => Inner.InstructorName;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string IEventFeedItem.StudioName => Inner.StudioName;
+        string? IEventFeedItem.Location => null;
+        int IEventFeedItem.CapacityTotal => Inner.CapacityTotal;
+        int? IEventFeedItem.CapacityBooked => Inner.CapacityBooked;
+        Guid? IEventFeedItem.BookingId => null;
+        bool IEventFeedItem.IsDraft => true;
+    }
+
+    [Theory]
+    [InlineData(ViewerAttendanceMark.Attended, ClassRowStateKind.Attended)]
+    [InlineData(ViewerAttendanceMark.Missed, ClassRowStateKind.Missed)]
+    [InlineData(ViewerAttendanceMark.Unknown, ClassRowStateKind.Ended)]
+    public void APastClassOfTheViewer_SpeaksOfTheirOwnPart(ViewerAttendanceMark mark, ClassRowStateKind expected)
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromHours(-5), bookingId: Guid.NewGuid(), past: mark));
+
+        Assert.Equal(expected, facts.State);
+        Assert.True(facts.Muted);
+    }
+
+    [Fact]
+    public void AHostsPastClass_SaysHowManyCame_OrJustThatItEnded()
+    {
+        var counted = Facts(Item(startsIn: TimeSpan.FromHours(-5), attended: 9));
+        var plain = Facts(Item(startsIn: TimeSpan.FromHours(-5)));
+
+        Assert.Equal((ClassRowStateKind.AttendedCount, 9), (counted.State, counted.StateFirst));
+        Assert.Equal(ClassRowStateKind.Ended, plain.State);
+    }
+
+    [Fact]
+    public void APastClass_WithAnAttendanceAlert_IsNotMuted_AndAsksForIt()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromHours(-5)), alert: true);
+
+        Assert.Equal(ClassRowAlertKind.MarkAttendance, facts.Alert);
+        Assert.False(facts.Muted);
+    }
+
+    [Fact]
+    public void AMovedClass_ShowsTheStruckOriginalTime_AndSaysWhereItWent()
+    {
+        var original = Now.AddHours(1);
+        var item = Item(startsIn: TimeSpan.FromHours(3), original: original);
+
+        var facts = Facts(item);
+
+        Assert.Equal(ClassRowAlertKind.Moved, facts.Alert);
+        Assert.Equal(item.StartUtc, facts.AlertAt);
+        Assert.Equal(original, facts.TimeShown);
+        Assert.True(facts.TimeStruck);
+        Assert.False(facts.TitleStruck);
+    }
+
+    [Fact]
+    public void AClassMovedAndThenEnded_IsNoLongerMoved()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromHours(-5), original: Now.AddHours(-8)));
+
+        Assert.Equal(ClassRowAlertKind.None, facts.Alert);
+        Assert.False(facts.TimeStruck);
+    }
+
+    [Fact]
+    public void WhenTwoAlertsApply_PausedBeatsMoved_BeatsAnOpenAction()
+    {
+        var paused = Facts(Item(startsIn: TimeSpan.FromMinutes(-5), resume: Now.AddMinutes(20), original: Now.AddHours(-1)), alert: true);
+        var moved = Facts(Item(original: Now.AddHours(1)), alert: true);
+
+        Assert.Equal(ClassRowAlertKind.Paused, paused.Alert);
+        Assert.Equal(ClassRowAlertKind.Moved, moved.Alert);
+    }
+
+    [Theory]
+    [InlineData(BookingPaymentMark.Paid, new[] { ClassRowMark.PaidMoney })]
+    [InlineData(BookingPaymentMark.AwaitingPayment, new[] { ClassRowMark.PendingMoney })]
+    [InlineData(BookingPaymentMark.Membership, new[] { ClassRowMark.Membership })]
+    [InlineData(BookingPaymentMark.Refunded, new ClassRowMark[0])]
+    [InlineData(BookingPaymentMark.None, new ClassRowMark[0])]
+    public void TheMarks_FollowThePaymentState(BookingPaymentMark payment, ClassRowMark[] expected) =>
+        Assert.Equal(expected, Facts(Item(payment: payment)).Marks);
+
+    [Fact]
+    public void AnUnpaidMark_GivesWayOnceTheClassHasEnded()
+    {
+        Assert.Empty(Facts(Item(startsIn: TimeSpan.FromHours(-5), payment: BookingPaymentMark.AwaitingPayment)).Marks);
+        Assert.Equal([ClassRowMark.PaidMoney], Facts(Item(startsIn: TimeSpan.FromHours(-5), payment: BookingPaymentMark.Paid)).Marks);
+    }
+
+    [Fact]
+    public void ThereAreNeverMoreThanTwoMarks() => Assert.True(Facts(Item(payment: BookingPaymentMark.Paid)).Marks.Count <= 2);
+
+    [Fact]
+    public void TheFormatOfAClass_ReachesTheItemFromTheMapper()
+    {
+        Assert.Equal(ClassFormat.Online, FeedSlotMapper.ParseFormat("Online"));
+        Assert.Equal(ClassFormat.Hybrid, FeedSlotMapper.ParseFormat("Hybrid"));
+        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("InPerson"));
+        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("a name a later build wrote"));
+    }
+}

@@ -5121,4 +5121,52 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Filter.NarrowedEmpty" xml:space="preserve">
     <value>Nothing matches these conditions.</value>
   </data>
+  <data name="ClassRow.StateNow" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="ClassRow.StatePaused" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="ClassRow.StateBooked" xml:space="preserve">
+    <value>booked</value>
+  </data>
+  <data name="ClassRow.StateFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="ClassRow.StateDraft" xml:space="preserve">
+    <value>draft</value>
+  </data>
+  <data name="ClassRow.StateCancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="ClassRow.StateEnded" xml:space="preserve">
+    <value>finished</value>
+  </data>
+  <data name="ClassRow.StateAttended" xml:space="preserve">
+    <value>attended</value>
+  </data>
+  <data name="ClassRow.StateMissed" xml:space="preserve">
+    <value>missed</value>
+  </data>
+  <data name="ClassRow.StateAttendedCount" xml:space="preserve">
+    <value>{0} attended</value>
+  </data>
+  <data name="ClassRow.AlertPaused" xml:space="preserve">
+    <value>Paused · resumes at {0}</value>
+  </data>
+  <data name="ClassRow.AlertMoved" xml:space="preserve">
+    <value>Moved to {0}</value>
+  </data>
+  <data name="ClassRow.AlertMarkAttendance" xml:space="preserve">
+    <value>Mark who came</value>
+  </data>
+  <data name="ClassRow.FormatOnline" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="ClassRow.FormatHybrid" xml:space="preserve">
+    <value>hybrid</value>
+  </data>
+  <data name="ClassRow.MarkMembership" xml:space="preserve">
+    <value>A</value>
+  </data>
 </root>

@@ -57,6 +57,7 @@
 @inject FlowOS.Web.Student.IFollowClient FollowClient
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -944,7 +945,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" ClassAlert="@ClassAlertFor(item)" />
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
@@ -1377,7 +1378,7 @@
                         }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow"
-                                      Stream="@(_active?.Role == FeedRole.Student)" />
+                                      ClassAlert="@ClassAlertFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
                         </div>
                     }
                     @if (nowAt == rows.Count && nowAt > 0)
@@ -2003,6 +2004,15 @@
     // exactly like _query; its URL key lands with the other categories in S2, so the honoured-request tuple above is untouched.
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
 
+    private bool ClassRowOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
+
+    // D14-H8: the alert line of a class row is read from the open ActionItem of the class — never computed in the row. Only the item type whose wording the board
+    // gives without numbers is read today («Відмітьте присутніх»); the ones that need an order's sum or deadline are the next slice (#7315).
+    private string? ClassAlertFor(IEventFeedItem item) =>
+        ClassRowOn && _actionRows.Any(r => r.SlotId == item.Id && r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.MarkAttendance)
+            ? Localizer["ClassRow.AlertMarkAttendance"].Value
+            : null;
+
     private bool ShowsFilter => _actorId is not null && !HallsShown && _cell?.Id == FeedGroupPolicy.StudioId;
 
     // A choice that no row of the loaded window can honour (a sub-view whose rows carry no discipline) narrows nothing: it must not
@@ -2442,7 +2452,8 @@
 
     private async Task RefreshActionsAsync()
     {
-        if (_actorId is not { } actor || _activeId != FeedGroupPolicy.ActualId)
+        // The block of «Актуальне» reads the open items; so does the class row's alert line (#7315) while its flag is on, in every cell that draws classes.
+        if (_actorId is not { } actor || (_activeId != FeedGroupPolicy.ActualId && !ClassRowOn))
             return;
 
         var generation = ++_actionsGeneration;

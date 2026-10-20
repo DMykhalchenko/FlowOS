@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Components.Shared;
+
+namespace FlowOS.Web.Feed;
+
+// What the one-line class row says about a class, decided in one place and apart from any markup (#7315, D13-R1…R7, components/FlowFeedItem/spec.md →
+// *The class row*). The component only draws the answer and localizes it; the order of the states, the two-mark ceiling and the muting rule are here, so a test
+// can state them as facts.
+public enum ClassRowStateKind
+{
+    None,
+    Draft,
+    Cancelled,
+    Now,
+    Paused,
+    Booked,
+    Capacity,
+    Full,
+    Attended,
+    Missed,
+    AttendedCount,
+    Ended,
+}
+
+public enum ClassRowMark
+{
+    PaidMoney,
+    PendingMoney,
+    Membership,
+}
+
+public enum ClassRowAlertKind
+{
+    None,
+    Paused,
+    Moved,
+    MarkAttendance,
+}
+
+public sealed record ClassRowFacts(
+    ClassRowStateKind State,
+    int StateFirst,
+    int StateSecond,
+    IReadOnlyList<ClassRowMark> Marks,
+    ClassRowAlertKind Alert,
+    DateTimeOffset? AlertAt,
+    DateTimeOffset TimeShown,
+    bool TimeStruck,
+    bool TitleStruck,
+    bool Muted);
+
+public static class ClassRowPolicy
+{
+    // D13-R4: at most two marks beside the state. The tie-break when more apply is `+N`, `₴`, `А` (DEC-370 item 2); `+N` (the queue) is not on a
+    // class item yet, so today the order is money, then membership.
+    private const int MaxMarks = 2;
+
+    // «Марія Бондар» → «Марія Б.» (D13-R1). One word is kept whole; with more than two the last word gives the initial.
+    public static string TeacherShort(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+            return string.Empty;
+
+        var words = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 1 ? words[0] : $"{words[0]} {char.ToUpperInvariant(words[^1][0])}.";
+    }
+
+    public static ClassRowFacts For(IEventFeedItem item, DateTimeOffset now, bool hasAttendanceAlert)
+    {
+        var ended = item.EndUtc <= now;
+
+        var (state, first, second) = StateOf(item, now, ended);
+
+        var alert = ClassRowAlertKind.None;
+        DateTimeOffset? alertAt = null;
+        if (state == ClassRowStateKind.Paused && item.ResumeAtUtc is { } resume)
+        {
+            alert = ClassRowAlertKind.Paused;
+            alertAt = resume;
+        }
+        else if (!ended && !item.IsCancelled && item.OriginalStartUtc is { } original && original != item.StartUtc)
+        {
+            alert = ClassRowAlertKind.Moved;
+            alertAt = item.StartUtc;
+        }
+        else if (hasAttendanceAlert)
+        {
+            alert = ClassRowAlertKind.MarkAttendance;
+        }
+
+        var moved = alert == ClassRowAlertKind.Moved;
+        var cancelled = state == ClassRowStateKind.Cancelled;
+
+        return new ClassRowFacts(
+            state,
+            first,
+            second,
+            MarksOf(item, ended),
+            alert,
+            alertAt,
+            moved ? item.OriginalStartUtc!.Value : item.StartUtc,
+            TimeStruck: moved || cancelled,
+            TitleStruck: cancelled,
+            // D13-R5: a past or cancelled row is muted unless an alert asks someone to act.
+            Muted: (ended || cancelled) && alert == ClassRowAlertKind.None);
+    }
+
+    // The one state, by priority (D13-R3): a cancelled or draft class says so; an ended one speaks of the viewer's own part or the host's count; otherwise
+    // paused / now, then the viewer's own booking, then capacity.
+    private static (ClassRowStateKind State, int First, int Second) StateOf(IEventFeedItem item, DateTimeOffset now, bool ended)
+    {
+        if (item.IsCancelled)
+            return (ClassRowStateKind.Cancelled, 0, 0);
+        if (item.IsDraft)
+            return (ClassRowStateKind.Draft, 0, 0);
+
+        if (ended)
+        {
+            if (item.BookingId.HasValue || item.ViewerPastMark != ViewerAttendanceMark.Unknown)
+            {
+                return item.ViewerPastMark switch
+                {
+                    ViewerAttendanceMark.Attended => (ClassRowStateKind.Attended, 0, 0),
+                    ViewerAttendanceMark.Missed => (ClassRowStateKind.Missed, 0, 0),
+                    _ => (ClassRowStateKind.Ended, 0, 0),
+                };
+            }
+
+            return item.RunAttendedCount is { } attended
+                ? (ClassRowStateKind.AttendedCount, attended, 0)
+                : (ClassRowStateKind.Ended, 0, 0);
+        }
+
+        if (item.ResumeAtUtc.HasValue)
+            return (ClassRowStateKind.Paused, 0, 0);
+        if (item.StartUtc <= now)
+            return (ClassRowStateKind.Now, 0, 0);
+        if (item.BookingId.HasValue)
+            return (ClassRowStateKind.Booked, 0, 0);
+        if (item.IsIndividual || item.CapacityTotal <= 0 || item.CapacityBooked is not { } booked)
+            return (ClassRowStateKind.None, 0, 0);
+
+        return booked >= item.CapacityTotal
+            ? (ClassRowStateKind.Full, booked, item.CapacityTotal)
+            : (ClassRowStateKind.Capacity, booked, item.CapacityTotal);
+    }
+
+    // #5765: once a class has ended an unpaid mark gives way (the past state speaks); a refunded booking has no mark on the board.
+    private static IReadOnlyList<ClassRowMark> MarksOf(IEventFeedItem item, bool ended)
+    {
+        var marks = new List<ClassRowMark>();
+        switch (item.PaymentMark)
+        {
+            case BookingPaymentMark.Paid:
+                marks.Add(ClassRowMark.PaidMoney);
+                break;
+            case BookingPaymentMark.AwaitingPayment when !ended:
+                marks.Add(ClassRowMark.PendingMoney);
+                break;
+            case BookingPaymentMark.Membership:
+                marks.Add(ClassRowMark.Membership);
+                break;
+        }
+
+        return [.. marks.Take(MaxMarks)];
+    }
+}

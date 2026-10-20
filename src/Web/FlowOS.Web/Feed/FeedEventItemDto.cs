@@ -37,7 +37,11 @@ public sealed record FeedEventItemDto(
     // #6833 — see IEventFeedItem.SeriesMore.
     int SeriesMore = 0,
     // #8115 — see IEventFeedItem.DisciplineKey.
-    string? DisciplineKey = null) : IEventFeedItem
+    string? DisciplineKey = null,
+    // #7315 — see IEventFeedItem.ClassFormat / OriginalStartUtc / ResumeAtUtc.
+    FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson,
+    DateTimeOffset? OriginalStart = null,
+    DateTimeOffset? ResumeAt = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -50,4 +54,7 @@ public sealed record FeedEventItemDto(
     ViewerAttendanceMark IEventFeedItem.ViewerPastMark => PastMark;
     int? IEventFeedItem.RunAttendedCount => AttendedCount;
     string? IEventFeedItem.DisciplineKey => DisciplineKey;
+    FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => Format;
+    DateTimeOffset? IEventFeedItem.OriginalStartUtc => OriginalStart;
+    DateTimeOffset? IEventFeedItem.ResumeAtUtc => ResumeAt;
 }

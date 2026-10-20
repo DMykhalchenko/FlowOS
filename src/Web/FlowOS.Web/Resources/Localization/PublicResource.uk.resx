@@ -5124,4 +5124,52 @@
   <data name="Filter.NarrowedEmpty" xml:space="preserve">
     <value>За цими умовами нічого немає.</value>
   </data>
+  <data name="ClassRow.StateNow" xml:space="preserve">
+    <value>зараз</value>
+  </data>
+  <data name="ClassRow.StatePaused" xml:space="preserve">
+    <value>пауза</value>
+  </data>
+  <data name="ClassRow.StateBooked" xml:space="preserve">
+    <value>записано</value>
+  </data>
+  <data name="ClassRow.StateFull" xml:space="preserve">
+    <value>Повно</value>
+  </data>
+  <data name="ClassRow.StateDraft" xml:space="preserve">
+    <value>чернетка</value>
+  </data>
+  <data name="ClassRow.StateCancelled" xml:space="preserve">
+    <value>скасовано</value>
+  </data>
+  <data name="ClassRow.StateEnded" xml:space="preserve">
+    <value>завершено</value>
+  </data>
+  <data name="ClassRow.StateAttended" xml:space="preserve">
+    <value>було</value>
+  </data>
+  <data name="ClassRow.StateMissed" xml:space="preserve">
+    <value>пропущено</value>
+  </data>
+  <data name="ClassRow.StateAttendedCount" xml:space="preserve">
+    <value>{0} присутні</value>
+  </data>
+  <data name="ClassRow.AlertPaused" xml:space="preserve">
+    <value>Пауза · продовжимо о {0}</value>
+  </data>
+  <data name="ClassRow.AlertMoved" xml:space="preserve">
+    <value>Перенесено на {0}</value>
+  </data>
+  <data name="ClassRow.AlertMarkAttendance" xml:space="preserve">
+    <value>Відмітьте присутніх</value>
+  </data>
+  <data name="ClassRow.FormatOnline" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="ClassRow.FormatHybrid" xml:space="preserve">
+    <value>гібрид</value>
+  </data>
+  <data name="ClassRow.MarkMembership" xml:space="preserve">
+    <value>А</value>
+  </data>
 </root>

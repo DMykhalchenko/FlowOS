@@ -267,14 +267,16 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     // facets show their OWN commitments (led classes / studio events), never student bookings.
                     groups.Add(Bind(d, ActualLoader(actorId, tenantId, actualFacet)));
                     break;
+                // #7315 — the one-line class row says «5/12» for a class (D13-R3), so the schedule cells carry the booked count the way «Актуальне» does (#3191); a count
+                // failure degrades to the un-enriched list, never to a blank cell.
                 case FeedRole.Teacher:
-                    groups.Add(Bind(d, (from, to) => _teacher.GetAsync(actorId, from, to)));
+                    groups.Add(Bind(d, async (from, to) => await EnrichBookedCountsAsync(await _teacher.GetAsync(actorId, from, to).ConfigureAwait(false)).ConfigureAwait(false)));
                     break;
                 case FeedRole.Spaces:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("spaces", () => _spaces.GetAsync(actorId, from, to))));
                     break;
                 case FeedRole.Host when tenantId.HasValue:
-                    groups.Add(Bind(d, (from, to) => _host.GetAsync(tenantId.Value, from, to)));
+                    groups.Add(Bind(d, async (from, to) => await EnrichBookedCountsAsync(await _host.GetAsync(tenantId.Value, from, to).ConfigureAwait(false)).ConfigureAwait(false)));
                     break;
                 // HOST: tenant-scoped (IHostPaymentClient) — the studio's own money, unchanged.
                 // No tenant context → the descriptor from Resolve() simply gets no bound group, same

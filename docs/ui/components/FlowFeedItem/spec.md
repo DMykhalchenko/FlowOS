@@ -8,7 +8,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — Feed-item (z2) · §6a flow-feed groups · TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001 |
 | **Vocabulary** | FeedItem |
 | **Mockup** | [`./mockup.html`](./mockup.html) — **required** beside this spec |
-| **Status** | spec-done · the class row (D13) specced in #8120, built by #8121 — until then `FlowCard` still draws the person-focus row for classes |
+| **Status** | spec-done · the class row (D13) specced in #8120; **built by #8121 as `FlowClassRow`, behind `Release.Feed.ClassRow` (default off, on at staging)** — `FlowCard` hands a `Schedule`-kind item to it while the flag is on and draws the person-focus row otherwise; what S1 does not yet answer is in *The class row → Built, and not yet* |
 
 The **feed-item** — the single row composition every source projects into (classes, payments, CRM contacts, new students). One unified grid, not N cards per type; that is why an event, a payment, and a contact fit one frame. **Detail = the same item expanded**, not a separate component.
 
@@ -198,6 +198,8 @@ already degrade; the field's *animation* is dropped, not the distinction itself.
 - **Strikethrough is never the only signal**: a cancelled row says «скасовано», a moved row carries «Перенесено на …».
 
 **What this retires on a class row** (named, so nothing is removed by silence): the circular avatar accent and the element aura, the studio eyebrow, the three-line left column, the **capacity dots** (capacity is the state word), the «зараз» focus row's bold take-ink essence (the lit state «зараз» replaces it) and the `FlowFeedItem` right-stripe order of #6845. The ambient field (#5939) and the guest-instructor marker (#4936) are **not decided here** — see the open points. `Stream` rows (the student's living stream, #3334) take the same anatomy; they simply show no past mark.
+
+**Built, and not yet (#8121, `Release.Feed.ClassRow`).** `FlowClassRow` draws everything the current class items can answer: the anatomy, the state by priority (draft, cancelled, paused, now, booked, capacity «5/12» / «Повно», the viewer's «було» / «пропущено», the host's «N присутні», «завершено»), the payment marks (`₴` solid, `₴` dashed, `А`) limited to two, the online / hybrid glyph (`online` and `hybrid` are registered in `FlowIcon`, three optical sizes), the muted past by ink, the struck cancelled / moved time, «Пауза · продовжимо о …», «Перенесено на …», «Відмітьте присутніх» (read from the open `ActionItem` of the class by the host page), the studio only in a mixed feed, «· гість», and the accessible names. The schedule cells of a host and a teacher now carry the booked count the way «Актуальне» does (#3191). **Not yet — #8134:** the queue mark `+N` and «у черзі · N»; the student's own booking rows carry no format, resume or original start (they are built from `EnrichedBookingDto`); the payment and refund alert lines with their sums. **Not yet — #8135:** `CalendarDayRow`. **Split out — #8122:** the swipes.
 
 **Decisions** (`Decision: … — источник: …`):
 
