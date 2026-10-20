@@ -205,17 +205,18 @@ already degrade; the field's *animation* is dropped, not the distinction itself.
 2. **Decision: capacity is the state word («5/8», «Повно»); the capacity dots are not drawn on a class row.** — source: D13-R3, board Statuses («1/12», «Повно»).
 3. **Decision: when three marks apply, the order is `+N`, `₴`, `А`, and the first two are drawn.** — source: none ratified; the three are never all true at once in the boards (a membership-covered class is not separately paid), so the rule only names a tie-break. Flagged for the registry.
 4. **Decision: the row is 56px min / 72px with an alert, the whole row is the hit area, and a title that does not fit is ellipsised on the one line.** — source: board Statuses (the truncated «Вечірня він…»), §9 touch targets.
-5. **Decision: the studio is not named in the row.** — source: boards draw none; a row opens its sheet for it. A mixed-studio feed («Актуальне» of a student following several) loses the studio eyebrow — see the open points; **the reviewer's reading is that this is what a person reads in the row, so it goes to the owner as a question** (below), not as a default.
+5. **Decision: the studio is named after the teacher only in a feed whose loaded set mixes studios (the `FeedEyebrowPolicy` rule, #5948); a single-studio cell shows none.** — source: DEC-370 item 3 (owner answer, registry item 22; it was this spec's open question, recommendation accepted). The boards draw none because they draw single-studio cells.
 6. **Decision: the accessible name of the row is «time, title, teacher, state, alert»; a mark carries its own `aria-label`; the focus ring is the 2px inset `--take`.** — source: component-canon §9, review of #8123.
 7. **Decision: the pending `₴` is drawn with a dashed outline, the paid `₴` solid, so the two differ by shape as well as colour.** — source: WCAG 1.4.1, review of #8123 (the board draws them by colour alone; the dash is an addition to the board).
 8. **Decision: the past/cancelled muting is `--sumi-2` ink at weight 500, not `opacity: 0.6`.** The intent of D13-R5 («muted») is kept; the means changes because the opacity fails AA in the light theme (3.69:1 measured). — source: component-canon §9 / §6a-floor (#3572), review of #8123.
 
-**Open points** (none blocks S0; recommendations in brackets):
-- **Studio in a mixed-studio feed** («Актуальне», a student's calendar) — **an owner question** (the reviewer: it is what a person reads in the row). The boards omit it. [Recommendation: show the studio as a trailing word after the teacher only where the loaded set mixes studios (the `FeedEyebrowPolicy` rule, #5948), never a second line; none in a single-studio cell.]
-- **The ambient field (#5939) and the element aura.** The boards draw no aura on a class row. [Retired with the avatar; the discipline stays in the sheet and the filter.]
-- **Guest-instructor marker (#4936, «· гість»)** lived in the eyebrow that this row drops. [A one-word suffix to the teacher short: «Марія Б. · гість»; viewer-relative as before (DEC-131).]
-- **The hybrid glyph** is drawn from #7308's `ClassFormat.Hybrid`; the online glyph exists. [Register a `hybrid` glyph in `FlowIcon`, three tiers, with S1.]
-- **Marks on person rows** (D13-R4 «the same marks in rows with a person») — which person rows, and where the mark sits in the person anatomy, is not on a board. [Only the «Гроші» host rows of the board: the pending-payment mark beside the attended count.]
+**Answered by the owner, 2026-10-20 — [DEC-370](../../../domain/decision-log.md)** (these were the open points; they are decisions now):
+- **Studio in a mixed-studio feed** — after the teacher, only where the loaded set mixes studios (item 22); none in a single-studio cell.
+- **The ambient field (#5939) and the element aura** — removed together with the avatar (item 23).
+- **The guest-instructor marker** — «· гість» appended to the name, viewer-relative as before (item 24).
+- **The hybrid glyph** — registered in `FlowIcon` with the build of this row (#8121), three optical sizes, a thin line per `icon-system-spec.md` (item 26).
+- **Marks on person rows** — of the person rows, only the host's «Гроші» rows carry the payment mark (item 25, *reading*: the student's own class rows keep the D13-R4 marks of the Statuses board).
+- **The tie-break of three marks, the capacity word, the dashed mark and the muted past** — ratified (item 31): `+N`, `₴`, `А`, then the source chip; «5/8»; the dash; `--sumi-2` ink instead of opacity.
 
 ## Capacity
 

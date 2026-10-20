@@ -11,7 +11,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) — rest, fan, card, narrowed, empty, search, ≥768; light and dark |
 | **Boards** | W1-M1-02 `FeedFan`, W1-M1-03 `FeedCard`, W1-M1-03b `FeedSearch` (`../../redesign/canvas/`); also `FeedNarrowedDark`, `DeskSpace`, `Calendar`, `RoleFilter` |
 | **Decisions** | D13-F1…F6, D13-A5, D13-L4, D13-L7, D13-N5; D12-A2, B1…B7, B12, C3; DEC-184/185/188/200 |
-| **Status** | spec-done (S0, #8114). **S1 (#8115) built it on the studio's «Розклад» (`studio`), phone only, with «Пошук» and «Дисципліна»** — the deviations are listed under *S1 as built* |
+| **Status** | spec-done (S0, #8114); owner answers recorded in DEC-370. **S1 (#8115) built it on the studio's «Розклад» (`studio`), phone only, with «Пошук» and «Дисципліна»** — the deviations are listed under *S1 as built* |
 
 ## What it is
 
@@ -137,14 +137,16 @@ There is no FAB. The categories are **a row above the list**: each a 44px text b
 9. **Decision: «За цими умовами нічого немає.» + «Скинути» is the narrowed-empty state, distinct from the cell's own empty.** — source: `period-filtered-empty` (component-canon §6a, #6382), page-canon §6.
 10. **Decision: the «Пошук» card has no own «Очистити»; «Скинути» is the one reset.** The artboard `FeedSearch` draws «Очистити» in the card's header; the audit lists this as an owner question with the recommendation **no**, so the spec follows the recommendation and the mockup omits it (Zenbook confirmed, #8116: the global «Скинути» is the one reset). — source: #7313 audit comment (owner-question registry, recommendation «no»).
 
-## Open points (owner questions, none blocks S0/S1)
+## Answered by the owner, 2026-10-20 — [DEC-370](../../../domain/decision-log.md)
 
-- **«Період» / «Вид» option lists and default** — recommendation «Сьогодні · Тиждень · Усе»; «Відкриті» + the existing sub-views (S2).
-- **«Формат» / «Зал» vocabularies, drop «Час»** — recommendation: drop «Час»; derive «Формат»/«Зал» per cell like «Дисципліна», shown when ≥ 2 values.
-- **«Учні» categories** — DEC-216 (Стан, Абонемент) against DEC-277 / D27-S7 (four chips); recommendation: «Стан» = D27-S7 values, «Абонемент» = subscription state, segments stay a tab row. Blocks S6 only.
-- **Public lists on the filter, staff lists later** — recommendation yes (S7).
-- **The «Формат» glyph.** `FlowIcon` has no monitor/format glyph registered; the board draws one. S2 registers it (three tiers) before «Формат» is wired.
-- **Constraint for «Мої учні»:** a filter there must not expose more than D27-T3 allows (name and count for studio-sourced students).
+These were the open points; the owner's answers (accepted by the recommendations, items 10–14, 32) make them decisions:
+
+- **«Період»** = «Сьогодні · Тиждень · Усе»; **«Вид»** = «Відкриті» + the existing sub-views (item 11).
+- **«Час»** is dropped (item 12). **«Формат» and «Зал»** come from the data and are drawn at two or more values, like «Дисципліна» (item 13).
+- **«Учні»** — «Стан» = the D27-S7 values, «Абонемент» = the subscription state; the segments «Ходять / Нові / Зникли / Усі» stay tabs (item 10). This unblocks S6.
+- **Public lists first**, staff lists later (item 14).
+- **The summary line** is a row of the list at its «зараз» end, **«Скинути» is the one reset**, the search label is «Назва, студія, викладач», `discipline=` arrives with S2 (item 32) — Decisions 4, 10 and the label note above are ratified.
+- **Still open, not blocking:** the «Формат» glyph is not registered in `FlowIcon` (S2 registers it); the constraint for «Мої учні» (a filter there must not expose more than D27-T3 allows) stays a constraint.
 
 ## S1 as built (#8115) — what the first surface does and does not yet do
 
