@@ -67,6 +67,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = "Notifications.Type.BookingParticipantCancelled",
             // #7902 — the class a person booked in a hall was moved online.
             [ClassMovedOnlineNotificationHandler.TemplateKey] = "Notifications.Type.ClassMovedOnline",
+            // #8129 — the time, place or price of a class a person booked changed.
+            [ClassTermsChangedNotificationHandler.TemplateKey] = "Notifications.Type.ClassTermsChanged",
 
             // #5625 — the client-facing counterpart: an online checkout started and never completed.
             ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",
@@ -162,6 +164,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // "Бронювання підтверджено" label and the class/time it already had went unread.
             ["booking.confirmed"] = ["ClassName", "When"],
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = ["ClassName"],
+            // #8129 — the in-app card names the class: «Зміни в занятті «…»».
+            [ClassTermsChangedNotificationHandler.TemplateKey] = ["ClassName"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
 

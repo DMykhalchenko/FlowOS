@@ -112,4 +112,24 @@ public sealed class NotificationTaxonomyTests
         Assert.True(classification.IsOptOutable);   // delivered + can be turned off — exactly today's behaviour
         Assert.False(classification.IsOptInOnly);   // never silently opt-in-only (which would suppress it)
     }
+
+    // #8129 (owner 2026-10-20) — the notice that what a person booked changed (time, place, price) is mandatory: the edit changes what they agreed to, so e-mail cannot be
+    // unsubscribed from. Transactional is how the taxonomy says "cannot be opted out"; the cancellation notice and the moved-online notice are classified the same way,
+    // and a control beside it shows an ordinary key IS opt-out-able, so the assertion is not a classifier that answers "mandatory" for everything.
+    [Fact]
+    public void TheTermsChangedNotice_IsTransactional_AndRegistered_AndOnlyAMarketingKeyCanBeOptedOut()
+    {
+        Assert.True(NotificationTaxonomy.IsRegistered("booking.terms_changed"));
+
+        var terms = NotificationTaxonomy.Classify("booking.terms_changed");
+        Assert.Equal(NotificationCategory.Transactional, terms.Category);
+        Assert.False(terms.IsOptOutable);
+
+        Assert.False(NotificationTaxonomy.Classify("booking.class_moved_online").IsOptOutable);   // the precedent it follows
+        Assert.True(NotificationTaxonomy.RegisteredKeys.Any(k => NotificationTaxonomy.Classify(k).IsOptOutable));   // the control: some key CAN be opted out
+    }
+
+    [Fact]
+    public void TheTermsChangedKey_IsOneShot_SoAReplayAfterTheFirstEmailWasSentStaysADuplicate()
+        => Assert.True(OneShotReminderTemplates.Contains("booking.terms_changed"));
 }

@@ -469,4 +469,50 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
         Assert.Null(Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc);
     }
+
+    // #8129 (owner 2026-10-20: «new price only for new bookings; existing and paid ones are not touched») — a booking has no price field; what it owes is fixed on its Payments
+    // Order when BookingConfirmed drains, and EnsureAsync leaves an existing order as it stands. So a later edit of the CLASS price, through the real aggregate path, cannot reach
+    // a booking made before it — including when that booking's confirmation is drained again (the outbox is at-least-once). A booking made after the edit pays the new price:
+    // the control, without which "the old one kept its price" could just mean "nothing ever got a price".
+    [Fact]
+    public async Task AClassPriceEdit_DoesNotChangeThePriceOfABookingMadeBeforeIt()
+    {
+        var slot = PricedSlot(30000)!;
+        slot.OpenBooking(silent: true);
+
+        // booking A is confirmed while the class costs 300
+        var ordersA = OrderRepository();
+        await Handler(ordersA, slot).HandleAsync(Message(), CancellationToken.None);
+        var orderA = Captured(ordersA);
+        Assert.Equal(30000, orderA.AmountDueKopecks);
+
+        // the host raises the price to 500 — the edit path, ended with ConcludeEdit
+        slot.UpdateDetails(slot.Title, slot.Discipline ?? "Hatha", slot.HallId, slot.Capacity ?? 10, 50000, hallCapacity: null);
+        slot.ConcludeEdit(DateTimeOffset.UtcNow);
+        Assert.Equal(50000, slot.PriceKopecks);   // the edit DID land on the class
+
+        // A's confirmation is drained again: the existing order is found and left exactly as it stands
+        ordersA.FindBySubjectRefAsync(_tenant, BookingPaymentOrderId.For(_bookingId), Arg.Any<CancellationToken>()).Returns(orderA);
+        await Handler(ordersA, slot).HandleAsync(Message(), CancellationToken.None);
+        Assert.Equal(30000, orderA.AmountDueKopecks);
+        await ordersA.Received(1).AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());   // the replay wrote NO second order at the new price
+
+        // booking B is confirmed after the edit and owes the new price
+        var ordersB = OrderRepository();
+        var bookingB = Guid.NewGuid();
+        var messageB = OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                _tenant,
+                new BookingId(bookingB),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfClient(new BookingClientId(_clientId)),
+                new BookingSlotId(_slotId),
+                MembershipId: null,
+                IsTrial: false,
+                DateTimeOffset.UtcNow)),
+            DateTimeOffset.UtcNow);
+        await Handler(ordersB, slot).HandleAsync(messageB, CancellationToken.None);
+        Assert.Equal(50000, Captured(ordersB).AmountDueKopecks);
+    }
 }
