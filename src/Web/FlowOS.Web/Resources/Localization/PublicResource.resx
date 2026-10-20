@@ -5169,4 +5169,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.MarkMembership" xml:space="preserve">
     <value>A</value>
   </data>
+  <data name="ClassRow.MarkQueue" xml:space="preserve">
+    <value>in the queue, {0}</value>
+  </data>
 </root>

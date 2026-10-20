@@ -43,7 +43,8 @@ public sealed record FeedEventItemDto(
     DateTimeOffset? OriginalStart = null,
     DateTimeOffset? ResumeAt = null,
     bool Cancelled = false,
-    bool Draft = false) : IEventFeedItem
+    bool Draft = false,
+    int? QueueCount = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -61,4 +62,5 @@ public sealed record FeedEventItemDto(
     DateTimeOffset? IEventFeedItem.ResumeAtUtc => ResumeAt;
     bool IEventFeedItem.IsCancelled => Cancelled;
     bool IEventFeedItem.IsDraft => Draft;
+    int? IEventFeedItem.QueueCount => QueueCount;
 }
