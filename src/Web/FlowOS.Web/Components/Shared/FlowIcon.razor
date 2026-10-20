@@ -16,7 +16,7 @@
          aria-hidden="@(Decorative ? "true" : null)"
          pointer-events="none">
         @if (HasState) { @StateDefs }
-        <g mask="@(HasState ? $"url(#{_maskId})" : null)">@((MarkupString)_solarIcon.Body)</g>
+        @if (HasState) { <g mask="url(#@_maskId)">@((MarkupString)_solarIcon.Body)</g> } else { @((MarkupString)_solarIcon.Body) }
         @if (HasState) { @StateSign }
     </svg>
 }
@@ -36,7 +36,7 @@ else
      aria-hidden="@(Decorative ? "true" : null)"
      pointer-events="none">
     @if (HasState) { @StateDefs }
-    <g mask="@(HasState ? $"url(#{_maskId})" : null)">
+    @{ RenderFragment glyph = @<text>
     @switch (Name)
     {
         // ── Role icons (#2653, redrawn #4798) — the owner's OWN artwork, used as drawn: the three
@@ -971,7 +971,8 @@ else
             <line x1="12" y1="8"  x2="12" y2="16"/>
             break;
     }
-    </g>
+    </text>; }
+    @if (HasState) { <g mask="url(#@_maskId)">@glyph</g> } else { @glyph }
     @if (HasState) { @StateSign }
 </svg>
 
