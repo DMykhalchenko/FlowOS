@@ -14,7 +14,11 @@
          role="@(Decorative ? null : "img")"
          aria-label="@(Decorative ? null : Name)"
          aria-hidden="@(Decorative ? "true" : null)"
-         pointer-events="none">@((MarkupString)_solarIcon.Body)</svg>
+         pointer-events="none">
+        @if (HasState) { @StateDefs }
+        <g mask="@(HasState ? $"url(#{_maskId})" : null)">@((MarkupString)_solarIcon.Body)</g>
+        @if (HasState) { @StateSign }
+    </svg>
 }
 else
 {
@@ -31,6 +35,8 @@ else
      aria-label="@(Decorative ? null : Name)"
      aria-hidden="@(Decorative ? "true" : null)"
      pointer-events="none">
+    @if (HasState) { @StateDefs }
+    <g mask="@(HasState ? $"url(#{_maskId})" : null)">
     @switch (Name)
     {
         // ── Role icons (#2653, redrawn #4798) — the owner's OWN artwork, used as drawn: the three
@@ -965,6 +971,8 @@ else
             <line x1="12" y1="8"  x2="12" y2="16"/>
             break;
     }
+    </g>
+    @if (HasState) { @StateSign }
 </svg>
 
 }
@@ -980,13 +988,59 @@ else
     // decorates a labelled parent.
     [Parameter] public bool Decorative { get; set; }
 
+    // D33-I2 (DEC-300) — an optional status mark in the top-right corner. None (default) renders the
+    // base glyph unchanged; any other value cuts a ⌀11.2 hole behind a ⌀6.6 sign at (18.5, 5.5).
+    [Parameter] public FlowIconState State { get; set; } = FlowIconState.None;
+
+    private bool HasState => State != FlowIconState.None;
+
+    // A per-INSTANCE mask id (D33-K-I2): two FlowIcon on one page must not share a <mask> — a shared id
+    // would make the first instance's cut-out clip the second. Built once per component, stable across
+    // renders, so the <mask> and its url(#…) reference always agree.
+    private readonly string _maskId = "fi-m-" + Guid.NewGuid().ToString("N");
+
+    // The cut-out: white shows the base, the black circle hides it behind the corner sign.
+    private RenderFragment StateDefs => @<defs><mask id="@_maskId"><rect x="0" y="0" width="24" height="24" fill="#fff" /><circle cx="18.5" cy="5.5" r="5.6" fill="#000" /></mask></defs>;
+
+    // The sign itself (not masked): the base's own weight and currentColor, except the take/fire dots,
+    // which carry the only colour in the set (D33-I2). stroke attrs are set here, not inherited, so the
+    // sign renders the same over a Solar body (whose <svg> sets no stroke-width) as over a hand glyph.
+    private RenderFragment StateSign => @<g fill="none" stroke="currentColor" stroke-width="@_sw" stroke-linecap="round" stroke-linejoin="round">
+        @switch (State)
+        {
+            case FlowIconState.Plus:
+                <path d="M18.5 3.3V7.7M16.3 5.5H20.7" />
+                break;
+            case FlowIconState.Check:
+                <path d="M16.6 5.6 18 7l2.4-2.9" />
+                break;
+            case FlowIconState.Clock:
+                <circle cx="18.5" cy="5.5" r="2.7" />
+                <path d="M18.5 5.5V4M18.5 5.5l1.3 .8" />
+                break;
+            case FlowIconState.Cross:
+                <path d="M16.8 3.8 20.2 7.2M20.2 3.8 16.8 7.2" />
+                break;
+            case FlowIconState.TakeDot:
+                <circle cx="18.5" cy="5.5" r="2.2" fill="var(--take)" stroke="none" />
+                break;
+            case FlowIconState.FireDot:
+                <circle cx="18.5" cy="5.5" r="2.2" fill="var(--fire)" stroke="none" />
+                break;
+        }
+    </g>;
+
     private SolarIcon? _solarIcon;
 
     private string _tier => Size <= 18 ? "sm" : Size <= 27 ? "md" : "lg";
 
 
 
-    private string _sw => ((_tier == "sm" ? 1.3 : _tier == "md" ? 1.5 : 1.75) * 24.0 / Size).ToString("F2", CultureInfo.InvariantCulture);
+    // D33-I1 (DEC-300) — the line is 1.1 px on SCREEN at every size: the viewBox is 24, so a value
+    // drawn at `1.1 × 24 / Size` renders as 1.1 device px once the svg is scaled down to `Size`. This
+    // replaces the old sm/md/lg weight gradient — the absolute on-screen weight is now constant, the
+    // optical tiers (`_tier`) still gate which DETAIL lines a glyph draws.
+    private string _sw => (1.1 * 24.0 / Size).ToString("F2", CultureInfo.InvariantCulture);
 
     // #4798 — outline weight for the traced role glyphs, in the SOURCE's 2560-unit space (they carry
     // their own transform, so stroke-width is measured before it). An outline traced from a 256px
