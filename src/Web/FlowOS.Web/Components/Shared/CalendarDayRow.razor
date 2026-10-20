@@ -96,7 +96,9 @@ else
     private bool _classRow;
     private string _sourceWord = string.Empty;
 
-    private RenderFragment _chip => __builder => { <CalendarSourceMark Source="@Source" /> };
+    private readonly RenderFragment _chip;
+
+    public CalendarDayRow() => _chip = __builder => { <CalendarSourceMark Source="@Source" /> };
 
     private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];
 
@@ -119,7 +121,9 @@ else
         _ariaLabel = Title;
         _classRow = Item is { Kind: FeedItemKind.Schedule, HasTime: true }
             && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
-        _sourceWord = Source == CalendarEventSource.FollowedStudio ? Localizer["Calendar.SourceStudio"] : Localizer["Calendar.SourceTeacher"];
+        _sourceWord = _classRow && ShowsSourceChip
+            ? (Source == CalendarEventSource.FollowedStudio ? Localizer["Calendar.SourceStudio"] : Localizer["Calendar.SourceTeacher"])
+            : string.Empty;
     }
 
     // Stable text → element fallback, identical to FlowCard.DeriveElement so an item with no

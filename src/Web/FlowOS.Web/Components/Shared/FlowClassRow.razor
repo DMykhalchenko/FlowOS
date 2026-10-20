@@ -28,7 +28,6 @@ else
     /// <summary>The text of the alert an open ActionItem asks for («Відмітьте присутніх»), read by the host from the row's subject — the row computes none (D14-H8).</summary>
     [Parameter] public string? Alert { get; set; }
 
-    /// <summary>Which line <see cref="Alert"/> is (the attendance one by default); the policy orders it against paused / moved.</summary>
     /// <summary>A plain word after the teacher («Індивідуальне», #6767 — the type is a word, the state slot belongs to the one state).</summary>
     [Parameter] public string? TypeWord { get; set; }
 
@@ -38,6 +37,7 @@ else
     /// <summary>The chip's word, for the row's accessible name — a button's own children are not read, so the source is part of the name.</summary>
     [Parameter] public string? ChipName { get; set; }
 
+    /// <summary>Which line <see cref="Alert"/> is (the attendance one by default); the policy orders it against paused / moved.</summary>
     [Parameter] public ClassRowAlertKind AlertKind { get; set; } = ClassRowAlertKind.MarkAttendance;
 
     /// <summary>The instant the row is judged at; null = now. A test sets it.</summary>
@@ -127,7 +127,7 @@ else
         // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
         var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
         var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
-        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, format, marks, _stateText, _alert, ChipName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, TypeWord, ChipName, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 
     private string StateText() => _facts.State switch

@@ -73,8 +73,27 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
         var column = cut.Find(".cr-sc");
         Assert.NotNull(column.QuerySelector(".csm"));
         Assert.NotNull(column.QuerySelector(".cr-s"));
-        Assert.True(column.InnerHtml.IndexOf("csm", StringComparison.Ordinal) < column.InnerHtml.IndexOf("cr-s ", StringComparison.Ordinal));
+        Assert.Contains("csm", column.Children[0].ClassName);
+        Assert.Contains("cr-s", column.Children[1].ClassName);
         Assert.Contains(column.QuerySelector(".csm")!.TextContent, cut.Find(".cr").GetAttribute("aria-label"));
+    }
+
+    // What the calendar's own items carry is less than the feed's: no capacity, so the state slot is empty. The row still draws, and the chip is not alone in a broken row.
+    [Fact]
+    public void ACalendarItemWithNoCapacity_StillDrawsTheRow_WithTheChipAndAnEmptyState()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+
+        var cut = Render<CalendarDayRow>(p => p
+            .Add(c => c.Item, new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddHours(1), "Простір Дихання", "Марія Бондар"))
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.Source, CalendarEventSource.FollowedStudio)
+            .Add(c => c.ShowSource, true)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.NotEmpty(cut.FindAll(".cr"));
+        Assert.NotEmpty(cut.FindAll(".cr-sc .csm"));
+        Assert.Equal(string.Empty, cut.Find(".cr-s").TextContent.Trim());
     }
 
     [Fact]
