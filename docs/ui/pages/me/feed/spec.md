@@ -8,6 +8,7 @@
 
 > **D22 + D24 (DEC-263, DEC-266, owner 2026-10-13):** «Потребує дії» and the feed rows update live by a data-free signal; the alarm is a quiet banner with «Маршрут до укриття» — no push, no sound.
 > **#7311 (slice 1):** «Актуальне» now carries the block «Потребує дії · N» above the feed — [`NeedsActionBlock`](../../../components/NeedsActionBlock/spec.md); a class action opens that class's detail, an action about a payment or a hall request is slice 2.
+> **The room is with whoever leads the class (D17-O6; owner, 2026-10-19, via the team chat; pinned by `OnlineJoinClientTests`).** The host's block «Іде зараз · онлайн» and the key «Відкрити» belong to the class's leader — the practitioner who owns it, or the instructor assigned to it. A studio host who may conduct but is not the assigned instructor gets neither; to run the class for the instructor they first make themselves its leader (a substitution), and the room appears.
 > **D17 (DEC-230, DEC-232, owner 2026-10-12):** a student's rows carry no payment marks (an exception is text on the right); the action «Приєднатися» / «Відкрити» appears in «Потребує дії» from 15 min before the start.
 
 | field | value |

@@ -343,4 +343,30 @@ public sealed class ActionItemsClientTests
         Assert.Equal("Світлий зал", row.Title);
         Assert.Null(row.SlotId);
     }
+
+    // The chain can break at any link: the order is there but its booking is gone. The row keeps its verb, loses the name, and is not a control —
+    // and one broken link does not hide the other rows.
+    [Fact]
+    public async Task APaymentWhoseBookingIsGone_LeavesThatRowBare_AndDoesNotHideTheOthers()
+    {
+        var slot = Guid.NewGuid();
+        var gone = Guid.NewGuid();
+        var payment = Guid.NewGuid();
+        var (client, _, _) = Arrange(
+            [
+                ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment),
+                ForActor(ActionItemType.TakeSeat, ActionItemSubjectKind.Slot, slot),
+            ], [],
+            titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Хатха-йога" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid>()),
+            paymentSubjects: new Dictionary<PaymentId, string> { [new PaymentId(payment)] = $"booking-{gone}" });
+
+        var rows = await client.GetOpenAsync(Actor, default);
+
+        Assert.Equal(2, rows.Count);
+        var refund = Assert.Single(rows, r => r.Item.Type == ActionItemType.RefundOwed);
+        Assert.Null(refund.Title);
+        Assert.Null(refund.SlotId);
+        Assert.Equal("Хатха-йога", Assert.Single(rows, r => r.Item.Type == ActionItemType.TakeSeat).Title);
+    }
 }
