@@ -124,17 +124,24 @@ else
 
     private static string MarkModifier(ClassRowMark mark) => mark switch
     {
+        ClassRowMark.Queue => "queue",
         ClassRowMark.PaidMoney => "paid",
         ClassRowMark.PendingMoney => "pending",
         _ => "membership",
     };
 
     // «А» is the membership mark of the board (D13-R4) — a letter, so a word the user reads and a resource like any other.
-    private string MarkGlyph(ClassRowMark mark) => mark == ClassRowMark.Membership ? Localizer["ClassRow.MarkMembership"] : "₴";
+    private string MarkGlyph(ClassRowMark mark) => mark switch
+    {
+        ClassRowMark.Queue => "+" + Item.QueueCount,
+        ClassRowMark.Membership => Localizer["ClassRow.MarkMembership"],
+        _ => "₴",
+    };
 
     // The names the board's marks carry for a screen reader; the same words FlowCard's payment mark already localizes.
     private string MarkLabel(ClassRowMark mark) => mark switch
     {
+        ClassRowMark.Queue => string.Format(Localizer["ClassRow.MarkQueue"].Value, Item.QueueCount),
         ClassRowMark.PaidMoney => Localizer["Feed.PaymentPaid"],
         ClassRowMark.PendingMoney => Localizer["Feed.PaymentAwaiting"],
         _ => Localizer["Feed.PaymentMembership"],

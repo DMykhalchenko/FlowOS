@@ -27,6 +27,7 @@ public enum ClassRowMark
     PaidMoney,
     PendingMoney,
     Membership,
+    Queue,
 }
 
 public enum ClassRowAlertKind
@@ -51,8 +52,8 @@ public sealed record ClassRowFacts(
 
 public static class ClassRowPolicy
 {
-    // D13-R4: at most two marks beside the state. The tie-break when more apply is `+N`, `₴`, `А` (DEC-370 item 2); `+N` (the queue) is not on a
-    // class item yet, so today the order is money, then membership.
+    // D13-R4: at most two marks beside the state. The tie-break when more apply is `+N`, `₴`, `А` (DEC-370 item 2); `+N` is the queue, which only the host
+    // and teacher cells read (#8141), so for any other viewer the order is money, then membership.
     private const int MaxMarks = 2;
 
     // «Марія Бондар» → «Марія Б.» (D13-R1). One word is kept whole; with more than two the last word gives the initial.
@@ -158,6 +159,9 @@ public static class ClassRowPolicy
     private static IReadOnlyList<ClassRowMark> MarksOf(IEventFeedItem item, bool ended)
     {
         var marks = new List<ClassRowMark>();
+        // A queue is a promise about a class still to come: once it has ended, or was cancelled or never published, a leftover entry is not news.
+        if (item.QueueCount is > 0 && !ended && !item.IsCancelled && !item.IsDraft)
+            marks.Add(ClassRowMark.Queue);
         switch (item.PaymentMark)
         {
             case BookingPaymentMark.Paid:

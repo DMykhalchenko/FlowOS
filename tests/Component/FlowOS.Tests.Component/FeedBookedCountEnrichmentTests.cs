@@ -30,6 +30,30 @@ public sealed class FeedBookedCountEnrichmentTests
     }
 
     [Fact]
+    public void StampsTheQueueCount_OnAFullClass_ZeroWhereNobodyWaits_AndNothingOnAClassWithRoom()
+    {
+        var waited = Guid.NewGuid();
+        var clear = Guid.NewGuid();
+        IReadOnlyList<IEventFeedItem> feed =
+        [
+            new FeedEventItemDto(waited, "Yoga", When, When.AddHours(1), "Studio", "Ira", CapacityTotal: 10, CapacityBooked: 10),
+            new FeedEventItemDto(clear, "Yoga", When, When.AddHours(1), "Studio", "Ira", CapacityTotal: 10, CapacityBooked: 10),
+            new FeedEventItemDto(Guid.NewGuid(), "Open day", When, When.AddHours(1), "Studio", "Ira"),
+        ];
+
+        var result = DefaultActiveFeedStore.ApplyQueueCounts(feed, new Dictionary<Guid, int> { [waited] = 4 });
+
+        Assert.Equal(4, ((FeedEventItemDto)result[0]).QueueCount);
+        Assert.Equal(0, ((FeedEventItemDto)result[1]).QueueCount);
+        Assert.Null(((FeedEventItemDto)result[2]).QueueCount);
+
+        var withRoom = DefaultActiveFeedStore.ApplyQueueCounts(
+            [new FeedEventItemDto(waited, "Yoga", When, When.AddHours(1), "Studio", "Ira", CapacityTotal: 10, CapacityBooked: 9)],
+            new Dictionary<Guid, int> { [waited] = 4 });
+        Assert.Null(((FeedEventItemDto)withRoom[0]).QueueCount);
+    }
+
+    [Fact]
     public void ASlotWithNoConfirmedBooking_ReadsAsZero_NotNull()
     {
         // Absent from the count map = nobody booked yet. The card should say «0 of N», which is the truth —

@@ -121,6 +121,10 @@
     border-style: dashed;
 }
 
+.cr-mk--queue {
+    color: var(--sumi-2);
+}
+
 .cr-mk--membership {
     color: var(--sumi-2);
 }
