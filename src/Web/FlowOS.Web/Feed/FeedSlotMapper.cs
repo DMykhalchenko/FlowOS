@@ -93,6 +93,8 @@ internal static class FeedSlotMapper
                     Format: ParseFormat(s.Format),
                     OriginalStart: s.OriginalStart,
                     ResumeAt: s.ResumeAtUtc,
+                    Cancelled: s.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled),
+                    Draft: s.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft),
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
             })
             .ToList();

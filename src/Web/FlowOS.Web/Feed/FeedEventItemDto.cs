@@ -41,7 +41,9 @@ public sealed record FeedEventItemDto(
     // #7315 — see IEventFeedItem.ClassFormat / OriginalStartUtc / ResumeAtUtc.
     FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson,
     DateTimeOffset? OriginalStart = null,
-    DateTimeOffset? ResumeAt = null) : IEventFeedItem
+    DateTimeOffset? ResumeAt = null,
+    bool Cancelled = false,
+    bool Draft = false) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -57,4 +59,6 @@ public sealed record FeedEventItemDto(
     FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => Format;
     DateTimeOffset? IEventFeedItem.OriginalStartUtc => OriginalStart;
     DateTimeOffset? IEventFeedItem.ResumeAtUtc => ResumeAt;
+    bool IEventFeedItem.IsCancelled => Cancelled;
+    bool IEventFeedItem.IsDraft => Draft;
 }

@@ -123,6 +123,10 @@ internal sealed class StudentCommitmentFeedSource
             BookingId: b.BookingId,
             PastMark: pastMark,
             PaymentMark: paymentMarks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None),
-            IsIndividual: b.IsIndividual);
+            IsIndividual: b.IsIndividual,
+            Format: FeedSlotMapper.ParseFormat(b.Format),
+            OriginalStart: b.OriginalStart,
+            ResumeAt: b.ResumeAtUtc,
+            Cancelled: b.SlotCancelled);
     }
 }
