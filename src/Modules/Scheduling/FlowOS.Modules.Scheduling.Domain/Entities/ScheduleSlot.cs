@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -26,6 +27,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // later slice of #4542 will read (rules 1 and 7). For every slot that existed before this field, and
     // for every one a studio creates, the two agree — the studio owns what happens in its own halls.
     public SlotOwner Owner { get; private set; }
+    // DEC-249 item 6 (#7421) — WHO organises the class, as the teacher chose it (Self | OwnSpace |
+    // HostStudio), stored next to Owner. The organiser IS the owner (ResolveOwner), so the two never
+    // disagree; it is kept as well because OwnSpace and HostStudio both resolve to the same Studio owner and
+    // only HostStudio is a hosting request (DEC-249 D21-K1). For every slot that predates this field the
+    // organiser is derived from the owner (Studio → OwnSpace, Practitioner → Self) and the migration
+    // backfills exactly that. Never travels in a domain event (keeps the outbox ordinal trap dormant —
+    // SlotOrganizerKind.cs).
+    public SlotOrganizer Organizer { get; private set; }
     public string Title { get; private set; } = string.Empty;
     // #7306 — null only on a DRAFT that has not been given a time yet (the event wizard's «Чернетка», DEC-204): every
     // other state carries one, because OpenBooking refuses a slot without it. Read it through IsComplete / the
@@ -124,6 +133,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         ScheduleSlotId id,
         TenantId? tenantId,
         SlotOwner owner,
+        SlotOrganizer organizer,
         string title,
         TimeRange? timeRange,
         int? capacity,
@@ -144,6 +154,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         Id = id;
         TenantId = tenantId;
         Owner = owner;
+        Organizer = organizer;
         Title = title;
         TimeRange = timeRange;
         Capacity = capacity;
@@ -216,6 +227,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // caller that exists, and the only caller for which it would be wrong is the practitioner-created
         // slot of rule 2, which does not exist yet and will be written against this parameter.
         SlotOwner? ownedBy = null,
+        // DEC-249 item 6 (#7421) — WHO organises the class (Self | OwnSpace | HostStudio). When given it is
+        // authoritative: the owner is the organiser's (ResolveOwner), and a supplied `ownedBy` must agree.
+        // When null the organiser is derived from the resolved owner, so every pre-#7421 caller is unchanged.
+        SlotOrganizer? organisedBy = null,
         // DEC-109/#4952 — the optional GPS point for a venue-less slot. Independent of `location` (the
         // display string) — see the GeoLocation property comment.
         GeoCoordinates? geoLocation = null,
@@ -227,7 +242,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation, format, meetingLink);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy, geoLocation, byInvitation, format, meetingLink);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -256,7 +271,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // occurrences are online. The flag is the same pair Create takes; nothing else passes it here.
         ClassFormat format = ClassFormat.InPerson,
         string? meetingLink = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, geoLocation, byInvitation: false, format, meetingLink);
+        // #7421 — a historical fixture names no organiser; it is derived from the owner (ResolveOwnership).
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy: null, geoLocation, byInvitation: false, format, meetingLink);
 
     private static ScheduleSlot CreateCore(
         TenantId? tenantId,
@@ -274,6 +290,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         ScheduleEventType eventType,
         string? location,
         SlotOwner? ownedBy,
+        SlotOrganizer? organisedBy,
         GeoCoordinates? geoLocation,
         bool byInvitation,
         ClassFormat format,
@@ -334,9 +351,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // tenant-owned, because that is a caller who meant to name an owner and lost it.
         // DEC-109 — a tenant-less slot has no "the studio" default: ownedBy becomes REQUIRED, and must
         // name a practitioner (a Studio-kind owner is meaningless with no tenant to name).
-        var resolvedOwner = ResolveOwner(tenantId, ownedBy);
+        var (resolvedOwner, resolvedOrganizer) = ResolveOwnership(tenantId, ownedBy, organisedBy);
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link);
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link);
         slot.AddDomainEvent(new ScheduleCreated(
             tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title, timeRange.StartUtc, timeRange.EndUtc, resolvedLocation, hallId?.Value, resolvedOwner, format));
 
@@ -370,7 +387,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         long? priceKopecks = null,
         string? description = null,
         ClassFormat format = ClassFormat.InPerson,
-        string? meetingLink = null)
+        string? meetingLink = null,
+        // DEC-249 item 6 (#7421) — the organiser is chosen at step 1, so it is known on the first draft. Same
+        // rule as Create: authoritative when given (HostStudio refused), derived from the owner otherwise.
+        // Last in the list so the many positional callers of CreateDraft are unaffected.
+        SlotOrganizer? organisedBy = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -399,14 +420,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (hallId.HasValue && !tenantId.HasValue)
             throw new InvalidOperationException("schedule.hall_requires_tenant");
 
-        var resolvedOwner = ResolveOwner(tenantId, ownedBy);
+        var (resolvedOwner, resolvedOrganizer) = ResolveOwnership(tenantId, ownedBy, organisedBy);
 
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (normalizedDescription is { Length: > 2000 })
             throw new InvalidOperationException("schedule.slot_description_too_long");
 
         var slot = new ScheduleSlot(
-            ScheduleSlotId.New(), tenantId, resolvedOwner, title.Trim(), timeRange, capacity, instructorId,
+            ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId,
             recurrenceGroupId: null, hallId, string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim(),
             priceKopecks, normalizedDescription, coverImageUrl: null, ScheduleEventType.Class, geoLocation: null,
             location: null, byInvitation: false, format,
@@ -418,34 +439,81 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         return slot;
     }
 
-    // DEC-094 rule 1 / DEC-109 — the ownership rules, shared by every door that mints a slot (Create, the
-    // historical fixture, CreateDraft) so a draft cannot be born with an owner Create would have refused.
-    private static SlotOwner ResolveOwner(TenantId? tenantId, SlotOwner? ownedBy)
+    // DEC-094 rule 1 / DEC-109 / DEC-249 item 6 — the ownership rules, shared by every door that mints a slot
+    // (Create, the historical fixture, CreateDraft), now resolving BOTH the owner and the organiser so a
+    // draft cannot be born with a pairing Create would have refused.
+    //
+    // When an organiser is given it is authoritative (the teacher's D21-O2 choice): the owner is its
+    // ResolveOwner, and a separately supplied owner must agree. HostStudio is refused here — a class
+    // organised BY a foreign studio is a hosting request with its own confirmation lifecycle
+    // (SlotHostingRequest, DEC-249 D21-K1), not a slot minted at this door; #7421 is the organiser value, not
+    // that lifecycle. When no organiser is given the owner is resolved exactly as before and the organiser is
+    // derived from it, so every pre-#7421 caller and the migration backfill agree (Studio → OwnSpace,
+    // Practitioner → Self).
+    private static (SlotOwner Owner, SlotOrganizer Organizer) ResolveOwnership(
+        TenantId? tenantId, SlotOwner? ownedBy, SlotOrganizer? organisedBy)
     {
         SlotOwner resolvedOwner;
-        if (tenantId.HasValue)
+        SlotOrganizer resolvedOrganizer;
+
+        if (organisedBy is { } organiser)
         {
-            resolvedOwner = ownedBy ?? SlotOwner.Studio(tenantId.Value);
+            if (organiser.IsUnassigned)
+                throw new InvalidOperationException("schedule.slot_organiser_required");
+
+            if (organiser.Kind == SlotOrganizerKind.HostStudio)
+                throw new InvalidOperationException("schedule.hosting_request_required");
+
+            resolvedOwner = organiser.ResolveOwner();
+
+            if (ownedBy is { } stated && stated != resolvedOwner)
+                throw new InvalidOperationException("schedule.organiser_owner_mismatch");
+
+            resolvedOrganizer = organiser;
         }
         else
         {
-            if (ownedBy is null)
-                throw new InvalidOperationException("schedule.slot_owner_required");
-
-            resolvedOwner = ownedBy.Value;
-
-            if (resolvedOwner.Kind != SlotOwnerKind.Practitioner)
-                throw new InvalidOperationException("schedule.venueless_slot_requires_practitioner_owner");
+            resolvedOwner = ResolveOwnerUnorganised(tenantId, ownedBy);
+            resolvedOrganizer = DeriveOrganizer(resolvedOwner);
         }
 
         if (resolvedOwner.IsUnowned)
             throw new InvalidOperationException("schedule.slot_owner_required");
 
+        // A Studio owner must be the venue (DEC-094) — this also binds OwnSpace to the tenant it names; a
+        // Practitioner owner (Self, personally) is unconstrained, so «особисто» in a rented hall is coherent.
         if (!resolvedOwner.IsCoherentWith(tenantId))
             throw new InvalidOperationException("schedule.slot_owner_tenant_mismatch");
 
+        return (resolvedOwner, resolvedOrganizer);
+    }
+
+    // The owner rule when no organiser was named (every door before #7421): a tenant defaults to its own
+    // studio, a venue-less slot must name a practitioner. The IsUnowned / coherence checks are the caller's.
+    private static SlotOwner ResolveOwnerUnorganised(TenantId? tenantId, SlotOwner? ownedBy)
+    {
+        if (tenantId.HasValue)
+            return ownedBy ?? SlotOwner.Studio(tenantId.Value);
+
+        if (ownedBy is null)
+            throw new InvalidOperationException("schedule.slot_owner_required");
+
+        var resolvedOwner = ownedBy.Value;
+
+        if (resolvedOwner.Kind != SlotOwnerKind.Practitioner)
+            throw new InvalidOperationException("schedule.venueless_slot_requires_practitioner_owner");
+
         return resolvedOwner;
     }
+
+    // The organiser a pre-#7421 owner implies: a studio owner organises its own space, a practitioner owns it
+    // personally. The one place in code that mirrors the migration backfill's CASE.
+    private static SlotOrganizer DeriveOrganizer(SlotOwner owner) => owner.Kind switch
+    {
+        SlotOwnerKind.Studio => SlotOrganizer.OwnSpace(new TenantId(owner.Id)),
+        SlotOwnerKind.Practitioner => SlotOrganizer.Self(new PlatformActorId(owner.Id)),
+        _ => throw new InvalidOperationException("schedule.slot_organiser_required"),
+    };
 
     // #7860 — the place of an in-person draft that was saved without one. Create never lets a tenant's in-person class go
     // hall-less (the studio's own space is the default, #2534), so a draft opened without a hall is given that space

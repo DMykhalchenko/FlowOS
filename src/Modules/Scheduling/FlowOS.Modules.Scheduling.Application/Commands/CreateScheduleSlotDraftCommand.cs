@@ -24,7 +24,10 @@ public sealed record CreateScheduleSlotDraftCommand(
     long? PriceKopecks = null,
     string? Description = null,
     ClassFormat Format = ClassFormat.InPerson,
-    string? MeetingLink = null);
+    string? MeetingLink = null,
+    // DEC-249 item 6 (#7421) — the organiser chosen at wizard step 1. Authoritative for the owner when set;
+    // `HostStudio` is refused (a hosting request, DEC-249 D21-K1). Null keeps the pre-#7421 behaviour.
+    SlotOrganizer? Organizer = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -47,7 +50,17 @@ public sealed class CreateScheduleSlotDraftHandler
         if (command.StartUtc.HasValue != command.EndUtc.HasValue)
             throw new InvalidOperationException("schedule.slot_invalid_time_range");
 
-        if (command.TenantId is null && command.CreatedByActorId is null)
+        // DEC-249 item 6 (#7421) — a foreign-studio organiser is a hosting request (DEC-249 D21-K1), refused
+        // here in #7421; a named organiser otherwise satisfies the owner requirement on its own.
+        if (command.Organizer is { Kind: SlotOrganizerKind.HostStudio })
+            throw new InvalidOperationException("schedule.hosting_request_required");
+
+        // A default(SlotOrganizer) is non-null (Id = Guid.Empty); refuse it here as the domain does, so it
+        // cannot pose as a named organiser and slip past the owner-required guard below.
+        if (command.Organizer is { IsUnassigned: true })
+            throw new InvalidOperationException("schedule.slot_organiser_required");
+
+        if (command.TenantId is null && command.CreatedByActorId is null && command.Organizer is null)
             throw new InvalidOperationException("schedule.slot_owner_required");
 
         if (command.HallId is { } hallId && command.TenantId is { } tenantId)
@@ -56,9 +69,12 @@ public sealed class CreateScheduleSlotDraftHandler
                 ?? throw new InvalidOperationException("schedule.hall_not_found");
         }
 
-        var owner = command.TenantId is null
-            ? SlotOwner.Practitioner(command.CreatedByActorId!.Value)
-            : (SlotOwner?)null;
+        // When an organiser is named the aggregate resolves the owner from it (organisedBy), so the handler
+        // passes none — the owner derivation lives in one place (ResolveOwnership). Otherwise a venue-less
+        // draft names its practitioner and a studio draft is owned by the studio (defaulted in the aggregate).
+        var owner = command.Organizer is not null
+            ? (SlotOwner?)null
+            : (command.TenantId is null ? SlotOwner.Practitioner(command.CreatedByActorId!.Value) : null);
 
         var slot = ScheduleSlot.CreateDraft(
             command.TenantId,
@@ -72,7 +88,8 @@ public sealed class CreateScheduleSlotDraftHandler
             command.PriceKopecks,
             command.Description,
             command.Format,
-            command.MeetingLink);
+            command.MeetingLink,
+            organisedBy: command.Organizer);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
