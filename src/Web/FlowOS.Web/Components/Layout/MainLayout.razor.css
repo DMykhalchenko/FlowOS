@@ -6,8 +6,11 @@
     position: absolute;
     left: -999px;
     top: 8px;
-    background: var(--take-dark);
-    color: var(--ink-on-take);
+    background: var(--take-glass);
+    color: var(--take-glass-ink);
+    border: 1px solid var(--take-glass-border);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
     padding: 8px 14px;
     border-radius: 6px;
     z-index: 30;
