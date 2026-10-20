@@ -11539,7 +11539,7 @@ broken one (#4788).
   - **E. Withdrawal after completion** *(decided by recommendation)*: **do not introduce it.** A completed plan cannot be withdrawn (`Enrollment.Withdraw` refuses any status but Active), so the badge revocation of item 3 was unreachable. **Deleted, not kept for later:** `RewardGrant.Revoke`, `RevokedAt` (and its column, dropped by a migration), `RuleRewardRevoked`, the revocation in the withdrawal handler, and `GetBySourcePrefixesAsync` on grants. A test pins that a completed plan keeps its badge. Points are still reversed for an active enrollment that is withdrawn.
   - **F. Prod row counts for #6570** *(owner)*: Zenbook may run **two read-only `SELECT count(*)`** (`gamification.rewards`, `gamification.reward_grants`) on prod, **once**; the two numbers and the time go to the chat and to #6570, with no rows and no tenant data; nothing else on prod. Then #6570 closes by its Definition of Done.
 
-## DEC-370
+## DEC-371
 - Title: «Поруч» holds only external places — the metro and the shelter; parking is the D48 amenity and leaves it (#7359 slice 4c)
 - Status: **RATIFIED BY THE OWNER 2026-10-20** — the owner's answers to the register (team chat, 2026-10-20 21:20, item 29): *«Парковка: ОДИН факт, без дубля — парковка это пилюля удобства D48 с деталью "безкоштовна / платна"; "Поруч" — только ВНЕШНИЕ места: метро, укриття.»* The author's reconciliation (items 2–3) was left to the author and is recorded for ratification in the next slice's list.
 - Priority: P2

@@ -109,11 +109,11 @@ by `GetPlaceNearbyQuery`; the event is `PlaceNearbyUpdated` (the kinds that were
 
 | Field | Meaning | Bounds |
 |---|---|---|
-| `Kind` | `Metro = 1`, `Shelter = 3` — by name in storage, numbers written out; **2 was `Parking` and is retired, never reused** (DEC-370) | one row per kind (`place.nearby_duplicate`) |
+| `Kind` | `Metro = 1`, `Shelter = 3` — by name in storage, numbers written out; **2 was `Parking` and is retired, never reused** (DEC-371) | one row per kind (`place.nearby_duplicate`) |
 | `Metres` | the distance in whole metres | 1–20 000 (`place.nearby_metres_invalid`) |
 | `Place` | `InBuilding = 1`, `InYard = 2` — «у будівлі», «у дворі»; **shelter only** (a metro is a distance, `place.nearby_place_invalid`) | instead of a distance, never with one (`place.nearby_distance_ambiguous`, `place.nearby_distance_required`) |
 
-**Only external places (owner, 2026-10-20, DEC-370).** «Поруч» holds the metro and the shelter. **Parking is not here**: it is the D48 amenity «Парковка — безкоштовна / платна» — one fact in one place. The `Shelter` here is WHERE the shelter is on the map of the neighbourhood (a distance, or «у будівлі» / «у дворі»); the walking minutes and the alarm rule of the same shelter are the amenity of step 4 (DEC-359) — how far to walk and what the class does. `Parking = 2` shipped for an hour with #8124 and was never written by any screen; the number is retired and a stored row that still names it is dropped on read.
+**Only external places (owner, 2026-10-20, DEC-371).** «Поруч» holds the metro and the shelter. **Parking is not here**: it is the D48 amenity «Парковка — безкоштовна / платна» — one fact in one place. The `Shelter` here is WHERE the shelter is on the map of the neighbourhood (a distance, or «у будівлі» / «у дворі»); the walking minutes and the alarm rule of the same shelter are the amenity of step 4 (DEC-359) — how far to walk and what the class does. `Parking = 2` shipped for an hour with #8124 and was never written by any screen; the number is retired and a stored row that still names it is dropped on read.
 
 ---
 
