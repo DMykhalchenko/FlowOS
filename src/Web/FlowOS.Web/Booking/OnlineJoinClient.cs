@@ -7,6 +7,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
 using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
@@ -46,9 +47,7 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
         if (slot is null || slot.Format != ClassFormat.Online)
             return (OnlineJoinResult.NotAvailable, null);
 
-        var isHost = IsPractitionerOwner(slot, viewer)
-            || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
-                .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, viewer), cancellationToken).ConfigureAwait(false);
+        var isHost = await IsHostOrInstructorAsync(sp, slot, viewer, cancellationToken).ConfigureAwait(false);
 
         var bookingId = isHost
             ? null
@@ -91,9 +90,7 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
         if (slot is null || slot.Format != ClassFormat.Online)
             return null;
 
-        var isHost = IsPractitionerOwner(slot, viewer)
-            || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
-                .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, viewer), cancellationToken).ConfigureAwait(false);
+        var isHost = await IsHostOrInstructorAsync(sp, slot, viewer, cancellationToken).ConfigureAwait(false);
         if (!isHost)
             return null;
 
@@ -105,6 +102,16 @@ public sealed class OnlineJoinClient : IOnlineJoinClient
 
         return new OnlineRoomView(confirmed.Count(b => b.OnlineJoinedAtUtc is not null), confirmed.Count);
     }
+
+    // The class's side of the door: its practitioner owner, its instructor, or — for a studio's class — one of the studio's Host accounts — never for a practitioner's class held in the studio's hall: TenantId there is the VENUE, not the owner,
+    // and the owner's link is not the venue host's to read (DEC-094)
+    // (D17-O2, #7376: «Відкрити» is the studio host's row too, and a row that opens a sheet without the room would be a dead end).
+    private static async Task<bool> IsHostOrInstructorAsync(IServiceProvider sp, ScheduleSlot slot, PlatformActorId viewer, CancellationToken cancellationToken) =>
+        IsPractitionerOwner(slot, viewer)
+        || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
+            .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, viewer), cancellationToken).ConfigureAwait(false)
+        || (slot is { Owner.Kind: SlotOwnerKind.Studio, TenantId: { } tenant }
+            && await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false));
 
     private static bool IsPractitionerOwner(ScheduleSlot slot, PlatformActorId viewer) =>
         slot.Owner.Kind == SlotOwnerKind.Practitioner && slot.Owner.Id == viewer.Value;

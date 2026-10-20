@@ -30,6 +30,7 @@ public sealed class OnlineJoinClientTests
     private readonly IStudioInstructorRepository _instructors = Substitute.For<IStudioInstructorRepository>();
     private readonly IBookingRepository _bookings = Substitute.For<IBookingRepository>();
     private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+    private readonly FlowOS.Web.Attendance.ITenantHostResolver _hostResolver = Substitute.For<FlowOS.Web.Attendance.ITenantHostResolver>();
 
     private ScheduleSlot StoredOnlineSlot(TenantId? tenant = null, SlotOwner? owner = null)
     {
@@ -49,6 +50,7 @@ public sealed class OnlineJoinClientTests
         services.AddSingleton(_instructors);
         services.AddSingleton(_bookings);
         services.AddSingleton(_clients);
+        services.AddSingleton(_hostResolver);
         services.AddScoped<IsActorSlotInstructorHandler>();
         services.AddScoped<MarkBookingOnlineJoinedHandler>();
         return new OnlineJoinClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FixedClock(now));
@@ -277,6 +279,39 @@ public sealed class OnlineJoinClientTests
 
         Assert.Equal(new OnlineRoomView(InRoom: 1, Booked: 3), room);
         Assert.Equal(2, room!.NotYet);
+    }
+
+    // D17-O2 (#7376) — «Відкрити» is the studio host's row too. A Host account of the studio that owns the class opens the room and reads the
+    // counts with no instructor role; a Host of ANOTHER studio is a stranger, and the answer for a stranger stays the one undifferentiated no.
+    [Fact]
+    public async Task AStudiosHostAccount_OpensTheRoomAndReadsTheCounts_ButAnotherStudiosHostDoesNot()
+    {
+        var slot = StoredOnlineSlot(tenant: Studio);
+        var host = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        _hostResolver.IsHostOfTenantAsync(Studio, host, Arg.Any<CancellationToken>()).Returns(true);
+
+        var opened = await ClientAt(InWindow).GetAsync(slot.Id.Value, host, CancellationToken.None);
+        Assert.Equal(OnlineJoinState.Revealed, opened.State);
+        Assert.NotNull(await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, host, CancellationToken.None));
+
+        Assert.Equal(OnlineJoinState.NotAvailable, (await ClientAt(InWindow).GetAsync(slot.Id.Value, stranger, CancellationToken.None)).State);
+        Assert.Null(await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, stranger, CancellationToken.None));
+    }
+
+    // The venue is not the owner: a practitioner's class held in a studio's hall carries the studio's TenantId, and that studio's Host reads nothing of it.
+    [Fact]
+    public async Task AVenuesHostAccount_DoesNotOpenAPractitionersClassHeldInItsHall()
+    {
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            Studio, "Yoga online", new(Start, Start.AddHours(1)), 12, "Hatha", null,
+            ownedBy: SlotOwner.Practitioner(PlatformActorId.New()), format: ClassFormat.Online, meetingLink: Room);
+        _slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+        var venueHost = PlatformActorId.New();
+        _hostResolver.IsHostOfTenantAsync(Studio, venueHost, Arg.Any<CancellationToken>()).Returns(true);
+
+        Assert.Equal(OnlineJoinState.NotAvailable, (await ClientAt(InWindow).GetAsync(slot.Id.Value, venueHost, CancellationToken.None)).State);
+        Assert.Null(await ClientAt(InWindow).GetRoomAsync(slot.Id.Value, venueHost, CancellationToken.None));
     }
 
     [Fact]

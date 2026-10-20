@@ -5085,6 +5085,9 @@
   <data name="Detail.RoomNotYet" xml:space="preserve">
     <value>ще ні</value>
   </data>
+  <data name="Detail.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
   <data name="Detail.OpenRoom" xml:space="preserve">
     <value>Відкрити кімнату</value>
   </data>

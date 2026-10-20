@@ -218,6 +218,10 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ActionI
 // #7422 / DEC-255 D21-K11 — a hosting request left Pending past the class start is moved to Expired.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.SlotHostingRequestExpirySweeper>(
     "scheduling-slot-hosting-request-expiry", FlowOS.Web.Notifications.ActionItems.SlotHostingRequestExpirySweeper.SweepInterval);
+// #7376 / DEC-232 — opens «Відкрити» for the host and the instructor of an online class 15 minutes before its start.
+builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemService>(
+    "notifications-join-online-host-item", FlowOS.Web.Notifications.ActionItems.JoinOnlineHostItemService.SweepInterval);
 // #5394 — an unconditional proof-of-life line for the log pipeline itself, so its absence in
 // Loki/podman logs is the signal rather than something inferred from the silence of business workers.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWorker>(
@@ -699,6 +703,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.JoinOnlineOnBookingConfirmedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.JoinOnlineOnBookingCancelledActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.JoinOnlineOnClassCancelledActionItemHandler>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingResolver>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.OrderCreatedPaymentAwaitingActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentCompletedPaymentAwaitingActionItemHandler>();

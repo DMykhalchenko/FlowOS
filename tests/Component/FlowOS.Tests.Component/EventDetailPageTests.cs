@@ -3192,8 +3192,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Join"));
-        var joinKey = dock.Current!.Keys!.Single(k => k.Label == "Join");
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Open"));
+        var joinKey = dock.Current!.Keys!.Single(k => k.Label == "Open");
 
         await cut.InvokeAsync(() => joinKey.OnClick.InvokeAsync());
 
