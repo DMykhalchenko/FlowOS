@@ -44,11 +44,11 @@
     }
     else if (_step == 4)
     {
-        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" />
+        <EventWizardWhoStep Model="_model" Instructors="Instructors" Errors="_whoErrors" OnChanged="WhoChanged" StudioTrialPolicy="StudioTrialPolicy" />
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" />
     }
 </FlowWizardShell>
 
@@ -73,6 +73,10 @@
     // «Створити заняття» (D13-W3) — the page opens the class for booking (it owns the tenant, actor and client), exactly
     // as OnSaveDraft does for a draft. Raised only after the final pass is clean, so the page never has to refuse the model.
     [Parameter] public EventCallback<EventWizardModel> OnPublish { get; set; }
+
+    // The studio's first-class-free policy is on, read by the page from Payments. The wizard only SHOWS it (a fact line on step 4, a suffix on the review): it is a
+    // studio policy, not a field of the class, so nothing here writes it.
+    [Parameter] public bool StudioTrialPolicy { get; set; }
 
     // #7317 E1 — EDIT. A class that already exists, handed in by the page. The wizard then opens on the overview (step 5), a «Змінити» opens a step,
     // and «Зберегти» (OnSave) runs the same final pass as «Створити заняття» before raising it. Nothing here saves: the page owns the tenant and the client.

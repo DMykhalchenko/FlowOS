@@ -1890,6 +1890,24 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(0L, _scheduleClient.LastUpdatePriceKopecks);
     }
 
+    // The page reads the studio's trial policy from Payments and hands it to the wizard: on the edit overview of a PRICED class the seats-and-price row carries
+    // «first class free» only while the policy is on. Both halves are asserted in one test so the absence is not just a selector that never matched.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EventWizardFlag_On_TheOverview_ShowsTheTrialSuffix_OnlyWhileTheStudiosPolicyIsOn(bool policyOn)
+    {
+        WizardFlagOn();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new FakeTrialPolicyPaymentsClient(trialEnabled: policyOn));
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);   // priced: 150 UAH
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzr-row")));
+        cut.WaitForAssertion(() => Assert.Equal(policyOn, cut.Markup.Contains("first class free")));
+    }
+
     // A class that has already begun can still be corrected (a description, a title): its UNMOVED start is not «in the past».
     [Fact]
     public async Task EventWizardFlag_On_EditSave_OfAClassThatHasBegun_StillSaves()

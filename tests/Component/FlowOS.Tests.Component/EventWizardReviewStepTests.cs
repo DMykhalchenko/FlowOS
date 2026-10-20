@@ -169,4 +169,27 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.Contains("notifies those booked", edited);
         Assert.DoesNotContain("Draft", edited);
     }
+
+    [Theory]
+    [InlineData(true, 350, true)]
+    [InlineData(true, 0, false)]
+    [InlineData(false, 350, false)]
+    public void TheSeatsAndPriceRow_CarriesTheTrialSuffix_OnlyForAPricedClassUnderAPolicy(bool policy, int price, bool expected)
+    {
+        var model = Model();
+        model.Price = price;
+
+        var cut = Render<EventWizardReviewStep>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.Halls, Halls)
+            .Add(x => x.Instructors, Teachers)
+            .Add(x => x.Disciplines, Disciplines)
+            .Add(x => x.StudioTrialPolicy, policy));
+
+        var rows = cut.FindAll(".wzr-row");
+        Assert.Equal(5, rows.Count);
+        Assert.Contains("14", rows[^1].TextContent);   // the seats-and-price row is the fifth and last
+        Assert.Equal(expected, rows[^1].TextContent.Contains("first class free"));
+        Assert.DoesNotContain("first class free", string.Concat(rows.Take(4).Select(r => r.TextContent)));
+    }
 }
