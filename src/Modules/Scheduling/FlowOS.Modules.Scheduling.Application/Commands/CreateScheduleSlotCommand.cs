@@ -65,7 +65,13 @@ public sealed record CreateScheduleSlotCommand(
     // #6978 / DEC-163 — Online needs MeetingLink and no hall; the Pro gate runs first, on the slot's OWNER
     // (the studio when a tenant is named, the practitioner otherwise), never on the caller.
     ClassFormat Format = ClassFormat.InPerson,
-    string? MeetingLink = null);
+    string? MeetingLink = null,
+    // DEC-249 item 6 (#7421) — WHO organises the class, chosen in wizard step 1. When set it is authoritative:
+    // the owner, the payment recipient and the Pro-limit subject are all the organiser's (not the venue's),
+    // so it overrides the CreatedByActorId/HostLease resolution below. `HostStudio` is refused here (a
+    // foreign-studio class is a hosting request, DEC-249 D21-K1); only `Self`/`OwnSpace` are accepted in
+    // #7421. Null keeps every existing caller unchanged — the organiser is then derived from the owner.
+    SlotOrganizer? Organizer = null);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -98,11 +104,32 @@ public sealed class CreateScheduleSlotHandler
         CreateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
+        // DEC-249 item 6 (#7421) — when the wizard named an organiser it decides the owner, the payment
+        // recipient and the Pro-limit subject (D21-O2), overriding the CreatedByActorId/HostLease resolution
+        // below. A foreign-studio organiser is a hosting request (DEC-249 D21-K1), refused here in #7421.
+        if (command.Organizer is { Kind: SlotOrganizerKind.HostStudio })
+            throw new InvalidOperationException("schedule.hosting_request_required");
+
+        // A default(SlotOrganizer) is non-null (Kind defaults to Self, Id = Guid.Empty), so it would slip past
+        // the owner-required guard below and drive the online quota against an empty actor before the domain
+        // rejects it. Refuse it here, at the boundary, exactly as the domain does (schedule.slot_organiser_required).
+        if (command.Organizer is { IsUnassigned: true })
+            throw new InvalidOperationException("schedule.slot_organiser_required");
+
+        var organiserOwner = command.Organizer?.ResolveOwner();
+
+        // The online quota reads the OWNER (DEC-094 rules 3/7): follow the organiser when one is named, so
+        // the quota subject and the slot owner can never disagree (no «venue vs organiser» drift).
+        var (quotaTenant, quotaActor) = organiserOwner is { } subject
+            ? (subject.Kind == SlotOwnerKind.Studio ? new TenantId(subject.Id) : (TenantId?)null,
+               subject.Kind == SlotOwnerKind.Practitioner ? new PlatformActorId(subject.Id) : (PlatformActorId?)null)
+            : (command.TenantId, command.CreatedByActorId);
+
         // #6978 / #7341 — the first guard, before any domain validation (the #3179 convention): an online class counts against the owner's
         // weekly quota (DEC-222), which Pro does not have.
         if (command.Format == ClassFormat.Online)
             await OnlineClassQuota
-                .EnsureWithinAsync(_quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, command.TenantId, command.CreatedByActorId, [command.StartUtc], cancellationToken)
+                .EnsureWithinAsync(_quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, quotaTenant, quotaActor, [command.StartUtc], cancellationToken)
                 .ConfigureAwait(false);
 
         // #2507: required — the aggregate enforces it too, but failing here keeps the error at the
@@ -119,11 +146,15 @@ public sealed class CreateScheduleSlotHandler
         // caller must name the practitioner. Validated HERE, before any lookup, so the domain's own
         // schedule.slot_owner_required/venueless_slot_requires_practitioner_owner guards are
         // defense-in-depth, not the only gate.
-        if (command.TenantId is null && command.CreatedByActorId is null)
+        // A named organiser satisfies the owner requirement on its own (DEC-249 item 6): the wizard may send
+        // one without a CreatedByActorId.
+        if (command.TenantId is null && command.CreatedByActorId is null && command.Organizer is null)
             throw new InvalidOperationException("schedule.slot_owner_required");
 
         Domain.Entities.Hall? hall = null;
-        SlotOwner? owner;
+        // The organiser, when named, is the owner (above); otherwise the venue/lease branches below resolve it
+        // exactly as before. `??=` leaves the organiser's owner untouched and skips the legacy lookups.
+        SlotOwner? owner = organiserOwner;
         if (command.TenantId is { } onlineTenantId && command.Format == ClassFormat.Online)
         {
             // #6978 — the link is the venue: no space is resolved, and naming one is refused rather than
@@ -137,7 +168,7 @@ public sealed class CreateScheduleSlotHandler
                     _repository, onlineTenantId, command.StartUtc, command.EndUtc, hallId: null, command.InstructorId,
                     excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
-            owner = SlotOwner.Studio(onlineTenantId);
+            owner ??= SlotOwner.Studio(onlineTenantId);
         }
         else if (command.TenantId is { } tenantId)
         {
@@ -148,14 +179,14 @@ public sealed class CreateScheduleSlotHandler
                 _repository, tenantId, command.StartUtc, command.EndUtc, hall.Id, command.InstructorId,
                 excludeSlotId: null, cancellationToken).ConfigureAwait(false);
 
-            owner = await ResolveOwnerAsync(command, tenantId, hall.Id, cancellationToken).ConfigureAwait(false);
+            owner ??= await ResolveOwnerAsync(command, tenantId, hall.Id, cancellationToken).ConfigureAwait(false);
         }
         else
         {
             // No tenant, no venue: nothing to check for double-booking here (SlotAvailabilityGuard's
             // known, separately tracked gap — #4952 scope note) and no grant to look up. The caller
-            // already named the owner via CreatedByActorId (checked above).
-            owner = SlotOwner.Practitioner(command.CreatedByActorId!.Value);
+            // already named the owner via the organiser or CreatedByActorId (checked above).
+            owner ??= SlotOwner.Practitioner(command.CreatedByActorId!.Value);
         }
 
         var slot = ScheduleSlot.Create(
@@ -173,6 +204,7 @@ public sealed class CreateScheduleSlotHandler
             eventType: command.EventType,
             location: command.Location ?? hall?.Name,
             ownedBy: owner,
+            organisedBy: command.Organizer,
             geoLocation: command.GeoLocation,
             byInvitation: command.ByInvitation,
             format: command.Format,

@@ -195,6 +195,22 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
     link's host, display only; it never accepts or refuses a link and FlowOS never fetches the link.
     The provider name reaches a viewer only through `OnlineJoinResult`, which carries it exactly when it
     carries the link (i.e. to an authorised viewer), never through the shared `ScheduleSlotDto`.
+  - `SlotOwner` (DEC-094 rule 1) — WHO owns the slot and therefore takes its payment: `Studio(tenantId)` or
+    `Practitioner(actorId)`, an opaque `(Kind, Guid)` (no cross-context FK). Distinct from the venue
+    (`TenantId`/`HallId`): under hoteling the two differ. The entitlement gate reads the owner's
+    subscription, never the venue's (DEC-094 rule 7).
+  - `SlotOrganizer` (DEC-249 item 6, #7421) — WHO organises the slot, as the teacher chose it:
+    `Self | OwnSpace | HostStudio(tenantId)`. Stored next to `SlotOwner` and strictly richer than it —
+    `OwnSpace` and `HostStudio` both resolve to the same `Studio` owner, and only `HostStudio` is a hosting
+    request (DEC-249 D21-K1). The organiser is authoritative: it decides the owner (`ResolveOwner`), the
+    payment recipient and the Pro-limit subject. The `allowed` choices (own space; a studio with an **active**
+    `StudioCollaboration`; an instructor without an account is never an organiser, DEC-254) are validated in
+    the Web/Application composition — Scheduling cannot see those relations. `HostStudio` is **refused** at
+    the create/draft doors in #7421 (`schedule.hosting_request_required`); the `SlotHostingRequest`
+    confirmation lifecycle (DEC-249 D21-K1) will be the only producer of a `HostStudio`-organised slot. A
+    slot that predates #7421 derives its organiser from the owner (`Studio → OwnSpace`,
+    `Practitioner → Self`), which the migration backfills. Never carried in a domain event (keeps the outbox
+    ordinal-serialisation trap dormant).
 
 ### Aggregate: PractitionerAvailability
 - Purpose: one practitioner's cross-studio Unavailable calendar (#4479, epic #4431 Feature 1) — gives

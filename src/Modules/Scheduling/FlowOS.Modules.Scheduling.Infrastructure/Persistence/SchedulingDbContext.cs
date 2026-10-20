@@ -127,6 +127,14 @@ public sealed class SchedulingDbContext : DbContext
                 o.Property(x => x.Id).HasColumnName("owner_id");
             });
 
+            // DEC-249 item 6 (#7421) — WHO organises the event, stored next to the owner as the same opaque
+            // (kind, id) shape and for the same boundary/ordinal reasons (SlotOrganizerKind is a STRING here).
+            b.ComplexProperty(s => s.Organizer, o =>
+            {
+                o.Property(x => x.Kind).HasColumnName("organizer_kind").HasConversion<string>().HasMaxLength(32);
+                o.Property(x => x.Id).HasColumnName("organizer_id");
+            });
+
             b.Ignore(s => s.DomainEvents);
 
             b.HasIndex(nameof(ScheduleSlot.TenantId)).HasDatabaseName("ix_schedule_slots_tenant_id");

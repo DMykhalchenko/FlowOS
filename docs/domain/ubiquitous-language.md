@@ -171,6 +171,20 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Must not be confused with: Class Type.
 - Example: "Slot Tuesday 18:00 has capacity 20."
 
+## Slot Owner
+- Meaning: WHO owns a Schedule Slot and therefore takes its payment — `Studio(tenantId)` or `Practitioner(actorId)` (DEC-094 rule 1). The entitlement gate reads the owner's subscription, not the venue's (rule 7).
+- Context: Scheduling, Payments, Platform entitlements.
+- Related terms: Slot Organiser, Venue (TenantId/Hall), SubscriptionSubject.
+- Must not be confused with: the **venue** (`TenantId`/`Hall`, WHERE a class happens — under hoteling the two differ) or the **Instructor** (who conducts it).
+- Example: "A class in a rented hall is owned by the practitioner; the studio is only the venue."
+
+## Slot Organiser
+- Meaning: WHO organises a class, as the teacher chose it in the wizard (DEC-249 item 6): `Self` (особисто), `OwnSpace` (мій простір) or `HostStudio` (a studio where the teacher teaches, «за запитом»). It is authoritative — it decides the Slot Owner, the payment recipient and whose Pro limits apply (D21-O2). «Веде» (the leader) and the venue are separate facts.
+- Context: Scheduling (`SlotOrganizer`), Practitioner (the `allowed` choices come from active `StudioCollaboration`).
+- Related terms: Slot Owner (the organiser resolves to it), StudioCollaboration, SlotHostingRequest (the `HostStudio` confirmation lifecycle, DEC-249 D21-K1).
+- Must not be confused with: Slot Owner (the organiser is the richer intent; `OwnSpace` and `HostStudio` resolve to the same `Studio` owner) or the Instructor/leader «Веде» (DEC-254 — an instructor without an account is never an organiser).
+- Example: "«Особисто» organiser → the class is owned by the practitioner, even in a studio's rented hall."
+
 ## Individual Session
 - Meaning: a one-to-one session — a Schedule Slot of type `Individual`, with exactly one seat (INV-SCH-006).
   It is either **open** (nobody named: listed and bookable like any slot) or **by invitation** (the host
