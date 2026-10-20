@@ -2190,6 +2190,9 @@ Email: {Email}
   <data name="Wizard.Event.Eyebrow" xml:space="preserve">
     <value>Нове заняття</value>
   </data>
+  <data name="Wizard.Event.EyebrowEdit" xml:space="preserve">
+    <value>Зміна заняття</value>
+  </data>
   <data name="Wizard.Event.Finish" xml:space="preserve">
     <value>Створити заняття</value>
   </data>
@@ -2228,6 +2231,9 @@ Email: {Email}
   </data>
   <data name="Wizard.Review.Note" xml:space="preserve">
     <value>«Чернетка» є на кожному кроці й зберігає без публікації. «Створити заняття» — одразу в розкладі.</value>
+  </data>
+  <data name="Wizard.Review.EditNote" xml:space="preserve">
+    <value>Зміна часу, місця чи ціни сповістить записаних. «Скасувати» — без змін.</value>
   </data>
   <data name="Wizard.Review.Free" xml:space="preserve">
     <value>Безкоштовно</value>
