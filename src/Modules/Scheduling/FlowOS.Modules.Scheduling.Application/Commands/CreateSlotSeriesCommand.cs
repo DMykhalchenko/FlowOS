@@ -259,7 +259,8 @@ public sealed class CreateSlotSeriesHandler
         if (frequency is not (RecurrenceFrequency.Weekly or RecurrenceFrequency.Monthly))
             throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
 
-        if (zone is null)
+        // The first class IS the anchor — the instant the person chose, even when it is the second of an hour that happens twice, which a round trip through local time would move.
+        if (zone is null || occurrenceIndex == 0)
             return frequency == RecurrenceFrequency.Weekly ? anchor.AddDays(7 * occurrenceIndex) : anchor.AddMonths(occurrenceIndex);
 
         var local = SlotSeries.LocalDateTime(anchor, zone);

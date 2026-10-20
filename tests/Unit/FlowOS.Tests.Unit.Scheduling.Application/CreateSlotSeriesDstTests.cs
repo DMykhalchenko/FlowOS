@@ -56,6 +56,25 @@ public sealed class CreateSlotSeriesDstTests
         Assert.Equal([new DateTime(2027, 10, 15, 18, 0, 0), new DateTime(2027, 11, 15, 18, 0, 0), new DateTime(2027, 12, 15, 18, 0, 0)], locals);
     }
 
+    // Review of #8149: the anchor is the instant the person chose. 03:30 on 31 October 2027 happens twice; the SECOND one (01:30 UTC) must stay the first class.
+    [Fact]
+    public async Task TheFirstClass_IsTheAnchorExactly_EvenInTheSecondOfAnHourThatHappensTwice()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var handler = new CreateSlotSeriesHandler(repo, halls, new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository(), zone: new KyivZone());
+        var secondOccurrence = new DateTimeOffset(2027, 10, 31, 1, 30, 0, TimeSpan.Zero);   // 03:30 at UTC+2, after the clocks went back
+
+        var created = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, "Hatha", secondOccurrence, secondOccurrence.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 2, HallId: hall.Id),
+            CancellationToken.None);
+
+        Assert.Equal(secondOccurrence, created[0].StartUtc);
+        Assert.Equal(secondOccurrence.AddDays(7), created[1].StartUtc);   // 7 November 03:30 is UTC+2 as well: the same instant of day
+    }
+
     [Fact]
     public async Task AWeeklySeries_WithNoStudioClock_IsCountedInUtc_AsBefore()
     {
