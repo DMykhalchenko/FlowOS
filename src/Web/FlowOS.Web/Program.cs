@@ -215,6 +215,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Booking.WaitlistPromotionExpiryWo
 // #7349 — «Потребує дії»: an item whose deadline passed closes as Expired.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ActionItemExpiryWorker>(
     "notifications-action-item-expiry", FlowOS.Web.Notifications.ActionItems.ActionItemExpiryWorker.SweepInterval);
+// #7422 / DEC-255 D21-K11 — a hosting request left Pending past the class start is moved to Expired.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.SlotHostingRequestExpirySweeper>(
+    "scheduling-slot-hosting-request-expiry", FlowOS.Web.Notifications.ActionItems.SlotHostingRequestExpirySweeper.SweepInterval);
 // #5394 — an unconditional proof-of-life line for the log pipeline itself, so its absence in
 // Loki/podman logs is the signal rather than something inferred from the silence of business workers.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWorker>(
@@ -683,6 +686,15 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallRentalRequestConfirmedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallRentalRequestDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallRentalRequestCancelledActionItemHandler>();
+// #7422 — the studio's «Підтвердити заняття» ActionItem across the hosting request's lifecycle, and the
+// teacher's in-app note of the outcome (confirmed / declined / expired).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotHostingRequestSentActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotHostingRequestConfirmedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotHostingRequestDeclinedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotHostingRequestCancelledActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotHostingRequestConfirmedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotHostingRequestDeclinedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotHostingRequestExpiredNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.JoinOnlineOnBookingConfirmedActionItemHandler>();

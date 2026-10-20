@@ -877,6 +877,15 @@
   <data name="Notifications.Type.ReleasePublished" xml:space="preserve">
     <value>Перегляньте, що нового у FlowOS</value>
   </data>
+  <data name="Notifications.Type.SlotHostingConfirmed" xml:space="preserve">
+    <value>Студія підтвердила ваше заняття</value>
+  </data>
+  <data name="Notifications.Type.SlotHostingDeclined" xml:space="preserve">
+    <value>Запит на заняття відхилено</value>
+  </data>
+  <data name="Notifications.Type.SlotHostingExpired" xml:space="preserve">
+    <value>Запит на заняття протермінувався без відповіді</value>
+  </data>
   <data name="Notifications.Type.FeedbackSubmissionCaptured.Templated" xml:space="preserve">
     <value>{Name} надіслав(ла) відгук через публічну форму</value>
   </data>

@@ -28,6 +28,7 @@ public static class SchedulingInfrastructureExtensions
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
+        services.AddScoped<ISlotHostingRequestRepository, SlotHostingRequestRepository>();
         services.AddScoped<IScheduleSlotTitleLookup, ScheduleSlotTitleLookup>();
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
         services.AddScoped<IHallRepository, HallRepository>();
@@ -36,6 +37,11 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<CreateScheduleSlotDraftHandler>();
+        services.AddScoped<SendSlotHostingRequestHandler>();
+        services.AddScoped<ConfirmSlotHostingRequestHandler>();
+        services.AddScoped<DeclineSlotHostingRequestHandler>();
+        services.AddScoped<CancelSlotHostingRequestHandler>();
+        services.AddScoped<ExpireDueSlotHostingRequestsHandler>();
         services.AddScoped<SetSlotMeetingLinkHandler>();
         services.AddScoped<CreateHistoricalScheduleSlotHandler>();
         services.AddScoped<CreateSlotSeriesHandler>();
@@ -88,6 +94,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, PractitionerAvailabilityEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, LeasedHostGrantEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, StudioInstructorEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, SlotHostingRequestEmptinessProbe>();
 
         return services;
     }

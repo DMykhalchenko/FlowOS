@@ -35,6 +35,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // backfills exactly that. Never travels in a domain event (keeps the outbox ordinal trap dormant —
     // SlotOrganizerKind.cs).
     public SlotOrganizer Organizer { get; private set; }
+    // #7422 / DEC-249 D21-K1 — set only by CreateHostedClass: the visiting teacher who organised this class
+    // in a FOREIGN studio (a hosting request they sent, the studio confirmed). Trust and "who leads" point at
+    // the teacher, while Owner and Organizer (HostStudio) point at the studio that takes the payment (owner
+    // decision 2026-10-20). Null for every other slot — a class organised by its own owner needs no separate
+    // attribution. Never travels in a domain event.
+    public PlatformActorId? OrganisingTeacherActorId { get; private set; }
     // DEC-250 (#7423) — the slot's payment terms: the timing (Prepay | OnSite) and the trial offer. Never
     // null (Default = OnSite + None, what every pre-#7423 slot behaved as). A studio slot's Timing is a
     // harmless unread default — the studio's PaymentTimingPolicy governs there (DEC-250 K3); the TrialOffer
@@ -262,6 +268,52 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType, location, ownedBy, organisedBy, geoLocation, byInvitation, format, meetingLink, paymentTerms);
     }
 
+    // #7422 / DEC-249 D21-K1 — the ONE producer of a HostStudio-organised slot. Every other mint door refuses a
+    // HostStudio organiser (ResolveOwnership → schedule.hosting_request_required), because a class in a foreign
+    // studio is a request the studio confirms, not a slot created up front. This door is reached ONLY from
+    // ConfirmSlotHostingRequestHandler, when the studio has confirmed the request: the studio is the owner and
+    // payment recipient (SlotOwner.Studio / SlotOrganizer.HostStudio), while the visiting teacher is recorded on
+    // OrganisingTeacherActorId for trust and "who leads". The studio assigns its own hall at this point (owner
+    // decision 2026-10-20), so hallId is supplied here, not by the teacher. Like Create, it builds a Draft slot
+    // that has announced itself (ScheduleCreated); the caller opens booking (OpenBooking) in the same unit of work.
+    public static ScheduleSlot CreateHostedClass(
+        TenantId studioTenant,
+        PlatformActorId teacherActor,
+        string title,
+        TimeRange timeRange,
+        int capacity,
+        string discipline,
+        HallId? hallId,
+        int? hallCapacity,
+        long? priceKopecks,
+        string? description,
+        string? coverImageUrl,
+        ScheduleEventType eventType,
+        string? location,
+        bool byInvitation,
+        ClassFormat format,
+        string? meetingLink,
+        PaymentTerms paymentTerms,
+        DateTimeOffset now)
+    {
+        if (teacherActor.Value == Guid.Empty)
+            throw new InvalidOperationException("schedule.hosted_class_teacher_required");
+
+        if (timeRange.StartUtc <= now)
+            throw new InvalidOperationException("schedule.slot_start_in_past");
+
+        var slot = CreateCore(
+            studioTenant, title, timeRange, capacity, discipline, hallId,
+            instructorId: null, recurrenceGroupId: null, hallCapacity: hallCapacity, priceKopecks: priceKopecks,
+            description: description, coverImageUrl: coverImageUrl, eventType: eventType, location: location,
+            ownedBy: SlotOwner.Studio(studioTenant), organisedBy: SlotOrganizer.HostStudio(studioTenant),
+            geoLocation: null, byInvitation: byInvitation, format: format, meetingLink: meetingLink,
+            paymentTerms: paymentTerms, allowHostStudioOrganiser: true);
+
+        slot.OrganisingTeacherActorId = teacherActor;
+        return slot;
+    }
+
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
     // never reachable from the admin form. Its only legitimate callers are infrastructure that must
     // reconstruct or seed a slot representing a class that already happened (demo/attendance fixtures,
@@ -313,7 +365,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         bool byInvitation,
         ClassFormat format,
         string? meetingLink,
-        PaymentTerms? paymentTerms)
+        PaymentTerms? paymentTerms,
+        bool allowHostStudioOrganiser = false)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -370,7 +423,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // tenant-owned, because that is a caller who meant to name an owner and lost it.
         // DEC-109 — a tenant-less slot has no "the studio" default: ownedBy becomes REQUIRED, and must
         // name a practitioner (a Studio-kind owner is meaningless with no tenant to name).
-        var (resolvedOwner, resolvedOrganizer) = ResolveOwnership(tenantId, ownedBy, organisedBy);
+        var (resolvedOwner, resolvedOrganizer) = ResolveOwnership(tenantId, ownedBy, organisedBy, allowHostStudioOrganiser);
 
         // #7423 — null means "the default terms" (OnSite + None), today's behaviour; a provided value is
         // re-validated so a malformed TrialOffer is refused at creation, not stored.
@@ -481,7 +534,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // derived from it, so every pre-#7421 caller and the migration backfill agree (Studio → OwnSpace,
     // Practitioner → Self).
     private static (SlotOwner Owner, SlotOrganizer Organizer) ResolveOwnership(
-        TenantId? tenantId, SlotOwner? ownedBy, SlotOrganizer? organisedBy)
+        TenantId? tenantId, SlotOwner? ownedBy, SlotOrganizer? organisedBy, bool allowHostStudioOrganiser = false)
     {
         SlotOwner resolvedOwner;
         SlotOrganizer resolvedOrganizer;
@@ -491,7 +544,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             if (organiser.IsUnassigned)
                 throw new InvalidOperationException("schedule.slot_organiser_required");
 
-            if (organiser.Kind == SlotOrganizerKind.HostStudio)
+            // HostStudio is refused at every ordinary mint door — a class organised BY a foreign studio is a
+            // hosting request with its own confirmation lifecycle (SlotHostingRequest, DEC-249 D21-K1), not a
+            // slot created here. CreateHostedClass IS that lifecycle's one producer and passes the flag; #7422.
+            if (organiser.Kind == SlotOrganizerKind.HostStudio && !allowHostStudioOrganiser)
                 throw new InvalidOperationException("schedule.hosting_request_required");
 
             resolvedOwner = organiser.ResolveOwner();

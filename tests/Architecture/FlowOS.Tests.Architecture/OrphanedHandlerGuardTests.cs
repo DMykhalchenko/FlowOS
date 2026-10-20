@@ -275,6 +275,14 @@ public sealed class OrphanedHandlerGuardTests
         ["MarkAllPresentHandler"] = "#7327 — the «Усі прийшли» key in the dock of «Хто прийшов» is not yet built (D14-T5); this task adds the command it will call",
         ["RemindToPayHandler"] = "#7329 — slice 2 (Web): the host «Нагадати» button on the «Оплати» item and the client that calls this are not yet built",
         ["SetPremisesProfileHandler"] = "#7359 — step 1 of the premises wizard is the caller and is not yet built; #7343 added the command it will send",
+        // #7422 — the SlotHostingRequest command layer, landed ahead of the «Організатор»-row surfaces that call it
+        // (DEC-249 D21-K1). The teacher's «Надіслати студії» send and the studio's «Потребує дії» confirm/decline/
+        // cancel actions are #7431, whose canon spec+mockup is the hard gate before the Web client (ADR-0014) is
+        // written. ConfirmSlotHostingRequestHandler is not here — ScheduleSlot.CreateHostedClass names it as its one
+        // producer, which the guard counts as a caller. The expiry sweeper calls ExpireDueSlotHostingRequestsHandler.
+        ["SendSlotHostingRequestHandler"] = "#7431 — the teacher's «Надіслати студії» on the event wizard's organiser row is the first caller; the requester comes from the session, never a request field",
+        ["DeclineSlotHostingRequestHandler"] = "#7431 — the studio's «Відхилити» on the «Потребує дії» item is the first caller (this task built the handler)",
+        ["CancelSlotHostingRequestHandler"] = "#7431 — the teacher's and studio's «Скасувати» on the pending request is the first caller (this task built the handler)",
     };
 
     [Fact]

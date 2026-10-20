@@ -110,6 +110,12 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // registered with the handler that dispatches it, same reason as every entry here.
             [ReleaseNotificationTemplateKeys.ReleasePublished] = "Notifications.Type.ReleasePublished",
 
+            // #7422 — the teacher's outcome notes for a hosting request they sent a studio, registered with
+            // the handlers that dispatch them for the reason every entry here states.
+            [SlotHostingNotificationTemplateKeys.Confirmed] = "Notifications.Type.SlotHostingConfirmed",
+            [SlotHostingNotificationTemplateKeys.Declined] = "Notifications.Type.SlotHostingDeclined",
+            [SlotHostingNotificationTemplateKeys.Expired] = "Notifications.Type.SlotHostingExpired",
+
             // #4631 — the subscription subject's own lifecycle notices, registered with the handlers that
             // dispatch them for the same reason as every entry above: an unmapped key degrades silently to
             // the generic title rather than failing loudly.
