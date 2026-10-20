@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
@@ -25,9 +26,15 @@ public sealed class GetHostFeedHandler
         GetHostFeedQuery query,
         CancellationToken cancellationToken)
     {
-        var slots = await _slots
+        var open = await _slots
             .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
+
+        // #8134 — a PAUSED class is a running class (D13-R3 «пауза · продовжимо о …»), and it is not BookingOpen: without it the host's «Відкриті» lost the class the moment it
+        // was paused, so the row that says «пауза» never had a class to sit on. The teacher's feed has listed Paused since #7309; this is the same rule for the host.
+        var paused = (await _slots.GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false))
+            .Where(s => s.Status == ScheduleSlotStatus.Paused);
+        var slots = open.Concat(paused).DistinctBy(s => s.Id).ToList();
 
         if (slots.Count == 0)
             return [];
@@ -61,7 +68,10 @@ public sealed class GetHostFeedHandler
                     instructor?.LinkedActorId?.Value,
                     s.Discipline,
                     s.EventType.ToString(),
-                    s.Format.ToString());
+                    s.Format.ToString(),
+                    s.OriginalStart,
+                    s.ResumeAtUtc,
+                    s.Status.ToString());
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

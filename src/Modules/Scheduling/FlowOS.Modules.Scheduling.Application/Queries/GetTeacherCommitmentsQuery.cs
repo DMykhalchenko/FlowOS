@@ -65,7 +65,10 @@ public sealed class GetTeacherCommitmentsHandler
                     instructor?.LinkedActorId?.Value,
                     s.Discipline,
                     s.EventType.ToString(),
-                    s.Format.ToString());
+                    s.Format.ToString(),
+                    s.OriginalStart,
+                    s.ResumeAtUtc,
+                    s.Status.ToString());
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
