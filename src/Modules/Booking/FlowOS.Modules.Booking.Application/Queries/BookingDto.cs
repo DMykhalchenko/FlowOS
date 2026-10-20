@@ -23,7 +23,11 @@ public sealed record BookingDto(
     Guid? MembershipId = null,
     // #7256 — where the booking came from, for the sign-up list's own audience. The same confinement as
     // above applies: it must not become a field of any JSON response.
-    AttributionInfo? Attribution = null)
+    AttributionInfo? Attribution = null,
+    // #8065 — when the person went into the online room through FlowOS (Booking.OnlineJoinedAtUtc), so an occurrence
+    // opened AFTER the join can still record the self-attestation the consumed OnlineJoined event had nowhere to land.
+    // The same confinement as above applies.
+    DateTimeOffset? OnlineJoinedAtUtc = null)
 {
     public static BookingDto From(BookingAggregate b) => new(
         b.Id.Value,
@@ -35,5 +39,6 @@ public sealed record BookingDto(
         b.CancelledAtUtc,
         b.CancellationReasonCode,
         b.MembershipId,
-        b.Attribution);
+        b.Attribution,
+        b.OnlineJoinedAtUtc);
 }

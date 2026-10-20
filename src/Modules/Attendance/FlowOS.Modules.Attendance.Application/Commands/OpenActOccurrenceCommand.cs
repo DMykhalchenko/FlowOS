@@ -26,7 +26,11 @@ public sealed record OpenActOccurrenceCommand(
     // platform account, and the host conducts. HostPresent is false when the teacher, not the host, is the
     // one opening the roster: that is no proof the host is in the room, so the host's part rests Pending.
     TrustSubjectRef? Conductor = null,
-    bool HostPresent = true);
+    bool HostPresent = true,
+    // #8065 (DEC-233 item 1) — expected students who already went into the online room through FlowOS, with when.
+    // OnlineJoined was consumed before this occurrence existed and declined quietly, so the open lays their
+    // self-attestation instead; a subject that is not an expected student is ignored.
+    IReadOnlyDictionary<TrustSubjectRef, DateTimeOffset>? OnlineJoins = null);
 
 public sealed record OpenActOccurrenceResult(Guid OccurrenceId);
 
@@ -50,6 +54,8 @@ public sealed class OpenActOccurrenceHandler
             occurrence.ExpectPart(ActRole.Teacher, teacher);
         foreach (var student in command.ExpectedStudents ?? [])
             occurrence.ExpectPart(ActRole.Student, student);
+        foreach (var (subject, joinedAtUtc) in command.OnlineJoins ?? new Dictionary<TrustSubjectRef, DateTimeOffset>())
+            occurrence.TrySelfAttestFromOnlineJoin(subject, joinedAtUtc);
 
         await _repository.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

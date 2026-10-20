@@ -172,6 +172,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             .Distinct()
             .ToList();
 
+        var onlineJoins = roster
+            .Where(r => r.OnlineJoinedAtUtc is not null)
+            .GroupBy(r => TrustSubjectRef.From(new PlatformActorId(r.ActorId)))
+            .Where(g => expectedStudents.Contains(g.Key))
+            .ToDictionary(g => g.Key, g => g.Min(r => r.OnlineJoinedAtUtc!.Value));
+
         try
         {
             var result = await openOccurrence.HandleAsync(
@@ -179,7 +185,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 new OpenActOccurrenceCommand(
                     tenant, new SlotId(slotId), hostSubject, detail.EndUtc, detail.Discipline, expectedTeacher, expectedStudents,
                     Conductor: conductor is { } c ? TrustSubjectRef.From(new PlatformActorId(c)) : null,
-                    HostPresent: openerIsHost),
+                    HostPresent: openerIsHost,
+                    OnlineJoins: onlineJoins),
                 cancellationToken).ConfigureAwait(false);
 
             return OpenOccurrenceResult.Opened(result.OccurrenceId);
@@ -715,12 +722,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     // One pass over the slot's confirmed bookings, splitting them by whether the person behind the booking
     // can be a trust subject at all. Both halves come from the same reads — #3126 names the unlinked half
     // instead of counting it, and needed no new query to do so.
-    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId)> Linked,
+    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName, Guid BookingId, DateTimeOffset? OnlineJoinedAtUtc)> Linked,
                        IReadOnlyList<UnlinkedParticipantDto> Unlinked)> ResolveConfirmedStudentsAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
     {
         var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        var linked = new List<(Guid, Guid, string, Guid)>();
+        var linked = new List<(Guid, Guid, string, Guid, DateTimeOffset?)>();
         var unlinked = new List<UnlinkedParticipantDto>();
 
         foreach (var booking in bookings.Where(b => b.Status == "Confirmed"))
@@ -749,7 +756,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 continue;
 
             if (client.LinkedActorId is { } actorId)
-                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}", booking.Id));
+                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}", booking.Id, booking.OnlineJoinedAtUtc));
             else
                 unlinked.Add(new UnlinkedParticipantDto(
                     $"{client.FirstName} {client.LastName}",
