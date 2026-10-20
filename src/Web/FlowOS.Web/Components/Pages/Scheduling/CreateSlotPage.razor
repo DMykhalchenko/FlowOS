@@ -241,6 +241,7 @@ else
 
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
 
                 @* #5606 — the «Назва» line-field is retired: the panel header itself is now the name
                    field (TitleEditable, OnPanelTitleChanged below), so #3304's auto-compose/ownership

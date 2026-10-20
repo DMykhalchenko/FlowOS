@@ -44,15 +44,18 @@
     private static string Signature(IReadOnlyList<FormFieldRegistry.Entry> entries) => string.Join('|', entries.Select(e => e.ElementId));
 
     // …and in the order they stand on the page, once the browser has said so for THIS set of fields.
+    //
+    // One name per field: two controls that edit the SAME value (FlowDateTimeField's date and its end, bound to one string) register under one
+    // FieldIdentifier, and the person has one error, not two. The one that stands first on the page is the one named and focused.
     private IReadOnlyList<FormFieldRegistry.Entry> Invalid
     {
         get
         {
             var drawn = DrawOrderInvalid();
             if (_pageOrder is null || _pageOrderFor != Signature(drawn))
-                return drawn;
+                return [.. drawn.DistinctBy(e => e.Field)];
 
-            return [.. drawn.OrderBy(e => IndexOf(_pageOrder, e.ElementId))];
+            return [.. drawn.OrderBy(e => IndexOf(_pageOrder, e.ElementId)).DistinctBy(e => e.Field)];
         }
     }
 

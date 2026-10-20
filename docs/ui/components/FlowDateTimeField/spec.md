@@ -46,6 +46,8 @@ re-synced from a NON-empty value, so a cleared value left the old date drawn ove
 and refused to save. `_time` is kept: it is only ever written back together with a date the person picks. A page that can open this
 control empty passes a `Placeholder` (`CreateSlot.DatePlaceholder`, «Оберіть дату»).
 
+**Inside an `EditForm` it joins the form's field registry** (D45-V3, #7649), as [`FlowLineField`](../FlowLineField/spec.md) does: its trigger button carries an id, [`FlowFormSummary`](../FlowFormSummary/spec.md) names it and links to that trigger, and a failed submit can focus it (`FocusAsync()`). Not in `TimeOnlyMode`, which draws `FlowTimeField`: that instance edits the same value as the date instance beside it, and the summary names one control per value.
+
 ## Discrepancies
 
 None open. The 32px `.dtf-time-sel` select pair that stood here (below §1's 44px law) is gone with the select pair (#7659); the time control is now `FlowTimeField`, whose cells follow §1.
