@@ -653,6 +653,11 @@ a {
     min-width: 0;
     /* #7310 — no plane of its own: the page gradient (html/body) is the ONE background, so it runs under the dock's band too. */
     display: grid;
+    /* #8111 — an implicit `auto` column is sized to the min-content of its widest descendant, and the feed ring's
+       track (three 140px cells) is wider than a phone: the column, and every page inside it, came out 405.6px in a
+       390px viewport, clipped on the right, so a row lost its 16px margin. `minmax(0, 1fr)` pins the column to the
+       container. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     overflow: hidden;
 }
