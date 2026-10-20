@@ -56,7 +56,7 @@ public sealed class UpdateScheduleSlotSeriesHandler
             throw new InvalidOperationException("schedule.slot_not_in_series");
 
         var zone = _zone?.Zone ?? TimeZoneInfo.Utc;
-        var shift = LocalDateTime(anchorCommand.StartUtc, zone) - LocalDateTime(oldStart, zone);
+        var shift = SlotSeries.LocalDateTime(anchorCommand.StartUtc, zone) - SlotSeries.LocalDateTime(oldStart, zone);
         var duration = anchorCommand.EndUtc - anchorCommand.StartUtc;
 
         var followers = await SlotSeries.FollowingAsync(_repository, anchor, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
@@ -69,7 +69,7 @@ public sealed class UpdateScheduleSlotSeriesHandler
         foreach (var follower in followers)
         {
             var followerStart = follower.TimeRange!.Value.StartUtc;
-            var newStart = ToUtc(LocalDateTime(followerStart, zone) + shift, zone);
+            var newStart = SlotSeries.ToUtc(SlotSeries.LocalDateTime(followerStart, zone) + shift, zone);
 
             try
             {
@@ -97,17 +97,4 @@ public sealed class UpdateScheduleSlotSeriesHandler
                 ? await _repository.FindAsync(command.SlotId, tenantId, cancellationToken).ConfigureAwait(false)
                 : await _repository.FindByIdAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
             ?? throw new InvalidOperationException("schedule.slot_not_found");
-
-    // The studio's wall clock at an instant, with no zone attached: the unit a «same hour, next day» shift is measured in.
-    private static DateTime LocalDateTime(DateTimeOffset instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(instant, zone).DateTime;
-
-    // A wall-clock time back to an instant. An hour that does not exist (the spring-forward gap) is read by the platform with the standard offset, which is the same
-    // instant as the first hour that does exist — 03:30 in the gap is 04:30 after it. An hour that happens twice (the autumn fall-back) takes its first occurrence — the
-    // class starts at the earlier of the two, as a person reading the clock would expect.
-    private static DateTimeOffset ToUtc(DateTime local, TimeZoneInfo zone)
-    {
-        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        var offset = zone.IsAmbiguousTime(unspecified) ? zone.GetAmbiguousTimeOffsets(unspecified).Max() : zone.GetUtcOffset(unspecified);
-        return new DateTimeOffset(unspecified, offset).ToUniversalTime();
-    }
 }
