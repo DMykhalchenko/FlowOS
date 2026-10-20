@@ -68,7 +68,7 @@ FlowOS turned on (measured on the running staging container, flowos-ops#2461). S
 **Enabling a flag in production is a separate PR, on the owner's word** (owner, 2026-10-18 14:20). Nothing
 else turns one on there, including the PR that declares it.
 
-### The six flags — the owner's ruling per environment (DEC-368)
+### The flags — the owner's ruling per environment (DEC-368; the seventh, `Release.Feed.ClassRow`, follows the staging-on rule of 2026-10-18)
 
 This table records the owner's intent and the condition each flag has before production. What is *actually*
 on is `appsettings.*.json` and `ReleaseFlags.All`; the table does not replace them and goes stale when a flag
@@ -83,6 +83,7 @@ is added or removed, so read the files when the two differ.
 | `Release.Spaces.PremisesWizard` | on | off |
 | `Release.Leasing.FindHall` | on | off; to production **after #8008 and on the owner's word** |
 | `Release.Notifications.ClassTermsChanged` | on — its mail goes to the sink or test mailboxes only (#8029) | off; **the owner reads the rendered letter on staging first, then says so** (#8129). It is a flag of its own because the edit that triggers it also comes from the flat form, which the wizard's flag does not cover |
+| `Release.Feed.ClassRow` | on (owner rule 2026-10-18, everything behind a flag is on at staging) | off — the row is built in slices (#7315), on the owner's word when they are done |
 
 **A flag that sends mail is turned on at staging only after the mail cannot reach a real person.**
 `StudioLessOccurrence` starts sending reminders and closing letters (owner, 2026-10-18 14:20): staging must

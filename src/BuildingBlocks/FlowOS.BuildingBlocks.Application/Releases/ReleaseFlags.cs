@@ -81,6 +81,17 @@ public static class ReleaseFlags
         purpose: "The «Знайти зал» tile, page and rental sheet (#7361, slices 2–3). On at staging; dark in production until #8008 (duplicate "
             + "Pending request, server-side practitioner check) is merged and the owner says so.");
 
+    /// <summary>The one-line class row of the feed and the calendar (D13-R1…R7 = DEC-201, #7315): one state, at most two marks, an alert line only when someone must
+    /// act, in place of the person-focus row for a class. It is built in slices — the row, then the alerts that need order data, then the calendar's day list — and
+    /// each slice merges dark: a half-built row must never replace the row a studio and its students read today. Flipped on by the owner once the slices are done and
+    /// verified on staging with the real action; the person-focus row for a class is then deleted with this flag.</summary>
+    public static readonly ReleaseFlag FeedClassRow = new(
+        name: "Release.Feed.ClassRow",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The one-line class row (#7315, D13-R1…R7) in place of the person-focus row for a class. Dark until the row, its alerts and the calendar "
+            + "day list are built and verified on staging with the real action; then the old row goes with the flag.");
+
     /// <summary>The notice to the people booked into a class when its time, place or price changes (#8129, owner 2026-10-20): in-app and a MANDATORY e-mail, once per edit.
     /// It reaches real people and cannot be unsubscribed from, and the edit that triggers it comes from the wizard AND from the flat form, so the event wizard's own flag
     /// does not hold it back. It merges dark: the wording is a draft the owner edits and the rendered letter is read on staging first (its mail goes to the sink there,
@@ -92,5 +103,5 @@ public static class ReleaseFlags
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, NotificationsClassTermsChanged];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged];
 }

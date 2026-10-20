@@ -90,10 +90,20 @@ internal static class FeedSlotMapper
                     AttendedCount: attended,
                     DisciplineElement: element,
                     DisciplineKey: s.Discipline is { Length: > 0 } key ? key : null,
+                    Format: ParseFormat(s.Format),
+                    OriginalStart: s.OriginalStart,
+                    ResumeAt: s.ResumeAtUtc,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
             })
             .ToList();
     }
+
+    // The DTO carries the ClassFormat as its NAME so no consumer needs Scheduling.Domain; a name this build does not know — and a number, which Enum.TryParse would accept — reads
+    // as in-person, the row's default.
+    internal static FlowOS.BuildingBlocks.Domain.Online.ClassFormat ParseFormat(string name) =>
+        Enum.GetNames<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>().Contains(name)
+            ? Enum.Parse<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>(name)
+            : FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson;
 
     // #3110 — the present-count for each PAST slot the viewer RUNS, keyed by slot id, for the two
     // commitment sources to hand to MapAsync. Only past slots are resolved (a future class has no

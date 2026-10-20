@@ -8,7 +8,15 @@
 @using FlowOS.Web.Profile
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
+@* #7315 — behind `Release.Feed.ClassRow` a class is drawn by the one-line class row (FlowClassRow); every other item, and every class while the flag is off, is the card below. *@
+@if (_classRow)
+{
+    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@HideEyebrow" Alert="@ClassAlert" />
+}
+else
+{
 <div class="@_cardClass @(_clickable ? "fc-card--clickable" : "")"
      role="@(_clickable ? "button" : "article")"
      tabindex="@(_clickable ? "0" : null)"
@@ -204,6 +212,7 @@
         </span>
     }
 </div>
+}
 
 @code {
     [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
@@ -225,6 +234,12 @@
     /// #5948 — the cell's context eyebrow is identical on every loaded row (FeedEyebrowPolicy), so it is
     /// not row data and the row drops it. Decided by the host over the whole loaded set, never per row.
     [Parameter] public bool HideEyebrow { get; set; }
+
+    /// <summary>The alert an open ActionItem asks for on this class («Відмітьте присутніх»), supplied by the host that read the items; only the class row draws it.</summary>
+    [Parameter] public string? ClassAlert { get; set; }
+
+    private bool _classRow => Item.Kind == FeedItemKind.Schedule && Item.HasTime
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
 
     private string _initial = "?";
     private bool _hasTeacher;

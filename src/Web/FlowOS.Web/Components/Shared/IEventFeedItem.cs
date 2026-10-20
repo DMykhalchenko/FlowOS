@@ -132,6 +132,18 @@ public interface IEventFeedItem : IFeedItem
     // that FeedSeriesCollapse can fold carry it.
     int SeriesMore => 0;
 
+    // The facts the one-line class row reads (#7315, D13-R1…R7, spec → *The class row*). Each defaults to «nothing to say», so the ~25 projections that are not
+    // a class — and every class projection that has not been taught yet — draw exactly what they drew before.
+    //   • ClassFormat — online / hybrid mark after the teacher; InPerson draws none.
+    //   • IsCancelled / IsDraft — the host's states «скасовано» / «чернетка».
+    //   • OriginalStartUtc — the start the attendees were first told, when the class has been moved (#7307); the row strikes THIS time and says where it went.
+    //   • ResumeAtUtc — when a paused class goes on (#7309); non-null means paused.
+    FlowOS.BuildingBlocks.Domain.Online.ClassFormat ClassFormat => FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson;
+    bool IsCancelled => false;
+    bool IsDraft => false;
+    DateTimeOffset? OriginalStartUtc => null;
+    DateTimeOffset? ResumeAtUtc => null;
+
     // #6962 — whose event this is, for the calendar's colour-coding and the student's show/hide filter.
     // Defaults Own: only the tracked (followed) legs of «Актуальне» stamp anything else, and a tracked slot
     // the student has booked is Own again (AsBooked re-projects it as a commitment).
