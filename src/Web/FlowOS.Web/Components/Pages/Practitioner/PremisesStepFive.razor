@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @using FlowOS.Modules.Leasing.Application.Queries
+@using FlowOS.Modules.Leasing.Domain.Rentals
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
@@ -38,6 +39,10 @@
                    Value="@HourPrice"
                    OnLiveInput="value => HourPriceChanged.InvokeAsync(value ?? string.Empty)"
                    Required="true" />
+    @if (!string.IsNullOrEmpty(HourPrice) && !IsValidPrice(HourPrice))
+    {
+        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
+    }
 
     <FlowLineField Label="@Shared["Wizard.Premises.EveningPrice", EveningWindow].Value"
                    Name="premises-evening-price"
@@ -45,6 +50,10 @@
                    Value="@EveningPrice"
                    OnLiveInput="value => EveningPriceChanged.InvokeAsync(value ?? string.Empty)"
                    Required="true" />
+    @if (!string.IsNullOrEmpty(EveningPrice) && !IsValidPrice(EveningPrice))
+    {
+        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
+    }
 
     <p class="premises-step-hint">@Shared["Wizard.Premises.RentCaption"].Value</p>
 </div>
@@ -53,8 +62,8 @@
     public const int MinPrice = 1;
     public const int MaxPrice = 1_000_000;
 
-    // The default window of the evening (RentalTerms.DefaultEveningFrom 18:00, DefaultEveningToMinutes 22:00): shown, not edited here.
-    private const string EveningWindow = "18–22";
+    // The default window of the evening, read from the domain's own defaults so the label cannot drift from what is saved: shown, not edited here.
+    private static readonly string EveningWindow = $"{RentalTerms.DefaultEveningFrom.Hour}–{RentalTerms.DefaultEveningToMinutes / 60}";
 
     [Parameter] public string HourPrice { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> HourPriceChanged { get; set; }

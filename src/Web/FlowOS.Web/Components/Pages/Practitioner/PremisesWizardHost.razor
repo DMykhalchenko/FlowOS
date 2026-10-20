@@ -7,7 +7,6 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
-@using System.Data.Common
 @using System.Globalization
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
@@ -183,8 +182,9 @@ else
             {
                 _quota = await Rentals.GetQuotaAsync(tenant, CancellationToken.None);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or DbException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                // A hint must not take the page down: any failure of the read is «no row».
                 _quota = null;
             }
         }

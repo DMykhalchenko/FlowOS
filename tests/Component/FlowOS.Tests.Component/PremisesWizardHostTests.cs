@@ -635,6 +635,34 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     public void StepFive_APriceIsWholeHryvnias_OneToAMillion(string typed, bool expected) =>
         Assert.Equal(expected, PremisesStepFive.IsValidPrice(typed));
 
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("1000001", true)]
+    [InlineData("300.5", true)]
+    [InlineData("-2", true)]
+    [InlineData("300", false)]
+    [InlineData("", false)]   // an empty field is not yet an error — it is not typed
+    public async Task StepFive_AnInvalidPrice_SaysSoUnderItsField_ButNeverBeforeItIsTyped(string typed, bool expectedError)
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input(typed));
+
+        Assert.Equal(expectedError, cut.FindAll(".premises-rent-err").Count == 1);
+    }
+
+    [Fact]
+    public async Task StepFive_AFailedQuotaRead_OfAnyKind_NeverTakesThePageDown()
+    {
+        _rentals.QuotaFailsWith = new TimeoutException("slow");
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Empty(cut.FindAll(".premises-rent-quota"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+    }
+
     [Fact]
     public async Task StepFive_InHallMode_TheQuotaRowCountsTheHallBeingCreated_ForTheViewersOwnTenant()
     {
@@ -913,6 +941,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         public FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto Quota { get; set; } = new(1, 0);
         public bool QuotaFails { get; set; }
+        public Exception? QuotaFailsWith { get; set; }
         public List<TenantId> QuotaAskedBy { get; } = [];
 
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentalTermsDto?> GetAsync(TenantId landlordTenantId, Guid? hallId, CancellationToken cancellationToken) =>
@@ -921,6 +950,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         public Task<FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto> GetQuotaAsync(TenantId landlordTenantId, CancellationToken cancellationToken)
         {
             QuotaAskedBy.Add(landlordTenantId);
+            if (QuotaFailsWith is not null)
+                throw QuotaFailsWith;
+
             return QuotaFails ? throw new InvalidOperationException("quota.unreadable") : Task.FromResult(Quota);
         }
 
