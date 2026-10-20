@@ -5101,7 +5101,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Discipline</value>
   </data>
   <data name="Filter.SearchPlaceholder" xml:space="preserve">
-    <value>Title, teacher, discipline</value>
+    <value>Title, studio, teacher</value>
   </data>
   <data name="Filter.SearchAll" xml:space="preserve">
     <value>Search every feed →</value>

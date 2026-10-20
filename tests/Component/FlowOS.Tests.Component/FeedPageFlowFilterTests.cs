@@ -83,6 +83,21 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ADisciplineChoice_IsDropped_WhenTheSubViewChanges_SoDraftsAreNotEmptiedByIt()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}");
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+        cut.FindAll(".ff-option")[0].Click();
+
+        cut.FindAll(".ftb-views .seg-item")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
+        Assert.Empty(cut.FindAll(".fd-filter-line"));
+    }
+
+    [Fact]
     public void ADisciplineCategory_IsNotDrawn_WhenTheCellCarriesFewerThanTwo()
     {
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewDrafts}");

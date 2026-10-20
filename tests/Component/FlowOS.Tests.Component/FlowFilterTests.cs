@@ -175,6 +175,18 @@ public sealed class FlowFilterTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ArrowKeys_OnTheFan_DoNotCloseIt()
+    {
+        var cut = RenderFilter([Search(), Discipline()]);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[0].Focus();
+
+        cut.Find(".ff").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowUp" });
+
+        Assert.Equal(2, cut.FindAll(".ff-cat").Count);
+    }
+
+    [Fact]
     public void TheSearchAllLink_IsAbsent_UntilTheSurfaceCanHonourIt()
     {
         var cut = RenderFilter([Search()]);

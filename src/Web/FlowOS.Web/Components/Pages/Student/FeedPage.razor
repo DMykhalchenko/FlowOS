@@ -1318,7 +1318,7 @@
                     }
                 </div>
             }
-            else if (Visible.Count == 0 && ShowsFilter && _disciplines.Count > 0)
+            else if (Visible.Count == 0 && DisciplineNarrowed && _items.Count > 0)
             {
                 @* FlowFilter (#8115): a discipline narrowed the cell to nothing. Distinct from the cell's own empty state — a person
                    must be able to tell «nothing exists» from «nothing matches» (spec → Narrowing names itself). *@
@@ -2005,7 +2005,9 @@
 
     private bool ShowsFilter => _actorId is not null && !HallsShown && _cell?.Id == FeedGroupPolicy.StudioId;
 
-    private bool DisciplineNarrowed => ShowsFilter && _disciplines.Count > 0;
+    // A choice that no row of the loaded window can honour (a sub-view whose rows carry no discipline) narrows nothing: it must not
+    // empty a list whose category is not even drawn and so could not be undone from the FAB.
+    private bool DisciplineNarrowed => ShowsFilter && _disciplines.Count > 0 && _items.Any(i => i.DisciplineKey is not null);
 
     private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
 
@@ -2015,16 +2017,26 @@
     {
         get
         {
+            // Read on every render (the Categories parameter and the summary), so it is computed once per window and choice.
+            var stamp = (_items, _items.Count, _disciplines.Count);
+            if (_disciplineOptionsStamp == stamp)
+                return _disciplineOptions;
+
             var entries = Taxonomy.GetAll();
-            return [.. _items
+            _disciplineOptions = [.. _items
                 .Select(i => i.DisciplineKey)
                 .OfType<string>()
                 .Concat(_disciplines)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(key => new FilterOption(key, DisciplineDisplayName.Resolve(key, entries)))
                 .OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
+            _disciplineOptionsStamp = stamp;
+            return _disciplineOptions;
         }
     }
+
+    private (List<IEventFeedItem>? Items, int Count, int Chosen) _disciplineOptionsStamp;
+    private IReadOnlyList<FilterOption> _disciplineOptions = [];
 
     private IReadOnlyList<FilterCategory> FilterCategories
     {
@@ -2046,6 +2058,8 @@
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
+        // A narrowing can hide the row a sheet is open on; the selection never outlives its row.
+        ClearSelection();
         switch (change.CategoryId)
         {
             case "q":
@@ -2062,6 +2076,7 @@
     // «Скинути» clears every category including ?q= (D13-F5) and nothing else — the default view and period stay.
     private async Task ResetFilterAsync()
     {
+        ClearSelection();
         _disciplines.Clear();
         await ApplyQueryAsync(string.Empty);
     }
@@ -2072,6 +2087,8 @@
     {
         _query = text;
         var query = string.IsNullOrWhiteSpace(text) ? null : text;
+        if (string.Equals(RequestedQuery ?? string.Empty, query ?? string.Empty, StringComparison.Ordinal))
+            return Task.CompletedTask;
         _honouredRequest = (RequestedGroup, query, RequestedView);
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["q"] = query }), replace: true);
         return Task.CompletedTask;
@@ -2372,6 +2389,7 @@
         _active = next;
         _viewByCell[cell.Id] = next.ViewId;
         ClearSelection();
+        _disciplines.Clear();
         var view = next == cell.SubViews![0] ? null : next.ViewId;
         _honouredRequest = (cell.Id, RequestedQuery, view);
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["group"] = cell.Id, ["view"] = view }), replace: true);

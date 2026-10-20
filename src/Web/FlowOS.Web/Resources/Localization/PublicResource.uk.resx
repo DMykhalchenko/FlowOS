@@ -5104,7 +5104,7 @@
     <value>Дисципліна</value>
   </data>
   <data name="Filter.SearchPlaceholder" xml:space="preserve">
-    <value>Назва, викладач, дисципліна</value>
+    <value>Назва, студія, викладач</value>
   </data>
   <data name="Filter.SearchAll" xml:space="preserve">
     <value>Шукати в усіх стрічках →</value>

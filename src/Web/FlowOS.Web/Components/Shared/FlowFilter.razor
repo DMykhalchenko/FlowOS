@@ -17,7 +17,7 @@
                     <span class="ff-fan-label">@category.Label@if (category.IsNarrowed){<text> · </text><em>@FanValue(category)</em>}</span>
                     <button type="button" role="menuitem" class="@(category.IsNarrowed ? "ff-cat ff-lit" : "ff-cat")"
                             aria-label="@CategoryName(category)" @onclick="@(() => OpenCard(id))"
-                            @ref="_catButtons[id]">
+                            @onfocus="@(() => _focused = id)" @ref="_catButtons[id]">
                         <FlowIcon Name="@category.Icon" Size="22" />
                     </button>
                 </div>
@@ -84,6 +84,7 @@
     private Layer _layer = Layer.Rest;
     private string? _cardId;
     private string? _returnTo;
+    private string? _focused;
     private bool _refocus;
     private ElementReference _fab;
     private readonly Dictionary<string, ElementReference> _catButtons = [];
@@ -137,7 +138,43 @@
         return Task.CompletedTask;
     }
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" && _layer == Layer.Fan ? CloseAsync() : Task.CompletedTask;
+    // The fan is a role="menu": Escape closes it, and the arrows move between its buttons in the order they stand on screen — the
+    // first category is nearest the FAB, so ArrowUp goes to the next one and ArrowDown back toward the thumb.
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (_layer != Layer.Fan)
+            return;
+        if (e.Key == "Escape")
+        {
+            await CloseAsync();
+            return;
+        }
+
+        var step = e.Key switch { "ArrowUp" => 1, "ArrowDown" => -1, _ => 0 };
+        if (step == 0 || _focused is null)
+            return;
+        var at = Categories.ToList().FindIndex(c => c.Id == _focused);
+        if (at < 0 || at + step < 0 || at + step >= Categories.Count)
+            return;
+        var target = Categories[at + step].Id;
+        if (_catButtons.TryGetValue(target, out var button))
+            await FocusAsync(button);
+    }
+
+    // A focus that cannot land (the element left the page between the render and the call) must not take the circuit down.
+    private static async Task FocusAsync(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync();
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
 
     private Task PickAsync(FilterCategory card, string key)
     {
@@ -160,8 +197,8 @@
             return;
         _refocus = false;
         if (_layer == Layer.Rest)
-            await _fab.FocusAsync();
-        else if (_layer == Layer.Fan && _returnTo is { } id && _catButtons.TryGetValue(id, out var button))
-            await button.FocusAsync();
+            await FocusAsync(_fab);
+        else if (_layer == Layer.Fan && _returnTo is { } id && Categories.Any(c => c.Id == id) && _catButtons.TryGetValue(id, out var button))
+            await FocusAsync(button);
     }
 }

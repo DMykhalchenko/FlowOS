@@ -52,7 +52,7 @@ Each category has one **kind**, which decides what its card shows:
 
 | Kind | Card | Selection |
 |---|---|---|
-| `Search` | one `FlowLineField` (search variant), placeholder «Назва, викладач, дисципліна», and the link «Шукати в усіх стрічках →» | text → `?q=` |
+| `Search` | one `FlowLineField` (search variant), placeholder «Назва, студія, викладач» (the artboard says «…, дисципліна»; the feed's text predicate matches title, studio and instructor — never a discipline — so the label names what the field does, and discipline is the category «Дисципліна»), and the link «Шукати в усіх стрічках →» | text → `?q=` |
 | `Single` | ≤ 3 options → a `FlowSegmented`-style segment row; 4+ → line-rows with a check | one value; picking applies and returns to the fan |
 | `Multi` | line-rows with a check (a `FlowCheckbox` row, 44px) | any number; applies live; the card stays open |
 

@@ -144,7 +144,7 @@ function frame(S,layer,sheetCat){ // layer: rest|fan|card|none
 }
 function cardHtml(c,S){
   if(c==='q') return `<div class="card" role="dialog" aria-label="Пошук"><div class="grab"></div><div class="hd"><h3>Пошук</h3></div>
-   <div class="fld">${IC.search}<input placeholder="Назва, викладач, дисципліна" value="${S.q||''}" data-q></div><a class="lnk" href="#">Шукати в усіх стрічках →</a>
+   <div class="fld">${IC.search}<input placeholder="Назва, студія, викладач" value="${S.q||''}" data-q></div><a class="lnk" href="#">Шукати в усіх стрічках →</a>
    <p class="help">Шукаю в цій стрічці. «Скинути» очищає пошук разом з іншими звуженнями.</p></div>`;
   if(c==='d') return `<div class="card" role="dialog" aria-label="Дисципліна"><div class="grab"></div><div class="hd"><h3>Дисципліна</h3><span class="hint">${S.d.length?S.d.length+' обрано':'Усі'}</span></div>
    <div class="opts" role="group">`+DISC.map(d=>`<button class="opt" role="checkbox" aria-checked="${S.d.includes(d)}" data-disc="${d}">${d}<span class="ck">${IC.ck}</span></button>`).join('')+`</div></div>`;
