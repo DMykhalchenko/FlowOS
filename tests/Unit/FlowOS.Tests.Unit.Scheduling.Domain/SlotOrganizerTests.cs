@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -187,5 +188,55 @@ public sealed class SlotOrganizerTests
 
         Assert.Equal(SlotOwner.Practitioner(actor), slot.Owner);
         Assert.Equal(SlotOrganizer.Self(actor), slot.Organizer);
+    }
+
+    // #7422 / DEC-249 D21-K1 — CreateHostedClass is the ONE door that accepts a HostStudio organiser (every
+    // other door refuses it, above): the studio owns and is paid, the visiting teacher is recorded for
+    // attribution, and no studio-local instructor row is implied. Reached only after a SlotHostingRequest is
+    // confirmed.
+    [Fact]
+    public void CreateHostedClass_IsOwnedByTheStudio_OrganisedByHostStudio_AndRecordsTheTeacher()
+    {
+        var host = TenantId.New();
+        var teacher = PlatformActorId.New();
+
+        var slot = ScheduleSlot.CreateHostedClass(
+            host, teacher, "Guest Class", ValidRange(), 10, "Hatha", Space, hallCapacity: 20,
+            priceKopecks: null, description: null, coverImageUrl: null, ScheduleEventType.Class,
+            location: null, byInvitation: false, ClassFormat.InPerson, meetingLink: null,
+            PaymentTerms.Default, DateTimeOffset.UtcNow);
+
+        Assert.Equal(SlotOwner.Studio(host), slot.Owner);
+        Assert.Equal(SlotOrganizer.HostStudio(host), slot.Organizer);
+        Assert.Equal(teacher, slot.OrganisingTeacherActorId);
+        Assert.Null(slot.InstructorId);
+        Assert.Equal(ScheduleSlotStatus.Draft, slot.Status);
+    }
+
+    [Fact]
+    public void CreateHostedClass_WithStartInThePast_IsRefused()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var past = new TimeRange(now.AddHours(-2), now.AddHours(-1));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => ScheduleSlot.CreateHostedClass(
+            TenantId.New(), PlatformActorId.New(), "Guest Class", past, 10, "Hatha", Space, hallCapacity: 20,
+            priceKopecks: null, description: null, coverImageUrl: null, ScheduleEventType.Class,
+            location: null, byInvitation: false, ClassFormat.InPerson, meetingLink: null,
+            PaymentTerms.Default, now));
+
+        Assert.Equal("schedule.slot_start_in_past", ex.Message);
+    }
+
+    [Fact]
+    public void CreateHostedClass_WithEmptyTeacher_IsRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => ScheduleSlot.CreateHostedClass(
+            TenantId.New(), new PlatformActorId(Guid.Empty), "Guest Class", ValidRange(), 10, "Hatha", Space,
+            hallCapacity: 20, priceKopecks: null, description: null, coverImageUrl: null, ScheduleEventType.Class,
+            location: null, byInvitation: false, ClassFormat.InPerson, meetingLink: null,
+            PaymentTerms.Default, DateTimeOffset.UtcNow));
+
+        Assert.Equal("schedule.hosted_class_teacher_required", ex.Message);
     }
 }
