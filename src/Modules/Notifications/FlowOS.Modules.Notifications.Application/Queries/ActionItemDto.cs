@@ -17,7 +17,7 @@ public sealed record ActionItemDto(
     DateTimeOffset? ClosedAtUtc,
     bool ForSpace,
     // #8142 — the space the item belongs to; null for a person's own item. The class row reads the sum of a booking's debt or a payment's refund in THAT space.
-    Guid? TenantId = null)
+    Guid? TenantId)
 {
     public static ActionItemDto From(ActionItem item) => new(
         item.Id.Value, item.Type, item.SubjectKind, item.SubjectId, item.DeadlineUtc, item.VisibleFromUtc,

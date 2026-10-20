@@ -26,9 +26,10 @@ public sealed class ClassMoneyClient : IClassMoneyClient
 
     public async Task<IReadOnlyDictionary<Guid, ClassMoney>> GetAsync(IReadOnlyList<ActionItemRow> rows, CancellationToken cancellationToken)
     {
-        var unpaid = rows.Where(r => r.SlotId.HasValue && r.Item.TenantId.HasValue
+        // Only what the SPACE holds: a person's own item (a student's) is not the host's money line, whatever tenant it sits in.
+        var unpaid = rows.Where(r => r.SlotId.HasValue && r.Item.ForSpace && r.Item.TenantId.HasValue
                                      && r.Item is { Type: ActionItemType.PaymentAwaiting, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
-        var refunds = rows.Where(r => r.SlotId.HasValue && r.Item.TenantId.HasValue
+        var refunds = rows.Where(r => r.SlotId.HasValue && r.Item.ForSpace && r.Item.TenantId.HasValue
                                       && r.Item is { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment }).ToList();
         if (unpaid.Count == 0 && refunds.Count == 0)
             return new Dictionary<Guid, ClassMoney>();
@@ -39,28 +40,44 @@ public sealed class ClassMoneyClient : IClassMoneyClient
 
         var debts = new List<(Guid SlotId, long Kopecks)>();
         var owed = new List<(Guid SlotId, long Kopecks)>();
+        // A class one of whose reads failed says NOTHING: «2 не оплатили · 350 ₴» with one booking left out is a wrong number, which is worse than no line.
+        var unreadable = new HashSet<Guid>();
 
         foreach (var row in unpaid)
         {
-            var view = await status
-                .HandleAsync(
-                    new GetPaymentStatusByOrderIdQuery(new TenantId(row.Item.TenantId!.Value), BookingPaymentOrderId.For(row.Item.SubjectId)),
-                    cancellationToken)
-                .ConfigureAwait(false);
+            try
+            {
+                var view = await status
+                    .HandleAsync(
+                        new GetPaymentStatusByOrderIdQuery(new TenantId(row.Item.TenantId!.Value), BookingPaymentOrderId.For(row.Item.SubjectId)),
+                        cancellationToken)
+                    .ConfigureAwait(false);
 
-            debts.Add((row.SlotId!.Value, view.OutstandingKopecks ?? 0));
+                debts.Add((row.SlotId!.Value, view.OutstandingKopecks ?? 0));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                unreadable.Add(row.SlotId!.Value);
+            }
         }
 
         foreach (var row in refunds)
         {
-            var payment = await payments
-                .FindAsync(new PaymentId(row.Item.SubjectId), new TenantId(row.Item.TenantId!.Value), cancellationToken)
-                .ConfigureAwait(false);
-            if (payment is not null)
-                owed.Add((row.SlotId!.Value, payment.AmountKopecks));
+            try
+            {
+                var payment = await payments
+                    .FindAsync(new PaymentId(row.Item.SubjectId), new TenantId(row.Item.TenantId!.Value), cancellationToken)
+                    .ConfigureAwait(false);
+                if (payment is not null)
+                    owed.Add((row.SlotId!.Value, payment.AmountKopecks));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                unreadable.Add(row.SlotId!.Value);
+            }
         }
 
-        return ClassMoneyTally.Of(debts, owed);
+        return ClassMoneyTally.Of(debts, owed).Where(kv => !unreadable.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
     }
 }
 

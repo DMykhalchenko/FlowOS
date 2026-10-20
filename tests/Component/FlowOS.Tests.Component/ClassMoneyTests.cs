@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications.ActionItems;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +56,34 @@ public sealed class ClassMoneyTests : FlowOSTestContext
     [InlineData(111, "Many")]
     public void ThePluralForm_FollowsUkrainianRules(int count, string form) =>
         Assert.Equal("ClassRow.AlertRefund" + form, ClassMoneyText.Plural(count, "ClassRow.AlertRefund"));
+
+    // The host's line is about what the SPACE holds. A person's own item (a student's) sits in a tenant too, but it is not the studio's money to chase; the proof it was
+    // never read is that the client never asked for a scope — it would have thrown.
+    [Fact]
+    public async Task APersonsOwnItems_AreNotTheHostsMoney_AndAreNeverRead()
+    {
+        var rows = new[]
+        {
+            Row(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, forSpace: false),
+            Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, forSpace: false),
+            Row(ActionItemType.MarkAttendance, ActionItemSubjectKind.Slot, forSpace: true),
+        };
+
+        var result = await new ClassMoneyClient(new ThrowingScopeFactory()).GetAsync(rows, CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    private static ActionItemRow Row(ActionItemType type, ActionItemSubjectKind kind, bool forSpace) =>
+        new(new FlowOS.Modules.Notifications.Application.Queries.ActionItemDto(
+                Guid.NewGuid(), type, kind, Guid.NewGuid(), null, DateTimeOffset.UtcNow.AddHours(-1), null,
+                FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemStatus.Open, null, forSpace, Guid.NewGuid()),
+            "Class", SlotA);
+
+    private sealed class ThrowingScopeFactory : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => throw new InvalidOperationException("a person's own item must not be read");
+    }
 
     [Fact]
     public void NoDebt_AndNoRefund_SayNothing()

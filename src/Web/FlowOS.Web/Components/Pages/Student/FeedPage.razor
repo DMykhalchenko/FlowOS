@@ -2504,12 +2504,14 @@
             if (generation != _actionsGeneration || _disposed)
                 return;
 
-            _actionRows = rows;
-            _attendanceSlots = [.. rows.Where(r => r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.MarkAttendance && r.SlotId.HasValue).Select(r => r.SlotId!.Value)];
-            _classMoney = await LoadClassMoneyAsync(rows);
+            // The sums are read before anything is assigned, so a refresh that a newer one supersedes during this await leaves the state as it was, whole.
+            var money = await LoadClassMoneyAsync(rows);
             if (generation != _actionsGeneration || _disposed)
                 return;
 
+            _actionRows = rows;
+            _attendanceSlots = [.. rows.Where(r => r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.MarkAttendance && r.SlotId.HasValue).Select(r => r.SlotId!.Value)];
+            _classMoney = money;
             _actionsLoaded = true;
         }
         catch (Exception ex)
