@@ -47,6 +47,7 @@
         <section aria-label="@Localizer["CreateInstructor.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
                 <FlowLineField Label="@Localizer["CreateInstructor.Name"]"
                                Name="instructor-name"
                                @bind-Value="_model.DisplayName" />

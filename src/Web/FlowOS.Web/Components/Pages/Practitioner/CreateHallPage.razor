@@ -46,6 +46,7 @@
         <section aria-label="@Localizer["CreateHall.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
                 <FlowLineField Label="@Localizer["CreateHall.Name"]"
                                Name="hall-name"
                                @bind-Value="_model.Name" />

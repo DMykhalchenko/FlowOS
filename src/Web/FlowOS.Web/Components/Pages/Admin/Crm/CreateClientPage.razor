@@ -47,6 +47,7 @@
         <section aria-label="@Localizer["CreateClient.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
+                <FlowFormSummary />
                 <FlowForm>
                     @* «Запросити як учня» creates the client and immediately issues its invitation
                        (InviteClientAsStudentHandler, #2168) — the same handler ClientDetail's dock already
