@@ -50,6 +50,11 @@ public interface IEventFeedItem : IFeedItem
     // class says so and its row/avatar render without the discipline aura.
     bool HasDiscipline => true;
 
+    // FlowFilter's «Дисципліна» category (#8115, spec-first #8114) — the taxonomy SLUG of the class's discipline, the
+    // same persisted key the filter matches on (DisciplineDisplayName: the slug is never localised). Null = the row
+    // carries none, so it cannot match a chosen discipline; only the projections of a class with a discipline set it.
+    string? DisciplineKey => null;
+
     // #4046 / DEC-081 — whether StudioName (the context eyebrow) NAMES the row's entity, or merely marks
     // its STATE. FlowCard's accent letter may draw from an entity name; it must never draw from a status
     // word, so a projection whose eyebrow carries a state — not a name — says so here and the letter falls

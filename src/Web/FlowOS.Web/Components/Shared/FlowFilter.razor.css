@@ -1,0 +1,223 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* component-canon §6a-filter / components/FlowFilter/spec.md. Everything over content is glass (D13-L4): the dock's own
+   tone + blur + 1px edge + soft shadow. The FAB and fan sit above the sheet's band (27–28) and the dock's (29–31) so a
+   card can always be closed from the FAB (D13-L1). From 768 there is no FAB: the row + popover is S5 (#7313). */
+.ff-fab,
+.ff-fan {
+    position: fixed;
+    right: 16px;
+    z-index: 40;
+}
+
+.ff-fab {
+    bottom: calc(var(--dock-h) + 15px);
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--dock);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+    color: var(--sumi);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ff-fab.ff-lit,
+.ff-cat.ff-lit {
+    box-shadow: 0 0 0 1.5px var(--take), var(--glass-shadow);
+}
+
+@media (hover: hover) {
+    .ff-fab:hover,
+    .ff-cat:hover {
+        background: color-mix(in srgb, var(--dock) 70%, var(--key-press));
+    }
+}
+
+.ff-fab:focus-visible,
+.ff-cat:focus-visible,
+.ff-option:focus-visible,
+.ff-card-link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.ff-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: var(--take);
+    color: var(--paper);
+    font: 700 11px/20px var(--sans);
+    text-align: center;
+}
+
+.ff-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 26;
+    background: var(--scrim);
+    -webkit-backdrop-filter: var(--scrim-blur);
+    backdrop-filter: var(--scrim-blur);
+}
+
+.ff-fan {
+    right: 20px;
+    bottom: calc(var(--dock-h) + 85px);
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.ff-fan-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ff-fan-label {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 15px;
+    border: 1px solid var(--glass-border);
+    background: var(--dock);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    font: 600 13px var(--sans);
+    color: var(--sumi);
+    white-space: nowrap;
+}
+
+.ff-fan-label em {
+    font-style: normal;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.ff-cat {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--dock);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+    color: var(--sumi);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ff-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 6px 0 14px;
+}
+
+.ff-card-title {
+    margin: 0;
+    font: 500 22px/1.2 var(--serif);
+    color: var(--sumi);
+}
+
+.ff-card-hint {
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+}
+
+.ff-options {
+    display: flex;
+    flex-direction: column;
+}
+
+.ff-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    font: 15px var(--sans);
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ff-option[aria-checked="true"] {
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.ff-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--sumi-3);
+    border-radius: 5px;
+}
+
+.ff-option[aria-checked="true"] .ff-check {
+    background: var(--take);
+    border-color: var(--take);
+    color: var(--paper);
+}
+
+.ff-card-link {
+    display: inline-block;
+    min-height: 44px;
+    margin-top: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 14px var(--sans);
+    color: var(--take-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.ff-card-help {
+    margin: 12px 0 0;
+    font: 13px var(--sans);
+    color: var(--sumi-2);
+}
+
+@media (min-width: 768px) {
+    .ff {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ff-fan-item {
+        animation: ff-fan-in var(--dur-settle) var(--ease-out) backwards;
+    }
+}
+
+@keyframes ff-fan-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
