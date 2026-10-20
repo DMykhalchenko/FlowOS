@@ -2655,6 +2655,36 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
     <value>Students see the rule before they book. During an alarm everyone booked gets a notification with the route to the shelter.</value>
   </data>
+  <data name="Wizard.Premises.Nearby" xml:space="preserve">
+    <value>Nearby</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.Metro" xml:space="preserve">
+    <value>Metro</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.Shelter" xml:space="preserve">
+    <value>Shelter</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.Empty" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.Metres" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.InBuilding" xml:space="preserve">
+    <value>In the building</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.InYard" xml:space="preserve">
+    <value>In the yard</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.DistanceLabel" xml:space="preserve">
+    <value>Distance, m</value>
+  </data>
+  <data name="Wizard.Premises.Nearby.DistanceHint" xml:space="preserve">
+    <value>From 1 to 20,000 metres on foot.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Classes</value>
   </data>

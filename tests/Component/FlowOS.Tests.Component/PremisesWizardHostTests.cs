@@ -348,6 +348,121 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".phs-sheet"));
     }
 
+    // ── slice 4c (#8128): step 3 «Поруч» — the metro and the shelter, each in a sheet ──
+
+    private static string[] NearbyRows(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        [.. cut.FindAll(".premises-near-row").Select(r => r.QuerySelector(".premises-near-label")!.TextContent + " | " + r.QuerySelector(".premises-near-value")!.TextContent)];
+
+    private static async Task SetMetresAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int row, string metres)
+    {
+        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[row].Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-nearby-metres]").Input(metres));
+        await cut.InvokeAsync(() => cut.FindAll(".pns-btn").Last().Click());
+    }
+
+    [Fact]
+    public async Task StepThree_Nearby_ShowsTwoEmptyRows_UnderThePills()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        Assert.Equal(["Metro | Not set", "Shelter | Not set"], NearbyRows(cut));
+    }
+
+    [Fact]
+    public async Task StepThree_Nearby_TheMetroTakesADistance_AndTheRowShowsIt()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await SetMetresAsync(cut, 0, "400");
+
+        Assert.Empty(cut.FindAll(".pns-sheet"));
+        Assert.Equal("Metro | 400 m", NearbyRows(cut)[0]);
+    }
+
+    [Fact]
+    public async Task StepThree_Nearby_TheMetroSheetOffersNoPlaceWord_TheShelterSheetDoes()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[0].Click());
+        Assert.Empty(cut.FindAll(".pns-choice"));
+    }
+
+    [Fact]
+    public async Task StepThree_Nearby_TheShelterTakesAPlaceWord_InsteadOfADistance()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[1].Click());
+        Assert.Equal(3, cut.FindAll(".pns-choice").Count);
+        await cut.InvokeAsync(() => cut.FindAll(".pns-choice")[2].Click());
+        Assert.Empty(cut.FindAll("input[name=premises-nearby-metres]"));
+        await cut.InvokeAsync(() => cut.FindAll(".pns-btn").Last().Click());
+
+        Assert.Equal("Shelter | In the yard", NearbyRows(cut)[1]);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("20001")]
+    [InlineData("")]
+    [InlineData("-5")]
+    public async Task StepThree_Nearby_TheSheetRefusesADistanceOutsideTheDomainsBound(string typed)
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[0].Click());
+
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-nearby-metres]").Input(typed));
+
+        Assert.True(cut.FindAll(".pns-btn").Last().HasAttribute("disabled"));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("20000")]
+    public async Task StepThree_Nearby_TheBoundsThemselvesAreAccepted(string typed)
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await SetMetresAsync(cut, 0, typed);
+
+        Assert.Equal(typed == "1" ? "Metro | 1 m" : "Metro | 20,000 m", NearbyRows(cut)[0]);
+    }
+
+    [Fact]
+    public async Task StepThree_Nearby_ARowIsNotSetUntilDone_AndCanBeRemoved()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[0].Click());
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-nearby-metres]").Input("250"));
+        await cut.InvokeAsync(() => cut.Find(".fsh-scrim").Click());
+        Assert.Equal("Metro | Not set", NearbyRows(cut)[0]);
+
+        await SetMetresAsync(cut, 0, "250");
+        await cut.InvokeAsync(() => cut.FindAll(".premises-near-row")[0].Click());
+        await cut.InvokeAsync(() => cut.Find(".pns-btn--quiet").Click());
+
+        Assert.Equal("Metro | Not set", NearbyRows(cut)[0]);
+    }
+
+    [Fact]
+    public async Task StepThree_Nearby_IsOptional_NextNeverWaitsForIt()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        Assert.Empty(cut.FindAll(".premises-near-row"));
+    }
+
     private static async Task AddOwnAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name)
     {
         await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());

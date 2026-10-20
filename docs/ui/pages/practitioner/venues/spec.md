@@ -137,6 +137,15 @@ A window does not cross midnight (B-2): a row's end is later than its start on t
 
 **Slices of steps 3–4 (owner, 2026-10-18 14:20, DEC-368).** «4a» the condition pills (D48, the top 8) → «4b» the detail sheet and «+ Додати своє» → «4c» «Поруч» → «4d» «Під час тривоги» (D16-S4). It is the order the work is built in, not a renumbering of the steps above; everything is behind `Release.Spaces.PremisesWizard`.
 
+**Step 3, «Поруч» (slice 4c, #8128; D16-S3, board W3-03c / NewSpace3).** Under the condition pills of step 3 a second group «Поруч» — **two rows**, not pills: «Метро» and «Укриття». A row is a 52 px button: the label, its value on the right («400 м», «у дворі», or the hint «Не вказано» when empty) and a chevron. A tap opens a sheet, the same pattern as the hours sheet of a condition (D48-A3) — **nothing is set until «Готово»**, «Прибрати» clears a row that is set.
+
+| Row | The sheet asks | Bound |
+|---|---|---|
+| Метро | a distance in metres | 1–20 000 (the domain's, `PlaceNearby`, #7344) |
+| Укриття | one of three: «Відстань» (then the number), «У будівлі», «У дворі» — never both a word and a number | the same bound; the place word answers only for the shelter |
+
+The shelter row says WHERE it is (a distance or a place word); its walking minutes and the alarm rule are step 4 (DEC-359). «Поруч» is optional — an empty group is «no opinion», and «Далі» never waits for it. Held in the wizard host until «Створити»; saving is the finale's job (`SetPlaceNearbyCommand`). The board draws the rows and no sheet, so the sheet is **this slice's decision** (source: D48-A3, the same «tap → sheet» for a detail). **The board's parking row is not built, by the owner's word (2026-10-20, DEC-370):** parking is the D48 amenity «Парковка — безкоштовна / платна», and «Поруч» holds only external places — the metro and the shelter; the row «Під назвою на сторінці · до 2» that the board shows below them (D19-S3) is a separate slice and is not built here.
+
 **The texts «Свій розклад» / «Обидва» (owner, 2026-10-18 14:20).** The author's drafts go into the PR as a block «Тексти на погодження» and the owner edits them; until then the drafts stay behind the flag.
 
 ### «Створити» — two entries, what each saves, in which order, and what a failure leaves (#7359, owner rulings 2026-10-18)
