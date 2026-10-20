@@ -404,6 +404,10 @@ The teacher's own trust ledger — direction, direction by counterpart role, and
 - **Required states.** loading (skeleton matching a row, 150ms show-delay — the cell's own, not a bare «Завантаження…» line) · empty/opt-in (above) · ready · below-the-floor · opening (pending) · opening-failed. A failed read bubbles to the shell `ErrorBoundary` exactly as the other cells' loaders do (`Feed.Error` + Retry on the active cell).
 - **Not adding.** A number, a score, a chart, a badge, a share affordance, a per-act detail sheet, any public projection, a «закрити реєстр» (closing is not a thing the ledger supports — append-only), a notification when trust moves.
 
+## The unified filter on «Розклад» (#8115 — FlowFilter S1, spec-first #8114)
+
+The Host's «Розклад» (`studio`), on a phone, is the first cell to carry [`FlowFilter`](../../../components/FlowFilter/spec.md): the FAB, the fan and the category card, with only «Пошук» (the same `?q=`) and «Дисципліна» wired. The FAB is fixed-position and moves nothing pinned (#3332). A narrowing names itself in a line at the list's «зараз» end — `fd-filter-line`, the same place and the same rule as the period line (page-canon §6 → *A narrowing names itself*, #6388) — values left, «Скинути» right. A discipline that leaves no rows shows «За цими умовами нічого немає.» + «Скинути», distinct from the cell's own empty state; «Пошук» keeps its own «no results» text. «Скинути» clears the discipline and `?q=`, nothing else. The choice is held for the circuit and dropped on a ring switch, like `?q=`; the period and sub-view axes on the plate are untouched until S2. What S1 does not do is listed in the component spec → *S1 as built*.
+
 ## Item-open detail — master-detail / bottom-sheet (#2004, #2130)
 
 Mockup: [`./item-open.mockup.html`](./item-open.mockup.html). Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven flat list, no 3D, #2382).

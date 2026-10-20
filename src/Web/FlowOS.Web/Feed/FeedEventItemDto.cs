@@ -35,7 +35,9 @@ public sealed record FeedEventItemDto(
     // #6767 — see IEventFeedItem.IsIndividual.
     bool IsIndividual = false,
     // #6833 — see IEventFeedItem.SeriesMore.
-    int SeriesMore = 0) : IEventFeedItem
+    int SeriesMore = 0,
+    // #8115 — see IEventFeedItem.DisciplineKey.
+    string? DisciplineKey = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -47,4 +49,5 @@ public sealed record FeedEventItemDto(
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
     ViewerAttendanceMark IEventFeedItem.ViewerPastMark => PastMark;
     int? IEventFeedItem.RunAttendedCount => AttendedCount;
+    string? IEventFeedItem.DisciplineKey => DisciplineKey;
 }

@@ -1,0 +1,204 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* FlowFilter — the unified filter (component-canon §6a-filter, D13-F1…F6, spec-first #8114): a 56px glass FAB
+   → a fan of categories → a category card (a FlowSheet, so swipe-down, Escape and the scrim are the sheet's
+   own and step back to the fan). It owns no data — a surface hands it categories and reads the choice back —
+   and hides itself from 768, where the categories are a row and the card a popover (S5, #7313). *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="ff" @onkeydown="OnKeyDown">
+    @if (_layer == Layer.Fan)
+    {
+        <div class="ff-scrim" @onclick="CloseAsync" aria-hidden="true"></div>
+        <div class="ff-fan" role="menu" aria-label="@Localizer["Filter.Fab"]">
+            @foreach (var category in Categories)
+            {
+                var id = category.Id;
+                <div class="ff-fan-item">
+                    <span class="ff-fan-label">@category.Label@if (category.IsNarrowed){<text> · </text><em>@FanValue(category)</em>}</span>
+                    <button type="button" role="menuitem" class="@(category.IsNarrowed ? "ff-cat ff-lit" : "ff-cat")"
+                            aria-label="@CategoryName(category)" @onclick="@(() => OpenCard(id))"
+                            @onfocus="@(() => _focused = id)" @ref="_catButtons[id]">
+                        <FlowIcon Name="@category.Icon" Size="22" />
+                    </button>
+                </div>
+            }
+        </div>
+    }
+    @if (_layer == Layer.Card && OpenCategory is { } card)
+    {
+        <FlowSheet Label="@card.Label" OnClose="BackToFanAsync" CssClass="ff-card">
+            <div class="ff-card-head">
+                <h2 class="ff-card-title">@card.Label</h2>
+                <span class="ff-card-hint">@CardHint(card)</span>
+            </div>
+            @if (card.Kind == FilterCategoryKind.Search)
+            {
+                <FlowLineField Label="@Localizer["Filter.SearchPlaceholder"]" Name="filter-search" Type="search"
+                               Value="@(card.Selected.FirstOrDefault() ?? string.Empty)" ValueChanged="@(v => ApplyAsync(card.Id, string.IsNullOrWhiteSpace(v) ? [] : [v!.Trim()]))" />
+                @if (OnSearchAll.HasDelegate)
+                {
+                    <button type="button" class="ff-card-link" @onclick="@(() => OnSearchAll.InvokeAsync(card.Selected.FirstOrDefault()))">@Localizer["Filter.SearchAll"]</button>
+                }
+                <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
+            }
+            else
+            {
+                <div class="ff-options" role="group" aria-label="@card.Label">
+                    @foreach (var option in card.Options)
+                    {
+                        var key = option.Key;
+                        var on = card.Selected.Contains(key);
+                        <button type="button" role="@(card.Kind == FilterCategoryKind.Multi ? "checkbox" : "radio")" class="ff-option"
+                                aria-checked="@(on ? "true" : "false")" @onclick="@(() => PickAsync(card, key))">
+                            <span>@option.Label</span>
+                            <span class="ff-check" aria-hidden="true">@if (on){<FlowIcon Name="check" Size="14" />}</span>
+                        </button>
+                    }
+                </div>
+            }
+        </FlowSheet>
+    }
+    <button type="button" @ref="_fab" class="@(Narrowed > 0 && _layer == Layer.Rest ? "ff-fab ff-lit" : "ff-fab")"
+            aria-label="@FabName" title="@FabName" aria-haspopup="menu" aria-expanded="@(_layer == Layer.Rest ? "false" : "true")"
+            @onclick="ToggleAsync">
+        <FlowIcon Name="@(_layer == Layer.Rest ? "filter" : "close")" Size="22" />
+        @if (Narrowed > 0 && _layer == Layer.Rest)
+        {
+            <span class="ff-badge" aria-hidden="true">@Narrowed</span>
+        }
+    </button>
+</div>
+
+@code {
+    private enum Layer { Rest, Fan, Card }
+
+    /// <summary>The categories this cell can be narrowed by, in fan order: the first is nearest the thumb.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<FilterCategory> Categories { get; set; } = [];
+
+    /// <summary>A choice was made: the category and its new keys (empty = back to the default).</summary>
+    [Parameter] public EventCallback<FilterChange> OnChange { get; set; }
+
+    /// <summary>«Шукати в усіх стрічках →» — rendered only when the surface can honour it.</summary>
+    [Parameter] public EventCallback<string?> OnSearchAll { get; set; }
+
+    private Layer _layer = Layer.Rest;
+    private string? _cardId;
+    private string? _returnTo;
+    private string? _focused;
+    private bool _refocus;
+    private ElementReference _fab;
+    private readonly Dictionary<string, ElementReference> _catButtons = [];
+
+    private int Narrowed => Categories.Count(c => c.IsNarrowed);
+    private FilterCategory? OpenCategory => Categories.FirstOrDefault(c => c.Id == _cardId);
+    private string FabName => Narrowed > 0 ? string.Format(Localizer["Filter.FabNarrowed"].Value, Narrowed) : Localizer["Filter.Fab"].Value;
+
+    private static string FanValue(FilterCategory c) =>
+        c.Kind == FilterCategoryKind.Multi && c.Selected.Count > 1 ? c.Selected.Count.ToString() : c.ValueText;
+
+    private string CategoryName(FilterCategory c) => c.IsNarrowed ? $"{c.Label} · {FanValue(c)}" : c.Label;
+
+    private string CardHint(FilterCategory c) => c.Kind switch
+    {
+        FilterCategoryKind.Search => string.Empty,
+        _ when !c.IsNarrowed => Localizer["Filter.AllValue"].Value,
+        FilterCategoryKind.Multi => string.Format(Localizer["Filter.Selected"].Value, c.Selected.Count),
+        _ => c.ValueText,
+    };
+
+    private Task ToggleAsync()
+    {
+        _layer = _layer == Layer.Rest ? Layer.Fan : Layer.Rest;
+        _cardId = null;
+        _refocus = _layer == Layer.Rest;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseAsync()
+    {
+        _layer = Layer.Rest;
+        _cardId = null;
+        _refocus = true;
+        return Task.CompletedTask;
+    }
+
+    private void OpenCard(string id)
+    {
+        _cardId = id;
+        _returnTo = id;
+        _layer = Layer.Card;
+    }
+
+    // The scrim, a swipe down and Escape all return a card to the fan (D13-F2, D12-A2).
+    private Task BackToFanAsync()
+    {
+        _layer = Layer.Fan;
+        _cardId = null;
+        _refocus = _returnTo is not null;
+        return Task.CompletedTask;
+    }
+
+    // The fan is a role="menu": Escape closes it, and the arrows move between its buttons in the order they stand on screen — the
+    // first category is nearest the FAB, so ArrowUp goes to the next one and ArrowDown back toward the thumb.
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (_layer != Layer.Fan)
+            return;
+        if (e.Key == "Escape")
+        {
+            await CloseAsync();
+            return;
+        }
+
+        var step = e.Key switch { "ArrowUp" => 1, "ArrowDown" => -1, _ => 0 };
+        if (step == 0 || _focused is null)
+            return;
+        var at = Categories.ToList().FindIndex(c => c.Id == _focused);
+        if (at < 0 || at + step < 0 || at + step >= Categories.Count)
+            return;
+        var target = Categories[at + step].Id;
+        if (_catButtons.TryGetValue(target, out var button))
+            await FocusAsync(button);
+    }
+
+    // A focus that cannot land (the element left the page between the render and the call) must not take the circuit down.
+    private static async Task FocusAsync(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync();
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    private Task PickAsync(FilterCategory card, string key)
+    {
+        IReadOnlyList<string> values = card.Kind == FilterCategoryKind.Multi
+            ? (card.Selected.Contains(key) ? [.. card.Selected.Where(k => k != key)] : [.. card.Selected, key])
+            : (card.Selected.Contains(key) ? [] : [key]);
+        return ApplyAsync(card.Id, values);
+    }
+
+    private async Task ApplyAsync(string id, IReadOnlyList<string> values)
+    {
+        await OnChange.InvokeAsync(new FilterChange(id, values));
+        if (OpenCategory is { Kind: FilterCategoryKind.Single })
+            await BackToFanAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_refocus)
+            return;
+        _refocus = false;
+        if (_layer == Layer.Rest)
+            await FocusAsync(_fab);
+        else if (_layer == Layer.Fan && _returnTo is { } id && Categories.Any(c => c.Id == id) && _catButtons.TryGetValue(id, out var button))
+            await FocusAsync(button);
+    }
+}
