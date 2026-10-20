@@ -168,6 +168,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/practitioner/venues` | `Practitioner/VenuesPage.razor` | `drill-in` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
 | `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | `drill-in` | auth |
 | `/practitioner/spaces/new` | `Practitioner/NewSpacePage.razor` | `drill-in` | auth — #7359, the «Новий простір» entry of the premises wizard; dark behind `Release.Spaces.PremisesWizard` (unknown address while off); spec: `practitioner/venues/spec.md` → Premises wizard |
+| `/practitioner/spaces/new-hall` | `Practitioner/NewHallPage.razor` | `drill-in` | auth — #8136, the hall mode of the premises wizard («Додати зал») on its own address until its «Створити» exists (slice 5b-5); dark behind `Release.Spaces.PremisesWizard` (unknown address while off); `/practitioner/venues/new` keeps the flat form; spec: `practitioner/venues/spec.md` → Premises wizard |
 
 > Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар, not
 > as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `content*`, `venues*`,

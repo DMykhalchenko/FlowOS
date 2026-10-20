@@ -12,6 +12,9 @@ public interface IPremisesClient
 {
     // Advisory, for the «вільна ✓» of step 2: the write (`Tenant.ChangeSlug`, `ix_tenants_slug`) still decides.
     Task<bool> IsSlugAvailableAsync(TenantId tenantId, string slug, CancellationToken cancellationToken);
+
+    // The kind and the mode of the space a hall is being added to — shown read-only on the hall step of «Додати зал».
+    Task<PremisesProfileDto> GetProfileAsync(TenantId tenantId, CancellationToken cancellationToken);
 }
 
 public sealed class PremisesClient : IPremisesClient
@@ -25,5 +28,13 @@ public sealed class PremisesClient : IPremisesClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<IsStudioSlugAvailableHandler>();
         return await handler.HandleAsync(new IsStudioSlugAvailableQuery(slug, tenantId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PremisesProfileDto> GetProfileAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<GetPremisesProfileHandler>()
+            .HandleAsync(new GetPremisesProfileQuery(tenantId), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -7,6 +7,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -466,6 +467,134 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".premises-near-row"));
     }
 
+    // ── slice 5b-1 (#8136): «Додати зал» — the hall mode and the hall step ──
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHallHost()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim("tenant_id", _tenant.Value.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<PremisesWizardHost>(c => c.Add(p => p.Mode, PremisesWizardMode.Hall)));
+    }
+
+    private static async Task TypeHallAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name, string capacity)
+    {
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hall-name]").Input(name));
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hall-capacity]").Input(capacity));
+    }
+
+    [Fact]
+    public void HallMode_HasTwoSteps_TheHallStepFirst_AndNoSpaceRows()
+    {
+        var cut = RenderHallHost();
+
+        Assert.Equal(2, cut.FindAll(".wiz-seg").Count);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hall-name]"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hall-capacity]"));
+        Assert.Empty(cut.FindAll(".premises-near-row"));
+        Assert.Empty(cut.FindAll("input[name=premises-slug]"));
+    }
+
+    [Fact]
+    public void HallMode_ShowsTheSpacesKindAndMode_ReadOnly_ReadForTheViewersOwnTenant()
+    {
+        var cut = RenderHallHost();
+
+        cut.WaitForAssertion(() =>
+        {
+            var lines = cut.FindAll(".premises-hall-profile dd").Select(d => d.TextContent).ToArray();
+            Assert.Equal(["Classroom", "Both"], lines);
+        });
+        Assert.Contains(_tenant, _premises.AskedBy);
+        Assert.Empty(cut.FindAll(".premises-hall-profile input, .premises-hall-profile button"));
+    }
+
+    [Fact]
+    public void HallMode_ASpaceThatIsNotFound_ShowsNoProfile_NotADefaultOne()
+    {
+        _premises.ProfileMissing = true;
+
+        var cut = RenderHallHost();
+
+        Assert.Empty(cut.FindAll(".premises-hall-profile"));
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hall-name]"));
+    }
+
+    [Theory]
+    [InlineData("", "10", false)]
+    [InlineData("Hall A", "", false)]
+    [InlineData("Hall A", "0", false)]
+    [InlineData("Hall A", "501", false)]
+    [InlineData("Hall A", "-3", false)]
+    [InlineData("Hall A", "+5", false)]
+    [InlineData("Hall A", "1,000", false)]
+    [InlineData("Hall A", "1", true)]
+    [InlineData("Hall A", "500", true)]
+    public async Task HallMode_NextWaitsForANameAndACapacityOfOneToFiveHundred(string name, string capacity, bool expected)
+    {
+        var cut = RenderHallHost();
+        await TypeHallAsync(cut, name, capacity);
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal(expected, cut.FindAll(".wiz-seg")[1].GetAttribute("aria-current") == "step");
+    }
+
+    // A photo is cropped in a sheet and held in the host as bytes; the step shows the preview. Found by the architecture guard: the preview was handed the TEXT of the
+    // field's name until the parameter was written with its @.
+    [Fact]
+    public void HallMode_APickedPhoto_ShowsItsPreview_AsAnImageNotAFieldName()
+    {
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
+        var cut = RenderHallHost();
+        Assert.Empty(cut.FindAll(".premises-hall-photo-preview"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsh-sheet")));
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+
+        cut.WaitForAssertion(() => Assert.StartsWith("data:image/jpeg;base64,", cut.Find(".premises-hall-photo-preview").GetAttribute("src")));
+    }
+
+    // The stepper is a second way forward: a jump from a step whose rule is not met is refused like «Далі», a jump back is free.
+    [Fact]
+    public async Task HallMode_TheStepperRefusesAJumpForwardFromAnIncompleteHallStep_AndAllowsItOnceComplete()
+    {
+        var cut = RenderHallHost();
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[1].Click());
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+
+        await TypeHallAsync(cut, "Hall A", "12");
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[1].Click());
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[1].GetAttribute("aria-current"));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[0].Click());
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+    }
+
+    [Fact]
+    public async Task HallMode_StepFive_IsEmptyForNow_AndBackReturnsToTheHallWithItsValues()
+    {
+        var cut = RenderHallHost();
+        await TypeHallAsync(cut, "Hall A", "12");
+        await PressAsync(cut, 2);
+
+        Assert.Empty(cut.FindAll("input[name=premises-hall-name]"));
+
+        await PressAsync(cut, 0);
+
+        Assert.Equal("Hall A", cut.Find("input[name=premises-hall-name]").GetAttribute("value"));
+        Assert.Equal("12", cut.Find("input[name=premises-hall-capacity]").GetAttribute("value"));
+    }
+
     private static async Task AddOwnAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name)
     {
         await cut.InvokeAsync(() => cut.Find(".premises-cond-add").Click());
@@ -660,8 +789,17 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll(".premises-rule")[2].GetAttribute("aria-checked"));
     }
 
-    private sealed class FakePremisesClient : IPremisesClient
+    internal sealed class FakePremisesClient : IPremisesClient
     {
+        public FlowOS.Modules.Platform.Application.Tenants.PremisesProfileDto Profile { get; set; } = new(FlowOS.Modules.Platform.Domain.Tenants.PremisesKind.Classroom, FlowOS.Modules.Platform.Domain.Tenants.OperatingMode.Both);
+        public bool ProfileMissing { get; set; }
+
+        public Task<FlowOS.Modules.Platform.Application.Tenants.PremisesProfileDto> GetProfileAsync(TenantId tenantId, CancellationToken cancellationToken)
+        {
+            AskedBy.Add(tenantId);
+            return ProfileMissing ? throw new InvalidOperationException("tenant.not_found") : Task.FromResult(Profile);
+        }
+
         public bool Fail { get; set; }
         public HashSet<string> Taken { get; } = [];
         public List<string> Asked { get; } = [];
