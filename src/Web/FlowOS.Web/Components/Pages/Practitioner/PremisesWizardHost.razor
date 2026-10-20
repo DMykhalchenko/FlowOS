@@ -1,14 +1,17 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Places
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
+@using System.Globalization
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IPremisesClient Premises
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -39,32 +42,50 @@ else
                      OnDraft="NotYetAsync"
                      OnFinish="NotYetAsync"
                      OnStepRequested="GoToAsync">
-        @if (_step == 1)
+        @if (Mode == PremisesWizardMode.Hall)
         {
-            <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
+            @if (_step == 1)
+            {
+                <PremisesHallStep @bind-Name="_hallName" @bind-Capacity="_hallCapacity" Profile="_profile" PhotoPreview="@_hallPhotoPreview" OnPhoto="HallPhoto" />
+            }
         }
-        else if (_step == 2)
+        else
         {
-            <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
-        }
-        else if (_step == 4)
-        {
-            <PremisesStepFour @bind-Where="_shelterWhere" @bind-Minutes="_shelterMinutes" @bind-Rule="_shelterRule" @bind-Transfer="_shelterTransfer" />
-        }
-        else if (_step == 3)
-        {
-            <PremisesStepThree Chosen="_amenities" Own="_own"
-                               OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn"
-                               Nearby="_nearby" OnNearby="SetNearby" />
+            @if (_step == 1)
+            {
+                <PremisesStepOne @bind-Kind="_kind" @bind-Mode="_mode" />
+            }
+            else if (_step == 2)
+            {
+                <PremisesStepTwo TenantId="_tenantId.Value" @bind-Name="_name" @bind-Slug="_slug" @bind-City="_city" />
+            }
+            else if (_step == 4)
+            {
+                <PremisesStepFour @bind-Where="_shelterWhere" @bind-Minutes="_shelterMinutes" @bind-Rule="_shelterRule" @bind-Transfer="_shelterTransfer" />
+            }
+            else if (_step == 3)
+            {
+                <PremisesStepThree Chosen="_amenities" Own="_own"
+                                   OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn"
+                                   Nearby="_nearby" OnNearby="SetNearby" />
+            }
         }
     </FlowWizardShell>
 }
 
 @code {
-    private const int StepCount = 5;
+    private int StepCount => Mode == PremisesWizardMode.Hall ? 2 : 5;
     private const string VenuesHref = "/practitioner/venues";
 
+    // `Space` creates a new space (five steps); `Hall` adds a hall to the space the person has (the hall step, then step 5) — #8136.
+    [Parameter] public PremisesWizardMode Mode { get; set; } = PremisesWizardMode.Space;
+
     private int _step = 1;
+    private string _hallName = string.Empty;
+    private string _hallCapacity = string.Empty;
+    private string? _hallPhotoPreview;
+    private CroppedImage? _hallPhoto;
+    private PremisesProfileDto? _profile;
     private PremisesKind _kind = PremisesKind.Studio;
     private OperatingMode _mode = OperatingMode.Rental;
     private string _name = string.Empty;
@@ -83,12 +104,26 @@ else
 
     // A step with a rule says so here: step 2 cannot go on without a name and an address for the page (the city is optional); step 4 can be left without a shelter,
     // but a shelter that is named needs its minutes (0–30) and, for the rule that pauses the class, its threshold (1–240) — the aggregate refuses the rest at save.
-    private bool CanNext => _step switch
+    private bool CanNext => Mode == PremisesWizardMode.Hall
+        ? _step != 1 || HallStepIsComplete
+        : _step switch
+        {
+            2 => !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_slug),
+            4 => string.IsNullOrWhiteSpace(_shelterWhere) || ShelterIsComplete,
+            _ => true,
+        };
+
+    // The hall step cannot go on without a name and a capacity the aggregate accepts (1–500); the photo is optional.
+    private bool HallStepIsComplete =>
+        !string.IsNullOrWhiteSpace(_hallName)
+        && int.TryParse(_hallCapacity, NumberStyles.None, CultureInfo.InvariantCulture, out var capacity)
+        && capacity is >= 1 and <= PremisesHallStep.MaxCapacity;
+
+    private void HallPhoto(CroppedImage image)
     {
-        2 => !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_slug),
-        4 => string.IsNullOrWhiteSpace(_shelterWhere) || ShelterIsComplete,
-        _ => true,
-    };
+        _hallPhoto = image;
+        _hallPhotoPreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
+    }
 
     private bool ShelterIsComplete =>
         int.TryParse(_shelterMinutes, out var minutes) && minutes is >= 0 and <= PlaceAmenity.MaxShelterMinutes
@@ -106,14 +141,29 @@ else
                 _tenantId = id;
         }
 
-        _titles =
-        [
-            Shared["Wizard.Premises.Step1"].Value,
-            Shared["Wizard.Premises.Step2"].Value,
-            Shared["Wizard.Premises.Step3"].Value,
-            Shared["Wizard.Premises.Step4"].Value,
-            Shared["Wizard.Premises.Step5"].Value,
-        ];
+        _titles = Mode == PremisesWizardMode.Hall
+            ? [Shared["Wizard.Premises.StepHall"].Value, Shared["Wizard.Premises.Step5"].Value]
+            :
+            [
+                Shared["Wizard.Premises.Step1"].Value,
+                Shared["Wizard.Premises.Step2"].Value,
+                Shared["Wizard.Premises.Step3"].Value,
+                Shared["Wizard.Premises.Step4"].Value,
+                Shared["Wizard.Premises.Step5"].Value,
+            ];
+
+        // Read-only on the hall step: the space's kind and mode. A space it cannot find is no profile, never a default one.
+        if (Mode == PremisesWizardMode.Hall && _tenantId is { } tenant)
+        {
+            try
+            {
+                _profile = await Premises.GetProfileAsync(tenant, CancellationToken.None);
+            }
+            catch (InvalidOperationException)
+            {
+                _profile = null;
+            }
+        }
     }
 
     private void ChooseAmenity((string Key, int? Hours) choice) => _amenities[choice.Key] = choice.Hours;

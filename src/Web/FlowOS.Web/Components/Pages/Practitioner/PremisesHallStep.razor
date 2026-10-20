@@ -1,0 +1,93 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Platform.Application.Tenants
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (#8136, slice 5b-1) — the hall step of «Додати зал»: the name, the capacity and an optional photo of the hall being added, and the space's kind and mode as READ-ONLY lines
+   (they belong to the space, #7343 — a hall added to it does not choose them again). The photo is held in the host as the cropped bytes until «Створити», like the logo. *@
+
+<div class="premises-step">
+    <FlowLineField Label="@Shared["Wizard.Premises.HallName"].Value"
+                   Name="premises-hall-name"
+                   Value="@Name"
+                   OnLiveInput="value => NameChanged.InvokeAsync(value ?? string.Empty)"
+                   Required="true" />
+
+    <FlowLineField Label="@Shared["Wizard.Premises.HallCapacity"].Value"
+                   Name="premises-hall-capacity"
+                   Type="number"
+                   Value="@Capacity"
+                   OnLiveInput="value => CapacityChanged.InvokeAsync(value ?? string.Empty)"
+                   Required="true" />
+
+    @if (Profile is { } profile)
+    {
+        <dl class="premises-hall-profile">
+            <div>
+                <dt>@Shared["Wizard.Premises.Kind"].Value</dt>
+                <dd>@KindName(profile.Kind)</dd>
+            </div>
+            <div>
+                <dt>@Shared["Wizard.Premises.Mode"].Value</dt>
+                <dd>@ModeName(profile.Mode)</dd>
+            </div>
+        </dl>
+        <p class="premises-step-hint">@Shared["Wizard.Premises.HallProfileNote"].Value</p>
+    }
+
+    <div class="premises-hall-photo">
+        @if (PhotoPreview is not null)
+        {
+            <img src="@PhotoPreview" alt="@Shared["Wizard.Premises.HallPhotoAlt"].Value" class="premises-hall-photo-preview" />
+        }
+        <FlowUpload Label="@Shared["Wizard.Premises.HallPhotoAdd"].Value"
+                    CropShape="CropShape.Wide"
+                    OnCropped="OnPhoto"
+                    OnTooLarge="@(_ => _photoError = Shared["Wizard.Premises.HallPhotoTooLarge"].Value)"
+                    OnUnsupported="@(() => _photoError = Shared["Wizard.Premises.HallPhotoError"].Value)" />
+        @if (!string.IsNullOrWhiteSpace(_photoError))
+        {
+            <p class="premises-hall-photo-error" role="alert">@_photoError</p>
+        }
+    </div>
+</div>
+
+@code {
+    public const int MaxCapacity = 500;
+
+    [Parameter] public string Name { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> NameChanged { get; set; }
+    [Parameter] public string Capacity { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> CapacityChanged { get; set; }
+    [Parameter] public PremisesProfileDto? Profile { get; set; }
+    [Parameter] public string? PhotoPreview { get; set; }
+    [Parameter] public EventCallback<CroppedImage> OnPhoto { get; set; }
+
+    private string? _photoError;
+
+    protected override void OnParametersSet()
+    {
+        if (PhotoPreview is not null)
+            _photoError = null;
+    }
+
+    private string KindName(PremisesKind kind) => kind switch
+    {
+        PremisesKind.Studio => Shared["Wizard.Premises.Kind.Studio"].Value,
+        PremisesKind.Hall => Shared["Wizard.Premises.Kind.Hall"].Value,
+        PremisesKind.Classroom => Shared["Wizard.Premises.Kind.Classroom"].Value,
+        PremisesKind.Coworking => Shared["Wizard.Premises.Kind.Coworking"].Value,
+        PremisesKind.Office => Shared["Wizard.Premises.Kind.Office"].Value,
+        _ => string.Empty,
+    };
+
+    private string ModeName(OperatingMode mode) => mode switch
+    {
+        OperatingMode.Rental => Shared["Wizard.Premises.Mode.Rental"].Value,
+        OperatingMode.OwnSchedule => Shared["Wizard.Premises.Mode.OwnSchedule"].Value,
+        OperatingMode.Both => Shared["Wizard.Premises.Mode.Both"].Value,
+        _ => string.Empty,
+    };
+}
