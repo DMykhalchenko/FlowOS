@@ -50,6 +50,10 @@ Owner-confirmed exclusions (2026-09-29, via #6495's clarifying questions — non
 - Colour is never the only signal (§9).
 - **Every text line is one line (#7226).** The eyebrow (studio name), the title and the detail each truncate with an ellipsis (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`). The eyebrow alone lacked it, so a long studio name wrapped and broke the row height (owner report, 2026-10-09).
 
+## The D13 class row (spec-first #8120, built by #8121)
+
+The calendar's day list carries the same **class row** as the feed (`FlowFeedItem` → *The class row — D13*): one line `time · title · teacher short · format mark · state`, up to two marks, one state, an alert line only when an action is needed. `CalendarDayRow` becomes a thin host of that row, and what is below describes the shipped row until #8121 replaces it. **What the calendar keeps of its own** — two decisions, neither on a board: **Decision: the source chip («Викладач» / «Студія», #6962/#7226) stays in the row's top-right corner, above the state** — source: #6962/#7226, the chip is the calendar's only way to tell a followed class from its own, and D13 does not remove the source filter; **Decision: «Індивідуальне» (#6767) is drawn as a plain word after the teacher short** — source: #6767 (the type is a word, not a meter), the state slot belongs to the one state of D13-R3. The studio eyebrow is dropped with the avatar (the day-panel header names the day, the sheet names the studio) — an open point for a calendar that mixes studios (see FlowFeedItem → *Open points*). Week mode keeps `FlowCard` until the week grid takes the row (S-later); nothing here changes that.
+
 ## States
 
 `default` only. The day-panel owns loading (`FlowCalendar`'s skeleton). An empty day renders no row and no note — `Calendar.DayEmpty` is deleted (#7226).
