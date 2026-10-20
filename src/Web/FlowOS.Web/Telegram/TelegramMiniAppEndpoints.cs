@@ -7,7 +7,7 @@ namespace FlowOS.Web.Telegram;
 
 internal static class TelegramMiniAppEndpoints
 {
-    private static readonly Meter Meter = new("FlowOS.Telegram");
+    private static readonly Meter Meter = new(FlowOS.Modules.Telegram.Application.TelegramUpdateDispatcher.MeterName);
     private static readonly Counter<long> AuthCounter =
         Meter.CreateCounter<long>("flowos_telegram_miniapp_auth_total");
 

@@ -19,6 +19,9 @@ public sealed class TelegramUpdateDispatcher
     private readonly Counter<long> _skippedCounter;
     private readonly Histogram<double> _handlerDuration;
 
+    // #7244 — the meter of every Telegram counter (this dispatcher's and the Mini App auth counter in Web); ObservabilityExtensions registers it by this name.
+    public const string MeterName = "FlowOS.Telegram";
+
     public TelegramUpdateDispatcher(
         IEnumerable<ITelegramUpdateHandler> handlers,
         ITelegramDeduplicationStore dedup,
@@ -29,7 +32,7 @@ public sealed class TelegramUpdateDispatcher
         _dedup = dedup;
         _logger = logger;
 
-        var meter = meterFactory.Create("FlowOS.Telegram");
+        var meter = meterFactory.Create(MeterName);
         _receivedCounter = meter.CreateCounter<long>("flowos_telegram_updates_received_total");
         _processedCounter = meter.CreateCounter<long>("flowos_telegram_updates_processed_total");
         _failedCounter = meter.CreateCounter<long>("flowos_telegram_updates_failed_total");
