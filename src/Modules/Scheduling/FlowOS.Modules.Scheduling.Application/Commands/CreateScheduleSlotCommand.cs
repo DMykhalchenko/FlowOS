@@ -71,7 +71,11 @@ public sealed record CreateScheduleSlotCommand(
     // so it overrides the CreatedByActorId/HostLease resolution below. `HostStudio` is refused here (a
     // foreign-studio class is a hosting request, DEC-249 D21-K1); only `Self`/`OwnSpace` are accepted in
     // #7421. Null keeps every existing caller unchanged — the organiser is then derived from the owner.
-    SlotOrganizer? Organizer = null);
+    SlotOrganizer? Organizer = null,
+    // DEC-250 (#7423) — the payment terms chosen in the wizard (timing + trial offer). Null = the default
+    // (OnSite + None), today's behaviour. A studio class's Timing is unread (the studio policy governs); the
+    // trial offer is always the slot's.
+    PaymentTerms? PaymentTerms = null);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -208,7 +212,8 @@ public sealed class CreateScheduleSlotHandler
             geoLocation: command.GeoLocation,
             byInvitation: command.ByInvitation,
             format: command.Format,
-            meetingLink: command.MeetingLink);
+            meetingLink: command.MeetingLink,
+            paymentTerms: command.PaymentTerms);
 
         if (command.OpenForBooking)
             slot.OpenBooking();

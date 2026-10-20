@@ -858,6 +858,51 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal(newEnd, stored.ScheduledRange.EndUtc);
     }
 
+    // DEC-250 (#7423) — the command threads the Web-composition «has bookings» fact into SetPaymentTerms.
+    // Covers the WIRING the aggregate-level test cannot: a mis-wired HasBookings would pass every domain test
+    // while silently disabling the lock in production.
+    [Fact]
+    public async Task UpdateSlot_PaymentTerms_WithBookings_IsLocked()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hallId = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0].Id;
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        var newTerms = PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.OfPercent(50));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PaymentTerms: (newTerms, true)),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.payment_terms_locked", ex.Message);
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentTerms.Default, stored!.PaymentTerms);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_PaymentTerms_WithoutBookings_AppliesTerms()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hallId = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0].Id;
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
+
+        var newTerms = PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.OfPercent(50));
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PaymentTerms: (newTerms, false)),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.Equal(newTerms, stored!.PaymentTerms);
+    }
+
     // #6523 — the manage page's own save, by the owning practitioner: no hall/instructor/availability
     // machinery reached at all (none of it applies with no tenant), matching UpdateVenuelessSlotAsync's
     // own field set (title/discipline/time/capacity/price/description only).

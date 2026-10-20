@@ -478,6 +478,27 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                                 .HasColumnName("owner_kind");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "PaymentTerms", "FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.PaymentTerms#PaymentTerms", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Timing")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("payment_timing");
+
+                            b1.Property<string>("TrialKind")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("trial_kind");
+
+                            b1.Property<byte>("TrialPercent")
+                                .HasColumnType("smallint")
+                                .HasColumnName("trial_percent");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "TimeRange", "FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.TimeRange#TimeRange", b1 =>
                         {
                             b1.Property<DateTimeOffset>("EndUtc")
