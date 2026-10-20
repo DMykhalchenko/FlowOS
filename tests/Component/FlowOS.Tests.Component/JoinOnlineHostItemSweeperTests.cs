@@ -142,6 +142,22 @@ public sealed class JoinOnlineHostItemSweeperTests : IDisposable
         Assert.Null(item.TenantId);
     }
 
+    // Hoteling (DEC-094): the practitioner's class held in a studio's hall carries the studio's TenantId as its VENUE. The item is the owner's, never the space's.
+    [Fact]
+    public async Task APractitionersClassInAStudiosHall_OpensTheOwnersItem_NotTheVenuesSpace()
+    {
+        var teacher = PlatformActorId.New();
+        var venue = TenantId.New();
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            venue, "Online class", new TimeRange(Now.AddMinutes(5), Now.AddMinutes(65)), 10, "Vinyasa", null,
+            ownedBy: SlotOwner.Practitioner(teacher), format: ClassFormat.Online, meetingLink: Room);
+
+        await Sweeper([slot]).SweepAsync(Now, CancellationToken.None);
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(RecipientRef.ForActor(teacher.Value).ToString(), item.RecipientRef);
+    }
+
     [Fact]
     public async Task AFailingSlot_DoesNotStopTheSlotsBehindIt()
     {

@@ -96,12 +96,13 @@ public sealed class JoinOnlineHostItemSweeper
                 return ActionItemRecipient.From(RecipientRef.ForActor(actor.Value));
         }
 
-        if (slot.TenantId is { } space)
-            return ActionItemRecipient.ForSpace(space);
+        // A practitioner's own class — in a hall of a studio or in none — is the practitioner's to open: TenantId on it is the VENUE, and the
+        // venue's host does not read the owner's link (DEC-094). A class with no studio is dark behind the flag its occurrence is behind (DEC-364).
+        if (slot.Owner.Kind == SlotOwnerKind.Practitioner)
+            return slot.TenantId is not null || _flags.IsEnabled(ReleaseFlags.AttendanceStudioLessOccurrence)
+                ? ActionItemRecipient.From(RecipientRef.ForActor(slot.Owner.Id))
+                : null;
 
-        // DEC-364: no studio — the practitioner who owns the class is the one who opens the room, and only once the flag is on.
-        return _flags.IsEnabled(ReleaseFlags.AttendanceStudioLessOccurrence) && slot.Owner.Kind == SlotOwnerKind.Practitioner
-            ? ActionItemRecipient.From(RecipientRef.ForActor(slot.Owner.Id))
-            : null;
+        return slot.TenantId is { } space ? ActionItemRecipient.ForSpace(space) : null;
     }
 }
