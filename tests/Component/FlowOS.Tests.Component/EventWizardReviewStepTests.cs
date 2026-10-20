@@ -148,4 +148,21 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
 
         Assert.Equal([4, 4], _edited);
     }
+
+    // The overview's note names «Чернетка» and «Створити заняття». An existing class has neither, so its overview shows no note (#7317 E1);
+    // the same step on a NEW class keeps it — the positive half of the assertion, so an absent selector cannot pass it.
+    [Fact]
+    public void TheNote_IsShownForANewClass_AndNotForAnExistingOne()
+    {
+        Assert.Single(RenderReview(Model()).FindAll(".wzr-note"));
+
+        var existing = EventWizardModel.FromSlot(
+            new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", DateTimeOffset.UtcNow.AddDays(2), DateTimeOffset.UtcNow.AddDays(2).AddHours(1), 14, HallId, "vinyasa",
+                null, "BookingOpen", null, null, TeacherId), DateTime.Now.AddDays(2), hallCapacity: 14);
+
+        var cut = RenderReview(existing);
+
+        Assert.NotEmpty(cut.FindAll(".wzr-row"));
+        Assert.Empty(cut.FindAll(".wzr-note"));
+    }
 }

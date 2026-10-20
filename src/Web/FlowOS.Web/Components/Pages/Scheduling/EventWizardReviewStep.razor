@@ -23,7 +23,11 @@
             </span>
         </div>
     }
-    <p class="wzr-note">@Shared["Wizard.Review.Note"]</p>
+    @* The note names «Чернетка» and «Створити заняття»; an existing class has neither, so its overview carries no note. *@
+    @if (!Model.IsEditing)
+    {
+        <p class="wzr-note">@Shared["Wizard.Review.Note"]</p>
+    }
 </div>
 
 @code {
