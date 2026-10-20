@@ -80,7 +80,7 @@
         PremisesKind.Classroom => Shared["Wizard.Premises.Kind.Classroom"].Value,
         PremisesKind.Coworking => Shared["Wizard.Premises.Kind.Coworking"].Value,
         PremisesKind.Office => Shared["Wizard.Premises.Kind.Office"].Value,
-        _ => string.Empty,
+        _ => kind.ToString(),
     };
 
     private string ModeName(OperatingMode mode) => mode switch
@@ -88,6 +88,6 @@
         OperatingMode.Rental => Shared["Wizard.Premises.Mode.Rental"].Value,
         OperatingMode.OwnSchedule => Shared["Wizard.Premises.Mode.OwnSchedule"].Value,
         OperatingMode.Both => Shared["Wizard.Premises.Mode.Both"].Value,
-        _ => string.Empty,
+        _ => mode.ToString(),
     };
 }

@@ -208,8 +208,12 @@ else
         return Task.CompletedTask;
     }
 
+    // A jump FORWARD from the stepper answers to the same rule as «Далі» for the step the person is leaving (D13-W2: a jump validates on the way); going back is free.
     private Task GoToAsync(int step)
     {
+        if (step > _step && !CanNext)
+            return Task.CompletedTask;
+
         _step = Math.Clamp(step, 1, StepCount);
         return Task.CompletedTask;
     }

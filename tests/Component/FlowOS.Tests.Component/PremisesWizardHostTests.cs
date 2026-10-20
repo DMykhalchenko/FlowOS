@@ -563,6 +563,23 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.StartsWith("data:image/jpeg;base64,", cut.Find(".premises-hall-photo-preview").GetAttribute("src")));
     }
 
+    // The stepper is a second way forward: a jump from a step whose rule is not met is refused like «Далі», a jump back is free.
+    [Fact]
+    public async Task HallMode_TheStepperRefusesAJumpForwardFromAnIncompleteHallStep_AndAllowsItOnceComplete()
+    {
+        var cut = RenderHallHost();
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[1].Click());
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+
+        await TypeHallAsync(cut, "Hall A", "12");
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[1].Click());
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[1].GetAttribute("aria-current"));
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[0].Click());
+        Assert.Equal("step", cut.FindAll(".wiz-seg")[0].GetAttribute("aria-current"));
+    }
+
     [Fact]
     public async Task HallMode_StepFive_IsEmptyForNow_AndBackReturnsToTheHallWithItsValues()
     {
