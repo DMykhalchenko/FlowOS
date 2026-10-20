@@ -81,5 +81,16 @@ public static class ReleaseFlags
         purpose: "The «Знайти зал» tile, page and rental sheet (#7361, slices 2–3). On at staging; dark in production until #8008 (duplicate "
             + "Pending request, server-side practitioner check) is merged and the owner says so.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall];
+    /// <summary>The notice to the people booked into a class when its time, place or price changes (#8129, owner 2026-10-20): in-app and a MANDATORY e-mail, once per edit.
+    /// It reaches real people and cannot be unsubscribed from, and the edit that triggers it comes from the wizard AND from the flat form, so the event wizard's own flag
+    /// does not hold it back. It merges dark: the wording is a draft the owner edits and the rendered letter is read on staging first (its mail goes to the sink there,
+    /// #8029). Flipped on in production at the owner's word.</summary>
+    public static readonly ReleaseFlag NotificationsClassTermsChanged = new(
+        name: "Release.Notifications.ClassTermsChanged",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
+            + "production until the owner has read the letter on staging and says so.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, AttendanceStudioLessOccurrence, SpacesPremisesWizard, LeasingFindHall, NotificationsClassTermsChanged];
 }

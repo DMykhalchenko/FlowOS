@@ -6,3 +6,4 @@ Release.Scheduling.EventWizard
 Release.Attendance.StudioLessOccurrence
 Release.Spaces.PremisesWizard
 Release.Leasing.FindHall
+Release.Notifications.ClassTermsChanged

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -36,6 +37,7 @@ namespace FlowOS.Web.Notifications;
 /// and a class with no studio is not skipped — its bookings are read by slot id and its recipients are people, addressed with a null tenant (DEC-366).
 /// Each person is told only about THEIR booking: one request per booking, parameters that are facts of the class, never a name or a roster. A booking's price is
 /// fixed on its Payments Order at confirmation, so the price line says outright that a new price applies to new bookings only (a draft wording the owner edits).
+/// Behind <c>Release.Notifications.ClassTermsChanged</c> (default off).
 /// </remarks>
 internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
 {
@@ -56,6 +58,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly IReleaseFlagGate _flags;
     private readonly ILogger<ClassTermsChangedNotificationHandler> _logger;
 
     public ClassTermsChangedNotificationHandler(
@@ -67,6 +70,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
         IStringLocalizer<SharedResource> localizer,
+        IReleaseFlagGate flags,
         ILogger<ClassTermsChangedNotificationHandler> logger)
     {
         _bookings = bookings;
@@ -77,6 +81,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         _requestNotification = requestNotification;
         _studioTime = studioTime;
         _localizer = localizer;
+        _flags = flags;
         _logger = logger;
     }
 
@@ -84,6 +89,12 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
+        // Dark by default (Release.Notifications.ClassTermsChanged): this tells real people, by an e-mail they cannot unsubscribe from, and the edit that raises the event
+        // comes from the flat form as well as the wizard. Returning here marks the message handled, so what changed while the flag was off is NOT told later — deliberate:
+        // a notice that arrives weeks after an edit is worse than none.
+        if (!_flags.IsEnabled(ReleaseFlags.NotificationsClassTermsChanged))
+            return;
+
         var changed = JsonSerializer.Deserialize<ClassTermsChangedPayload>(message.Payload)
             ?? throw new InvalidOperationException($"outbox.payload_not_readable:{EventType}");
 

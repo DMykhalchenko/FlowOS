@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -80,7 +81,7 @@ public sealed class ClassTermsChangedNotificationHandlerTests
     private sealed record Sent(NotificationChannel Channel, string Recipient, string Template, string Correlation, IReadOnlyDictionary<string, string> Parameters, TenantId? Tenant);
 
     private (ClassTermsChangedNotificationHandler Handler, List<Sent> Sent, IBookingRepository Bookings) Build(
-        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool venueless = false)
+        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool venueless = false, bool flagOn = true)
     {
         var sent = new List<Sent>();
 
@@ -128,7 +129,9 @@ public sealed class ClassTermsChangedNotificationHandlerTests
 
         var handler = new ClassTermsChangedNotificationHandler(
             bookingRepo, slots, hallRepo, clientRepo, HostReachability.For(clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), localizer, NullLogger<ClassTermsChangedNotificationHandler>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), localizer,
+            flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.NotificationsClassTermsChanged) : new OffReleaseFlagGate(),
+            NullLogger<ClassTermsChangedNotificationHandler>.Instance);
         return (handler, sent, bookingRepo);
     }
 
@@ -164,6 +167,26 @@ public sealed class ClassTermsChangedNotificationHandlerTests
         // privacy: nothing in one person's parameters names the other person or their booking
         Assert.DoesNotContain(oleh.Id.Value.ToString(), string.Concat(forIra.SelectMany(s => s.Parameters.Values)));
         Assert.DoesNotContain("Олег", string.Concat(forIra.SelectMany(s => s.Parameters.Values)));
+    }
+
+    // The notice is dark until the owner says so (Release.Notifications.ClassTermsChanged): with the flag off a confirmed booking is told NOTHING and the bookings are not even read;
+    // with it on, the same booking is told. Both halves on the same booking and event, so the silence is the flag and not a handler that never found anyone.
+    [Fact]
+    public async Task WithTheFlagOff_NobodyIsTold_AndWithItOn_TheSameBookingIs()
+    {
+        var slot = InHall();
+        var ira = LinkedClient();
+        var booking = Booked(slot, ira, ChangedAt.AddDays(-3));
+        var (off, sentOff, bookingsOff) = Build(slot, [booking], [ira], flagOn: false);
+        var (on, sentOn, _) = Build(slot, [booking], [ira], flagOn: true);
+        var message = Message(Changed(slot, _studio, ClassTermsChange.Time));
+
+        await off.HandleAsync(message, CancellationToken.None);
+        await on.HandleAsync(message, CancellationToken.None);
+
+        Assert.Empty(sentOff);
+        await bookingsOff.DidNotReceive().GetBySlotAsync(Arg.Any<TenantId>(), Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>());
+        Assert.NotEmpty(sentOn);
     }
 
     [Fact]
