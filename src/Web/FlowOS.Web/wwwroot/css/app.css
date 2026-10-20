@@ -153,6 +153,7 @@ html, body {
     overflow: hidden;
     overscroll-behavior: none;
     background: var(--paper);
+    background-image: var(--bg-grad);
     color: var(--sumi);
     font-family: var(--sans);
 }
@@ -291,13 +292,13 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
 }
-.lp-btn-fill  { background: var(--key-fill);  color: var(--key-fill-ink); }
+.lp-btn-fill  { background: var(--take-glass);  color: var(--take-glass-ink); border: 1px solid var(--take-glass-border); -webkit-backdrop-filter: var(--take-glass-blur); backdrop-filter: var(--take-glass-blur); }
 .lp-btn-glass { background: var(--key-glass); color: var(--sumi); }
 @media (hover: hover) {
-    .lp-btn-fill:hover  { background: var(--key-fill-hover); }
+    .lp-btn-fill:hover  { background: var(--take-glass-hover); }
     .lp-btn-glass:hover { background: var(--key-glass-hover); }
 }
-.lp-btn-fill:active  { background: var(--key-fill-hover); }
+.lp-btn-fill:active  { background: var(--take-glass-hover); }
 .lp-btn-glass:active { background: var(--key-glass-hover); }
 
 .lp-root :where(a, .lp-btn):focus-visible {
@@ -647,7 +648,7 @@ a {
 /* ── Main area ── */
 .flow-main {
     min-width: 0;
-    background: var(--paper);
+    /* #7310 — no plane of its own: the page gradient (html/body) is the ONE background, so it runs under the dock's band too. */
     display: grid;
     grid-template-rows: auto 1fr;
     overflow: hidden;
@@ -660,7 +661,9 @@ a {
     min-height: 64px;
     padding: 0 var(--space-6);
     border-bottom: 1px solid var(--line-1);
-    background: var(--paper-1);
+    background: var(--header-glass);
+    -webkit-backdrop-filter: var(--header-glass-blur);
+    backdrop-filter: var(--header-glass-blur);
 }
 
 .flow-header-actions {

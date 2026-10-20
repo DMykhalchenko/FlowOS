@@ -883,7 +883,7 @@ keys. The removed wheel section's keys (`Home.B2Eyebrow`/`Home.B2Title`/`Home.B2
 > CTA was the one pattern that read as an older, different product. Both files now use `--take-ink`
 > (primary) / `--sumi-2` (ghost) text with a shared `--key-press` tonal hover/press, no background fill.
 > *Superseded for the primary 2026-09-30 (#6670/#6671):* `component-canon.md` §3a restores a fill on
-> the landing's one primary, on `--key-fill` (= `--take-hi`, which holds AA for its label where
+> the landing's one primary, on `--take-glass` (= `--take-hi`, which holds AA for its label where
 > `--take` does not), with a lightening hover and no glow. The ghost key keeps this note's treatment.
 >
 > **WCAG AA contrast fix (#3393)** — `.lp-eyebrow`, `.lp-btn-ghost`'s label, and `.lp-hero-note` used

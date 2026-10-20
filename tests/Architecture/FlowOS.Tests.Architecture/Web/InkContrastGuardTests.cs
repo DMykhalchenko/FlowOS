@@ -64,7 +64,7 @@ public sealed class InkContrastGuardTests
     /// </summary>
     private static readonly string[] NonTextInkTokens =
     [
-        "--sumi-4", "--take", "--take-hi", "--take-dark", "--key-fill", "--key-fill-hover", "--ouchre", "--rose",
+        "--sumi-4", "--take", "--take-hi", "--take-dark", "--take-glass", "--take-glass-hover", "--ouchre", "--rose",
         "--wood", "--fire", "--earth", "--metal", "--water", "--wave", "--ai",
     ];
 
@@ -80,7 +80,7 @@ public sealed class InkContrastGuardTests
     /// on a dark one); it is never painted as text itself, and the resulting pair is measured on the rendered cell
     /// by <c>probe-7228-calendar-text.js</c>.
     /// </summary>
-    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--key-fill-ink", "--paper", "--sakura"];
+    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--take-glass-ink", "--paper", "--sakura"];
 
     /// <summary>
     /// Declared by something other than our palette, so their values are not ours to check: the

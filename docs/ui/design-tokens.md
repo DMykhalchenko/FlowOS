@@ -340,9 +340,33 @@ This table exists because of **#4131**: rose was the one accent family with no t
 
 ---
 
-## D13 glass layer and gradients (DEC-202, owner 2026-10-12) — pending implementation
+## D13 glass layer and gradients (DEC-202, DEC-217, #7310)
 
-> **Status: decided, not yet in `radzen-theme.css`, so no values are written here** — `DesignTokenDocFidelityGuardTests` allows only hexes that a live token carries. The owner-accepted values (light and dark gradients, glass, sheet, scrim, tinted primary, the action-pill tint `tint`/`tintBd` of D15-T1, active states) are in the table at `component-canon.md` §9 → *D13 glass and gradient values*. The implementation issue «Design tokens: glass layer, sheet gradient, theme gradients, tinted-glass primary» declares the tokens in `radzen-theme.css` and moves the values into this file in the same change; the proposed names are `--bg-grad`, `--sheet-grad`, `--glass-blur`, `--glass-border`, `--glass-shadow`, `--scrim`, `--header-glass-blur`, `--take-glass`, `--key-on`.
+Layers over content are glass; a solid fill is used nowhere. **Glass alpha:** D13 fixes none, so none is invented — the tone is the existing `--dock` / `--plate` (`.55`, both themes), and what D13 adds is the blur, a 1px edge and a soft shadow. A sheet's body is the **opaque** gradient `--sheet-grad` (text on a sheet must clear AA over any content under it); the glass tone belongs to the dock, FAB, fan and the header.
+
+| Token | Light | Dark | Rule |
+|---|---|---|---|
+| `--bg-top` | `#d2c2a4` | `#2f3727` | D13-T1 — stop 0% of `--bg-grad` (page background, vertical) |
+| `--bg-mid` | `#e4d9c4` | `#22231d` | D13-T1 — stop 36% (dark: 50%) |
+| `--bg-bottom` | `#f0e8da` | `#1a1915` | D13-T1 — stop 100%; the dock's fade ends on it |
+| `--bg-bottom-rgb` | `240,232,218` | `26,25,21` | `--bg-bottom` as a triple, for the dock fade's transparent stops |
+| `--sheet-top` | `#f4eee4` | `#2c2b24` | D13-L5 — `--sheet-grad` (sheet body, vertical); a top border, no «white plate» |
+| `--sheet-bottom` | `#ece3d2` | `#211f1a` | D13-L5 |
+| `--glass-blur` | `blur(18px) saturate(1.15)` | same | D13-L4 — dock, sheets, FAB, fan |
+| `--glass-border` | `rgba(255,255,255,.5)`, 1px | `rgba(238,229,211,.14)`, 1px | D13-L4 |
+| `--glass-shadow` | `0 6px 24px rgba(42,38,32,.12)` | `0 6px 24px rgba(0,0,0,.4)` | D13-L4 — layers over content only |
+| `--scrim` + `--scrim-blur` | `rgba(232,221,200,.5)` + `blur(2px)` | `rgba(24,23,18,.5)` + `blur(2px)` | D13-L5 |
+| `--header-glass` + `--header-glass-blur` | `rgba(238,229,211,.62)` + `blur(12px)` | `rgba(32,29,23,.62)` + `blur(12px)` | D13-T2 |
+| `--take-glass` / `--take-glass-hover` | `--take` at 40% / 54% | same | D13-L6 — the main action, tinted, never filled; replaces §3a `--key-fill` |
+| `--take-glass-border` / `--take-glass-blur` | `rgba(255,255,255,.55)` / `blur(14px)` | `rgba(238,229,211,.32)` / `blur(14px)` | D13-L6 |
+| `--take-glass-ink` | `--sumi` | `--sumi` | flips with the theme as the backdrop does |
+| `--tile-plane` (a launcher tile at rest, on the sheet) | `--dock` | `rgba(66,60,48,.72)` | the dock tone is invisible on the dark sheet gradient (measured), so the dark tile is a step lighter |
+| `--key-on` (active dock key underlay) | `ink` 7% = `rgba(42,38,32,.07)` | `rgba(235,226,207,.07)` | D13-L7 |
+| FAB active | glass + 1.5px `--take` outline | same | D13-L7 — no FAB exists in code yet, so no token is declared for it |
+
+The action-pill tint `--tint` / `--tintBd` (D15-T1, D14-G2) is a second tint, not `--take-glass`; its dark base is still to be checked against the dark `--take`.
+
+**z-order in code (reference, not a decision):** sheets `z-index: 27/28`, dock `29/30` — the dock is above the sheet (D13-L1).
 
 ---
 

@@ -198,9 +198,9 @@ read the same tokens. The exception defines one set rather than adding a second 
 
 | Token | Value | Measured contrast |
 |---|---|---|
-| `--key-fill` | `color-mix(in srgb, var(--take-hi) 78%, transparent)`, tinted glass (#6688) | label over `--paper`: light 6.09:1, dark 5.40:1 |
-| `--key-fill-ink` | `var(--ink-on-take)` | — |
-| `--key-fill-hover` | `color-mix(in srgb, var(--take-hi) 88%, transparent)`, denser glass | label: light 5.43:1, dark 6.54:1 |
+| `--take-glass` | `color-mix(in srgb, var(--take) 40%, transparent)` + `blur(14px)` + a 1px light border (#7310, D13-L6; was `--key-fill`, `--take-hi` at 78%, #6688) | label `--take-glass-ink` (`--sumi`): measured live, see the PR |
+| `--take-glass-ink` | `var(--sumi)` | — |
+| `--take-glass-hover` | `--take` at 54%, denser glass | as above |
 | `--key-glass` | light `rgba(255,255,255,.25)` · dark `rgba(238,229,211,.065)` (#6688) | `--sumi-2` label: light 6.47:1, dark 6.25:1 |
 | `--key-glass-hover` | light `rgba(255,255,255,.40)` · dark `rgba(238,229,211,.10)` | `--sumi-2` label: light 6.77:1, dark 5.68:1 |
 
@@ -217,12 +217,12 @@ and at 88% it holds 5.43:1 (light) and 6.54:1 (dark).
 
 **States and geometry:**
 
-- **Rest:** `--key-fill` background with `backdrop-filter: blur(10px)` (plus the `-webkit-` prefix),
-  `--key-fill-ink` label, font weight **500**. Zen Kaku Gothic
+- **Rest:** `--take-glass` background with `backdrop-filter: blur(10px)` (plus the `-webkit-` prefix),
+  `--take-glass-ink` label, font weight **500**. Zen Kaku Gothic
   Antique has 400/500/700 only, so a declared 600 renders as 700 (measured in #5858). No
   `text-shadow`, no underline, no border.
-- **Hover** (inside `@media (hover: hover)`, §1a): `--key-fill-hover`.
-- **Press:** `--key-fill-hover` plus a 1px sink (`transform: translateY(1px)`). This is §1's sunken
+- **Hover** (inside `@media (hover: hover)`, §1a): `--take-glass-hover`.
+- **Press:** `--take-glass-hover` plus a 1px sink (`transform: translateY(1px)`). This is §1's sunken
   key, expressed by the denser glass rather than a darker overlay, for the contrast reason above.
 - **Glass keys (the secondaries):** the same geometry, blur, weight, focus ring and sink. The plate is
   `--key-glass` at rest and `--key-glass-hover` on hover and press, and the label is `--sumi-2`.
@@ -231,7 +231,7 @@ and at 88% it holds 5.43:1 (light) and 6.54:1 (dark).
 - **Disabled:** none. A public primary is a link, and a link has no disabled state. A surface that
   cannot offer the action does not render the key.
 - **Geometry:** `min-height: 48px` (§1's primary size), padding `12px 20px`, radius `var(--r-sm)`,
-  width set by the label. A trailing glyph (the hero chevron, #4738) inherits `--key-fill-ink`.
+  width set by the label. A trailing glyph (the hero chevron, #4738) inherits `--take-glass-ink`.
 - **The plate edge is not a contrast claim.** Neither the green plate nor the glass plate reaches 3:1
   against `--paper`. A key is identified by its label, which holds AA on every plate above, so the plate
   edge carries no information a reader must find. Nobody should raise this to 3:1 by adding a border; §0.2 forbids the line.
@@ -697,26 +697,9 @@ A public list of **practitioners or studios** — `PractitionerDirectoryPage` (b
 ## 9. Themes, motion, accessibility
 > **D13-T1/T2 (DEC-202) — theme background is a vertical gradient:** light `#d2c2a4 → #e4d9c4 (36%) → #f0e8da`; dark (olive) `#2f3727 → #22231d → #1a1915`. The application header is translucent with a 12px blur. Values and proposed token names: the table below.
 
-### D13 / D15 glass and gradient values (DEC-202, DEC-217, owner 2026-10-12 — pending implementation)
+### D13 / D15 glass and gradient values (DEC-202, DEC-217)
 
-Decided values; **token names are proposed** and become real in the tokens issue (`design-tokens.md` carries them once `radzen-theme.css` does). D13 fixes no glass alpha — none is invented; the existing `--dock` / `--plate` tone (`rgba(220,205,178,.55)` light, `rgba(44,40,32,.55)` dark) is the reference.
-
-| Token (proposed) | Light | Dark | Rule |
-|---|---|---|---|
-| `--bg-grad` (page background, vertical) | `#d2c2a4 → #e4d9c4 (36%) → #f0e8da` | `#2f3727 → #22231d → #1a1915` | D13-T1 |
-| `--sheet-grad` (sheet body, vertical) | `#f4eee4 → #ece3d2` | `#2c2b24 → #211f1a` | D13-L5; a top border, no «white plate» |
-| `--glass-blur` | `blur(18px) saturate(1.15)` | same | D13-L4 — dock, sheets, FAB, fan |
-| `--glass-border` | 1px | 1px | D13-L4 (colour by theme, set at implementation) |
-| `--glass-shadow` | soft | soft | D13-L4 — layers over content only |
-| `--scrim` | ≈50% light, `blur(2px)` | ≈50%, `blur(2px)` | D13-L5 |
-| `--header-glass-blur` | `blur(12px)` | same | D13-T2 |
-| `--take-glass` (primary action over a photo or a screen) | `--take` ≈40% + `blur(14px)` + 1px light border | same | D13-L6; replaces §3a, no solid fill; the pills and keys of rows use `--tint` below |
-| `--tint` / `--tintBd` (action pill, swipe key, tinted circle) | `rgba(110,140,74,0.16)` / `rgba(94,122,63,0.35)` | `rgba(159,187,124,0.16)` / `rgba(159,187,124,0.42)` | D15-T1, D14-G2 — a **second tint**, not `--take-glass`; the dark base is checked against the dark `--take` in #7310 |
-| `--key-on` (active dock key underlay) | `ink` 7% | `ink` 7% | D13-L7 |
-| FAB active | glass + 1.5px `--take` outline | same | D13-L7 |
-| `--display` sizes | screen / sheet title 24px; filter-card title 22px; `/p` name 40px | same | D13-R7, D13-P4 |
-
-**z-order in code (reference, not a decision):** sheets `z-index: 27/28`, dock `29/30` — the dock is above the sheet (D13-L1).
+The values live in [`design-tokens.md`](design-tokens.md) → *D13 glass layer and gradients* (moved there by #7310, where `DesignTokenDocFidelityGuardTests` checks them against `radzen-theme.css`); the rules are D13-L4…L7 and D13-T1/T2 above. Glass alpha: the existing `--dock` / `--plate` tone (`.55`); D13 fixes none.
 
 
 

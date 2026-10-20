@@ -630,6 +630,33 @@
     --line-soft:  rgba(42,38,32,.12);
     --dock:       rgba(220,205,178,.55);
     --plate:      rgba(220,205,178,.55);
+    /* D13 / DEC-202 / #7310 — layers over content are glass. The glass TONE is the existing --dock/--plate
+       (.55 alpha; D13 fixes none, none is invented); what D13 adds is the blur, the 1px edge and the soft shadow. */
+    --bg-top:           #d2c2a4;
+    --bg-mid:           #e4d9c4;
+    --bg-bottom:        #f0e8da;
+    --bg-bottom-rgb:    240,232,218;
+    --bg-grad:          linear-gradient(to bottom, var(--bg-top) 0%, var(--bg-mid) 36%, var(--bg-bottom) 100%);
+    --sheet-top:        #f4eee4;
+    --sheet-bottom:     #ece3d2;
+    --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
+    --glass-blur:       blur(18px) saturate(1.15);
+    --glass-border:     rgba(255,255,255,.5);
+    --glass-shadow:     0 6px 24px rgba(42,38,32,.12);
+    --scrim:            rgba(232,221,200,.5);
+    --scrim-blur:       blur(2px);
+    --header-glass:     rgba(238,229,211,.62);
+    --header-glass-blur: blur(12px);
+    --key-on:           rgba(42,38,32,.07);
+    /* A launcher tile at rest, on the sheet gradient: the dock tone (it IS the dock over --paper), kept legible on the new sheet body. */
+    --tile-plane:       var(--dock);
+    /* D13-L6 — the main action is the green TINTED, never filled: --take at 40% over a blurred backdrop. The ink is
+       --sumi, which flips with the theme exactly as the backdrop does. Replaces the §3a --key-fill (78%). */
+    --take-glass:        color-mix(in srgb, var(--take) 40%, transparent);
+    --take-glass-hover:  color-mix(in srgb, var(--take) 54%, transparent);
+    --take-glass-border: rgba(255,255,255,.55);
+    --take-glass-ink:    var(--sumi);
+    --take-glass-blur:   blur(14px);
     /* component-canon §3a (#6688) — a public surface's clear-glass secondary key. */
     --key-glass:       rgba(255,255,255,.25);
     --key-glass-hover: rgba(255,255,255,.40);
@@ -673,11 +700,6 @@
     --space-7: 28px;
     --take-line: color-mix(in srgb, var(--take) 35%, transparent);
     --take-dark: var(--take-hi);
-    /* component-canon §3a — the public-surface primary, shared with the consent notice. Tinted glass since
-       #6688: translucent --take-hi over a blurred backdrop; hover makes the glass denser. */
-    --key-fill: color-mix(in srgb, var(--take-hi) 78%, transparent);
-    --key-fill-ink: var(--ink-on-take);
-    --key-fill-hover: color-mix(in srgb, var(--take-hi) 88%, transparent);
     --ouchre-line: color-mix(in srgb, var(--ouchre) 30%, transparent);
     --rose: #a8472f;
     --rose-lo: color-mix(in srgb, var(--rose) 13%, transparent);
@@ -909,6 +931,29 @@ body:has(.flow-bottom-bar) {
     --line-soft:  rgba(235,226,207,.12);
     --dock:       rgba(44,40,32,.55);
     --plate:      rgba(44,40,32,.55);
+    /* D13 / DEC-202 / #7310 — see the light set; the dark gradient is the olive of D13-T1. */
+    --bg-top:           #2f3727;
+    --bg-mid:           #22231d;
+    --bg-bottom:        #1a1915;
+    --bg-bottom-rgb:    26,25,21;
+    --bg-grad:          linear-gradient(to bottom, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bottom) 100%);
+    --sheet-top:        #2c2b24;
+    --sheet-bottom:     #211f1a;
+    --sheet-grad:       linear-gradient(to bottom, var(--sheet-top), var(--sheet-bottom));
+    --glass-blur:       blur(18px) saturate(1.15);
+    --glass-border:     rgba(238,229,211,.14);
+    --glass-shadow:     0 6px 24px rgba(0,0,0,.4);
+    --scrim:            rgba(24,23,18,.5);
+    --scrim-blur:       blur(2px);
+    --header-glass:     rgba(32,29,23,.62);
+    --header-glass-blur: blur(12px);
+    --key-on:           rgba(235,226,207,.07);
+    --tile-plane:       rgba(66,60,48,.72);
+    --take-glass:        color-mix(in srgb, var(--take) 40%, transparent);
+    --take-glass-hover:  color-mix(in srgb, var(--take) 54%, transparent);
+    --take-glass-border: rgba(238,229,211,.32);
+    --take-glass-ink:    var(--sumi);
+    --take-glass-blur:   blur(14px);
     /* component-canon §3a (#6688) — a public surface's clear-glass secondary key. */
     --key-glass:       rgba(238,229,211,.16);
     --key-glass-hover: rgba(238,229,211,.24);
