@@ -61,8 +61,14 @@ public static class ClassRowPolicy
         if (string.IsNullOrWhiteSpace(fullName))
             return string.Empty;
 
-        var words = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return words.Length == 1 ? words[0] : $"{words[0]} {char.ToUpperInvariant(words[^1][0])}.";
+        // Any whitespace separates words (a non-breaking space too); the initial is the first LETTER of the last word, so «Anna (Ann) Lee» is «Anna L.» and a trailing
+        // «.» or an emoji never becomes the initial.
+        var words = fullName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 1)
+            return words[0];
+
+        var initial = words[^1].FirstOrDefault(char.IsLetter);
+        return initial == default ? words[0] : $"{words[0]} {char.ToUpperInvariant(initial)}.";
     }
 
     public static ClassRowFacts For(IEventFeedItem item, DateTimeOffset now, bool hasAttendanceAlert)
@@ -73,12 +79,15 @@ public static class ClassRowPolicy
 
         var alert = ClassRowAlertKind.None;
         DateTimeOffset? alertAt = null;
-        if (state == ClassRowStateKind.Paused && item.ResumeAtUtc is { } resume)
+        // The «продовжимо о …» line is a promise about a future time; once that time has passed the class is still paused (the host has not resumed it), and
+        // the state says so, but the line would read a time in the past.
+        if (state == ClassRowStateKind.Paused && item.ResumeAtUtc is { } resume && resume > now)
         {
             alert = ClassRowAlertKind.Paused;
             alertAt = resume;
         }
-        else if (!ended && !item.IsCancelled && item.OriginalStartUtc is { } original && original != item.StartUtc)
+        // A move is news until the class begins; after that the row speaks of the class, not of where it went.
+        else if (item.StartUtc > now && !item.IsCancelled && item.OriginalStartUtc is { } original && original != item.StartUtc)
         {
             alert = ClassRowAlertKind.Moved;
             alertAt = item.StartUtc;

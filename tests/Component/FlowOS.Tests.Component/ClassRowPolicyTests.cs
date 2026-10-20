@@ -51,6 +51,9 @@ public sealed class ClassRowPolicyTests
     [InlineData("Марія", "Марія")]
     [InlineData("Марія Іванівна Бондар", "Марія Б.")]
     [InlineData("  ", "")]
+    [InlineData("Anna (Ann) Lee", "Anna L.")]
+    [InlineData("Марія\u00A0Бондар", "Марія Б.")]
+    [InlineData("Марія 🙂", "Марія")]
     [InlineData(null, "")]
     public void TeacherShort_IsFirstNameAndTheLastInitial(string? full, string expected) =>
         Assert.Equal(expected, ClassRowPolicy.TeacherShort(full));
@@ -94,6 +97,25 @@ public sealed class ClassRowPolicyTests
         Assert.Equal(ClassRowStateKind.Paused, facts.State);
         Assert.Equal(ClassRowAlertKind.Paused, facts.Alert);
         Assert.Equal(resume, facts.AlertAt);
+    }
+
+    [Fact]
+    public void APausedClass_WhoseResumeTimeHasPassed_IsStillPaused_ButPromisesNoTimeInThePast()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromHours(-2), minutes: 180, resume: Now.AddMinutes(-30)));
+
+        Assert.Equal(ClassRowStateKind.Paused, facts.State);
+        Assert.Equal(ClassRowAlertKind.None, facts.Alert);
+    }
+
+    [Fact]
+    public void AMovedClass_ThatHasBegun_IsNoLongerMoved_AndItsAttendanceAlertShows()
+    {
+        var facts = Facts(Item(startsIn: TimeSpan.FromMinutes(-10), original: Now.AddHours(-3)), alert: true);
+
+        Assert.Equal(ClassRowStateKind.Now, facts.State);
+        Assert.Equal(ClassRowAlertKind.MarkAttendance, facts.Alert);
+        Assert.False(facts.TimeStruck);
     }
 
     [Fact]
