@@ -7,6 +7,7 @@ using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Notifications.ActionItems;
@@ -88,6 +89,29 @@ internal sealed class JoinOnlineOnBookingCancelledActionItemHandler : ActionItem
                 domainEvent.SlotId.Value,
                 _time.GetUtcNow(),
                 RecipientRef: JoinOnlineRecipient.Of(domainEvent.Subject).Value),
+            cancellationToken).ConfigureAwait(false);
+    }
+}
+
+// The class itself is cancelled: every «Приєднатися» / «Відкрити» on it goes — the host's and the instructor's (which no booking event
+// reaches) and the participants' (BookingCancelled closes those too, and closing a closed item changes nothing).
+internal sealed class JoinOnlineOnClassCancelledActionItemHandler : ActionItemOutboxHandler<ClassCancelled>
+{
+    public override string EventType => typeof(ClassCancelled).FullName!;
+
+    private readonly ResolveActionItemsHandler _resolve;
+    private readonly TimeProvider _time;
+
+    public JoinOnlineOnClassCancelledActionItemHandler(ResolveActionItemsHandler resolve, TimeProvider time)
+    {
+        _resolve = resolve;
+        _time = time;
+    }
+
+    protected override async Task HandleAsync(ClassCancelled domainEvent, CancellationToken cancellationToken)
+    {
+        await _resolve.HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.JoinOnline, ActionItemSubjectKind.Slot, domainEvent.SlotId.Value, _time.GetUtcNow()),
             cancellationToken).ConfigureAwait(false);
     }
 }

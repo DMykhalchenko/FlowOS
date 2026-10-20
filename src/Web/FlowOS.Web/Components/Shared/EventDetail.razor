@@ -1377,10 +1377,10 @@
     private bool JoinOpensLineShown => _join is { State: FlowOS.Web.Booking.OnlineJoinState.NotYetOpen, OpensAtUtc: not null };
     private bool JoinLinkRevealed => _join is { State: FlowOS.Web.Booking.OnlineJoinState.Revealed, Link: not null };
 
-    // #7376 (D17-O2) — a PARTICIPANT's «Приєднатись» opens the short sheet first; the class's host and instructor keep the direct key
-    // («Відкрити» with the host room is a later slice), since the sheet is the participant's last look before going in.
+    // #7376 (D17-O2) — a PARTICIPANT's «Приєднатись» opens the short sheet first; the class's host and instructor keep the direct key,
+    // labelled «Відкрити» (D17-O2), since the sheet is the participant's last look before going in.
     private DockKey JoinEntryKey(bool isHostStaff) => isHostStaff
-        ? new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy)
+        ? new DockKey(Localizer["Detail.Open"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy)
         : new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, OpenJoinStep), DockKeyKind.Primary, Enabled: !_busy);
 
     private void OpenJoinStep()
