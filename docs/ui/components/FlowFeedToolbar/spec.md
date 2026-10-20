@@ -1,5 +1,7 @@
 # FlowFeedToolbar — spec
 
+> **TARGET-SUPERSEDED by [`FlowFilter`](../FlowFilter/spec.md) (DEC-185 / DEC-200, spec-first #8114):** the period scope and the sub-view axis become the filter categories «Період» and «Вид», «Прочитати все» an assist row (D12-B5), and the plate then holds nothing. **What is below is the shipped behaviour and stays in force until slice S2 of #7313 builds those categories** — nothing here is removed by S0. See `component-canon.md` §6a-filter and `canon-changes.md` R19/R20.
+
 | field | value |
 |---|---|
 | **Type** | `FlowFeedToolbar` |
