@@ -2199,6 +2199,36 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>{ClassName} on {When} is now online. The way in shows on the class page shortly before it starts. If that does not suit you, you can leave it before it starts — in FlowOS.</value>
   </data>
+  <data name="Email.booking.terms_changed.Subject" xml:space="preserve">
+    <value>Changes to “{ClassName}”</value>
+  </data>
+  <data name="Email.booking.terms_changed.Body" xml:space="preserve">
+    <value>The terms of a class you booked have changed. Your booking stays. If it no longer suits you, cancel it in FlowOS.</value>
+  </data>
+  <data name="Email.booking.terms_changed.Body.Templated" xml:space="preserve">
+    <value>{When}: {Changes}. Your booking stays. If it no longer suits you, cancel it in FlowOS.</value>
+  </data>
+  <data name="Notifications.Type.ClassTermsChanged" xml:space="preserve">
+    <value>The terms of a class you booked have changed</value>
+  </data>
+  <data name="Notifications.Type.ClassTermsChanged.Templated" xml:space="preserve">
+    <value>Changes to “{ClassName}”</value>
+  </data>
+  <data name="Notifications.TermsChanged.Time" xml:space="preserve">
+    <value>time: {0} → {1}</value>
+  </data>
+  <data name="Notifications.TermsChanged.Place" xml:space="preserve">
+    <value>place: {0} → {1}</value>
+  </data>
+  <data name="Notifications.TermsChanged.Price" xml:space="preserve">
+    <value>price: {0} → {1} (the new price applies to new bookings; yours stays at the old price)</value>
+  </data>
+  <data name="Notifications.TermsChanged.PriceValue" xml:space="preserve">
+    <value>{0} UAH</value>
+  </data>
+  <data name="Notifications.TermsChanged.Free" xml:space="preserve">
+    <value>free</value>
+  </data>
   <data name="Wizard.Draft" xml:space="preserve">
     <value>Draft</value>
   </data>

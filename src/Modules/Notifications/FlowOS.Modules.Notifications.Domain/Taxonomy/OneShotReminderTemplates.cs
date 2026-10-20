@@ -21,6 +21,9 @@ public static class OneShotReminderTemplates
         "attendance.occurrence_needs_closing_escalation",
         "payment.client_checkout_abandoned",
         "payment.client_checkout_abandoned_final",
+        // #8129 — not a sweeper, but the same need: the e-mail dedup index covers only a Requested row, so after the first notice was SENT a replay of the outbox message
+        // would send a second one. The correlation key is {bookingId}:{changeId}, so "any existing row" is exactly "this person was already told of this edit".
+        "booking.terms_changed",
     };
 
     public static bool Contains(string templateKey) => Keys.Contains(templateKey);
