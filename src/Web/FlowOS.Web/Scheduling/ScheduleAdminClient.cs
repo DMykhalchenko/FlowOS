@@ -48,6 +48,9 @@ public interface IScheduleAdminClient
     Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
     // #3330 — eventType null = leave the stored type unchanged (matches instructorId's convention below).
     Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null);
+    // #7317 E3 — «Це й наступні заняття»: the same edit applied to this class and to every later class of its series. The classes it could not change come back as
+    // conflicts (with the domain's reason key) instead of failing the whole edit; the class the person opened is refused outright if it cannot be changed.
+    Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken);
     // #6523 — the venue-less counterpart of UpdateSlotAsync above: no hall/instructor/eventType concept
     // (the venue-less create form has none either), an actorId instead of a TenantId, re-checked
     // server-side against SlotOwner.Practitioner before anything is written.
@@ -175,6 +178,18 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotHandler>();
         return await handler.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), EventType: eventType), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The event type is NOT sent: a series cannot be retyped (ScheduleSlot.SetEventType refuses claiming or abandoning Series), and the wizard locks that control for one.
+    public async Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotSeriesHandler>();
+        return await handler.HandleAsync(
+            new UpdateScheduleSlotSeriesCommand(new UpdateScheduleSlotCommand(
+                tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline,
+                PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId))),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)

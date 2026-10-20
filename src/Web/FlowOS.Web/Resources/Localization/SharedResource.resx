@@ -2847,4 +2847,19 @@ Submitted: {SubmittedAt}</value>
   <data name="Form.Summary.Many" xml:space="preserve">
     <value>Check {0} fields:</value>
   </data>
+  <data name="Wizard.Series.ScopeTitle" xml:space="preserve">
+    <value>Change this and the following classes?</value>
+  </data>
+  <data name="Wizard.Series.OnlyThis" xml:space="preserve">
+    <value>Only this one</value>
+  </data>
+  <data name="Wizard.Series.ThisAndFollowing" xml:space="preserve">
+    <value>This and the following ({0})</value>
+  </data>
+  <data name="Wizard.Series.Conflicts" xml:space="preserve">
+    <value>Not all classes were changed: {0} of {1} conflict ({2}). The rest were changed — check them in the calendar.</value>
+  </data>
+  <data name="Wizard.What.TypeSeries" xml:space="preserve">
+    <value>Series of classes</value>
+  </data>
 </root>

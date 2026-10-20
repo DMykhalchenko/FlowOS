@@ -50,6 +50,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<PauseSlotHandler>();
         services.AddScoped<ResumeSlotHandler>();
         services.AddScoped<UpdateScheduleSlotHandler>();
+        services.AddScoped<UpdateScheduleSlotSeriesHandler>();
         services.AddScoped<ParseScheduleImportHandler>();
         services.AddScoped<ConfirmScheduleImportHandler>();
         services.AddScoped<GetSlotForEditHandler>();

@@ -32,7 +32,11 @@ public sealed record SlotEditDto(
     GeoCoordinates? GeoLocation = null,
     // #7317 — the class's format, so the wizard's edit view can show it (it is fixed at creation, INV-SCH-011). The meeting link is NOT
     // here on purpose: DEC-163 keeps it out of every shared DTO, and a record's ToString would print it.
-    ClassFormat Format = ClassFormat.InPerson)
+    ClassFormat Format = ClassFormat.InPerson,
+    // #7317 E3 — the class belongs to a series (a RecurrenceGroupId), and how many LATER classes of it an edit «for this and the following» would reach. The count is
+    // read by GetSlotForEditHandler (a DTO built from one slot cannot know it); From() leaves it 0, which reads as «nothing follows».
+    bool InSeries = false,
+    int FollowingCount = 0)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -50,5 +54,6 @@ public sealed record SlotEditDto(
         slot.EventType.ToString(),
         slot.Location,
         slot.GeoLocation,
-        slot.Format);
+        slot.Format,
+        slot.RecurrenceGroupId is not null);
 }
