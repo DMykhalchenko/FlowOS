@@ -30,10 +30,13 @@ public sealed class JoinOnlineHostItemSweeper
     private readonly IStudioInstructorRepository _instructors;
     private readonly CreateActionItemHandler _create;
     private readonly IReleaseFlagGate _flags;
+    private readonly ILogger<JoinOnlineHostItemSweeper> _logger;
 
     public JoinOnlineHostItemSweeper(
-        IScheduleSlotRepository slots, IStudioInstructorRepository instructors, CreateActionItemHandler create, IReleaseFlagGate flags)
+        IScheduleSlotRepository slots, IStudioInstructorRepository instructors, CreateActionItemHandler create, IReleaseFlagGate flags,
+        ILogger<JoinOnlineHostItemSweeper> logger)
     {
+        _logger = logger;
         _slots = slots;
         _instructors = instructors;
         _create = create;
@@ -53,22 +56,31 @@ public sealed class JoinOnlineHostItemSweeper
             if (slot.Format != ClassFormat.Online || slot.ScheduledRange.EndUtc <= now)
                 continue;
 
-            if (await RecipientForAsync(slot, cancellationToken).ConfigureAwait(false) is not { } recipient)
-                continue;
+            // One slot's failure (a data anomaly, a transient read) must not starve the tenants behind it in the batch: it stays a candidate
+            // every minute, so without isolation it would hold every later slot back until it left the window.
+            try
+            {
+                if (await RecipientForAsync(slot, cancellationToken).ConfigureAwait(false) is not { } recipient)
+                    continue;
 
-            if (await _create.HandleAsync(
-                    new CreateActionItemCommand(
-                        slot.TenantId,
-                        recipient,
-                        ActionItemType.JoinOnline,
-                        ActionItemSubjectKind.Slot,
-                        slot.Id.Value,
-                        VisibleFromUtc: slot.ScheduledRange.StartUtc - JoinOnlineOnBookingConfirmedActionItemHandler.VisibleLead,
-                        DeadlineUtc: slot.ScheduledRange.EndUtc,
-                        ClassStartsAtUtc: slot.ScheduledRange.StartUtc,
-                        Now: now),
-                    cancellationToken).ConfigureAwait(false))
-                opened++;
+                if (await _create.HandleAsync(
+                        new CreateActionItemCommand(
+                            slot.TenantId,
+                            recipient,
+                            ActionItemType.JoinOnline,
+                            ActionItemSubjectKind.Slot,
+                            slot.Id.Value,
+                            VisibleFromUtc: slot.ScheduledRange.StartUtc - JoinOnlineOnBookingConfirmedActionItemHandler.VisibleLead,
+                            DeadlineUtc: slot.ScheduledRange.EndUtc,
+                            ClassStartsAtUtc: slot.ScheduledRange.StartUtc,
+                            Now: now),
+                        cancellationToken).ConfigureAwait(false))
+                    opened++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "JoinOnlineHostItem: slot {SlotId} skipped this sweep.", slot.Id.Value);
+            }
         }
 
         return opened;

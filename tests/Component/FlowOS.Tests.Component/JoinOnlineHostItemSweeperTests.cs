@@ -42,7 +42,8 @@ public sealed class JoinOnlineHostItemSweeperTests : IDisposable
             .Returns(ci => (IReadOnlyList<StudioInstructor>)(instructors ?? [])
                 .Where(i => ci.Arg<IReadOnlyList<StudioInstructorId>>().Contains(i.Id)).ToList());
         IReleaseFlagGate flags = studioLessOn ? new OnlyReleaseFlagGate(ReleaseFlags.AttendanceStudioLessOccurrence) : new OffReleaseFlagGate();
-        return new JoinOnlineHostItemSweeper(slots, instructorRepository, new CreateActionItemHandler(new ActionItemRepository(_db)), flags);
+        return new JoinOnlineHostItemSweeper(slots, instructorRepository, new CreateActionItemHandler(new ActionItemRepository(_db)), flags,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<JoinOnlineHostItemSweeper>.Instance);
     }
 
     private Task<List<ActionItem>> AllAsync() => _db.ActionItems.AsNoTracking().ToListAsync();
@@ -139,6 +140,28 @@ public sealed class JoinOnlineHostItemSweeperTests : IDisposable
         var item = Assert.Single(await AllAsync());
         Assert.Equal(RecipientRef.ForActor(teacher.Value).ToString(), item.RecipientRef);
         Assert.Null(item.TenantId);
+    }
+
+    [Fact]
+    public async Task AFailingSlot_DoesNotStopTheSlotsBehindIt()
+    {
+        var broken = StudioSlot(Now.AddMinutes(5));
+        var instructor = StudioInstructor.Create(broken.TenantId!.Value, "Олена Марчук");
+        broken.AssignInstructor(instructor.Id);
+        var fine = StudioSlot(Now.AddMinutes(6));
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns([broken, fine]);
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyList<StudioInstructor>>>(_ => throw new InvalidOperationException("boom"));
+        var sweeper = new JoinOnlineHostItemSweeper(
+            slots, instructors, new CreateActionItemHandler(new ActionItemRepository(_db)), new OffReleaseFlagGate(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<JoinOnlineHostItemSweeper>.Instance);
+
+        Assert.Equal(1, await sweeper.SweepAsync(Now, CancellationToken.None));
+
+        Assert.Equal(ActionItemRecipient.ForSpace(fine.TenantId!.Value).Value, Assert.Single(await AllAsync()).RecipientRef);
     }
 
     [Fact]
