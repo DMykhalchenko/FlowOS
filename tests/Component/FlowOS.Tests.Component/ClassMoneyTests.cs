@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Notifications.ActionItems;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #8142 (D14-H8, DEC-370): the sums and the words of the host's two money lines on a class row — «2 не оплатили · 700 ₴», «Поверніть 3 оплати · 1 050 ₴».
+public sealed class ClassMoneyTests : FlowOSTestContext
+{
+    private static readonly Guid SlotA = Guid.NewGuid();
+    private static readonly Guid SlotB = Guid.NewGuid();
+    private static readonly CultureInfo Uk = CultureInfo.GetCultureInfo("uk-UA");
+
+    [Fact]
+    public void TheTally_CountsAndSumsDebtsAndRefundsPerClass()
+    {
+        var result = ClassMoneyTally.Of(
+            [(SlotA, 35_000), (SlotA, 35_000), (SlotB, 10_000)],
+            [(SlotA, 5_000), (SlotB, 20_000), (SlotB, 30_000)]);
+
+        Assert.Equal(new ClassMoney(2, 70_000, 1, 5_000), result[SlotA]);
+        Assert.Equal(new ClassMoney(1, 10_000, 2, 50_000), result[SlotB]);
+    }
+
+    [Fact]
+    public void ADebtOrRefundOfNothing_IsAnItemAboutToClose_AndCountsForNoOne()
+    {
+        var result = ClassMoneyTally.Of([(SlotA, 0)], [(SlotA, 0)]);
+
+        Assert.Empty(result);
+    }
+
+    [Theory]
+    [InlineData(70_000L, "700")]
+    [InlineData(105_000L, "1\u00A0050")]
+    [InlineData(35_050L, "350.50")]
+    [InlineData(100_000_000L, "1\u00A0000\u00A0000")]
+    public void TheSum_IsWholeHryvniasWhenWhole_GroupedByThousands(long kopecks, string expected) =>
+        Assert.Equal(expected, ClassMoneyText.Sum(kopecks, CultureInfo.InvariantCulture));
+
+    [Theory]
+    [InlineData(1, "One")]
+    [InlineData(21, "One")]
+    [InlineData(2, "Few")]
+    [InlineData(4, "Few")]
+    [InlineData(22, "Few")]
+    [InlineData(5, "Many")]
+    [InlineData(11, "Many")]
+    [InlineData(12, "Many")]
+    [InlineData(14, "Many")]
+    [InlineData(20, "Many")]
+    [InlineData(111, "Many")]
+    public void ThePluralForm_FollowsUkrainianRules(int count, string form) =>
+        Assert.Equal("ClassRow.AlertRefund" + form, ClassMoneyText.Plural(count, "ClassRow.AlertRefund"));
+
+    [Fact]
+    public void NoDebt_AndNoRefund_SayNothing()
+    {
+        var none = new ClassMoney(0, 0, 0, 0);
+        var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+
+        Assert.Null(ClassMoneyText.Unpaid(none, localizer, Uk));
+        Assert.Null(ClassMoneyText.Refund(none, localizer, Uk));
+    }
+}

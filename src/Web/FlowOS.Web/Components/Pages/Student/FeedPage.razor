@@ -43,6 +43,7 @@
 @inject INotificationsAdminClient NotificationsClient
 @inject IWaitlistClient WaitlistClient
 @inject FlowOS.Web.Notifications.ActionItems.IActionItemsClient ActionItemsClient
+@inject FlowOS.Web.Notifications.ActionItems.IClassMoneyClient ClassMoneyClient
 @inject ITrustLedgerClient TrustLedger
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -945,7 +946,7 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" ClassAlert="@ClassAlertFor(item)" />
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" />
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
@@ -1378,7 +1379,7 @@
                         }
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow"
-                                      ClassAlert="@ClassAlertFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
+                                      ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
                         </div>
                     }
                     @if (nowAt == rows.Count && nowAt > 0)
@@ -2009,12 +2010,32 @@
 
     private bool ClassRowOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
 
-    // D14-H8: the alert line of a class row is read from the open ActionItem of the class — never computed in the row. Only the item type whose wording the board
-    // gives without numbers is read today («Відмітьте присутніх»); the ones that need an order's sum or deadline are the next slice (#7315).
-    private string? ClassAlertFor(IEventFeedItem item) =>
-        ClassRowOn && _attendanceSlots.Contains(item.Id)
-            ? Localizer["ClassRow.AlertMarkAttendance"].Value
-            : null;
+    // The money an open item stands for, per class — read with the items (#8142), only while the class row is on.
+    private IReadOnlyDictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney> _classMoney = new Dictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>();
+
+    // D14-H8: the alert line of a class row is read from the open ActionItem of the class — never computed in the row. One line at most, the one that asks for the
+    // next move: attendance to be marked, then a refund owed, then a debt to chase (a refund and a debt on one class would be a cancelled class with a late payer).
+    private (ClassRowAlertKind Kind, string? Text) ClassAlertOf(IEventFeedItem item)
+    {
+        if (!ClassRowOn)
+            return (ClassRowAlertKind.None, null);
+        if (_attendanceSlots.Contains(item.Id))
+            return (ClassRowAlertKind.MarkAttendance, Localizer["ClassRow.AlertMarkAttendance"].Value);
+        if (_classMoney.TryGetValue(item.Id, out var money))
+        {
+            var culture = System.Globalization.CultureInfo.CurrentUICulture;
+            if (ClassMoneyText.Refund(money, Localizer, culture) is { } refund)
+                return (ClassRowAlertKind.RefundOwed, refund);
+            if (ClassMoneyText.Unpaid(money, Localizer, culture) is { } unpaid)
+                return (ClassRowAlertKind.Unpaid, unpaid);
+        }
+
+        return (ClassRowAlertKind.None, null);
+    }
+
+    private string? ClassAlertFor(IEventFeedItem item) => ClassAlertOf(item).Text;
+
+    private ClassRowAlertKind ClassAlertKindFor(IEventFeedItem item) => ClassAlertOf(item).Kind;
 
     private bool ShowsFilter => _actorId is not null && !HallsShown && _cell?.Id == FeedGroupPolicy.StudioId;
 
@@ -2453,6 +2474,23 @@
     private int _actionsGeneration;
     private bool _disposed;
 
+    // #8142 — the sums behind the money lines, only while the class row is on. A failed read leaves the rows without those lines, never the page.
+    private async Task<IReadOnlyDictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>> LoadClassMoneyAsync(IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> rows)
+    {
+        if (!ClassRowOn)
+            return new Dictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>();
+
+        try
+        {
+            return await ClassMoneyClient.GetAsync(rows, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Class money lines failed to load.");
+            return new Dictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>();
+        }
+    }
+
     private async Task RefreshActionsAsync()
     {
         // The block of «Актуальне» reads the open items; so does the class row's alert line (#7315) while its flag is on, in every cell that draws classes.
@@ -2468,6 +2506,10 @@
 
             _actionRows = rows;
             _attendanceSlots = [.. rows.Where(r => r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.MarkAttendance && r.SlotId.HasValue).Select(r => r.SlotId!.Value)];
+            _classMoney = await LoadClassMoneyAsync(rows);
+            if (generation != _actionsGeneration || _disposed)
+                return;
+
             _actionsLoaded = true;
         }
         catch (Exception ex)

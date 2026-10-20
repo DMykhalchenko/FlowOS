@@ -28,6 +28,9 @@ else
     /// <summary>The text of the alert an open ActionItem asks for («Відмітьте присутніх»), read by the host from the row's subject — the row computes none (D14-H8).</summary>
     [Parameter] public string? Alert { get; set; }
 
+    /// <summary>Which line <see cref="Alert"/> is (the attendance one by default); the policy orders it against paused / moved.</summary>
+    [Parameter] public ClassRowAlertKind AlertKind { get; set; } = ClassRowAlertKind.MarkAttendance;
+
     /// <summary>The instant the row is judged at; null = now. A test sets it.</summary>
     [Parameter] public DateTimeOffset? Now { get; set; }
 
@@ -82,7 +85,7 @@ else
 
     protected override void OnParametersSet()
     {
-        _facts = ClassRowPolicy.For(Item, Now ?? DateTimeOffset.UtcNow, !string.IsNullOrWhiteSpace(Alert));
+        _facts = ClassRowPolicy.For(Item, Now ?? DateTimeOffset.UtcNow, !string.IsNullOrWhiteSpace(Alert), AlertKind);
         _time = StudioTime.ToDisplay(_facts.TimeShown).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         _teacher = ClassRowPolicy.TeacherShort(Item.InstructorName) + (Item.IsGuestInstructor ? $" · {Localizer["Feed.GuestInstructor"]}" : string.Empty);
         _studio = !HideEyebrow && Item.StudioNameIsEntityName && !string.IsNullOrWhiteSpace(Item.StudioName) ? Item.StudioName : null;
@@ -118,7 +121,7 @@ else
     {
         ClassRowAlertKind.Paused => string.Format(Localizer["ClassRow.AlertPaused"].Value, StudioTime.ToDisplay(_facts.AlertAt!.Value).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
         ClassRowAlertKind.Moved => string.Format(Localizer["ClassRow.AlertMoved"].Value, StudioTime.ToDisplay(_facts.AlertAt!.Value).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
-        ClassRowAlertKind.MarkAttendance => Alert,
+        ClassRowAlertKind.MarkAttendance or ClassRowAlertKind.Unpaid or ClassRowAlertKind.RefundOwed => Alert,
         _ => null,
     };
 
