@@ -33,6 +33,8 @@
         <p class="premises-step-hint premises-rent-over" role="status">@Shared["Wizard.Premises.QuotaOverNote", limit].Value</p>
     }
 
+    <PremisesHoursPicker Choice="Hours" ChoiceChanged="HoursChanged" />
+
     <FlowLineField Label="@Shared["Wizard.Premises.HourPrice"].Value"
                    Name="premises-hour-price"
                    Type="number"
@@ -44,15 +46,22 @@
         <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
     }
 
-    <FlowLineField Label="@Shared["Wizard.Premises.EveningPrice", EveningWindow].Value"
-                   Name="premises-evening-price"
-                   Type="number"
-                   Value="@EveningPrice"
-                   OnLiveInput="value => EveningPriceChanged.InvokeAsync(value ?? string.Empty)"
-                   Required="true" />
-    @if (!string.IsNullOrEmpty(EveningPrice) && !IsValidPrice(EveningPrice))
+    @if (EveningLabel is { } eveningLabel)
     {
-        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
+        <FlowLineField Label="@Shared["Wizard.Premises.EveningPrice", eveningLabel].Value"
+                       Name="premises-evening-price"
+                       Type="number"
+                       Value="@EveningPrice"
+                       OnLiveInput="value => EveningPriceChanged.InvokeAsync(value ?? string.Empty)"
+                       Required="true" />
+        @if (!string.IsNullOrEmpty(EveningPrice) && !IsValidPrice(EveningPrice))
+        {
+            <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.PriceInvalid"].Value</p>
+        }
+    }
+    else
+    {
+        <p class="premises-step-hint" role="status">@Shared["Wizard.Premises.NoEvening"].Value</p>
     }
 
     <p class="premises-step-hint">@Shared["Wizard.Premises.RentCaption"].Value</p>
@@ -62,8 +71,18 @@
     public const int MinPrice = 1;
     public const int MaxPrice = 1_000_000;
 
-    // The default window of the evening, read from the domain's own defaults so the label cannot drift from what is saved: shown, not edited here.
-    private static readonly string EveningWindow = $"{RentalTerms.DefaultEveningFrom.Hour}–{RentalTerms.DefaultEveningToMinutes / 60}";
+    // Hall mode only. The hours the person chose; the evening below follows them.
+    [Parameter] public PremisesHoursChoice Hours { get; set; } = PremisesHoursChoice.Daily;
+    [Parameter] public EventCallback<PremisesHoursChoice> HoursChanged { get; set; }
+
+    // The evening label: the domain's default window clipped to the open days (RentalTerms.EveningWindowWithin), so what is shown is what the domain will accept; null when
+    // the hours leave no evening — then there is no evening price to ask for.
+    private string? EveningLabel =>
+        Hours.IsValid && RentalTerms.EveningWindowWithin(RentalHours.Of(Hours.ToSpans().Select(d => (d.Day, d.FromMinutes, d.ToMinutes)))) is { } window
+            ? $"{window.From.Hour}{(window.From.Minute == 0 ? string.Empty : $":{window.From.Minute:00}")}–{Clock(window.ToMinutes)}"
+            : null;
+
+    private static string Clock(int minutes) => minutes % 60 == 0 ? (minutes / 60).ToString(CultureInfo.InvariantCulture) : $"{minutes / 60}:{minutes % 60:00}";
 
     [Parameter] public string HourPrice { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> HourPriceChanged { get; set; }

@@ -1,0 +1,79 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #7359 (#8146, slice 5b-3) — «Години для оренди»: the owner's three presets as a segmented control, and for «Свої» seven rows (an open key and a from–to on the rental's
+   half-hour grid). A condition of renting, not the hall's opening hours (B-2). Held in the host until «Створити». *@
+
+<div class="phk" role="group" aria-label="@Shared["Wizard.Premises.Hours"].Value">
+    <FlowSegmented Label="@Shared["Wizard.Premises.Hours"].Value"
+                   Items="_presets"
+                   ActiveIndex="(int)Choice.Preset"
+                   ActiveIndexChanged="PresetChangedAsync" />
+
+    @if (Choice.Preset == PremisesHoursPreset.Custom)
+    {
+        <div class="phk-days">
+            @foreach (var day in Choice.Days)
+            {
+                <div class="phk-day @(day.Valid ? null : "phk-day--bad")">
+                    <button type="button" class="phk-open @(day.Open ? "phk-open--on" : null)" aria-pressed="@(day.Open ? "true" : "false")"
+                            aria-label="@DayName(day.Day), @(day.Open ? Shared["Wizard.Premises.HoursOpen"].Value : Shared["Wizard.Premises.HoursClosed"].Value)"
+                            @onclick="() => ToggleAsync(day)">
+                        <span class="phk-name">@DayName(day.Day)</span>
+                        <span class="phk-state">@(day.Open ? Shared["Wizard.Premises.HoursOpen"].Value : Shared["Wizard.Premises.HoursClosed"].Value)</span>
+                    </button>
+
+                    @if (day.Open)
+                    {
+                        <FlowTimeField Name="@($"phk-from-{(int)day.Day}")" Label="@Shared["Wizard.Premises.HoursFrom"].Value" MinuteStep="30"
+                                       Value="@day.From" ValueChanged="value => SetAsync(day, from: value)" />
+                        <FlowTimeField Name="@($"phk-to-{(int)day.Day}")" Label="@Shared["Wizard.Premises.HoursTo"].Value" MinuteStep="30"
+                                       Value="@day.To" ValueChanged="value => SetAsync(day, to: value)" />
+                    }
+                </div>
+                @if (!day.Valid)
+                {
+                    <p class="phk-err" role="alert">@Shared["Wizard.Premises.HoursSpanInvalid", DayName(day.Day)].Value</p>
+                }
+            }
+        </div>
+
+        @if (!Choice.Days.Any(d => d.Open))
+        {
+            <p class="phk-err" role="alert">@Shared["Wizard.Premises.HoursNoDay"].Value</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public PremisesHoursChoice Choice { get; set; } = PremisesHoursChoice.Daily;
+    [Parameter] public EventCallback<PremisesHoursChoice> ChoiceChanged { get; set; }
+
+    private string[] _presets = [];
+
+    // The segment index is the enum's number (Daily = 0, Weekdays = 1, Custom = 2), so the order below is the enum's order.
+    protected override void OnInitialized() =>
+        _presets =
+        [
+            Shared["Wizard.Premises.HoursDaily"].Value,
+            Shared["Wizard.Premises.HoursWeekdays"].Value,
+            Shared["Wizard.Premises.HoursCustom"].Value,
+        ];
+
+    private Task PresetChangedAsync(int index) => ChoiceChanged.InvokeAsync(index switch
+    {
+        (int)PremisesHoursPreset.Daily => PremisesHoursChoice.Daily,
+        (int)PremisesHoursPreset.Weekdays => PremisesHoursChoice.Weekdays,
+        _ => Choice.AsCustom(),
+    });
+
+    private Task ToggleAsync(PremisesDayHours day) => ChoiceChanged.InvokeAsync(Choice.WithDay(day.Day, d => d with { Open = !d.Open }));
+
+    private Task SetAsync(PremisesDayHours day, string? from = null, string? to = null) =>
+        ChoiceChanged.InvokeAsync(Choice.WithDay(day.Day, d => d with { From = from ?? d.From, To = to ?? d.To }));
+
+    private static string DayName(DayOfWeek day) => CultureInfo.CurrentUICulture.DateTimeFormat.GetAbbreviatedDayName(day);
+}

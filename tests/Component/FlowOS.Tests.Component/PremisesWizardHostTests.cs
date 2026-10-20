@@ -7,6 +7,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -661,6 +662,74 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".premises-rent-quota"));
         Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));
+    }
+
+    // ── slice 5b-3 (#8146): «Години для оренди» and the evening that follows them ──
+
+    private static async Task ChoosePresetAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int index) =>
+        await cut.InvokeAsync(() => cut.FindAll(".phk .seg-item")[index].Click());
+
+    [Fact]
+    public async Task StepFive_OpensWithTheDailyPreset_AndTheDefaultEvening()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        Assert.Equal("seg-item seg-on", cut.FindAll(".phk .seg-item")[0].GetAttribute("class")?.Replace("  ", " ").Trim());
+        Assert.Contains("Evening · 18–22", cut.Markup);
+        Assert.Empty(cut.FindAll(".phk-day"));
+    }
+
+    [Fact]
+    public async Task StepFive_TheWeekdaysPreset_ClipsTheEveningToTheHoursItEndsAt()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+
+        await ChoosePresetAsync(cut, 1);
+
+        Assert.Contains("Evening · 18–21", cut.Markup);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-evening-price]"));
+    }
+
+    [Fact]
+    public async Task StepFive_AHallThatClosesBeforeTheEvening_HasNoEveningPriceAndSaysWhy()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await ChoosePresetAsync(cut, 2);
+
+        foreach (var field in cut.FindComponents<FlowTimeField>().Where(f => f.Instance.Name?.StartsWith("phk-to-") == true).ToList())
+            await cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync("17:00"));
+
+        Assert.Empty(cut.FindAll("input[name=premises-evening-price]"));
+        Assert.Contains("no evening price", cut.Markup);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hour-price]"));   // the hour price is still asked
+    }
+
+    [Fact]
+    public async Task StepFive_TheChosenHours_AreHeldInTheHost_AndComeBackWithTheStep()
+    {
+        var cut = RenderHallHost();
+        await GoToHallStepFiveAsync(cut);
+        await ChoosePresetAsync(cut, 1);
+
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Equal("seg-item seg-on", cut.FindAll(".phk .seg-item")[1].GetAttribute("class")?.Replace("  ", " ").Trim());
+        Assert.Contains("Evening · 18–21", cut.Markup);
+    }
+
+    [Fact]
+    public async Task StepFive_InSpaceMode_AlsoAsksForTheHours()
+    {
+        var cut = RenderHost();
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[4].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+        await PressAsync(cut, 2);
+
+        Assert.NotEmpty(cut.FindAll(".phk"));
     }
 
     [Fact]
