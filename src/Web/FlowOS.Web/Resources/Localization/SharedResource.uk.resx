@@ -2172,6 +2172,36 @@ Email: {Email}
   <data name="Email.booking.class_moved_online.Body.Templated" xml:space="preserve">
     <value>Заняття «{ClassName}» {When} тепер онлайн. Посилання з’явиться на сторінці заняття незадовго до початку. Якщо це вам не підходить, ви можете відмовитися до початку — у FlowOS.</value>
   </data>
+  <data name="Email.booking.terms_changed.Subject" xml:space="preserve">
+    <value>Зміни в занятті «{ClassName}»</value>
+  </data>
+  <data name="Email.booking.terms_changed.Body" xml:space="preserve">
+    <value>Умови заняття, на яке ви записані, змінилися. Ваш запис зберігається. Якщо вам не підходить — скасуйте запис у FlowOS.</value>
+  </data>
+  <data name="Email.booking.terms_changed.Body.Templated" xml:space="preserve">
+    <value>{When}: {Changes}. Ваш запис зберігається. Якщо вам не підходить — скасуйте запис у FlowOS.</value>
+  </data>
+  <data name="Notifications.Type.ClassTermsChanged" xml:space="preserve">
+    <value>Умови заняття, на яке ви записані, змінилися</value>
+  </data>
+  <data name="Notifications.Type.ClassTermsChanged.Templated" xml:space="preserve">
+    <value>Зміни в занятті «{ClassName}»</value>
+  </data>
+  <data name="Notifications.TermsChanged.Time" xml:space="preserve">
+    <value>час: {0} → {1}</value>
+  </data>
+  <data name="Notifications.TermsChanged.Place" xml:space="preserve">
+    <value>місце: {0} → {1}</value>
+  </data>
+  <data name="Notifications.TermsChanged.Price" xml:space="preserve">
+    <value>ціна: {0} → {1} (нова ціна діє для нових записів; ваш запис — за старою ціною)</value>
+  </data>
+  <data name="Notifications.TermsChanged.PriceValue" xml:space="preserve">
+    <value>{0} ₴</value>
+  </data>
+  <data name="Notifications.TermsChanged.Free" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
   <data name="Wizard.Draft" xml:space="preserve">
     <value>Чернетка</value>
   </data>
