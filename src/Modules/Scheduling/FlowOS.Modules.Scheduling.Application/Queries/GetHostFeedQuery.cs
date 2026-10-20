@@ -9,7 +9,10 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 public sealed record GetHostFeedQuery(
     TenantId TenantId,
     DateTimeOffset From,
-    DateTimeOffset To);
+    DateTimeOffset To,
+    // #8134 — also list a PAUSED class (D13-R3 «пауза · продовжимо о …»): a running class the host stopped is not BookingOpen, so without it the one-line class row had no class to
+    // say «пауза» on. Off by default so every other consumer of this feed reads what it always read; the Web host turns it on only while Release.Feed.ClassRow is on.
+    bool IncludePaused = false);
 
 public sealed class GetHostFeedHandler
 {
@@ -26,15 +29,12 @@ public sealed class GetHostFeedHandler
         GetHostFeedQuery query,
         CancellationToken cancellationToken)
     {
-        var open = await _slots
-            .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
-            .ConfigureAwait(false);
-
-        // #8134 — a PAUSED class is a running class (D13-R3 «пауза · продовжимо о …»), and it is not BookingOpen: without it the host's «Відкриті» lost the class the moment it
-        // was paused, so the row that says «пауза» never had a class to sit on. The teacher's feed has listed Paused since #7309; this is the same rule for the host.
-        var paused = (await _slots.GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false))
-            .Where(s => s.Status == ScheduleSlotStatus.Paused);
-        var slots = open.Concat(paused).DistinctBy(s => s.Id).ToList();
+        // One query either way. The paused-inclusive read takes every slot of the window and keeps the two statuses, bounded like the open read (start < to).
+        var slots = query.IncludePaused
+            ? (await _slots.GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false))
+                .Where(s => s.Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused && s.ScheduledRange.StartUtc < query.To)
+                .ToList()
+            : await _slots.GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken).ConfigureAwait(false);
 
         if (slots.Count == 0)
             return [];

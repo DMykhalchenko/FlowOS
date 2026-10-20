@@ -188,11 +188,11 @@ public sealed class StudentBookingClient : IStudentBookingClient
                 instructor?.DisplayName ?? string.Empty,
                 instructor?.LinkedActorId?.Value,
                 b.MembershipId,
-                slot?.EventType == ScheduleEventType.Individual,
-                slot?.Format.ToString() ?? "InPerson",
-                slot?.OriginalStart,
-                slot?.ResumeAtUtc,
-                slot?.Status == ScheduleSlotStatus.Cancelled));
+                IsIndividual: slot?.EventType == ScheduleEventType.Individual,
+                Format: slot?.Format.ToString() ?? "InPerson",
+                OriginalStart: slot?.OriginalStart,
+                ResumeAtUtc: slot?.ResumeAtUtc,
+                SlotCancelled: slot?.Status == ScheduleSlotStatus.Cancelled));
         }
         return result;
     }

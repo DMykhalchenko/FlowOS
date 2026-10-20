@@ -59,7 +59,7 @@ public sealed class GetHostFeedHandlerTests
         var instructors = new FakeStudioInstructorRepository();
         await instructors.AddAsync(instructor, CancellationToken.None);
 
-        var result = await new GetHostFeedHandler(slots, instructors).HandleAsync(new GetHostFeedQuery(Studio, Now.AddHours(-1), WindowEnd), CancellationToken.None);
+        var result = await new GetHostFeedHandler(slots, instructors).HandleAsync(new GetHostFeedQuery(Studio, Now.AddHours(-1), WindowEnd, IncludePaused: true), CancellationToken.None);
 
         var movedRow = Assert.Single(result, r => r.Title == "Moved");
         Assert.Equal(Now.AddHours(5), movedRow.OriginalStart);
@@ -70,6 +70,29 @@ public sealed class GetHostFeedHandlerTests
         var plainRow = Assert.Single(result, r => r.Title == "Plain");
         Assert.Null(plainRow.OriginalStart);
         Assert.Null(plainRow.ResumeAtUtc);
+    }
+
+    // The negative half, and the one that can say NO: without IncludePaused (every consumer but the class row, which the Web host turns on only behind its flag) the feed lists
+    // exactly what it listed before — a paused class is not in it, a moved one still carries its original start.
+    [Fact]
+    public async Task GetFeed_WithoutIncludePaused_ListsNoPausedClass_AsItAlwaysDid()
+    {
+        var instructor = StudioInstructor.Create(Studio, "Maria");
+        var paused = ScheduleSlot.CreateHistoricalFixture(Studio, "Paused", new TimeRange(Now.AddMinutes(-10), Now.AddHours(1)), 12, "Yin", Space, instructor.Id);
+        paused.OpenBooking();
+        paused.Pause(Now.AddMinutes(40), Now);
+        var open = ScheduleSlot.CreateHistoricalFixture(Studio, "Open", new TimeRange(Now.AddHours(2), Now.AddHours(3)), 12, "Yin", Space, instructor.Id);
+        open.OpenBooking();
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(paused, CancellationToken.None);
+        await slots.AddAsync(open, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var result = await new GetHostFeedHandler(slots, instructors).HandleAsync(new GetHostFeedQuery(Studio, Now.AddHours(-1), WindowEnd), CancellationToken.None);
+
+        Assert.Equal("Open", Assert.Single(result).Title);
     }
 
     // #5565 — the negative half of the face contract, and the one that can say NO: a studio's roster can

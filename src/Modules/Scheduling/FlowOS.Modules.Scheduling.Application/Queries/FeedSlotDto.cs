@@ -38,6 +38,6 @@ public sealed record FeedSlotDto(
     DateTimeOffset? OriginalStart = null,
     // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
     DateTimeOffset? ResumeAtUtc = null,
-    // #8134 — the slot's ScheduleSlotStatus name (a string, like Format), so a feed row can say «скасовано» / «чернетка» (the one-line class row, D13-R3). A projection that
-    // lists only booking-open classes carries BookingOpen, the default.
-    string Status = "BookingOpen");
+    // #8134 — the slot's ScheduleSlotStatus name (a string, like Format), so a feed row can say «скасовано» / «чернетка» (the one-line class row, D13-R3). Null = a producer
+    // that does not say, which reads as neither cancelled nor draft — never as «booking open», a claim nobody made.
+    string? Status = null);
