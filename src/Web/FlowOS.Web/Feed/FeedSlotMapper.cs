@@ -98,10 +98,11 @@ internal static class FeedSlotMapper
             .ToList();
     }
 
-    // The DTO carries the ClassFormat as its NAME so no consumer needs Scheduling.Domain; a name this build does not know reads as in-person, the row's default.
+    // The DTO carries the ClassFormat as its NAME so no consumer needs Scheduling.Domain; a name this build does not know — and a number, which Enum.TryParse would accept — reads
+    // as in-person, the row's default.
     internal static FlowOS.BuildingBlocks.Domain.Online.ClassFormat ParseFormat(string name) =>
-        Enum.TryParse<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>(name, ignoreCase: false, out var format) && Enum.IsDefined(format)
-            ? format
+        Enum.GetNames<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>().Contains(name)
+            ? Enum.Parse<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>(name)
             : FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson;
 
     // #3110 — the present-count for each PAST slot the viewer RUNS, keyed by slot id, for the two

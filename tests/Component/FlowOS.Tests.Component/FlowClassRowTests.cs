@@ -63,16 +63,21 @@ public sealed class FlowClassRowTests : FlowOSTestContext
         Assert.Contains("Відмітьте присутніх", name);
     }
 
+    // Review of #8137: inside a button a child's own aria-label is not read, so the marks (and the format) are named in the ROW's name; the marks themselves are presentational.
     [Fact]
-    public void AMark_NamesItself_AndThePendingOneIsDashedByClass()
+    public void TheMarks_AreInTheRowsAccessibleName_AndArePresentationalThemselves()
     {
-        var paid = Render(Item(payment: BookingPaymentMark.Paid, bookingId: Guid.NewGuid()));
-        var pending = Render(Item(payment: BookingPaymentMark.AwaitingPayment, bookingId: Guid.NewGuid()));
+        var paid = Render(Item(payment: BookingPaymentMark.Paid, bookingId: Guid.NewGuid()), clickable: true);
+        var pending = Render(Item(payment: BookingPaymentMark.AwaitingPayment, bookingId: Guid.NewGuid()), clickable: true);
+        var membership = Render(Item(payment: BookingPaymentMark.Membership, bookingId: Guid.NewGuid()), clickable: true);
 
-        Assert.False(string.IsNullOrWhiteSpace(paid.Find(".cr-mk").GetAttribute("aria-label")));
+        Assert.Contains("Paid", paid.Find(".cr").GetAttribute("aria-label"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Awaiting", pending.Find(".cr").GetAttribute("aria-label"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Membership", membership.Find(".cr").GetAttribute("aria-label"), StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(paid.Find(".cr").GetAttribute("aria-label"), pending.Find(".cr").GetAttribute("aria-label"));
+        Assert.Equal("true", paid.Find(".cr-mk").GetAttribute("aria-hidden"));
         Assert.Contains("cr-mk--paid", paid.Find(".cr-mk").ClassList);
         Assert.Contains("cr-mk--pending", pending.Find(".cr-mk").ClassList);
-        Assert.NotEqual(paid.Find(".cr-mk").GetAttribute("aria-label"), pending.Find(".cr-mk").GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -92,7 +97,8 @@ public sealed class FlowClassRowTests : FlowOSTestContext
 
         Assert.Single(online.FindAll(".cr-m"));
         Assert.Single(hybrid.FindAll(".cr-m"));
-        Assert.NotEqual(online.Find(".cr-m").GetAttribute("aria-label"), hybrid.Find(".cr-m").GetAttribute("aria-label"));
+        Assert.Contains("online", online.Find(".cr").GetAttribute("aria-label"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hybrid", hybrid.Find(".cr").GetAttribute("aria-label"), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(inPerson.FindAll(".cr-m"));
     }
 
@@ -134,7 +140,7 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AClickableRow_IsAButton_AndEnterOpensIt()
+    public void AClickableRow_IsANativeButton_AndAStaticOneIsAnArticle()
     {
         var opened = 0;
         var cut = Render<FlowClassRow>(p => p
@@ -142,10 +148,12 @@ public sealed class FlowClassRowTests : FlowOSTestContext
             .Add(x => x.Now, Now)
             .Add(x => x.OnOpen, EventCallback.Factory.Create(this, () => opened++)));
 
-        Assert.Equal("button", cut.Find(".cr").GetAttribute("role"));
-        cut.Find(".cr").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        // A real <button>: the browser turns Enter and Space into this click, and Space does not scroll the page — nothing of ours handles keys (review of #8137).
+        Assert.Equal("BUTTON", cut.Find(".cr").TagName);
+        cut.Find(".cr").Click();
         Assert.Equal(1, opened);
         Assert.Equal("article", Render(Item()).Find(".cr").GetAttribute("role"));
+        Assert.Equal("DIV", Render(Item()).Find(".cr").TagName);
     }
 
     // ── the flag: FlowCard hands a class to the row only while Release.Feed.ClassRow is on ──

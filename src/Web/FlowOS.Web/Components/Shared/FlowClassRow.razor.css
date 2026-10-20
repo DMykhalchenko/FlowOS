@@ -1,7 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* components/FlowFeedItem/spec.md → The class row (D13-R1…R7, DEC-370). One line, 56px at least, 72px with an alert; tokens only, both themes. The muted past is made
    with ink and weight, not opacity: --sumi at opacity .6 is 3.69:1 on the light paper (below AA), --sumi-2 is 5.99:1 light / 7.25:1 dark (DEC-370 item 1). */
+/* The clickable row is a native <button> (Enter and Space activate it, Space does not scroll the page); the reset makes it the same one line as the static <div>. */
 .cr {
+    appearance: none;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
     display: grid;
     grid-template-columns: auto 1fr auto;
     column-gap: 12px;

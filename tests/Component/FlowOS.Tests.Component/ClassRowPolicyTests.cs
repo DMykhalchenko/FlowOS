@@ -260,5 +260,7 @@ public sealed class ClassRowPolicyTests
         Assert.Equal(ClassFormat.Hybrid, FeedSlotMapper.ParseFormat("Hybrid"));
         Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("InPerson"));
         Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("a name a later build wrote"));
+        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("1")); // a number is not a name: Enum.TryParse would have said Online
+        Assert.Equal(ClassFormat.InPerson, FeedSlotMapper.ParseFormat("Online, Hybrid"));
     }
 }

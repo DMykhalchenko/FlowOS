@@ -7,41 +7,15 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
-<div class="@_class" role="@(_clickable ? "button" : "article")" tabindex="@(_clickable ? "0" : null)" aria-label="@_name"
-     @onclick="HandleOpen" @onkeydown="HandleKey">
-    <span class="cr-t">@_time</span>
-    <span class="cr-b">
-        <span class="cr-l1">
-            <span class="cr-n">@Item.Title</span>
-            @if (_teacher.Length > 0)
-            {
-                <span class="cr-w">@_teacher</span>
-            }
-            @if (_studio is not null)
-            {
-                <span class="cr-w">@_studio</span>
-            }
-            @if (Item.ClassFormat != ClassFormat.InPerson)
-            {
-                <span class="cr-m" role="img" aria-label="@_formatLabel"><FlowIcon Name="@(Item.ClassFormat == ClassFormat.Online ? "online" : "hybrid")" Size="14" Decorative="true" /></span>
-            }
-        </span>
-        @if (_alert is not null)
-        {
-            <span class="cr-al">@_alert</span>
-        }
-    </span>
-    <span class="@("cr-s cr-s--" + _facts.State.ToString().ToLowerInvariant())">
-        @foreach (var mark in _facts.Marks)
-        {
-            <span class="@("cr-mk cr-mk--" + MarkModifier(mark))" role="img" aria-label="@MarkLabel(mark)">@MarkGlyph(mark)</span>
-        }
-        @if (_stateText.Length > 0)
-        {
-            <span>@_stateText</span>
-        }
-    </span>
-</div>
+@if (_clickable)
+{
+    @* A real <button>: Enter and Space activate it and Space does not scroll the page, with no key handling of ours (review of #8137). *@
+    <button type="button" class="@_class" aria-label="@_name" @onclick="HandleOpen">@Body</button>
+}
+else
+{
+    <div class="@_class" role="article" aria-label="@_name">@Body</div>
+}
 
 @code {
     [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
@@ -68,6 +42,44 @@
     private string _class = "cr";
     private bool _clickable => OnOpen.HasDelegate;
 
+    // The row's content, one fragment for both elements. The marks and the format glyph are presentational here (aria-hidden): inside a button a child's own label is
+    // not read, so their names are part of the row's accessible name instead (_name).
+    private RenderFragment Body => __builder =>
+    {
+        <span class="cr-t">@_time</span>
+        <span class="cr-b">
+            <span class="cr-l1">
+                <span class="cr-n">@Item.Title</span>
+                @if (_teacher.Length > 0)
+                {
+                    <span class="cr-w">@_teacher</span>
+                }
+                @if (_studio is not null)
+                {
+                    <span class="cr-w">@_studio</span>
+                }
+                @if (Item.ClassFormat != ClassFormat.InPerson)
+                {
+                    <span class="cr-m" aria-hidden="true"><FlowIcon Name="@(Item.ClassFormat == ClassFormat.Online ? "online" : "hybrid")" Size="14" Decorative="true" /></span>
+                }
+            </span>
+            @if (_alert is not null)
+            {
+                <span class="cr-al">@_alert</span>
+            }
+        </span>
+        <span class="@("cr-s cr-s--" + _facts.State.ToString().ToLowerInvariant())">
+            @foreach (var mark in _facts.Marks)
+            {
+                <span class="@("cr-mk cr-mk--" + MarkModifier(mark))" aria-hidden="true">@MarkGlyph(mark)</span>
+            }
+            @if (_stateText.Length > 0)
+            {
+                <span>@_stateText</span>
+            }
+        </span>
+    };
+
     protected override void OnParametersSet()
     {
         _facts = ClassRowPolicy.For(Item, Now ?? DateTimeOffset.UtcNow, !string.IsNullOrWhiteSpace(Alert));
@@ -79,8 +91,11 @@
         _formatLabel = Item.ClassFormat == ClassFormat.Online ? Localizer["ClassRow.FormatOnline"] : Localizer["ClassRow.FormatHybrid"];
         _class = "cr" + (_facts.Muted ? " cr--muted" : string.Empty) + (_facts.TimeStruck ? " cr--time-struck" : string.Empty)
             + (_facts.TitleStruck ? " cr--title-struck" : string.Empty) + (_clickable ? " cr--clickable" : string.Empty);
-        // The row's name is its meaning, not its parts: the state and the alert are why the row is on screen (spec → Accessibility).
-        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        // The row's name is its meaning, not its parts: the format, the marks, the state and the alert are why the row is on screen (spec → Accessibility). A pending
+        // payment must be read here — S1 has no payment alert line to repeat it in words (#8134).
+        var marks = string.Join(", ", _facts.Marks.Select(MarkLabel));
+        var format = Item.ClassFormat == ClassFormat.InPerson ? string.Empty : _formatLabel;
+        _name = string.Join(", ", new[] { _time, Item.Title, _teacher, format, marks, _stateText, _alert }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 
     private string StateText() => _facts.State switch
@@ -126,6 +141,4 @@
     };
 
     private Task HandleOpen() => _clickable ? OnOpen.InvokeAsync() : Task.CompletedTask;
-
-    private Task HandleKey(KeyboardEventArgs e) => _clickable && (e.Key is "Enter" or " ") ? OnOpen.InvokeAsync() : Task.CompletedTask;
 }
