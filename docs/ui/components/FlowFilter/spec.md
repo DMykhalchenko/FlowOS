@@ -5,13 +5,13 @@
 | field | value |
 |---|---|
 | **Type** | `FlowFilter` (+ `FilterCategory` model, `FilterCategoryKind`) |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFilter.razor` (+ `.razor.css`), `FilterCategory.cs` — **not built yet** (S1, #8115) |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFilter.razor` (+ `.razor.css`), `FilterCategory.cs` — built by S1 (#8115) on the studio schedule only |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a-filter (new), §6a (the plate it leaves), §4d/§4e (sheets); [`../../page-canon.md`](../../page-canon.md) §6 → *A narrowing names itself* |
 | **Vocabulary** | Feed chrome *(primitive; replaces `FlowFeedToolbar`'s period and sub-view axes, `FlowHeaderSearch`, the calendar's «Фільтр подій» panel)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) — rest, fan, card, narrowed, empty, search, ≥768; light and dark |
 | **Boards** | W1-M1-02 `FeedFan`, W1-M1-03 `FeedCard`, W1-M1-03b `FeedSearch` (`../../redesign/canvas/`); also `FeedNarrowedDark`, `DeskSpace`, `Calendar`, `RoleFilter` |
 | **Decisions** | D13-F1…F6, D13-A5, D13-L4, D13-L7, D13-N5; D12-A2, B1…B7, B12, C3; DEC-184/185/188/200 |
-| **Status** | spec-done (S0, #8114). Built on the studio schedule, phone, by S1 (#8115) — only «Пошук» and «Дисципліна» wired |
+| **Status** | spec-done (S0, #8114). **S1 (#8115) built it on the studio's «Розклад» (`studio`), phone only, with «Пошук» and «Дисципліна»** — the deviations are listed under *S1 as built* |
 
 ## What it is
 
@@ -78,7 +78,7 @@ The summary line is the canonical text of page-canon §6 → *A narrowing names 
 | Пошук | URL | `q` (unchanged — the card writes the same `?q=`; the header search is retired) |
 | Вид | URL | `view` (unchanged; the default is not written) |
 | Період | device, per cell (D12-B3) | none — `flowos-feed-period` as today |
-| Дисципліна, Зал, Формат | URL | `discipline=`, `hall=`, `format=` — comma-separated stable keys, never display names |
+| Дисципліна, Зал, Формат | URL | `discipline=`, `hall=`, `format=` — comma-separated stable keys, never display names. *S1: «Дисципліна» is held for the circuit and dropped on a ring switch; its URL key lands with the others in S2 (see* S1 as built*)* |
 | Роль, Статус | URL | `role=`, `status=` — comma-separated |
 | Disciplines of a student, city | account (D12-B3) | none — the saved filter state of #6959 |
 
@@ -145,6 +145,15 @@ There is no FAB. The categories are **a row above the list**: each a 44px text b
 - **Public lists on the filter, staff lists later** — recommendation yes (S7).
 - **The «Формат» glyph.** `FlowIcon` has no monitor/format glyph registered; the board draws one. S2 registers it (three tiers) before «Формат» is wired.
 - **Constraint for «Мої учні»:** a filter there must not expose more than D27-T3 allows (name and count for studio-sourced students).
+
+## S1 as built (#8115) — what the first surface does and does not yet do
+
+- **Where:** the Host's «Розклад» (`FeedGroupPolicy.StudioId`), all three sub-views, from 0 to 767px. Nowhere else mounts it; from 768 it is hidden by CSS and the row + popover is S5, so a desktop has no filter on that cell until then.
+- **«Дисципліна»** narrows on the class's taxonomy slug (`IEventFeedItem.DisciplineKey`, set from `FeedSlotDto.Discipline`; `FeedFilter.MatchesDisciplines`). Only «Відкриті» carries it: «Чернетки» and «Усі» are built from `ScheduleSlotDto`, which has no discipline, so there the category is not drawn (fewer than two values) and only «Пошук» is offered. Options are the slugs of the loaded window, resolved to the display name by `DisciplineDisplayName`.
+- **«Пошук»** writes the same `?q=` as the header search, which stays mounted until S3, so the two coexist and show the same text.
+- **Not built in S1, by design:** the `discipline=` URL key (S2 wires all URL keys together; the honoured-request tuple in `FeedPage` is left untouched), the link «Шукати в усіх стрічках →» (rendered only when the surface supplies `OnSearchAll`; the cross-feed result list is still inside the header search, S3), «Період» / «Вид» / «Зал» / «Формат» (S2+).
+- **Two filter glyphs on one screen** until S2: the period key on the plate (`filter`, #6382) and the FAB draw the same icon. S2 retires the key; nothing is changed here.
+- **The card title** uses `--serif` like every sheet title today; D13-R7's Cormorant lands with the typeface itself, not with this component.
 
 ## Discrepancies / backlog
 

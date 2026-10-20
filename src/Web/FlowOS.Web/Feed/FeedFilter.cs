@@ -13,6 +13,11 @@ public static class FeedFilter
         item.StudioName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
         (item.InstructorName ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
 
+    // FlowFilter's «Дисципліна» (#8115): a row matches when its discipline slug is one of the chosen ones. A row that
+    // carries no discipline matches none — narrowing by a discipline never keeps a class that has no practice.
+    public static bool MatchesDisciplines(IEventFeedItem item, IReadOnlySet<string> disciplines) =>
+        item.DisciplineKey is { } key && disciplines.Contains(key);
+
     // #6239 — which cells' rows are FUTURE occurrences (a slot, a booking) vs PAST creation/relationship
     // timestamps (a payment, a client, an order, …). Named by EXCLUSION, the same shape as
     // FeedDayMarkerRule's own Timeless set: everything defaults forward (the shape #6172 shipped with,

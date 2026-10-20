@@ -56,6 +56,7 @@
 @inject FlowOS.Web.Leasing.ISpaceHallsClient SpaceHalls
 @inject FlowOS.Web.Student.IFollowClient FollowClient
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -88,6 +89,12 @@
                           UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
                           SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
                           SubViewsLabel="@(_cell is null ? null : Localizer[_cell.LabelKey].Value)" />
+    }
+    @* #8115 (FlowFilter S1, spec-first #8114) — the unified filter on ONE surface: the studio's «Розклад», phone. It is
+       fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
+    @if (ShowsFilter)
+    {
+        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" />
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -1311,6 +1318,15 @@
                     }
                 </div>
             }
+            else if (Visible.Count == 0 && ShowsFilter && _disciplines.Count > 0)
+            {
+                @* FlowFilter (#8115): a discipline narrowed the cell to nothing. Distinct from the cell's own empty state — a person
+                   must be able to tell «nothing exists» from «nothing matches» (spec → Narrowing names itself). *@
+                <div class="fd-empty">
+                    <p class="fd-empty-msg">@Localizer["Filter.NarrowedEmpty"]</p>
+                    <button type="button" class="fd-empty-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button>
+                </div>
+            }
             else if (Visible.Count == 0 && Searching)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -1947,9 +1963,22 @@
     // `rows` is the drum's own list — during a cell switch Visible can still hold the previous cell's items,
     // which the drum's type filter drops, so the end is decided by what is actually drawn.
     private RenderFragment PeriodLineAt(IReadOnlyList<IEventFeedItem> rows, bool end) =>
-        ShowsPeriodNarrowedLine && rows.Count > 0 && FeedDisplayPolicy.PeriodLineAtEnd(rows, DateTimeOffset.UtcNow) == end
-            ? PeriodNarrowedLine
+        (ShowsPeriodNarrowedLine || ShowsFilterLine) && rows.Count > 0 && FeedDisplayPolicy.PeriodLineAtEnd(rows, DateTimeOffset.UtcNow) == end
+            ? NarrowingLines
             : _ => { };
+
+    private RenderFragment NarrowingLines => __builder =>
+    {
+        if (ShowsPeriodNarrowedLine)
+        {
+            PeriodNarrowedLine(__builder);
+        }
+        if (ShowsFilterLine)
+        {
+            @* FlowFilter (#8115): the same line, at the same «зараз» end (page-canon §6 → A narrowing names itself, #6388). *@
+            <p class="fd-filter-line"><span>@FilterSummary</span><button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+        }
+    };
 
     private RenderFragment PeriodNarrowedLine => __builder =>
     {
@@ -1969,6 +1998,85 @@
         }
     }
 
+    // FlowFilter (#8115, spec-first #8114). S1 wires the studio's «Розклад» on a phone and two categories: «Пошук» (the same ?q=
+    // the header search writes) and «Дисципліна». The discipline choice is held for the circuit and dropped on a ring switch,
+    // exactly like _query; its URL key lands with the other categories in S2, so the honoured-request tuple above is untouched.
+    private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool ShowsFilter => _actorId is not null && !HallsShown && _cell?.Id == FeedGroupPolicy.StudioId;
+
+    private bool DisciplineNarrowed => ShowsFilter && _disciplines.Count > 0;
+
+    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
+
+    // Disciplines the loaded window actually carries, plus any chosen one the window no longer carries (so a choice never
+    // vanishes from its own card). A category with fewer than two values is not drawn (spec → Categories).
+    private IReadOnlyList<FilterOption> DisciplineOptions
+    {
+        get
+        {
+            var entries = Taxonomy.GetAll();
+            return [.. _items
+                .Select(i => i.DisciplineKey)
+                .OfType<string>()
+                .Concat(_disciplines)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(key => new FilterOption(key, DisciplineDisplayName.Resolve(key, entries)))
+                .OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
+        }
+    }
+
+    private IReadOnlyList<FilterCategory> FilterCategories
+    {
+        get
+        {
+            var categories = new List<FilterCategory>
+            {
+                new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], Searching ? [_query.Trim()] : []),
+            };
+            var options = DisciplineOptions;
+            if (options.Count >= 2)
+                categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
+                    options, [.. options.Where(o => _disciplines.Contains(o.Key)).Select(o => o.Key)]));
+            return categories;
+        }
+    }
+
+    private string FilterSummary => string.Join(" · ", FilterCategories.Where(c => c.IsNarrowed).Select(c => c.ValueText));
+
+    private async Task OnFilterChangeAsync(FilterChange change)
+    {
+        switch (change.CategoryId)
+        {
+            case "q":
+                await ApplyQueryAsync(change.Values.FirstOrDefault() ?? string.Empty);
+                break;
+            case "discipline":
+                _disciplines.Clear();
+                foreach (var key in change.Values)
+                    _disciplines.Add(key);
+                break;
+        }
+    }
+
+    // «Скинути» clears every category including ?q= (D13-F5) and nothing else — the default view and period stay.
+    private async Task ResetFilterAsync()
+    {
+        _disciplines.Clear();
+        await ApplyQueryAsync(string.Empty);
+    }
+
+    // ?q= is the one filter that lives in the URL, so the header search (still mounted until S3) shows what the card typed.
+    // Recorded as honoured BEFORE navigating, so the navigation it causes is a no-op here (the same shape as SelectViewAsync).
+    private Task ApplyQueryAsync(string text)
+    {
+        _query = text;
+        var query = string.IsNullOrWhiteSpace(text) ? null : text;
+        _honouredRequest = (RequestedGroup, query, RequestedView);
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["q"] = query }), replace: true);
+        return Task.CompletedTask;
+    }
+
     // Client-side search over the loaded window (title / studio / instructor — the header search's own
     // predicate, FeedFilter) and, on a timeline cell, the period scope (#6172) — a second, independent
     // predicate over the same set; order between the two doesn't matter
@@ -1977,13 +2085,16 @@
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed)
+            if (string.IsNullOrWhiteSpace(_query) && !PeriodNarrowed && !DisciplineNarrowed)
                 return _items;
 
             IEnumerable<IEventFeedItem> rows = _items;
 
             if (!string.IsNullOrWhiteSpace(_query))
                 rows = rows.Where(i => FeedFilter.MatchesText(i, _query));
+
+            if (DisciplineNarrowed)
+                rows = rows.Where(i => FeedFilter.MatchesDisciplines(i, _disciplines));
 
             if (PeriodNarrowed)
             {
@@ -2143,6 +2254,7 @@
         _activeId = _cell?.Id;
         _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
+        _disciplines.Clear();
         _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         // A retired cell id resolved through its alias (§6a-subview): the address bar takes the name the cell
         // has now, so what is copied or bookmarked from here on is the live form, not the alias.
@@ -2232,6 +2344,7 @@
         _activeId = next.Id;
         _ = RefreshActionsAsync();
         _query = string.Empty;
+        _disciplines.Clear();
         ClearSelection();
         _welcomed.Clear();
         // A ring switch drops the filter, so a ?group=/?q= the URL still carries now describes a cell and

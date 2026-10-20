@@ -89,6 +89,7 @@ internal static class FeedSlotMapper
                     Location: Place(s.HallId, hallNames, city, s.Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online)),
                     AttendedCount: attended,
                     DisciplineElement: element,
+                    DisciplineKey: s.Discipline is { Length: > 0 } key ? key : null,
                     IsIndividual: s.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual));
             })
             .ToList();

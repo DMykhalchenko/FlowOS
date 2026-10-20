@@ -5088,4 +5088,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.OpenRoom" xml:space="preserve">
     <value>Open the room</value>
   </data>
+  <data name="Filter.Fab" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Filter.FabNarrowed" xml:space="preserve">
+    <value>Filter, {0}</value>
+  </data>
+  <data name="Filter.Category.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Filter.Category.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Filter.SearchPlaceholder" xml:space="preserve">
+    <value>Title, teacher, discipline</value>
+  </data>
+  <data name="Filter.SearchAll" xml:space="preserve">
+    <value>Search every feed →</value>
+  </data>
+  <data name="Filter.SearchHelp" xml:space="preserve">
+    <value>Searching this feed. «Reset» clears the search together with the other narrowings.</value>
+  </data>
+  <data name="Filter.AllValue" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Filter.Selected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="Filter.Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Filter.NarrowedEmpty" xml:space="preserve">
+    <value>Nothing matches these conditions.</value>
+  </data>
 </root>

@@ -473,7 +473,8 @@
 /* #6382 C — the period-narrowed line, at the list's «зараз» end (#6388) while a period hidden behind the
    §6a-subview key is narrowed. Muted text, the period named in full ink, and the same «Усе» restore as
    period-filtered-empty (hence the same take-ink action). The action's hit area is 44px tall. */
-.fd-period-line {
+.fd-period-line,
+.fd-filter-line {
     margin: 0;
     /* Starts where the rows' hairline does (.fd-item::after is 86% wide, centred), so the line reads as part
        of the list it sits in: 27px in at 390, 50px at 1440. */
@@ -483,7 +484,25 @@
     color: var(--sumi-2);
 }
 
-.fd-period-line b {
+/* FlowFilter (#8115): the summary on the left, «Скинути» on the right and always visible (spec → Narrowing names itself);
+   a long summary ellipsises instead of pushing the action off the row. */
+.fd-filter-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+}
+
+.fd-filter-line span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fd-period-line b,
+.fd-filter-line b {
     color: var(--sumi);
     font-weight: 600;
 }

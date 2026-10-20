@@ -5091,4 +5091,37 @@
   <data name="Detail.OpenRoom" xml:space="preserve">
     <value>Відкрити кімнату</value>
   </data>
+  <data name="Filter.Fab" xml:space="preserve">
+    <value>Фільтр</value>
+  </data>
+  <data name="Filter.FabNarrowed" xml:space="preserve">
+    <value>Фільтр, {0}</value>
+  </data>
+  <data name="Filter.Category.Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Filter.Category.Discipline" xml:space="preserve">
+    <value>Дисципліна</value>
+  </data>
+  <data name="Filter.SearchPlaceholder" xml:space="preserve">
+    <value>Назва, викладач, дисципліна</value>
+  </data>
+  <data name="Filter.SearchAll" xml:space="preserve">
+    <value>Шукати в усіх стрічках →</value>
+  </data>
+  <data name="Filter.SearchHelp" xml:space="preserve">
+    <value>Шукаю в цій стрічці. «Скинути» очищає пошук разом з іншими звуженнями.</value>
+  </data>
+  <data name="Filter.AllValue" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="Filter.Selected" xml:space="preserve">
+    <value>{0} обрано</value>
+  </data>
+  <data name="Filter.Reset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="Filter.NarrowedEmpty" xml:space="preserve">
+    <value>За цими умовами нічого немає.</value>
+  </data>
 </root>
