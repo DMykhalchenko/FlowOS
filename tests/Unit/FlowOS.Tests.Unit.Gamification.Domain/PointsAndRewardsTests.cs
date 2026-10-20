@@ -152,4 +152,23 @@ public sealed class PointsAndRewardsTests
         Assert.Single(grants.Store);
         Assert.Equal(50, await points.GetBalanceAsync(Tenant, Client, default));
     }
+
+    // #8059 — a reward priced at 0 (a badge) is granted with nothing spent, with or without any points held.
+    [Fact]
+    public async Task GrantReward_PricedAtZero_IsGrantedAndSpendsNothing_IdempotentlyAndWithZeroBalance()
+    {
+        var points = new FakePointTransactionRepository();
+        var rewards = new FakeRewardRepository();
+        var grants = new FakeRewardGrantRepository();
+        var reward = Reward.Create(RewardOwner.Studio(Tenant), "Badge", 0);
+        rewards.Store.Add(reward);
+
+        var handler = new GrantRewardHandler(rewards, grants, points);
+        var cmd = new GrantRewardCommand(Tenant, Client, reward.Id, "grant:zero");
+        await handler.HandleAsync(cmd, default);
+        await handler.HandleAsync(cmd, default);
+
+        Assert.Single(grants.Store);
+        Assert.Equal(0, await points.GetBalanceAsync(Tenant, Client, default));
+    }
 }

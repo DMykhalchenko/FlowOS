@@ -42,10 +42,16 @@ public sealed class GrantRewardHandler
 
         var now = DateTimeOffset.UtcNow;
         var grant = RewardGrant.Grant(command.TenantId, command.Subject, command.RewardId, reward.PointCost, command.Source, now);
-        var spend = PointTransaction.Spend(command.TenantId, command.Subject, reward.PointCost, command.Source, $"reward:{command.RewardId.Value}", now);
 
         await _grants.AddAsync(grant, cancellationToken).ConfigureAwait(false);
-        await _points.AddAsync(spend, cancellationToken).ConfigureAwait(false);
+
+        // #8059 — a reward priced at 0 (a badge, DEC-248 D20-R3) costs nothing: the grant is the whole fact, and Spend refuses a non-positive amount.
+        if (reward.PointCost > 0)
+        {
+            var spend = PointTransaction.Spend(command.TenantId, command.Subject, reward.PointCost, command.Source, $"reward:{command.RewardId.Value}", now);
+            await _points.AddAsync(spend, cancellationToken).ConfigureAwait(false);
+        }
+
         await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
