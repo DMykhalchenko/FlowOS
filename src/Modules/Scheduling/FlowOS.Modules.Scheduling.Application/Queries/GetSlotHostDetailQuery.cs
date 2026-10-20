@@ -47,6 +47,7 @@ public sealed class GetSlotHostDetailHandler
             : null;
 
         return new SlotHostDetailDto(
-            slot.Id.Value, instructor?.DisplayName, hall?.Name, hall?.PhotoUrl, slot.CoverImageUrl, slot.PriceKopecks);
+            slot.Id.Value, instructor?.DisplayName, hall?.Name, hall?.PhotoUrl, slot.CoverImageUrl, slot.PriceKopecks,
+            slot.OriginalStart);
     }
 }

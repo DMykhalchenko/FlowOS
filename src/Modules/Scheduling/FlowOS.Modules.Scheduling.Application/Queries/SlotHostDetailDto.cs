@@ -14,7 +14,9 @@ public sealed record SlotHostDetailDto(
     string? HallName,
     string? HallPhotoUrl,
     string? CoverImageUrl,
-    long? PriceKopecks)
+    long? PriceKopecks,
+    // #7307 — the start the attendees were first told, when the class has been moved (D13-R5); null otherwise.
+    DateTimeOffset? OriginalStart = null)
 {
     // #3304 — same fallback EventDetailViewModel.HeroImageUrl uses: a class with no cover of its own is
     // not imageless, it happens in a room, and the room has a photo. Empty only when neither exists.

@@ -115,6 +115,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // DEC-236 item 5 / #7385 — set by MoveOnline, null on a class that was online from the start (or never moved). A booking made BEFORE this
     // instant was made for a hall; one made after knew. Booking cannot see this module, so the caller reads it here and hands it over.
     public DateTimeOffset? MovedOnlineAtUtc { get; private set; }
+    // #7307 (DEC-201 D13-R5) — the start the attendees were FIRST told, kept when a BookingOpen slot's time first changes
+    // and never overwritten by a later move: «Перенесено на …» strikes through the time people had, not the previous hop.
+    // Null on a slot that was never moved, and on a Draft, whose edits tell nobody anything.
+    public DateTimeOffset? OriginalStart { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
@@ -670,13 +674,16 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
 
         var moved = timeRange != TimeRange;
+        if (moved && Status == ScheduleSlotStatus.BookingOpen && OriginalStart is null && TimeRange is { } told)
+            OriginalStart = told.StartUtc;
         TimeRange = timeRange;
         Touch(nowUtc);
 
         if (moved && !CreationPending)
         {
             AddDomainEvent(new ScheduleUpdated(
-                TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format));
+                TenantId, Id, nowUtc, Title, timeRange.StartUtc, timeRange.EndUtc, ResolveLocation(location), Owner, Format,
+                OriginalStart));
         }
     }
 

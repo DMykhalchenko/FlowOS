@@ -63,7 +63,8 @@ public sealed class GetTeacherFeedHandler
                     instructor?.LinkedActorId?.Value,
                     s.Discipline,
                     s.EventType.ToString(),
-                    s.Format.ToString());
+                    s.Format.ToString(),
+                    s.OriginalStart);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

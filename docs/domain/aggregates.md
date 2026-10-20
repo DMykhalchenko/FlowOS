@@ -177,6 +177,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Invariants:
   - schedule slots do not violate tenant scheduling constraints
   - slot status transitions are valid
+  - `OriginalStart` (#7307, DEC-201 D13-R5) — the start the attendees were first told: set once, by the first change of the time of a `BookingOpen` slot, and never overwritten by a later move; null on a slot that was never moved, and not set by edits of a `Draft` (nobody was told) or of a cancelled slot (the move is refused). Carried on `ScheduleUpdated` and read by the feed, event-detail and host-detail DTOs, which draw «Перенесено на …». Column `schedule_slots.original_start_utc`.
 - Behaviors:
   - add/update/cancel slot
   - assign instructor

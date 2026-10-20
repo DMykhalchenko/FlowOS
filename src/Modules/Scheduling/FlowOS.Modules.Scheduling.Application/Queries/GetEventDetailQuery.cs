@@ -76,6 +76,7 @@ public sealed class GetEventDetailHandler
             hall?.PhotoUrl,
             slot.Location,
             slot.EventType.ToString(),
-            slot.Format.ToString());
+            slot.Format.ToString(),
+            slot.OriginalStart);
     }
 }
