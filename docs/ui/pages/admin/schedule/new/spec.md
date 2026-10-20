@@ -28,6 +28,7 @@
 | # | Step | Rows, in order | Control (D13-W5) |
 |---|---|---|---|
 | 1 | **Що за заняття** | **Організатор** — «Простір Дихання · мій простір» (D21-O1, DEC-249) | pick row → sheet «Хто організовує» (the person · the studio's own space · foreign studios «за запитом») |
+| | | **Built in #7431 S1 (organiser row):** the row is the wizard's replacement for the flat form's segmented switch — shown only to a person with a studio AND the Teacher role, hidden in edit; the variants are «<studio> · мій простір» (this page) and «<name> · особисто» (the venue-less page, reached the same way the switch reached it, `?date=` only). With two variants the control is the underlined segment (D13-W5: 2–4 short options); the pick row + sheet «Хто організовує» takes over when foreign studios «за запитом» (S5) make the list long. «Особисто» does not yet create a class from this wizard — it navigates, as the switch did | `EventWizardOrganiserRow` |
 | | | **Тип** — «Заняття · Майстер-клас · Індивідуальне» (owner, Q5: the format of the class is chosen here; **Серія** is «Повтор» in step 2). With «Індивідуальне» the seats are 1 and the «Місць» field in step 4 is hidden | **underlined segment** (D13-W5; owner, 20:10: «чипами» was loose wording, Q5 corrected) |
 | | | **Складники практики** · «разом 110 хв» — one row per part (practice · who · minutes) and «+ Додати частину · звук, чай, медитація…» (D16-W1, DEC-226) | rows |
 | | | **Назва** | line-field |

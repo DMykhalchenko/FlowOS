@@ -11,6 +11,8 @@
    stops the step being left — a name is required — is the model's. *@
 
 <div class="wzt">
+    <EventWizardOrganiserRow Hidden="@Model.IsEditing" />
+
     <div class="wzt-group">
         <div class="wzt-head"><span class="wzt-label">@Shared["Wizard.What.Type"]</span></div>
         @if (Model.InSeries)

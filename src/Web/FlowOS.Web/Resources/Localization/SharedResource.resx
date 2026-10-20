@@ -2895,4 +2895,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.What.TypeSeries" xml:space="preserve">
     <value>Series of classes</value>
   </data>
+  <data name="Wizard.Organiser.OwnSpace" xml:space="preserve">
+    <value>{0} · my space</value>
+  </data>
+  <data name="Wizard.Organiser.Self" xml:space="preserve">
+    <value>{0} · in person</value>
+  </data>
 </root>

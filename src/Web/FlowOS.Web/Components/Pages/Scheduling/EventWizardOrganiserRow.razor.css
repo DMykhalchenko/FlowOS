@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7431 — the organiser row of step 1: the same one-column group as the type and discipline groups of the step (their own stylesheet is the step's). */
+.wzor { display: flex; flex-direction: column; gap: 6px; }
