@@ -30,6 +30,8 @@ It extends `InputBase<string?>`, so it is a **real form field**: inside an `Edit
 
 **It binds on `change` (commit/blur), never on `oninput` — and this is a correctness rule, not a preference.** Under Blazor Server every keystroke is a round-trip to the circuit; binding per-keystroke **drops characters** on a slow link. A textarea is where a person writes the longest text in the product, so it is where that defect would be most visible.
 
+**Inside an `EditForm` it joins the form's field registry** (D45-V3, #7649), as [`FlowLineField`](../FlowLineField/spec.md) does: [`FlowFormSummary`](../FlowFormSummary/spec.md) names it and links to its textarea, and a failed submit can focus it (`FocusAsync()`).
+
 ## States
 
 `default` · `focus` (grow-underline) · `invalid` (`.lfa-invalid` + `role="alert"` message) · `disabled`. `min-height: 88px` — comfortably over the 44px touch minimum (§1).
