@@ -459,6 +459,15 @@ This is a source of truth for:
 - Error Code: as above; `schedule.slot_not_a_draft` (`UpdateDraftDetails` on a slot that is open), `schedule.slot_has_no_time` (a reader of classes met a timeless draft — `ScheduledRange`)
 - Notes: readers of classes (feeds, calendars, availability, the public listings) read the range through `ScheduledRange`; every list is cut by a time window, which a timeless draft is in none of. A reader that can be handed a draft by id (event detail, class availability, slots-by-ids, the edit read, the claim) answers "not found" / "not open" for a draft without a time.
 
+### INV-SCH-016 — a class is paused by hand, with the time it goes on
+- Context: Scheduling
+- Aggregate: ScheduleSlot
+- Rule: #7309 / DEC-182 item 3, DEC-192 F2 — `Pause(resumeAt, now)` is allowed only on a `BookingOpen` class that has not ended, with `resumeAt` in the future; it sets `Status = Paused` (= 3, appended: the status is persisted by ordinal) and `ResumeAtUtc`. `Resume(now)` is allowed only on a `Paused` class and clears the time. No reason is asked or stored. A paused class is not bookable (`IsBookableAt` is `BookingOpen`-only) and `Cancel` still works on it (`ClassCancelled.WasBookingOpen` is true, the time is cleared).
+- Events: `ClassPaused(resumeAt)`, `ClassResumed`; the passing of the resume time raises nothing.
+- Severity: Medium
+- Error Code: `schedule.slot_not_open_for_pause`, `schedule.slot_already_paused`, `schedule.slot_already_ended`, `schedule.resume_time_in_past`, `schedule.slot_not_paused`
+- Notes: availability checks exclude only `Cancelled`, so a paused class still holds its hall and instructor.
+
 ### INV-SCH-015 — the first time people were told is kept
 - Context: Scheduling
 - Aggregate: ScheduleSlot

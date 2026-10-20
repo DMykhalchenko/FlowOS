@@ -8619,7 +8619,7 @@ broken one (#4788).
   2. **The space carries two properties:** shelter (in the building / nearby + minutes on foot) and power (generator, backup internet), edited on the studio profile and exposed on `StudioPublicHome` and JSON-LD.
   3. **A manual pause of a class** (`ScheduleSlotStatus.Paused`, append-only) shows «Пауза · продовжимо о …» in the row, with no reason.
 - Impacted Docs: `docs/domain/invariants.md`, studio and schedule specs.
-- Next Action: handoff step 3b. Not built (`ScheduleSlotStatus` is Draft / BookingOpen / Cancelled today).
+- Next Action: handoff step 3b. **Domain slice built by #7309:** `ScheduleSlotStatus.Paused = 3`, `ResumeAtUtc`, `PauseSlot` / `ResumeSlot`, `ClassPaused` / `ClassResumed` (INV-SCH-016). Not built: the «Пауза» dock key, the row state and alert (#7315/#7316), telling the booked people, the «укриття»/«живлення» studio properties of item 2.
 
 ## DEC-183
 - Title: Class format has three values — offline, online, online + offline (HO-D9)

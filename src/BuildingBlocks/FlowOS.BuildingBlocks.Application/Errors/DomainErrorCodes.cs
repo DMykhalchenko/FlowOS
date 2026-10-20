@@ -76,6 +76,11 @@ public static class DomainErrorCodes
         public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
         public const string OnlineClassHasNoVenue = "schedule.online_class_has_no_venue";
         public const string HybridClassRequiresPlace = "schedule.hybrid_class_requires_place";
+        // #7309 / DEC-182 — pausing a class by hand.
+        public const string SlotAlreadyPaused = "schedule.slot_already_paused";
+        public const string SlotNotOpenForPause = "schedule.slot_not_open_for_pause";
+        public const string SlotNotPaused = "schedule.slot_not_paused";
+        public const string ResumeTimeInPast = "schedule.resume_time_in_past";
         public const string FormatLocked = "schedule.format_locked";
         public const string SlotAlreadyEnded = "schedule.slot_already_ended";
         public const string SlotAlreadyStarted = "schedule.slot_already_started";

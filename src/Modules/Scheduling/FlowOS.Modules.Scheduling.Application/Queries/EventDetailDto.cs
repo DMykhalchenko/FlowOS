@@ -46,4 +46,6 @@ public sealed record EventDetailDto(
     // (public pages read it too); it leaves only through the guarded OnlineJoinClient.
     string Format = "InPerson",
     // #7307 — the start the attendees were first told, when the class has been moved (D13-R5); null otherwise.
-    DateTimeOffset? OriginalStart = null);
+    DateTimeOffset? OriginalStart = null,
+    // #7309 — when a Paused class goes on; null otherwise (D13-R3 «Пауза · продовжимо о …»).
+    DateTimeOffset? ResumeAtUtc = null);

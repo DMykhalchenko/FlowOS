@@ -119,6 +119,8 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // and never overwritten by a later move: «Перенесено на …» strikes through the time people had, not the previous hop.
     // Null on a slot that was never moved, and on a Draft, whose edits tell nobody anything.
     public DateTimeOffset? OriginalStart { get; private set; }
+    // #7309 — when a Paused class is promised to go on; null in every other status. A promise shown to people, not a timer.
+    public DateTimeOffset? ResumeAtUtc { get; private set; }
     // TRC-ICAL-FEED-001 (#4405) — the iCal feed's LAST-MODIFIED/SEQUENCE fields need a per-slot change
     // marker that nothing on this aggregate previously tracked. Stamped by every mutator via Touch();
     // not a domain command in its own right, so it carries no dedicated event.
@@ -674,7 +676,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
 
         var moved = timeRange != TimeRange;
-        if (moved && Status == ScheduleSlotStatus.BookingOpen && OriginalStart is null && TimeRange is { } told)
+        if (moved && Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused && OriginalStart is null && TimeRange is { } told)
             OriginalStart = told.StartUtc;
         TimeRange = timeRange;
         Touch(nowUtc);
@@ -1141,8 +1143,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         }
 
         // Read BEFORE the overwrite — see ClassCancelled.WasBookingOpen for why it is on the event.
-        var wasBookingOpen = Status == ScheduleSlotStatus.BookingOpen;
+        var wasBookingOpen = Status is ScheduleSlotStatus.BookingOpen or ScheduleSlotStatus.Paused;
         Status = ScheduleSlotStatus.Cancelled;
+        ResumeAtUtc = null;
         Touch(nowUtc);
 
         // A draft that was never opened was never announced (CreationPending), so there is nothing to retract:
@@ -1150,6 +1153,43 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // them ever heard of.
         if (!CreationPending)
             AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode, wasBookingOpen));
+    }
+
+    // #7309 / DEC-182 item 3, DEC-192 F2 — the host stops a class by hand and says when it goes on; no reason is asked.
+    // Only an open class pauses (a draft is nobody's class, a cancelled one is over), one that has not ended, and the
+    // promised time is ahead of now. A paused class is not bookable (IsBookableAt is BookingOpen-only) but stays listed
+    // and keeps its hall, its bookings and its place in every availability check (those exclude only Cancelled).
+    public void Pause(DateTimeOffset resumeAtUtc, DateTimeOffset nowUtc)
+    {
+        EnsureNotCancelled();
+
+        if (Status == ScheduleSlotStatus.Paused)
+            throw new InvalidOperationException("schedule.slot_already_paused");
+
+        if (Status != ScheduleSlotStatus.BookingOpen)
+            throw new InvalidOperationException("schedule.slot_not_open_for_pause");
+
+        if (TimeRange is { } range && nowUtc >= range.EndUtc)
+            throw new InvalidOperationException("schedule.slot_already_ended");
+
+        if (resumeAtUtc <= nowUtc)
+            throw new InvalidOperationException("schedule.resume_time_in_past");
+
+        Status = ScheduleSlotStatus.Paused;
+        ResumeAtUtc = resumeAtUtc;
+        Touch(nowUtc);
+        AddDomainEvent(new ClassPaused(TenantId, Id, nowUtc, resumeAtUtc));
+    }
+
+    public void Resume(DateTimeOffset nowUtc)
+    {
+        if (Status != ScheduleSlotStatus.Paused)
+            throw new InvalidOperationException("schedule.slot_not_paused");
+
+        Status = ScheduleSlotStatus.BookingOpen;
+        ResumeAtUtc = null;
+        Touch(nowUtc);
+        AddDomainEvent(new ClassResumed(TenantId, Id, nowUtc));
     }
 
     private void EnsureNotCancelled()
