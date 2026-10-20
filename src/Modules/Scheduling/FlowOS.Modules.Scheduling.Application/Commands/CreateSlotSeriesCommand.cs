@@ -191,7 +191,7 @@ public sealed class CreateSlotSeriesHandler
             // #3352 — each generated occurrence is checked individually: a series can span months, and an
             // occurrence three weeks in may collide with something booked after the series was started.
             // #6978 — an online occurrence has no hall to double-book; only a named instructor can collide.
-            if (command.Format == ClassFormat.InPerson || command.InstructorId is not null)
+            if (command.Format.HasPlace() || command.InstructorId is not null)
                 await SlotAvailabilityGuard.EnsureAvailableAsync(
                     _repository, command.TenantId, start, start + duration, hall?.Id, command.InstructorId,
                     excludeSlotId: null, cancellationToken).ConfigureAwait(false);
@@ -223,7 +223,7 @@ public sealed class CreateSlotSeriesHandler
 
         // #7341 / DEC-222 — an online series counts against its OWNER's weekly quota, every week of its window, before anything is written
         // (the series itself is built first only because its occurrences are what the weeks are taken from).
-        if (command.Format == ClassFormat.Online)
+        if (command.Format.HasOnlinePart())
             await OnlineClassQuota
                 .EnsureWithinAsync(
                     _quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, command.TenantId, command.CreatedByActorId,

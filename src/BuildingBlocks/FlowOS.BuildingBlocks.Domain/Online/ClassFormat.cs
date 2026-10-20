@@ -12,4 +12,6 @@ public enum ClassFormat
 {
     InPerson = 0,
     Online = 1,
+    // #7308 / DEC-196 — a hall (or address) AND a room link; the online part is not limited. Appended: the outbox writes the ordinal.
+    Hybrid = 2,
 }

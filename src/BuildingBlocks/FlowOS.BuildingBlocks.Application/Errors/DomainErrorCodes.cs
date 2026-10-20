@@ -75,6 +75,7 @@ public static class DomainErrorCodes
         public const string OnlineLinkRequired = "schedule.online_link_required";
         public const string MeetingLinkRequiresOnline = "schedule.meeting_link_requires_online";
         public const string OnlineClassHasNoVenue = "schedule.online_class_has_no_venue";
+        public const string HybridClassRequiresPlace = "schedule.hybrid_class_requires_place";
         public const string FormatLocked = "schedule.format_locked";
         public const string SlotAlreadyEnded = "schedule.slot_already_ended";
         public const string SlotAlreadyStarted = "schedule.slot_already_started";

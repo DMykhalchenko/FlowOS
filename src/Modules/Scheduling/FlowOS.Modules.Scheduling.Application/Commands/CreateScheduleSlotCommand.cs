@@ -131,7 +131,7 @@ public sealed class CreateScheduleSlotHandler
 
         // #6978 / #7341 — the first guard, before any domain validation (the #3179 convention): an online class counts against the owner's
         // weekly quota (DEC-222), which Pro does not have.
-        if (command.Format == ClassFormat.Online)
+        if (command.Format.HasOnlinePart())
             await OnlineClassQuota
                 .EnsureWithinAsync(_quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, quotaTenant, quotaActor, [command.StartUtc], cancellationToken)
                 .ConfigureAwait(false);

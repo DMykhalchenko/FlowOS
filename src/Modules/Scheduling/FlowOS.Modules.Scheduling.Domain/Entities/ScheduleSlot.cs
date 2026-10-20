@@ -429,7 +429,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (format == ClassFormat.Online && hallId.HasValue)
             throw new InvalidOperationException("schedule.online_class_has_no_venue");
 
-        if (format == ClassFormat.InPerson && !string.IsNullOrWhiteSpace(meetingLink))
+        if (!format.HasOnlinePart() && !string.IsNullOrWhiteSpace(meetingLink))
             throw new InvalidOperationException("schedule.meeting_link_requires_online");
 
         if (timeRange is { } given && !given.IsValid())
@@ -833,7 +833,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     private static MeetingLink? ResolveMeetingLink(
         ClassFormat format, string? meetingLink, HallId? hallId, string? location, GeoCoordinates? geoLocation)
     {
-        if (format == ClassFormat.InPerson)
+        if (!format.HasOnlinePart())
         {
             if (!string.IsNullOrWhiteSpace(meetingLink))
                 throw new InvalidOperationException("schedule.meeting_link_requires_online");
@@ -843,6 +843,15 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         if (string.IsNullOrWhiteSpace(meetingLink))
             throw new InvalidOperationException("schedule.online_link_required");
+
+        // #7308 / DEC-196 item 3 — a hybrid class is held somewhere AND online: it keeps its place (INV-SCH-008…010 restated).
+        if (format == ClassFormat.Hybrid)
+        {
+            if (!hallId.HasValue && geoLocation is null && string.IsNullOrWhiteSpace(location))
+                throw new InvalidOperationException("schedule.hybrid_class_requires_place");
+
+            return FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(meetingLink);
+        }
 
         if (hallId.HasValue || geoLocation is not null || !string.IsNullOrWhiteSpace(location))
             throw new InvalidOperationException("schedule.online_class_has_no_venue");
@@ -865,7 +874,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
         EnsureNotCancelled();
 
-        if (Format != ClassFormat.Online)
+        if (!Format.HasOnlinePart())
             throw new InvalidOperationException("schedule.meeting_link_requires_online");
 
         if (TimeRange is { } range && nowUtc >= range.EndUtc)
@@ -931,7 +940,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // which has no window.
     public bool TryRevealMeetingLink(DateTimeOffset nowUtc, out MeetingLink link)
     {
-        if (Format == ClassFormat.Online
+        if (Format.HasOnlinePart()
             && MeetingLink is { } current
             && Status != ScheduleSlotStatus.Cancelled
             && TimeRange is { } window
@@ -1073,8 +1082,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.discipline_required");
 
         // INV-SCH-008: an online class has its link. A draft may be born without one; it cannot be opened without.
-        if (Format == ClassFormat.Online && MeetingLink is null)
+        if (Format.HasOnlinePart() && MeetingLink is null)
             throw new InvalidOperationException("schedule.online_link_required");
+
+        // #7308 — a hybrid draft may be born without its place; it cannot be opened without one.
+        if (Format == ClassFormat.Hybrid && HallId is null && GeoLocation is null && string.IsNullOrWhiteSpace(Location))
+            throw new InvalidOperationException("schedule.hybrid_class_requires_place");
 
         if (TimeRange is not { } range || !range.IsValid())
             throw new InvalidOperationException("schedule.slot_invalid_time_range");

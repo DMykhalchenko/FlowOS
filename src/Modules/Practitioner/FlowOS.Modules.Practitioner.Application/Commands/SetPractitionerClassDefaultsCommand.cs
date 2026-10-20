@@ -30,7 +30,7 @@ public sealed class SetPractitionerClassDefaultsHandler
             ?? throw new InvalidOperationException("practitioner.profile_not_found");
 
         var newLink = string.IsNullOrWhiteSpace(command.MeetingLink) ? null : command.MeetingLink.Trim();
-        var intoGated = (command.Format == ClassFormat.Online && profile.DefaultClassFormat != ClassFormat.Online)
+        var intoGated = (command.Format is ClassFormat.Online or ClassFormat.Hybrid && profile.DefaultClassFormat is not (ClassFormat.Online or ClassFormat.Hybrid))
             || (newLink is not null && newLink != profile.DefaultMeetingLink);
 
         if (intoGated && !await _pro.IsProAsync(command.ActorId, cancellationToken).ConfigureAwait(false))

@@ -108,6 +108,52 @@ public sealed class OnlineClassHandlerTests
         Assert.Equal("schedule.slot_owner_required", ex.Message);
     }
 
+    // #7308 / DEC-196 — Hybrid contains online, so it is gated by Pro like Online, and it still resolves the studio's space.
+    [Fact]
+    public async Task CreateHybrid_ForStudioWithoutPro_IsRefusedByTheOnlineGate()
+    {
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(Hall.Create(Studio, "Main", 30), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Create(new FakeScheduleSlotRepository(), new FakeProEntitlementQuery(studioIsPro: false), halls).HandleAsync(
+                new CreateScheduleSlotCommand(Studio, "Yoga", Start, End, 10, "Hatha", Format: ClassFormat.Hybrid, MeetingLink: Room),
+                CancellationToken.None));
+
+        Assert.Equal("platform.quota_exceeded.online_classes", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateHybrid_ForProStudio_KeepsTheStudiosSpaceAndTheLink()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Studio, "Main", 30);
+        await halls.AddAsync(hall, CancellationToken.None);
+
+        var dto = await Create(repo, new FakeProEntitlementQuery(studioIsPro: true), halls).HandleAsync(
+            new CreateScheduleSlotCommand(Studio, "Yoga", Start, End, 10, "Hatha", Format: ClassFormat.Hybrid, MeetingLink: Room),
+            CancellationToken.None);
+
+        Assert.Equal("Hybrid", dto.Format);
+        Assert.Equal(hall.Id.Value, dto.HallId);
+        var stored = await repo.FindAsync(new ScheduleSlotId(dto.Id), Studio, CancellationToken.None);
+        Assert.Equal(Room, stored!.MeetingLink!.Value.Value);
+    }
+
+    [Fact]
+    public async Task CreateHybrid_WithoutALink_IsRefusedByTheDomain()
+    {
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(Hall.Create(Studio, "Main", 30), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Create(new FakeScheduleSlotRepository(), new FakeProEntitlementQuery(studioIsPro: true), halls).HandleAsync(
+                new CreateScheduleSlotCommand(Studio, "Yoga", Start, End, 10, "Hatha", Format: ClassFormat.Hybrid), CancellationToken.None));
+
+        Assert.Equal("schedule.online_link_required", ex.Message);
+    }
+
     [Fact]
     public async Task CreateInPerson_NeverConsultsTheEntitlementQuery()
     {

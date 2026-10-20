@@ -408,23 +408,25 @@ This is a source of truth for:
 ### INV-SCH-008
 - Context: Scheduling
 - Aggregate: ScheduleSlot
-- Rule: #6978 / DEC-163 — an `Online` slot has a `MeetingLink`; an `InPerson` slot has none.
+- Rule: #6978 / DEC-163, restated for Hybrid by #7308 / DEC-196 — an `Online` **or `Hybrid`** slot has a `MeetingLink`; an `InPerson` slot has none. The database check `ck_schedule_slots_online_link` is `(format IN ('Online','Hybrid')) = (meeting_link IS NOT NULL)`.
 - Severity: High
 - Error Code: `schedule.online_link_required`, `schedule.meeting_link_requires_online`
+- Notes: #7308 — a draft may be born without its link; it cannot be opened without one, for Online and Hybrid alike.
 
 ### INV-SCH-009
 - Context: Scheduling
 - Aggregate: ScheduleSlot
-- Rule: #6978 — a `MeetingLink` is an https URL on a public DNS host: no credentials, no non-default port, no IP literal in any encoding, no single-label host, no `localhost`/`*.local`/`*.internal`/`*.lan`/`*.intranet`/`*.home.arpa`, at most 2048 characters. FlowOS never fetches the link.
+- Rule: #6978 (applies unchanged to a Hybrid class's link, #7308) — a `MeetingLink` is an https URL on a public DNS host: no credentials, no non-default port, no IP literal in any encoding, no single-label host, no `localhost`/`*.local`/`*.internal`/`*.lan`/`*.intranet`/`*.home.arpa`, at most 2048 characters. FlowOS never fetches the link.
 - Severity: High (security — a stored internal address must never be reachable through a server-side fetch)
 - Error Code: `schedule.meeting_link_invalid`, `schedule.meeting_link_too_long`
 
 ### INV-SCH-010
 - Context: Scheduling
 - Aggregate: ScheduleSlot
-- Rule: #6978 — an `Online` slot has no `HallId`, no typed address and no GPS point; the link is the venue. `TenantId` may stay set (DEC-109). `UpdateDetails` refuses a hall on an online class (the edit path is not a back door).
+- Rule: #6978, restated by #7308 / DEC-196 — an `Online` slot has no `HallId`, no typed address and no GPS point; the link is the venue. A **`Hybrid` slot is the opposite on this point**: it keeps its place, and must have one — a hall, a typed address or a GPS point — because the class is held somewhere as well as online (capacity counts the hall's seats; the online part is not limited). `TenantId` may stay set (DEC-109). `UpdateDetails` refuses a hall on an online class (the edit path is not a back door).
 - Severity: Medium
-- Error Code: `schedule.online_class_has_no_venue`
+- Error Code: `schedule.online_class_has_no_venue` (Online with a place), `schedule.hybrid_class_requires_place` (Hybrid with none — at create, and when a hybrid draft is opened)
+- Notes: #7308 — the Pro gate and the weekly online quota apply to Hybrid as to Online (it contains online; D17-Q1). Hall and instructor availability apply to Hybrid as to InPerson. `MoveOnline` (DEC-236) may turn a Hybrid class Online when its hall rental is cancelled: the narrow exception of INV-SCH-011 extends to it. Format stays fixed at creation otherwise.
 
 ### INV-SCH-013
 - Context: Scheduling

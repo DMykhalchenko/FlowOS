@@ -262,7 +262,8 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
     public Task<int> CountOnlineByOwnerAsync(
         SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken, ScheduleSlotId? excludeSlotId = null)
         => _db.ScheduleSlots.CountAsync(s =>
-            s.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online
+            (s.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online
+            || s.Format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid)
             && (excludeSlotId == null || s.Id != excludeSlotId)
             && s.Status != ScheduleSlotStatus.Cancelled
             && s.Owner.Kind == owner.Kind

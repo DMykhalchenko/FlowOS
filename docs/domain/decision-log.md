@@ -8826,7 +8826,7 @@ broken one (#4788).
   4. **Capacity** counts the hall's seats; the online part is not limited. **The default format is «Офлайн».**
   5. **Unchanged:** format is fixed at creation (INV-SCH-011); the link is never carried in an event, feed or reminder (DEC-163 item 4).
 - Impacted Docs: `docs/domain/invariants.md`, DEC-163 (this record supersedes its Hybrid sentence), `docs/ui/pages/practitioner/events/new/spec.md`, `docs/ui/pages/admin/schedule/new/spec.md`.
-- Next Action: handoff step 3a (domain: `ClassFormat.Hybrid`, CHECK constraints, ~32 files). Not built.
+- Next Action: handoff step 3a (domain: `ClassFormat.Hybrid`, CHECK constraints, ~32 files). **Domain slice built by #7308:** `ClassFormat.Hybrid = 2`, `ClassFormatExtensions.HasOnlinePart/HasPlace`, INV-SCH-008/010 restated (new key `schedule.hybrid_class_requires_place`), Pro gate and online quota, the CHECK constraint migrated. Not yet built: the wizard's «Онлайн + офлайн» option (it still collapses Hybrid to Online in `CreateSlotPage`), the format mark of the row and sheet, the student's choice of attendance (#7377).
 
 ## DEC-197
 - Title: #6495 reversed — the calendar day row is a moment row, not a person-focus row (D12-D1)
