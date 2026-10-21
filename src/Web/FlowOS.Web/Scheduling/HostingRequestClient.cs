@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -47,7 +48,11 @@ public sealed class HostingRequestClient : IHostingRequestClient
     public async Task<IReadOnlyList<RequestableStudio>> GetRequestableStudiosAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        return await ReadRequestableAsync(scope, actorId, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<IReadOnlyList<RequestableStudio>> ReadRequestableAsync(AsyncServiceScope scope, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
         var collaborations = await scope.ServiceProvider.GetRequiredService<ICollaborationClient>()
             .GetActiveCollaborationsAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (collaborations.Count == 0)
@@ -82,6 +87,13 @@ public sealed class HostingRequestClient : IHostingRequestClient
     public async Task SendRequestAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // The list was read when the wizard opened; the studio may have ended the collaboration while she filled five steps. The send command leaves eligibility to its caller,
+        // so it is asked again here, in the same scope and before anything is made (review of #8232).
+        var askable = await ReadRequestableAsync(scope, actorId, cancellationToken).ConfigureAwait(false);
+        if (askable.All(s => s.TenantId != studioTenantId))
+            throw new InvalidOperationException(DomainErrorCodes.SlotHosting.StudioNotAskable);
+
         var draftId = await CreateDraftAsync(scope, actorId, studioTenantId, draft, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -90,8 +102,17 @@ public sealed class HostingRequestClient : IHostingRequestClient
         }
         catch
         {
-            await scope.ServiceProvider.GetRequiredService<DiscardOwnDraftHandler>()
-                .HandleAsync(new DiscardOwnDraftCommand(new ScheduleSlotId(draftId), actorId), CancellationToken.None).ConfigureAwait(false);
+            // A failed clean-up must not replace the error that made it necessary: log it, keep the original.
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<DiscardOwnDraftHandler>()
+                    .HandleAsync(new DiscardOwnDraftCommand(new ScheduleSlotId(draftId), actorId), CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception discardFailure)
+            {
+                _logger.LogWarning(discardFailure, "Removing the draft of a request that failed to send failed ({DraftId})", draftId);
+            }
+
             throw;
         }
     }

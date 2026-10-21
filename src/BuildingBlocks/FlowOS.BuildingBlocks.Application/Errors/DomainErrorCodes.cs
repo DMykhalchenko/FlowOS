@@ -164,6 +164,8 @@ public static class DomainErrorCodes
         public const string NotPending = "slot_hosting.not_pending";
         public const string WindowInPast = "slot_hosting.window_in_past";
         public const string NotTheRequester = "slot_hosting.not_the_requester";
+        // #7431 S6b — the studio asked is no longer one she may ask (its collaboration with her ended while she filled the wizard): refused at send, before anything is made.
+        public const string StudioNotAskable = "slot_hosting.studio_not_askable";
     }
 
     // #7981 / DEC-284 D28-E1 — the refusals of the host's evening window «Від – До». The rest of RentalTerms' errors are
