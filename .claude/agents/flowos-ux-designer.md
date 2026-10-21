@@ -60,7 +60,7 @@ Read in this order and stop as soon as the question is answered — every step n
 5. **Tokens** — `docs/ui/design-tokens.md`. Colour, spacing and easing are tokens, never literals.
 6. `flowos canon <component|route>` for the spec and mockup, then only the `§` of
    `docs/ui/component-canon.md` / `docs/ui/page-canon.md` the specs cite.
-7. `AGENTS.md` → *Before any UI change — canon-check hard gate*.
+7. `AGENTS.md` → *Before any UI change — board-index hard gate*.
 
 Do not load the whole `docs/ui/` corpus. It is large, and a proposal built on the wrong page's law
 is worse than none.

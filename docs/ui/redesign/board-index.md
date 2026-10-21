@@ -1,0 +1,377 @@
+# Индекс досок: маршрут или компонент → утверждённая доска
+
+Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Основание: решение владельца 2026-10-21 11:00 («реализация строго по утверждённым доскам»).
+
+## Правило
+
+1. **Визуальный источник один — утверждённая доска** в [`canvas/`](canvas/README.md) с учётом D-решений, которые её уточняют (`decisions-D*.md`, DEC). Для 1440 px — `Desk*`-доска; если её нет — мобильная доска плюс правила раскладки из канона.
+2. **Агент не рисует и не додумывает**: не создаёт `mockup.html`, картинки спеков и глифы, не задаёт раскладку, отступы, цвета, состояния и тексты, которых нет на доске.
+3. **Доски нет или она не покрывает состояние → стоп по этому месту.** Одной строкой в чат: `нет доски: <экран/компонент> · <состояние> · <где в коде>`. Работа идёт в другом срезе. Доску рисует Claude в чате владельца, владелец утверждает, агент кладёт её в `canvas/` и реализует.
+4. Решать самому можно только невидимое: домен, данные, тесты, нарезку, порядок, технику.
+5. Тексты на досках — канон (кроме помеченных примером данных); если на доске другой текст, чем в черновике, побеждает доска.
+6. PR с `src/Web/**` несёт строку `Board:` с файлом доски и скриншоты 390 и 1440 px рядом с доской, теми же состояниями. Ревьюер сравнивает с доской, а не со спекой.
+
+## Как читать
+
+- Строка ведёт от маршрута или компонента к доскам: **телефон** (390), **десктоп** (`Desk*`, 1440), **состояния / связанное** (пусто, тёмная, ошибка, шторки, свайпы). Имя доски — ссылка на файл.
+- **`нет доски`** — доски для этого места нет в снимке `canvas/`. Вместо `—` в колонке «Десктоп»: отдельной десктопной доски нет, работает правило 1 (мобильная доска + раскладка из канона).
+- **Колонка D** собрана по факту: какие `decisions-D*.md` называют эту доску по имени (до трёх, по числу упоминаний). Это не «решение, которое её породило», а «где о ней говорят»; DEC/номера задач — из заметок строки.
+- Сопоставление маршрута и доски сделано по названию экрана на доске и по назначению маршрута; **где оно неочевидно, строка говорит об этом в «Заметке»**. Ошибку в строке — исправлять тут же, доской по факту открытой.
+- Дерево маршрутов редизайна (что куда уходит) — [`route-map.md`](route-map.md); этот индекс описывает **сегодняшние** маршруты.
+- Дальше (срезы #8174): замена `mockup.html` строкой `Board:` в спеках и тест-гард в `tests/Architecture`; `flowos canon` / `ui canon-check` через этот индекс (задача в flowos-ops).
+
+## Шаблоны компонентов: первыми
+
+Агент, которому нужен лист выбора, дата или время, находит доску **здесь**, а не рисует. Главное:
+
+| Нужно | Доска | Что она требует |
+|---|---|---|
+| Выбор из списка (один) | [`SelectPhone`](canvas/SelectPhone.html), [`SelectDesk`](canvas/SelectDesk.html), [`PickerRules`](canvas/PickerRules.html) | телефон — шторка снизу, пошук від 8 пунктів, ✓ у вибраному, недоступне приглушено з причиною, а не скрито; десктоп — список під полем, один — галочка и закрыть |
+| Выбор нескольких | те же | десктоп: «кілька — галочки; вибране — чипи в полі з ×; «Очистити» внизу; список не закривається після вибору»; телефон: «Готово» праворуч угорі, «Скасувати» — без змін. Компонент один — `FlowSelect`, телефон и десктоп отличаются только оболочкой |
+| Дата | [`DatePhone`](canvas/DatePhone.html), [`DateTimeDesk`](canvas/DateTimeDesk.html) | швидкі чипи, місяць з понеділка; десктоп — календар під полем з клавіатурою |
+| Час | [`TimePhone`](canvas/TimePhone.html), [`DateTimeDesk`](canvas/DateTimeDesk.html) | чипи по 15 хв (ранок · день · вечір), зайняте закреслене |
+| Прокрутка | [`ScrollRules`](canvas/ScrollRules.html) | тонка смуга в кольорах теми, тінь на краю |
+| Стани элементов | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html), [`FocusFlow`](canvas/FocusFlow.html), [`Cursors`](canvas/Cursors.html) | наведення, натиск, фокус, недоступна |
+| Валидация | [`ValidationRules`](canvas/ValidationRules.html), [`ValidationPhone`](canvas/ValidationPhone.html), [`ValidationDesk`](canvas/ValidationDesk.html) | D45 |
+| Движение | [`MotionTokens`](canvas/MotionTokens.html), [`MotionSheet`](canvas/MotionSheet.html) | кривые, длительности, шторка |
+| Навигация | [`NavRules`](canvas/NavRules.html) | телефон, планшет, десктоп |
+
+Код `FlowSelect` в режиме multi на сегодня есть не весь (D44 K1: «спека є, коду немає») — это отдельная задача на компонент по этим доскам; листы, которые его ждут (напр. «Безкоштовно для», #8160), не рисуют свой вариант.
+
+## Маршруты
+
+### Вхід, реєстрація, акаунт
+
+| Маршрут | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `/account/sign-in` | [`SignInCode`](canvas/SignInCode.html), [`SignInMore`](canvas/SignInMore.html), [`SignUpName`](canvas/SignUpName.html), [`A11yCode`](canvas/A11yCode.html) | [`DeskSignIn`](canvas/DeskSignIn.html), [`Welcome`](canvas/Welcome.html) (тел.) | [`ValidationPhone`](canvas/ValidationPhone.html) | — | [spec](../pages/account/sign-in/spec.md) | — |
+| `/account/register` | [`SignUpName`](canvas/SignUpName.html), [`SignInMore`](canvas/SignInMore.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../pages/account/register/spec.md) | — |
+| `/account/complete-phone-signup-form` | [`SignUpName`](canvas/SignUpName.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../pages/account/complete-phone-signup-form/spec.md) | — |
+| `/account/complete-facebook-signup-form` | [`SignUpName`](canvas/SignUpName.html), [`SignInMore`](canvas/SignInMore.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../pages/account/complete-facebook-signup-form/spec.md) | — |
+| `/account/telegram-signin/waiting` | [`TgWait`](canvas/TgWait.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../pages/account/telegram-signin-waiting/spec.md) | — |
+| `/account/forgot-password` | [`EmailSignIn`](canvas/EmailSignIn.html), [`CheckMail`](canvas/CheckMail.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../pages/account/forgot-password/spec.md) | — |
+| `/account/reset-password` | [`NewPassword`](canvas/NewPassword.html), [`LinkExpired`](canvas/LinkExpired.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../pages/account/reset-password/spec.md) | — |
+| `/account/verify-email` | [`CheckMail`](canvas/CheckMail.html), [`LinkExpired`](canvas/LinkExpired.html) | — | — | — | [spec](../pages/account/verify-email/spec.md) | — |
+| `/account/phone-claim` | **нет доски** | — | — | — | [spec](../pages/account/phone-claim/spec.md) | — |
+| `/account/sign-out` | **нет доски** | — | — | — | [spec](../pages/account/sign-out/spec.md) | — |
+| `/account/tenant-unavailable` | [`SpaceOff`](canvas/SpaceOff.html) | — | — | — | [spec](../pages/account/tenant-unavailable/spec.md) | — |
+| `/account/settings` | [`Security`](canvas/Security.html), [`NotifSettings`](canvas/NotifSettings.html), [`DataDeletion`](canvas/DataDeletion.html) | [`DeskSettings`](canvas/DeskSettings.html) | [`Settings`](canvas/Settings.html) (дерево) | D34 | [spec](../pages/account/settings/spec.md) | — |
+| `/account/settings/security` | [`Security`](canvas/Security.html) | — | [`A11yChecklist`](canvas/A11yChecklist.html) | — | [spec](../pages/account/settings/security/spec.md) | — |
+| `/settings` | [`Settings`](canvas/Settings.html) | [`DeskSettings`](canvas/DeskSettings.html) | [`NavProfile`](canvas/NavProfile.html) | D34 | [spec](../pages/settings/spec.md) | — |
+| `/activate` | [`FirstRun`](canvas/FirstRun.html), [`BecomeTeacher`](canvas/BecomeTeacher.html) | — | — | — | [spec](../pages/activate/spec.md) | — |
+| `/onboarding/host` | [`FirstRun`](canvas/FirstRun.html), [`NewSpace`](canvas/NewSpace.html) | [`DeskWizard`](canvas/DeskWizard.html) | — | — | [spec](../pages/onboarding/host/spec.md) | — |
+| `/telegram-miniapp/` | **нет доски** | — | — | — | [spec](../pages/telegram-miniapp/spec.md) | — |
+
+### Ученик: Моё
+
+| Маршрут | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `/me/feed` | [`Actual`](canvas/Actual.html), [`ActualStudent`](canvas/ActualStudent.html), [`ActualDone`](canvas/ActualDone.html), [`ActualSoon`](canvas/ActualSoon.html), [`ActualOnline`](canvas/ActualOnline.html), [`ActualReflect`](canvas/ActualReflect.html), [`ActualAlarm`](canvas/ActualAlarm.html), [`ActualDark`](canvas/ActualDark.html), [`Main`](canvas/Main.html), [`FeedFan`](canvas/FeedFan.html), [`FeedCard`](canvas/FeedCard.html), [`FeedSearch`](canvas/FeedSearch.html), [`FeedFull`](canvas/FeedFull.html), [`FeedNarrowedDark`](canvas/FeedNarrowedDark.html), [`ActualRent`](canvas/ActualRent.html), [`ActualSubst`](canvas/ActualSubst.html), [`OnlineJoin`](canvas/OnlineJoin.html), [`OnlineHyb`](canvas/OnlineHyb.html), [`OnlineJoinDark`](canvas/OnlineJoinDark.html), [`PayDark`](canvas/PayDark.html), [`AchievementsDark`](canvas/AchievementsDark.html) | [`DeskActual`](canvas/DeskActual.html), [`DeskSpace`](canvas/DeskSpace.html), [`TabletSlot`](canvas/TabletSlot.html) | [`Statuses`](canvas/Statuses.html), [`Swipe`](canvas/Swipe.html), [`SwipeStudent`](canvas/SwipeStudent.html), [`SwipeDays`](canvas/SwipeDays.html) | D27 | [spec](../pages/me/feed/spec.md) | ячейки «Актуальне» и «Розклад» |
+| `/calendar` | [`Calendar`](canvas/Calendar.html), [`CalendarMonth`](canvas/CalendarMonth.html), [`RoleFilter`](canvas/RoleFilter.html) | [`DeskCalWeek`](canvas/DeskCalWeek.html), [`DeskCalMonth`](canvas/DeskCalMonth.html) | [`FeedFan`](canvas/FeedFan.html), [`SwipeDays`](canvas/SwipeDays.html), [`SwipeMap`](canvas/SwipeMap.html), [`SwipeTeachers`](canvas/SwipeTeachers.html) | — | [spec](../pages/calendar/spec.md) | календарь — тот же FlowFilter |
+| `/me/bookings` | [`Booked`](canvas/Booked.html), [`BookedSheet`](canvas/BookedSheet.html), [`ActualSoon`](canvas/ActualSoon.html), [`Offline`](canvas/Offline.html) | [`DeskBooked`](canvas/DeskBooked.html) | [`CancelDone`](canvas/CancelDone.html), [`ConfirmCancel`](canvas/ConfirmCancel.html), [`WalletPass`](canvas/WalletPass.html) | D16, D26 | [spec](../pages/me/bookings/spec.md) | — |
+| `/me/event/{SlotId}` | [`Detail`](canvas/Detail.html), [`EventStudent`](canvas/EventStudent.html), [`EventQueue`](canvas/EventQueue.html), [`EventMoveReceive`](canvas/EventMoveReceive.html) | [`DeskBooked`](canvas/DeskBooked.html) | [`Pay`](canvas/Pay.html), [`TakeSeat`](canvas/TakeSeat.html), [`SubstStudent`](canvas/SubstStudent.html) | D23 | [spec](../pages/me/event/[SlotId]/spec.md) | — |
+| `/me/close/{OccurrenceId}` | [`Reflect`](canvas/Reflect.html), [`ReflectNo`](canvas/ReflectNo.html), [`ReflectPresence`](canvas/ReflectPresence.html), [`ReflectDone`](canvas/ReflectDone.html) | [`DeskReflect`](canvas/DeskReflect.html) | [`ReflectDark`](canvas/ReflectDark.html) | — | [spec](../pages/me/close/[OccurrenceId]/spec.md) | — |
+| `/me/history` | [`Learning`](canvas/Learning.html), [`Achievements`](canvas/Achievements.html) | — | — | — | [spec](../pages/me/history/spec.md) | — |
+| `/me/membership` | [`Memberships`](canvas/Memberships.html), [`BuyPlan`](canvas/BuyPlan.html) | — | — | D19, D21, D15 | [spec](../pages/me/membership/spec.md) | — |
+| `/me/notifications` | [`InboxMsgs`](canvas/InboxMsgs.html), [`Inbox`](canvas/Inbox.html), [`Convo`](canvas/Convo.html), [`ConvoTpl`](canvas/ConvoTpl.html), [`Reply`](canvas/Reply.html), [`Broadcast`](canvas/Broadcast.html), [`InboxDark`](canvas/InboxDark.html) | [`DeskInbox`](canvas/DeskInbox.html) | [`InboxMsgsEmpty`](canvas/InboxMsgsEmpty.html), [`SwipeInbox`](canvas/SwipeInbox.html), [`SwipeConvos`](canvas/SwipeConvos.html) | — | [spec](../pages/me/notifications/spec.md) | — |
+| `/me/whats-new` | [`WhatsNew`](canvas/WhatsNew.html) | — | — | #6974 | [spec](../pages/me/whats-new/spec.md) | — |
+| `/me/account` | [`Profile`](canvas/Profile.html), [`NavProfile`](canvas/NavProfile.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../pages/me/account/spec.md) | страница уже ссылается на доску |
+| `/me/profile` | [`Profile`](canvas/Profile.html) | — | — | — | [spec](../pages/me/profile/spec.md) | — |
+| `/me/settings` | [`Settings`](canvas/Settings.html), [`NotifSettings`](canvas/NotifSettings.html), [`QuietHours`](canvas/QuietHours.html), [`PushAsk`](canvas/PushAsk.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../pages/me/settings/spec.md) | — |
+| `/me/settings/disciplines` | **нет доски** | — | — | — | [spec](../pages/me/settings/disciplines/spec.md) | — |
+| `/me/settings/profile` | [`SignUpName`](canvas/SignUpName.html) | — | — | — | [spec](../pages/me/settings/profile/spec.md) | — |
+| `/me/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | — | — | — | [spec](../pages/me/feedback/spec.md) | — |
+| `/feedback` | [`FeedbackForm`](canvas/FeedbackForm.html), [`FeedbackSent`](canvas/FeedbackSent.html) | — | — | — | [spec](../pages/feedback/spec.md) | — |
+| `/practitioner/find-hall` | [`FindHall`](canvas/FindHall.html), [`BookHall`](canvas/BookHall.html) | — | — | — | [spec](../pages/me/find-hall/spec.md) | страница уже ссылается на доску |
+
+### Викладач / простір
+
+| Маршрут | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `/practitioner/schedule` | [`Main`](canvas/Main.html), [`Calendar`](canvas/Calendar.html), [`MainAlarm`](canvas/MainAlarm.html), [`SlotPause`](canvas/SlotPause.html), [`PauseSheet`](canvas/PauseSheet.html), [`Swipe`](canvas/Swipe.html), [`OnlineLive`](canvas/OnlineLive.html), [`ActualSubst`](canvas/ActualSubst.html) | [`DeskSpace`](canvas/DeskSpace.html), [`DeskCalWeek`](canvas/DeskCalWeek.html), [`DeskSubst`](canvas/DeskSubst.html) | [`SpaceEmpty`](canvas/SpaceEmpty.html), [`Subst`](canvas/Subst.html), [`SwipeDays`](canvas/SwipeDays.html) | D27 | [spec](../pages/practitioner/schedule/spec.md) | ячейка «Розклад» |
+| `/practitioner/calendar` | [`Calendar`](canvas/Calendar.html), [`CalendarMonth`](canvas/CalendarMonth.html) | [`DeskCalWeek`](canvas/DeskCalWeek.html), [`DeskCalMonth`](canvas/DeskCalMonth.html) | [`RoleFilter`](canvas/RoleFilter.html) | — | [spec](../pages/practitioner/calendar/spec.md) | — |
+| `/practitioner/events/new` | [`EventForm`](canvas/EventForm.html), [`EventWhen`](canvas/EventWhen.html), [`EventWhere`](canvas/EventWhere.html), [`EventWho`](canvas/EventWho.html), [`EventReview`](canvas/EventReview.html), [`EventOrg`](canvas/EventOrg.html), [`EventTeach`](canvas/EventTeach.html), [`EventPayTerms`](canvas/EventPayTerms.html), [`EventWhereOut`](canvas/EventWhereOut.html), [`EventWhereOnline`](canvas/EventWhereOnline.html), [`EventWhereQuota`](canvas/EventWhereQuota.html) | [`DeskWizard`](canvas/DeskWizard.html), [`DeskWizPay`](canvas/DeskWizPay.html), [`DeskWizReq`](canvas/DeskWizReq.html) | [`EventOrgReq`](canvas/EventOrgReq.html), [`ImportSched`](canvas/ImportSched.html) | — | [spec](../pages/practitioner/events/new/spec.md) | — |
+| `/practitioner/events/{SlotId}/edit` | [`EditOverview`](canvas/EditOverview.html), [`EditWhen`](canvas/EditWhen.html), [`EventPayLocked`](canvas/EventPayLocked.html) | [`EventDesk`](canvas/EventDesk.html) | [`Subst`](canvas/Subst.html), [`SubstReq`](canvas/SubstReq.html), [`EventStudentActions`](canvas/EventStudentActions.html), [`EventMoveStudent`](canvas/EventMoveStudent.html), [`ScnBook`](canvas/ScnBook.html), [`ScnCancel`](canvas/ScnCancel.html), [`ScnNotify`](canvas/ScnNotify.html), [`ScnWarn`](canvas/ScnWarn.html) | — | [spec](../pages/practitioner/events/[SlotId]/edit/spec.md) | — |
+| `/practitioner/spaces` | [`NewSpace`](canvas/NewSpace.html), [`NewSpace2`](canvas/NewSpace2.html), [`NewSpace3`](canvas/NewSpace3.html), [`NewSpace4`](canvas/NewSpace4.html), [`NewSpace5`](canvas/NewSpace5.html), [`NewSpaceQuota`](canvas/NewSpaceQuota.html) | [`DeskWizard`](canvas/DeskWizard.html) | [`SpaceCond`](canvas/SpaceCond.html) | — | [spec](../pages/practitioner/spaces/spec.md) | мастер «Новое приміщення» |
+| `/practitioner/venues` | [`Halls`](canvas/Halls.html), [`HallRules`](canvas/HallRules.html), [`HallEvening`](canvas/HallEvening.html), [`HallDay`](canvas/HallDay.html), [`AmenEdit`](canvas/AmenEdit.html), [`AmenDetail`](canvas/AmenDetail.html), [`AmenCustom`](canvas/AmenCustom.html), [`AmenTaxonomy`](canvas/AmenTaxonomy.html) | — | — | — | [spec](../pages/practitioner/venues/spec.md) | список залов и правила аренды |
+| `/practitioner/find-space` | [`FindHall`](canvas/FindHall.html) | — | — | — | [spec](../pages/practitioner/find-space/spec.md) | — |
+| `/practitioner/host-leases` | [`RentRequest`](canvas/RentRequest.html), [`RentLedger`](canvas/RentLedger.html), [`HallDay`](canvas/HallDay.html), [`Halls`](canvas/Halls.html), [`ActualRent`](canvas/ActualRent.html) | — | [`RentLedgerDark`](canvas/RentLedgerDark.html) | — | [spec](../pages/practitioner/host-leases/spec.md) | — |
+| `/practitioner/host-leases/new` | [`RentRequest`](canvas/RentRequest.html) | — | — | — | [spec](../pages/practitioner/host-leases/new/spec.md) | — |
+| `/practitioner/rent-charges` | [`RentLedger`](canvas/RentLedger.html), [`RentCancel`](canvas/RentCancel.html) | — | — | — | [spec](../pages/practitioner/rent-charges/spec.md) | — |
+| `/practitioner/payments` | [`Payments`](canvas/Payments.html), [`PaymentsDark`](canvas/PaymentsDark.html), [`PayProviders`](canvas/PayProviders.html), [`SwipePayments`](canvas/SwipePayments.html) | — | — | D14, D30, D25 | [spec](../pages/practitioner/payments/spec.md) | — |
+| `/practitioner/collaborations` | [`Leaders`](canvas/Leaders.html), [`LeaderSheet`](canvas/LeaderSheet.html), [`LeaderRemove`](canvas/LeaderRemove.html) | — | — | — | [spec](../pages/practitioner/collaborations/spec.md) | — |
+| `/practitioner/instructors` | [`Leaders`](canvas/Leaders.html), [`LeaderSheet`](canvas/LeaderSheet.html), [`LeaderRemove`](canvas/LeaderRemove.html) | — | — | — | [spec](../pages/practitioner/instructors/spec.md) | — |
+| `/practitioner/students/invite` | [`Invite`](canvas/Invite.html), [`InviteOld`](canvas/InviteOld.html), [`ShareEmbed`](canvas/ShareEmbed.html), [`QrPoster`](canvas/QrPoster.html), [`MapsButton`](canvas/MapsButton.html) | — | — | — | [spec](../pages/practitioner/students/invite/spec.md) | — |
+| `/practitioner/trust` | [`Reflect`](canvas/Reflect.html), [`RewardRules`](canvas/RewardRules.html) | — | — | — | [spec](../pages/practitioner/trust/spec.md) | — |
+| `/practitioner/profile` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html), [`TeachDiscPublic`](canvas/TeachDiscPublic.html) | — | — | — | [spec](../pages/practitioner/profile/spec.md) | — |
+| `/practitioner/profile/edit` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html) | — | — | — | [spec](../pages/practitioner/profile/edit/spec.md) | — |
+| `/practitioner/settings` | [`Settings`](canvas/Settings.html), [`Tariff`](canvas/Tariff.html), [`PayProviders`](canvas/PayProviders.html), [`Integrations`](canvas/Integrations.html), [`Policies`](canvas/Policies.html), [`SpaceOffOwner`](canvas/SpaceOffOwner.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D21, D23, D26 | [spec](../pages/practitioner/settings/spec.md) | — |
+| `/practitioner/settings/disciplines` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html), [`DiscTaxonomy`](canvas/DiscTaxonomy.html) | — | — | — | [spec](../pages/practitioner/settings/disciplines/spec.md) | — |
+| `/practitioner/content` | [`ContentPage`](canvas/ContentPage.html) | — | — | — | [spec](../pages/practitioner/content/spec.md) | только публичная страница; редактор — нет доски |
+| `/practitioner/content/new` | **нет доски** | — | — | — | [spec](../pages/practitioner/content/new/spec.md) | — |
+| `/practitioner/content/{Id}` | **нет доски** | — | — | — | [spec](../pages/practitioner/content/[Id]/spec.md) | — |
+| `/practitioner/media-library` | **нет доски** | — | — | — | [spec](../pages/practitioner/media-library/spec.md) | — |
+
+### Простір (хост, бывший /admin)
+
+| Маршрут | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `/admin/schedule` | [`Main`](canvas/Main.html), [`MainAlarm`](canvas/MainAlarm.html), [`SlotPause`](canvas/SlotPause.html) | [`DeskSpace`](canvas/DeskSpace.html) | [`SpaceEmpty`](canvas/SpaceEmpty.html) | D27 | [spec](../pages/admin/schedule/spec.md) | страница уже ссылается на доску |
+| `/admin/schedule/new` | [`EventForm`](canvas/EventForm.html), [`EventWhen`](canvas/EventWhen.html), [`EventWhere`](canvas/EventWhere.html), [`EventWho`](canvas/EventWho.html), [`EventReview`](canvas/EventReview.html) | [`DeskWizard`](canvas/DeskWizard.html) | [`ImportSched`](canvas/ImportSched.html) | — | [spec](../pages/admin/schedule/new/spec.md) | — |
+| `/admin/schedule/import` | [`ImportSched`](canvas/ImportSched.html), [`ImportAsk`](canvas/ImportAsk.html), [`ImportAskName`](canvas/ImportAskName.html) | — | — | #4335 | [spec](../pages/admin/schedule/import/spec.md) | — |
+| `/admin/bookings` | [`Booked`](canvas/Booked.html), [`Attend`](canvas/Attend.html) | — | — | — | [spec](../pages/admin/bookings/spec.md) | — |
+| `/admin/bookings/new` | [`SpaceBook`](canvas/SpaceBook.html) | — | — | — | [spec](../pages/admin/bookings/new/spec.md) | — |
+| `/admin/bookings/waitlist` | [`TakeSeat`](canvas/TakeSeat.html) | — | — | — | [spec](../pages/admin/bookings/waitlist/spec.md) | — |
+| `/admin/attendance` | [`Attend`](canvas/Attend.html), [`AttendDark`](canvas/AttendDark.html) | — | — | — | [spec](../pages/admin/attendance/spec.md) | — |
+| `/admin/crm` | [`Students`](canvas/Students.html), [`StudentCard`](canvas/StudentCard.html), [`StudentCardNoContact`](canvas/StudentCardNoContact.html), [`ImportClients`](canvas/ImportClients.html) | [`DeskStudents`](canvas/DeskStudents.html), [`DeskMyStudents`](canvas/DeskMyStudents.html), [`DeskPeopleMap`](canvas/DeskPeopleMap.html) | [`MyStudents`](canvas/MyStudents.html), [`MyStudentsEmpty`](canvas/MyStudentsEmpty.html) | D34 | [spec](../pages/admin/crm/spec.md) | — |
+| `/admin/crm/new` | [`ImportClients`](canvas/ImportClients.html) | — | — | — | [spec](../pages/admin/crm/new/spec.md) | — |
+| `/admin/crm/{ClientId}` | [`StudentCard`](canvas/StudentCard.html), [`StudentCardNoContact`](canvas/StudentCardNoContact.html) | [`DeskStudents`](canvas/DeskStudents.html) | — | D34 | [spec](../pages/admin/crm/[ClientId]/spec.md) | — |
+| `/admin/memberships` | [`Memberships`](canvas/Memberships.html), [`SwipePlans`](canvas/SwipePlans.html) | — | — | D19, D21, D15 | [spec](../pages/admin/memberships/spec.md) | — |
+| `/admin/memberships/new` | [`Memberships`](canvas/Memberships.html) | — | — | D19, D21, D15 | [spec](../pages/admin/memberships/new/spec.md) | — |
+| `/admin/memberships/plans` | [`PlanNew`](canvas/PlanNew.html), [`PlanNewUnlim`](canvas/PlanNewUnlim.html), [`Memberships`](canvas/Memberships.html) | — | — | D19, D21, D15 | [spec](../pages/admin/memberships/plans/spec.md) | — |
+| `/admin/memberships/plans/new` | [`PlanNew`](canvas/PlanNew.html), [`PlanNewUnlim`](canvas/PlanNewUnlim.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | — | — | [spec](../pages/admin/memberships/plans/new/spec.md) | — |
+| `/admin/payments` | [`Payments`](canvas/Payments.html), [`PaymentsDark`](canvas/PaymentsDark.html), [`SwipePayments`](canvas/SwipePayments.html), [`RentLedger`](canvas/RentLedger.html) | — | — | D14, D30, D25 | [spec](../pages/admin/payments/spec.md) | — |
+| `/admin/payments/checkout` | [`Pay`](canvas/Pay.html) | — | — | D23 | [spec](../pages/admin/payments/checkout/spec.md) | — |
+| `/admin/shop/products` | [`Shop`](canvas/Shop.html) | — | — | D30, D15, D36 | [spec](../pages/admin/shop/products/spec.md) | — |
+| `/admin/shop/products/new` | [`Shop`](canvas/Shop.html) | — | — | D30, D15, D36 | [spec](../pages/admin/shop/products/new/spec.md) | — |
+| `/admin/shop/orders` | [`Shop`](canvas/Shop.html), [`ShopIssue`](canvas/ShopIssue.html) | — | — | D30, D15, D36 | [spec](../pages/admin/shop/orders/spec.md) | — |
+| `/admin/shop/orders/new` | [`ShopIssue`](canvas/ShopIssue.html) | — | — | — | [spec](../pages/admin/shop/orders/new/spec.md) | — |
+| `/admin/analytics` | [`Overview`](canvas/Overview.html), [`OverviewEmpty`](canvas/OverviewEmpty.html), [`OverviewTeacher`](canvas/OverviewTeacher.html) | [`DeskOverview`](canvas/DeskOverview.html) | — | — | [spec](../pages/admin/analytics/spec.md) | — |
+| `/admin/gamification` | [`RewardRules`](canvas/RewardRules.html), [`Achievements`](canvas/Achievements.html) | — | — | — | [spec](../pages/admin/gamification/spec.md) | — |
+| `/admin/learning-paths` | [`Learning`](canvas/Learning.html) | — | — | — | [spec](../pages/admin/learning-paths/spec.md) | — |
+| `/admin/practitioners` | [`Leaders`](canvas/Leaders.html), [`Access`](canvas/Access.html) | — | — | — | [spec](../pages/admin/practitioners/spec.md) | — |
+| `/admin/notifications` | [`NotifSettings`](canvas/NotifSettings.html), [`MsgCatalog`](canvas/MsgCatalog.html) | — | — | — | [spec](../pages/admin/notifications/spec.md) | — |
+| `/admin/settings` | [`Settings`](canvas/Settings.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../pages/admin/settings/spec.md) | — |
+| `/admin/settings/studio` | [`SpacePage`](canvas/SpacePage.html), [`SpacePageBad`](canvas/SpacePageBad.html), [`Policies`](canvas/Policies.html) | — | — | — | [spec](../pages/admin/settings/studio/spec.md) | — |
+| `/admin/settings/disciplines` | [`SpaceDisc`](canvas/SpaceDisc.html), [`DiscTaxonomy`](canvas/DiscTaxonomy.html) | — | — | — | [spec](../pages/admin/settings/disciplines/spec.md) | — |
+| `/admin/settings/messenger` | [`MessengersAgg`](canvas/MessengersAgg.html) | — | — | — | [spec](../pages/admin/settings/messenger/spec.md) | — |
+| `/admin/settings/telegram` | [`Integrations`](canvas/Integrations.html) | — | — | D21, D23, D26 | [spec](../pages/admin/settings/telegram/spec.md) | — |
+| `/admin/settings/billing/plans` | [`Tariff`](canvas/Tariff.html), [`Pricing`](canvas/Pricing.html) | — | — | D51 | [spec](../pages/admin/settings/billing/plans/spec.md) | — |
+| `/admin/content` | [`ContentPage`](canvas/ContentPage.html) | — | — | — | [spec](../pages/admin/content/spec.md) | только публичная страница; редактор — нет доски |
+| `/admin/content/new` | **нет доски** | — | — | — | [spec](../pages/admin/content/new/spec.md) | — |
+| `/admin/content/{Id}` | **нет доски** | — | — | — | [spec](../pages/admin/content/[Id]/spec.md) | — |
+
+### Публичное
+
+| Маршрут | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `/` | [`LandingPhoneHero`](canvas/LandingPhoneHero.html), [`LandingPhoneTeacher`](canvas/LandingPhoneTeacher.html), [`LandingPhoneFeatures`](canvas/LandingPhoneFeatures.html), [`LandingPhoneDirections`](canvas/LandingPhoneDirections.html) | [`LandingHero`](canvas/LandingHero.html), [`LandingTeacher`](canvas/LandingTeacher.html), [`LandingSpace`](canvas/LandingSpace.html), [`LandingStudent`](canvas/LandingStudent.html), [`LandingDirections`](canvas/LandingDirections.html), [`LandingFeatures`](canvas/LandingFeatures.html), [`LandingTrust`](canvas/LandingTrust.html) | [`CookieBanner`](canvas/CookieBanner.html) | — | [spec](../pages/index/spec.md) | — |
+| `/pricing` | [`Pricing`](canvas/Pricing.html) | [`Pricing`](canvas/Pricing.html) | — | D51 | [spec](../pages/pricing/spec.md) | — |
+| `/bring-flowos` | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOS`](canvas/BringFlowOS.html) | — | — | [spec](../pages/bring-flowos/spec.md) | — |
+| `/discover` | [`PractitionersPhone`](canvas/PractitionersPhone.html) | [`Practitioners`](canvas/Practitioners.html) | — | — | [spec](../pages/discover/spec.md) | — |
+| `/practitioners` | [`PractitionersPhone`](canvas/PractitionersPhone.html) | [`Practitioners`](canvas/Practitioners.html) | — | — | [spec](../pages/practitioners/spec.md) | — |
+| `/contacts` | [`Contacts`](canvas/Contacts.html) | — | — | — | [spec](../pages/contacts/spec.md) | — |
+| `/data-deletion` | [`DataDeletion`](canvas/DataDeletion.html), [`DataDeletionStatus`](canvas/DataDeletionStatus.html) | — | — | — | [spec](../pages/data-deletion/spec.md) | — |
+| `/privacy, /terms, /offer, /refund-policy` | [`LegalDoc`](canvas/LegalDoc.html), [`PrivacyNext`](canvas/PrivacyNext.html) | [`LegalDesk`](canvas/LegalDesk.html) | — | — | [spec](../pages/privacy/spec.md) | — |
+| `/error/403` | [`Error403`](canvas/Error403.html) | — | — | — | [spec](../pages/error/403/spec.md) | — |
+| `/error/404` | [`Error404`](canvas/Error404.html) | — | — | — | [spec](../pages/error/404/spec.md) | — |
+| `/error/500` | [`Error500`](canvas/Error500.html), [`Maintenance`](canvas/Maintenance.html) | — | — | — | [spec](../pages/error/500/spec.md) | — |
+| `/p/{slug}` | [`PublicProfile`](canvas/PublicProfile.html), [`PublicProfileQuiet`](canvas/PublicProfileQuiet.html), [`PublicLogin`](canvas/PublicLogin.html), [`TeachDiscPublic`](canvas/TeachDiscPublic.html), [`SpacePropose`](canvas/SpacePropose.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../pages/p/[slug]/spec.md) | — |
+| `/p/{ActorSlug}/pages/{PageSlug}` | [`ContentPage`](canvas/ContentPage.html) | — | — | — | [spec](../pages/p/[ActorSlug]/pages/[PageSlug]/spec.md) | — |
+| `/pages/{TenantSlug}/{Slug}` | [`ContentPage`](canvas/ContentPage.html) | — | — | — | [spec](../pages/pages/[TenantSlug]/[Slug]/spec.md) | — |
+| `/s/{slug}` | [`SpacePublic`](canvas/SpacePublic.html), [`SpaceSched`](canvas/SpaceSched.html), [`SpaceCond`](canvas/SpaceCond.html), [`SpaceHalls`](canvas/SpaceHalls.html), [`SpacePlans`](canvas/SpacePlans.html), [`SpaceFollow`](canvas/SpaceFollow.html), [`SpacePublicRent`](canvas/SpacePublicRent.html), [`SpaceOff`](canvas/SpaceOff.html) | [`DeskSpacePublic`](canvas/DeskSpacePublic.html) | [`AmenPublic`](canvas/AmenPublic.html), [`SpaceCondDark`](canvas/SpaceCondDark.html) | D51 | [spec](../pages/s/[Slug]/spec.md) | — |
+| `/s/{Slug}/classes` | [`SpaceSched`](canvas/SpaceSched.html) | [`DeskSpacePublic`](canvas/DeskSpacePublic.html) | — | D51 | [spec](../pages/s/[Slug]/classes/spec.md) | — |
+| `/s/{Slug}/shop` | [`SpaceShop`](canvas/SpaceShop.html), [`SpaceShopItem`](canvas/SpaceShopItem.html) | — | — | — | [spec](../pages/s/[Slug]/shop/spec.md) | — |
+| `/s/{Slug}/book/{SlotId}` | [`SpaceBook`](canvas/SpaceBook.html), [`SpaceBookTaken`](canvas/SpaceBookTaken.html), [`SpaceBookCode`](canvas/SpaceBookCode.html), [`BookingLink`](canvas/BookingLink.html), [`CancelDone`](canvas/CancelDone.html) | — | — | — | [spec](../pages/s/[Slug]/book/[SlotId]/spec.md) | — |
+| `/s/{Slug}/buy/{PlanId}` | [`BuyPlan`](canvas/BuyPlan.html) | — | — | — | [spec](../pages/s/[Slug]/buy/[PlanId]/spec.md) | — |
+| `/events/{SlotId}/book` | [`EventBook`](canvas/EventBook.html) | — | — | — | [spec](../pages/events/[SlotId]/book/spec.md) | — |
+| `/embed/s/{Slug}` | [`Widget`](canvas/Widget.html), [`WidgetBook`](canvas/WidgetBook.html), [`WidgetSettings`](canvas/WidgetSettings.html), [`EmbedButton`](canvas/EmbedButton.html) | — | — | — | [spec](../pages/embed/s/[Slug]/spec.md) | — |
+| `/payments/mono-terminal/return/{paymentId}` | **нет доски** | — | — | — | [spec](../pages/payments/mono-terminal/return/spec.md) | — |
+| `(шторка «Меню»)` | [`Menu`](canvas/Menu.html), [`NavPhoneHost`](canvas/NavPhoneHost.html), [`NavPhoneStudent`](canvas/NavPhoneStudent.html) | [`DeskMenu`](canvas/DeskMenu.html), [`NavDesk`](canvas/NavDesk.html), [`NavDeskItems`](canvas/NavDeskItems.html), [`Wide`](canvas/Wide.html) | [`NavRules`](canvas/NavRules.html), [`NavProfile`](canvas/NavProfile.html) | D46 | [spec](../pages/workspace/spec.md) | — |
+
+### Платформа
+
+| Маршрут | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `/platform` | — | [`PlatformOverview`](canvas/PlatformOverview.html) | — | — | [spec](../pages/platform/home/spec.md) | — |
+| `/platform/audit` | — | [`PlatformAudit`](canvas/PlatformAudit.html) | — | — | [spec](../pages/platform/audit/spec.md) | — |
+| `/platform/conversion-leads` | — | [`PlatformLeads`](canvas/PlatformLeads.html) | — | — | [spec](../pages/platform/conversion-leads/spec.md) | — |
+| `/platform/feedback` | — | [`PlatformFeedback`](canvas/PlatformFeedback.html) | — | — | [spec](../pages/platform/feedback/spec.md) | — |
+| `/platform/integrations` | — | [`PlatformIntegrations`](canvas/PlatformIntegrations.html) | — | — | [spec](../pages/platform/integrations/spec.md) | — |
+| `/platform/legal` | — | [`PlatformLegal`](canvas/PlatformLegal.html) | — | — | [spec](../pages/platform/legal/spec.md) | — |
+| `/platform/metrics` | — | [`PlatformMetrics`](canvas/PlatformMetrics.html) | — | — | [spec](../pages/platform/metrics/spec.md) | — |
+| `/platform/notifications` | — | [`PlatformDelivery`](canvas/PlatformDelivery.html) | — | — | [spec](../pages/platform/notifications/spec.md) | — |
+| `/platform/outbox` | — | [`PlatformDelivery`](canvas/PlatformDelivery.html) | — | — | [spec](../pages/platform/outbox/spec.md) | — |
+| `/platform/practitioners` | — | [`PlatformTeachers`](canvas/PlatformTeachers.html) | — | — | [spec](../pages/platform/practitioners/spec.md) | — |
+| `/platform/privacy-requests` | — | [`PlatformPrivacy`](canvas/PlatformPrivacy.html) | — | — | [spec](../pages/platform/privacy-requests/spec.md) | — |
+| `/platform/roles` | — | [`PlatformRoles`](canvas/PlatformRoles.html) | — | — | [spec](../pages/platform/roles/spec.md) | — |
+| `/platform/studios` | — | [`PlatformSpaces`](canvas/PlatformSpaces.html) | — | — | [spec](../pages/platform/studios/spec.md) | — |
+| `/platform/subscriptions` | — | [`PlatformSubs`](canvas/PlatformSubs.html) | — | — | [spec](../pages/platform/subscriptions/spec.md) | — |
+| `/platform/users` | — | [`PlatformUsers`](canvas/PlatformUsers.html) | — | — | [spec](../pages/platform/users/spec.md) | — |
+
+## Компоненты
+
+### Шаблоны: выбор, дата, время, прокрутка
+
+| Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `FlowSelect` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html), [`ScrollRules`](canvas/ScrollRules.html) | — | [spec](../components/FlowSelect/spec.md) | одна компонента, телефон и десктоп отличаются оболочкой; multi — галочки в списке, выбранное — чипы в поле с ×, «Очистити» внизу, поиск от 8 пунктов; код multi ещё нет (D44-K1) |
+| `OptionPicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/OptionPicker/spec.md) | заменяется FlowSelect |
+| `DisciplineMultiSelect` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscDetail`](canvas/TeachDiscDetail.html), [`DiscTaxonomy`](canvas/DiscTaxonomy.html) | — | [spec](../components/DisciplineMultiSelect/spec.md) | — |
+| `DisciplinePicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`TeachDisc`](canvas/TeachDisc.html), [`DiscTaxonomy`](canvas/DiscTaxonomy.html) | — | [spec](../components/DisciplinePicker/spec.md) | — |
+| `DisciplineChips` | [`TeachDisc`](canvas/TeachDisc.html), [`TeachDiscPublic`](canvas/TeachDiscPublic.html) | — | [`TeachDiscDetail`](canvas/TeachDiscDetail.html) | — | [spec](../components/DisciplineChips/spec.md) | — |
+| `DisciplineGate` | **нет доски** | — | ученические дисциплины | — | [spec](../components/DisciplineGate/spec.md) | — |
+| `FlowEntityPicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowEntityPicker/spec.md) | — |
+| `FlowClientPicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowClientPicker/spec.md) | — |
+| `FlowProductPicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowProductPicker/spec.md) | — |
+| `FlowSlotPicker` | [`SelectPhone`](canvas/SelectPhone.html), [`DatePhone`](canvas/DatePhone.html), [`TimePhone`](canvas/TimePhone.html) | [`SelectDesk`](canvas/SelectDesk.html), [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowSlotPicker/spec.md) | — |
+| `FlowClassCheckoutPicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowClassCheckoutPicker/spec.md) | — |
+| `FlowShopOrderCheckoutPicker` | [`SelectPhone`](canvas/SelectPhone.html) | [`SelectDesk`](canvas/SelectDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowShopOrderCheckoutPicker/spec.md) | — |
+| `FlowCalendar` | [`DatePhone`](canvas/DatePhone.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowCalendar/spec.md) | — |
+| `FlowCalendarGrid` | [`DatePhone`](canvas/DatePhone.html), [`CalendarMonth`](canvas/CalendarMonth.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html), [`DeskCalMonth`](canvas/DeskCalMonth.html) | — | — | [spec](../components/FlowCalendarGrid/spec.md) | — |
+| `FlowMonthGrid` | [`CalendarMonth`](canvas/CalendarMonth.html), [`DatePhone`](canvas/DatePhone.html) | [`DeskCalMonth`](canvas/DeskCalMonth.html), [`DateTimeDesk`](canvas/DateTimeDesk.html) | — | — | [spec](../components/FlowMonthGrid/spec.md) | — |
+| `FlowDateTimeField` | [`DatePhone`](canvas/DatePhone.html), [`TimePhone`](canvas/TimePhone.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowDateTimeField/spec.md) | — |
+| `FlowTimeField` | [`TimePhone`](canvas/TimePhone.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowTimeField/spec.md) | — |
+| `EventTimingFields` | [`DatePhone`](canvas/DatePhone.html), [`TimePhone`](canvas/TimePhone.html), [`EventWhen`](canvas/EventWhen.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/EventTimingFields/spec.md) | — |
+| `PlaceSuggestField` | [`EventWhereOut`](canvas/EventWhereOut.html) | [`DeskWizard`](canvas/DeskWizard.html) | — | — | [spec](../components/PlaceSuggestField/spec.md) | — |
+| `AddressMapPicker` | [`EventWhereOut`](canvas/EventWhereOut.html) | — | — | — | [spec](../components/AddressMapPicker/spec.md) | — |
+
+### Фильтр, лента, строки
+
+| Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `FlowFilter` | [`Main`](canvas/Main.html), [`FeedFan`](canvas/FeedFan.html), [`FeedCard`](canvas/FeedCard.html), [`FeedSearch`](canvas/FeedSearch.html), [`FeedNarrowedDark`](canvas/FeedNarrowedDark.html), [`RoleFilter`](canvas/RoleFilter.html), [`Calendar`](canvas/Calendar.html) | [`DeskSpace`](canvas/DeskSpace.html), [`DeskCalWeek`](canvas/DeskCalWeek.html) | [`FlowV4`](canvas/FlowV4.html) | D13, D27, D41 | [spec](../components/FlowFilter/spec.md) | компонент уже ссылается на доску; список сносимого — FlowFilter/spec.md → S2 |
+| `FlowFeedToolbar` | [`Main`](canvas/Main.html), [`FeedFan`](canvas/FeedFan.html) | [`DeskSpace`](canvas/DeskSpace.html) | — | D27 | [spec](../components/FlowFeedToolbar/spec.md) | уходит целиком в S2 (QA #8170) |
+| `FlowHeaderSearch` | [`FeedSearch`](canvas/FeedSearch.html) | — | — | — | [spec](../components/FlowHeaderSearch/spec.md) | не монтируется там, где фильтр (S2) |
+| `FlowFeedItem` | [`Statuses`](canvas/Statuses.html), [`Main`](canvas/Main.html), [`FeedFull`](canvas/FeedFull.html), [`Swipe`](canvas/Swipe.html) | [`DeskSpace`](canvas/DeskSpace.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | D27 | [spec](../components/FlowFeedItem/spec.md) | — |
+| `FlowFeedGroupBar` | [`Main`](canvas/Main.html), [`Actual`](canvas/Actual.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/FlowFeedGroupBar/spec.md) | — |
+| `FlowFeedTerminus` | [`Actual`](canvas/Actual.html), [`ActualDone`](canvas/ActualDone.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/FlowFeedTerminus/spec.md) | — |
+| `FlowFeedAssist` | [`Actual`](canvas/Actual.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/FlowFeedAssist/spec.md) | — |
+| `AssistRow` | [`Actual`](canvas/Actual.html), [`ActualDone`](canvas/ActualDone.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/AssistRow/spec.md) | — |
+| `NeedsActionBlock` | [`Actual`](canvas/Actual.html), [`ActualDone`](canvas/ActualDone.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/NeedsActionBlock/spec.md) | компонент уже ссылается на доску |
+| `CalendarDayRow` | [`Calendar`](canvas/Calendar.html), [`CalendarMonth`](canvas/CalendarMonth.html) | [`DeskCalWeek`](canvas/DeskCalWeek.html), [`DeskCalMonth`](canvas/DeskCalMonth.html) | — | — | [spec](../components/CalendarDayRow/spec.md) | — |
+| `PublicClassCard` | [`SpaceSched`](canvas/SpaceSched.html), [`SpacePublic`](canvas/SpacePublic.html) | [`DeskSpacePublic`](canvas/DeskSpacePublic.html) | — | D51 | [spec](../components/PublicClassCard/spec.md) | — |
+| `ProfileEventRow` | [`PublicProfile`](canvas/PublicProfile.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../components/ProfileEventRow/spec.md) | — |
+| `FlowEventFacts` | [`Detail`](canvas/Detail.html), [`EventStudent`](canvas/EventStudent.html), [`EventTeacher`](canvas/EventTeacher.html) | [`EventDesk`](canvas/EventDesk.html) | [`EventFacets`](canvas/EventFacets.html) | — | [spec](../components/FlowEventFacts/spec.md) | — |
+| `FlowParticipants` | [`EventTeacher`](canvas/EventTeacher.html), [`EventOwner`](canvas/EventOwner.html), [`EventConfidential`](canvas/EventConfidential.html) | [`EventDesk`](canvas/EventDesk.html) | [`EventFacets`](canvas/EventFacets.html) | — | [spec](../components/FlowParticipants/spec.md) | — |
+| `RoleFacetMenu` | [`RoleFilter`](canvas/RoleFilter.html), [`Calendar`](canvas/Calendar.html) | — | [`FeedFan`](canvas/FeedFan.html) | — | [spec](../components/RoleFacetMenu/spec.md) | — |
+| `FlowRoleBadge` | [`Menu`](canvas/Menu.html), [`Statuses`](canvas/Statuses.html) | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowRoleBadge/spec.md) | — |
+
+### Шторки и детали
+
+| Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `DetailSheet` | [`Detail`](canvas/Detail.html), [`SlotPause`](canvas/SlotPause.html), [`BookedSheet`](canvas/BookedSheet.html) | [`DeskActual`](canvas/DeskActual.html), [`EventDesk`](canvas/EventDesk.html) | [`MotionSheet`](canvas/MotionSheet.html), [`FocusSheet`](canvas/FocusSheet.html) | D27 | [spec](../components/DetailSheet/spec.md) | семейство |
+| `SlotDetail` | [`SlotPause`](canvas/SlotPause.html), [`Detail`](canvas/Detail.html) | [`EventDesk`](canvas/EventDesk.html) | — | — | [spec](../components/SlotDetail/spec.md) | — |
+| `EventDetail` | [`EventStudent`](canvas/EventStudent.html), [`EventTeacher`](canvas/EventTeacher.html), [`EventOwner`](canvas/EventOwner.html), [`EventRentOwner`](canvas/EventRentOwner.html) | [`EventDesk`](canvas/EventDesk.html) | [`EventFacets`](canvas/EventFacets.html) | — | [spec](../components/EventDetail/spec.md) | — |
+| `BookingDetail` | [`Booked`](canvas/Booked.html), [`BookedSheet`](canvas/BookedSheet.html) | [`DeskBooked`](canvas/DeskBooked.html) | [`CancelDone`](canvas/CancelDone.html) | — | [spec](../components/BookingDetail/spec.md) | — |
+| `EnrollmentDetail` | [`StudentCard`](canvas/StudentCard.html) | [`DeskStudents`](canvas/DeskStudents.html) | — | D34 | [spec](../components/EnrollmentDetail/spec.md) | — |
+| `StudentDetail` | [`StudentCard`](canvas/StudentCard.html), [`StudentCardNoContact`](canvas/StudentCardNoContact.html) | [`DeskStudents`](canvas/DeskStudents.html) | — | D34 | [spec](../components/StudentDetail/spec.md) | — |
+| `ClientDetail` | [`StudentCard`](canvas/StudentCard.html) | [`DeskStudents`](canvas/DeskStudents.html) | — | D34 | [spec](../components/ClientDetail/spec.md) | — |
+| `CrmClientCard` | [`StudentCard`](canvas/StudentCard.html) | [`DeskStudents`](canvas/DeskStudents.html) | — | D34 | [spec](../components/CrmClientCard/spec.md) | — |
+| `CrmClientDetail` | [`StudentCard`](canvas/StudentCard.html) | [`DeskStudents`](canvas/DeskStudents.html) | — | D34 | [spec](../components/CrmClientDetail/spec.md) | — |
+| `PractitionerDetail` | [`TeachDiscPublic`](canvas/TeachDiscPublic.html), [`PublicProfile`](canvas/PublicProfile.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../components/PractitionerDetail/spec.md) | — |
+| `MembershipDetail` | [`Memberships`](canvas/Memberships.html) | — | — | D19, D21, D15 | [spec](../components/MembershipDetail/spec.md) | — |
+| `PaymentDetail` | [`Payments`](canvas/Payments.html) | — | — | D14, D30, D25 | [spec](../components/PaymentDetail/spec.md) | — |
+| `OrderDetail` | [`Shop`](canvas/Shop.html), [`ShopIssue`](canvas/ShopIssue.html) | — | — | D30, D15, D36 | [spec](../components/OrderDetail/spec.md) | — |
+| `DebtDetail` | [`Payments`](canvas/Payments.html) | — | — | D14, D30, D25 | [spec](../components/DebtDetail/spec.md) | — |
+| `CreditDetail` | [`Payments`](canvas/Payments.html) | — | — | D14, D30, D25 | [spec](../components/CreditDetail/spec.md) | — |
+| `WaitlistDetail` | [`TakeSeat`](canvas/TakeSeat.html) | — | [`EventQueue`](canvas/EventQueue.html) | — | [spec](../components/WaitlistDetail/spec.md) | — |
+| `SessionInterestDetail` | [`Demand`](canvas/Demand.html) | — | — | — | [spec](../components/SessionInterestDetail/spec.md) | — |
+| `SpaceDetail` | [`SpacePublic`](canvas/SpacePublic.html) | [`DeskSpacePublic`](canvas/DeskSpacePublic.html) | — | D51 | [spec](../components/SpaceDetail/spec.md) | — |
+| `LearningPathDetail` | [`Learning`](canvas/Learning.html) | — | — | — | [spec](../components/LearningPathDetail/spec.md) | — |
+| `HostLeaseDetail` | [`RentRequest`](canvas/RentRequest.html), [`RentLedger`](canvas/RentLedger.html) | — | — | — | [spec](../components/HostLeaseDetail/spec.md) | — |
+| `RentChargeDetail` | [`RentLedger`](canvas/RentLedger.html), [`RentCancel`](canvas/RentCancel.html) | — | — | — | [spec](../components/RentChargeDetail/spec.md) | — |
+| `CollaborationRequestDetail` | [`SpacePropose`](canvas/SpacePropose.html), [`LeaderSheet`](canvas/LeaderSheet.html) | — | — | — | [spec](../components/CollaborationRequestDetail/spec.md) | — |
+| `TerminalChargeSheet` | **нет доски** | — | — | — | [spec](../components/TerminalChargeSheet/spec.md) | — |
+| `FlowConfirmStep` | [`ConfirmCancel`](canvas/ConfirmCancel.html), [`CancelDone`](canvas/CancelDone.html) | — | — | — | [spec](../components/FlowConfirmStep/spec.md) | — |
+
+### Формы, поля, каркас
+
+| Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `FlowWizardShell` | [`EventForm`](canvas/EventForm.html), [`NewSpace`](canvas/NewSpace.html) | [`DeskWizard`](canvas/DeskWizard.html) | — | — | [spec](../components/FlowWizardShell/spec.md) | — |
+| `FlowForm` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`ValidationRules`](canvas/ValidationRules.html) | — | [spec](../components/FlowForm/spec.md) | — |
+| `FlowFormSummary` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`ValidationRules`](canvas/ValidationRules.html) | — | [spec](../components/FlowFormSummary/spec.md) | компонент уже ссылается на доску |
+| `FlowGeneralError` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`ValidationRules`](canvas/ValidationRules.html) | — | [spec](../components/FlowGeneralError/spec.md) | — |
+| `FlowField` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowField/spec.md) | — |
+| `FlowFieldRow` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowFieldRow/spec.md) | — |
+| `FlowLineField` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowLineField/spec.md) | — |
+| `FlowInput` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowInput/spec.md) | — |
+| `FlowTextarea` | [`ValidationPhone`](canvas/ValidationPhone.html) | [`ValidationDesk`](canvas/ValidationDesk.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowTextarea/spec.md) | — |
+| `FlowCheckbox` | **нет доски** | — | — | — | [spec](../components/FlowCheckbox/spec.md) | нет доски: собственной доски нет |
+| `FlowSegmented` | [`EventWhen`](canvas/EventWhen.html), [`PlanNew`](canvas/PlanNew.html) | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowSegmented/spec.md) | нет собственной доски; примеры в EventWhen, PlanNew |
+| `FlowButton` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowButton/spec.md) | нет доски: только состояния |
+| `FlowKeyRow` | [`DockFour`](canvas/DockFour.html), [`EventReview`](canvas/EventReview.html) | — | [`FocusFlow`](canvas/FocusFlow.html) | — | [spec](../components/FlowKeyRow/spec.md) | — |
+| `FlowDock` | [`DockFour`](canvas/DockFour.html), [`NavPhoneHost`](canvas/NavPhoneHost.html) | — | [`NavRules`](canvas/NavRules.html) | — | [spec](../components/FlowDock/spec.md) | — |
+| `FlowCreatePanel` | [`EventForm`](canvas/EventForm.html) | [`DeskWizard`](canvas/DeskWizard.html) | — | — | [spec](../components/FlowCreatePanel/spec.md) | — |
+| `CreateMenu` | [`Menu`](canvas/Menu.html) | — | [`DeskMenu`](canvas/DeskMenu.html) | — | [spec](../components/CreateMenu/spec.md) | — |
+| `EventCreateModeSwitch` | [`EventForm`](canvas/EventForm.html) | — | [`EventWhere`](canvas/EventWhere.html) | — | [spec](../components/EventCreateModeSwitch/spec.md) | — |
+| `EventWizardQuotaIndicator` | [`EventWhereOnline`](canvas/EventWhereOnline.html), [`EventWhereQuota`](canvas/EventWhereQuota.html) | — | [`NewSpaceQuota`](canvas/NewSpaceQuota.html) | — | [spec](../components/EventWizardQuotaIndicator/spec.md) | — |
+| `ContentBlockEditor` | **нет доски** | — | — | — | [spec](../components/ContentBlockEditor/spec.md) | — |
+| `FlowCard` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | — | [spec](../components/FlowCard/spec.md) | — |
+| `FlowDataGrid` | **нет доски** | — | — | — | [spec](../components/FlowDataGrid/spec.md) | — |
+| `FlowUpload` | **нет доски** | — | — | — | [spec](../components/FlowUpload/spec.md) | нет доски: загрузка файла и кроп |
+| `OgImagePicker` | [`SpacePage`](canvas/SpacePage.html) | — | — | — | [spec](../components/OgImagePicker/spec.md) | D23 |
+| `SeoPreviewCard` | [`SpacePage`](canvas/SpacePage.html) | — | — | — | [spec](../components/SeoPreviewCard/spec.md) | — |
+
+### Оболочка, навигация, состояния
+
+| Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `FlowTopBar` | [`NavPhoneHost`](canvas/NavPhoneHost.html), [`NavPhoneStudent`](canvas/NavPhoneStudent.html) | [`NavDesk`](canvas/NavDesk.html), [`NavDeskItems`](canvas/NavDeskItems.html) | [`NavRules`](canvas/NavRules.html) | — | [spec](../components/FlowTopBar/spec.md) | — |
+| `FlowAccountMenu` | [`NavProfile`](canvas/NavProfile.html) | [`NavDeskItems`](canvas/NavDeskItems.html) | [`NavRules`](canvas/NavRules.html) | — | [spec](../components/FlowAccountMenu/spec.md) | — |
+| `AuthDock` | [`SignInCode`](canvas/SignInCode.html), [`SignInMore`](canvas/SignInMore.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../components/AuthDock/spec.md) | — |
+| `AuthLangTheme` | [`SignInMore`](canvas/SignInMore.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../components/AuthLangTheme/spec.md) | — |
+| `FlowLanguageSwitcher` | [`Profile`](canvas/Profile.html) | — | — | — | [spec](../components/FlowLanguageSwitcher/spec.md) | — |
+| `FlowThemeSwitch` | [`Profile`](canvas/Profile.html) | — | — | — | [spec](../components/FlowThemeSwitch/spec.md) | — |
+| `FlowAppView` | **нет доски** | — | — | — | [spec](../components/FlowAppView/spec.md) | — |
+| `FlowMasterDetail` | [`TabletSplit`](canvas/TabletSplit.html), [`TabletStudents`](canvas/TabletStudents.html), [`TabletInbox`](canvas/TabletInbox.html) | [`DeskActual`](canvas/DeskActual.html), [`DeskInbox`](canvas/DeskInbox.html), [`DeskStudents`](canvas/DeskStudents.html) | — | D27, D34 | [spec](../components/FlowMasterDetail/spec.md) | — |
+| `SettingsShell` | [`Settings`](canvas/Settings.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../components/SettingsShell/spec.md) | — |
+| `SettingsCategoryDrum` | [`Settings`](canvas/Settings.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../components/SettingsCategoryDrum/spec.md) | — |
+| `FlowEmptyState` | [`SpaceEmpty`](canvas/SpaceEmpty.html), [`InboxEmpty`](canvas/InboxEmpty.html), [`InboxMsgsEmpty`](canvas/InboxMsgsEmpty.html), [`MyStudentsEmpty`](canvas/MyStudentsEmpty.html), [`MyTeachersEmpty`](canvas/MyTeachersEmpty.html), [`OverviewEmpty`](canvas/OverviewEmpty.html) | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowEmptyState/spec.md) | — |
+| `FlowErrorState` | [`Error500`](canvas/Error500.html), [`ConnLost`](canvas/ConnLost.html), [`ConnOffline`](canvas/ConnOffline.html) | — | — | — | [spec](../components/FlowErrorState/spec.md) | — |
+| `FlowLoadingScreen` | **нет доски** | — | — | — | [spec](../components/FlowLoadingScreen/spec.md) | — |
+| `FlowSkeleton` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowSkeleton/spec.md) | — |
+| `FlowSpinner` | **нет доски** | — | [`MotionTokens`](canvas/MotionTokens.html) | — | [spec](../components/FlowSpinner/spec.md) | — |
+| `FlowPlate` | [`ConnLost`](canvas/ConnLost.html), [`ConnReloaded`](canvas/ConnReloaded.html), [`MainAlarm`](canvas/MainAlarm.html) | — | — | — | [spec](../components/FlowPlate/spec.md) | — |
+| `FlowRing` | **нет доски** | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowRing/spec.md) | — |
+| `FlowAccordion` | **нет доски** | — | — | — | [spec](../components/FlowAccordion/spec.md) | — |
+| `FlowAvatar` | [`Profile`](canvas/Profile.html), [`Leaders`](canvas/Leaders.html), [`Students`](canvas/Students.html) | — | [`A11yChecklist`](canvas/A11yChecklist.html) | — | [spec](../components/FlowAvatar/spec.md) | — |
+| `FlowIcon` | [`AppIcons`](canvas/AppIcons.html), [`IconAudit`](canvas/IconAudit.html) | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowIcon/spec.md) | только глифы с досок AppIcons/IconAudit; новый глиф без доски — нет доски |
+| `FlowWordmark` | [`Welcome`](canvas/Welcome.html), [`LandingPhoneHero`](canvas/LandingPhoneHero.html) | [`LandingHero`](canvas/LandingHero.html) | — | — | [spec](../components/FlowWordmark/spec.md) | — |
+| `NinGyoshoFavicon` | [`AppIcons`](canvas/AppIcons.html) | — | — | — | [spec](../components/NinGyoshoFavicon/spec.md) | — |
+| `RedirectToSignIn` | [`SignInCode`](canvas/SignInCode.html) | [`DeskSignIn`](canvas/DeskSignIn.html) | — | — | [spec](../components/RedirectToSignIn/spec.md) | — |
+| `CookieConsent` | [`CookieBanner`](canvas/CookieBanner.html) | — | — | — | [spec](../components/CookieConsent/spec.md) | — |
+| `InstallPrompt` | [`InstallApp`](canvas/InstallApp.html) | — | — | — | [spec](../components/InstallPrompt/spec.md) | — |
+| `PasskeyPrompt` | [`Security`](canvas/Security.html) | — | — | — | [spec](../components/PasskeyPrompt/spec.md) | — |
+| `TeacherContactConsent` | [`TeacherShare`](canvas/TeacherShare.html), [`MyTeachers`](canvas/MyTeachers.html) | — | — | DEC-153 | [spec](../components/TeacherContactConsent/spec.md) | — |
+| `Gallery` | **нет доски** | — | — | — | [spec](../components/Gallery/spec.md) | — |
+| `SocialLinks` | [`PublicProfile`](canvas/PublicProfile.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../components/SocialLinks/spec.md) | — |
+| `SocialLinksSettings` | [`Settings`](canvas/Settings.html) | — | — | — | [spec](../components/SocialLinksSettings/spec.md) | — |
+| `Profile` | [`Profile`](canvas/Profile.html), [`PublicProfile`](canvas/PublicProfile.html) | [`DeskPublic`](canvas/DeskPublic.html) | — | D36 | [spec](../components/Profile/spec.md) | — |
+| `EmailLetter` | [`MailReceipt`](canvas/MailReceipt.html), [`MailRequired`](canvas/MailRequired.html) | [`MailReceiptDark`](canvas/MailReceiptDark.html) | — | — | [spec](../components/EmailLetter/spec.md) | — |
+| `ConversionForm` | [`BringFlowOS`](canvas/BringFlowOS.html) | [`BringFlowOS`](canvas/BringFlowOS.html) | — | — | [spec](../components/ConversionForm/spec.md) | — |
+
+### Настройки (тела)
+
+| Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
+|---|---|---|---|---|---|---|
+| `BookingSettingsBody` | [`Policies`](canvas/Policies.html) | — | — | — | [spec](../components/BookingSettingsBody/spec.md) | D23 |
+| `BookingWidgetSettings` | [`WidgetSettings`](canvas/WidgetSettings.html) | — | — | — | [spec](../components/BookingWidgetSettings/spec.md) | — |
+| `SpaceBookingSettingsBody` | [`Policies`](canvas/Policies.html) | — | — | — | [spec](../components/SpaceBookingSettingsBody/spec.md) | D23 |
+| `InstructorsSettingsBody` | [`Leaders`](canvas/Leaders.html), [`LeaderSheet`](canvas/LeaderSheet.html) | — | — | — | [spec](../components/InstructorsSettingsBody/spec.md) | — |
+| `NotificationsSettingsBody` | [`NotifSettings`](canvas/NotifSettings.html), [`QuietHours`](canvas/QuietHours.html), [`PushAsk`](canvas/PushAsk.html) | — | — | — | [spec](../components/NotificationsSettingsBody/spec.md) | — |
+| `PaymentsSettingsBody` | [`PayProviders`](canvas/PayProviders.html) | — | — | — | [spec](../components/PaymentsSettingsBody/spec.md) | — |
+| `PeopleSettingsBody` | [`Access`](canvas/Access.html), [`AccessSheet`](canvas/AccessSheet.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../components/PeopleSettingsBody/spec.md) | — |
+| `PersonalInfoSettingsBody` | [`Profile`](canvas/Profile.html) | — | — | — | [spec](../components/PersonalInfoSettingsBody/spec.md) | — |
+| `RolesSettingsBody` | [`Access`](canvas/Access.html), [`AccessSheet`](canvas/AccessSheet.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | [spec](../components/RolesSettingsBody/spec.md) | — |
+| `RoomsSettingsBody` | [`Halls`](canvas/Halls.html), [`HallRules`](canvas/HallRules.html) | — | — | — | [spec](../components/RoomsSettingsBody/spec.md) | — |
+| `SecuritySettingsBody` | [`Security`](canvas/Security.html) | — | — | — | [spec](../components/SecuritySettingsBody/spec.md) | — |
+| `ShopSettingsBody` | [`Shop`](canvas/Shop.html) | — | — | D30, D15, D36 | [spec](../components/ShopSettingsBody/spec.md) | — |
+| `StudioSettingsBody` | [`SpacePage`](canvas/SpacePage.html), [`Policies`](canvas/Policies.html) | — | — | — | [spec](../components/StudioSettingsBody/spec.md) | — |
+| `SubscriptionSettingsBody` | [`Tariff`](canvas/Tariff.html) | — | — | — | [spec](../components/SubscriptionSettingsBody/spec.md) | — |
+| `TelegramSettingsBody` | [`Integrations`](canvas/Integrations.html), [`MsgTelegram`](canvas/MsgTelegram.html) | — | — | D21, D23, D26 | [spec](../components/TelegramSettingsBody/spec.md) | — |
+
+## Доски без строки: отклонённые, отложенные, системные
+
+Эти доски **не источник** для экрана: либо отклонены, либо отложены, либо описывают системные вещи без своего маршрута.
+
+| Доска | Статус |
+|---|---|
+| `PublicGlass`, `PublicFill` | отклонено (варианты `/p`; принято «тоноване скло» → `PublicProfile`) |
+| `RoleHeader`, `RoleHeaderOpen`, `RoleFloat` | отклонено (варианты контекста роли) |
+| `TriskelionAdapt`, `TriskelionB` | отложено 2026-10-13, остаётся текущий знак (D33) |
+| `MsgPush`, `MsgSms`, [`MsgTelegram`](canvas/MsgTelegram.html), [`MsgCatalog`](canvas/MsgCatalog.html) | тексты сообщений по каналам (D42): нет маршрута, источник текстов |
+| [`Cursors`](canvas/Cursors.html) | курсоры по действию (D41) |
+| `ScreenMap*` | карты экранов: из них собран этот индекс; строка карты ведёт на доску |
