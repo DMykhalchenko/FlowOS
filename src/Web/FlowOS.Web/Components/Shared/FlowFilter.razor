@@ -111,7 +111,7 @@
             }
             <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
         }
-        else if (card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
+        else if (card.Kind == FilterCategoryKind.Single && card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
         {
             @* Board FeedCard: a short single choice with an always-on default («Період»: Сьогодні · Тиждень · Усе) is the underlined segment (D13-W5, 2–4 options), not a list. *@
             <div class="ff-seg-wrap">
@@ -295,9 +295,19 @@
 
     private Task PickAsync(FilterCategory card, string key)
     {
-        IReadOnlyList<string> values = card.Kind == FilterCategoryKind.Multi
-            ? (card.Selected.Contains(key) ? [.. card.Selected.Where(k => k != key)] : [.. card.Selected, key])
-            : (card.Selected.Contains(key) || card.DefaultKey == key ? [] : [key]);
+        IReadOnlyList<string> values;
+        if (card.Kind == FilterCategoryKind.Multi)
+        {
+            // A multi with a default («Статус · Майбутні») starts from that default, so adding «Завершені» keeps «Майбутні»; ending on the default alone, or on nothing, is "not narrowed".
+            IReadOnlyList<string> current = card.Selected.Count == 0 && card.DefaultKey is { } defaultKey ? [defaultKey] : card.Selected;
+            var next = current.Contains(key) ? current.Where(k => k != key).ToList() : [.. current, key];
+            values = next.Count == 0 || (card.DefaultKey is not null && next.Count == 1 && next[0] == card.DefaultKey) ? [] : next;
+        }
+        else
+        {
+            values = card.Selected.Contains(key) || card.DefaultKey == key ? [] : [key];
+        }
+
         return ApplyAsync(card.Id, values);
     }
 

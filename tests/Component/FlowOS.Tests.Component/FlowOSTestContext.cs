@@ -114,6 +114,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #7228 — the «Текст у календарі» device setting is off unless a test plans getText itself.
         calendarPrefs.Setup<bool>("getText").SetResult(false);
         calendarPrefs.SetupVoid("setText", _ => true).SetVoidResult();
+        // #8201 C2f — a desktop-width window unless a test plans isPhoneWidth itself.
+        calendarPrefs.Setup<bool>("isPhoneWidth").SetResult(false);
         // #8201 — the week grid's visible hours are «auto» unless a test plans getHours itself.
         calendarPrefs.Setup<string?>("getHours").SetResult(null);
         calendarPrefs.SetupVoid("setHours", _ => true).SetVoidResult();

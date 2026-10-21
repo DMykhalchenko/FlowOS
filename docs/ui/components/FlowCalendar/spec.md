@@ -169,3 +169,7 @@ A third use of the same grid: **choose a span of days** — the host-lease windo
 **Behaviour.** First tap sets the start (`RangeTo` cleared); the second tap sets the end — a day BEFORE the start becomes the new start instead of producing an inverted span; tapping the same day twice is a one-day span (allowed); a tap with both set starts a new span. The span is drawn as a tonal band across the cells (`--take-lo`, ends `--take`), **never a border or shadow** (§5 law). Paging arrows stay; a month whose every day is disabled keeps its shape. Today keeps the take-number mark.
 
 **Why a mode and not a wrapper:** the grid's cell geometry, studio-time «today» (#4860), month paging and swipe (#6492) are exactly what a range picker needs, and a second grid would drift from them the way `FlowMonthGrid`/`FlowCalendarGrid` did before #1958.
+
+## Статус filter (#8201 C2f)
+
+The filter row offers «Статус» — Майбутні · Завершені · Скасовані — with «Майбутні» as the default, so an ended or cancelled class is not drawn until it is picked. Not applied in range-pick, and not applied on a phone without `Release.Calendar.PhoneBoards`, where no filter is drawn to bring the classes back. Page spec: `pages/calendar/spec.md` → C2.

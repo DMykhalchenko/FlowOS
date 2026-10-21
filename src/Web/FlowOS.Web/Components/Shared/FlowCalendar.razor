@@ -899,10 +899,11 @@
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _roles = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _formats = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _statuses = new(StringComparer.OrdinalIgnoreCase);
 
     private bool ShowFilterRow => !RangeMode && _state == CalState.Loaded;
 
-    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _roles.Count > 0 || _formats.Count > 0;
+    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _roles.Count > 0 || _formats.Count > 0 || _statuses.Count > 0;
 
     private IReadOnlyList<FilterOption> DisciplineOptions
     {
@@ -939,6 +940,10 @@
             if (formatOptions.Count >= 2)
                 categories.Add(new("format", Shared["Wizard.Where.Format"].Value, "online", FilterCategoryKind.Multi,
                     formatOptions, [.. formatOptions.Where(o => _formats.Contains(o.Key)).Select(o => o.Key)]));
+            // «Статус» (DeskCalStatus, owner 2026-10-21): Майбутні · Завершені · Скасовані, several at once, the default «Майбутні» (nothing picked) — always drawn, it is a
+            // property of every event, not of the window.
+            categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
+                [.. _statuses], StatusUpcoming));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -946,6 +951,24 @@
             return categories;
         }
     }
+
+    private const string StatusUpcoming = "upcoming";
+    private const string StatusPast = "past";
+    private const string StatusCancelled = "cancelled";
+
+    private IReadOnlyList<FilterOption> StatusOptions =>
+    [
+        new(StatusUpcoming, Localizer["Calendar.StatusUpcoming"].Value),
+        new(StatusPast, Localizer["Calendar.StatusPast"].Value),
+        new(StatusCancelled, Localizer["Calendar.StatusCancelled"].Value),
+    ];
+
+    private static string StatusOf(TItem item) => item.IsCancelled ? StatusCancelled : item.EndUtc < DateTimeOffset.UtcNow ? StatusPast : StatusUpcoming;
+
+    // Range-pick has no filter row, so there is nothing to widen the default with — it shows every event.
+    private bool _statusOff;
+
+    private bool MatchesStatus(TItem item) => RangeMode || _statusOff || (_statuses.Count == 0 ? StatusOf(item) == StatusUpcoming : _statuses.Contains(StatusOf(item)));
 
     private IReadOnlyList<FilterOption> FormatOptions => [.. _loaded
         .Select(i => i.ClassFormat)
@@ -991,6 +1014,11 @@
                 foreach (var key in change.Values)
                     _roles.Add(key);
                 break;
+            case "status":
+                _statuses.Clear();
+                foreach (var key in change.Values)
+                    _statuses.Add(key);
+                break;
             case "format":
                 _formats.Clear();
                 foreach (var key in change.Values)
@@ -1014,6 +1042,7 @@
         _disciplines.Clear();
         _roles.Clear();
         _formats.Clear();
+        _statuses.Clear();
         Rebuild();
         return Task.CompletedTask;
     }
@@ -1048,9 +1077,8 @@
         if (Role == CalendarRole.Creator)
             items = [.. items.Where(i => i.CalendarSource == CalendarEventSource.Own)];
 
-        return _hiddenSources.Count == 0 && !_hidePast && !_hideClosed && !Narrowed
-            ? items
-            : [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource)
+        return [.. items.Where(i => !_hiddenSources.Contains(i.CalendarSource)
+                && MatchesStatus(i)
                 && !(_hidePast && i.EndUtc < DateTimeOffset.UtcNow)
                 && !(_hideClosed && IsClosed(i))
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
@@ -1529,6 +1557,12 @@
             await ReadHiddenSourcesAsync();
         }
 
+        if (!_widthRead && !PhoneBoards && !RangeMode && _state == CalState.Loaded)
+        {
+            _widthRead = true;
+            await ReadPhoneWidthAsync();
+        }
+
         if (!_hoursRead && _mode == CalendarMode.Week && !RangeMode)
         {
             _hoursRead = true;
@@ -1593,6 +1627,25 @@
         _panelRaised = true;
         StateHasChanged();
     });
+
+    private bool _widthRead;
+
+    // Below 768 without the phone boards no filter is drawn, so «Майбутні» would hide the ended classes with nothing to bring them back; a failed read leaves the default on.
+    private async Task ReadPhoneWidthAsync()
+    {
+        try
+        {
+            _prefsModule ??= await PrefsModuleAsync();
+            if (await _prefsModule.InvokeAsync<bool>("isPhoneWidth"))
+            {
+                _statusOff = true;
+                Rebuild();
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
 
     // #6962 — a failed or blocked read means "all shown", the owner's default; it never blocks the calendar.
     private async Task ReadHiddenSourcesAsync()

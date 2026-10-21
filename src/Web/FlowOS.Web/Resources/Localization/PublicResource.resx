@@ -5136,6 +5136,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Filter.Category.Role" xml:space="preserve">
     <value>Role</value>
   </data>
+  <data name="Filter.Category.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Calendar.StatusUpcoming" xml:space="preserve">
+    <value>Upcoming</value>
+  </data>
+  <data name="Calendar.StatusPast" xml:space="preserve">
+    <value>Past</value>
+  </data>
+  <data name="Calendar.StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Discipline</value>
   </data>
