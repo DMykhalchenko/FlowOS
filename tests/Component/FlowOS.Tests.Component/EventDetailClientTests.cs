@@ -1285,6 +1285,7 @@ public sealed class EventDetailClientTests
         public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<WaitlistEntry?> FindPromotedForBookingAsync(TenantId tenantId, BookingBookingId cancelledBookingId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<WaitlistEntry>> GetQueuedByClientsAcrossTenantsAsync(IReadOnlyCollection<ClientId> clientIds, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountQueuedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> GetNextPositionAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(WaitlistEntry entry, CancellationToken ct) => throw new NotSupportedException();
