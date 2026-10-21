@@ -2976,4 +2976,34 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Where.FindHall" xml:space="preserve">
     <value>Find a hall</value>
   </data>
+  <data name="Wizard.Who.Pay" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Wizard.Who.PayPrepay" xml:space="preserve">
+    <value>Prepayment</value>
+  </data>
+  <data name="Wizard.Who.PayOnSite" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="Wizard.Who.Trial" xml:space="preserve">
+    <value>First class</value>
+  </data>
+  <data name="Wizard.Who.TrialFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Wizard.Who.TrialHalf" xml:space="preserve">
+    <value>−50%</value>
+  </data>
+  <data name="Wizard.Who.TrialFull" xml:space="preserve">
+    <value>Full price</value>
+  </data>
+  <data name="Wizard.Who.TrialCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Wizard.Who.TrialDiscount" xml:space="preserve">
+    <value>First-class discount</value>
+  </data>
+  <data name="Wizard.Who.ErrTrialPercent" xml:space="preserve">
+    <value>The discount is 1 to 99 %.</value>
+  </data>
 </root>
