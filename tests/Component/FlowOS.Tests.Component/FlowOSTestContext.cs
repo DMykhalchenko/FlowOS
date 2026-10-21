@@ -114,6 +114,9 @@ public abstract class FlowOSTestContext : BunitContext
         // #7228 — the «Текст у календарі» device setting is off unless a test plans getText itself.
         calendarPrefs.Setup<bool>("getText").SetResult(false);
         calendarPrefs.SetupVoid("setText", _ => true).SetVoidResult();
+        // #8201 — the week grid's visible hours are «auto» unless a test plans getHours itself.
+        calendarPrefs.Setup<string?>("getHours").SetResult(null);
+        calendarPrefs.SetupVoid("setHours", _ => true).SetVoidResult();
         // SocialLinks (#7051) asks for focus on the field a key click just opened; any body that hosts it (the personal
         // and studio profile) would otherwise fail on an unplanned import the moment a test opens a key.
         JSInterop.SetupModule($"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;

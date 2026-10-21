@@ -486,7 +486,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var local = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().ToDisplay(late.StartUtc);
         var block = cut.Find(".fcal-wev");
-        Assert.Equal((local.Hour - 7).ToString(System.Globalization.CultureInfo.InvariantCulture), block.GetAttribute("data-top"));   // hours down from 07:00, in the studio's time
+        Assert.Equal(local.Hour.ToString(System.Globalization.CultureInfo.InvariantCulture), block.GetAttribute("data-top"));   // hours down from 00:00 — the grid draws the whole day — in the studio's time
         Assert.Equal("1.5", block.GetAttribute("data-height"));
         Assert.Null(block.GetAttribute("style"));                  // no inline style (CSP); the module writes it
     }
@@ -577,6 +577,39 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task HoursButton_NamesTheAutoInterval_AndTheWeeksClassesDecideIt()
+    {
+        var cut = await RenderWeekGrid(InWeek("Early", 0, 9), InWeek("Late", 2, 13));
+
+        var label = cut.Find(".fcal-hours").TextContent;
+        Assert.Contains("auto", label);
+        var scroller = cut.Find(".fcal-wgrid-scroll");
+        var from = int.Parse(scroller.GetAttribute("data-vis-start")!, System.Globalization.CultureInfo.InvariantCulture);
+        var to = int.Parse(scroller.GetAttribute("data-vis-end")!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(to - from >= WeekVisibleHours.MinSpan);
+        Assert.Contains($"{from:00}–{to:00}", label);
+        Assert.Equal(24, cut.FindAll(".fcal-wgrid-hour").Count);
+    }
+
+    [Fact]
+    public async Task HoursPopover_OffersAutoAndOwn_AndOwnNamesItsPair()
+    {
+        var cut = await RenderWeekGrid(InWeek("A", 1, 10));
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-hours").Click());
+        Assert.Equal("true", cut.Find(".fcal-hours-opt[role='radio']").GetAttribute("aria-checked"));
+        await cut.InvokeAsync(() => cut.Find(".fcal-hours-ownbtn").Click());
+
+        var radios = cut.FindAll(".fcal-hours-pop [role='radio']");
+        Assert.Equal("false", radios[0].GetAttribute("aria-checked"));
+        Assert.Equal("true", radios[1].GetAttribute("aria-checked"));
+        Assert.DoesNotContain("auto", cut.Find(".fcal-hours").TextContent);
+        Assert.Contains("07–22", cut.Find(".fcal-hours").TextContent);
+        Assert.Equal("7", cut.Find(".fcal-wgrid-scroll").GetAttribute("data-vis-start"));
+        Assert.Equal("22", cut.Find(".fcal-wgrid-scroll").GetAttribute("data-vis-end"));
+    }
+
+    [Fact]
     public async Task WeekGrid_ARowWithNoRole_IsNeutral_NeverTeaching()
     {
         var cut = await RenderWeekGrid(InWeek("No role", 1, 9));
@@ -595,12 +628,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var block = cut.Find(".fcal-wev");
         var top = double.Parse(block.GetAttribute("data-top")!, System.Globalization.CultureInfo.InvariantCulture);
         var height = double.Parse(block.GetAttribute("data-height")!, System.Globalization.CultureInfo.InvariantCulture);
-        var lines = cut.FindAll(".fcal-wgrid-hour").Count - 1;
-        Assert.True(top + height <= lines + 1e-9, $"the block ends at {top + height}, the grid at {lines}");
+        Assert.True(top + height <= 24 + 1e-9, $"the block ends at {top + height}, the grid at 24");
     }
 
     [Fact]
-    public async Task WeekGrid_AClassOutsideTheBoardsHours_WidensTheGridInsteadOfVanishing()
+    public async Task WeekGrid_ALateClass_IsOnTheGrid_WhateverTheVisibleHours()
     {
         // 19:00 UTC is 21:00 or 22:00 in the studio, whichever the season; the class ends an hour later, and the grid reaches that line either way.
         var night = InWeek("Night", 0, 19, minutes: 60);

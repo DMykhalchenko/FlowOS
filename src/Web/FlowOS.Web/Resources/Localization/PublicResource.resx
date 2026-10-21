@@ -5238,4 +5238,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Calendar.GhostNew" xml:space="preserve">
     <value>new class</value>
   </data>
+  <data name="Calendar.Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Calendar.HoursAuto" xml:space="preserve">
+    <value>auto</value>
+  </data>
+  <data name="Calendar.HoursTitle" xml:space="preserve">
+    <value>Visible hours</value>
+  </data>
+  <data name="Calendar.HoursAutoName" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Calendar.HoursAutoHint" xml:space="preserve">
+    <value>from the classes of the week: an hour before the first to an hour after the last, not fewer than 8 hours</value>
+  </data>
+  <data name="Calendar.HoursOwnName" xml:space="preserve">
+    <value>Own</value>
+  </data>
+  <data name="Calendar.HoursOwnHint" xml:space="preserve">
+    <value>the same for every week</value>
+  </data>
+  <data name="Calendar.HoursFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Calendar.HoursTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Calendar.HoursRest" xml:space="preserve">
+    <value>The rest of the hours — by scrolling</value>
+  </data>
+  <data name="Calendar.HoursDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
 </root>

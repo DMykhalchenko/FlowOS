@@ -123,26 +123,55 @@ export function detach(el) {
 }
 
 // #8201 C4 — the week grid of DeskCalWeek. A block's place is data (hours from the grid's first line, a share of the column), written to the element through the CSSOM — the
-// one way a style reaches a page whose CSP forbids the style attribute. 58px is the hour (the stylesheet's own constant).
-const HOUR = 58;
+// one way a style reaches a page whose CSP forbids the style attribute. The grid draws the whole day and scrolls; the hour's height is what makes the VISIBLE hours
+// (board DeskCalWeekHours, data-vis-start / data-vis-end on the scroller) exactly fill the frame, never less than MIN_HOUR.
+const MIN_HOUR = 42;
+const DAY = 24;
+
+const num = (el, name) => Number.parseFloat(el.dataset[name]);
 
 export function placeGrid(root, dotNet) {
     if (!root) return;
-    const num = (el, name) => Number.parseFloat(el.dataset[name]);
-    for (const body of root.querySelectorAll('.fcal-wgrid-body[data-hours]'))
-        body.style.height = `${HOUR * num(body, 'hours')}px`;
-    for (const el of root.querySelectorAll('.fcal-wgrid [data-top]')) {
-        el.style.top = `${HOUR * num(el, 'top')}px`;
-        if (el.dataset.height !== undefined) el.style.height = `${HOUR * num(el, 'height')}px`;
+    for (const scroller of root.querySelectorAll('.fcal-wgrid-scroll[data-week]')) layoutWeek(scroller, dotNet);
+}
+
+function layoutWeek(scroller, dotNet) {
+    const body = scroller.querySelector('.fcal-wgrid-body');
+    if (!body) return;
+    const from = num(scroller, 'visStart');
+    const to = num(scroller, 'visEnd');
+    const hour = Math.max(MIN_HOUR, scroller.clientHeight / Math.max(1, to - from));
+    const key = `${scroller.dataset.week}|${from}|${to}`;
+    const previous = num(body, 'hourPx');
+    const keepHour = scroller.dataset.opened === key && previous > 0 ? scroller.scrollTop / previous : null;
+
+    body.dataset.hourPx = String(hour);
+    body.style.height = `${hour * DAY}px`;
+    for (const el of body.querySelectorAll('[data-top]')) {
+        el.style.top = `${hour * num(el, 'top')}px`;
+        if (el.dataset.height !== undefined) el.style.height = `${hour * num(el, 'height')}px`;
         if (el.dataset.left !== undefined) el.style.left = `${num(el, 'left')}%`;
         if (el.dataset.width !== undefined) el.style.width = `${num(el, 'width')}%`;
     }
-    for (const body of root.querySelectorAll('.fcal-wgrid-body')) wireCreate(body, dotNet);
-    // The hours scroll in their own container; it opens at the current hour once per week shown, so a re-render does not throw the reader back.
-    for (const scroller of root.querySelectorAll('.fcal-wgrid-scroll[data-week]')) {
-        if (scroller.dataset.opened === scroller.dataset.week) continue;
-        scroller.dataset.opened = scroller.dataset.week;
-        scroller.scrollTop = HOUR * num(scroller, 'openAt');
+    for (const col of body.querySelectorAll('.fcal-wcol')) col.style.backgroundSize = `100% ${hour}px`;
+    wireCreate(body, dotNet);
+
+    // The scroll opens on the first visible hour once per week and interval shown, so a re-render does not throw the reader back; a resize keeps the hour at the top.
+    if (keepHour !== null) {
+        scroller.scrollTop = keepHour * hour;
+    } else {
+        scroller.dataset.opened = key;
+        scroller.scrollTop = hour * from;
+    }
+
+    if (!scroller.dataset.observed && typeof ResizeObserver !== 'undefined') {
+        scroller.dataset.observed = '1';
+        let queued = false;
+        new ResizeObserver(() => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; if (scroller.isConnected) layoutWeek(scroller, dotNet); });
+        }).observe(scroller);
     }
 }
 
@@ -162,18 +191,18 @@ function wireCreate(body, dotNet) {
         if (e.pointerType === 'touch') return;
         const col = e.target.closest('.fcal-wcol');
         if (!col || e.target.closest('.fcal-wev')) { hide(); return; }
+        const hour = num(body, 'hourPx');
         const rect = col.getBoundingClientRect();
-        const offset = Math.floor((e.clientY - rect.top) / HOUR);
-        const start = Number.parseInt(body.dataset.start, 10);
+        const offset = Math.floor((e.clientY - rect.top) / hour);
         const hours = Number.parseInt(body.dataset.hours, 10);
         if (offset < Number.parseFloat(col.dataset.from) || offset < 0 || offset >= hours) { hide(); return; }
-        const hour = start + offset;
-        const time = `${String(hour).padStart(2, '0')}:00`;
+        const time = `${String(offset).padStart(2, '0')}:00`;
         target = { date: col.dataset.date, time };
         ghost.dataset.label = `+ ${time} · ${body.dataset.new}`;
         ghost.style.left = `${col.offsetLeft + 4}px`;
         ghost.style.width = `${col.offsetWidth - 8}px`;
-        ghost.style.top = `${HOUR * offset + 2}px`;
+        ghost.style.top = `${hour * offset + 2}px`;
+        ghost.style.height = `${Math.max(24, hour - 4)}px`;
         ghost.style.display = 'flex';
     });
     body.addEventListener('pointerleave', hide);
