@@ -539,6 +539,7 @@ builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
 builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
+builder.Services.AddScoped<IHostingRequestClient, HostingRequestClient>();
 builder.Services.AddScoped<IPremisesClient, PremisesClient>();
 // #5242 — LearningPaths clients, scope-isolated (ADR-0014); their surface callers land in #4900's C3/C5/C6.
 builder.Services.AddScoped<ILearningPathClient, LearningPathClient>();
