@@ -14,6 +14,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IPremisesClient Premises
 @inject FlowOS.Web.Leasing.IRentalTermsClient Rentals
+@inject FlowOS.Web.Leasing.IHostLeaseClient Leases
 
 @* #7359 (D16-S1…S6 = DEC-224) — the host of the five-step premises wizard «Нове приміщення», behind `Release.Spaces.PremisesWizard` (default-off;
    CreateHallPage mounts it only when the flag is on). Its mockups are the board canvases NewSpace … NewSpace5 and NewSpaceQuota (screen map W3-03…W3-03e,
@@ -52,7 +53,7 @@ else
             }
             else
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" />
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" Candidates="_candidates" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
             }
         }
         else
@@ -71,7 +72,7 @@ else
             }
             else if (_step == 5)
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" />
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" @bind-FreeFor="_freeFor" @bind-Confirmation="_confirmation" @bind-FreeCancel="_freeCancel" />
             }
             else if (_step == 3)
             {
@@ -98,6 +99,10 @@ else
     private PremisesProfileDto? _profile;
     private RentableHallQuotaDto? _quota;
     private PremisesHoursChoice _hours = PremisesHoursChoice.Daily;
+    private IReadOnlyList<FlowOS.Web.Leasing.LeaseCandidate> _candidates = [];
+    private IReadOnlySet<Guid> _freeFor = new HashSet<Guid>();
+    private FlowOS.Modules.Leasing.Domain.Rentals.ConfirmationMode _confirmation = FlowOS.Modules.Leasing.Domain.Rentals.ConfirmationMode.Manual;
+    private string _freeCancel = PremisesStepFive.DefaultFreeCancel;
     private string _hourPrice = string.Empty;
     private string _eveningPrice = string.Empty;
     private PremisesKind _kind = PremisesKind.Studio;
@@ -187,6 +192,16 @@ else
             {
                 // A hint must not take the page down: any failure of the read is «no row».
                 _quota = null;
+            }
+
+            // The teachers «Безкоштовно для» can name: the studio's own collaborators. A failed read is no list, never an invented one.
+            try
+            {
+                _candidates = await Leases.GetLeaseCandidatesAsync(tenant, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _candidates = [];
             }
         }
     }

@@ -2,6 +2,7 @@
 @using System.Globalization
 @using FlowOS.Modules.Leasing.Application.Queries
 @using FlowOS.Modules.Leasing.Domain.Rentals
+@using FlowOS.Web.Leasing
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
@@ -64,14 +65,72 @@
         <p class="premises-step-hint" role="status">@Shared["Wizard.Premises.NoEvening"].Value</p>
     }
 
+    @* «Безкоштовно для» is OptionPicker's multiple choice (boards SelectPhoneMulti / SelectDesk, D47): chips with × in the field, ticks in the list, «Готово» on a
+       phone. Nobody to pick (the «Новий простір» path has no tenant yet, or the read failed) — the field is inert and says «за погодженням», never an invented list. *@
+    <OptionPicker TValue="Guid"
+                  Label="@Shared["Wizard.Premises.FreeFor"].Value"
+                  Placeholder="@Shared["Wizard.Premises.FreeForNone"].Value"
+                  Multiple="true"
+                  Options="_candidateOptions"
+                  Values="_freeForList"
+                  ValuesChanged="FreeForPickedAsync"
+                  MaxValues="RentalTerms.MaxFreeForTeachers"
+                  Disabled="@(Candidates.Count == 0)" />
+
+    <div class="premises-confirm">
+        <FlowSegmented Label="@Shared["Wizard.Premises.Confirmation"].Value"
+                       Items="_confirmations"
+                       ActiveIndex="@(Confirmation == ConfirmationMode.Auto ? 0 : 1)"
+                       ActiveIndexChanged="index => ConfirmationChanged.InvokeAsync(index == 0 ? ConfirmationMode.Auto : ConfirmationMode.Manual)" />
+    </div>
+
+    <FlowLineField Label="@Shared["Wizard.Premises.FreeCancel"].Value"
+                   Name="premises-free-cancel"
+                   Type="number"
+                   Value="@FreeCancel"
+                   OnLiveInput="value => FreeCancelChanged.InvokeAsync(value ?? string.Empty)"
+                   Required="true" />
+    @if (!string.IsNullOrEmpty(FreeCancel) && !IsValidFreeCancel(FreeCancel))
+    {
+        <p class="premises-rent-err" role="alert">@Shared["Wizard.Premises.FreeCancelInvalid"].Value</p>
+    }
+
+
     <p class="premises-step-hint">@Shared["Wizard.Premises.RentCaption"].Value</p>
 </div>
 
 @code {
     public const int MinPrice = 1;
     public const int MaxPrice = 1_000_000;
+    public const string DefaultFreeCancel = "24";
 
-    // Hall mode only. The hours the person chose; the evening below follows them.
+    private string[] _confirmations = [];
+    private IReadOnlyList<PickerOption<Guid>> _candidateOptions = [];
+    private IReadOnlyList<Guid> _freeForList = [];
+
+    // The segment order is the board's: «Автоматично | Вручну». The picker's options and its picked list are rebuilt when the parameters arrive.
+    protected override void OnInitialized() =>
+        _confirmations = [Shared["Wizard.Premises.ConfirmationAuto"].Value, Shared["Wizard.Premises.ConfirmationManual"].Value];
+
+    protected override void OnParametersSet()
+    {
+        _candidateOptions = [.. Candidates.Select(c => new PickerOption<Guid>(c.ActorId, Short(c.DisplayName)))];
+        _freeForList = [.. Candidates.Where(c => FreeFor.Contains(c.ActorId)).Select(c => c.ActorId)];
+    }
+
+    private Task FreeForPickedAsync(IReadOnlyList<Guid> picked) => FreeForChanged.InvokeAsync(picked.ToHashSet());
+
+    // «Марія Б.» — the first name and the initial of the surname, as the board writes the colleagues.
+    private static string Short(string displayName)
+    {
+        var parts = displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length < 2 ? displayName.Trim() : $"{parts[0]} {parts[^1][0]}.";
+    }
+
+    public static bool IsValidFreeCancel(string value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var hours) && hours is >= 0 and <= RentalTerms.MaxFreeCancelHours;
+
+    // The hours the person chose; the evening below follows them.
     [Parameter] public PremisesHoursChoice Hours { get; set; } = PremisesHoursChoice.Daily;
     [Parameter] public EventCallback<PremisesHoursChoice> HoursChanged { get; set; }
 
@@ -95,6 +154,17 @@
 
     // Hall mode only: the limit (null for Pro) and the studio's rentable halls today. Null = not read, or the «Новий простір» path — no row.
     [Parameter] public RentableHallQuotaDto? Quota { get; set; }
+
+    // «Безкоштовно для»: the studio's collaborators the sheet offers (none in the «Новий простір» path — its tenant does not exist yet — or when the read failed), and the ones chosen.
+    [Parameter] public IReadOnlyList<LeaseCandidate> Candidates { get; set; } = [];
+    [Parameter] public IReadOnlySet<Guid> FreeFor { get; set; } = new HashSet<Guid>();
+    [Parameter] public EventCallback<IReadOnlySet<Guid>> FreeForChanged { get; set; }
+
+    [Parameter] public ConfirmationMode Confirmation { get; set; } = ConfirmationMode.Manual;
+    [Parameter] public EventCallback<ConfirmationMode> ConfirmationChanged { get; set; }
+
+    [Parameter] public string FreeCancel { get; set; } = DefaultFreeCancel;
+    [Parameter] public EventCallback<string> FreeCancelChanged { get; set; }
 
     // The hall being created counts too: it is rentable by default, so the row says what the count WILL be.
     private static int Shown(RentableHallQuotaDto quota) => quota.Used + 1;
