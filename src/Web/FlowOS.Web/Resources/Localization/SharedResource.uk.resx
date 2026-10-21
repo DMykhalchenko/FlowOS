@@ -1791,6 +1791,18 @@ Email: {Email}
   <data name="EventMode.SelfFallback" xml:space="preserve">
     <value>Я</value>
   </data>
+  <data name="Common.Clear" xml:space="preserve">
+    <value>Очистити</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Picker.Remove" xml:space="preserve">
+    <value>Прибрати: {0}</value>
+  </data>
+  <data name="Picker.Selected" xml:space="preserve">
+    <value>{0} обрано</value>
+  </data>
   <data name="Picker.SlotLabel" xml:space="preserve">
     <value>Подія</value>
   </data>
