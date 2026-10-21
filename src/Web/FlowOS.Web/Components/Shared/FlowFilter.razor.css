@@ -203,10 +203,171 @@
     color: var(--sumi-2);
 }
 
+/* From 768 (D13-A5; boards Wide, DeskSpace, TabletSplit) there is no FAB: the categories are a row of pills above the list, and a card is a popover under its pill. Both parts are
+   in the markup; each width shows one. Values are the board's: pill 36px tall with a 44px hit area, 18px radius, a 1px line at 13% of the ink; narrowed = the take green line and
+   ink with a 7% wash; popover 300px, 20px radius, 16px padding. */
+.ff-row {
+    display: none;
+}
+
 @media (min-width: 768px) {
-    .ff {
+    .ff-phone {
         display: none;
     }
+
+    .ff-row {
+        position: relative;
+        z-index: 31;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 16px 0 0;
+        padding: 0 16px 12px;
+    }
+}
+
+.ff-slot {
+    position: relative;
+}
+
+.ff-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px 0 10px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    border-radius: 18px;
+    background: none;
+    font: 600 13px var(--sans);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.ff-pill::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+}
+
+.ff-pill-v {
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
+.ff-pill.ff-lit {
+    border-color: var(--take);
+    background: color-mix(in srgb, var(--sumi) 7%, transparent);
+    color: var(--take-ink);
+    box-shadow: none;
+}
+
+.ff-pill.ff-lit .ff-pill-v {
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+@media (hover: hover) {
+    .ff-pill:hover {
+        background: var(--key-press);
+    }
+}
+
+.ff-pill:focus-visible,
+.ff-chip:focus-visible,
+.ff-pop-all:focus-visible,
+.ff-reset:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.ff-reset {
+    position: relative;
+    margin-left: auto;
+    height: 36px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.ff-reset::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+}
+
+.ff-pop-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+}
+
+.ff-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 9%, transparent);
+    border-radius: 20px;
+    background: var(--dock);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--sumi) 12%, transparent);
+}
+
+.ff-slot--end .ff-pop {
+    left: auto;
+    right: 0;
+}
+
+.ff-pop .ff-card-head {
+    margin-top: 0;
+}
+
+.ff-pop-all {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.ff-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ff-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    border-radius: 20px;
+    background: none;
+    font: 600 14px var(--sans);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.ff-chip[aria-checked="true"] {
+    border-color: var(--take);
+    color: var(--take-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {

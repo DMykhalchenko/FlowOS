@@ -1,11 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowFilter — the unified filter (component-canon §6a-filter, D13-F1…F6, spec-first #8114): a 56px glass FAB
    → a fan of categories → a category card (a FlowSheet, so swipe-down, Escape and the scrim are the sheet's
-   own and step back to the fan). It owns no data — a surface hands it categories and reads the choice back —
-   and hides itself from 768, where the categories are a row and the card a popover (S5, #7313). *@
+   own and step back to the fan). It owns no data — a surface hands it categories and reads the choice back.
+   From 768 there is no FAB: the categories are a row of pills above the list and a card is a popover under its pill
+   (boards Wide, DeskSpace, TabletSplit; D13-A5). Both are rendered and the stylesheet shows one. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ff" @onkeydown="OnKeyDown">
+    <div class="ff-phone">
     @if (_layer == Layer.Fan)
     {
         <div class="ff-scrim" @onclick="CloseAsync" aria-hidden="true"></div>
@@ -31,49 +33,7 @@
                 <h2 class="ff-card-title">@card.Label</h2>
                 <span class="ff-card-hint">@CardHint(card)</span>
             </div>
-            @if (card.Kind == FilterCategoryKind.Search)
-            {
-                <FlowLineField Label="@Localizer["Filter.SearchPlaceholder"]" Name="filter-search" Type="search"
-                               Value="@(card.Selected.FirstOrDefault() ?? string.Empty)" ValueChanged="@(v => ApplyAsync(card.Id, string.IsNullOrWhiteSpace(v) ? [] : [v!.Trim()]))" />
-                @if (OnSearchAll.HasDelegate)
-                {
-                    <button type="button" class="ff-card-link" @onclick="@(() => OnSearchAll.InvokeAsync(card.Selected.FirstOrDefault()))">@Localizer["Filter.SearchAll"]</button>
-                }
-                <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
-            }
-            else if (card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
-            {
-                @* Board FeedCard: a short single choice with an always-on default («Період»: Сьогодні · Тиждень · Усе) is the underlined segment (D13-W5, 2–4 options), not a list. *@
-                <div class="ff-seg-wrap">
-                    <FlowSegmented Items="@(card.Options.Select(o => o.Label).ToArray())"
-                                   ActiveIndex="@card.Options.ToList().FindIndex(o => card.IsOn(o.Key))"
-                                   ActiveIndexChanged="@(i => SelectAsync(card, card.Options[i].Key))"
-                                   AriaLabel="@card.Label" Class="ff-seg" />
-                </div>
-                @if (card.Help is { } segHelp)
-                {
-                    <p class="ff-card-help">@segHelp</p>
-                }
-            }
-            else
-            {
-                <div class="ff-options" role="group" aria-label="@card.Label">
-                    @foreach (var option in card.Options)
-                    {
-                        var key = option.Key;
-                        var on = card.IsOn(key);
-                        <button type="button" role="@(card.Kind == FilterCategoryKind.Multi ? "checkbox" : "radio")" class="ff-option"
-                                aria-checked="@(on ? "true" : "false")" @onclick="@(() => PickAsync(card, key))">
-                            <span>@option.Label</span>
-                            <span class="ff-check" aria-hidden="true">@if (on){<FlowIcon Name="check" Size="14" />}</span>
-                        </button>
-                    }
-                </div>
-                @if (card.Help is { } help)
-                {
-                    <p class="ff-card-help">@help</p>
-                }
-            }
+            @CardBody(card, chips: false)
         </FlowSheet>
     }
     <button type="button" @ref="_fab" class="@(Narrowed > 0 && _layer == Layer.Rest ? "ff-fab ff-lit" : "ff-fab")"
@@ -85,10 +45,115 @@
             <span class="ff-badge" aria-hidden="true">@Narrowed</span>
         }
     </button>
+    </div>
+    <div class="ff-row" role="group" aria-label="@Localizer["Filter.Fab"]">
+        @if (_popId is not null)
+        {
+            <div class="ff-pop-scrim" @onclick="ClosePopover" aria-hidden="true"></div>
+        }
+        @for (var i = 0; i < Categories.Count; i++)
+        {
+            var category = Categories[i];
+            var id = category.Id;
+            var open = _popId == id;
+            <div class="@(i >= 3 && i >= Categories.Count - 2 ? "ff-slot ff-slot--end" : "ff-slot")">
+                <button type="button" class="@(category.IsNarrowed ? "ff-pill ff-lit" : "ff-pill")" data-category="@id" aria-label="@CategoryName(category)"
+                        aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => TogglePopover(id))" @ref="_pills[id]">
+                    @if (category.Kind == FilterCategoryKind.Search)
+                    {
+                        <FlowIcon Name="search" Size="16" Decorative="true" />
+                    }
+                    <span class="ff-pill-l">@category.Label</span>
+                    @if (FanValue(category) is { Length: > 0 } pillValue)
+                    {
+                        <span class="ff-pill-v" aria-hidden="true">· @pillValue</span>
+                    }
+                </button>
+                @if (open)
+                {
+                    <section class="ff-pop" role="dialog" aria-label="@category.Label">
+                        <div class="ff-card-head">
+                            <h2 class="ff-card-title">@category.Label</h2>
+                            @if (category.IsNarrowed && category.Kind != FilterCategoryKind.Search)
+                            {
+                                <button type="button" class="ff-pop-all" @onclick="@(() => ApplyAsync(id, []))">@Localizer["Filter.AllValue"]</button>
+                            }
+                            else
+                            {
+                                <span class="ff-card-hint">@CardHint(category)</span>
+                            }
+                        </div>
+                        @CardBody(category, chips: true)
+                    </section>
+                }
+            </div>
+        }
+        @if (Narrowed > 0 && OnReset.HasDelegate)
+        {
+            <button type="button" class="ff-reset" @onclick="OnReset">@Localizer["Filter.Reset"]</button>
+        }
+    </div>
 </div>
 
 @code {
     private enum Layer { Rest, Fan, Card }
+
+    // The card contents, one body for the phone sheet (rows) and the 768+ popover (chips, board DeskSpace).
+    private RenderFragment CardBody(FilterCategory card, bool chips) => __builder =>
+    {
+        @if (card.Kind == FilterCategoryKind.Search)
+        {
+            <FlowLineField Label="@Localizer["Filter.SearchPlaceholder"]" Name="filter-search" Type="search"
+                           Value="@(card.Selected.FirstOrDefault() ?? string.Empty)" ValueChanged="@(v => ApplyAsync(card.Id, string.IsNullOrWhiteSpace(v) ? [] : [v!.Trim()]))" />
+            @if (OnSearchAll.HasDelegate)
+            {
+                <button type="button" class="ff-card-link" @onclick="@(() => OnSearchAll.InvokeAsync(card.Selected.FirstOrDefault()))">@Localizer["Filter.SearchAll"]</button>
+            }
+            <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
+        }
+        else if (card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
+        {
+            @* Board FeedCard: a short single choice with an always-on default («Період»: Сьогодні · Тиждень · Усе) is the underlined segment (D13-W5, 2–4 options), not a list. *@
+            <div class="ff-seg-wrap">
+                <FlowSegmented Items="@(card.Options.Select(o => o.Label).ToArray())"
+                               ActiveIndex="@card.Options.ToList().FindIndex(o => card.IsOn(o.Key))"
+                               ActiveIndexChanged="@(i => SelectAsync(card, card.Options[i].Key))"
+                               AriaLabel="@card.Label" Class="ff-seg" />
+            </div>
+            @if (card.Help is { } segHelp)
+            {
+                <p class="ff-card-help">@segHelp</p>
+            }
+        }
+        else
+        {
+            <div class="@(chips ? "ff-chips" : "ff-options")" role="group" aria-label="@card.Label">
+                @foreach (var option in card.Options)
+                {
+                    var key = option.Key;
+                    var on = card.IsOn(key);
+                    <button type="button" role="@(card.Kind == FilterCategoryKind.Multi ? "checkbox" : "radio")" class="@(chips ? "ff-chip" : "ff-option")"
+                            aria-checked="@(on ? "true" : "false")" @onclick="@(() => PickAsync(card, key))">
+                        @if (chips)
+                        {
+                            @if (on){<FlowIcon Name="check" Size="14" Decorative="true" />}
+                            <span>@option.Label</span>
+                        }
+                        else
+                        {
+                            <span>@option.Label</span>
+                            <span class="ff-check" aria-hidden="true">@if (on){<FlowIcon Name="check" Size="14" />}</span>
+                        }
+                    </button>
+                }
+            </div>
+            @if (card.Help is { } help)
+            {
+                <p class="ff-card-help">@help</p>
+            }
+        }
+    };
+
 
     // D13-W5: a short single choice with an always-on default is the underlined segment (2–4 options; the period card has three).
     private const int SegmentMaxOptions = 3;
@@ -102,7 +167,12 @@
     /// <summary>«Шукати в усіх стрічках →» — rendered only when the surface can honour it.</summary>
     [Parameter] public EventCallback<string?> OnSearchAll { get; set; }
 
+    /// <summary>«Скинути» — every category back to its default; drawn in the 768+ row while anything is narrowed (the phone has the surface own summary line).</summary>
+    [Parameter] public EventCallback OnReset { get; set; }
+
     private Layer _layer = Layer.Rest;
+    private string? _popId;
+    private readonly Dictionary<string, ElementReference> _pills = [];
     private string? _cardId;
     private string? _returnTo;
     private string? _focused;
@@ -128,6 +198,21 @@
         FilterCategoryKind.Multi => string.Format(Localizer["Filter.Selected"].Value, c.Selected.Count),
         _ => c.ValueText,
     };
+
+    private Task TogglePopover(string id)
+    {
+        _popId = _popId == id ? null : id;
+        return Task.CompletedTask;
+    }
+
+    // Outside click and Escape close the popover and give the focus back to the pill that opened it.
+    private async Task ClosePopover()
+    {
+        var id = _popId;
+        _popId = null;
+        if (id is not null && _pills.TryGetValue(id, out var pill))
+            await FocusAsync(pill);
+    }
 
     private Task ToggleAsync()
     {
@@ -165,6 +250,12 @@
     // first category is nearest the FAB, so ArrowUp goes to the next one and ArrowDown back toward the thumb.
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
+        if (_popId is not null && e.Key == "Escape")
+        {
+            await ClosePopover();
+            return;
+        }
+
         if (_layer != Layer.Fan)
             return;
         if (e.Key == "Escape")
@@ -213,8 +304,12 @@
     private async Task ApplyAsync(string id, IReadOnlyList<string> values)
     {
         await OnChange.InvokeAsync(new FilterChange(id, values));
-        if (OpenCategory is { Kind: FilterCategoryKind.Single })
+        if (Categories.FirstOrDefault(c => c.Id == id) is not { Kind: FilterCategoryKind.Single })
+            return;
+        if (OpenCategory is not null)
             await BackToFanAsync();
+        if (_popId == id)
+            await ClosePopover();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -55,7 +55,7 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
 
         cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
 
-        cut.WaitForAssertion(() => Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim())));
+        Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim())));
+        Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
     }
 
     [Theory]
@@ -108,9 +108,31 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         Thread.Sleep(restoreAfterMs);
         cut.InvokeAsync(() => facets.SetFacet(AppFacet.Teacher));
 
-        cut.WaitForAssertion(() => Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim())));
+        Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
         Thread.Sleep(400);
-        Assert.Contains(InterestLabel, cut.FindAll(".ftb-views .seg-item").Select(b => b.TextContent.Trim()));
+        Assert.Contains(InterestLabel, cut.FindComponent<FeedPage>().Options("view"));
+    }
+
+    // The axis is read through the filter row (S2b), which is a click on a page that is still loading: a click can land on a handler a render has just replaced, and a failed
+    // WaitForAssertion is only retried by the NEXT render — a page that has settled never renders again. So the wait polls on a clock instead.
+    private static void Eventually(Func<bool> condition)
+    {
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < until)
+        {
+            try
+            {
+                if (condition())
+                    return;
+            }
+            catch (Exception e) when (e.GetType().Name is "UnknownEventHandlerIdException" or nameof(InvalidOperationException) or nameof(ArgumentException))
+            {
+            }
+
+            Thread.Sleep(50);
+        }
+
+        Assert.True(condition());
     }
 
     private sealed class PolicyFeedStore(TimeSpan? latency = null) : IActiveFeedStore
