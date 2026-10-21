@@ -1466,12 +1466,33 @@ else
                     if (!online && wizard.Place == EventPlace.InStudio && wizard.RentalStudioId is { } rentedStudio && wizard.RentalHallId is { } rentedHall)
                     {
                         // A class in a rented hall: her own draft with no studio, placed in the studio's hall (the place-in-leased-hall command checks the rental covers the
-                        // whole class), then opened for booking under the studio's tenant — the owner stays her, the venue becomes the studio (DEC-362 B-5).
-                        var draftId = await ScheduleClient.CreateSlotDraftAsync(
-                            null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
-                            priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave());
-                        await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
-                        await ScheduleClient.OpenSlotAsync(new TenantId(rentedStudio), draftId, CancellationToken.None);
+                        // whole class), then opened THROUGH HER OWN DOOR — the owner is checked, not a tenant id the page holds (DEC-362 B-6); the owner stays the person, the venue
+                        // becomes the studio. If the placement or the opening refuses, the draft this attempt made is removed, so a retry starts clean instead of making a second.
+                        Guid? draftId = null;
+                        try
+                        {
+                            draftId = await ScheduleClient.CreateSlotDraftAsync(
+                                null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
+                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave());
+                            await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId.Value, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
+                            await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None);
+                        }
+                        catch
+                        {
+                            if (draftId is { } leftover)
+                            {
+                                try
+                                {
+                                    await ScheduleClient.DiscardOwnDraftAsync(teacher, leftover, CancellationToken.None);
+                                }
+                                catch (Exception discardFailure)
+                                {
+                                    Logger.LogWarning(discardFailure, "Removing the draft of a publish that failed halfway failed ({DraftId})", leftover);
+                                }
+                            }
+
+                            throw;
+                        }
                     }
                     else
                     {

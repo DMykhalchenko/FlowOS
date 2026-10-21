@@ -2146,13 +2146,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
 
-        Assert.Equal(["draft", "place", "open"], _scheduleClient.RentedSequence);
+        Assert.Equal(["draft", "place", "open-own"], _scheduleClient.RentedSequence);
         Assert.Null(_scheduleClient.LastDraftTenant);                               // the draft is hers, with no studio, until it is placed
         Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastDraftActor);
         Assert.Equal(_scheduleClient.LastDraftId, _scheduleClient.Placed!.Value.Slot);
         Assert.Equal(new TenantId(studio), _scheduleClient.Placed!.Value.Studio);
         Assert.Equal(hall, _scheduleClient.Placed!.Value.Hall);
-        Assert.Equal(new TenantId(studio), _scheduleClient.Opened!.Value.Tenant);   // opened under the studio the slot now belongs to
+        Assert.Equal((new PlatformActorId(actor), _scheduleClient.LastDraftId!.Value), _scheduleClient.OpenedOwn);   // opened through HER door: the owner is checked
+        Assert.Null(_scheduleClient.Opened);                                                                          // never through the studio's, authorised by a tenant id alone
         Assert.False(_scheduleClient.VenuelessCalled);
         Assert.False(_scheduleClient.CreateCalled);
         Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
@@ -2214,6 +2215,45 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPage(actorId: actor);
 
         Assert.Empty(cut.FindComponent<EventWizardHost>().Instance.Rentals);
+    }
+
+    // A publish that breaks halfway leaves no draft behind: the draft this attempt made is removed, the refusal is shown, and a retry starts clean (review of #8199).
+    [Fact]
+    public async Task EventWizardSelf_IfThePlacementRefuses_TheDraftIsRemoved_AndNothingIsOpened()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        _scheduleClient.PlaceFailureKey = "schedule.no_lease_for_hall";
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "discard"], _scheduleClient.RentedSequence);
+        Assert.Equal([_scheduleClient.LastDraftId!.Value], _scheduleClient.Discarded);
+        Assert.Null(_scheduleClient.OpenedOwn);
+        Assert.DoesNotContain("/calendar", Services.GetRequiredService<NavigationManager>().Uri);     // the person stays on the wizard with the message
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_IfTheOpeningRefuses_TheDraftIsRemoved_AndARetryMakesExactlyOneNew()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        _scheduleClient.OpenOwnFailureKey = "schedule.online_class_quota_exceeded";
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+        var first = _scheduleClient.LastDraftId!.Value;
+        Assert.Equal([first], _scheduleClient.Discarded);
+
+        _scheduleClient.OpenOwnFailureKey = null;
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "open-own", "discard", "draft", "place", "open-own"], _scheduleClient.RentedSequence);
+        Assert.NotEqual(first, _scheduleClient.LastDraftId);
+        Assert.Equal((_scheduleClient.OpenedOwn!.Value.Slot), _scheduleClient.LastDraftId);   // the retry opened the NEW one; the first is gone
     }
 
     // The personal class carries the terms the teacher set on step 4 — a draft, a class, a series and the rented-hall draft all do; the studio's own class carries none (its own rules).
@@ -3292,13 +3332,37 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Guid? LastDraftId { get; private set; }
         public List<string> RentedSequence { get; } = [];
         public (PlatformActorId Actor, Guid Slot, TenantId Studio, Guid Hall)? Placed { get; private set; }
-        public (TenantId Tenant, Guid Slot)? Opened { get; private set; }
+        public (TenantId Tenant, Guid Slot)? Opened { get; private set; }          // the STUDIO's door: a personal class must never use it
+        public (PlatformActorId Actor, Guid Slot)? OpenedOwn { get; private set; }  // her own door
+        public List<Guid> Discarded { get; } = [];
+        public string? PlaceFailureKey { get; set; }
+        public string? OpenOwnFailureKey { get; set; }
 
         public Task<ScheduleSlotDto> PlaceDraftInLeasedHallAsync(PlatformActorId actorId, Guid slotId, TenantId studioTenantId, Guid hallId, CancellationToken ct)
         {
             RentedSequence.Add("place");
+            if (PlaceFailureKey is not null)
+                throw new InvalidOperationException(PlaceFailureKey);
+
             Placed = (actorId, slotId, studioTenantId, hallId);
             return Task.FromResult(new ScheduleSlotDto(slotId, "t", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "Draft", "Class"));
+        }
+
+        public Task<ScheduleSlotDto> OpenOwnSlotAsync(PlatformActorId actorId, Guid slotId, CancellationToken ct)
+        {
+            RentedSequence.Add("open-own");
+            if (OpenOwnFailureKey is not null)
+                throw new InvalidOperationException(OpenOwnFailureKey);
+
+            OpenedOwn = (actorId, slotId);
+            return Task.FromResult(new ScheduleSlotDto(slotId, "t", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "BookingOpen", "Class"));
+        }
+
+        public Task DiscardOwnDraftAsync(PlatformActorId actorId, Guid slotId, CancellationToken ct)
+        {
+            RentedSequence.Add("discard");
+            Discarded.Add(slotId);
+            return Task.CompletedTask;
         }
 
         public Task<ScheduleSlotDto> OpenSlotAsync(

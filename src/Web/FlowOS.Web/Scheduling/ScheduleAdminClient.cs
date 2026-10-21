@@ -64,6 +64,13 @@ public interface IScheduleAdminClient
     // #7431 / DEC-362 B-5 — the teacher's own venue-less draft placed in a studio's hall she rents: the owner stays her, the venue becomes the studio, and the command
     // refuses a draft that is not hers or a rental that does not cover the class. Opening it for booking is OpenSlotAsync, now under the studio's tenant.
     Task<ScheduleSlotDto> PlaceDraftInLeasedHallAsync(PlatformActorId actorId, Guid slotId, TenantId studioTenantId, Guid hallId, CancellationToken cancellationToken);
+
+    // #7431 — the PRACTITIONER's door to opening a slot: no tenant, her own id, and the slot must be hers (a draft with no studio, or one placed in a hall she rents). OpenSlotAsync above is the
+    // studio's door, authorised by the tenant id alone — a person opening a class in a rented hall must not go through it.
+    Task<ScheduleSlotDto> OpenOwnSlotAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
+
+    // #7431 — the step back of a publish that broke halfway: removes her own never-opened draft and nothing else.
+    Task DiscardOwnDraftAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     // #6523 — the venue-less counterpart of CancelSlotAsync above, same actorId/ownership shape as
     // UpdateVenuelessSlotAsync.
@@ -280,6 +287,20 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<PlaceDraftInLeasedHallHandler>();
         return await handler.HandleAsync(new PlaceDraftInLeasedHallCommand(new ScheduleSlotId(slotId), actorId, studioTenantId, new HallId(hallId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScheduleSlotDto> OpenOwnSlotAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<OpenSlotForBookingHandler>();
+        return await handler.HandleAsync(new OpenSlotForBookingCommand(null, new ScheduleSlotId(slotId), actorId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DiscardOwnDraftAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DiscardOwnDraftHandler>();
+        await handler.HandleAsync(new DiscardOwnDraftCommand(new ScheduleSlotId(slotId), actorId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
