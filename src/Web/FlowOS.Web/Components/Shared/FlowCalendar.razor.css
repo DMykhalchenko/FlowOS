@@ -1069,3 +1069,10 @@
     }
 }
 
+/* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1), behind Release.Calendar.PhoneBoards: the row that is display:none below 768 is shown so the filter's own
+   phone half (the fixed FAB, the fan, the card) is drawn, and the old «Фільтр подій» tags block gives way to it. The row's pills are hidden by FlowFilter's own rule below 768. */
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-filter-row { display: block; }
+    .fcal-shell--phone .fcal-filter { display: none; }
+}
+
