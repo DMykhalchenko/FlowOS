@@ -3009,6 +3009,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Leads · {0}</value>
   </data>
+  <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
+    <value>Prepayment — when payments are connected.</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>On site</value>
   </data>

@@ -2982,6 +2982,9 @@ Email: {Email}
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Веде · {0}</value>
   </data>
+  <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
+    <value>Передоплата — коли підключена оплата.</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>
