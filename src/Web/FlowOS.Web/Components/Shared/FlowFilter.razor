@@ -41,13 +41,13 @@
                 }
                 <p class="ff-card-help">@Localizer["Filter.SearchHelp"]</p>
             }
-            else if (card.DefaultKey is not null && card.Options.Count <= 3)
+            else if (card.DefaultKey is not null && card.Options.Count <= SegmentMaxOptions)
             {
                 @* Board FeedCard: a short single choice with an always-on default («Період»: Сьогодні · Тиждень · Усе) is the underlined segment (D13-W5, 2–4 options), not a list. *@
                 <div class="ff-seg-wrap">
                     <FlowSegmented Items="@(card.Options.Select(o => o.Label).ToArray())"
                                    ActiveIndex="@card.Options.ToList().FindIndex(o => card.IsOn(o.Key))"
-                                   ActiveIndexChanged="@(i => PickAsync(card, card.Options[i].Key))"
+                                   ActiveIndexChanged="@(i => SelectAsync(card, card.Options[i].Key))"
                                    AriaLabel="@card.Label" Class="ff-seg" />
                 </div>
                 @if (card.Help is { } segHelp)
@@ -89,6 +89,9 @@
 
 @code {
     private enum Layer { Rest, Fan, Card }
+
+    // D13-W5: a short single choice with an always-on default is the underlined segment (2–4 options; the period card has three).
+    private const int SegmentMaxOptions = 3;
 
     /// <summary>The categories this cell can be narrowed by, in fan order: the first is nearest the thumb.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<FilterCategory> Categories { get; set; } = [];
@@ -195,6 +198,9 @@
         {
         }
     }
+
+    // A segment is a radio: choosing sets the choice and never toggles it off; the default option is «nothing picked».
+    private Task SelectAsync(FilterCategory card, string key) => ApplyAsync(card.Id, card.DefaultKey == key ? [] : [key]);
 
     private Task PickAsync(FilterCategory card, string key)
     {

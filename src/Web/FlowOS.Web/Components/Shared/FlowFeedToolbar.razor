@@ -14,7 +14,7 @@
 @using FlowOS.Web.Feed
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="@(UnreadCount is > 0 ? "ftb" : "ftb ftb--bare")">
+<div class="@PlateClass">
     @if (HasSubViews)
     {
         @* §6a-subview (#6267) — ONE axis at a time. The sub-view axis holds the centre; the period collapses
@@ -64,6 +64,13 @@
 </div>
 
 @code {
+    /// <summary>The surface carries the filter, whose fan holds «Період» and «Вид» on a phone (S2b): below 768 the period scope, the sub-view axis and the key leave the plate. False — the
+    /// plate keeps them on every width, so a surface without the filter never loses its only way to change the period.</summary>
+    [Parameter] public bool FilterStandsInOnPhone { get; set; }
+
+    private string PlateClass =>
+        !FilterStandsInOnPhone ? "ftb" : UnreadCount is > 0 ? "ftb ftb--filtered" : "ftb ftb--filtered ftb--bare";
+
     [Parameter] public FeedPeriod Period { get; set; } = FeedPeriod.All;
     [Parameter] public EventCallback<FeedPeriod> OnPeriodChanged { get; set; }
 

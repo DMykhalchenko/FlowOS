@@ -86,7 +86,7 @@
     }
     @if (ShowPlate)
     {
-        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged"
+        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged" FilterStandsInOnPhone="@ShowsFilter"
                           HasTimelineAxis="@(HasTimelineAxis && !Searching)"
                           UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
                           SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
@@ -1996,8 +1996,9 @@
     {
         if (ShowsFilterLine)
         {
+            var summary = FilterSummaries();
             @* FlowFilter (#8115): the same line, at the same «зараз» end (page-canon §6 → A narrowing names itself, #6388). *@
-            <p class="@(FilterSummaryWide.Length == 0 ? "fd-filter-line fd-filter-line--phone" : "fd-filter-line")"><span class="fd-filter-phone">@FilterSummary</span><span class="fd-filter-wide">@FilterSummaryWide</span><button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+            <p class="@(summary.Wide.Length == 0 ? "fd-filter-line fd-filter-line--phone" : "fd-filter-line")"><span class="fd-filter-phone">@summary.Phone</span><span class="fd-filter-wide">@summary.Wide</span><button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
         }
         if (ShowsPeriodNarrowedLine)
         {
@@ -2126,10 +2127,14 @@
         }
     }
 
-    private string FilterSummary => string.Join(" · ", FilterCategories.Where(c => c.IsNarrowed).Select(c => c.ValueText));
-
-    // From 768 the old period line and axis still name the period and the view, so the line there writes only what they do not: the search and the disciplines.
-    private string FilterSummaryWide => string.Join(" · ", FilterCategories.Where(c => c.IsNarrowed && c.Id is "q" or "discipline").Select(c => c.ValueText));
+    // One pass over the categories (they are built on every read): the line on a phone names every narrowing; from 768 the old period line and axis still name the period and the view,
+    // so the line there writes only what they do not — the search and the disciplines.
+    private (string Phone, string Wide) FilterSummaries()
+    {
+        var narrowed = FilterCategories.Where(c => c.IsNarrowed).ToList();
+        return (string.Join(" · ", narrowed.Select(c => c.ValueText)),
+                string.Join(" · ", narrowed.Where(c => c.Id is "q" or "discipline").Select(c => c.ValueText)));
+    }
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {

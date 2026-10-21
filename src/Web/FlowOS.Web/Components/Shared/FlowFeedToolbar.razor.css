@@ -136,12 +136,12 @@
    the sub-view axis and its period key leave the plate below 768; from 768 they stand until the row of categories replaces them (the next slice). «Прочитати все» stays — no
    board draws it (board-index), so it keeps its place; a plate with nothing on it is not drawn on a phone. */
 @media (max-width: 767.98px) {
-    .ftb-axis,
-    .ftb ::deep .ftb-period {
+    .ftb--filtered .ftb-axis,
+    .ftb--filtered ::deep .ftb-period {
         display: none;
     }
 
-    .ftb--bare {
+    .ftb--filtered.ftb--bare {
         display: none;
     }
 }
