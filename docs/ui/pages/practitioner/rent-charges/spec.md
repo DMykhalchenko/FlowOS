@@ -7,7 +7,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
 | **Archetype** | Cross-tenant list (`/practitioner/*` family — `CollaborationsPage`, `SpacesPage`), not a Стрічка feed cell. The fold rule (page-canon §6, "a management list is a feed cell") is per-tenant operational work; a practitioner's own cross-venue obligations have no single tenant to fold into. Tenant-Desktop: variable-height record rows, container widens to 900px at desktop, stays single-column (no master-detail — page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970). |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/RentLedger.html`, `canvas/RentCancel.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | live — the page ships (`RentChargesPage.razor`, 89 lines), with `RentChargesPageTests` and the `RentChargesPageScopedCssTests` E2E scenario covering it. Read «spec-first, not yet implemented (#4642 …)» here until **#4969**, which is what that row said for as long as the page had existed: the spec was written ahead of the code, as intended, and then nothing moved the row when the code landed. |
 
 ## Purpose

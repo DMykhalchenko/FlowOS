@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFilter.razor` (+ `.razor.css`), `FilterCategory.cs` — built by S1 (#8115) on the studio schedule only |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a-filter (new), §6a (the plate it leaves), §4d/§4e (sheets); [`../../page-canon.md`](../../page-canon.md) §6 → *A narrowing names itself* |
 | **Vocabulary** | Feed chrome *(primitive; replaces `FlowFeedToolbar`'s period and sub-view axes, `FlowHeaderSearch`, the calendar's «Фільтр подій» panel)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) — rest, fan, card, narrowed, empty, search, ≥768; light and dark |
+| **Board** | `canvas/Main.html`, `canvas/FeedFan.html`, `canvas/FeedCard.html`, `canvas/FeedSearch.html`, `canvas/FeedNarrowedDark.html`, `canvas/RoleFilter.html`, `canvas/Calendar.html`, `canvas/DeskSpace.html`, `canvas/DeskCalWeek.html`, `canvas/FlowV4.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Boards** | W1-M1-02 `FeedFan`, W1-M1-03 `FeedCard`, W1-M1-03b `FeedSearch` (`../../redesign/canvas/`); also `FeedNarrowedDark`, `DeskSpace`, `Calendar`, `RoleFilter` |
 | **Decisions** | D13-F1…F6, D13-A5, D13-L4, D13-L7, D13-N5; D12-A2, B1…B7, B12, C3; DEC-184/185/188/200 |
 | **Status** | spec-done (S0, #8114); owner answers recorded in DEC-370. **S1 (#8115) built it on the studio's «Розклад» (`studio`), phone only, with «Пошук» and «Дисципліна»** — the deviations are listed under *S1 as built* |

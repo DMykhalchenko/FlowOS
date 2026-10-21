@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowPlate.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3 (dock-plate keys) · §4 (grouped actions) |
 | **Vocabulary** | Plate |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/ConnLost.html`, `canvas/ConnReloaded.html`, `canvas/MainAlarm.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 The grouping container in the **dock-plate visual language** (TRC-UI-CONTROLS-001): a flat tonal plate (`--paper-1`, rounded, `overflow`-clipped) that holds a group of **keys** as its **cells**. Justified by **semantic grouping, not decoration** (§4: full-width single-action buttons are forbidden — group them here). Inherits the ratified [FlowButton](../FlowButton/spec.md) interaction language.

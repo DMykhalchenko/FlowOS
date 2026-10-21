@@ -63,6 +63,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetWaitlistPositionHandler>();
         services.AddScoped<GetClientWaitlistEntryHandler>();
         services.AddScoped<GetSlotWaitlistQueryHandler>();
+        services.AddScoped<GetClientWaitlistPlacesAcrossTenantsQueryHandler>();
         services.AddScoped<GetSlotBookingsQueryHandler>();
         services.AddScoped<GetBookingByIdQueryHandler>();
         // #7249 — the booking widget's settings (ADR-0024).

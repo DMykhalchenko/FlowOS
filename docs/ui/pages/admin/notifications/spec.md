@@ -1,5 +1,7 @@
 # Notifications (`/admin/notifications`) — page spec
 
+Board: `canvas/NotifSettings.html`, `canvas/MsgCatalog.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 > **D22 + D24 (DEC-262, owner 2026-10-13):** the manual send of a template through a channel (`SendNotificationSheet`) is replaced by a message in a conversation; «Шаблони» are drafts of the text.
 
 | field | value |

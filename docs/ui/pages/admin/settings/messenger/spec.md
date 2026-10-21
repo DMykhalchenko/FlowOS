@@ -7,7 +7,7 @@
 | **Layout** | `AdminDisciplineGateLayout` (folder default, not overridden). Mirrors `/admin/settings/telegram`'s own gate behaviour — see that page's spec for the redirect mechanics. |
 | **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited from `Admin/_Imports.razor`) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing, when it renders at all) |
-| **Mockup** | `mockup.html` in this folder — the `MessengerSettingsBody` render as it appears inside `/admin/settings`'s `messenger` category, kept here for the same reason the Telegram folder keeps one (a redirect page has nothing of its own to mock, but the surface it redirects to does). |
+| **Board** | `canvas/MessengersAgg.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-INT-001, TRC-INT-002 |
 | **Status** | shipped (#3709) |
 

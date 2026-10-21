@@ -7,7 +7,7 @@
 | **Layout** | `MainLayout` (authenticated shell — header, ShellDock) |
 | **Auth** | `[Authorize]` — any authenticated user, any facet |
 | **Archetype** | Form — [`../../ARCHETYPES.md`](../../ARCHETYPES.md) §4a |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/FeedbackForm.html`, `canvas/FeedbackSent.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | none — the nearest in-repo precedent is `docs/ui/pages/feedback/spec.md` (the anonymous/public instance of the same idea) and `docs/ui/components/ConversionForm/spec.md` (§4a public adaptation) |
 | **Status** | new (#5404) |
 | **Trace ID** | `TRC-UI-FEEDBACK-001` |

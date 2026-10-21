@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowIcon.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §8 — Icons · TRC-ICON-SYSTEM-001 / TRC-ICON-ADAPTER-001 |
 | **Vocabulary** | *(icon primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/AppIcons.html`, `canvas/IconAudit.html`, `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: currentColor`, `viewBox 24×24` (2px padding, live 20×20). Requested by **semantic name** via the **Solar adapter** (`IIconRegistry`, embedded JSON, inline SVG, offline-safe) — never a Solar glyph name at the call site.

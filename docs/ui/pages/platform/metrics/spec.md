@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** for the page (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), **`AuthorizationPolicies.PlatformAdmin`** additionally for the payment-funnel section alone (owner comment on #5990: reading platform data is Support, the funnel is Admin). This is the **first** `/platform/*` page to gate at the graded level rather than the flat `platform.admin` check every earlier page shipped with before the level policies existed (`docs/ui/pages/platform/studios/spec.md` names the same gap) — the policies (`PlatformSupport`/`PlatformOperator`/`PlatformOwner`) landed in #5977/#6015 and are tested (`PlatformRoleLevelPolicyTests`). Not a route attribute; same reasoning as every sibling page — see *Required states*. |
 | **Archetype** | Tenant-Desktop — a dashboard of aggregate counts, flat divided rows grouped by section. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../home/spec.md`](../home/spec.md) for the unknown-not-zero mechanism) |
+| **Board** | `canvas/PlatformMetrics.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../home/spec.md`](../home/spec.md) for the unknown-not-zero mechanism) |
 | **Status** | spec-done |
 
 ## Purpose

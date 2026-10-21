@@ -10,7 +10,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · **PaymentDetail** · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — payment kind |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Payments.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — shipped (#2434, the third and final slice of #2416; canon written #2441); settle action added #3444; settle action calls the real LiqPay refund API #3419; contact reach + CRM link added #6142; the record rows (method · created · failed · refund reason) added #6317; the «За що» link to what was paid for added #6322; the pending-online waiting state (+ monobank QR) added #6436; the pending-online secondary manual-accept escape added #6442 (owner ruling 2026-09-28); an open pending-online sheet now updates itself live when the provider settles it added #6441 |
 
 The **expanded view of one pending client payment** — the drill-in of Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet). Before #2434 the row opened a bespoke `.pay-*` Accept dialog directly; folding it onto the standard row law made acceptance a **dock action on an item-open sheet**, with the payment-method choice as the sheet's own body input.

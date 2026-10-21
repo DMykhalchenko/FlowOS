@@ -5,7 +5,7 @@
 | **Type** | `WaitlistDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/WaitlistDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/TakeSeat.html`, `canvas/EventQueue.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#2621) |
 
 ## What it is

@@ -9,7 +9,7 @@
 | **Layout** | **MainLayout** — explicit `@layout MainLayout` override (this page opts *out* of `Student/_Imports.razor`'s default `StudentMeLayout`), matching page-canon §8's layout matrix note that settings pages override to `MainLayout`. |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a, same law as the feed ring) over the active category's inline body; wide breakpoint (≥880px) is a master-detail (`FlowMasterDetail`, §6b). No Save/Guide/Close dock — each row saves itself inline. |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Settings.html`, `canvas/NotifSettings.html`, `canvas/QuietHours.html`, `canvas/PushAsk.html`, `canvas/DeskSettings.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5) |
 | **Status** | live — matches the #2132 ratified design, amended by #2609 (Вигляд returns to this ring); **+followers category #4907**; **+teacherChannel category #5329** |
 

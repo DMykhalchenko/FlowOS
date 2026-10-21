@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/SocialLinksSettings.razor` · client `Booking/StudioPublicLinkClient.cs` · link builder `Presentation/ProfileLinks.cs` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a, §5b (settings layout law) · [`../../component-canon.md`](../../component-canon.md) §2 (fields) |
 | **Vocabulary** | Settings |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/Settings.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-and-mockup, then implemented under #7380 |
 
 The «Посилання для соцмереж» group inside Settings → **Інтеграції** (`?active=integrations`,

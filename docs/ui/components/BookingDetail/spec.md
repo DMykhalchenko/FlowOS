@@ -5,7 +5,7 @@
 | **Type** | `BookingDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Mockup** | [`./mockup.html`](./mockup.html) (#6721) |
+| **Board** | `canvas/Booked.html`, `canvas/BookedSheet.html`, `canvas/DeskBooked.html`, `canvas/CancelDone.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#2621) · content (#6314) · **sheet grammar (#6721)**, see *Sheet grammar* below |
 
 ## What it is
@@ -47,7 +47,7 @@ Restating it here is exactly what this spec refuses to do: eleven copies of one 
 
 ## Sheet grammar (#6721)
 
-Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — stated once in the family spec; only this sheet's rows are recorded here. **Mockup:** [`./mockup.html`](./mockup.html) (requested · confirmed · past · cancelled, light and dark, 390px).
+Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — stated once in the family spec; only this sheet's rows are recorded here. **Mockup:** `./mockup.html` (requested · confirmed · past · cancelled, light and dark, 390px).
 
 **Hero.** `ctx` = the **client's name** (it was «client · status»), title = the class title, sub = date · time. **The status leaves the hero:** the sheet reads `Booking.Status` itself (`BookingStatus.*`, already localized for the feed row) and draws the record-state badge. The `ContextLine` parameter is therefore retired from the sheet — the feed row keeps its own «client · status» line; `FeedPage` stops passing it.
 

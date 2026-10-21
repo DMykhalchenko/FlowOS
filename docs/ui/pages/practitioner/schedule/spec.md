@@ -7,7 +7,7 @@
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Desktop (multi-studio calendar) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Main.html`, `canvas/Calendar.html`, `canvas/MainAlarm.html`, `canvas/SlotPause.html`, `canvas/PauseSheet.html`, `canvas/Swipe.html`, `canvas/OnlineLive.html`, `canvas/ActualSubst.html`, `canvas/DeskSpace.html`, `canvas/DeskCalWeek.html`, `canvas/DeskSubst.html`, `canvas/SpaceEmpty.html`, `canvas/Subst.html`, `canvas/SwipeDays.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-CALENDAR-001, component-canon §5 |
 | **Status** | live; kept as its own dedicated route — ratified design decision (#2329) |
 

@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) — **structurally required, not a convenience** |
 | **Archetype** | Public-Marketing (document render + one status lookup) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/DataDeletion.html`, `canvas/DataDeletionStatus.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SEC-SOCIAL-AUTH-001 |
 | **Status** | new (#3855) |
 

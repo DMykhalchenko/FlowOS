@@ -7,7 +7,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | auth |
 | **Archetype** | Public-Marketing (auth surface) — see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |
-| **Mockup** | *(none yet)* |
+| **Board** | `canvas/FirstRun.html`, `canvas/NewSpace.html`, `canvas/DeskWizard.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-ONBOARDING-001 (page-canon §5) |
 | **Status** | scaffolded — spec pending → this pass |
 

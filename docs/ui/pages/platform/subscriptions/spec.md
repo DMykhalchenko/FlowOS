@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page level check (`IPlatformRoleGate`), **never** `Host`. Not a route attribute; see *Required states*. **Support** opens the detail (DEC-138 §6/DEC-140 — widened from #5983's own blanket `PlatformAdmin` check); each operator action gates separately, at **Operator** (`IsAtLeastOperatorAsync`, added by #5985 alongside this page, its first caller) |
 | **Archetype** | Tenant-Desktop — a ledger with one per-row action, flat divided rows; the detail is a record, same archetype as [`../studios/spec.md`](../studios/spec.md) → *Detail*. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../privacy-requests/spec.md`](../privacy-requests/spec.md), [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
+| **Board** | `canvas/PlatformSubs.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; siblings: [`../privacy-requests/spec.md`](../privacy-requests/spec.md), [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
 | **Status** | spec-done — ledger (#4571/#4575/#5202) plus the invoice detail (#5983, parent #5967): invoices, payment method, dunning/in-flight-charge state, signing requests. **Operator actions on the detail (#5985/#6063, DEC-140): all seven built** — extend trial, retry a charge, stop/restart dunning, cancel (#5985), plus issuing an invoice and confirming settlement *scoped to the detail* (#6063) — each audited and notified via the outbox. Reactivate/Suspend are not built at all — DEC-140 still marks both *(proposal)* (below, *What's not here*) |
 
 ## Purpose

@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (block-editor render) |
-| **Mockup** | *(none yet)* |
+| **Board** | `canvas/ContentPage.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 (Content Hub) |
 | **Status** | implemented (#2227) — full state contract + tenant-name branding (routing resolved, DEC-049/ADR-0013) |
 

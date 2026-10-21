@@ -9,7 +9,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — shared shape with sign-in/errors, see [`../../account/sign-in/spec.md`](../../account/sign-in/spec.md) Discrepancies |
-| **Mockup** | *(none yet)* |
+| **Board** | `canvas/Error404.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

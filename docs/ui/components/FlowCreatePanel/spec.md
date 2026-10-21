@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowCreatePanel.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a — editing surface |
 | **Vocabulary** | *(form shell)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/EventForm.html`, `canvas/DeskWizard.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 The **create/edit shell** — ONE ratified form pattern (smith 2026-07-07) for every create/edit surface reached from the create-menu (§6b) or an edit affordance. Header → **flat line-field body** → **bottom action dock**. Supersedes the drum/Guide editing-surface (§4a); no bordered form card, no centred ≤640px column, no `form-actions` row.

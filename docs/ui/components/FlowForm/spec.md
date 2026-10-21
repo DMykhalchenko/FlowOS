@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowForm.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §0 · §4a (editing surface) |
 | **Vocabulary** | *(form layout)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/ValidationPhone.html`, `canvas/ValidationDesk.html`, `canvas/ValidationRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Form **body layout** for the §4a editing surface (ratified, smith 2026-07-07): a stack of **flat line-fields** — no width-capped bordered column, no full-bleed inputs card. Each row is `label · value · hairline underline` (lines not boxes, §0); paired numerics collapse into a **two-up row**. Actions never live inside the form — they defer to the **bottom action dock** (§4a) on `FlowCreatePanel`.

@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` — not a `StudentMeLayout` page: no `.me-tabs` strip, no facet chrome. Lives under `/me/` in the URL, as `/me/notifications` and `/me/feedback` do |
 | **Auth** | auth (base `[Authorize]`, no policy) — every role reads it |
 | **Archetype** | Personal list page — a dated, read-only list, same family as [`/me/notifications`](../notifications/spec.md) (the nearest precedent). Not a Feed cell, not a Form, not Settings |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | N/A — [`../notifications/mockup.html`](../notifications/mockup.html) is the nearest in-repo precedent for the list shape |
+| **Board** | `canvas/WhatsNew.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | N/A — `../notifications/mockup.html` is the nearest in-repo precedent for the list shape |
 | **Status** | built (#6974) |
 | **Trace ID** | `TRC-PROC-RELEASE-WINDOW-001` |
 

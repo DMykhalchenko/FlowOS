@@ -7,7 +7,7 @@
 | **Type** | `FlowRoleBadge` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowRoleBadge.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 · TRC-SHELL-001 · TRC-IA-NAV-001 |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Menu.html`, `canvas/Statuses.html`, `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — built (#7053, epic #6941) |
 
 The header's **role badge**: a small pill showing the facet you are in now (role icon + label), which opens a dropdown to **switch** to another held facet or to **activate** one you do not hold yet. It sits **at the left of the bar, directly after the wordmark** — `[wordmark][badge] … [search][bell][account]` — left-aligned, the control nearest the logo (owner, 2026-10-07, after #7053 first shipped it beside the account trigger: the role is the *context* the whole page is in, so it reads with the brand, while the right side keeps the actions).

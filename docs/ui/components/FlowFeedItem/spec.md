@@ -7,7 +7,7 @@
 | **Supersedes** | `FlowCard` — folds here ([`../FlowCard/spec.md`](../FlowCard/spec.md) is a redirect stub). Projection target for `CrmClientCard` + `CrmClientDetail`. |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — Feed-item (z2) · §6a flow-feed groups · TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001 |
 | **Vocabulary** | FeedItem |
-| **Mockup** | [`./mockup.html`](./mockup.html) — **required** beside this spec |
+| **Board** | `canvas/Statuses.html`, `canvas/Main.html`, `canvas/FeedFull.html`, `canvas/Swipe.html`, `canvas/DeskSpace.html`, `canvas/StatesLight.html`, `canvas/StatesDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done · the class row (D13) specced in #8120; **built by #8121 as `FlowClassRow`, behind `Release.Feed.ClassRow` (default off, on at staging)** — `FlowCard` hands a `Schedule`-kind item to it while the flag is on and draws the person-focus row otherwise; what S1 does not yet answer is in *The class row → Built, and not yet* |
 
 The **feed-item** — the single row composition every source projects into (classes, payments, CRM contacts, new students). One unified grid, not N cards per type; that is why an event, a payment, and a contact fit one frame. **Detail = the same item expanded**, not a separate component.
@@ -164,7 +164,7 @@ already degrade; the field's *animation* is dropped, not the distinction itself.
 
 ## The class row — D13 (DEC-201), spec-first #8120, built by #8121
 
-> **Scope, stated once.** This section governs the row of a **class** — a feed item of `FeedItemKind.Schedule` (a slot, a booking of a slot, a class in «Актуальне», in the studio's «Розклад», in the calendar's day list). It **supersedes**, for those rows only, the person-focus row law (the three-line left column: studio · instructor · practice, with the circular accent and the capacity dots). The person-focus law stays in force for every row whose subject is **a person or a record** — a client, a student, a payer, a payment, an order, a membership — and for `ProfileEventRow`. D13-R4's last clause («the same marks in rows with a person») is how the two meet: a person row may carry the marks, it does not take the one-line anatomy. The board is `canvas/Statuses.html` (W1-M8-02); the render is [`class-row.mockup.html`](./class-row.mockup.html).
+> **Scope, stated once.** This section governs the row of a **class** — a feed item of `FeedItemKind.Schedule` (a slot, a booking of a slot, a class in «Актуальне», in the studio's «Розклад», in the calendar's day list). It **supersedes**, for those rows only, the person-focus row law (the three-line left column: studio · instructor · practice, with the circular accent and the capacity dots). The person-focus law stays in force for every row whose subject is **a person or a record** — a client, a student, a payer, a payment, an order, a membership — and for `ProfileEventRow`. D13-R4's last clause («the same marks in rows with a person») is how the two meet: a person row may carry the marks, it does not take the one-line anatomy. The board is `canvas/Statuses.html` (W1-M8-02); the render is `class-row.mockup.html`.
 
 **Anatomy — one line.** `time · title · teacher short · online/hybrid mark · state`, with at most two marks beside the state and, only when an action is needed, a second line.
 

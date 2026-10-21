@@ -9,7 +9,7 @@
 | **Layout** | `MainLayout` (studio-admin area — same shell as every other `/admin/*` surface: top-bar + floating nav-dock, no admin-specific chrome) |
 | **Auth** | staff (`StudioStaff` policy, matching every other `/admin/*` route) |
 | **Archetype** | **Dashboard — page-canon §6 exception, reason stated below** |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Overview.html`, `canvas/OverviewEmpty.html`, `canvas/OverviewTeacher.html`, `canvas/DeskOverview.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Trace ID** | `TRC-UI-TENANT-ANALYTICS-001` (new — declared here) |
 | **Status** | proposed — Task #4688 (this task) authors the spec/mockup/decision; code is Task #4690 |
 

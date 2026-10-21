@@ -12,7 +12,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
-| **Mockup** | [`mockup.html`](mockup.html) — see [Mockup provenance](#mockup-provenance) |
+| **Board** | `canvas/SpacePublic.html`, `canvas/SpaceSched.html`, `canvas/SpaceCond.html`, `canvas/SpaceHalls.html`, `canvas/SpacePlans.html`, `canvas/SpaceFollow.html`, `canvas/SpacePublicRent.html`, `canvas/SpaceOff.html`, `canvas/DeskSpacePublic.html`, `canvas/AmenPublic.html`, `canvas/SpaceCondDark.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | built (#3629) — except the **Абонементи** region, which is spec-and-mockup only until #3739 (#3730) |
 

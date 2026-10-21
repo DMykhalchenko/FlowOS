@@ -9,8 +9,8 @@
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Mockup** | `./mockup.html` |
-| **Эталон** | [`./mockup.html`](./mockup.html) *(ratified; canon: page-canon §8a "Event detail + registration"; supersedes the retired `event-detail` reference mockup)* |
+| **Board** | `canvas/Detail.html`, `canvas/EventStudent.html`, `canvas/EventQueue.html`, `canvas/EventMoveReceive.html`, `canvas/DeskBooked.html`, `canvas/Pay.html`, `canvas/TakeSeat.html`, `canvas/SubstStudent.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` *(ratified; canon: page-canon §8a "Event detail + registration"; supersedes the retired `event-detail` reference mockup)* |
 | **Status** | scaffolded — spec pending → this pass |
 
 ## Purpose

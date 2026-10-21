@@ -7,7 +7,7 @@
 | **Layout** | PractitionerGateLayout |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` (redirects only a Draft practitioner with zero disciplines to onboarding — a person with no practitioner profile, e.g. a pure Host, is allowed through). Corrected #2761: this route is **not** RequireRole-Teacher gated. |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — variable-height record rows, container widens to 900px at desktop, stays single-column (no master-detail — page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Leaders.html`, `canvas/LeaderSheet.html`, `canvas/LeaderRemove.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | live — resolved (#2325); linked from Settings, invite-created notification trigger shipped; two of its three header links retired into the «Студії» feed cell (#6498) |
 

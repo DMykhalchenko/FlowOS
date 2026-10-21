@@ -9,7 +9,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Memberships.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

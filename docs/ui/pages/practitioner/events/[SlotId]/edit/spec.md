@@ -9,7 +9,7 @@ Trace ID: TRC-004, TRC-005
 | **Layout** | PractitionerGateLayout (folder default, `Components/Pages/Practitioner/_Imports.razor`) |
 | **Auth** | `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/EditOverview.html`, `canvas/EditWhen.html`, `canvas/EventPayLocked.html`, `canvas/EventDesk.html`, `canvas/Subst.html`, `canvas/SubstReq.html`, `canvas/EventStudentActions.html`, `canvas/EventMoveStudent.html`, `canvas/ScnBook.html`, `canvas/ScnCancel.html`, `canvas/ScnNotify.html`, `canvas/ScnWarn.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | component-canon §4a |
 | **Status** | new (#6523) |
 

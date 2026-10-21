@@ -1,5 +1,7 @@
 # PersonalInfoSettingsBody — spec
 
+Board: `canvas/Profile.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `PersonalInfoSettingsBody` |
@@ -152,7 +154,7 @@ long-form fields full width, in this order: **bio · socials · profile link**. 
   avatar + name + city and none of bio · socials · profile link. Asserted in `PersonalInfoSettingsBodyTests`.
 - **Instant-apply is untouched:** every row still commits itself, no dock, one group-level message.
 
-Mockup: [`./mockup.html`](./mockup.html) (states: practitioner with photo · student without).
+Mockup: `./mockup.html` (states: practitioner with photo · student without).
 
 ## Avatar and the full public URL (#7059)
 
@@ -163,7 +165,7 @@ keeps its inline control until the Profile spec drops it; two entry points write
 field (`IPersonAvatarClient`), so they cannot diverge. **The gallery does not move** — it is unreachable
 from this body by construction (no gallery component, no link into the drum).
 
-Mockup: [`./mockup.html`](./mockup.html).
+Mockup: `./mockup.html`.
 
 - **Avatar — first cell of the identity block, for every role** (the avatar is person-level — `FlowOSUser.AvatarRef`,
   not a facet field — so a pure student sees it as a practitioner does). The trigger IS the photo (the

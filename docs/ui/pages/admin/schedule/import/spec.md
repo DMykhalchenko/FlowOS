@@ -9,7 +9,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) · host-only affordance (see *Entry point*) |
 | **Archetype** | **form** (component-canon §4a) — a create surface, batch-shaped. Not a list, not a feed cell. |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/ImportSched.html`, `canvas/ImportAsk.html`, `canvas/ImportAskName.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | component-canon §4a (flat line-fields + action dock) · §0 (lines, not boxes) · page-canon §6 (why this is a form and not a cell) · §8 (required states) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | authored spec-first for #4338, before any Razor code (AGENTS.md hard gate). |

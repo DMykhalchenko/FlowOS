@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Discipline multiselect |
 | **Trace ID** | TRC-UI-DISCIPLINE-SELECTION-001 |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/TeachDisc.html`, `canvas/TeachDiscDetail.html`, `canvas/DiscTaxonomy.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — replaces `DisciplineChips` (settings/gate) and `.ob-disc-row` (onboarding), FlowOS#4104 |
 
 The single discipline-selection component for every surface that lets someone pick disciplines: settings (`Practitioner/SettingsPage`, `Student/SettingsPage`, `StudioSettingsBody`, `AdminDisciplinesSettingsBody` — not `PracticeSettingsBody`, a sibling section on the same page with no discipline picker of its own), `DisciplineGate`, and onboarding (`/onboarding/host` step 3). **Closes the deferred path-B unification** (owner ruling 2026-07-16 deferred it; #2815/#2889 shipped onboarding-only path A) — one component, three render `Mode`s (`Dropdown`, `Inline`, and — since #7150 — `Cloud`), not three implementations.

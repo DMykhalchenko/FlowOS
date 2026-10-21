@@ -11,7 +11,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/EventForm.html`, `canvas/EventWhen.html`, `canvas/EventWhere.html`, `canvas/EventWho.html`, `canvas/EventReview.html`, `canvas/DeskWizard.html`, `canvas/EventOrg.html`, `canvas/EventTeach.html`, `canvas/EventPayTerms.html`, `canvas/EventOrgReq.html`, `canvas/ImportSched.html`, `canvas/DeskWizPay.html`, `canvas/DeskWizReq.html`, `canvas/EditOverview.html`, `canvas/EditWhen.html`, `canvas/EventPayLocked.html`, `canvas/Subst.html`, `canvas/SubstReq.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | wizard design ratified (DEC-204), spec + mockup updated for #7317 — wizard not yet built; the sections below *Wizard* describe the shipped flat form |
 

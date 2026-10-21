@@ -8,7 +8,7 @@
 | **Page canon** | [`../../pages/settings/spec.md`](../../pages/settings/spec.md) — the «Налаштування платежів» category (`teacher-payments` / `space-payments`, #7064); page-canon §76 (acquiring context, distinct from platform subscription) |
 | **Host** | rendered directly by `SettingsPage` as its own category (#7064). It was the «Платіжна система» accordion section of the merged «Білінг» body (#6953, `BillingSettingsBody`) until the owner split them. |
 | **Related** | [`../SubscriptionSettingsBody/spec.md`](../SubscriptionSettingsBody/spec.md) (the «Підписка» section — platform billing, the OTHER payment context) · [ADR-0019](../../../adr/0019-payment-connection-belongs-to-a-subject-not-a-tenant.md) (connection belongs to a subject) · [ADR-0020](../../../adr/0020-platform-billing-selects-its-acquirer-by-configuration.md) |
-| **Mockup** | [`mockup.html`](mockup.html) — studio free plan · studio Pro · independent teacher (#7064) |
+| **Board** | `canvas/PayProviders.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Primitives** | status/message lines (§4) · line-rows (§1.3) · `AssistRow` (§6a, the Pro-unlock row) · `FlowAccordion` (§4a, the paid zone) |
 | **Issue** | spec written #6953 (this component had no component spec until the merge — F2 of the #6953 UX audit); component itself predates it |
 | **Status** | **live.** Spec created by #6953 to close the canon gap the merge audit found. #7064 restructures it into a free block + a paid accordion and applies §5b (see *Structure*); the credential, payout and error behaviour below is unchanged. |
@@ -111,4 +111,4 @@ fiscal receipt-email group, the in-person terminals and the online rails.
 
 ## Discrepancies / backlog
 
-- Mockup exists since #7064 ([`mockup.html`](mockup.html)). It shows the three states that change shape: studio on the free plan, studio on Pro with one online provider connected, independent teacher (no fiscal group).
+- Mockup exists since #7064 (`mockup.html`). It shows the three states that change shape: studio on the free plan, studio on Pro with one online provider connected, independent teacher (no fiscal group).

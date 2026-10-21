@@ -10,7 +10,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowDock.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a — contextual dock · §3 dock-plate keys · [`../../page-canon.md`](../../page-canon.md) §1 — the shell fade + bottom-reserve law |
 | **Vocabulary** | Dock *(shell chrome)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/DockFour.html`, `canvas/NavPhoneHost.html`, `canvas/NavRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 The floating bottom pill — the shell's single nav/action surface. A `FlowPlate` sibling in the ratified [FlowButton](../FlowButton/spec.md) key language (flat cells, boundary = panel boundary, panel-through press). Reads its mode from the injected `ShellDockState`, not parameters.

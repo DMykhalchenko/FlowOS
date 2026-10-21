@@ -1,5 +1,7 @@
 # FlowCard — spec (folded)
 
+Board: `canvas/StatesLight.html`, `canvas/StatesDark.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `FlowCard` |

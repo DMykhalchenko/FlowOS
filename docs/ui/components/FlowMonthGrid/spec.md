@@ -1,5 +1,7 @@
 # FlowMonthGrid — spec (folded)
 
+Board: `canvas/CalendarMonth.html`, `canvas/DatePhone.html`, `canvas/DeskCalMonth.html`, `canvas/DateTimeDesk.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `FlowMonthGrid` |

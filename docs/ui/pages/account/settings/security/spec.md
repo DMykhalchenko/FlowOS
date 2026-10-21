@@ -7,7 +7,7 @@
 | **Layout** | MainLayout (app-shell settings, not the auth funnel — page-canon §8 layout-selection matrix) |
 | **Auth** | auth |
 | **Archetype** | Admin (settings surface) |
-| **Mockup** | *(none — pure redirect, nothing to mock)* |
+| **Board** | `canvas/Security.html`, `canvas/A11yChecklist.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-AUTH-001 |
 | **Status** | deep-link fallback (#1890) |
 

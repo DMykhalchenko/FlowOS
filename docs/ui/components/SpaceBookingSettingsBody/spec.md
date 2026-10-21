@@ -1,5 +1,7 @@
 # SpaceBookingSettingsBody — spec
 
+Board: `canvas/Policies.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `SpaceBookingSettingsBody` |
@@ -46,7 +48,7 @@ Five rows, no prose between them, each its own label — nothing repeats:
 
 - **Default format · default room link** — two rows under the trial group, each its own label («Формат за замовчуванням», «Посилання на кімнату за замовчуванням»); no heading and no caption (rule 1, rule 2). They render with the other policy rows, only for a set Tenant.
 
-Rows are separated by the tonal hairline (`--line-1`), not by headings. Mockup: [`mockup.html`](mockup.html).
+Rows are separated by the tonal hairline (`--line-1`), not by headings. Mockup: `mockup.html`.
 
 **Open (not decided here):** the trial group is *atomic* (mode + price, one **Save**) — §5b rule 4 allows one commit per atomic group, so the Save stays; whether it should become an autosave on the group is the owner's call, not a polish item.
 

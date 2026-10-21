@@ -5,7 +5,7 @@
 | **Type** | `FlowGeneralError` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowGeneralError.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3 (no fill — tonal only) · §4 (status = dot + text, `--ouchre-ink` warn, no подложка) · §4a (the form / foot-action dock it sits above) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/ValidationPhone.html`, `canvas/ValidationDesk.html`, `canvas/ValidationRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | built (#7651 — DEC-348 item 5 / D45-V7 / K-6) |
 
 ## What it is

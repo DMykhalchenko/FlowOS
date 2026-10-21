@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · [`LearningPathDetail`](../LearningPathDetail/spec.md) · **EnrollmentDetail** |
 | **Vocabulary** | FeedItem (expanded) — **enrollment** kind, `EnrollmentFeedItem` |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/StudentCard.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-first, not yet implemented (#5241, epic #4900 — the domain shipped with no surface at all) |
 
 The **expanded view of one of the student's own enrollments** — the drill-in of a row in the «Навчання» cell (`pages/me/feed`, student facet). A curriculum the client is working through, its steps, and how far along they are.

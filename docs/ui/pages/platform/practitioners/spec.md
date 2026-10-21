@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — never `Host`. Not a route attribute; same mechanism as [`../users/spec.md`](../users/spec.md) → *Required states*. DEC-138 lowers the floor for **reading** the practitioner directory to Support; that role is granted to no one until the level policies are wired into the pages, so this page ships on `platform.admin` and moves with the policy, not with a rewrite |
 | **Archetype** | Tenant-Desktop — a directory of flat divided rows. **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md) |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../studios/spec.md`](../studios/spec.md), [`../users/spec.md`](../users/spec.md)) |
+| **Board** | `canvas/PlatformTeachers.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; siblings: [`../studios/spec.md`](../studios/spec.md), [`../users/spec.md`](../users/spec.md)) |
 | **Status** | spec-done — the read-only directory (#5980, parent #5966) plus the **catalogue hide** action (#6043, DEC-139): a per-row key that hides a practitioner from the catalogue and takes it back — see *Catalogue hide*. `PractitionerProfile.Suspend()` stays retired from the operator flow (DEC-139 §5). |
 
 ## Purpose

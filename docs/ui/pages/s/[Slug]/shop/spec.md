@@ -1,5 +1,7 @@
 # Studio public shop (`/s/{Slug}/shop`) — page spec
 
+Board: `canvas/SpaceShop.html`, `canvas/SpaceShopItem.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}/shop` |

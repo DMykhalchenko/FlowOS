@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page graded check (DEC-138) — **list read at `PlatformSupport`** (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`), same level `/platform/metrics` and `/platform/notifications` use; **requeue at `PlatformAdmin`** (`PlatformAdmin`/`PlatformOwner` only), enforced at the client the same way `/platform/metrics`' payment-funnel section is — a Support/Operator caller never receives a requeue affordance, not merely a UI that hides it. Not a route attribute — see *Required states*. |
 | **Archetype** | Tenant-Desktop — flat divided rows grouped by event type, no ring, no facet. See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../notifications/spec.md`](../notifications/spec.md) — same archetype and unknown-not-zero mechanism, plus the graded read/act split `/platform/metrics` established) |
+| **Board** | `canvas/PlatformDelivery.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../notifications/spec.md`](../notifications/spec.md) — same archetype and unknown-not-zero mechanism, plus the graded read/act split `/platform/metrics` established) |
 | **Status** | shipped (#5987's second slice) |
 
 ## Purpose

@@ -13,8 +13,8 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — no dedicated auth archetype exists yet, see Discrepancies |
-| **Mockup** | `./mockup.html` — flat form + in-flow key (ready / from-booking / code / sheet / validation-failure states, light + dark, mobile + desktop) |
-| **Эталон** | TRC-UI-AUTH-001 · [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SignInCode.html`, `canvas/SignInMore.html`, `canvas/SignUpName.html`, `canvas/A11yCode.html`, `canvas/DeskSignIn.html`, `canvas/Welcome.html`, `canvas/ValidationPhone.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | TRC-UI-AUTH-001 · `./mockup.html` |
 | **Status** | washi-done — flat form; in-flow key since DEC-158 (#6913, ratified 2026-10-02) |
 
 ## Layout (responsive) — flat form, in-flow primary key (DEC-158, #6913)

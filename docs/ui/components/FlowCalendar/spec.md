@@ -6,8 +6,8 @@
 | **Supersedes** | `FlowMonthGrid` + `FlowCalendarGrid` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §5 — Calendar · §4a (Тиждень/Місяць) · TRC-CALENDAR-001 |
 | **Vocabulary** | Calendar |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html) *(ratified 2026-07-07; supersedes the retired `15-calendar` reference mockup)* |
+| **Board** | `canvas/DatePhone.html`, `canvas/DateTimeDesk.html`, `canvas/PickerRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `../../pages/calendar/mockup.html` *(ratified 2026-07-07; supersedes the retired `15-calendar` reference mockup)* |
 | **Status** | **spec-done** — built (#1958): `FlowCalendar.razor` consolidates month grid + week feed-barrel; `FlowMonthGrid`/`FlowCalendarGrid` retired. Header = ‹ FlowSegmented(Тиждень\|Місяць) ›, quiet selected-date line, no panels |
 
 The calendar — **month grid** and **week** views in one component (§4a: "Тиждень = feed-barrel day list; Місяць = the `FlowCalendar` grid — same data, two representations"). Consolidates `FlowMonthGrid` + `FlowCalendarGrid`.
@@ -70,7 +70,7 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 - **Month day-panel row** — `CalendarDayRow` gets `TypeLabel="Індивідуальне"` (its spec).
 - **Week row** — a `FlowCard`, which draws «Індивідуальне» in place of its capacity block (FlowFeedItem spec → *An individual session has no meter*).
 
-**Mockup:** the pages/calendar mockup carries the short spine; [`./mockup.html`](./mockup.html) the labelled rows.
+**Mockup:** the pages/calendar mockup carries the short spine; `./mockup.html` the labelled rows.
 
 ## Text in the day-cell indicator (#7228, owner request 2026-10-10)
 
@@ -103,7 +103,7 @@ The handle under the grid and the two grid positions (normal / expanded) were a 
 - **Where the overflow is known.** `js/flow-calendar.js` measures the rested sheet (`scrollHeight > clientHeight`) with a `ResizeObserver` and sets `data-overflow` on it — no circuit round-trip; Blazor owns `aria-expanded` and the raised class.
 - **Wide is unchanged:** the panel is the side column and scrolls inside itself (#7226).
 
-**Mockup:** [`./mockup.html`](./mockup.html) → the *text in indicator* frames (off · on, filling the area) and the *day sheet* frames (rest · rest + overflow cue · raised).
+**Mockup:** `./mockup.html` → the *text in indicator* frames (off · on, filling the area) and the *day sheet* frames (rest · rest + overflow cue · raised).
 
 ## Event sources (#6962)
 
