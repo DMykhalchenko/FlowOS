@@ -66,3 +66,12 @@ export function setHours(value) {
     } catch { /* storage blocked: the cookie below still carries it */ }
     document.cookie = HOURS_KEY + '=' + encodeURIComponent(value) + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }
+
+// #8201 C2f — whether this window is a phone, i.e. below the 768 px where the filter row is drawn (the stylesheet's own breakpoint).
+export function isPhoneWidth() {
+    try {
+        return window.matchMedia('(max-width: 767.98px)').matches;
+    } catch {
+        return false;
+    }
+}

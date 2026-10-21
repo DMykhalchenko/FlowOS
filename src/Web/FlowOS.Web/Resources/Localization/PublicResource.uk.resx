@@ -5139,6 +5139,18 @@
   <data name="Filter.Category.Role" xml:space="preserve">
     <value>Роль</value>
   </data>
+  <data name="Filter.Category.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Calendar.StatusUpcoming" xml:space="preserve">
+    <value>Майбутні</value>
+  </data>
+  <data name="Calendar.StatusPast" xml:space="preserve">
+    <value>Завершені</value>
+  </data>
+  <data name="Calendar.StatusCancelled" xml:space="preserve">
+    <value>Скасовані</value>
+  </data>
   <data name="Filter.Category.Discipline" xml:space="preserve">
     <value>Дисципліна</value>
   </data>

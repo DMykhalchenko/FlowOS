@@ -155,6 +155,35 @@ public sealed class FlowFilterTests : FlowOSTestContext
         Assert.Equal(["yin"], Assert.Single(changes).Values);
     }
 
+    private static FilterCategory Status(params string[] selected) =>
+        new("status", "Статус", "clock", FilterCategoryKind.Multi, [new("upcoming", "Майбутні"), new("past", "Завершені"), new("cancelled", "Скасовані")], selected, "upcoming");
+
+    [Fact]
+    public void MultiWithADefault_AddingAnOption_KeepsTheDefaultAlongside()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Search(), Status()], changes.Add);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        cut.FindAll(".ff-option")[1].Click();
+
+        Assert.Equal(["upcoming", "past"], Assert.Single(changes).Values);
+    }
+
+    [Fact]
+    public void MultiWithADefault_ReturningToTheDefaultAlone_IsNoNarrowing()
+    {
+        var changes = new List<FilterChange>();
+        var cut = RenderFilter([Search(), Status("upcoming", "past")], changes.Add);
+        cut.Find(".ff-fab").Click();
+        cut.FindAll(".ff-cat")[1].Click();
+
+        cut.FindAll(".ff-option")[1].Click();
+
+        Assert.Empty(Assert.Single(changes).Values);
+    }
+
     [Fact]
     public void Single_AppliesAndReturnsToTheFan()
     {

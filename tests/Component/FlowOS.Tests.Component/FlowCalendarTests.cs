@@ -162,10 +162,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonthWithWindowedLoader(TestCalItem[] items)
     {
-        return Render<FlowCalendar<TestCalItem>>(p => p
+        return ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (from, to) => Task.FromResult<IReadOnlyList<TestCalItem>>(
-                items.Where(i => i.StartUtc >= from && i.StartUtc < to).ToList())));
+                items.Where(i => i.StartUtc >= from && i.StartUtc < to).ToList()))));
     }
 
     [Theory]
@@ -253,11 +253,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         cut.FindAll(".fcal-cell--today .fcal-line").Count;
 
     [Fact]
-    public async Task FilterRow_OffersSearchAndDiscipline_NothingElse_BecauseNothingElseHasData()
+    public async Task FilterRow_OffersSearchStatusAndDiscipline_NothingElse_BecauseNothingElseHasData()
     {
         var cut = await RenderFilteredMonth();
 
-        Assert.Equal(["q", "discipline"], cut.FindAll(".ff-row .ff-pill").Select(p => p.GetAttribute("data-category") ?? string.Empty).ToArray());
+        Assert.Equal(["q", "status", "discipline"], cut.FindAll(".ff-row .ff-pill").Select(p => p.GetAttribute("data-category") ?? string.Empty).ToArray());
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Class("A", today, "hatha"), Class("B", today, "hatha")])));
         await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
 
-        Assert.Equal(["q"], cut.FindAll(".ff-row .ff-pill").Select(p => p.GetAttribute("data-category") ?? string.Empty).ToArray());
+        Assert.Equal(["q", "status"], cut.FindAll(".ff-row .ff-pill").Select(p => p.GetAttribute("data-category") ?? string.Empty).ToArray());
     }
 
     [Fact]
@@ -507,11 +507,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         // The grid shows the days around the month only when the month does not fill whole weeks, so BOTH neighbours are offered and whichever is drawn must stay dotless.
         var before = first.AddDays(-1);
         var after = first.AddMonths(1);
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
                 [MakeItem("Inside", first) with { RoleValue = CalendarEventRole.Teaching }, MakeItem("Before", before) with { RoleValue = CalendarEventRole.Teaching },
-                 MakeItem("After", after) with { RoleValue = CalendarEventRole.Teaching }])));
+                 MakeItem("After", after) with { RoleValue = CalendarEventRole.Teaching }]))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dot").Count > 0);
 
         Assert.Single(cut.FindAll(".fcal-dot"));
@@ -536,9 +536,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneWeek(params TestCalItem[] items)
     {
         PhoneBoardsOn();
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wstrip-day").Count > 0);
         return cut;
     }
@@ -614,9 +614,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderRows(params TestCalItem[] items)
     {
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0 && cut.FindAll(".fcal-ev").Count > 0);
         return cut;
     }
@@ -682,9 +682,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWeekGrid(params TestCalItem[] items)
     {
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wev").Count == items.Length);
         return cut;
     }
@@ -1787,10 +1787,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     // ── Event sources (#6962) ───────────────────────────────────────────────────
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderSources(TestCalItem[] items, bool allow = true) =>
-        Render<FlowCalendar<TestCalItem>>(p => p
+        ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.AllowSourceFilter, allow)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
 
     private static IReadOnlyList<AngleSharp.Dom.IElement> SourceChips(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
         [.. cut.FindAll("button.fcal-chip").Where(b => b.ClassList.Contains("fcal-chip--teacher") || b.ClassList.Contains("fcal-chip--studio"))];
@@ -1875,6 +1875,41 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-cell--weekend"));
         var headers = cut.FindAll(".fcal-day-hdr");
         Assert.Equal([5, 6], headers.Select((h, i) => (h, i)).Where(x => x.h.ClassList.Contains("fcal-day-hdr--weekend")).Select(x => x.i).ToArray());
+    }
+
+    [Fact]
+    public async Task StatusFilter_DefaultsToUpcoming_AndPastShowsOnceChosen_ResetBringsTheDefaultBack()
+    {
+        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
+        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([ended, upcoming])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+        Assert.Contains("Upcoming", cut.Find(".ff-row .ff-pill[data-category='status']").TextContent);
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnChange.InvokeAsync(new FilterChange("status", ["upcoming", "past"])));
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnReset.InvokeAsync());
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+    }
+
+    [Fact]
+    public async Task StatusFilter_OnAPhoneWithoutTheBoards_IsNotApplied_BecauseNoFilterIsDrawnThere()
+    {
+        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
+        prefs.Setup<bool>("getText").SetResult(false);
+        prefs.Setup<bool>("isPhoneWidth").SetResult(true);
+        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
+        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([ended, upcoming])));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
     }
 
     [Fact]
@@ -1998,6 +2033,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<string[]>("getHidden").SetResult(["FollowedStudio"]);
         prefs.Setup<bool>("getText").SetResult(false);
+        prefs.Setup<bool>("isPhoneWidth").SetResult(false);
 
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -2016,6 +2052,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         prefs.Setup<string[]>("getHidden").SetResult([]);
         prefs.SetupVoid("setHidden", _ => true).SetVoidResult();
         prefs.Setup<bool>("getText").SetResult(false);
+        prefs.Setup<bool>("isPhoneWidth").SetResult(false);
 
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
@@ -2124,6 +2161,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         prefs.Setup<bool>("getText").SetResult(textOn);
+        prefs.Setup<bool>("isPhoneWidth").SetResult(false);
         var cut = RenderMonth(items);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
         if (textOn)
@@ -2245,10 +2283,20 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderWeek(TestCalItem[] items)
     {
-        return Render<FlowCalendar<TestCalItem>>(p => p
+        return ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.LoadItems, (_, _) =>
-                Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+                Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
+    }
+
+    // «Статус» defaults to «Майбутні» (DeskCalStatus), and these fixtures are anchored on this week's days, some of them already past: a test that is not about the status
+    // opens the filter's every choice first, so what it asserts does not depend on the day it runs.
+    private static IRenderedComponent<FlowCalendar<TestCalItem>> ShowEveryStatus(IRenderedComponent<FlowCalendar<TestCalItem>> cut)
+    {
+        cut.WaitForState(() => cut.FindAll(".ff-pill").Count > 0);
+        var filter = cut.FindComponent<FlowFilter>();
+        cut.InvokeAsync(() => filter.Instance.OnChange.InvokeAsync(new FilterChange("status", ["upcoming", "past", "cancelled"]))).GetAwaiter().GetResult();
+        return cut;
     }
 
     // ── #4860 — the month anchor must be STUDIO time, pinned so it can fail on any day ──────────
