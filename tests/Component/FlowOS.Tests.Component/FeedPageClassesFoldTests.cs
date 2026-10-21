@@ -43,9 +43,8 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Ранкова чернетка", cut.Markup));
         Assert.DoesNotContain("Відкритий клас", cut.Markup);
-        var views = cut.FindAll(".ftb-views .seg-item");
-        Assert.Equal(["Open", "Drafts", "All classes"], views.Select(e => e.TextContent.Trim()));
-        Assert.Equal("true", views[1].GetAttribute("aria-checked"));
+        Assert.Equal(["Open", "Drafts", "All classes"], cut.Options("view"));
+        Assert.Equal(1, cut.ActiveIndex("view"));
         // The old cell's create triggers survive the fold.
         Assert.Contains("/admin/schedule/new", cut.Markup);
     }
@@ -87,27 +86,25 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
     {
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}");
         cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
-        Assert.Empty(cut.FindAll(".fd-period-line"));
+        Assert.DoesNotContain("ff-lit", cut.Find(".ff-pill[data-category='period']").ClassName);
 
-        await cut.InvokeAsync(() => cut.Find(".ftb-period-key").Click());
-        await cut.InvokeAsync(() => cut.FindAll(".ftb-period .seg-item")[1].Click()); // «Тиждень»
+        await cut.PickAsync("period", 1); // «Тиждень»
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("Скасований клас", cut.Markup));
-        var line = cut.Find(".fd-period-line");
-        Assert.Equal("Period: Week · All", line.TextContent.Trim());
-        Assert.Equal("Week", line.QuerySelector("b")!.TextContent);
-        Assert.Contains("is-narrowed", cut.Find(".ftb-period-key").ClassName);
+        var line = cut.Find(".fd-filter-line");
+        Assert.Contains("Week", line.TextContent);
+        Assert.Contains("ff-lit", cut.Find(".ff-pill[data-category='period']").ClassName);
         // Later classes first here, so «зараз» is at the bottom: the line is the list's LAST child, right after
         // the rows where the feed lands (#6388), sharing the list box without being one of its rows.
         Assert.Null(line.Closest("[role=listitem]"));
-        Assert.Equal("fd-period-line", cut.Find("[role=list]").LastElementChild!.ClassName);
+        Assert.Equal("fd-filter-line", cut.Find("[role=list]").LastElementChild!.ClassName);
 
-        // The old period line's own «Усе» — the filter's line carries a «Скинути» of the same class (S2b), which also leaves the sub-view.
-        await cut.InvokeAsync(() => cut.Find(".fd-period-line .fd-period-line-action").Click());
+        // The period's own default («Усе») restores the cell — the line's «Скинути» would also leave the sub-view, which this cell is on.
+        await cut.PickAsync("period", 2);
 
         cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
-        Assert.Empty(cut.FindAll(".fd-period-line"));
-        Assert.DoesNotContain("is-narrowed", cut.Find(".ftb-period-key").ClassName);
+        Assert.DoesNotContain("ff-lit", cut.Find(".ff-pill[data-category='period']").ClassName);
+        Assert.DoesNotContain("Week", cut.Find(".fd-filter-line").TextContent);
     }
 
     // A period that empties the list says so through period-filtered-empty instead — one statement, not two.
@@ -117,11 +114,10 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}");
         cut.WaitForAssertion(() => Assert.Contains("Скасований клас", cut.Markup));
 
-        await cut.InvokeAsync(() => cut.Find(".ftb-period-key").Click());
-        await cut.InvokeAsync(() => cut.FindAll(".ftb-period .seg-item")[0].Click()); // «Сьогодні»
+        await cut.PickAsync("period", 0); // «Сьогодні»
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-empty-msg")));
-        Assert.Empty(cut.FindAll(".fd-period-line"));
+        Assert.Empty(cut.FindAll(".fd-filter-line"));
     }
 
     // Under a header search the period does not apply (the search reads the whole window), so nothing names
@@ -139,7 +135,7 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}{q}");
 
         cut.WaitForAssertion(() => Assert.Contains("Відкритий клас", cut.Markup));
-        Assert.Equal(expected, cut.FindAll(".fd-period-line").Count == 1);
+        Assert.Equal(expected, cut.Offers("period") && cut.Find(".ff-pill[data-category='period']").ClassList.Contains("ff-lit"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url)

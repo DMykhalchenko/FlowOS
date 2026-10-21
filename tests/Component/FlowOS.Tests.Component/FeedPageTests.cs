@@ -345,7 +345,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
-        Assert.Empty(cut.FindAll(".ftb .seg-item"));
+        Assert.False(cut.Offers("period"));
     }
 
     [Fact]
@@ -362,7 +362,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
+        cut.WaitForAssertion(() => Assert.True(cut.Offers("period")));
     }
 
     // #6190 — the confirmed live repro: `slots` («Заняття») is a date-grouped chronological list (it
@@ -382,7 +382,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count));
+        cut.WaitForAssertion(() => Assert.True(cut.Offers("period")));
     }
 
     // #6198 (owner ruling) — Discover now carries the picker too, filtered by each practitioner's own
@@ -410,7 +410,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         // that the row-bearing render then replaces — handler ids and all (#7261).
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count);
+            Assert.True(cut.Offers("period"));
             Assert.Contains("Ранкова", cut.Markup);
             Assert.Contains("Виїзна", cut.Markup);
         });
@@ -419,7 +419,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         // them (bUnit UnknownEventHandlerIdException: the element's handler id goes stale the instant a
         // render happens after FindAll returns, before Click dispatches). InvokeAsync runs both on the
         // renderer's own sync context so no render can land in the gap.
-        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click()); // «Тиждень»
+        await cut.PickAsync("period", 1); // «Тиждень»
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("Виїзна", cut.Markup));
         Assert.Contains("Ранкова", cut.Markup);
@@ -445,13 +445,13 @@ public sealed class FeedPageTests : FlowOSTestContext
         // Wait for the ROWS, not the picker — see PeriodScope_IsOffered_OnDiscover_... (#7261).
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(3, cut.FindAll(".ftb .seg-item").Count);
+            Assert.True(cut.Offers("period"));
             Assert.Contains("Followed Person", cut.Markup);
             Assert.Contains("Distant Studio Class", cut.Markup);
         });
 
         // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
-        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click()); // «Тиждень»
+        await cut.PickAsync("period", 1); // «Тиждень»
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("Distant Studio Class", cut.Markup));
         Assert.Contains("Followed Person", cut.Markup);
@@ -483,7 +483,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-now"));
 
         // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
-        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click());
+        await cut.PickAsync("period", 1);
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
         Assert.DoesNotContain("Recent Past", cut.Markup);
@@ -501,7 +501,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     // A persisted period is applied on arrival — the choice survives visits, as ShowPast's did (#6140).
     [Fact]
-    public void PersistedPeriod_IsAppliedOnArrival()
+    public async Task PersistedPeriod_IsAppliedOnArrival()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -518,13 +518,13 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
-        Assert.Equal("true", cut.FindAll(".ftb .seg-item")[1].GetAttribute("aria-checked"));
+        Assert.Equal(1, cut.ActiveIndex("period"));
     }
 
     // #6840 (owner ruling 2026-10-02, option A) — the period is kept PER CELL: a «Тиждень» chosen on another
     // cell is not this cell's choice, so this cell opens at «Усе» and no line names a narrowing here.
     [Fact]
-    public void PeriodPersistedForAnotherCell_DoesNotNarrowThisOne()
+    public async Task PeriodPersistedForAnotherCell_DoesNotNarrowThisOne()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -541,7 +541,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fd-item").Count));
-        Assert.Equal("true", cut.FindAll(".ftb .seg-item")[2].GetAttribute("aria-checked"));
+        Assert.Equal(2, cut.ActiveIndex("period"));
         Assert.Empty(cut.FindAll(".fd-period-line"));
     }
 
@@ -573,7 +573,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         getPeriod.SetResult(new() { [FeedGroupPolicy.ActualId] = "Week" });
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fd-item").Count));
-        Assert.Equal("true", cut.FindAll(".ftb .seg-item")[1].GetAttribute("aria-checked"));
+        Assert.Equal(1, cut.ActiveIndex("period"));
     }
 
     // #6172 (review) — the search counted over the cell's WHOLE window, so the row it promised must not be
@@ -600,7 +600,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item")));
         Assert.Contains("Recent Past", cut.Markup);
         Assert.NotEmpty(cut.FindAll(".ftb"));
-        Assert.Empty(cut.FindAll(".ftb .seg-item"));
+        Assert.False(cut.Offers("period"));
     }
 
     // #6172 (review) — a ring switch drops the filter, so the URL must stop describing it: otherwise the
@@ -652,7 +652,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Finished Class", cut.Markup));
 
         // #6355 (CI flake) — see PeriodScope_IsOffered_OnDiscover_...'s identical comment above.
-        await cut.InvokeAsync(() => cut.FindAll(".ftb .seg-item")[1].Click());
+        await cut.PickAsync("period", 1);
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-item")));
         // Distinct from the true-empty assist barrel AND from the search-no-results message.

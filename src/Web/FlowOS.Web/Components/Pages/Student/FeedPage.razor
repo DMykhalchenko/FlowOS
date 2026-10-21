@@ -86,7 +86,7 @@
     }
     @if (ShowPlate)
     {
-        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged" FilterStandsInOnPhone="@ShowsFilter"
+        <FlowFeedToolbar Period="@ActivePeriod" OnPeriodChanged="OnPeriodChanged" FilterStandsIn="@ShowsFilter"
                           HasTimelineAxis="@(HasTimelineAxis && !Searching)"
                           UnreadCount="@ActiveUnreadCount" OnMarkAllRead="MarkActiveCellReadAsync"
                           SubViews="@SubViewTabs" ActiveSubView="@_active?.ViewId" OnSubViewChanged="SelectViewAsync"
@@ -96,7 +96,7 @@
        fixed-position, so where it sits in the markup does not move anything pinned (#3332). *@
     @if (ShowsFilter)
     {
-        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" />
+        <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
@@ -1990,17 +1990,15 @@
             ? NarrowingLines
             : _ => { };
 
-    // The filter's line first, the old period line after it: from 768 only the old one names the period (the filter's line is then the search and the disciplines, or nothing), and
-    // on a phone only the filter's line shows (S2b) — so the order is the same on both and the old line stays the last child it has always been.
+    // Where the filter stands in, its line names every narrowing on a phone (from 768 the row of categories names them itself) and the old period line is not drawn (S2b, #8171).
     private RenderFragment NarrowingLines => __builder =>
     {
         if (ShowsFilterLine)
         {
-            var summary = FilterSummaries();
             @* FlowFilter (#8115): the same line, at the same «зараз» end (page-canon §6 → A narrowing names itself, #6388). *@
-            <p class="@(summary.Wide.Length == 0 ? "fd-filter-line fd-filter-line--phone" : "fd-filter-line")"><span class="fd-filter-phone">@summary.Phone</span><span class="fd-filter-wide">@summary.Wide</span><button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+            <p class="fd-filter-line">@FilterSummary<button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
         }
-        if (ShowsPeriodNarrowedLine)
+        if (ShowsPeriodNarrowedLine && !ShowsFilter)
         {
             PeriodNarrowedLine(__builder);
         }
@@ -2061,7 +2059,7 @@
 
     private ClassRowAlertKind ClassAlertKindFor(IEventFeedItem item) => ClassAlertOf(item).Kind;
 
-    // S2b (#8171): every feed cell carries the filter — a cell is never left without «Пошук», «Період» or «Вид». It draws on a phone; from 768 the old plate and axis still stand until the row of categories (the next slice).
+    // S2b (#8171): every feed cell carries the filter — a cell is never left without «Пошук», «Період» or «Вид». A fan on a phone, a row of categories from 768.
     private bool ShowsFilter => _actorId is not null && !HallsShown;
 
     // A choice that no row of the loaded window can honour (a sub-view whose rows carry no discipline) narrows nothing: it must not
@@ -2127,14 +2125,7 @@
         }
     }
 
-    // One pass over the categories (they are built on every read): the line on a phone names every narrowing; from 768 the old period line and axis still name the period and the view,
-    // so the line there writes only what they do not — the search and the disciplines.
-    private (string Phone, string Wide) FilterSummaries()
-    {
-        var narrowed = FilterCategories.Where(c => c.IsNarrowed).ToList();
-        return (string.Join(" · ", narrowed.Select(c => c.ValueText)),
-                string.Join(" · ", narrowed.Where(c => c.Id is "q" or "discipline").Select(c => c.ValueText)));
-    }
+    private string FilterSummary => string.Join(" · ", FilterCategories.Where(c => c.IsNarrowed).Select(c => c.ValueText));
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
