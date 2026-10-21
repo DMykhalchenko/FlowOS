@@ -5291,5 +5291,37 @@
   </data>
   <data name="Calendar.PhoneError.Retry" xml:space="preserve">
     <value>Спробувати ще</value>
+  <data name="Calendar.Hours" xml:space="preserve">
+    <value>Години</value>
+  </data>
+  <data name="Calendar.HoursAuto" xml:space="preserve">
+    <value>авто</value>
+  </data>
+  <data name="Calendar.HoursTitle" xml:space="preserve">
+    <value>Видимі години</value>
+  </data>
+  <data name="Calendar.HoursAutoName" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Calendar.HoursAutoHint" xml:space="preserve">
+    <value>за заняттями тижня: година до першого — година після останнього, не менше 8 годин</value>
+  </data>
+  <data name="Calendar.HoursOwnName" xml:space="preserve">
+    <value>Свої</value>
+  </data>
+  <data name="Calendar.HoursOwnHint" xml:space="preserve">
+    <value>однаково для всіх тижнів</value>
+  </data>
+  <data name="Calendar.HoursFrom" xml:space="preserve">
+    <value>Від</value>
+  </data>
+  <data name="Calendar.HoursTo" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="Calendar.HoursRest" xml:space="preserve">
+    <value>Решту годин — прокруткою</value>
+  </data>
+  <data name="Calendar.HoursDone" xml:space="preserve">
+    <value>Готово</value>
   </data>
 </root>

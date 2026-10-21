@@ -210,6 +210,11 @@ body:has(.fmd-detail-open) .ff-phone {
     display: none;
 }
 
+/* The studio's answer to a teacher's request (HostingRequestSheet, #7431 S6d) is a sheet over the feed too: its FAB is not drawn either. */
+body:has(.hrs) .ff-phone {
+    display: none;
+}
+
 /* From 768 (D13-A5; boards Wide, DeskSpace, TabletSplit) there is no FAB: the categories are a row of pills above the list, and a card is a popover under its pill. Both parts are
    in the markup; each width shows one. Values are the board's: pill 36px tall with a 44px hit area, 18px radius, a 1px line at 13% of the ink; narrowed = the take green line and
    ink with a 7% wash; popover 300px, 20px radius, 16px padding. */

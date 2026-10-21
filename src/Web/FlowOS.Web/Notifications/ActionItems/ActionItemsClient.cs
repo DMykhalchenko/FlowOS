@@ -21,7 +21,8 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // A row of «Потребує дії»: the item plus the name of the class it is about. The item stores a pointer, never the
 // subject's state (INV of #7349), so the name is read here, at display time.
 // `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null);
+// `RequestId` — the hosting request a «Підтвердити заняття» row is about (D21-K1, #7431 S6d): that row opens the studio's sheet, not a class.
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null);
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
 // the badge of «Вхідні» counts through the same handler, so the number and the list cannot disagree (D24-Q14).
@@ -70,8 +71,9 @@ public sealed class ActionItemsClient : IActionItemsClient
             .GetTitlesAsync([.. slotOf.Values.Distinct().Select(id => new ScheduleSlotId(id))], cancellationToken)
             .ConfigureAwait(false);
         var hallNameOf = await ResolveHallNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var requestTitleOf = await ResolveRequestTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
-        return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf))];
+        return [.. items.Select(item => RowOf(item, slotOf, titles, hallNameOf, requestTitleOf))];
     }
 
     // The class (slot id) each item is about, for the subjects that lead to one — ONE batched read per module:
@@ -150,9 +152,32 @@ public sealed class ActionItemsClient : IActionItemsClient
         return result;
     }
 
+    // A hosting request names the CLASS the teacher asked for; the row is a control — it opens the studio's sheet «Підтвердити / Відхилити» (board HostingRequest).
+    private static async Task<Dictionary<Guid, string>> ResolveRequestTitlesAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var requests = items.Where(i => i.SubjectKind == ActionItemSubjectKind.SlotHostingRequest).ToList();
+        if (requests.Count == 0)
+            return [];
+
+        var titles = await sp.GetRequiredService<ISlotHostingRequestTitleLookup>()
+            .GetTitlesAsync([.. requests.Select(i => new SlotHostingRequestId(i.SubjectId)).Distinct()], cancellationToken)
+            .ConfigureAwait(false);
+
+        var result = new Dictionary<Guid, string>();
+        foreach (var item in requests)
+            if (titles.TryGetValue(new SlotHostingRequestId(item.SubjectId), out var title))
+                result[item.Id] = title;
+
+        return result;
+    }
+
     private static ActionItemRow RowOf(
-        ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles, Dictionary<Guid, string> hallNameOf) =>
-        slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
-            ? new ActionItemRow(item, title, slotId)
-            : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
+        ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles, Dictionary<Guid, string> hallNameOf,
+        Dictionary<Guid, string> requestTitleOf) =>
+        item.SubjectKind == ActionItemSubjectKind.SlotHostingRequest
+            ? new ActionItemRow(item, requestTitleOf.GetValueOrDefault(item.Id), null, RequestId: item.SubjectId)
+            : slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
+                ? new ActionItemRow(item, title, slotId)
+                : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
 }

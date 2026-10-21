@@ -78,6 +78,44 @@ public sealed class SlotHostingRequestHandlerTests
         Assert.Equal(slot.Id, request.PublishedSlotId);
     }
 
+    // Review of #8243: the hall is fixed at confirm, so the rule every path that fixes (hall, time) obeys runs here — a hall already holding a live class in the window refuses (schedule.hall_unavailable),
+    // the request stays Pending and nothing is minted; the sheet's «вільний» is advisory and can be older than the click.
+    [Fact]
+    public async Task Confirm_IntoAHallThatHoldsAClassInTheWindow_IsRefused_AndNothingChanges()
+    {
+        var requests = new FakeSlotHostingRequestRepository();
+        var slots = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hall = (await halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        await slots.AddAsync(ScheduleSlot.Create(Studio, "Заняття студії", new(Start.AddMinutes(10), End.AddMinutes(-10)), 5, discipline: "Yin", hallId: hall.Id), CancellationToken.None);
+        var request = await new SendSlotHostingRequestHandler(requests, new FixedTimeProvider(Now)).HandleAsync(Ask(), CancellationToken.None);
+
+        var confirm = new ConfirmSlotHostingRequestHandler(requests, slots, halls, new FixedTimeProvider(Now));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => confirm.HandleAsync(new ConfirmSlotHostingRequestCommand(Studio, request.Id, hall.Id), CancellationToken.None));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+        Assert.Equal(SlotHostingStatus.Pending, request.Status);
+        Assert.Equal(1, await slots.CountByTenantAsync(Studio, CancellationToken.None));       // only the studio's own class
+    }
+
+    [Fact]
+    public async Task Confirm_IntoAFreeHall_StillConfirms_WhenAnotherHallIsBusy()
+    {
+        var requests = new FakeSlotHostingRequestRepository();
+        var slots = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var busy = (await halls.GetByTenantAsync(Studio, CancellationToken.None))[0];
+        var free = Hall.Create(Studio, "Вільний зал", 20);
+        await halls.AddAsync(free, CancellationToken.None);
+        await slots.AddAsync(ScheduleSlot.Create(Studio, "Заняття студії", new(Start, End), 5, discipline: "Yin", hallId: busy.Id), CancellationToken.None);
+        var request = await new SendSlotHostingRequestHandler(requests, new FixedTimeProvider(Now)).HandleAsync(Ask(), CancellationToken.None);
+
+        await new ConfirmSlotHostingRequestHandler(requests, slots, halls, new FixedTimeProvider(Now))
+            .HandleAsync(new ConfirmSlotHostingRequestCommand(Studio, request.Id, free.Id), CancellationToken.None);
+
+        Assert.Equal(SlotHostingStatus.Confirmed, request.Status);
+    }
+
     [Fact]
     public async Task Confirm_OnlineRequest_MintsAnOnlineSlotWithNoHall()
     {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -20,8 +21,21 @@ public sealed record HostingRequestDraft(
     string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Seats, string? Discipline, long? PriceKopecks, string? Description,
     ClassFormat Format, string? MeetingLink, PaymentTerms? Terms);
 
+// A request as the studio sees it on its sheet (board HostingRequest). The requester is named here, composed from her profile — Scheduling holds only her actor id.
+public sealed record HostingRequestForStudio(
+    Guid RequestId, SlotHostingStatus Status, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Seats, string Discipline, long? PriceKopecks, ClassFormat Format,
+    string? RequesterName, IReadOnlyList<HostingRequestHallOption> Halls);
+
 public interface IHostingRequestClient
 {
+    // #7431 S6d — the studio's side. Every call asks first whether the person owns or administers THAT studio (the account's own answer, never a claim): anyone else reads «not found».
+    Task<HostingRequestForStudio?> GetForStudioAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+
+    // «Підтвердити»: mints the class in the hall the studio assigns (null = the studio's default space, an online class takes none). Domain refusals arrive as InvalidOperationException codes.
+    Task ConfirmAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, Guid? hallId, CancellationToken cancellationToken);
+
+    Task DeclineAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken);
+
     // #7431 S6b — «Чернетка» of a request: the teacher's own draft naming the studio asked (DEC-373). Nobody but her can see it until it is sent.
     Task<Guid> SaveRequestDraftAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken);
 
@@ -77,6 +91,57 @@ public sealed class HostingRequestClient : IHostingRequestClient
             .Select(c => new RequestableStudio(c.TenantId, c.TenantName!, c.TenantLogoRef))
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
+
+    public async Task<HostingRequestForStudio?> GetForStudioAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (!await MayAnswerAsync(scope, actorId, studioTenantId, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        var dto = await scope.ServiceProvider.GetRequiredService<GetHostingRequestForStudioHandler>()
+            .HandleAsync(new GetHostingRequestForStudioQuery(new TenantId(studioTenantId), new SlotHostingRequestId(requestId)), cancellationToken).ConfigureAwait(false);
+        if (dto is null)
+            return null;
+
+        string? requesterName = null;
+        try
+        {
+            requesterName = (await scope.ServiceProvider.GetRequiredService<IPractitionerClient>()
+                .GetOwnProfileAsync(dto.RequesterActorId, cancellationToken).ConfigureAwait(false))?.DisplayName;
+        }
+        catch (Exception ex)
+        {
+            // The name is a courtesy; the request is answerable without it.
+            _logger.LogWarning(ex, "Reading the requester's name for hosting request {RequestId} failed", requestId);
+        }
+
+        return new HostingRequestForStudio(
+            dto.Id.Value, dto.Status, dto.Title, dto.StartUtc, dto.EndUtc, dto.Seats, dto.Discipline, dto.PriceKopecks, dto.Format, requesterName, dto.Halls);
+    }
+
+    public async Task ConfirmAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, Guid? hallId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (!await MayAnswerAsync(scope, actorId, studioTenantId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.SlotHosting.NotFound);
+
+        await scope.ServiceProvider.GetRequiredService<ConfirmSlotHostingRequestHandler>().HandleAsync(
+            new ConfirmSlotHostingRequestCommand(new TenantId(studioTenantId), new SlotHostingRequestId(requestId), hallId is { } h ? new HallId(h) : null),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DeclineAsync(PlatformActorId actorId, Guid studioTenantId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (!await MayAnswerAsync(scope, actorId, studioTenantId, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException(DomainErrorCodes.SlotHosting.NotFound);
+
+        await scope.ServiceProvider.GetRequiredService<DeclineSlotHostingRequestHandler>().HandleAsync(
+            new DeclineSlotHostingRequestCommand(new TenantId(studioTenantId), new SlotHostingRequestId(requestId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task<bool> MayAnswerAsync(AsyncServiceScope scope, PlatformActorId actorId, Guid studioTenantId, CancellationToken cancellationToken) =>
+        scope.ServiceProvider.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actorId, new TenantId(studioTenantId), cancellationToken);
 
     public async Task<Guid> SaveRequestDraftAsync(PlatformActorId actorId, Guid studioTenantId, HostingRequestDraft draft, CancellationToken cancellationToken)
     {
