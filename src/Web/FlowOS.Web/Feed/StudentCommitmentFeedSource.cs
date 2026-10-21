@@ -74,11 +74,11 @@ internal sealed class StudentCommitmentFeedSource
         // #5622 — one Payments read per booking (batched into one DI scope), so the card can say
         // Оплачено/Очікує оплату/Абонемент/Повернено instead of only "booked". A membership-drawn seat
         // skips the Payments read entirely (MembershipId is the whole answer — see the client).
-        var paymentMarks = await _paymentMarks.GetManyAsync(
+        var payments = await _paymentMarks.ReadManyAsync(
             [.. bookings.Select(b => (new TenantId(b.TenantId), b.BookingId, b.MembershipId.HasValue))],
             CancellationToken.None).ConfigureAwait(false);
 
-        return bookings.Select(b => Map(b, actorId, now, outcomes, faces, paymentMarks)).ToList<IEventFeedItem>();
+        return bookings.Select(b => Map(b, actorId, now, outcomes, faces, payments)).ToList<IEventFeedItem>();
     }
 
     private async Task<IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome>> ResolvePastOutcomesAsync(
@@ -99,7 +99,7 @@ internal sealed class StudentCommitmentFeedSource
         EnrichedBookingDto b, PlatformActorId actorId, DateTimeOffset now,
         IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome> outcomes,
         IReadOnlyDictionary<Guid, string> faces,
-        IReadOnlyDictionary<Guid, BookingPaymentMark> paymentMarks)
+        BookingPaymentRead payments)
     {
         var pastMark = b.EndUtc <= now && outcomes.TryGetValue((b.TenantId, b.SlotId), out var outcome)
             ? outcome.MarkFor(actorId.Value)
@@ -122,7 +122,9 @@ internal sealed class StudentCommitmentFeedSource
             InstructorPhotoUrl: face,
             BookingId: b.BookingId,
             PastMark: pastMark,
-            PaymentMark: paymentMarks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None),
+            PaymentMark: payments.Marks.GetValueOrDefault(b.BookingId, BookingPaymentMark.None),
+            DueKopecks: payments.Dues.TryGetValue(b.BookingId, out var due) ? due.OutstandingKopecks : null,
+            PayBy: payments.Dues.TryGetValue(b.BookingId, out var dueBy) ? dueBy.PayByUtc : null,
             IsIndividual: b.IsIndividual,
             Format: FeedSlotMapper.ParseFormat(b.Format),
             OriginalStart: b.OriginalStart,

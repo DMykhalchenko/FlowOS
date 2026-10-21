@@ -44,7 +44,10 @@ public sealed record FeedEventItemDto(
     DateTimeOffset? ResumeAt = null,
     bool Cancelled = false,
     bool Draft = false,
-    int? QueueCount = null) : IEventFeedItem
+    int? QueueCount = null,
+    // #8150 — see IEventFeedItem.PaymentDueKopecks / PayByUtc.
+    long? DueKopecks = null,
+    DateTimeOffset? PayBy = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -63,4 +66,6 @@ public sealed record FeedEventItemDto(
     bool IEventFeedItem.IsCancelled => Cancelled;
     bool IEventFeedItem.IsDraft => Draft;
     int? IEventFeedItem.QueueCount => QueueCount;
+    long? IEventFeedItem.PaymentDueKopecks => DueKopecks;
+    DateTimeOffset? IEventFeedItem.PayByUtc => PayBy;
 }

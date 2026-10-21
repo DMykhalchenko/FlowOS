@@ -5172,6 +5172,12 @@
   <data name="ClassRow.AlertUnpaid" xml:space="preserve">
     <value>Без оплати: {0} · {1} ₴</value>
   </data>
+  <data name="ClassRow.AlertPayBy" xml:space="preserve">
+    <value>Оплатіть до {0} · {1} ₴</value>
+  </data>
+  <data name="ClassRow.AlertPay" xml:space="preserve">
+    <value>Оплатіть · {0} ₴</value>
+  </data>
   <data name="ClassRow.AlertRefundOne" xml:space="preserve">
     <value>Поверніть {0} оплату · {1} ₴</value>
   </data>

@@ -84,6 +84,11 @@ public interface IEventFeedItem : IFeedItem
     // None: absence of a mark is more honest than «Оплачено» for something that cost nothing.
     BookingPaymentMark PaymentMark => BookingPaymentMark.None;
 
+    // #8150 — what an AwaitingPayment booking still owes and by when (the order's «Оплатіть до»; null = no deadline), for the student's own row line. Only
+    // StudentCommitmentFeedSource fills them; null on every other projection.
+    long? PaymentDueKopecks => null;
+    DateTimeOffset? PayByUtc => null;
+
     // #4936 / DEC-105 — whether the row's instructor is a GUEST at StudioName rather than a resident:
     // a StudioInstructor whose LinkedActorId holds an Active StudioCollaboration at that tenant. The
     // studio's own audience (FollowedStudiosFeedSource) and Discover both read the same eyebrow, so a

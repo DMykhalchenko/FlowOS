@@ -24,6 +24,21 @@ internal static class ClassMoneyText
             ? null
             : string.Format(culture, localizer["ClassRow.AlertUnpaid"].Value, money.UnpaidCount, Sum(money.UnpaidKopecks, culture));
 
+    // #8150, board Statuses: the student's own line «Оплатіть до 09:00 · 350 ₴». Without a deadline (an optional policy, an order older than the field) it is «Оплатіть · 350 ₴»; a deadline on
+    // another studio day names the day too — a text the board does not draw (on the registry list).
+    public static string PayBy(long kopecks, DateTimeOffset? payByUtc, FlowOS.Web.Scheduling.StudioTime studio, IStringLocalizer<PublicResource> localizer, CultureInfo culture)
+    {
+        var sum = Sum(kopecks, culture);
+        if (payByUtc is not { } due)
+            return string.Format(culture, localizer["ClassRow.AlertPay"].Value, sum);
+
+        var local = studio.ToDisplay(due);
+        var when = local.Date == studio.Today
+            ? local.ToString("HH:mm", CultureInfo.InvariantCulture)
+            : local.ToString("d MMM, HH:mm", culture);
+        return string.Format(culture, localizer["ClassRow.AlertPayBy"].Value, when, sum);
+    }
+
     public static string? Refund(ClassMoney money, IStringLocalizer<PublicResource> localizer, CultureInfo culture) =>
         money.RefundCount <= 0
             ? null
