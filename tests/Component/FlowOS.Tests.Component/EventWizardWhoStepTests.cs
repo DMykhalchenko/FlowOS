@@ -299,7 +299,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.True(prepay.HasAttribute("disabled"));
         Assert.Equal("Prepayment", prepay.TextContent.Trim());
         Assert.Contains("when payments are connected", cut.Find(".wzo-nochan").TextContent);
-        Assert.Equal("/practitioner/payments", cut.Find(".wzo-nochan a").GetAttribute("href"));
+        Assert.Equal("/settings?active=teacher-payments", cut.Find(".wzo-nochan a").GetAttribute("href"));
         prepay.Click();
         Assert.Equal(Domain.PaymentTiming.OnSite, _model.PayTiming);
     }

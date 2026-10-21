@@ -70,7 +70,7 @@
             {
                 <div class="wzo-nochan">
                     <span>@Shared["Wizard.Who.PayNoChannel"]</span>
-                    <a href="/practitioner/payments">@Shared["Wizard.Who.PayConnect"]</a>
+                    <a href="@PaymentsSettingsHref">@Shared["Wizard.Who.PayConnect"]</a>
                 </div>
             }
         </div>
@@ -125,6 +125,9 @@
     // The person has a payment rail that can charge (read by the page from Payments). Without one «Передоплата» is drawn dimmed with its reason: a student never sees a prepayment
     // that cannot be made (owner 2026-10-21, item 10).
     [Parameter] public bool PrepayAvailable { get; set; }
+
+    // The rail «Передоплата» needs is the PERSON's own (a personal class is hers), and she connects it in her «Платіжна система» of the settings tree — not the studio's (QA review of #8229).
+    private static readonly string PaymentsSettingsHref = $"{FlowOS.Web.Settings.SettingsDeepLinks.Route}?active={FlowOS.Web.Settings.SettingsTree.TeacherPayments}";
 
     // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
     [Parameter] public EventCallback OnAddInstructor { get; set; }
