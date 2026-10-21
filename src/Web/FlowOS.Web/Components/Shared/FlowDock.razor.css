@@ -53,7 +53,13 @@
     /* The pill never outgrows the screen (owner, 2026-10-21). This is a net, not the limit: the limit of three keys is the code's (DockContext.MaxKeys, ShellDockState),
        so keys are never cut here silently — a dock that reaches this width was refused before it was drawn. */
     max-width: calc(100vw - 32px);
+    /* Until a surface that carries a waiver (OverLimitWaiver) is redone by the boards, its keys stay REACHABLE: a pill wider than the screen scrolls sideways instead of pushing the
+       outer keys past the glass. Nothing is cut; a dock within the limit never reaches this. */
+    overflow-x: auto;
+    scrollbar-width: none;
 }
+
+.dock::-webkit-scrollbar { display: none; }
 
 /* Key wrapper — non-moving; owns the separator pseudo-element */
 .dk-wrap {

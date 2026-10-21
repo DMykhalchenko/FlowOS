@@ -100,6 +100,7 @@ public sealed class ShellDockState
     /// Swaps the keys of the context <paramref name="token"/> owns without touching what it covers; a no-op when that token is no longer current.
     public void Replace(int token, DockContext context)
     {
+        EnforceKeyLimit(context);
         if (Current is null || token != _token)
             return;
         Current = context;
