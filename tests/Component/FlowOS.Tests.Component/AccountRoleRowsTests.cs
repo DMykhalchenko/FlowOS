@@ -8,18 +8,17 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7053 — the role badge-dropdown (epic #6941): the facet switch (#2611) and the activation rows (#2890) moved
-// here from FlowAccountMenu. Closed by default; opens on trigger click; lists only the OTHER held facets, then
-// the facets not yet held as activation rows.
-public sealed class FlowRoleBadgeTests : FlowOSTestContext
+// The facet switch (#2611) and the activation rows (#2890) — on the «Акаунт» screen since the role chip left the header (owner 2026-10-21): lists only the OTHER held facets, then the facets not yet
+// held as activation rows. (Ported from the chip's dropdown tests, #7053; the tests that were about the trigger and the open/close of the panel went with the chip.)
+public sealed class AccountRoleRowsTests : FlowOSTestContext
 {
-    private IRenderedComponent<FlowRoleBadge> RenderMenu(
+    private IRenderedComponent<AccountRoleRows> RenderMenu(
         IReadOnlyList<FacetOption>? heldFacets = null, AppFacet activeFacet = AppFacet.Student, bool withAuthState = false,
         IReadOnlyList<FacetActivation>? activatableFacets = null)
     {
         if (!withAuthState)
         {
-            return Render<FlowRoleBadge>(p => p
+            return Render<AccountRoleRows>(p => p
                 .Add(c => c.AriaLabel, "Role")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
@@ -32,64 +31,12 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(c => c.Value, authState)
-            .AddChildContent<FlowRoleBadge>(m => m
+            .AddChildContent<AccountRoleRows>(m => m
                 .Add(c => c.AriaLabel, "Role")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActivatableFacets, activatableFacets ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet)))
-            .FindComponent<FlowRoleBadge>();
-    }
-
-    [Fact]
-    public void ClosedByDefault_NoPanelRendered()
-    {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Student, "Student")]);
-
-        Assert.Empty(cut.FindAll(".frb-panel"));
-        Assert.Equal("false", cut.Find(".frb-trigger").GetAttribute("aria-expanded"));
-    }
-
-    [Fact]
-    public void TriggerClickTwice_ClosesPanel()
-    {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Student, "Student")]);
-
-        cut.Find(".frb-trigger").Click();
-        Assert.Equal("menu", cut.Find(".frb-panel").GetAttribute("role"));
-        cut.Find(".frb-trigger").Click();
-
-        Assert.Empty(cut.FindAll(".frb-panel"));
-    }
-
-    [Fact]
-    public void CatchClick_ClosesPanel()
-    {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Student, "Student")]);
-
-        cut.Find(".frb-trigger").Click();
-        cut.Find(".frb-catch").Click();
-
-        Assert.Empty(cut.FindAll(".frb-panel"));
-    }
-
-    // #2691 — the trigger renders the active facet's role icon, not a neutral FlowAvatar.
-    [Fact]
-    public void TriggerRendersTheActiveFacetIcon()
-    {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Teacher, "Teacher")], activeFacet: AppFacet.Teacher);
-
-        var icon = cut.Find(".frb-crest svg");
-        Assert.Equal("role-teacher", icon.GetAttribute("aria-label"));
-    }
-
-    // #7053 — the badge names the active facet (icon + label) in the bar itself, closed.
-    [Fact]
-    public void Badge_ShowsTheActiveFacetLabel_WithoutOpening()
-    {
-        var cut = RenderMenu(heldFacets: [new(AppFacet.Teacher, "Teacher")], activeFacet: AppFacet.Teacher);
-
-        Assert.Contains("Teacher", cut.Find(".frb-trigger").TextContent);
-        Assert.Empty(cut.FindAll(".frb-panel"));
+            .FindComponent<AccountRoleRows>();
     }
 
     // #2611 — the facet switch moved here from the top-bar's display-only label and from
@@ -99,11 +46,9 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
     {
         var cut = RenderMenu(heldFacets: [new(AppFacet.Student, "Student")]);
 
-        cut.Find(".frb-trigger").Click();
-
-        // button.frb-item also matches the Sign-out form's submit button — the switch section
+        // button.arr-row also matches the Sign-out form's submit button — the switch section
         // itself renders none.
-        Assert.DoesNotContain(cut.FindAll("button.frb-item"), b => !b.ClassList.Contains("frb-item--form"));
+        Assert.DoesNotContain(cut.FindAll("button.arr-row"), b => !b.ClassList.Contains("arr-form"));
     }
 
     [Fact]
@@ -116,12 +61,9 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
         };
         var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student);
 
-        cut.Find(".frb-trigger").Click();
-
         // The active facet is the header now (#2691), not a row — only the OTHER facet renders
         // as a switchable button.
-        Assert.Contains("Student", cut.Find(".frb-trigger").TextContent);
-        var rows = cut.FindAll("button.frb-item").Where(b => !b.ClassList.Contains("frb-item--form")).ToList();
+        var rows = cut.FindAll("button.arr-row").Where(b => !b.ClassList.Contains("arr-form")).ToList();
         Assert.Single(rows);
         Assert.Contains("Teacher", rows[0].TextContent);
     }
@@ -139,9 +81,7 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
         };
         var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student);
 
-        cut.Find(".frb-trigger").Click();
-
-        var crestIcons = cut.FindAll(".frb-crest svg, .s-crest svg").Select(svg => svg.GetAttribute("aria-label")).ToList();
+        var crestIcons = cut.FindAll(".s-crest svg").Select(svg => svg.GetAttribute("aria-label")).ToList();
         Assert.Contains("role-student", crestIcons);
         Assert.Contains("role-teacher", crestIcons);
         Assert.Contains("role-host", crestIcons);
@@ -156,8 +96,6 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
             heldFacets: [new(AppFacet.Student, "Student")],
             activatableFacets: [new(AppFacet.Teacher, "Become a teacher", IsPost: true, "/account/activate-teacher")]);
 
-        cut.Find(".frb-trigger").Click();
-
         var form = cut.FindAll("form").Single(f => f.GetAttribute("action") == "/account/activate-teacher");
         Assert.Equal("post", form.GetAttribute("method"));
         Assert.Contains("Become a teacher", form.QuerySelector("button[type=submit]")!.TextContent);
@@ -170,9 +108,7 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
             heldFacets: [new(AppFacet.Student, "Student")],
             activatableFacets: [new(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")]);
 
-        cut.Find(".frb-trigger").Click();
-
-        Assert.Contains(cut.FindAll("a.frb-item"), a => a.GetAttribute("href") == "/onboarding/host");
+        Assert.Contains(cut.FindAll("a.arr-row"), a => a.GetAttribute("href") == "/onboarding/host");
     }
 
     [Fact]
@@ -187,14 +123,12 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
         };
         var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student, activatableFacets: []);
 
-        cut.Find(".frb-trigger").Click();
-
         Assert.DoesNotContain(cut.FindAll("form"), f => f.GetAttribute("action") == "/account/activate-teacher");
-        Assert.DoesNotContain(cut.FindAll("a.frb-item"), a => a.GetAttribute("href") == "/onboarding/host");
+        Assert.DoesNotContain(cut.FindAll("a.arr-row"), a => a.GetAttribute("href") == "/onboarding/host");
     }
 
     [Fact]
-    public void ClickingAnotherFacet_SetsTheActiveFacet_AndClosesThePanel()
+    public void ClickingAnotherFacet_SetsTheActiveFacet()
     {
         var held = new List<FacetOption>
         {
@@ -204,11 +138,9 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
         var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student, withAuthState: true);
         var state = Services.GetRequiredService<ActiveFacetState>();
 
-        cut.Find(".frb-trigger").Click();
-        cut.FindAll("button.frb-item").Single(b => b.TextContent.Contains("Teacher")).Click();
+        cut.FindAll("button.arr-row").Single(b => b.TextContent.Contains("Teacher")).Click();
 
         Assert.Equal(AppFacet.Teacher, state.Active);
-        Assert.Empty(cut.FindAll(".frb-panel"));
     }
 
     // #4794 — ratified in page-canon.md §1: an explicit switch always lands on the NEW facet's home
@@ -228,8 +160,7 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/settings");
 
-        cut.Find(".frb-trigger").Click();
-        cut.FindAll("button.frb-item").Single(b => b.TextContent.Contains("Host")).Click();
+        cut.FindAll("button.arr-row").Single(b => b.TextContent.Contains("Host")).Click();
 
         Assert.EndsWith(FacetRoutes.Home(AppFacet.Host), nav.Uri);
     }
@@ -250,8 +181,7 @@ public sealed class FlowRoleBadgeTests : FlowOSTestContext
         var cut = RenderMenu(heldFacets: held, activeFacet: origin, withAuthState: true);
         var nav = Services.GetRequiredService<NavigationManager>();
 
-        cut.Find(".frb-trigger").Click();
-        cut.FindAll("button.frb-item").Single(b => b.TextContent.Contains(target.ToString())).Click();
+        cut.FindAll("button.arr-row").Single(b => b.TextContent.Contains(target.ToString())).Click();
 
         Assert.EndsWith(expectedHome, nav.Uri);
     }

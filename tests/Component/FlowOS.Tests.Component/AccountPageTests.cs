@@ -13,7 +13,7 @@ public sealed class AccountPageTests : FlowOSTestContext
     private IRenderedComponent<AccountPage> RenderPage(AccountSurface? surface = null)
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
-        surface ??= new AccountSurface("Олена Коваль", "О", null, null, []);
+        surface ??= new AccountSurface("Олена Коваль", "О", null, null, [], [new FacetOption(AppFacet.Student, "Student")], [], AppFacet.Student);
         return Render<AccountPage>(p => p.AddCascadingValue(surface));
     }
 
@@ -36,6 +36,27 @@ public sealed class AccountPageTests : FlowOSTestContext
         Assert.Contains("→", first.TextContent);
     }
 
+    // Owner 2026-10-21: the role chip left the header, so the switch to another role and the activation of one she does not hold live HERE — nothing a person could do was lost.
+    [Fact]
+    public void TheRolesGroup_OffersTheOtherRoles_AndTheActivation_ButNotTheRoleSheIsIn()
+    {
+        var cut = RenderPage(new AccountSurface("A", "A", null, null, [],
+            [new FacetOption(AppFacet.Student, "Student"), new FacetOption(AppFacet.Teacher, "Teacher")],
+            [new FacetActivation(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")], AppFacet.Student));
+
+        var rows = cut.FindAll(".arr-row").Select(r => r.TextContent.Trim()).ToList();
+        Assert.Equal(["Teacher", "Open a studio"], rows);
+        Assert.Equal("Roles", cut.FindAll(".acc-section")[0].TextContent.Trim());
+    }
+
+    [Fact]
+    public void WithOneRoleAndNothingToActivate_NoRolesGroupIsDrawn()
+    {
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll(".arr"));
+    }
+
     [Fact]
     public void ThemeAndLanguageAreLiveControlsOnTheScreen()
     {
@@ -50,7 +71,7 @@ public sealed class AccountPageTests : FlowOSTestContext
     public void EveryItemOfTheOldMenuIsReachable()
     {
         var cut = RenderPage(new AccountSurface("A", "A", null, "/admin/settings/billing/plans",
-            [new PlatformLink("/platform", "Platform", "dashboard")]));
+            [new PlatformLink("/platform", "Platform", "dashboard")], [new FacetOption(AppFacet.Student, "Student")], [], AppFacet.Student));
 
         var hrefs = cut.FindAll("a.acc-row").Select(a => a.GetAttribute("href")).ToList();
         Assert.Contains("/settings", hrefs);

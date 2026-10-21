@@ -238,27 +238,30 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedRoleBadge()
+    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesTheRolesOfTheAccountScreen()
     {
-        // #1994 — the facet switch (inside FlowRoleBadge since #7053) can be driven directly via
-        // ActiveFacetState.SetFacet(), with no route navigation. MainLayout/FlowAccountMenu must
-        // resync the rendered active-facet header from that event alone, not only from the next
-        // Nav.LocationChanged (#1937's fix, covered by the tests above). The active facet renders
-        // as the role badge's own label (#7053), visible with nothing opened.
+        // #1994 — the facet switch can be driven directly via ActiveFacetState.SetFacet(), with no route navigation. MainLayout must resync its active facet from that event alone, not only from
+        // the next Nav.LocationChanged (#1937's fix, covered by the tests above). The role chip left the header (owner 2026-10-21): the active facet is what the «Акаунт» screen's role rows are
+        // computed against — the OTHER roles are the switch rows, so after the switch the rows swap places.
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("me/feed");
 
-        var cut = RenderShell(FlowOSRoles.Teacher);
+        var cut = RenderShell(FlowOSRoles.Teacher, withAccountScreen: true);
         Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
-
-        Assert.Contains("Student", cut.Find(".frb-trigger").TextContent);
+        Assert.Contains("Teacher", cut.Find(".arr").TextContent);
+        Assert.DoesNotContain("Student", cut.Find(".arr").TextContent);
 
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
-        Assert.Contains("Teacher", cut.Find(".frb-trigger").TextContent);
+        Assert.Contains("Student", cut.Find(".arr").TextContent);
+        Assert.DoesNotContain("Teacher", cut.Find(".arr").TextContent);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(params string[] roles)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(string role, bool withAccountScreen) => RenderShell(withAccountScreen, role);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(params string[] roles) => RenderShell(false, roles);
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(bool withAccountScreen, params string[] roles)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -272,6 +275,17 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<MainLayout>(layout => layout
-                .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
+                .Add(p => p.Body, (RenderFragment)(builder =>
+                {
+                    if (withAccountScreen)
+                    {
+                        builder.OpenComponent<FlowOS.Web.Components.Pages.Account.AccountPage>(0);
+                        builder.CloseComponent();
+                    }
+                    else
+                    {
+                        builder.AddContent(0, "Page body");
+                    }
+                }))));
     }
 }

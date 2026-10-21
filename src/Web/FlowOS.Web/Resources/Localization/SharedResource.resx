@@ -3075,6 +3075,9 @@ Submitted: {SubmittedAt}</value>
   <data name="HostingRequest.Decline" xml:space="preserve">
     <value>Decline</value>
   </data>
+  <data name="Account.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>On site</value>
   </data>

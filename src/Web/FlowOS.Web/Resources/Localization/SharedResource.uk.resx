@@ -3048,6 +3048,9 @@ Email: {Email}
   <data name="HostingRequest.Decline" xml:space="preserve">
     <value>Відхилити</value>
   </data>
+  <data name="Account.Roles" xml:space="preserve">
+    <value>Ролі</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>

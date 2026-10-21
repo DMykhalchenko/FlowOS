@@ -35,18 +35,19 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Contains("dock-wrap", cut.Markup);
     }
 
-    // #7053 — the role badge is at the LEFT of the bar, inside the brand cluster right after the wordmark; the
-    // right-hand actions hold no role control.
+    // Owner 2026-10-21 (21d §3, 21f §4, 21i §2; boards NavPhoneHost, NavPhoneStudent, NavRules): the header holds THREE things — the wordmark, the bell and the avatar. No role chip (the role is a category of
+    // the filter) and no search lens (so is the search). The positive half is in the same test: the three are found, so «nothing else» means something.
     [Fact]
-    public void RoleBadge_SitsInTheBrandCluster_AfterTheWordmark_NotAmongTheActions()
+    public void Header_HoldsTheWordmark_TheBell_AndTheAvatar_AndNothingElse()
     {
         var cut = RenderShell();
+        var header = cut.Find("header.flow-header");
 
-        var cluster = cut.Find(".flow-brand-cluster");
-        Assert.NotNull(cluster.QuerySelector(".frb-trigger"));
-        Assert.True(cluster.QuerySelector("a.flow-brand")!.CompareDocumentPosition(
-            cluster.QuerySelector(".frb")!).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
-        Assert.Empty(cut.Find(".flow-header-actions").QuerySelectorAll(".frb"));
+        Assert.NotNull(header.QuerySelector("a.flow-brand"));          // the wordmark
+        Assert.NotNull(header.QuerySelector("a.flow-hact"));           // the bell
+        Assert.NotNull(header.QuerySelector("a.fam-trigger"));         // the avatar
+        Assert.Empty(header.QuerySelectorAll("button, input, form"));  // no chip, no lens, no switch of any kind
+        Assert.Equal(3, header.QuerySelectorAll("a").Length);
     }
 
     // page-canon §1 (#2609): the top-bar right cluster is bell + one account trigger now — language/theme/sign-out/

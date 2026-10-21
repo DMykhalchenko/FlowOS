@@ -16,13 +16,13 @@ namespace FlowOS.Tests.Component;
 // therefore saw two near-synonymous nouns: one puts on a hat you own, the other CREATES a role you do
 // not have, and nothing said which was which.
 //
-// Canon had specified the answer all along (FlowRoleBadge spec / #2890 — «стати викладачем»,
+// Canon had specified the answer all along (AccountRoleRows spec / #2890 — «стати викладачем»,
 // «відкрити студію»; mockup — a ＋ crest and the take accent). This was code drifting from canon, not an
 // open design question, which is why the fix changed no spec.
 //
 // Split deliberately: the LABEL is chosen in MainLayout, the VISUAL DISTINCTION lives in the component.
 // They failed independently and a single test over one of them would have left the other free to regress.
-public sealed class RoleBadgeActivationRowTests : FlowOSTestContext
+public sealed class AccountRoleActivationRowTests : FlowOSTestContext
 {
     // The row a person actually reads. Asserted under the Ukrainian culture on purpose: under `en` the
     // retired key and the correct one both render plausible English, so an en-only assertion passes on
@@ -62,10 +62,8 @@ public sealed class RoleBadgeActivationRowTests : FlowOSTestContext
             held: [new FacetOption(AppFacet.Student, "Учень"), new FacetOption(AppFacet.Teacher, "Викладач")],
             activatable: [new FacetActivation(AppFacet.Host, "Відкрити студію", IsPost: false, "/onboarding/host")]);
 
-        cut.Find(".frb-trigger").Click();
-
-        var activationRows = cut.FindAll(".frb-item--activate");
-        var switchRows = cut.FindAll(".frb-item:not(.frb-item--activate)");
+        var activationRows = cut.FindAll(".arr-row--activate");
+        var switchRows = cut.FindAll(".arr-row:not(.arr-row--activate)");
 
         Assert.Single(activationRows);
         Assert.Contains("Відкрити студію", activationRows[0].TextContent, StringComparison.Ordinal);
@@ -79,13 +77,12 @@ public sealed class RoleBadgeActivationRowTests : FlowOSTestContext
     {
         Services.AddScoped<IClientPermissionCheck>(_ => new HoldsNothingElse());
         var shell = RenderShell();
-        shell.Find(".frb-trigger").Click();
-        return shell.Find(".frb-panel").InnerHtml;
+        return shell.Find(".arr").InnerHtml;
     }
 
-    private IRenderedComponent<FlowRoleBadge> RenderMenuWith(
+    private IRenderedComponent<AccountRoleRows> RenderMenuWith(
         IReadOnlyList<FacetOption> held, IReadOnlyList<FacetActivation> activatable)
-        => Render<FlowRoleBadge>(p => p
+        => Render<AccountRoleRows>(p => p
             .Add(c => c.AriaLabel, "Account")
             .Add(c => c.HeldFacets, held)
             .Add(c => c.ActivatableFacets, activatable)
@@ -99,7 +96,11 @@ public sealed class RoleBadgeActivationRowTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<MainLayout>(layout => layout
-                .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
+                .Add(p => p.Body, (RenderFragment)(builder =>
+                {
+                    builder.OpenComponent<FlowOS.Web.Components.Pages.Account.AccountPage>(0);
+                    builder.CloseComponent();
+                }))));
     }
 
     private sealed class HoldsNothingElse : IClientPermissionCheck

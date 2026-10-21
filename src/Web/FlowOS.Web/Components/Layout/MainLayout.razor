@@ -36,31 +36,19 @@
     <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>
     <div class="flow-main">
         <header class="flow-header">
-            <div class="flow-brand-cluster">
-                <a class="flow-brand" href="/calendar">
-                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
-                </a>
-                @* #7053 — the role badge sits at the LEFT, directly after the wordmark (owner, 2026-10-07): the
-                   role is the context the page is in, so it reads with the brand; the right side keeps the
-                   actions. It carries the facet switch and the activation rows. *@
-                <AuthorizeView>
-                    <Authorized>
-                        <FlowRoleBadge AriaLabel="@Localizer["Header.RoleBadge"]"
-                                       HeldFacets="_facets"
-                                       ActivatableFacets="_activatable"
-                                       ActiveFacetValue="_activeFacet" />
-                    </Authorized>
-                </AuthorizeView>
-            </div>
+            @* Owner 2026-10-21 (21:43, 21d §3 / 21f §4 / 21i §2; boards NavPhoneHost, NavPhoneStudent, NavRules): the phone and tablet header holds THREE things — the wordmark, the bell and the avatar.
+               The role chip and the search lens are gone: the role is a category of the filter («Роль», D13) and so is the search («Пошук», D13-F3). The facet is still switched, and a role still
+               activated, in Профіль → Ролі (RolesSettingsBody) — the avatar leads there. *@
+            <a class="flow-brand" href="/calendar">
+                <FlowWordmark Size="FlowWordmarkSize.Nav" />
+            </a>
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
                         @* #2609 — the bar holds the bell (glanceable, badge-counted — the one signal worth seeing
                            without opening anything) and one account-menu trigger. Everything the flat
                            logout/language/gear/theme row used to hold standalone is one tap inside
-                           FlowAccountMenu (page-canon §1). #6172 adds the search, left of the bell, on every
-                           authenticated page: it searches every feed cell, so it belongs to no one page. *@
-                        <FlowHeaderSearch />
+                           FlowAccountMenu (page-canon §1). *@
                         <InboxLiveRefresh OnSignal="RefreshFromSignalAsync" />
                         <span class="flow-header-badge-wrap">
                             @* D46-N3 (#7655): the «Вхідні» key is the bell, and its NAME carries the count for a reader
@@ -124,7 +112,7 @@
     private const string MainLandmarkId = "flow-main";
 
     private void RebuildAccountSurface() =>
-        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks);
+        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet);
 
     // The bell counts what «Вхідні» shows: the events (notifications) and the unread conversations, each from its own authority-filtered query.
     private int TotalUnread => _unreadCount + _conversationUnread;
