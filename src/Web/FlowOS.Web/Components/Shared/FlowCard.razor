@@ -13,7 +13,7 @@
 @* #7315 — behind `Release.Feed.ClassRow` a class is drawn by the one-line class row (FlowClassRow); every other item, and every class while the flag is off, is the card below. *@
 @if (_classRow)
 {
-    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@HideEyebrow" Alert="@ClassAlert" AlertKind="@ClassAlertKind" />
+    <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(HideStudio ?? HideEyebrow)" Alert="@ClassAlert" AlertKind="@ClassAlertKind" />
 }
 else
 {
@@ -237,6 +237,9 @@ else
 
     /// <summary>The alert an open ActionItem asks for on this class («Відмітьте присутніх»), supplied by the host that read the items; only the class row draws it.</summary>
     [Parameter] public string? ClassAlert { get; set; }
+
+    /// <summary>Whether a CLASS row drops its studio, decided by the host over its loaded set (#8166: a set of one studio names none). Null = follow <see cref="HideEyebrow"/>, the old card's rule.</summary>
+    [Parameter] public bool? HideStudio { get; set; }
 
     [Parameter] public FlowOS.Web.Feed.ClassRowAlertKind ClassAlertKind { get; set; } = FlowOS.Web.Feed.ClassRowAlertKind.MarkAttendance;
 
