@@ -18,6 +18,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate _releaseGate;
     private readonly StudentFeedSource _student;
     private readonly StudentCommitmentFeedSource _commitments;
+    private readonly StudentQueuedFeedSource _queued;
     private readonly TrustReflectionFeedSource _reflections;
     private readonly TeacherCommitmentFeedSource _teacherCommitments;
     private readonly HostCommitmentFeedSource _hostCommitments;
@@ -63,6 +64,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     public DefaultActiveFeedStore(
         StudentFeedSource student,
         StudentCommitmentFeedSource commitments,
+        StudentQueuedFeedSource queued,
         TrustReflectionFeedSource reflections,
         TeacherCommitmentFeedSource teacherCommitments,
         HostCommitmentFeedSource hostCommitments,
@@ -101,6 +103,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _releaseGate = releaseGate;
         _student = student;
         _commitments = commitments;
+        _queued = queued;
         _reflections = reflections;
         _teacherCommitments = teacherCommitments;
         _hostCommitments = hostCommitments;
@@ -559,6 +562,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var ownedSlots = await SafeLoadAsync("actual:owned-practitioner-slots", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
         var commitments = MergeOwnedSlots(studentCommitments, ownedSlots);
 
+        // #8147 — the classes the person WAITS for, as their own rows («у черзі · N»). Only the class row speaks of them, so the read happens only while `Release.Feed.ClassRow`
+        // is on; a failed read is no rows, never no feed (SafeLoadAsync).
+        if (_releaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow))
+        {
+            var queued = await SafeLoadAsync("actual:queued", () => _queued.GetAsync(actorId, from, to)).ConfigureAwait(false);
+            commitments = [.. commitments, .. queued];
+        }
+
         // Tracked open slots are forward-only — clamp their window start to «зараз» so stale past-week
         // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
         // Each tracked lens is guarded: a failing follow query (e.g. a missing edges table) must not
@@ -722,9 +733,17 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             .Where(c => c.BookingId.HasValue)
             .GroupBy(c => c.Id)
             .ToDictionary(g => g.Key, g => g.First().BookingId!.Value);
+        // #8147 — the classes the person waits for: a tracked twin of one keeps its richer projection and gains the place, as a booked one gains the booking.
+        var queuedBySlot = commitments
+            .Where(c => c.ViewerQueuePlace is > 0)
+            .GroupBy(c => c.Id)
+            .ToDictionary(g => g.Key, g => g.First().ViewerQueuePlace!.Value);
         var trackedSlots = tracked.Select(t => t.Id).ToHashSet();
 
-        var merged = tracked.Select(t => bookedBySlot.TryGetValue(t.Id, out var bookingId) ? AsBooked(t, bookingId) : t);
+        var merged = tracked.Select(t =>
+            bookedBySlot.TryGetValue(t.Id, out var bookingId) ? AsBooked(t, bookingId)
+            : queuedBySlot.TryGetValue(t.Id, out var place) ? AsQueued(t, place)
+            : t);
         var ownOnly = commitments.Where(c => !trackedSlots.Contains(c.Id));
         return merged.Concat(ownOnly).DistinctBy(i => i.Id).ToList();
     }
@@ -753,6 +772,21 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         Location: tracked.Location,
         BookingId: bookingId,
         DisciplineElement: tracked.AccentElement);
+
+    // #8147 — a tracked (open-slot) item as one the person waits for: the same projection, with their place in the line and no booking.
+    private static FeedEventItemDto AsQueued(IEventFeedItem tracked, int place) => new(
+        SlotId: tracked.Id,
+        Title: tracked.Title,
+        StartUtc: tracked.StartUtc,
+        EndUtc: tracked.EndUtc,
+        StudioName: tracked.StudioName,
+        InstructorDisplayName: tracked.InstructorName ?? string.Empty,
+        CapacityTotal: tracked.CapacityTotal,
+        CapacityBooked: tracked.CapacityBooked,
+        InstructorPhotoUrl: tracked.InstructorPhotoUrl,
+        Location: tracked.Location,
+        DisciplineElement: tracked.AccentElement,
+        QueuePlace: place);
 
     // «Обране» (#2412) — one lens over everything the student follows: the followed teachers' AND followed
     // studios' upcoming public slots, merged and deduped by slot (a slot reachable via both a followed

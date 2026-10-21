@@ -15,13 +15,13 @@ public sealed class ClassRowPolicyTests
     private static FeedEventItemDto Item(
         TimeSpan? startsIn = null, int minutes = 60, int capacity = 12, int? booked = 3, Guid? bookingId = null,
         ViewerAttendanceMark past = ViewerAttendanceMark.Unknown, int? attended = null, BookingPaymentMark payment = BookingPaymentMark.None,
-        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false, int? queue = null)
+        DateTimeOffset? original = null, DateTimeOffset? resume = null, bool individual = false, int? queue = null, int? place = null)
     {
         var start = Now + (startsIn ?? TimeSpan.FromHours(2));
         return new FeedEventItemDto(
             Guid.NewGuid(), "Вечірня віньяса", start, start.AddMinutes(minutes), "Студія", "Марія Бондар", CapacityTotal: capacity, CapacityBooked: booked,
             BookingId: bookingId, PastMark: past, AttendedCount: attended, PaymentMark: payment, IsIndividual: individual,
-            OriginalStart: original, ResumeAt: resume, QueueCount: queue);
+            OriginalStart: original, ResumeAt: resume, QueueCount: queue, QueuePlace: place);
     }
 
     private sealed record CancelledItem(IEventFeedItem Inner) : IEventFeedItem
@@ -57,6 +57,19 @@ public sealed class ClassRowPolicyTests
     [InlineData(null, "")]
     public void TeacherShort_IsFirstNameAndTheLastInitial(string? full, string expected) =>
         Assert.Equal(expected, ClassRowPolicy.TeacherShort(full));
+
+    // #8147, board Statuses: the waiting person's own row says «у черзі · N» in the «yours» slot — after «записано», before capacity — and a booking outranks a place in the line.
+    [Fact]
+    public void AClassThePersonWaitsFor_SaysTheirPlace_AheadOfCapacity_AndABookingOutranksIt()
+    {
+        var queued = Facts(Item(booked: 12, place: 2));
+        Assert.Equal(ClassRowStateKind.Queued, queued.State);
+        Assert.Equal(2, queued.StateFirst);
+
+        Assert.Equal(ClassRowStateKind.Booked, Facts(Item(bookingId: Guid.NewGuid(), place: 2)).State);
+        Assert.Equal(ClassRowStateKind.Paused, Facts(Item(resume: Now + TimeSpan.FromHours(3), place: 2)).State);
+        Assert.Equal(ClassRowStateKind.Full, Facts(Item(booked: 12)).State);   // the control: with no place the same class is simply full
+    }
 
     [Fact]
     public void TheHostsUnpaidLine_CarriesTheDashedMoneyMark_AndTheLineIsTheKindItWas()

@@ -14,6 +14,7 @@ public enum ClassRowStateKind
     Now,
     Paused,
     Booked,
+    Queued,
     Capacity,
     Full,
     Attended,
@@ -150,6 +151,8 @@ public static class ClassRowPolicy
             return (ClassRowStateKind.Now, 0, 0);
         if (item.BookingId.HasValue)
             return (ClassRowStateKind.Booked, 0, 0);
+        if (item.ViewerQueuePlace is > 0 and var place)
+            return (ClassRowStateKind.Queued, place, 0);
         if (item.IsIndividual || item.CapacityTotal <= 0 || item.CapacityBooked is not { } booked)
             return (ClassRowStateKind.None, 0, 0);
 

@@ -19,12 +19,12 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     private static FeedEventItemDto Item(
         TimeSpan? startsIn = null, int minutes = 60, int? booked = 3, Guid? bookingId = null, int? attended = null,
         BookingPaymentMark payment = BookingPaymentMark.None, ClassFormat format = ClassFormat.InPerson, DateTimeOffset? original = null,
-        DateTimeOffset? resume = null, string studio = "Простір Дихання", string teacher = "Марія Бондар", int? queue = null)
+        DateTimeOffset? resume = null, string studio = "Простір Дихання", string teacher = "Марія Бондар", int? queue = null, int? place = null)
     {
         var start = Now + (startsIn ?? TimeSpan.FromHours(2));
         return new FeedEventItemDto(
             Guid.NewGuid(), "Вечірня віньяса", start, start.AddMinutes(minutes), studio, teacher, CapacityTotal: 12, CapacityBooked: booked, BookingId: bookingId,
-            AttendedCount: attended, PaymentMark: payment, Format: format, OriginalStart: original, ResumeAt: resume, QueueCount: queue);
+            AttendedCount: attended, PaymentMark: payment, Format: format, OriginalStart: original, ResumeAt: resume, QueueCount: queue, QueuePlace: place);
     }
 
     private IRenderedComponent<FlowClassRow> Render(IEventFeedItem item, bool clickable = false, bool hideEyebrow = true, string? alert = null) =>
@@ -36,6 +36,18 @@ public sealed class FlowClassRowTests : FlowOSTestContext
             if (clickable)
                 p.Add(x => x.OnOpen, EventCallback.Factory.Create(this, () => { }));
         });
+
+    // #8147: the person's own place in the line is the row's state — «у черзі · 2», no «+N» mark (that is the host's count) — and the row's name carries it.
+    [Fact]
+    public void AClassThePersonWaitsFor_SaysInQueueAndThePlace_AsItsState()
+    {
+        var cut = Render(Item(booked: 12, place: 2));
+
+        Assert.Equal("in queue · 2", cut.Find(".cr-s").TextContent.Trim());
+        Assert.Contains("cr-s--queued", cut.Find(".cr-s").ClassName);
+        Assert.Empty(cut.FindAll(".cr-mk--queue"));
+        Assert.Contains("in queue · 2", cut.Find(".cr").GetAttribute("aria-label"));
+    }
 
     [Fact]
     public void AFullClassWithAQueue_DrawsPlusN_BesideFull_AndNamesItInTheRowsName()

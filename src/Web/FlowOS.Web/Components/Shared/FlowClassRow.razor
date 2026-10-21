@@ -137,6 +137,7 @@ else
         ClassRowStateKind.Now => Localizer["ClassRow.StateNow"],
         ClassRowStateKind.Paused => Localizer["ClassRow.StatePaused"],
         ClassRowStateKind.Booked => Localizer["ClassRow.StateBooked"],
+        ClassRowStateKind.Queued => string.Format(Localizer["ClassRow.StateQueued"].Value, _facts.StateFirst),
         ClassRowStateKind.Capacity => $"{_facts.StateFirst}/{_facts.StateSecond}",
         ClassRowStateKind.Full => Localizer["ClassRow.StateFull"],
         ClassRowStateKind.Attended => Localizer["ClassRow.StateAttended"],

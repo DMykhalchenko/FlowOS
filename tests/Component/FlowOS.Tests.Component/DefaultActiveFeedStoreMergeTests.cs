@@ -88,6 +88,25 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(12, item.CapacityTotal);
     }
 
+    // #8147 — a class the person WAITS for that is also a tracked (followed) slot keeps the tracked projection and gains the place, with no booking; a queued class nobody tracks stands alone.
+    [Fact]
+    public void AQueuedTrackedSlot_KeepsTheTrackedProjection_AndGainsThePlace_WithNoBooking()
+    {
+        var slotId = Guid.NewGuid();
+        var tracked = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: "Olena", capacity: 12, bookingId: null);
+        var queued = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: null, capacity: 0, bookingId: null, place: 3);
+
+        var merged = Assert.Single(DefaultActiveFeedStore.MergeActual([queued], [tracked]));
+
+        Assert.Equal(3, merged.ViewerQueuePlace);
+        Assert.Null(merged.BookingId);
+        Assert.Equal("Olena", merged.InstructorName);
+        Assert.Equal(12, merged.CapacityTotal);
+
+        var alone = Assert.Single(DefaultActiveFeedStore.MergeActual([queued], []));
+        Assert.Equal(3, alone.ViewerQueuePlace);
+    }
+
     // #6962 — the leg a tracked row came from is its calendar source; a booked twin is a commitment (Own).
     [Fact]
     public void WithSource_StampsOnlyTheTrackedSlotShapes_AndABookedTwinReturnsToOwn()
@@ -229,13 +248,15 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.False(DefaultActiveFeedStore.IsCalendarEventRole(FeedRole.Practitioners));
     }
 
-    private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId)
-        => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId);
+    private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId, int? place = null)
+        => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId) { Place = place };
 
     private sealed record TestItem(
         Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc,
         string StudioName, string? Instructor, int CapacityTotal, Guid? BookingId) : IEventFeedItem
     {
+        public int? Place { get; init; }
+        int? IEventFeedItem.ViewerQueuePlace => Place;
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => null;
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;

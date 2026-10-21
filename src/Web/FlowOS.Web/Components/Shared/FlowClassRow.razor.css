@@ -68,7 +68,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font: 13px var(--sans);
-    color: var(--sumi-3);
+    color: var(--sumi-2);
 }
 
 .cr-m {
@@ -98,7 +98,7 @@
     align-items: center;
     gap: 8px;
     justify-self: end;
-    font: 600 13px var(--sans);
+    font: 600 14px var(--sans);
     white-space: nowrap;
 }
 
@@ -106,6 +106,10 @@
 .cr-s--booked,
 .cr-s--attended {
     color: var(--take-ink);
+}
+
+.cr-s--queued {
+    color: var(--sumi-2);
 }
 
 .cr-s--paused {
