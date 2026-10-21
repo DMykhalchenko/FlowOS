@@ -1051,6 +1051,33 @@
     }
 }
 
+/* C6b (#8201) — the classes of the month BY DAY under the grid, behind Release.Calendar.PhoneBoards. Below 768 only: the list takes the place of the day sheet. */
+.fcal-bydays { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-panel { display: none; }
+
+    .fcal-shell--phone .fcal-bydays {
+        display: block;
+        padding: 12px 16px 0;
+    }
+
+    .fcal-shell--phone .fcal-byday-hdr {
+        margin: 16px 0 6px;
+        font: 600 13px/1.2 var(--sans);
+        color: var(--sumi-2);
+    }
+}
+
+/* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1), behind Release.Calendar.PhoneBoards: the row that is display:none below 768 is shown so the filter's own
+   phone half (the fixed FAB, the fan, the card) is drawn, and the old «Фільтр подій» tags block gives way to it. The row's pills are hidden by FlowFilter's own rule below 768. */
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-filter-row { display: block; }
+    .fcal-shell--phone .fcal-filter { display: none; }
+}
+
+
+
 /* ── #8201 C3 — the month cell of DeskCalMonth, from 768 px: hairline cells, the day number in a disc (today green), «● 18:30 Назва» rows, three at most, «+N ще».
    Below 768 the cell keeps its rounded plate and the spines (C6 changes the phone). The day panel is not drawn from 768: a class opens from its row. ── */
 .fcal-desk-rows,

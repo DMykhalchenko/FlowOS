@@ -302,6 +302,48 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(2, afterTwo);
     }
 
+    [Fact]
+    public async Task RoleFilter_OffersTheRolesTheWindowCarries_NarrowsByThem_AndResetBringsThemBack()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Teach", today, "hatha") with { RoleValue = CalendarEventRole.Teaching },
+            Class("Own", today, "hatha") with { RoleValue = CalendarEventRole.OwnSpace },
+            Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
+            Class("Followed", today, "hatha"),
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        Assert.NotNull(cut.Find(".ff-row .ff-pill[data-category='role']"));
+        var all = LinesOnToday(cut);
+        Assert.Equal(4, all);
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='role']").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[0].Click());
+        Assert.Equal(1, LinesOnToday(cut));
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[1].Click());
+        Assert.Equal(2, LinesOnToday(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-reset").Click());
+        Assert.Equal(all, LinesOnToday(cut));
+    }
+
+    [Fact]
+    public async Task RoleFilter_IsNotOffered_WhenTheWindowCarriesOneRoleOnly()
+    {
+        var today = StudioToday;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
+                [Class("A", today, "hatha") with { RoleValue = CalendarEventRole.Teaching }, Class("B", today, "vinyasa") with { RoleValue = CalendarEventRole.Teaching }])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        Assert.Empty(cut.FindAll(".ff-row .ff-pill[data-category='role']"));
+    }
+
     // ── #8201 C3 — the month cell of DeskCalMonth: «● 18:30 Назва», three at most, «+N ще»; a role dot; the key of the dots ──
 
     private static TestCalItem OnTodayAt(string title, int hour, CalendarEventRole? role = null)
