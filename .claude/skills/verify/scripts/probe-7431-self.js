@@ -31,6 +31,8 @@ async function main() {
   await fillAndSubmitLogin(send, email, pass); await sleep(3500);
   await setDeviceMetrics(send, W, H, { mobile: true });
 
+  if ((JSON.parse(await readTheme())).documentElement !== theme) { console.error('ERR theme'); process.exit(1); }
+
   const d = new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10);
   await nav(send, base + '/admin/schedule/new?date=' + d); await sleep(2500);
   console.log('row before:', await evaluate(send, `(document.querySelector('.wzr-row')||{}).innerText?.replace(/\\n/g,' | ')`));

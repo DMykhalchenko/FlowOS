@@ -630,4 +630,24 @@ public sealed class EventWizardModelTests
         Assert.NotNull(model.HallId);
         Assert.False(model.IsSelf);
     }
+
+    // Choosing the studio's own space again after «особисто» gives back the studio's roster, not the studio's choices: the hall and the teacher were cleared and are
+    // chosen anew; nothing is restored behind the person's back (review of #8193).
+    [Fact]
+    public void ReturningFromInPersonToTheStudio_LeavesThePlaceAnAddress_AndNoHallNoTeacher_ToChooseAnew()
+    {
+        var model = Valid();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetHall(Guid.NewGuid(), 12);
+        model.InstructorId = Guid.NewGuid();
+        model.SetOrganiser(EventOrganiser.Self);
+
+        model.SetOrganiser(EventOrganiser.OwnSpace);
+
+        Assert.False(model.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, model.Place);
+        Assert.Null(model.HallId);
+        Assert.Null(model.InstructorId);
+        Assert.Contains(WhoError.TeacherRequired, model.ValidateWho());   // the studio asks for a teacher again
+    }
 }

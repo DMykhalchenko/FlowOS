@@ -2132,6 +2132,21 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(EventWizardModel.DefaultSeriesCount, _scheduleClient.LastVenuelessSeriesCount);
     }
 
+    // A session with no platform actor cannot own a personal class: the person is told, not left on a page that did nothing (review of #8193).
+    [Fact]
+    public async Task EventWizardSelf_WithNoActor_ShowsAMessage_AndCreatesNothing()
+    {
+        WizardFlagOn();
+        var cut = RenderPage();
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        Assert.False(_scheduleClient.VenuelessCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
     // The studio's own organiser is unchanged by any of the above: the same model with the default organiser still creates in the studio.
     [Fact]
     public async Task EventWizard_WithTheStudiosOwnOrganiser_StillCreatesInTheStudio()

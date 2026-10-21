@@ -1426,7 +1426,11 @@ else
                 if (wizard.IsSelf)
                 {
                     if (actor is not { } teacher)
+                    {
+                        _isSuccess = false;
+                        _message = Shared["Common.UnexpectedError"];
                         return;
+                    }
 
                     await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
@@ -1452,7 +1456,11 @@ else
                 if (wizard.IsSelf)
                 {
                     if (actor is not { } teacher)
+                    {
+                        _isSuccess = false;
+                        _message = Shared["Common.UnexpectedError"];
                         return;
+                    }
 
                     await ScheduleClient.CreateVenuelessSlotAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
