@@ -2757,6 +2757,39 @@ Email: {Email}
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
     <value>Ціна — ціле число гривень, від 1 до 1 000 000.</value>
   </data>
+  <data name="Wizard.Premises.Hours" xml:space="preserve">
+    <value>Години для оренди</value>
+  </data>
+  <data name="Wizard.Premises.HoursDaily" xml:space="preserve">
+    <value>Щодня 8–22</value>
+  </data>
+  <data name="Wizard.Premises.HoursWeekdays" xml:space="preserve">
+    <value>Будні 9–21</value>
+  </data>
+  <data name="Wizard.Premises.HoursCustom" xml:space="preserve">
+    <value>Свої</value>
+  </data>
+  <data name="Wizard.Premises.HoursOpen" xml:space="preserve">
+    <value>відкрито</value>
+  </data>
+  <data name="Wizard.Premises.HoursClosed" xml:space="preserve">
+    <value>закрито</value>
+  </data>
+  <data name="Wizard.Premises.HoursFrom" xml:space="preserve">
+    <value>З</value>
+  </data>
+  <data name="Wizard.Premises.HoursTo" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="Wizard.Premises.HoursSpanInvalid" xml:space="preserve">
+    <value>{0}: «До» має бути пізніше за «З».</value>
+  </data>
+  <data name="Wizard.Premises.HoursNoDay" xml:space="preserve">
+    <value>Відкрийте хоча б один день — зал без годин не здається в оренду.</value>
+  </data>
+  <data name="Wizard.Premises.NoEvening" xml:space="preserve">
+    <value>Години закінчуються до вечора — вечірньої ціни немає.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Заняття</value>
   </data>

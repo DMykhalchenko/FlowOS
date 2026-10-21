@@ -52,7 +52,7 @@ else
             }
             else
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" Quota="_quota" />
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" Quota="_quota" />
             }
         }
         else
@@ -71,7 +71,7 @@ else
             }
             else if (_step == 5)
             {
-                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" />
+                <PremisesStepFive @bind-HourPrice="_hourPrice" @bind-EveningPrice="_eveningPrice" @bind-Hours="_hours" />
             }
             else if (_step == 3)
             {
@@ -97,6 +97,7 @@ else
     private CroppedImage? _hallPhoto;
     private PremisesProfileDto? _profile;
     private RentableHallQuotaDto? _quota;
+    private PremisesHoursChoice _hours = PremisesHoursChoice.Daily;
     private string _hourPrice = string.Empty;
     private string _eveningPrice = string.Empty;
     private PremisesKind _kind = PremisesKind.Studio;

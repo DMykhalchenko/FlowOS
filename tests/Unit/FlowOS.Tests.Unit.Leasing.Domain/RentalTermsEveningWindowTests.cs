@@ -343,3 +343,66 @@ public sealed class RentalTermsEveningWindowTests
         RentalTerms.EnsureOnStep(start, start.AddMinutes(90), Kyiv);
     }
 }
+
+// #8146 — the evening a form should OFFER for given hours: the default 18–22 clipped to every open day, so the domain's own rule (`evening_outside_rental_hours`) is never hit.
+public sealed class RentalTermsEveningWindowWithinTests
+{
+    private static RentalHours Weekdays(int from, int to) =>
+        RentalHours.Of(new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday }.Select(d => (d, from, to)));
+
+    [Fact]
+    public void TheDailyPreset_KeepsTheDefaultEvening()
+    {
+        var window = RentalTerms.EveningWindowWithin(RentalHours.Of(Enum.GetValues<DayOfWeek>().Select(d => (d, 8 * 60, 22 * 60))));
+
+        Assert.Equal((new TimeOnly(18, 0), 22 * 60), window);
+    }
+
+    [Fact]
+    public void TheWeekdaysPreset_ClipsTheEveningToTheHoursItEndsAt()
+    {
+        var window = RentalTerms.EveningWindowWithin(Weekdays(9 * 60, 21 * 60));
+
+        Assert.Equal((new TimeOnly(18, 0), 21 * 60), window);
+    }
+
+    [Fact]
+    public void TheEarliestEndAndTheLatestStartOfAnyOpenDayWin()
+    {
+        var hours = RentalHours.Of([(DayOfWeek.Monday, 8 * 60, 22 * 60), (DayOfWeek.Tuesday, 19 * 60, 23 * 60), (DayOfWeek.Wednesday, 10 * 60, 20 * 60)]);
+
+        Assert.Equal((new TimeOnly(19, 0), 20 * 60), RentalTerms.EveningWindowWithin(hours));
+    }
+
+    [Fact]
+    public void TheBoundsMoveInwardOntoTheHalfHourGrid()
+    {
+        var hours = RentalHours.Of([(DayOfWeek.Monday, 18 * 60 + 10, 21 * 60 + 40)]);
+
+        Assert.Equal((new TimeOnly(18, 30), 21 * 60 + 30), RentalTerms.EveningWindowWithin(hours));
+    }
+
+    [Theory]
+    [InlineData(8, 17)]    // the hall closes before the evening starts
+    [InlineData(23, 24)]   // it opens after the evening has ended
+    public void WhenTheHoursLeaveNoEvening_ThereIsNone(int fromHour, int toHour) =>
+        Assert.Null(RentalTerms.EveningWindowWithin(Weekdays(fromHour * 60, toHour * 60)));
+
+    [Fact]
+    public void ClosedHours_HaveNoEvening() => Assert.Null(RentalTerms.EveningWindowWithin(RentalHours.Closed));
+
+    [Theory]
+    [InlineData(9, 21)]
+    [InlineData(8, 22)]
+    [InlineData(18, 20)]
+    public void WhatItOffers_IsWhatTheDomainAccepts(int fromHour, int toHour)
+    {
+        var hours = Weekdays(fromHour * 60, toHour * 60);
+        var window = RentalTerms.EveningWindowWithin(hours)!.Value;
+
+        var terms = RentalTerms.Create(
+            TenantId.New(), null, 30_000, 40_000, window.From, window.ToMinutes, false, ConfirmationMode.Manual, 24, [], hours, true, DateTimeOffset.UtcNow);
+
+        Assert.Equal(window.ToMinutes, terms.EveningToMinutes);
+    }
+}
