@@ -64,7 +64,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    <EventWizardHost Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -714,6 +714,7 @@ else
         }
     }
     private IReadOnlyList<HallDto> _halls = [];
+    private IReadOnlyList<WizardRental> _rentals = [];
     private string? _selectedHallId;
     private bool _hallsLoaded;
 
@@ -1462,10 +1463,23 @@ else
                         return;
                     }
 
-                    await ScheduleClient.CreateVenuelessSlotAsync(
-                        teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
-                        online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                        eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink);
+                    if (!online && wizard.Place == EventPlace.InStudio && wizard.RentalStudioId is { } rentedStudio && wizard.RentalHallId is { } rentedHall)
+                    {
+                        // A class in a rented hall: her own draft with no studio, placed in the studio's hall (the place-in-leased-hall command checks the rental covers the
+                        // whole class), then opened for booking under the studio's tenant — the owner stays her, the venue becomes the studio (DEC-362 B-5).
+                        var draftId = await ScheduleClient.CreateSlotDraftAsync(
+                            null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
+                            priceKopecks, description, format, meetingLink, CancellationToken.None);
+                        await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
+                        await ScheduleClient.OpenSlotAsync(new TenantId(rentedStudio), draftId, CancellationToken.None);
+                    }
+                    else
+                    {
+                        await ScheduleClient.CreateVenuelessSlotAsync(
+                            teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
+                            online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
+                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink);
+                    }
                 }
                 else
                 {
@@ -1508,7 +1522,32 @@ else
 
         _payContextLoaded = true;
         await LoadPaymentContextAsync();
+        await LoadRentalsAsync();
         StateHasChanged();
+    }
+
+    // #7431 / D21-O4 — the halls the teacher rents from other studios (a live lease for a NAMED hall), for the wizard's «особисто» step «Де». Read after the first render and
+    // only while the personal path is on; a failed read leaves the list empty — the step then offers «Знайти зал» and «Інше місце», and the server decides coverage again on save.
+    private async Task LoadRentalsAsync()
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf) || await GetActorIdAsync() is not { } actor)
+            return;
+
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            _rentals =
+            [
+                .. (await HostLeases.GetForGranteeAsync(actor, CancellationToken.None))
+                    .Where(l => l.Status == "Active" && l.HallId is not null && !string.IsNullOrWhiteSpace(l.HallName) && l.EffectiveToUtc > now)
+                    .OrderBy(l => l.EffectiveFromUtc)
+                    .Select(l => new WizardRental(l.StudioTenantId, l.HallId!.Value, l.HallName!, l.StudioName, l.EffectiveFromUtc, l.EffectiveToUtc)),
+            ];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the teacher's rentals for the wizard failed");
+        }
     }
 
     // #5571 — extracted so a later hall change (`OnHallChanged`, below) can re-derive the same context

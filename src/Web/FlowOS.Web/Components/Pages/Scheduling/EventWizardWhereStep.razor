@@ -1,9 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using System.Globalization
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
+@inject NavigationManager Navigation
+@inject StudioTime StudioClock
 
 @* #7317 step 3 «Де» (docs/ui/pages/admin/schedule/new/spec.md → The five steps), slice S3a: the format as an underlined
    segment (Офлайн · Онлайн · Онлайн + офлайн, DEC-196 — «Онлайн + офлайн» is drawn per canon though its domain slice
@@ -27,16 +30,20 @@
 
     @if (Model.IsOffline)
     {
-        @* «Особисто» has no studio hall: the place is an address of her own until the rented halls (D21-O4, board EventWherePersonal) arrive in their slice. *@
-        @if (!Model.IsEditing && !Model.IsSelf)
+        @* A rented hall is one class in one window (D21-O4): a personal SERIES has no rental to sit in, so it is held «Інше місце» and the choice is not offered. *@
+        @if (!Model.IsEditing && !(Model.IsSelf && Model.IsSeries))
         {
             <div class="wzd-group">
                 <div class="wzd-head"><span class="wzd-label">@Shared["Wizard.Where.Place"]</span></div>
-                <FlowSegmented Items="_placeLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
+                <FlowSegmented Items="PlaceLabels" AriaLabel="@Shared["Wizard.Where.Place"].Value" ActiveIndex="(int)Model.Place" ActiveIndexChanged="OnPlaceChanged" />
             </div>
         }
 
-        @if (Model.Place == EventPlace.InStudio)
+        @if (Model.Place == EventPlace.InStudio && Model.IsSelf)
+        {
+            @RentalsBlock()
+        }
+        else if (Model.Place == EventPlace.InStudio)
         {
             <FlowEntityPicker T="HallDto"
                               RootClass="wzd-hall"
@@ -98,6 +105,9 @@
     // The studio's halls, loaded once by the create page and passed down — the wizard runs no query of its own.
     [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
 
+    // The teacher's rentals (live leases for a named hall), read once by the page — used only for «особисто».
+    [Parameter] public IReadOnlyList<WizardRental> Rentals { get; set; } = [];
+
     private string[] _formatLabels = [];
     private string[] _placeLabels = [];
     private IReadOnlyList<FlowDataGridColumn<HallDto>> _hallColumns = [];
@@ -105,10 +115,22 @@
     // The display order of the format segment, decoupled from the enum's numeric values (it maps to ClassFormat at save).
     private static readonly EventFormat[] FormatOrder = [EventFormat.Offline, EventFormat.Online, EventFormat.Hybrid];
 
+    private string[] _rentedPlaceLabels = [];
+
+    private string[] PlaceLabels => Model.IsSelf ? _rentedPlaceLabels : _placeLabels;
+
+    protected override void OnParametersSet()
+    {
+        // A personal series cannot sit in a rental, so it never keeps that choice.
+        if (Model.IsSelf && Model.IsSeries && Model.Place == EventPlace.InStudio)
+            Model.SetPlace(EventPlace.Elsewhere);
+    }
+
     protected override void OnInitialized()
     {
         _formatLabels = [.. FormatOrder.Select(LabelFor)];
         _placeLabels = [Shared["Wizard.Where.InStudio"].Value, Shared["Wizard.Where.Elsewhere"].Value];
+        _rentedPlaceLabels = [Shared["Wizard.Where.Rented"].Value, Shared["Wizard.Where.Elsewhere"].Value];
         _hallColumns =
         [
             new() { Header = Shared["Wizard.Where.Hall"], Value = h => h.Name },
@@ -182,4 +204,78 @@
         Model.MeetingLink = value ?? string.Empty;
         await ChangedAsync();
     }
+
+    // ── «Орендований зал» (board EventWherePersonal / EventWherePersonalEmpty, D21-O4) ──
+
+    private DateTimeOffset ClassStartUtc => StudioClock.FromWallClock(Model.StartLocal);
+    private DateTimeOffset ClassEndUtc => StudioClock.FromWallClock(Model.EndLocal);
+
+    private string ClassWindow() =>
+        $"{Model.StartLocal.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)} {Model.StartLocal:HH:mm}–{Model.EndLocal:HH:mm}";
+
+    private string RentalWindow(WizardRental rental)
+    {
+        var from = StudioClock.ToDisplay(rental.FromUtc);
+        var to = StudioClock.ToDisplay(rental.ToUtc);
+        return from.Date == to.Date
+            ? $"{from.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)} · {from:HH:mm}–{to:HH:mm}"
+            : $"{from.ToString("d MMM HH:mm", CultureInfo.CurrentUICulture)} – {to.ToString("d MMM HH:mm", CultureInfo.CurrentUICulture)}";
+    }
+
+    private bool IsChosen(WizardRental rental) => Model.RentalStudioId == rental.StudioTenantId && Model.RentalHallId == rental.HallId;
+
+    private async Task OnRentalChosen(WizardRental rental)
+    {
+        // A rental that does not cover the class is not a choice, whatever delivered the click: the coverage is asked here, not only by the row's disabled state.
+        if (!rental.Covers(ClassStartUtc, ClassEndUtc))
+            return;
+
+        Model.SetRental(rental.StudioTenantId, rental.HallId);
+        await ChangedAsync();
+    }
+
+    private void FindHall() => Navigation.NavigateTo("/practitioner/find-hall");
+
+    private RenderFragment RentalsBlock() => __builder =>
+    {
+        var start = ClassStartUtc;
+        var end = ClassEndUtc;
+        if (Rentals.Count == 0)
+        {
+            <div class="wzd-rent wzd-rent--none">
+                <p class="wzd-rent-title">@string.Format(Shared["Wizard.Where.RentalNone"].Value, ClassWindow())</p>
+                <p class="wzd-rent-hint">@Shared["Wizard.Where.RentalNoneHint"]</p>
+                <button type="button" class="wzd-rent-find" @onclick="FindHall">@Shared["Wizard.Where.FindHall"]</button>
+            </div>
+        }
+        else
+        {
+            <div class="wzd-rent" role="radiogroup" aria-label="@Shared["Wizard.Where.Rented"].Value">
+                @foreach (var rental in Rentals)
+                {
+                    var covers = rental.Covers(start, end);
+                    var chosen = covers && IsChosen(rental);
+                    var picked = rental;
+                    <button type="button" role="radio" aria-checked="@(chosen ? "true" : "false")" disabled="@(!covers)"
+                            class="@(chosen ? "wzd-rent-row wzd-rent-row--on" : covers ? "wzd-rent-row" : "wzd-rent-row wzd-rent-row--dim")"
+                            @onclick="@(() => OnRentalChosen(picked))">
+                        <span class="wzd-rent-mark" aria-hidden="true"></span>
+                        <span class="wzd-rent-text">
+                            <span class="wzd-rent-name">@rental.HallName · @rental.StudioName</span>
+                            <span class="wzd-rent-meta">@RentalWindow(rental) · @(covers ? Shared["Wizard.Where.RentalConfirmed"].Value : string.Format(Shared["Wizard.Where.RentalNotCovers"].Value, $"{Model.StartLocal:HH:mm}–{Model.EndLocal:HH:mm}"))</span>
+                        </span>
+                    </button>
+                }
+                <button type="button" class="wzd-rent-link" @onclick="FindHall">
+                    <span>@Shared["Wizard.Where.FindHallForTime"]</span>
+                    <span class="wzd-rent-chev" aria-hidden="true">›</span>
+                </button>
+            </div>
+        }
+
+        @if (Has(WhereError.HallRequired))
+        {
+            <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrHall"]</p>
+        }
+    };
 }

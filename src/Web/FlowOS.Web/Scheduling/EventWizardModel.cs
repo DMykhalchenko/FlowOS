@@ -135,6 +135,23 @@ public sealed class EventWizardModel
     public EventOrganiser Organiser { get; private set; } = EventOrganiser.OwnSpace;
 
     public bool IsSelf => Organiser == EventOrganiser.Self;
+
+    // «Особисто» in a RENTED hall (D21-O4): the studio and the hall of a rental the teacher holds. Both or neither; only meaningful for the personal organiser, and the
+    // hall is the studio's own — never one of the teacher's studio roster, which is why it is not HallId.
+    public Guid? RentalStudioId { get; private set; }
+    public Guid? RentalHallId { get; private set; }
+
+    public void SetRental(Guid studioTenantId, Guid hallId)
+    {
+        RentalStudioId = studioTenantId;
+        RentalHallId = hallId;
+    }
+
+    public void ClearRental()
+    {
+        RentalStudioId = null;
+        RentalHallId = null;
+    }
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -307,22 +324,25 @@ public sealed class EventWizardModel
         if (place == EventPlace.InStudio)
             Address = string.Empty;
         else
+        {
             ClearHall();
+            ClearRental();
+        }
     }
 
-    // «Особисто» leaves the studio: a studio hall, a studio instructor and the studio's seat ceiling do not exist for a class the teacher runs on her own. Rented
-    // halls (D21-O4) are a later slice, so until then a personal class is online or at an address of her own.
+    // «Особисто» leaves the studio: a studio hall, a studio instructor and the studio's seat ceiling do not exist for a class the teacher runs on her own. The place starts
+    // as a rented hall (board EventWherePersonal's first tab, D21-O4) with none chosen yet; going back to the studio clears the rental and leaves the studio's own hall and
+    // teacher to be chosen anew — nothing is restored behind the person's back.
     public void SetOrganiser(EventOrganiser organiser)
     {
         if (Organiser == organiser)
             return;
 
         Organiser = organiser;
-        if (organiser != EventOrganiser.Self)
-            return;
-
-        SetPlace(EventPlace.Elsewhere);
+        ClearHall();
+        ClearRental();
         InstructorId = null;
+        SetPlace(EventPlace.InStudio);
     }
 
     // «Any link is accepted» (canon) keeps this LENIENT — any meeting platform's URL, with or without a scheme
@@ -339,7 +359,7 @@ public sealed class EventWizardModel
     public IReadOnlyList<WhereError> ValidateWhere()
     {
         var errors = new List<WhereError>();
-        if (IsOffline && Place == EventPlace.InStudio && HallId is null)
+        if (IsOffline && Place == EventPlace.InStudio && (IsSelf ? RentalHallId is null : HallId is null))
             errors.Add(WhereError.HallRequired);
         if (IsOffline && Place == EventPlace.Elsewhere && string.IsNullOrWhiteSpace(Address))
             errors.Add(WhereError.AddressRequired);
