@@ -65,7 +65,6 @@
 {
     <PremisesNearbySheet @key="nearbyKind"
                          Title="@NearbyName(nearbyKind)"
-                         AllowsPlace="@(nearbyKind == PlaceNearbyKind.Shelter)"
                          Value="@(Nearby.TryGetValue(nearbyKind, out var current) ? current : null)"
                          CanRemove="@Nearby.ContainsKey(nearbyKind)"
                          OnDone="value => SetNearbyAsync(nearbyKind, value)"
@@ -96,7 +95,7 @@
     private CatalogueEntry? _hoursFor;
     private bool _addingOwn;
     private PlaceNearbyKind? _nearbyFor;
-    private static readonly PlaceNearbyKind[] _nearbyKinds = [PlaceNearbyKind.Metro, PlaceNearbyKind.Shelter];
+    private static readonly PlaceNearbyKind[] _nearbyKinds = [PlaceNearbyKind.Metro];
 
     // The shelter has its own step; the other details (floor, parking) are not in the top eight, and arrive with the full list.
     protected override void OnInitialized()
@@ -144,18 +143,11 @@
         await OnNearby.InvokeAsync((kind, null));
     }
 
-    private string NearbyName(PlaceNearbyKind kind) => kind == PlaceNearbyKind.Metro
-        ? Shared["Wizard.Premises.Nearby.Metro"].Value
-        : Shared["Wizard.Premises.Nearby.Shelter"].Value;
+    // One kind today; a second one adds a case here and a resource.
+    private string NearbyName(PlaceNearbyKind kind) => Shared["Wizard.Premises.Nearby.Metro"].Value;
 
     private string NearbyText(PlaceNearbyKind kind) => Nearby.TryGetValue(kind, out var value)
-        ? value switch
-        {
-            { Place: PlaceNearbyPlace.InBuilding } => Shared["Wizard.Premises.Nearby.InBuilding"].Value,
-            { Place: PlaceNearbyPlace.InYard } => Shared["Wizard.Premises.Nearby.InYard"].Value,
-            { Metres: { } metres } => Shared["Wizard.Premises.Nearby.Metres", metres.ToString("N0", CultureInfo.CurrentUICulture)].Value,
-            _ => Shared["Wizard.Premises.Nearby.Empty"].Value,
-        }
+        ? Shared["Wizard.Premises.Nearby.Metres", value.Metres.ToString("N0", CultureInfo.CurrentUICulture)].Value
         : Shared["Wizard.Premises.Nearby.Empty"].Value;
 
     private async Task AddOwnAsync(PremisesOwnCondition own)

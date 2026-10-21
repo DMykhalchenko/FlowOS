@@ -126,7 +126,6 @@ public sealed class PlaceAmenitiesStorageTests
         IReadOnlyList<PlaceNearby> source =
         [
             PlaceNearby.AtDistance(PlaceNearbyKind.Metro, 400),
-            PlaceNearby.At(PlaceNearbyKind.Shelter, PlaceNearbyPlace.InYard),
         ];
 
         var json = (string)converter.ConvertToProvider(source)!;
@@ -135,9 +134,9 @@ public sealed class PlaceAmenitiesStorageTests
         Assert.Equal(source, back);
         Assert.Contains("\"Metro\"", json);
         var withUnknown = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider(
-            """[{"Kind":"Parking","Metres":10,"Place":null},{"Kind":"Metro","Metres":90000,"Place":null}]""")!;
+            """[{"Kind":"Parking","Metres":10,"Place":null},{"Kind":"Shelter","Metres":150,"Place":null},{"Kind":"Metro","Metres":90000,"Place":null}]""")!;
         Assert.Equal(90000, Assert.Single(withUnknown).Metres);
-        var withUnknownPlace = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider("""[{"Kind":"Shelter","Metres":null,"Place":"OnRoof"}]""")!;
+        var withUnknownPlace = (IReadOnlyList<PlaceNearby>)converter.ConvertFromProvider("""[{"Kind":"Metro","Metres":null,"Place":"OnRoof"}]""")!;
         Assert.Empty(withUnknownPlace);
     }
 

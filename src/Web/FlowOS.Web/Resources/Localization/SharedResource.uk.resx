@@ -2676,23 +2676,11 @@ Email: {Email}
   <data name="Wizard.Premises.Nearby.Metro" xml:space="preserve">
     <value>Метро</value>
   </data>
-  <data name="Wizard.Premises.Nearby.Shelter" xml:space="preserve">
-    <value>Укриття</value>
-  </data>
   <data name="Wizard.Premises.Nearby.Empty" xml:space="preserve">
     <value>Не вказано</value>
   </data>
   <data name="Wizard.Premises.Nearby.Metres" xml:space="preserve">
     <value>{0} м</value>
-  </data>
-  <data name="Wizard.Premises.Nearby.InBuilding" xml:space="preserve">
-    <value>У будівлі</value>
-  </data>
-  <data name="Wizard.Premises.Nearby.InYard" xml:space="preserve">
-    <value>У дворі</value>
-  </data>
-  <data name="Wizard.Premises.Nearby.Distance" xml:space="preserve">
-    <value>Відстань</value>
   </data>
   <data name="Wizard.Premises.Nearby.DistanceLabel" xml:space="preserve">
     <value>Відстань, м</value>

@@ -2703,23 +2703,11 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.Nearby.Metro" xml:space="preserve">
     <value>Metro</value>
   </data>
-  <data name="Wizard.Premises.Nearby.Shelter" xml:space="preserve">
-    <value>Shelter</value>
-  </data>
   <data name="Wizard.Premises.Nearby.Empty" xml:space="preserve">
     <value>Not set</value>
   </data>
   <data name="Wizard.Premises.Nearby.Metres" xml:space="preserve">
     <value>{0} m</value>
-  </data>
-  <data name="Wizard.Premises.Nearby.InBuilding" xml:space="preserve">
-    <value>In the building</value>
-  </data>
-  <data name="Wizard.Premises.Nearby.InYard" xml:space="preserve">
-    <value>In the yard</value>
-  </data>
-  <data name="Wizard.Premises.Nearby.Distance" xml:space="preserve">
-    <value>Distance</value>
   </data>
   <data name="Wizard.Premises.Nearby.DistanceLabel" xml:space="preserve">
     <value>Distance, m</value>

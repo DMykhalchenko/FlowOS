@@ -26,12 +26,11 @@ public sealed class SetPlaceNearbyHandlerTests
     {
         var (set, get, _) = Create();
 
-        await Set(set, Tenant, Row("Metro", 400, null), Row("Shelter", null, "InYard"));
+        await Set(set, Tenant, Row("Metro", 400, null));
         var read = await get.HandleAsync(new GetPlaceNearbyQuery(Tenant), CancellationToken.None);
 
-        Assert.Equal(2, read.Nearby.Count);
-        Assert.Contains(read.Nearby, n => n is { Kind: "Metro", Metres: 400, Place: null });
-        Assert.Contains(read.Nearby, n => n is { Kind: "Shelter", Metres: null, Place: "InYard" });
+        var row = Assert.Single(read.Nearby);
+        Assert.True(row is { Kind: "Metro", Metres: 400, Place: null });
     }
 
     [Fact]
@@ -53,6 +52,7 @@ public sealed class SetPlaceNearbyHandlerTests
 
     [Theory]
     [InlineData("Parking", "place.nearby_kind_invalid")]
+    [InlineData("Shelter", "place.nearby_kind_invalid")]
     [InlineData("metro", "place.nearby_kind_invalid")]
     [InlineData("", "place.nearby_kind_invalid")]
     public async Task AnUnknownKindName_IsATypedRefusal_NotAnEnumParseException(string kind, string code)
@@ -75,11 +75,11 @@ public sealed class SetPlaceNearbyHandlerTests
     }
 
     [Fact]
-    public async Task AnUnknownPlaceName_IsATypedRefusal()
+    public async Task AnyPlaceName_IsATypedRefusal_NoKindTakesOne()
     {
         var (set, _, _) = Create();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Set(set, Tenant, Row("Shelter", null, "OnTheMoon")));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Set(set, Tenant, Row("Metro", null, "OnTheMoon")));
 
         Assert.Equal("place.nearby_place_invalid", ex.Message);
     }
