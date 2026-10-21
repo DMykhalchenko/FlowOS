@@ -11622,3 +11622,16 @@ broken one (#4788).
 - Impacted Docs: `docs/ui/pages/admin/schedule/new/spec.md`.
 - Next Action: «Підключіть оплату ›» is drawn as the hint of the dimmed variant; making it a link to the payments page waits for the board to show it as one.
 
+## DEC-375
+- Title: A student's «Актуальне» holds only their own commitments; followed open classes live in «Обране» and the calendar (#8249, board ActualStudent)
+- Status: **Owner ruling of 2026-10-21 22:25 (staging, `flowos-syntez`), for ratification**
+- Priority: P1
+- Owner: Danylo
+- Related: #8249, #2061, #5943, #6833, board `ActualStudent`, DEC (the 2026-07-06 decision it changes)
+- Context: «Актуальне» of the student was «own bookings ∪ open classes of followed teachers and studios» (#2061). A student booked one class of a followed teacher's series and the feed then listed every further class of the series, unbooked, with a seats counter like a host's row («0/12»); with the period «Усе» one row per future class. The board `ActualStudent` shows «Потребує дії» and days with only the student's own bookings — no one else's open classes, no counters.
+- Decision:
+  1. **The feed's «Актуальне» of a student is their own commitments only**: bookings (`записано`, `у черзі`, `оплатіть`) and «Потребує дії». The followed teachers' and studios' open classes leave it.
+  2. **They stay where they are wanted:** in «Обране», and in the calendar (the #5943 ruling — a calendar that hid every unbooked class could not help decide when to book — is unchanged). The feed and the calendar therefore read different loaders; the calendar's asks for the followed classes, the feed's does not.
+  3. **A booked class keeps its richer projection** (instructor, capacity): of the tracked leg the feed keeps exactly the rows the student has booked.
+- Impacted Docs: `docs/ui/pages/me/feed/spec.md` («Актуальне» paragraph, series-collapse note).
+- Next Action: `staging ok` with a «Усе» snapshot as `flowos-syntez`. Open question for the owner: «Обране» lists a followed teacher as a person row with their next class and the classes of followed STUDIOS; whether it should also list every class of a followed teacher is not decided here.

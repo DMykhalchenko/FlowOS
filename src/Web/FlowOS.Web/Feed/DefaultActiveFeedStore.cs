@@ -218,7 +218,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // could not help decide when to book. A tracked row is told from a booking by FlowCard's
             // «Заброньовано» label, which only a row carrying a BookingId gets. It is still only a real
             // slot — the IsCalendarEventRole allowlist above keeps followed PEOPLE off (#2937).
-            var loader = group.Loader;
+            // The feed's «Актуальне» is the student's own commitments (#8249); the calendar keeps the followed
+            // classes beside them, so it asks for the loader that includes them.
+            var loader = group.Id == FeedGroupPolicy.ActualId ? ActualLoader(actorId, tenantId, actualFacet, includeFollowed: true) : group.Loader;
             // Guard each contributing feed so one failing source doesn't blank the whole calendar.
             // Use the resolved actualFacet (not group.Role) for the "actual" group: group.Role is always
             // FeedRole.Student for that id's descriptor identity, but the bound loader may be Teacher/Host
@@ -500,14 +502,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // pre-resolves actualFacet via ResolveActualFacet. Practitioner-facet
     // sources are guarded so a failure degrades to empty rather than blanking the surface (SafeLoadAsync).
     private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> ActualLoader(
-        PlatformActorId actorId, TenantId? tenantId, FeedRole actualFacet)
+        PlatformActorId actorId, TenantId? tenantId, FeedRole actualFacet, bool includeFollowed = false)
         => actualFacet switch
         {
             // #8163 — the host's and the teacher's commitments are the same classes the schedule cells list, so the class row says the same for them: the booked count (and the queue) is
             // filled here as it is in those cells, while `Release.Feed.ClassRow` is on. Without it the row of a class in «Актуальне» and in the calendar had no «5/12», no «Повно».
             FeedRole.Host => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
             FeedRole.Teacher => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
-            _ => async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to).ConfigureAwait(false)),
+            _ => async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to, includeFollowed).ConfigureAwait(false)),
         };
 
     // #6833 — the feed's window opens ActualInProgressLookback back so a class running now is loaded; this drops
@@ -549,7 +551,13 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // past open slot). A tracked slot the student has also booked keeps its richer tracked projection
     // (instructor, capacity) but gains the booked badge; own bookings with no tracked twin come through
     // as-is (studio-only until the booking read-model carries instructor — #2061 follow-up).
-    private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to)
+    //
+    // #8249 (owner 2026-10-21, board ActualStudent): the FEED's «Актуальне» of a student is only their own
+    // commitments — bookings (`записано`, `у черзі`, `оплатіть`) and «Потребує дії». The tracked half stays in
+    // «Обране» and in the calendar (#5943, `includeFollowed`), never beside a booking: a series of a followed
+    // teacher put every class of it, with a seats counter, in the feed of whoever booked one. What the feed keeps
+    // of the tracked leg is only the booked twin, whose richer projection (instructor, capacity) it still wants.
+    private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, TenantId? tenantId, DateTimeOffset from, DateTimeOffset to, bool includeFollowed)
     {
         var studentCommitments = await SafeLoadAsync("actual:commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
 
@@ -593,11 +601,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             .. WithSource(trackedStudios, CalendarEventSource.FollowedStudio),
             .. WithSource(trackedFollowed, CalendarEventSource.FollowedTeacher),
         ];
-        if (nearestOnly)
-        {
-            var bookedSlots = commitments.Where(c => c.BookingId.HasValue).Select(c => c.Id).ToHashSet();
+        var bookedSlots = commitments.Where(c => c.BookingId.HasValue).Select(c => c.Id).ToHashSet();
+        if (!includeFollowed)
+            tracked = KeepBookedOnly(tracked, bookedSlots);
+        else if (nearestOnly)
             tracked = SafeMerge("actual:series-collapse", () => FeedSeriesCollapse.Collapse(tracked, bookedSlots), tracked);
-        }
         var merged = SafeMerge("actual:merge", () => MergeActual(commitments, tracked), commitments);
 
         // The door to the trust form (#2601). Guarded like every other leg: if the reflection read fails,
@@ -715,6 +723,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // #6520 — folds the actor's own owned (SlotOwner.Practitioner) venue-less/hoteling slots into their
     // student-facet commitments, deduped by id (a slot the actor both owns and has booked is not a real
     // case, but dedup is free insurance). Pure — extracted for direct test.
+    // #8249 — of the tracked (followed) open classes, only those the student has booked survive in the feed.
+    internal static IReadOnlyList<IEventFeedItem> KeepBookedOnly(IReadOnlyList<IEventFeedItem> tracked, IReadOnlySet<Guid> bookedSlots) =>
+        [.. tracked.Where(t => bookedSlots.Contains(t.Id))];
+
     internal static IReadOnlyList<IEventFeedItem> MergeOwnedSlots(
         IReadOnlyList<IEventFeedItem> studentCommitments, IReadOnlyList<IEventFeedItem> ownedSlots) =>
         [.. studentCommitments.Concat(ownedSlots).DistinctBy(i => i.Id)];
