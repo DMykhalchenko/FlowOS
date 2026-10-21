@@ -53,7 +53,7 @@ public sealed class GetMyHostingRequestsHandler
 
         return new MyHostingRequestsDto(
             pending,
-            [.. dtos.Where(d => d.StartUtc is not null).OrderBy(d => d.StartUtc)],
+            [.. dtos.Where(d => d.StartUtc is not null).OrderBy(d => d.StartUtc).ThenByDescending(d => d.UpdatedAt)],
             [.. dtos.Where(d => d.StartUtc is null).OrderByDescending(d => d.UpdatedAt)]);
     }
 }
