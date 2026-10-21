@@ -410,6 +410,107 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         });
     }
 
+    // ── #8201 C6d — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty) ──
+
+    private void PhoneBoardsOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards));
+
+    [Fact]
+    public async Task PhoneMonth_WhileLoading_KeepsTheGrid_AndDrawsSixSkeletonRows()
+    {
+        PhoneBoardsOn();
+        var release = new TaskCompletionSource<IReadOnlyList<TestCalItem>>();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => release.Task));
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".fcal-pstate-skel-row").Count));
+        Assert.Equal("true", cut.Find(".fcal-grid").GetAttribute("aria-busy"));
+        Assert.True(cut.FindAll(".fcal-cell").Count >= 28, "the month's own dates are drawn while it loads");
+        Assert.Empty(cut.FindAll(".fcal-dot"));
+        Assert.Empty(cut.FindAll(".fcal-pstate"));
+
+        release.SetResult([]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate-skel").Count == 0);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_WhenTheLoadFails_KeepsTheGrid_SaysSo_AndRetryLoadsAgain()
+    {
+        PhoneBoardsOn();
+        var calls = 0;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => ++calls == 1
+                ? Task.FromException<IReadOnlyList<TestCalItem>>(new InvalidOperationException("down"))
+                : Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Class", StudioToday)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate[role='alert']").Count > 0);
+
+        Assert.Equal(Localize("Calendar.PhoneError.Title"), cut.Find(".fcal-pstate-title").TextContent.Trim());
+        Assert.True(cut.FindAll(".fcal-cell").Count >= 28, "the grid stays under the error");
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-pstate-btn--take").Click());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate").Count == 0);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_WithNoClasses_NamesTheMonth_AndOffersNoResetUntilAFilterNarrows()
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate").Count > 0);
+
+        Assert.Equal(Localize($"Calendar.PhoneEmpty.Title.{StudioToday.Month}"), cut.Find(".fcal-pstate-title").TextContent.Trim());
+        Assert.Equal(Localize("Calendar.PhoneEmpty.Hint"), cut.Find(".fcal-pstate-sub").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fcal-pstate[role='alert']"));
+        Assert.Empty(cut.FindAll(".fcal-pstate-btn"));
+    }
+
+    [Fact]
+    public async Task PhoneMonth_WithNoClasses_OffersNewClassToACreator_OnThatMonth()
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, CalendarRole.Creator)
+            .Add(c => c.CreateHref, "/admin/schedule/new")
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-pstate-btn--take").Count > 0);
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-pstate-btn--take").Click());
+
+        Assert.EndsWith($"/admin/schedule/new?date={StudioToday:yyyy-MM-dd}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task PhoneMonth_WithAClass_IsNotEmpty()
+    {
+        PhoneBoardsOn();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Class", StudioToday)])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-pstate"));
+    }
+
+    // The control: with the flag off none of the three states is drawn — the old skeleton / error / grid stay as they were.
+    [Fact]
+    public async Task WithTheFlagOff_NoPhoneStateIsDrawn()
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromException<IReadOnlyList<TestCalItem>>(new InvalidOperationException("down"))));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-empty").Count > 0);
+
+        Assert.Empty(cut.FindAll(".fcal-pstate"));
+        Assert.Empty(cut.FindAll(".fcal-pstate-skel"));
+    }
+
     private string Localize(string key) =>
         Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()[key].Value;
 
@@ -518,7 +619,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var local = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().ToDisplay(late.StartUtc);
         var block = cut.Find(".fcal-wev");
-        Assert.Equal((local.Hour - 7).ToString(System.Globalization.CultureInfo.InvariantCulture), block.GetAttribute("data-top"));   // hours down from 07:00, in the studio's time
+        Assert.Equal(local.Hour.ToString(System.Globalization.CultureInfo.InvariantCulture), block.GetAttribute("data-top"));   // hours down from 00:00 — the grid draws the whole day — in the studio's time
         Assert.Equal("1.5", block.GetAttribute("data-height"));
         Assert.Null(block.GetAttribute("style"));                  // no inline style (CSP); the module writes it
     }
@@ -609,6 +710,39 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task HoursButton_NamesTheAutoInterval_AndTheWeeksClassesDecideIt()
+    {
+        var cut = await RenderWeekGrid(InWeek("Early", 0, 9), InWeek("Late", 2, 13));
+
+        var label = cut.Find(".fcal-hours").TextContent;
+        Assert.Contains("auto", label);
+        var scroller = cut.Find(".fcal-wgrid-scroll");
+        var from = int.Parse(scroller.GetAttribute("data-vis-start")!, System.Globalization.CultureInfo.InvariantCulture);
+        var to = int.Parse(scroller.GetAttribute("data-vis-end")!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(to - from >= WeekVisibleHours.MinSpan);
+        Assert.Contains($"{from:00}–{to:00}", label);
+        Assert.Equal(24, cut.FindAll(".fcal-wgrid-hour").Count);
+    }
+
+    [Fact]
+    public async Task HoursPopover_OffersAutoAndOwn_AndOwnNamesItsPair()
+    {
+        var cut = await RenderWeekGrid(InWeek("A", 1, 10));
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-hours").Click());
+        Assert.Equal("true", cut.Find(".fcal-hours-opt[role='radio']").GetAttribute("aria-checked"));
+        await cut.InvokeAsync(() => cut.Find(".fcal-hours-ownbtn").Click());
+
+        var radios = cut.FindAll(".fcal-hours-pop [role='radio']");
+        Assert.Equal("false", radios[0].GetAttribute("aria-checked"));
+        Assert.Equal("true", radios[1].GetAttribute("aria-checked"));
+        Assert.DoesNotContain("auto", cut.Find(".fcal-hours").TextContent);
+        Assert.Contains("07–22", cut.Find(".fcal-hours").TextContent);
+        Assert.Equal("7", cut.Find(".fcal-wgrid-scroll").GetAttribute("data-vis-start"));
+        Assert.Equal("22", cut.Find(".fcal-wgrid-scroll").GetAttribute("data-vis-end"));
+    }
+
+    [Fact]
     public async Task WeekGrid_ARowWithNoRole_IsNeutral_NeverTeaching()
     {
         var cut = await RenderWeekGrid(InWeek("No role", 1, 9));
@@ -627,12 +761,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var block = cut.Find(".fcal-wev");
         var top = double.Parse(block.GetAttribute("data-top")!, System.Globalization.CultureInfo.InvariantCulture);
         var height = double.Parse(block.GetAttribute("data-height")!, System.Globalization.CultureInfo.InvariantCulture);
-        var lines = cut.FindAll(".fcal-wgrid-hour").Count - 1;
-        Assert.True(top + height <= lines + 1e-9, $"the block ends at {top + height}, the grid at {lines}");
+        Assert.True(top + height <= 24 + 1e-9, $"the block ends at {top + height}, the grid at 24");
     }
 
     [Fact]
-    public async Task WeekGrid_AClassOutsideTheBoardsHours_WidensTheGridInsteadOfVanishing()
+    public async Task WeekGrid_ALateClass_IsOnTheGrid_WhateverTheVisibleHours()
     {
         // 19:00 UTC is 21:00 or 22:00 in the studio, whichever the season; the class ends an hour later, and the grid reaches that line either way.
         var night = InWeek("Night", 0, 19, minutes: 60);

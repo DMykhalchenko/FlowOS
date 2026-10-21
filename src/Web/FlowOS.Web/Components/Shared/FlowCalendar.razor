@@ -62,6 +62,46 @@
                 @* DeskCalMonthCreate / DeskCalWeekCreate (owner 2026-10-21): «+ Заняття» beside «Сьогодні» opens the event form on today; from 768, the phone has its own way in. *@
                 <button type="button" class="fcal-create" @onclick="OpenCreateToday">@Localizer["Calendar.NewClass"]</button>
             }
+            @if (_mode == CalendarMode.Week && !RangeMode)
+            {
+                @* DeskCalWeekHours: «Години · авто 17–22 ▾» opens «Видимі години» — Авто (the week's classes, not fewer than 8 hours) or Свої (Від–До, the same for every week). The rest of the day is the grid's scroll. *@
+                <span class="fcal-hours-wrap">
+                    <button type="button" class="fcal-hours" aria-haspopup="dialog" aria-expanded="@(_hoursOpen ? "true" : "false")" @onclick="() => _hoursOpen = !_hoursOpen">@HoursLabel ▾</button>
+                    @if (_hoursOpen)
+                    {
+                        <div class="fcal-hours-scrim" @onclick="() => _hoursOpen = false" aria-hidden="true"></div>
+                        <section class="fcal-hours-pop" role="dialog" aria-label="@Localizer["Calendar.HoursTitle"]">
+                            <h2 class="fcal-hours-title">@Localizer["Calendar.HoursTitle"]</h2>
+                            <div role="radiogroup" aria-label="@Localizer["Calendar.HoursTitle"]">
+                                <button type="button" role="radio" aria-checked="@(!_hoursOwn ? "true" : "false")" class="fcal-hours-opt" @onclick="SetHoursAutoAsync">
+                                    <span class="fcal-hours-radio" aria-hidden="true"></span>
+                                    <span class="fcal-hours-text">
+                                        <span class="fcal-hours-name">@Localizer["Calendar.HoursAutoName"]</span>
+                                        <span class="fcal-hours-hint">@Localizer["Calendar.HoursAutoHint"]</span>
+                                    </span>
+                                </button>
+                                <div class="fcal-hours-opt fcal-hours-opt--own" role="radio" aria-checked="@(_hoursOwn ? "true" : "false")">
+                                    <button type="button" class="fcal-hours-ownbtn" aria-label="@Localizer["Calendar.HoursOwnName"]" @onclick="SetHoursOwnAsync">
+                                        <span class="fcal-hours-radio" aria-hidden="true"></span>
+                                        <span class="fcal-hours-text">
+                                            <span class="fcal-hours-name">@Localizer["Calendar.HoursOwnName"]</span>
+                                            <span class="fcal-hours-hint">@Localizer["Calendar.HoursOwnHint"]</span>
+                                        </span>
+                                    </button>
+                                    <span class="fcal-hours-pair @(_hoursOwn ? null : "fcal-hours-pair--off")">
+                                        <OptionPicker TValue="int" Label="@Localizer["Calendar.HoursFrom"]" Options="@HourOptionsFrom" Value="@_ownFrom" ValueChanged="SetOwnFromAsync" Clearable="false" Disabled="@(!_hoursOwn)" />
+                                        <OptionPicker TValue="int" Label="@Localizer["Calendar.HoursTo"]" Options="@HourOptionsTo" Value="@_ownTo" ValueChanged="SetOwnToAsync" Clearable="false" Disabled="@(!_hoursOwn)" />
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="fcal-hours-foot">
+                                <span class="fcal-hours-rest">@Localizer["Calendar.HoursRest"]</span>
+                                <button type="button" class="fcal-hours-done" @onclick="() => _hoursOpen = false">@Localizer["Calendar.HoursDone"]</button>
+                            </div>
+                        </section>
+                    }
+                </span>
+            }
         </div>
         @* #8201 C2 (DeskCalMonth / DeskCalWeek, D13-A5): the FlowFilter row under the header — «Пошук» and «Дисципліна», the categories whose data the items carry
            today (Роль / Статус / Формат / Зал wait for #8163). From 768; a phone keeps the old controls until C6 (the FAB). *@
@@ -87,7 +127,7 @@
         @LegendStrip
     }
 
-    @if (_state == CalState.Loading)
+    @if (_state == CalState.Loading && !PhoneMonthStates)
     {
         @if (_mode == CalendarMode.Month)
         {
@@ -112,7 +152,7 @@
             </div>
         }
     }
-    else if (_state == CalState.Error)
+    else if (_state == CalState.Error && !PhoneMonthStates)
     {
         <div class="fcal-empty">
             <p class="fcal-empty-msg">@Localizer["Feed.Error"]</p>
@@ -123,7 +163,7 @@
     {
         @* The grid always renders so the calendar keeps its shape and navigation when empty; an empty month
            says nothing (#7180) — the bare grid is the message. *@
-        <div class="fcal-grid">
+        <div class="fcal-grid" aria-busy="@(_state == CalState.Loading ? "true" : null)">
             @foreach (var (hdr, col) in DayHeaders.Select((h, i) => (h, i)))
             {
                 <div class="fcal-day-hdr @(col >= 5 ? "fcal-day-hdr--weekend" : "")">@hdr</div>
@@ -234,6 +274,49 @@
         @if (ShowLegend)
         {
             @LegendStrip
+        }
+
+        @if (PhoneMonthStates && _state == CalState.Loading)
+        {
+            @* C6d (board CalendarMonthLoading): the grid keeps its shape — the dates are known, the dots are not — and six rows of two bars stand where the classes will be. *@
+            <div class="fcal-pstate-skel" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                @for (var i = 0; i < 6; i++)
+                {
+                    <div class="fcal-pstate-skel-row"><span class="fcal-pstate-bar fcal-pstate-bar--time"></span><span class="fcal-pstate-bar fcal-pstate-bar--title"></span></div>
+                }
+            </div>
+        }
+        else if (PhoneMonthStates && _state == CalState.Error)
+        {
+            @* C6d (board CalendarMonthError): the grid stays, the list area says what failed and offers the one move. *@
+            <div class="fcal-pstate" role="alert">
+                <div class="fcal-pstate-title">@Localizer["Calendar.PhoneError.Title"]</div>
+                <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneError.Hint"]</div>
+                <div class="fcal-pstate-actions">
+                    <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="Reload">@Localizer["Calendar.PhoneError.Retry"]</button>
+                </div>
+            </div>
+        }
+        else if (PhoneMonthStates && MonthIsEmpty)
+        {
+            @* C6d (board CalendarMonthEmpty): the grid stays (no dots); «Скинути фільтр» only when a filter narrows; «+ Заняття» for whoever may create. *@
+            <div class="fcal-pstate">
+                <div class="fcal-pstate-title">@Localizer[$"Calendar.PhoneEmpty.Title.{_month}"]</div>
+                <div class="fcal-pstate-sub">@Localizer["Calendar.PhoneEmpty.Hint"]</div>
+                @if (Narrowed || CanCreateFromHeader)
+                {
+                    <div class="fcal-pstate-actions">
+                        @if (Narrowed)
+                        {
+                            <button type="button" class="fcal-pstate-btn" @onclick="ResetFilterAsync">@Localizer["Calendar.PhoneEmpty.Reset"]</button>
+                        }
+                        @if (CanCreateFromHeader)
+                        {
+                            <button type="button" class="fcal-pstate-btn fcal-pstate-btn--take" @onclick="OpenCreateInMonth">@Localizer["Calendar.NewClass"]</button>
+                        }
+                    </div>
+                }
+            </div>
         }
 
         @if (PhoneBoards && _state == CalState.Loaded)
@@ -358,10 +441,10 @@
                 }
             </div>
             @* The head stays put; the hours scroll in their own container (board DeskCalWeek: the page does not scroll). It opens on the current hour in the current week, on its first line otherwise. *@
-            <div class="fcal-wgrid-scroll" data-week="@(_weekDays.Count > 0 ? _weekDays[0].Date.ToString("yyyy-MM-dd") : "")" data-open-at="@WeekOpenAtHour">
+            <div class="fcal-wgrid-scroll" data-week="@(_weekDays.Count > 0 ? _weekDays[0].Date.ToString("yyyy-MM-dd") : "")" data-vis-start="@VisibleHours.From" data-vis-end="@VisibleHours.To">
             <div class="fcal-wgrid-body" data-hours="@(WeekEndHour - WeekStartHour)" data-start="@WeekStartHour" data-create="@(CanCreateFromHeader ? "1" : "0")" data-new="@Localizer["Calendar.GhostNew"]">
                 <div class="fcal-wgrid-hours" aria-hidden="true">
-                    @for (var h = WeekStartHour; h <= WeekEndHour; h++)
+                    @for (var h = WeekStartHour; h < WeekEndHour; h++)
                     {
                         <span class="fcal-wgrid-hour" data-top="@(h - WeekStartHour)">@($"{h:00}:00")</span>
                     }
@@ -551,6 +634,19 @@
     // «+ Заняття» (DeskCalMonthCreate / DeskCalWeekCreate): a creator who has somewhere to create. The click goes to the same event form the day panel's row used, with ?date=.
     private bool CanCreateFromHeader => Role == CalendarRole.Creator && !RangeMode && !string.IsNullOrEmpty(CreateHref);
 
+    // The phone's Loading / Error / Empty states (boards CalendarMonthLoading / -Error / -Empty) replace the list area under a grid that stays; the month only, and not the range picker.
+    private bool PhoneMonthStates => PhoneBoards && _mode == CalendarMode.Month && !RangeMode;
+
+    private bool MonthIsEmpty => _state == CalState.Loaded && _cells.Where(c => c.IsCurrentMonth).All(c => c.Items.Count == 0);
+
+    // «+ Заняття» of the empty month: the month on screen when it is ahead of today (a class cannot start in the past), today otherwise.
+    private void OpenCreateInMonth()
+    {
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var first = new DateOnly(_year, _month, 1);
+        Nav.NavigateTo($"{CreateHref}?date={(first > today ? first : today):yyyy-MM-dd}");
+    }
+
     private void OpenCreateToday() => Nav.NavigateTo($"{CreateHref}?date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}");
 
     // The first hour (from the grid's first line) of a day a class can still be started in: a past day offers none, today offers from the next hour (the domain refuses a start in the past), a later day all.
@@ -575,31 +671,87 @@
         Nav.NavigateTo($"{CreateHref}?date={day:yyyy-MM-dd}&time={at.ToString("HH:mm", CultureInfo.InvariantCulture)}");
     });
 
-    // Hours from the grid's first line to where the scroll opens: an hour before now in the current week, the first line otherwise.
-    private string WeekOpenAtHour
+    // The grid draws the whole day (00:00–24:00) and scrolls; the visible hours are the part of it that fits the frame (board DeskCalWeekHours).
+    private const int WeekStartHour = 0;
+    private const int WeekEndHour = 24;
+
+    private bool _hoursOwn;
+    private int _ownFrom = 7;
+    private int _ownTo = 22;
+    private bool _hoursOpen;
+    private bool _hoursRead;
+
+    private (int From, int To) AutoHours => WeekVisibleHours.Auto([.. _weekDays.SelectMany(d => d.Items).Select(i =>
     {
-        get
-        {
-            var now = StudioTime.ToDisplay(DateTimeOffset.UtcNow);
-            var current = _weekDays.Any(d => d.IsToday);
-            return (current ? Math.Max(0, now.Hour - 1 - WeekStartHour) : 0).ToString(CultureInfo.InvariantCulture);
-        }
+        var start = StudioTime.ToDisplay(i.StartUtc);
+        var end = StudioTime.ToDisplay(i.EndUtc);
+        return (start.Hour, end.Date > start.Date ? 24 : end.Hour + (end.Minute > 0 ? 1 : 0));
+    })]);
+
+    private (int From, int To) VisibleHours => _hoursOwn ? WeekVisibleHours.Own(_ownFrom, _ownTo) : AutoHours;
+
+    private string HoursLabel => $"{Localizer["Calendar.Hours"]} · {(_hoursOwn ? string.Empty : Localizer["Calendar.HoursAuto"] + " ")}{WeekVisibleHours.Format(VisibleHours)}";
+
+    private static IReadOnlyList<PickerOption<int>> HourOptionsFrom { get; } = [.. Enumerable.Range(0, 24).Select(h => new PickerOption<int>(h, $"{h:00}:00"))];
+
+    private static IReadOnlyList<PickerOption<int>> HourOptionsTo { get; } = [.. Enumerable.Range(1, 24).Select(h => new PickerOption<int>(h, $"{h:00}:00"))];
+
+    private async Task SetHoursAutoAsync()
+    {
+        _hoursOwn = false;
+        await SaveHoursAsync();
     }
 
-    private int WeekStartHour => Math.Min(7, _weekDays.SelectMany(d => d.Items).Select(i => StudioTime.ToDisplay(i.StartUtc).Hour).DefaultIfEmpty(7).Min());
-
-    private int WeekEndHour
+    private async Task SetHoursOwnAsync()
     {
-        get
-        {
-            // A class that runs past midnight ends on the grid's last line (24), not at hour 0 of the next day.
-            var latest = _weekDays.SelectMany(d => d.Items)
-                .Select(i => (Start: StudioTime.ToDisplay(i.StartUtc), End: StudioTime.ToDisplay(i.EndUtc)))
-                .Select(t => t.End.Date > t.Start.Date ? 24 : t.End.Hour + (t.End.Minute > 0 ? 1 : 0))
-                .DefaultIfEmpty(21).Max();
-            return Math.Max(21, latest);
-        }
+        _hoursOwn = true;
+        await SaveHoursAsync();
     }
+
+    private async Task SetOwnFromAsync(int from)
+    {
+        _ownFrom = Math.Clamp(from, 0, 23);
+        _ownTo = Math.Max(_ownTo, _ownFrom + 1);
+        await SaveHoursAsync();
+    }
+
+    private async Task SetOwnToAsync(int to)
+    {
+        _ownTo = Math.Clamp(to, 1, 24);
+        _ownFrom = Math.Min(_ownFrom, _ownTo - 1);
+        await SaveHoursAsync();
+    }
+
+    // A device setting, like the calendar's other two (#6962, #7228): «auto» or «from-to». An unreadable store is «auto», the owner's default.
+    private async Task SaveHoursAsync()
+    {
+        try
+        {
+            var module = await PrefsModuleAsync();
+            await module.InvokeVoidAsync("setHours", _hoursOwn ? $"{_ownFrom}-{_ownTo}" : "auto");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task ReadHoursAsync()
+    {
+        try
+        {
+            var module = await PrefsModuleAsync();
+            var stored = await module.InvokeAsync<string?>("getHours");
+            var parts = stored?.Split('-');
+            if (parts is { Length: 2 } && int.TryParse(parts[0], CultureInfo.InvariantCulture, out var from) && int.TryParse(parts[1], CultureInfo.InvariantCulture, out var to))
+            {
+                (_ownFrom, _ownTo) = WeekVisibleHours.Own(from, to);
+                _hoursOwn = true;
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
 
     private sealed record WeekBlock(TItem Item, double Top, double Height, double Left, double Width, string Time, string State, string Tone, string Role, bool Past);
 
@@ -1230,6 +1382,9 @@
     {
         var generation = Interlocked.Increment(ref _loadGeneration);
         _state = CalState.Loading;
+        // C6d: the phone shows the month being loaded (its dates, no dots) while it loads and when the load fails, so the grid is the target month's, not the last one's.
+        if (_mode == CalendarMode.Month && !RangeMode)
+            _cells = BuildCells([]);
         StateHasChanged();
         await _loadGate.WaitAsync();
         try
@@ -1322,6 +1477,12 @@
         {
             _prefsRead = true;
             await ReadHiddenSourcesAsync();
+        }
+
+        if (!_hoursRead && _mode == CalendarMode.Week && !RangeMode)
+        {
+            _hoursRead = true;
+            await ReadHoursAsync();
         }
 
         if (!_textRead && !RangeMode)

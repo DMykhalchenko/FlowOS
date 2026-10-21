@@ -47,3 +47,22 @@ export function setText(on) {
     } catch { /* storage blocked: the cookie below still carries it */ }
     document.cookie = TEXT_KEY + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }
+
+// #8201 — the week grid's visible hours (board DeskCalWeekHours): 'auto' or 'from-to'. A device setting like the two above; absent / unreadable = auto, the owner's default.
+const HOURS_KEY = 'flowos-calendar-hours';
+
+export function getHours() {
+    try {
+        const value = localStorage.getItem(HOURS_KEY) ?? readCookie(HOURS_KEY);
+        return /^\d{1,2}-\d{1,2}$/.test(value ?? '') ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+export function setHours(value) {
+    try {
+        localStorage.setItem(HOURS_KEY, value);
+    } catch { /* storage blocked: the cookie below still carries it */ }
+    document.cookie = HOURS_KEY + '=' + encodeURIComponent(value) + '; Path=/; Max-Age=31536000; SameSite=Lax';
+}

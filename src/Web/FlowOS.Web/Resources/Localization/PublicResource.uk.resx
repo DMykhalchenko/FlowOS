@@ -5244,4 +5244,88 @@
   <data name="Dock.More" xml:space="preserve">
     <value>Ще</value>
   </data>
+  <data name="Calendar.PhoneEmpty.Title.1" xml:space="preserve">
+    <value>У січні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.2" xml:space="preserve">
+    <value>У лютому занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.3" xml:space="preserve">
+    <value>У березні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.4" xml:space="preserve">
+    <value>У квітні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.5" xml:space="preserve">
+    <value>У травні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.6" xml:space="preserve">
+    <value>У червні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.7" xml:space="preserve">
+    <value>У липні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.8" xml:space="preserve">
+    <value>У серпні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.9" xml:space="preserve">
+    <value>У вересні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.10" xml:space="preserve">
+    <value>У жовтні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.11" xml:space="preserve">
+    <value>У листопаді занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.12" xml:space="preserve">
+    <value>У грудні занять немає</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Hint" xml:space="preserve">
+    <value>Змініть фільтр або перейдіть до іншого місяця.</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Reset" xml:space="preserve">
+    <value>Скинути фільтр</value>
+  </data>
+  <data name="Calendar.PhoneError.Title" xml:space="preserve">
+    <value>Не вдалося завантажити календар</value>
+  </data>
+  <data name="Calendar.PhoneError.Hint" xml:space="preserve">
+    <value>Перевірте зʼєднання і спробуйте ще раз.</value>
+  </data>
+  <data name="Calendar.PhoneError.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
+  <data name="Calendar.Hours" xml:space="preserve">
+    <value>Години</value>
+  </data>
+  <data name="Calendar.HoursAuto" xml:space="preserve">
+    <value>авто</value>
+  </data>
+  <data name="Calendar.HoursTitle" xml:space="preserve">
+    <value>Видимі години</value>
+  </data>
+  <data name="Calendar.HoursAutoName" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Calendar.HoursAutoHint" xml:space="preserve">
+    <value>за заняттями тижня: година до першого — година після останнього, не менше 8 годин</value>
+  </data>
+  <data name="Calendar.HoursOwnName" xml:space="preserve">
+    <value>Свої</value>
+  </data>
+  <data name="Calendar.HoursOwnHint" xml:space="preserve">
+    <value>однаково для всіх тижнів</value>
+  </data>
+  <data name="Calendar.HoursFrom" xml:space="preserve">
+    <value>Від</value>
+  </data>
+  <data name="Calendar.HoursTo" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="Calendar.HoursRest" xml:space="preserve">
+    <value>Решту годин — прокруткою</value>
+  </data>
+  <data name="Calendar.HoursDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
 </root>

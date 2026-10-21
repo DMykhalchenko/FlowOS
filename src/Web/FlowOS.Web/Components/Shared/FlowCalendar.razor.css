@@ -876,7 +876,7 @@
 @media (min-width: 768px) {
     .fcal-header {
         display: grid;
-        grid-template-columns: auto auto auto auto auto 1fr auto;
+        grid-template-columns: auto auto auto auto auto auto 1fr auto;
         align-items: center;
         column-gap: 12px;
         padding: var(--space-3, 12px) var(--space-2);
@@ -929,7 +929,7 @@
 
     .fcal-today:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
 
-    .fcal-shell ::deep .fcal-seg { grid-column: 7; }
+    .fcal-shell ::deep .fcal-seg { grid-column: 8; }
 }
 
 /* ── C6 (#8201) — the phone calendar by the boards CalendarMonth / Calendar, behind Release.Calendar.PhoneBoards (.fcal-shell--phone). Values are the board's, read from its computed
@@ -1081,6 +1081,68 @@
     }
 }
 
+/* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
+   styles: the block 22px 20px 0; the title Cormorant 22/600; the hint 14px sumi-2; the buttons 36px pills, the take one 13/700 take-ink; the skeleton six rows of two 12px bars at 8 % of the ink. */
+.fcal-pstate,
+.fcal-pstate-skel { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-pstate { display: block; padding: 22px 20px 0; }
+
+    .fcal-shell--phone .fcal-pstate-title { font: 600 22px/1.2 var(--serif); color: var(--sumi); }
+
+    .fcal-shell--phone .fcal-pstate-sub { margin-top: 4px; font-size: 14px; color: var(--sumi-2); }
+
+    .fcal-shell--phone .fcal-pstate-actions { display: flex; gap: 10px; margin-top: 12px; }
+
+    .fcal-shell--phone .fcal-pstate-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+        border-radius: 18px;
+        background: transparent;
+        color: var(--sumi);
+        font: 600 13px/1 var(--sans);
+        cursor: pointer;
+    }
+
+    .fcal-shell--phone .fcal-pstate-btn--take {
+        border-color: color-mix(in srgb, var(--take) 60%, transparent);
+        background: color-mix(in srgb, var(--take) 20%, transparent);
+        color: var(--take-ink);
+        font-weight: 700;
+    }
+
+    .fcal-shell--phone .fcal-pstate-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+    .fcal-shell--phone .fcal-pstate-skel {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px 20px 0;
+    }
+
+    .fcal-shell--phone .fcal-pstate-skel-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 40px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-pstate-bar {
+        display: block;
+        height: 12px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
+    }
+
+    .fcal-shell--phone .fcal-pstate-bar--time { width: 48px; }
+    .fcal-shell--phone .fcal-pstate-bar--title { width: 60%; }
+}
+
 /* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1), behind Release.Calendar.PhoneBoards: the row that is display:none below 768 is shown so the filter's own
    phone half (the fixed FAB, the fan, the card) is drawn, and the old «Фільтр подій» tags block gives way to it. The row's pills are hidden by FlowFilter's own rule below 768. */
 @media (max-width: 767.98px) {
@@ -1217,7 +1279,8 @@
     .fcal-wcol {
         position: relative;
         border-left: 1px solid var(--line-1);
-        background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(58px - 1px), var(--line-1) calc(58px - 1px), var(--line-1) 58px);
+        background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line-1) calc(100% - 1px));
+        background-size: 100% 58px;
     }
 
     .fcal-wcol--today { background-color: color-mix(in srgb, var(--sumi) 7%, transparent); }
@@ -1334,4 +1397,101 @@
     }
 
     .fcal-wghost::after { content: attr(data-label); }
+}
+
+/* #8201 C2d — «Години · авто 17–22 ▾» and its popover «Видимі години» (DeskCalWeekHours, values read off the board). */
+.fcal-hours-wrap { display: none; }
+
+@media (min-width: 768px) {
+    .fcal-hours-wrap { display: block; position: relative; grid-column: 6; grid-row: 1; }
+
+    .fcal-hours {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line-1);
+        border-radius: 18px;
+        background: transparent;
+        color: var(--sumi);
+        font: 600 13px/1 var(--sans);
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .fcal-hours:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+    .fcal-hours-scrim { position: fixed; inset: 0; z-index: 29; }
+
+    .fcal-hours-pop {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        z-index: 30;
+        width: 340px;
+        box-sizing: border-box;
+        padding: 14px 16px 12px;
+        border: 1px solid var(--line-1);
+        border-radius: 18px;
+        background: linear-gradient(var(--paper), var(--paper-2, var(--paper)));
+        box-shadow: 0 12px 32px color-mix(in srgb, var(--sumi) 16%, transparent);
+        color: var(--sumi);
+    }
+
+    .fcal-hours-title { margin: 0 0 4px; font: 600 22px/1.2 var(--display); }
+
+    .fcal-hours-opt {
+        display: flex;
+        flex-direction: column;
+        align-self: stretch;
+        padding: 10px 0;
+        border: 0;
+        border-bottom: 1px solid var(--line-1);
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .fcal-hours-opt--own { cursor: default; }
+
+    .fcal-hours-ownbtn { display: flex; gap: 12px; }
+
+    .fcal-hours-opt:not(.fcal-hours-opt--own) { flex-direction: row; gap: 12px; }
+
+    .fcal-hours-ownbtn {
+        flex: 1 1 auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .fcal-hours-radio {
+        flex: none;
+        box-sizing: border-box;
+        width: 20px;
+        height: 20px;
+        margin-top: 2px;
+        border: 1.5px solid var(--sumi-3);
+        border-radius: 10px;
+    }
+
+    [aria-checked="true"] .fcal-hours-radio { border: 6px solid var(--take); }
+
+    .fcal-hours-text { display: block; flex: 1 1 0; }
+    .fcal-hours-name { display: block; font: 600 15px/1.3 var(--sans); }
+    [aria-checked="true"] > .fcal-hours-text .fcal-hours-name,
+    [aria-checked="true"] > .fcal-hours-ownbtn .fcal-hours-name { font-weight: 700; }
+    .fcal-hours-hint { display: block; font: 400 12px/1.4 var(--sans); color: var(--sumi-2); }
+
+    .fcal-hours-pair { display: flex; gap: 14px; margin-top: 6px; padding-left: 32px; }
+    .fcal-hours-pair > * { flex: 1 1 0; min-width: 0; }
+    .fcal-hours-pair--off { opacity: 0.5; }
+
+    .fcal-hours-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font: 400 13px/1.3 var(--sans); }
+    .fcal-hours-rest { color: var(--sumi-2); }
+    .fcal-hours-done { border: 0; background: transparent; color: var(--take-ink); font: 700 13px/1 var(--sans); cursor: pointer; }
 }

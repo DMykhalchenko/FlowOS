@@ -5241,4 +5241,88 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Dock.More" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="Calendar.PhoneEmpty.Title.1" xml:space="preserve">
+    <value>No classes in January</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.2" xml:space="preserve">
+    <value>No classes in February</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.3" xml:space="preserve">
+    <value>No classes in March</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.4" xml:space="preserve">
+    <value>No classes in April</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.5" xml:space="preserve">
+    <value>No classes in May</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.6" xml:space="preserve">
+    <value>No classes in June</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.7" xml:space="preserve">
+    <value>No classes in July</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.8" xml:space="preserve">
+    <value>No classes in August</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.9" xml:space="preserve">
+    <value>No classes in September</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.10" xml:space="preserve">
+    <value>No classes in October</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.11" xml:space="preserve">
+    <value>No classes in November</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Title.12" xml:space="preserve">
+    <value>No classes in December</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Hint" xml:space="preserve">
+    <value>Change the filter or go to another month.</value>
+  </data>
+  <data name="Calendar.PhoneEmpty.Reset" xml:space="preserve">
+    <value>Reset filter</value>
+  </data>
+  <data name="Calendar.PhoneError.Title" xml:space="preserve">
+    <value>Could not load the calendar</value>
+  </data>
+  <data name="Calendar.PhoneError.Hint" xml:space="preserve">
+    <value>Check your connection and try again.</value>
+  </data>
+  <data name="Calendar.PhoneError.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Calendar.Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Calendar.HoursAuto" xml:space="preserve">
+    <value>auto</value>
+  </data>
+  <data name="Calendar.HoursTitle" xml:space="preserve">
+    <value>Visible hours</value>
+  </data>
+  <data name="Calendar.HoursAutoName" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Calendar.HoursAutoHint" xml:space="preserve">
+    <value>from the classes of the week: an hour before the first to an hour after the last, not fewer than 8 hours</value>
+  </data>
+  <data name="Calendar.HoursOwnName" xml:space="preserve">
+    <value>Own</value>
+  </data>
+  <data name="Calendar.HoursOwnHint" xml:space="preserve">
+    <value>the same for every week</value>
+  </data>
+  <data name="Calendar.HoursFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Calendar.HoursTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Calendar.HoursRest" xml:space="preserve">
+    <value>The rest of the hours — by scrolling</value>
+  </data>
+  <data name="Calendar.HoursDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
 </root>
