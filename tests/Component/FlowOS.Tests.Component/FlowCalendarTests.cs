@@ -228,6 +228,80 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(home, cut.Find(".fcal-title").TextContent);
     }
 
+    // ── #8201 C2 — the FlowFilter row: «Пошук» and «Дисципліна» narrow the loaded window, «Скинути» undoes them ──
+
+    private static TestCalItem Class(string title, DateOnly day, string discipline, string studio = "Studio") =>
+        MakeItem(title, day, studioName: studio) with { DisciplineKeyValue = discipline };
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderFilteredMonth()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Hatha morning", today, "hatha"),
+            Class("Vinyasa evening", today, "vinyasa"),
+            Class("Pilates back", today, "pilates", studio: "Lotus"),
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        return cut;
+    }
+
+    private static int LinesOnToday(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
+        cut.FindAll(".fcal-cell--today .fcal-line").Count;
+
+    [Fact]
+    public async Task FilterRow_OffersSearchAndDiscipline_NothingElse_BecauseNothingElseHasData()
+    {
+        var cut = await RenderFilteredMonth();
+
+        Assert.Equal(["q", "discipline"], cut.FindAll(".ff-row .ff-pill").Select(p => p.GetAttribute("data-category") ?? string.Empty).ToArray());
+    }
+
+    [Fact]
+    public async Task FilterRow_NoDisciplinePill_WhenTheWindowCarriesOneDisciplineOnly()
+    {
+        var today = StudioToday;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Class("A", today, "hatha"), Class("B", today, "hatha")])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        Assert.Equal(["q"], cut.FindAll(".ff-row .ff-pill").Select(p => p.GetAttribute("data-category") ?? string.Empty).ToArray());
+    }
+
+    [Fact]
+    public async Task Search_NarrowsTheGrid_ByTitleStudioOrTeacher_AndResetBringsTheClassesBack()
+    {
+        var cut = await RenderFilteredMonth();
+        var all = LinesOnToday(cut);
+        Assert.True(all >= 3, $"the fixture puts three classes on today, the grid drew {all}");
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='q']").Click());
+        await cut.InvokeAsync(() => cut.Find("input[name='filter-search']").Change("lotus"));
+        Assert.Equal(1, LinesOnToday(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-reset").Click());
+        Assert.Equal(all, LinesOnToday(cut));
+    }
+
+    [Fact]
+    public async Task Discipline_NarrowsToTheChosenOnes_AndAnUnchosenClassStaysOut()
+    {
+        var cut = await RenderFilteredMonth();
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='discipline']").Click());
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[0].Click());
+        var afterOne = LinesOnToday(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[1].Click());
+        var afterTwo = LinesOnToday(cut);
+
+        Assert.Equal(1, afterOne);
+        Assert.Equal(2, afterTwo);
+    }
+
     [Fact]
     public async Task TodayPill_IsNotOfferedWhenPickingARange()
     {
@@ -1127,6 +1201,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-filter").Count == 1);
 
         Assert.Equal("fcal-header", cut.Find(".fcal-filter").PreviousElementSibling!.ClassName);
+        Assert.NotNull(cut.Find(".fcal-header .fcal-filter-row"));   // the FlowFilter row (#8201 C2) is inside the header, under the title
     }
 
     [Fact]
@@ -1635,8 +1710,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         string? InstructorNameValue = null, string? LocationValue = null, bool InTime = false,
         bool IndividualFlag = false,
         CalendarEventSource SourceValue = CalendarEventSource.Own,
-        int? ClosedCount = null) : IEventFeedItem
+        int? ClosedCount = null,
+        string? DisciplineKeyValue = null) : IEventFeedItem
     {
+        string? IEventFeedItem.DisciplineKey => DisciplineKeyValue;
         bool IEventFeedItem.IsIndividual => IndividualFlag;
         CalendarEventSource IEventFeedItem.CalendarSource => SourceValue;
         int? IEventFeedItem.RunAttendedCount => ClosedCount;
