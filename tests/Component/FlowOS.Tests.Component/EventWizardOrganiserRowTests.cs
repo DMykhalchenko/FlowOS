@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Security;
@@ -122,8 +124,65 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
         Assert.DoesNotContain("/practitioner/events/new", nav.Uri);
     }
 
+    // Release.Scheduling.EventWizardSelf ON (#7431): «особисто» stays in the wizard and the page learns of it; nothing navigates. With the flag OFF the choice is the
+    // venue-less form, byte for byte as before (the test above).
+    [Fact]
+    public void WithTheFlagOn_ChoosingInPerson_StaysInTheWizard_AndReportsTheOrganiser()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new?date=2026-10-12");
+        var reported = new List<EventOrganiser>();
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", onChanged: reported.Add);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.Find(".wzr-row").Click();
+        cut.FindAll(".wzc-item")[0].Click();
+        cut.InvokeAsync(() => dock.Current!.Keys!.Last().OnClick.InvokeAsync());   // «Обрати»
+
+        Assert.Equal([EventOrganiser.Self], reported);
+        Assert.EndsWith("/admin/schedule/new?date=2026-10-12", nav.Uri);
+    }
+
+    [Fact]
+    public void WithTheFlagOn_TheRowShowsThePersonWhileSheIsTheOrganiser_AndOwnSpaceReportsBack()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
+        var reported = new List<EventOrganiser>();
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", organiser: EventOrganiser.Self, onChanged: reported.Add);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var row = cut.Find(".wzr-row");
+        Assert.Contains("Марія Коваленко", row.TextContent);
+        Assert.Contains("in person", row.TextContent);
+        Assert.Single(row.QuerySelectorAll(".wza--person"));
+
+        row.Click();
+        var items = cut.FindAll(".wzc-item");
+        Assert.Contains("✓", items[0].TextContent);                 // the person is the ticked one
+        items[1].Click();
+        cut.InvokeAsync(() => dock.Current!.Keys!.Last().OnClick.InvokeAsync());
+        Assert.Equal([EventOrganiser.OwnSpace], reported);
+    }
+
+    [Fact]
+    public void ChoosingTheCurrentOrganiserAgain_ReportsNothing()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
+        var reported = new List<EventOrganiser>();
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", onChanged: reported.Add);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.Find(".wzr-row").Click();
+        cut.FindAll(".wzc-item")[1].Click();                          // the studio's own space, already current
+        cut.InvokeAsync(() => dock.Current!.Keys!.Last().OnClick.InvokeAsync());
+
+        Assert.Empty(reported);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRow(
-        string role, bool tenant, bool hidden = false, string? studioName = null, string? ownName = null)
+        string role, bool tenant, bool hidden = false, string? studioName = null, string? ownName = null,
+        EventOrganiser organiser = EventOrganiser.OwnSpace, Action<EventOrganiser>? onChanged = null)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, "Person"), new(ClaimTypes.Role, role) };
         if (tenant) claims.Add(new Claim("tenant_id", TenantId.ToString()));
@@ -138,6 +197,9 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<EventWizardOrganiserRow>(child => child.Add(c => c.Hidden, hidden)));
+            .AddChildContent<EventWizardOrganiserRow>(child => child
+                .Add(c => c.Hidden, hidden)
+                .Add(c => c.Organiser, organiser)
+                .Add(c => c.OrganiserChanged, EventCallback.Factory.Create<EventOrganiser>(this, o => onChanged?.Invoke(o)))));
     }
 }

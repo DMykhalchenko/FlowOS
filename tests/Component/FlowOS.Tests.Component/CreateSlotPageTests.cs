@@ -2048,6 +2048,122 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastDraftFormat);   // a plain offline class
     }
 
+    // ── #7431: the wizard's «особисто» path saves WITHOUT a studio (Release.Scheduling.EventWizardSelf) ──
+
+    private static EventWizardModel SelfModel(bool online = false, EventRepeat repeat = EventRepeat.Once)
+    {
+        var model = new EventWizardModel
+        {
+            Title = "Особисте заняття",
+            Discipline = "Hatha",
+            Seats = 6,
+            Date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+            Start = new TimeOnly(18, 0),
+            Repeat = repeat,
+            Format = online ? EventFormat.Online : EventFormat.Offline,
+            MeetingLink = online ? "https://meet.example.com/room" : string.Empty,
+            Address = online ? string.Empty : "  вул. Тестова, 1  ",
+        };
+        model.SetOrganiser(EventOrganiser.Self);
+        return model;
+    }
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor) RenderWizardAs()
+    {
+        WizardFlagOn();
+        var actor = Guid.NewGuid();
+        var cut = RenderPage(actorId: actor);
+        return (cut, cut.FindComponent<EventWizardHost>().Instance, actor);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_Draft_IsSavedWithNoTenant_ForTheTeacher()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel()));
+
+        Assert.True(_scheduleClient.DraftCalled);
+        Assert.Null(_scheduleClient.LastDraftTenant);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastDraftActor);
+        Assert.Null(_scheduleClient.LastDraftHallId);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_Publish_GoesThroughTheVenuelessCreate_WithTheAddress_AndNotTheStudios()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        Assert.True(_scheduleClient.VenuelessCalled);
+        Assert.False(_scheduleClient.CreateCalled);                      // the studio's create is never reached
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
+        Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessLocation);
+        Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastVenuelessFormat);
+        Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_PublishOfAnOnlineClass_CarriesNoAddress()
+    {
+        var (cut, host, _) = RenderWizardAs();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel(online: true)));
+
+        Assert.True(_scheduleClient.VenuelessCalled);
+        Assert.Null(_scheduleClient.LastVenuelessLocation);
+        Assert.Equal(ClassFormat.Online, _scheduleClient.LastVenuelessFormat);
+    }
+
+    [Fact]
+    public async Task EventWizardSelf_PublishOfASeries_GoesThroughTheVenuelessSeries_WithTheAddress()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel(repeat: EventRepeat.Weekly)));
+
+        Assert.True(_scheduleClient.VenuelessSeriesCalled);
+        Assert.False(_scheduleClient.SeriesCalled);
+        Assert.False(_scheduleClient.VenuelessCalled);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
+        Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessSeriesLocation);
+        Assert.Equal(EventWizardModel.DefaultSeriesCount, _scheduleClient.LastVenuelessSeriesCount);
+    }
+
+    // A session with no platform actor cannot own a personal class: the person is told, not left on a page that did nothing (review of #8193).
+    [Fact]
+    public async Task EventWizardSelf_WithNoActor_ShowsAMessage_AndCreatesNothing()
+    {
+        WizardFlagOn();
+        var cut = RenderPage();
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        Assert.False(_scheduleClient.VenuelessCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The studio's own organiser is unchanged by any of the above: the same model with the default organiser still creates in the studio.
+    [Fact]
+    public async Task EventWizard_WithTheStudiosOwnOrganiser_StillCreatesInTheStudio()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel();
+        model.SetOrganiser(EventOrganiser.OwnSpace);
+        model.SetPlace(EventPlace.InStudio);
+        model.SetHall(FakeScheduleAdminClient.DefaultSpaceId, 12);
+        model.InstructorId = FakeStudioInstructorClient.DefaultInstructorId;
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.False(_scheduleClient.VenuelessCalled);
+    }
+
     private readonly Guid _tenantId = Guid.NewGuid();
 
     // #2507 — a discipline is now required to create/edit a class; select one via the real washi
@@ -2759,7 +2875,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         row.QuerySelector(".fep-result-btn")!.Click();
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? type = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? type = null, Guid? actorId = null)
     {
         if (type is not null)
         {
@@ -2778,6 +2894,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
             new Claim("tenant_id", _tenantId.ToString())
         ], "test"));
+        if (actorId is { } actor)
+            ((ClaimsIdentity)user.Identity!).AddClaim(new Claim("platform_actor_id", actor.ToString()));
         var authState = Task.FromResult(new AuthenticationState(user));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -2911,10 +3029,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public ClassFormat LastDraftFormat { get; private set; }
         public string? LastDraftMeetingLink { get; private set; }
         public long? LastDraftPriceKopecks { get; private set; }
+        public TenantId? LastDraftTenant { get; private set; }
+        public PlatformActorId? LastDraftActor { get; private set; }
 
         public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken)
         {
             DraftCalled = true;
+            LastDraftTenant = tenantId;
+            LastDraftActor = createdByActorId;
             LastDraftTitle = title;
             LastDraftHallId = hallId;
             LastDraftFormat = format;
@@ -2954,9 +3076,32 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
                 LastSlotId.Value, title, startUtc, endUtc, capacity, openForBooking ? "BookingOpen" : "Draft", eventType.ToString()));
         }
 
-        // #6479 — the null-tenant sibling this page's own admin/schedule/new form never calls.
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, string? meetingLink = null)
-            => throw new NotSupportedException();
+        // #7431 — the null-tenant creates the wizard's «особисто» path calls: the actor, the address and the shape are what the page decides.
+        public bool VenuelessCalled { get; private set; }
+        public PlatformActorId? LastVenuelessActor { get; private set; }
+        public string? LastVenuelessLocation { get; private set; }
+        public ClassFormat LastVenuelessFormat { get; private set; }
+        public bool VenuelessSeriesCalled { get; private set; }
+        public int? LastVenuelessSeriesCount { get; private set; }
+        public string? LastVenuelessSeriesLocation { get; private set; }
+
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null)
+        {
+            VenuelessSeriesCalled = true;
+            LastVenuelessActor = createdByActorId;
+            LastVenuelessSeriesCount = occurrenceCount;
+            LastVenuelessSeriesLocation = location;
+            return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen", ScheduleEventType.Series.ToString())]);
+        }
+
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null)
+        {
+            VenuelessCalled = true;
+            LastVenuelessActor = createdByActorId;
+            LastVenuelessLocation = location;
+            LastVenuelessFormat = format;
+            return Task.FromResult(new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen", eventType.ToString()));
+        }
 
         // #6523 — the venue-less manage page's own client calls, this page's edit route never calls.
         public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
