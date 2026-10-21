@@ -2338,7 +2338,7 @@ Submitted: {SubmittedAt}</value>
     <value>Type</value>
   </data>
   <data name="Wizard.What.TypeClass" xml:space="preserve">
-    <value>Class</value>
+    <value>Group</value>
   </data>
   <data name="Wizard.What.TypeMasterclass" xml:space="preserve">
     <value>Masterclass</value>

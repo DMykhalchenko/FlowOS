@@ -15,6 +15,7 @@
 @inject ActiveFacetRoles FacetRoles
 @inject IStudioSettingsClient StudioSettings
 @inject IPractitionerClient Practitioners
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* #7431 — step 1's «Організатор» (board EventOrg, D21-O1): a row «<mark> Простір Дихання · мій простір ›» that opens the sheet «Хто організовує» — the person first («особисто»), then the
    studio's own space («мій простір»), a tick on the current one, the dock «Назад · Обрати». It replaces, inside the wizard, the flat form's segmented switch (EventCreateModeSwitch): the wizard
@@ -23,10 +24,10 @@
 
 @if (_visible)
 {
-    <EventWizardPickRow Label="@Shared["EventMode.Label"].Value" Choice="_own" ShowRole="true" OnOpen="Open" />
+    <EventWizardPickRow Label="@Shared["EventMode.Label"].Value" Choice="Current" ShowRole="true" OnOpen="Open" />
     @if (_open)
     {
-        <EventWizardChoiceSheet Title="@Shared["Wizard.Organiser.Sheet"].Value" Choices="_choices" SelectedId="@OwnKey" OnChosen="Chosen" OnClose="Close" />
+        <EventWizardChoiceSheet Title="@Shared["Wizard.Organiser.Sheet"].Value" Choices="_choices" SelectedId="@Current.Id" OnChosen="Chosen" OnClose="Close" />
     }
 }
 
@@ -39,8 +40,15 @@
     /// <summary>An existing class has no organiser choice: the two edit routes are separate pages.</summary>
     [Parameter] public bool Hidden { get; set; }
 
+    /// <summary>The organiser the wizard holds. «Особисто» stays in the wizard only while <c>Release.Scheduling.EventWizardSelf</c> is on (#7431); with it off the choice
+    /// leads to the flat venue-less form exactly as before.</summary>
+    [Parameter] public EventOrganiser Organiser { get; set; }
+
+    [Parameter] public EventCallback<EventOrganiser> OrganiserChanged { get; set; }
+
     private IReadOnlyList<WizardChoice> _choices = [];
     private WizardChoice? _own;
+    private WizardChoice? _self;
     private bool _visible;
     private bool _open;
     private bool _read;
@@ -69,12 +77,11 @@
             ownName = await TryReadAsync(async () => (await Practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None))?.DisplayName);
 
         _own = new WizardChoice(OwnKey, Named(studioName, "EventMode.StudioFallback"), Shared["Wizard.Organiser.RoleOwnSpace"].Value, WizardAvatar.Space);
-        _choices =
-        [
-            new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person),
-            _own,
-        ];
+        _self = new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person);
+        _choices = [_self, _own];
     }
+
+    private WizardChoice Current => Organiser == EventOrganiser.Self && _self is not null ? _self : _own!;
 
     private string Named(string? name, string fallbackKey) => string.IsNullOrWhiteSpace(name) ? Shared[fallbackKey].Value : name.Trim();
 
@@ -94,15 +101,23 @@
 
     private void Close() => _open = false;
 
-    // The studio's own space is this page: choosing it again is nothing. «Особисто» is the venue-less form, reached with `replace` so Back does not ping-pong; only `?date=` travels.
-    private void Chosen(string key)
+    // The studio's own space is this page. «Особисто» stays in the wizard while the flag is on; with it off it is the venue-less form, reached with `replace` so Back
+    // does not ping-pong, and only `?date=` travels.
+    private async Task Chosen(string key)
     {
         _open = false;
-        if (key != SelfKey)
+        var chosen = key == SelfKey ? EventOrganiser.Self : EventOrganiser.OwnSpace;
+        if (chosen == EventOrganiser.Self && !SelfStaysInWizard)
+        {
+            var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+            var date = query.TryGetValue("date", out var d) ? d.ToString() : null;
+            Navigation.NavigateTo(EventCreateRoute.Sibling(toStudio: false, date), replace: true);
             return;
+        }
 
-        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
-        var date = query.TryGetValue("date", out var d) ? d.ToString() : null;
-        Navigation.NavigateTo(EventCreateRoute.Sibling(toStudio: false, date), replace: true);
+        if (chosen != Organiser)
+            await OrganiserChanged.InvokeAsync(chosen);
     }
+
+    private bool SelfStaysInWizard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 }

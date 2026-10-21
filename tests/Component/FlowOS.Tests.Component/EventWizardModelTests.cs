@@ -571,4 +571,83 @@ public sealed class EventWizardModelTests
 
         Assert.Equal(35000L, model.PriceKopecksForSave());
     }
+
+    // ── #7431: the organiser «особисто» ──
+
+    // A personal class has no studio: its hall, its studio instructor and the studio's seat ceiling go, and the place is an address of her own.
+    [Fact]
+    public void ChoosingInPerson_LeavesTheStudio_NoHall_NoInstructor_AndAnAddressOfHerOwn()
+    {
+        var model = Valid();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetHall(Guid.NewGuid(), 12);
+        model.InstructorId = Guid.NewGuid();
+
+        model.SetOrganiser(EventOrganiser.Self);
+
+        Assert.True(model.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, model.Place);
+        Assert.Null(model.HallId);
+        Assert.Null(model.HallCapacity);
+        Assert.Null(model.InstructorId);
+    }
+
+    [Fact]
+    public void ThePersonLeadsHerOwnClass_SoStep4AsksNoTeacher_WhereTheStudioStillDoes()
+    {
+        var studio = Valid();
+        studio.InstructorId = null;
+        var personal = Valid();
+        personal.SetOrganiser(EventOrganiser.Self);
+
+        Assert.Contains(WhoError.TeacherRequired, studio.ValidateWho());
+        Assert.DoesNotContain(WhoError.TeacherRequired, personal.ValidateWho());
+    }
+
+    [Fact]
+    public void APersonalClass_NeedsAnAddress_NotAHall()
+    {
+        var model = Valid();
+        model.SetOrganiser(EventOrganiser.Self);
+
+        Assert.Contains(WhereError.AddressRequired, model.ValidateWhere());
+        Assert.DoesNotContain(WhereError.HallRequired, model.ValidateWhere());
+
+        model.Address = "вул. Тестова, 1";
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void TheDefaultOrganiser_IsTheStudiosOwnSpace_AndChoosingItAgainChangesNothing()
+    {
+        var model = Valid();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetHall(Guid.NewGuid(), 12);
+
+        Assert.Equal(EventOrganiser.OwnSpace, model.Organiser);
+        model.SetOrganiser(EventOrganiser.OwnSpace);
+
+        Assert.NotNull(model.HallId);
+        Assert.False(model.IsSelf);
+    }
+
+    // Choosing the studio's own space again after «особисто» gives back the studio's roster, not the studio's choices: the hall and the teacher were cleared and are
+    // chosen anew; nothing is restored behind the person's back (review of #8193).
+    [Fact]
+    public void ReturningFromInPersonToTheStudio_LeavesThePlaceAnAddress_AndNoHallNoTeacher_ToChooseAnew()
+    {
+        var model = Valid();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetHall(Guid.NewGuid(), 12);
+        model.InstructorId = Guid.NewGuid();
+        model.SetOrganiser(EventOrganiser.Self);
+
+        model.SetOrganiser(EventOrganiser.OwnSpace);
+
+        Assert.False(model.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, model.Place);
+        Assert.Null(model.HallId);
+        Assert.Null(model.InstructorId);
+        Assert.Contains(WhoError.TeacherRequired, model.ValidateWho());   // the studio asks for a teacher again
+    }
 }
