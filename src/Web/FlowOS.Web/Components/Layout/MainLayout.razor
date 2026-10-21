@@ -18,6 +18,7 @@
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject FlowOS.Web.Billing.ISubscriptionBillingClient BillingClient
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -29,38 +30,30 @@
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
 
-<div class="flow-shell @(OnConversationRoute ? "flow-shell--convo" : "")">
+<div class="flow-shell @(OnConversationRoute ? "flow-shell--convo" : "") @(Rail ? "flow-shell--rail" : "")">
     @* D41-K-F5 / #7613 — the first Tab on an app page is «Перейти до вмісту». The href carries the current path, not a bare
        fragment: App.razor's <base href="/"> would otherwise send a fragment-only link to the homepage (#5468).
        Its own class: .lp-skip is public chrome owned by LandingLayout (PublicChromeOwnershipGuardTests). *@
     <a class="flow-skip" href="@SkipHref">@PublicLocalizer["PublicHeader.SkipToContent"]</a>
+    @if (Rail)
+    {
+        <FlowRail AvatarInitial="@_avatarInitial" AvatarSrc="@_avatarSrc" Unread="@TotalUnread" />
+    }
     <div class="flow-main">
         <header class="flow-header">
-            <div class="flow-brand-cluster">
-                <a class="flow-brand" href="/calendar">
-                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
-                </a>
-                @* #7053 — the role badge sits at the LEFT, directly after the wordmark (owner, 2026-10-07): the
-                   role is the context the page is in, so it reads with the brand; the right side keeps the
-                   actions. It carries the facet switch and the activation rows. *@
-                <AuthorizeView>
-                    <Authorized>
-                        <FlowRoleBadge AriaLabel="@Localizer["Header.RoleBadge"]"
-                                       HeldFacets="_facets"
-                                       ActivatableFacets="_activatable"
-                                       ActiveFacetValue="_activeFacet" />
-                    </Authorized>
-                </AuthorizeView>
-            </div>
+            @* Owner 2026-10-21 (21:43, 21d §3 / 21f §4 / 21i §2; boards NavPhoneHost, NavPhoneStudent, NavRules): the phone and tablet header holds THREE things — the wordmark, the bell and the avatar.
+               The role chip and the search lens are gone: the role is a category of the filter («Роль», D13) and so is the search («Пошук», D13-F3). The facet is still switched, and a role still
+               activated, in Профіль → Ролі (RolesSettingsBody) — the avatar leads there. *@
+            <a class="flow-brand" href="/calendar">
+                <FlowWordmark Size="FlowWordmarkSize.Nav" />
+            </a>
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
                         @* #2609 — the bar holds the bell (glanceable, badge-counted — the one signal worth seeing
                            without opening anything) and one account-menu trigger. Everything the flat
                            logout/language/gear/theme row used to hold standalone is one tap inside
-                           FlowAccountMenu (page-canon §1). #6172 adds the search, left of the bell, on every
-                           authenticated page: it searches every feed cell, so it belongs to no one page. *@
-                        <FlowHeaderSearch />
+                           FlowAccountMenu (page-canon §1). *@
                         <InboxLiveRefresh OnSignal="RefreshFromSignalAsync" />
                         <span class="flow-header-badge-wrap">
                             @* D46-N3 (#7655): the «Вхідні» key is the bell, and its NAME carries the count for a reader
@@ -123,8 +116,11 @@
     // A standalone PWA has no browser reload control, so the boundary fallback must carry its own.
     private const string MainLandmarkId = "flow-main";
 
+    // The desktop rail (P0 «Оболочка», D46-N5) behind its default-off flag: from 1024 px it replaces the header and the bottom dock (CSS), below that nothing changes.
+    private bool Rail => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail);
+
     private void RebuildAccountSurface() =>
-        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks);
+        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet);
 
     // The bell counts what «Вхідні» shows: the events (notifications) and the unread conversations, each from its own authority-filtered query.
     private int TotalUnread => _unreadCount + _conversationUnread;
@@ -523,6 +519,7 @@
         if (ActiveFacet.Active is { } facet && facet != _activeFacet)
         {
             _activeFacet = facet;
+            RebuildAccountSurface();
             _ = InvokeAsync(StateHasChanged);
             // #2876 — switching INTO a facet for the first time is also a "first run" of that role, so seed
             // its nudges too. Idempotent, so a return to a facet already seeded is a no-op.
@@ -582,6 +579,7 @@
         if (ActiveFacet.Active is { } live)
         {
             _activeFacet = live;
+            RebuildAccountSurface();      // the account screen's role rows are computed against the active facet
             return;
         }
 
@@ -603,6 +601,7 @@
             : held[0].Facet;
 
         ActiveFacet.SetFacet(_activeFacet);
+        RebuildAccountSurface();
     }
 
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)

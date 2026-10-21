@@ -3075,6 +3075,9 @@ Submitted: {SubmittedAt}</value>
   <data name="HostingRequest.Decline" xml:space="preserve">
     <value>Decline</value>
   </data>
+  <data name="Account.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>On site</value>
   </data>
@@ -3098,5 +3101,17 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Who.ErrTrialPercent" xml:space="preserve">
     <value>The discount is 1 to 99 %.</value>
+  </data>
+  <data name="Rail.Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Rail.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Rail.Halls" xml:space="preserve">
+    <value>Halls</value>
+  </data>
+  <data name="Rail.Shop" xml:space="preserve">
+    <value>Shop</value>
   </data>
 </root>

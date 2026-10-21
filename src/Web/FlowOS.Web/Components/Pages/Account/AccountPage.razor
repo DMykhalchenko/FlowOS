@@ -31,6 +31,15 @@
         </a>
     </nav>
 
+    @* The roles (owner 2026-10-21: the chip left the header): switch to another role she holds, or activate one she does not. A group only when there is something to do. *@
+    @if (Surface is { } roles && (roles.HeldFacets.Any(f => f.Facet != roles.ActiveFacet) || roles.ActivatableFacets.Count > 0))
+    {
+        <h2 class="acc-section">@Localizer["Account.Roles"]</h2>
+        <div class="acc-group">
+            <AccountRoleRows AriaLabel="@Localizer["Account.Roles"].Value" HeldFacets="roles.HeldFacets" ActivatableFacets="roles.ActivatableFacets" ActiveFacetValue="roles.ActiveFacet" />
+        </div>
+    }
+
     <h2 class="acc-section">@Localizer["Account.Appearance"]</h2>
     <div class="acc-group">
         <FlowOS.Web.Components.Shared.Settings.AppearanceSettingsBody />

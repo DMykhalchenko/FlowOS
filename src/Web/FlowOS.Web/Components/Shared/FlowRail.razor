@@ -1,0 +1,148 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IActiveFeedStore FeedStore
+@inject ActiveFacetRoles FacetRoles
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
+@implements IDisposable
+
+@* P0 «Оболочка» (owner 2026-10-21; D46-N5 / DEC-349; board NavRules «desktop rail»): from 1024 px the rail replaces the header and the bottom dock. Top — the wordmark, the avatar (to «Акаунт»), the bell
+   (to «Вхідні», with its count). Bottom — Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню. The business items are the groups the person's roles open (the same source the launcher reads); a student
+   sees Актуальне · Календар · Меню. «Меню» is not a destination: it raises the launcher sheet. Below 1024 the rail is not drawn (CSS), and the header + dock stay. *@
+<nav class="frl" aria-label="@Localizer["Nav.Primary"]">
+    <div class="frl-top">
+        <a class="frl-brand" href="/calendar"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+        <AuthorizeView>
+            <Authorized>
+                <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]" AvatarInitial="@AvatarInitial" AvatarSrc="@AvatarSrc" />
+                <span class="frl-bellwrap">
+                    <a class="frl-key frl-key--bell" href="/me/notifications" aria-label="@InboxName">
+                        <span class="frl-ico"><FlowIcon Name="bell" Size="22" /></span>
+                    </a>
+                    @if (Unread > 0)
+                    {
+                        <span class="frl-badge" aria-hidden="true">@(Unread > 99 ? "99+" : Unread.ToString())</span>
+                    }
+                </span>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+    <div class="frl-keys">
+        <a class="frl-key @(IsActual ? "is-on" : "")" href="@FacetRoutes.Feed" aria-current="@(IsActual ? "page" : null)">
+            <span class="frl-ico"><FlowIcon Name="feed" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Actual"]</span>
+        </a>
+        <a class="frl-key @(IsCalendar ? "is-on" : "")" href="/calendar" aria-current="@(IsCalendar ? "page" : null)">
+            <span class="frl-ico"><FlowIcon Name="calendar" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Calendar"]</span>
+        </a>
+        @foreach (var item in _items)
+        {
+            var on = IsGroup(item.Group);
+            <a class="frl-key @(on ? "is-on" : "")" href="@item.Href" aria-current="@(on ? "page" : null)">
+                <span class="frl-ico">@item.Icon</span><span class="frl-lb">@item.Label</span>
+            </a>
+        }
+        <button type="button" class="frl-key frl-key--menu @(_menuOpen ? "is-on" : "")" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="@LauncherSheet.SheetId" @onclick="ToggleMenu">
+            <span class="frl-ico"><FlowIcon Name="@(_menuOpen ? "close" : "dashboard")" Size="22" /></span><span class="frl-lb">@(_menuOpen ? Localizer["Common.Close"] : Localizer["Nav.Menu"])</span>
+        </button>
+    </div>
+</nav>
+@if (_menuOpen)
+{
+    <LauncherSheet OnClose="CloseMenu" />
+}
+
+@code {
+    [Parameter] public string AvatarInitial { get; set; } = "?";
+
+    [Parameter] public string? AvatarSrc { get; set; }
+
+    [Parameter] public int Unread { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private sealed record RailItem(string Group, string Label, string Href, MarkupString Icon);
+
+    // The owner's names for four groups the roles open; the order is the owner's: Огляд · Учні · Зали · Магазин.
+    private static readonly (string Group, string Key, string IconId)[] Business =
+    [
+        (FeedGroupPolicy.StudioId, "Rail.Overview", FeedGroupPolicy.StudioId),
+        (FeedGroupPolicy.ClientsId, "Rail.Students", FeedGroupPolicy.ClientsId),
+        (FeedGroupPolicy.HostLeasesId, "Rail.Halls", FeedGroupPolicy.StudioRelationsId),
+        (FeedGroupPolicy.ProductsId, "Rail.Shop", string.Empty),
+    ];
+
+    private IReadOnlyList<RailItem> _items = [];
+    private bool _menuOpen;
+
+    private string InboxName => Unread > 0 ? string.Format(Localizer["Nav.InboxUnread"].Value, Unread) : Localizer["Nav.Inbox"].Value;
+
+    private bool IsActual => Path == FacetRoutes.Feed.Trim('/') && string.IsNullOrEmpty(Group);
+
+    private bool IsCalendar => Path == "calendar";
+
+    private bool IsGroup(string group) => Path == FacetRoutes.Feed.Trim('/') && string.Equals(Group, group, StringComparison.OrdinalIgnoreCase);
+
+    private string Path
+    {
+        get
+        {
+            var relative = Nav.ToBaseRelativePath(Nav.Uri);
+            var q = relative.IndexOf('?');
+            return (q >= 0 ? relative[..q] : relative).Trim('/').ToLowerInvariant();
+        }
+    }
+
+    private string Group
+    {
+        get
+        {
+            var query = new Uri(Nav.Uri).Query;
+            return Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(query).TryGetValue("group", out var g) ? g.ToString() : string.Empty;
+        }
+    }
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid))
+        {
+            _items = [];
+            return;
+        }
+
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        TenantId? tenantId = tenant is not null && Guid.TryParse(tenant, out var tenantGuid) ? new TenantId(tenantGuid) : null;
+
+        var roles = await FacetRoles.EffectiveRolesAsync(user);
+        var held = (await FeedStore.GetGroupsAsync(new PlatformActorId(actorGuid), tenantId, roles)).Select(g => g.Id).ToHashSet();
+
+        _items =
+        [
+            .. Business.Where(b => held.Contains(b.Group)).Select(b => new RailItem(
+                b.Group,
+                Localizer[b.Key].Value,
+                $"/me/feed?group={b.Group}",
+                b.IconId.Length > 0 ? WorkspaceTileIcons.For(b.IconId) : (MarkupString)ShopIcon)),
+        ];
+    }
+
+    private const string ShopIcon = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/></svg>";
+
+    private void ToggleMenu() => _menuOpen = !_menuOpen;
+
+    private void CloseMenu() => _menuOpen = false;
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

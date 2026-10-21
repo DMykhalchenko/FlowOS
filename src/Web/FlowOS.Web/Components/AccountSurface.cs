@@ -9,4 +9,8 @@ public sealed record AccountSurface(
     string AvatarInitial,
     string? AvatarSrc,
     string? ProUpgradeHref,
-    IReadOnlyList<PlatformLink> PlatformLinks);
+    IReadOnlyList<PlatformLink> PlatformLinks,
+    // The roles: those she holds (the active one among them) and those she can still activate. The role chip left the header (owner 2026-10-21); the switch and the activation rows live on «Акаунт».
+    IReadOnlyList<FacetOption> HeldFacets,
+    IReadOnlyList<FacetActivation> ActivatableFacets,
+    AppFacet ActiveFacet);

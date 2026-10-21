@@ -237,7 +237,6 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 |---|---|---|---|---|---|---|
 | `FlowFilter` | [`Main`](canvas/Main.html), [`FeedFan`](canvas/FeedFan.html), [`FeedCard`](canvas/FeedCard.html), [`FeedSearch`](canvas/FeedSearch.html), [`FeedNarrowedDark`](canvas/FeedNarrowedDark.html), [`RoleFilter`](canvas/RoleFilter.html), [`Calendar`](canvas/Calendar.html) | [`DeskSpace`](canvas/DeskSpace.html), [`DeskCalWeek`](canvas/DeskCalWeek.html) | [`FlowV4`](canvas/FlowV4.html) | D13, D27, D41 | [spec](../components/FlowFilter/spec.md) | компонент уже ссылается на доску; список сносимого — FlowFilter/spec.md → S2 |
 | `FlowFeedToolbar` | [`Main`](canvas/Main.html), [`FeedFan`](canvas/FeedFan.html) | [`DeskSpace`](canvas/DeskSpace.html) | — | D27 | [spec](../components/FlowFeedToolbar/spec.md) | уходит целиком в S2 (QA #8170) |
-| `FlowHeaderSearch` | [`FeedSearch`](canvas/FeedSearch.html) | — | — | — | [spec](../components/FlowHeaderSearch/spec.md) | не монтируется там, где фильтр (S2) |
 | `FlowFeedItem` | [`Statuses`](canvas/Statuses.html), [`Main`](canvas/Main.html), [`FeedFull`](canvas/FeedFull.html), [`Swipe`](canvas/Swipe.html) | [`DeskSpace`](canvas/DeskSpace.html) | [`StatesLight`](canvas/StatesLight.html), [`StatesDark`](canvas/StatesDark.html) | D27 | [spec](../components/FlowFeedItem/spec.md) | — |
 | `FlowFeedGroupBar` | [`Main`](canvas/Main.html), [`Actual`](canvas/Actual.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/FlowFeedGroupBar/spec.md) | — |
 | `FlowFeedTerminus` | [`Actual`](canvas/Actual.html), [`ActualDone`](canvas/ActualDone.html) | [`DeskActual`](canvas/DeskActual.html) | — | D27 | [spec](../components/FlowFeedTerminus/spec.md) | — |
@@ -250,7 +249,6 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `FlowEventFacts` | [`Detail`](canvas/Detail.html), [`EventStudent`](canvas/EventStudent.html), [`EventTeacher`](canvas/EventTeacher.html) | [`EventDesk`](canvas/EventDesk.html) | [`EventFacets`](canvas/EventFacets.html) | — | [spec](../components/FlowEventFacts/spec.md) | — |
 | `FlowParticipants` | [`EventTeacher`](canvas/EventTeacher.html), [`EventOwner`](canvas/EventOwner.html), [`EventConfidential`](canvas/EventConfidential.html) | [`EventDesk`](canvas/EventDesk.html) | [`EventFacets`](canvas/EventFacets.html) | — | [spec](../components/FlowParticipants/spec.md) | — |
 | `RoleFacetMenu` | [`RoleFilter`](canvas/RoleFilter.html), [`Calendar`](canvas/Calendar.html) | — | [`FeedFan`](canvas/FeedFan.html) | — | [spec](../components/RoleFacetMenu/spec.md) | — |
-| `FlowRoleBadge` | [`Menu`](canvas/Menu.html), [`Statuses`](canvas/Statuses.html) | — | [`StatesLight`](canvas/StatesLight.html) | — | [spec](../components/FlowRoleBadge/spec.md) | — |
 
 ### Шторки и детали
 

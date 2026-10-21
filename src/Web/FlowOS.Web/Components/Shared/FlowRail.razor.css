@@ -1,0 +1,129 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* P0 «Оболочка» — the desktop rail (D46-N5). Not drawn below 1024 px: the header + dock stay there. Tokens only; the rail has no plane of its own — the page gradient runs under it. */
+.frl {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .frl {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: stretch;
+        width: 112px;
+        height: 100%;
+        padding: 16px 8px;
+        box-sizing: border-box;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+}
+
+.frl-top,
+.frl-keys {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.frl-top { gap: 10px; }
+
+.frl-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    text-decoration: none;
+}
+
+.frl-bellwrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.frl-key {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 72px;
+    min-height: 56px;
+    padding: 6px 4px;
+    box-sizing: border-box;
+    background: none;
+    border: none;
+    border-radius: 14px;
+    color: var(--sumi-2);
+    text-decoration: none;
+    cursor: pointer;
+    font: inherit;
+    transition: color var(--dur-hover), background var(--dur-hover);
+}
+
+.frl-key--bell {
+    min-height: 44px;
+    width: 44px;
+}
+
+@media (hover: hover) {
+    .frl-key:hover { color: var(--sumi); }
+}
+
+.frl-key:active { background: var(--key-press); }
+
+.frl-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.frl-key.is-on {
+    color: var(--take-ink);
+    background: var(--take-lo);
+}
+
+.frl-ico {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+}
+
+.frl-ico ::deep svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.frl-lb {
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.frl-badge {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}

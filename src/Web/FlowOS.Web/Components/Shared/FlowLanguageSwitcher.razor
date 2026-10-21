@@ -16,7 +16,7 @@
                 <span class="flow-lang-sep" aria-hidden="true">|</span>
             }
             <button type="submit" name="culture" value="@lang"
-                    class="flow-lang-opt @(lang == Current ? "is-on" : "")"
+                    class="flow-lang-opt @(lang == Current ? "flow-lang-opt--on" : "")"
                     aria-current="@(lang == Current ? "true" : null)"
                     disabled="@(lang == Current)"
                     title="@NativeName(lang)">@DisplayLabel(lang)</button>

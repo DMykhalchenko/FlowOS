@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Layout;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// P0 «Оболочка» (owner 2026-10-21, D46-N5): the desktop rail — behind Release.Shell.DesktopRail. Whether the rail is DRAWN is CSS (from 1024 px); what these tests pin is what the markup holds and that
+// the flag gates it: dark, the shell is exactly what it was.
+public sealed class FlowRailTests : FlowOSTestContext
+{
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(bool railOn)
+    {
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
+        if (railOn)
+            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ShellDesktopRail));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Student"), new Claim("tenant_id", Guid.NewGuid().ToString())], "test"));
+        return Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(c => c.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<MainLayout>(l => l.Add(c => c.Body, (RenderFragment)(b => b.AddContent(0, "Page body")))));
+    }
+
+    [Fact]
+    public void RailOn_TheRailHoldsTheWordmarkTheAvatarTheBellAndTheKeys_AndTheShellMarksItself()
+    {
+        var cut = RenderShell(railOn: true);
+
+        var rail = cut.Find("nav.frl");
+        Assert.NotNull(rail.QuerySelector("a.frl-brand"));                      // the wordmark
+        Assert.NotNull(rail.QuerySelector("a.fam-trigger"));                    // the avatar
+        Assert.NotNull(rail.QuerySelector("a.frl-key--bell"));                  // the bell
+        var keys = rail.QuerySelectorAll(".frl-keys .frl-key").ToList();
+        Assert.Equal("/me/feed", keys[0].GetAttribute("href"));                  // Актуальне first
+        Assert.Equal("/calendar", keys[1].GetAttribute("href"));                // Календар second
+        Assert.Contains("frl-key--menu", keys[^1].ClassList);                   // Меню last, a button, not a page
+        Assert.Equal("BUTTON", keys[^1].TagName);
+        Assert.Contains("flow-shell--rail", cut.Find(".flow-shell").ClassList);
+    }
+
+    [Fact]
+    public void RailOff_NoRailIsRendered_AndTheShellKeepsItsHeaderAndDock()
+    {
+        var cut = RenderShell(railOn: false);
+
+        Assert.Empty(cut.FindAll("nav.frl"));
+        Assert.DoesNotContain("flow-shell--rail", cut.Find(".flow-shell").ClassList);
+        Assert.NotNull(cut.Find("header.flow-header"));
+        Assert.NotNull(cut.Find("nav.dock-wrap"));
+    }
+
+    [Fact]
+    public void TheMenuKey_RaisesTheLauncher_AndClosesIt()
+    {
+        var cut = RenderShell(railOn: true);
+
+        cut.Find("button.frl-key--menu").Click();
+        Assert.NotEmpty(cut.FindAll("#launcher-sheet"));
+        Assert.Equal("true", cut.Find("button.frl-key--menu").GetAttribute("aria-expanded"));
+
+        cut.Find("button.frl-key--menu").Click();
+        Assert.Empty(cut.FindAll("#launcher-sheet"));
+    }
+}

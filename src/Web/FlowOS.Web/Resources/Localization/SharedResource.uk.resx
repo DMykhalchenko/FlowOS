@@ -3048,6 +3048,9 @@ Email: {Email}
   <data name="HostingRequest.Decline" xml:space="preserve">
     <value>Відхилити</value>
   </data>
+  <data name="Account.Roles" xml:space="preserve">
+    <value>Ролі</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>
@@ -3071,5 +3074,17 @@ Email: {Email}
   </data>
   <data name="Wizard.Who.ErrTrialPercent" xml:space="preserve">
     <value>Знижка — від 1 до 99 %.</value>
+  </data>
+  <data name="Rail.Overview" xml:space="preserve">
+    <value>Огляд</value>
+  </data>
+  <data name="Rail.Students" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="Rail.Halls" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="Rail.Shop" xml:space="preserve">
+    <value>Магазин</value>
   </data>
 </root>

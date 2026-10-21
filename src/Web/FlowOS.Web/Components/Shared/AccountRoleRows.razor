@@ -1,0 +1,101 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* AccountRoleRows — the facet switch and the activation rows, on the «Акаунт» screen (owner 2026-10-21, 21:43: the header holds the wordmark, the bell and the avatar only; the role chip is gone and
+   the role is a category of the filter, D13). What the chip's dropdown carried (FlowRoleBadge, #7053) is kept — nothing a person could do is lost — and lives where the avatar leads: the OTHER roles
+   she holds (a switch: you cannot switch to the role you are in, #2057), then the roles she does not hold yet as activation rows (#2890, #3015: a PLUS crest and the take accent, so an activation never
+   reads as a switch). No JS. *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Errors
+@using System.Security.Claims
+@inject ActiveFacetState ActiveFacet
+@inject IActiveFacetClient FacetPreference
+@inject NavigationManager Nav
+
+<div class="arr" role="group" aria-label="@AriaLabel">
+    @foreach (var option in HeldFacets.Where(f => f.Facet != ActiveFacetValue))
+    {
+        var facet = option;
+        <button type="button" class="arr-row" @onclick="@(() => SwitchToAsync(facet.Facet))">
+            <span class="s-crest"><FlowIcon Name="@FacetIcon(facet.Facet)" Size="18" /></span>
+            <span class="arr-k">@facet.Label</span>
+        </button>
+    }
+    @foreach (var option in ActivatableFacets)
+    {
+        var activation = option;
+        @if (activation.IsPost)
+        {
+            <form method="post" action="@activation.Target" class="arr-form">
+                <button type="submit" class="arr-row arr-row--activate">
+                    <span class="s-crest"><FlowIcon Name="plus" Size="18" /></span>
+                    <span class="arr-k">@activation.Label</span>
+                </button>
+            </form>
+        }
+        else
+        {
+            <a class="arr-row arr-row--activate" href="@activation.Target">
+                <span class="s-crest"><FlowIcon Name="plus" Size="18" /></span>
+                <span class="arr-k">@activation.Label</span>
+            </a>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
+    [Parameter] public IReadOnlyList<FacetActivation> ActivatableFacets { get; set; } = [];
+    [Parameter] public AppFacet ActiveFacetValue { get; set; }
+
+
+    // Moved verbatim from RolesSettingsBody's own switch (#2611) — the explicit switch (owner ruling
+    // 2026-07-08, the choice stands until the next one). Persist BEFORE navigating: Nav.NavigateTo
+    // does a full page load, which tears the circuit down and takes ActiveFacetState with it (#2583).
+    //
+    // #2715 — THE HEADER IS ON EVERY PAGE, so a rejection escaping here does not kill one surface: it kills
+    // the shell, everywhere. Nothing was catching one.
+    //
+    // The store is written FIRST and the circuit's facet only advances once it accepted — reversing the old
+    // order, which set the in-circuit facet, then persisted, and would have left the header showing a role the
+    // next page load contradicts. There is nowhere in a trigger menu to phrase an error, and nothing to phrase:
+    // the only code this path can raise is `user.invalid_facet`, which fires when a facet maps to a role that
+    // is not a facet role — a Web-layer mapping bug, not a refusal a person can act on. So the switch simply
+    // does not take, and the page they are on survives.
+    private async Task SwitchToAsync(AppFacet facet)
+    {
+        if (AuthState is not null)
+        {
+            var auth = await AuthState;
+            var value = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (Guid.TryParse(value, out var userId))
+            {
+                var rejection = await DomainAction.TryAsync(
+                    () => FacetPreference.SetAsync(userId, facet, CancellationToken.None));
+
+                if (rejection is not null)
+                {
+                    return;
+                }
+            }
+        }
+
+        ActiveFacet.SetFacet(facet);
+
+        // #4794 — always the new facet's home, never back to the page the user was on. Ratified in
+        // page-canon.md §1: returning to the previous page would need a route→policy check before
+        // navigating (would the NEW facet even see that page), the same classifier shape #4793 removed
+        // from MainLayout for drifting into an ever-growing exception list. Landing on the facet's own
+        // home is always permitted for that facet, so there is no page-not-permitted case to fall back from.
+        Nav.NavigateTo(FacetRoutes.Home(facet));
+    }
+
+    private static string FacetIcon(AppFacet facet) => facet switch
+    {
+        AppFacet.Teacher => "role-teacher",
+        AppFacet.Host => "role-host",
+        _ => "role-student"
+    };
+}

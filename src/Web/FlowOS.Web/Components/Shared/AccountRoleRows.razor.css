@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* AccountRoleRows — the role switch and the activation rows of the «Акаунт» screen: hairline rows like the screen's other groups. Tokens only. */
+.arr { display: flex; flex-direction: column; }
+.arr-form { display: contents; }
+.arr-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0;
+    border: 0; border-bottom: 1px solid var(--line-1); background: none; font: inherit; text-align: left; text-decoration: none; color: var(--sumi); cursor: pointer;
+}
+.arr-row--activate { color: var(--take-ink); font-weight: 600; }
+.arr-row:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
