@@ -507,11 +507,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         // The grid shows the days around the month only when the month does not fill whole weeks, so BOTH neighbours are offered and whichever is drawn must stay dotless.
         var before = first.AddDays(-1);
         var after = first.AddMonths(1);
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(
                 [MakeItem("Inside", first) with { RoleValue = CalendarEventRole.Teaching }, MakeItem("Before", before) with { RoleValue = CalendarEventRole.Teaching },
-                 MakeItem("After", after) with { RoleValue = CalendarEventRole.Teaching }])));
+                 MakeItem("After", after) with { RoleValue = CalendarEventRole.Teaching }]))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-dot").Count > 0);
 
         Assert.Single(cut.FindAll(".fcal-dot"));
@@ -536,9 +536,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneWeek(params TestCalItem[] items)
     {
         PhoneBoardsOn();
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+        var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wstrip-day").Count > 0);
         return cut;
     }
