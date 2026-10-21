@@ -265,6 +265,25 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.DoesNotContain("Простір Дихання", row.TextContent);
     }
 
+    // A class with no studio (a teacher's own) is not a second studio: one own class and one studio class is a day of ONE studio.
+    [Fact]
+    public async Task Month_ClassRowDayPanel_AnOwnClassBesideOneStudioClass_IsNotAMixedDay()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+        var cut = RenderMonth(
+        [
+            MakeItem("Own class", StudioToday, instructorName: "Марія Бондар", studioName: ""),
+            MakeItem("Studio class", StudioToday, instructorName: "Олена Коваль", studioName: "Простір Дихання"),
+        ]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
+
+        var rows = cut.FindAll(".fcal-panel .cr");
+        Assert.Equal(2, rows.Count);
+        Assert.DoesNotContain(rows, r => r.TextContent.Contains("Простір Дихання"));
+    }
+
     [Fact]
     public async Task Month_ClassRowDayPanel_NamesTheStudio_OnADayThatMixesStudios()
     {
