@@ -574,7 +574,7 @@
 
     // #8154 — the class row names the studio only on a day that MIXES studios (CalendarDayRow spec). The eyebrow rule above is not that: it is «constant across 2+ rows», so a
     // one-class day is never constant and its lone studio kept being named. Two different studios on the day is the whole question — a class with no studio (a teacher's own) is not a studio.
-    private bool DayMixesStudios => _panelDay is { } day && day.Items.Cast<IEventFeedItem>().Select(i => i.StudioName).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().Count() > 1;
+    private bool DayMixesStudios => _panelDay is { } day && FeedEyebrowPolicy.MixesStudios(day.Items.Cast<IEventFeedItem>());
     private bool _hideDayEyebrow;
     private bool HideDayEyebrow
     {

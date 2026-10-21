@@ -220,6 +220,22 @@ public sealed class FlowClassRowTests : FlowOSTestContext
         Assert.DoesNotContain("ClassAlert", cut.Markup);
     }
 
+    // #8166 — the host decides over its loaded set whether a class row names its studio: HideStudio overrides the old card's HideEyebrow, and null follows it.
+    [Fact]
+    public void HideStudio_OverridesTheEyebrowRule_ForAClassRow_AndNullFollowsIt()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+
+        var named = Render<FlowCard>(p => p.Add(x => x.Item, Item()).Add(x => x.HideEyebrow, false).Add(x => x.HideStudio, false));
+        Assert.Contains("Простір Дихання", named.Find(".cr-b").TextContent);
+
+        var hidden = Render<FlowCard>(p => p.Add(x => x.Item, Item()).Add(x => x.HideEyebrow, false).Add(x => x.HideStudio, true));
+        Assert.DoesNotContain("Простір Дихання", hidden.Find(".cr-b").TextContent);
+
+        var following = Render<FlowCard>(p => p.Add(x => x.Item, Item()).Add(x => x.HideEyebrow, true));
+        Assert.DoesNotContain("Простір Дихання", following.Find(".cr-b").TextContent);
+    }
+
     [Fact]
     public void WithTheFlagOn_AClass_IsTheClassRow()
     {

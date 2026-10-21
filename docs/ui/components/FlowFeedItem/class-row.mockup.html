@@ -7,6 +7,7 @@
      time + «Перенесено на …». Tokens only (radzen-theme.css); the `fire`/terracotta word is --ouchre-ink. Not the person-focus row. -->
 <link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
+*,*::before,*::after{box-sizing:border-box} /* the shipped row is border-box: without it min-height:56 + padding read as 72 (#8166) */
 body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:26px 16px 60px}
 h1{font-size:15px;margin:0 0 2px}h2{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-2);margin:26px 0 4px;padding:0 16px}
 .sub{color:var(--sumi-2);font-size:12px;margin:0 0 16px;max-width:560px}
