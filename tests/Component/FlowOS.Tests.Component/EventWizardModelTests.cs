@@ -671,4 +671,62 @@ public sealed class EventWizardModelTests
         Assert.Contains(WhoError.TeacherRequired, model.ValidateWho());   // the studio asks for a teacher again
         Assert.Contains(WhereError.HallRequired, model.ValidateWhere());  // and for a hall
     }
+
+    // ── #7431 payment terms of a personal class (board EventPayTerms, D21-P1/P2) ──
+
+    [Fact]
+    public void ThePersonalDefault_IsPayOnSite_WithNoFirstClassOffer()
+    {
+        var model = Valid();
+        model.SetOrganiser(EventOrganiser.Self);
+
+        Assert.Equal(new PaymentTerms(PaymentTiming.OnSite, TrialOfferKind.None, 0), model.TermsForSave());
+    }
+
+    [Theory]
+    [InlineData(EventTrial.Free, TrialOfferKind.Free, 0)]
+    [InlineData(EventTrial.Half, TrialOfferKind.Percent, 50)]
+    [InlineData(EventTrial.Full, TrialOfferKind.None, 0)]
+    public void EachQuickChoice_BecomesTheOneTrialOfferTheSlotStores(EventTrial choice, TrialOfferKind kind, byte percent)
+    {
+        var model = Valid();
+        model.SetOrganiser(EventOrganiser.Self);
+        model.PayTiming = PaymentTiming.Prepay;
+        model.Trial = choice;
+
+        Assert.Equal(new PaymentTerms(PaymentTiming.Prepay, kind, percent), model.TermsForSave());
+    }
+
+    [Fact]
+    public void Custom_IsTheTypedPercent_AndNeedsOneFrom1To99BeforeStep4IsLeft()
+    {
+        var model = Valid();
+        model.SetOrganiser(EventOrganiser.Self);
+        model.Trial = EventTrial.Custom;
+
+        Assert.Contains(WhoError.TrialPercentInvalid, model.ValidateWho());   // nothing typed yet
+        foreach (var bad in new int?[] { 0, 100, -5 })
+        {
+            model.CustomTrialPercent = bad;
+            Assert.Contains(WhoError.TrialPercentInvalid, model.ValidateWho());
+        }
+
+        model.CustomTrialPercent = 30;
+        Assert.DoesNotContain(WhoError.TrialPercentInvalid, model.ValidateWho());
+        Assert.Equal(new PaymentTerms(PaymentTiming.OnSite, TrialOfferKind.Percent, 30), model.TermsForSave());
+    }
+
+    // The studio's class takes the studio's own rules: nothing the person set on a personal step travels with it, and its step asks nothing about a percent.
+    [Fact]
+    public void TheStudiosClass_HasNoTermsOfItsOwn_WhateverWasSetBefore()
+    {
+        var model = Valid();
+        model.SetOrganiser(EventOrganiser.Self);
+        model.Trial = EventTrial.Custom;
+        model.SetOrganiser(EventOrganiser.OwnSpace);
+
+        Assert.Null(model.TermsForSave());
+        Assert.DoesNotContain(WhoError.TrialPercentInvalid, model.ValidateWho());
+    }
 }
+

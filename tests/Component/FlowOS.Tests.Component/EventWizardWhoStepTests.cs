@@ -4,6 +4,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
+using Domain = FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -188,4 +189,89 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.Equal("Choose", key.Label);
         cut.InvokeAsync(() => key.OnClick.InvokeAsync());
     }
+
+    // ── #7431 payment terms of a PERSONAL class (board EventPayTerms, D21-P1/P2) ──
+
+    private IRenderedComponent<EventWizardWhoStep> RenderSelf(params WhoError[] errors)
+    {
+        _model.SetOrganiser(EventOrganiser.Self);
+        return RenderStep(false, errors);
+    }
+
+    private static IReadOnlyList<AngleSharp.Dom.IElement> Items(IRenderedComponent<EventWizardWhoStep> cut, int group) =>
+        [.. cut.FindAll(".seg")[group].QuerySelectorAll(".seg-item")];
+
+    [Fact]
+    public void ForAPersonalClass_TheStepOffersWhenItIsPaid_AndTheFirstClassOffer_InTheBoardsOrder()
+    {
+        var cut = RenderSelf();
+
+        Assert.Equal(["Prepayment", "On site"], Items(cut, 0).Select(i => i.TextContent.Trim()));
+        Assert.Equal(["Free", "−50%", "Full price", "Custom"], Items(cut, 1).Select(i => i.TextContent.Trim()));
+        Assert.Equal("true", Items(cut, 0)[1].GetAttribute("aria-checked"));       // On site is the default
+        Assert.Equal("true", Items(cut, 1)[2].GetAttribute("aria-checked"));       // Full price: no offer
+    }
+
+    [Fact]
+    public void TheStudiosClass_AsksNeitherOfThem()
+    {
+        var cut = RenderStep();
+
+        Assert.Empty(cut.FindAll(".seg"));
+        Assert.Empty(cut.FindAll(".wzo-disc"));
+    }
+
+    [Fact]
+    public void ChoosingPrepayment_AndAQuickOffer_WritesThemToTheModel()
+    {
+        var cut = RenderSelf();
+
+        Items(cut, 0)[0].Click();
+        Assert.Equal(Domain.PaymentTiming.Prepay, _model.PayTiming);
+
+        Items(cut, 1)[1].Click();                       // −50%
+        Assert.Equal(EventTrial.Half, _model.Trial);
+
+        Items(cut, 1)[0].Click();                       // Free
+        Assert.Equal(EventTrial.Free, _model.Trial);
+        Assert.Empty(cut.FindAll(".wzo-disc"));         // no field for a quick offer
+        Assert.Equal(3, _changes);
+    }
+
+    // «Своя» opens the one row of the board: «Знижка на перше заняття» and the number with «%». Typing it writes the model; a refused one shows its message.
+    [Fact]
+    public void Custom_OpensTheDiscountRow_AndTheTypedNumberReachesTheModel()
+    {
+        var cut = RenderSelf();
+
+        Items(cut, 1)[3].Click();
+        Assert.Contains("First-class discount", cut.Find(".wzo-disc").TextContent);
+
+        cut.Find("input[name=wzo-trial]").Change("30");
+        Assert.Equal(30, _model.CustomTrialPercent);
+    }
+
+    [Fact]
+    public void ACustomOfferWithNoValidPercent_ShowsItsMessage()
+    {
+        _model.Trial = EventTrial.Custom;
+        var cut = RenderSelf(WhoError.TrialPercentInvalid);
+
+        Assert.Contains("1 to 99", cut.Find(".wzo-err").TextContent);
+    }
+
+    // The studio's fact line («Перше заняття безкоштовне · діє політика простору») is the STUDIO's; a personal class sets its own offer, so the line is not drawn for it.
+    [Fact]
+    public void ThePersonalClass_DoesNotShowTheStudiosTrialFact()
+    {
+        _model.Price = 350m;
+        _model.SetOrganiser(EventOrganiser.Self);
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.StudioTrialPolicy, true)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        Assert.Empty(cut.FindAll(".wzo-fact"));
+    }
 }
+
