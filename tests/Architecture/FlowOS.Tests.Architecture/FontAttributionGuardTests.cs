@@ -31,6 +31,7 @@ public sealed class FontAttributionGuardTests
         ("zen-old-mincho-", "Zen Old Mincho", "ZenOldMincho-OFL.txt"),
         ("onest-", "Onest", "Onest-OFL.txt"),
         ("spectral-", "Spectral", "Spectral-OFL.txt"),
+        ("cormorant-garamond-", "Cormorant Garamond", "Cormorant-OFL.txt"),
     ];
 
     [Fact]
