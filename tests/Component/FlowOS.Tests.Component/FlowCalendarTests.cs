@@ -302,6 +302,74 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(2, afterTwo);
     }
 
+    // ── #8201 C3 — the month cell of DeskCalMonth: «● 18:30 Назва», three at most, «+N ще»; a role dot; the key of the dots ──
+
+    private static TestCalItem OnTodayAt(string title, int hour, CalendarEventRole? role = null)
+    {
+        var d = StudioToday;
+        var start = new DateTimeOffset(d.Year, d.Month, d.Day, hour, 0, 0, TimeSpan.Zero).AddDays(2);
+        return MakeItem(title, DateOnly.FromDateTime(start.UtcDateTime)) with { StartUtc = start, EndUtc = start.AddHours(1), RoleValue = role };
+    }
+
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderRows(params TestCalItem[] items)
+    {
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0 && cut.FindAll(".fcal-ev").Count > 0);
+        return cut;
+    }
+
+    [Fact]
+    public async Task ACell_ListsItsClassesAsRows_TimeThenTitle_ThreeAtMost_ThenPlusNMore()
+    {
+        var cut = await RenderRows(OnTodayAt("A", 8), OnTodayAt("B", 9), OnTodayAt("C", 10), OnTodayAt("D", 11), OnTodayAt("E", 12));
+
+        var cell = cut.FindAll(".fcal-cell").First(c => c.QuerySelector(".fcal-ev") is not null);
+        Assert.Equal(3, cell.QuerySelectorAll(".fcal-ev").Length);
+        Assert.Equal(["A", "B", "C"], cell.QuerySelectorAll(".fcal-ev-title").Select(t => t.TextContent.Trim()).ToArray());
+        Assert.Matches(@"^\d{2}:\d{2}$", cell.QuerySelector(".fcal-ev-time")!.TextContent.Trim());
+        Assert.StartsWith("+2", cell.QuerySelector(".fcal-ev-more")!.TextContent.Trim());   // «+2 ще» in uk, «+2 more» in en
+    }
+
+    [Fact]
+    public async Task ARowOpensItsClass_WithoutOpeningTheDay()
+    {
+        var opened = new List<string>();
+        var item = OnTodayAt("Opened", 8);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.OnItemSelected, EventCallback.Factory.Create<TestCalItem>(this, i => opened.Add(i.Title)))
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([item])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-ev").Count > 0);
+
+        await cut.InvokeAsync(() => cut.Find(".fcal-ev").Click());
+
+        Assert.Equal(["Opened"], opened);
+    }
+
+    [Theory]
+    [InlineData(CalendarEventRole.Teaching, "fcal-ev-dot--teaching")]
+    [InlineData(CalendarEventRole.OwnSpace, "fcal-ev-dot--space")]
+    [InlineData(CalendarEventRole.Attending, "fcal-ev-dot--attending")]
+    [InlineData(null, "fcal-ev-dot--none")]
+    public async Task TheDot_SaysTheRole_AndARowWithNoRoleGetsNoRoleDot(CalendarEventRole? role, string expected)
+    {
+        var cut = await RenderRows(OnTodayAt("X", 8, role));
+
+        Assert.Contains(expected, cut.Find(".fcal-ev .fcal-ev-dot").ClassName);
+    }
+
+    [Fact]
+    public async Task TheKeyOfTheDots_IsDrawnOnlyWhenARowCarriesARole()
+    {
+        var without = await RenderRows(OnTodayAt("X", 8));
+        Assert.Empty(without.FindAll(".fcal-roles"));
+
+        var with = await RenderRows(OnTodayAt("X", 8, CalendarEventRole.Teaching));
+        Assert.Equal(3, with.FindAll(".fcal-roles .fcal-roles-item").Count);
+    }
+
     [Fact]
     public async Task TodayPill_IsNotOfferedWhenPickingARange()
     {
@@ -1711,9 +1779,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         bool IndividualFlag = false,
         CalendarEventSource SourceValue = CalendarEventSource.Own,
         int? ClosedCount = null,
-        string? DisciplineKeyValue = null) : IEventFeedItem
+        string? DisciplineKeyValue = null,
+        CalendarEventRole? RoleValue = null) : IEventFeedItem
     {
         string? IEventFeedItem.DisciplineKey => DisciplineKeyValue;
+        CalendarEventRole? IEventFeedItem.CalendarRole => RoleValue;
         bool IEventFeedItem.IsIndividual => IndividualFlag;
         CalendarEventSource IEventFeedItem.CalendarSource => SourceValue;
         int? IEventFeedItem.RunAttendedCount => ClosedCount;
