@@ -12,6 +12,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Notifications.ActionItems;
 using FlowOS.Web;
 using FlowOS.Web.Security;
 using FlowOS.Web.Student;
@@ -71,6 +72,29 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cr .cr-al"));
     }
 
+    // #8215 (owner, registry 13): while an own booking is unpaid «Потребує дії» lists it — «₴ · час · назва · сума» — instead of saying nothing waits; paid, it is gone.
+    [Fact]
+    public void AnUnpaidOwnBooking_IsARowOfNeedsAction_WithTheSumInThePill()
+    {
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null), classRowOn: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
+        Assert.EndsWith("· 1", cut.Find(".na-title").TextContent.Trim());
+        Assert.Equal("Mat Pilates", cut.Find(".na-name").TextContent);
+        Assert.Equal("350 ₴", cut.Find(".na-pill").TextContent.Trim());
+        Assert.Equal("PaymentAwaiting", cut.Find(".na-row").GetAttribute("data-action-type"));
+        Assert.Empty(cut.FindAll(".na-empty"));
+    }
+
+    [Fact]
+    public void APaidBooking_HasNoNeedsActionRow_TheBlockSaysNothingWaits()
+    {
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.Paid, dueKopecks: null, payBy: null), classRowOn: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-empty")));
+        Assert.Empty(cut.FindAll(".na-row"));
+    }
+
     [Fact]
     public void WithTheClassRowOff_ThereIsNoRowAndNoLine()
     {
@@ -89,6 +113,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         Services.AddScoped<IActiveFeedStore>(_ => new OneItemStore(item));
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddSingleton<IActionItemsClient>(new NoActionItems());
         if (classRowOn)
             Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
@@ -100,6 +125,11 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-item")));
         return cut;
+    }
+
+    private sealed class NoActionItems : IActionItemsClient
+    {
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ActionItemRow>>([]);
     }
 
     private sealed class OneItemStore(FeedEventItemDto item) : IActiveFeedStore

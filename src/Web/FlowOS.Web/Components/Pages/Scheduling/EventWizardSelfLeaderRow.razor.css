@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #7431 — the fact line «Веде · <ім'я>» of a personal class; the same quiet line the step's other facts use. Tokens only. */
+.wzs-fact { margin: 0; font-size: 15px; color: var(--sumi); }
