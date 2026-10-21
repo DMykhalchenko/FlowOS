@@ -15,6 +15,7 @@ public sealed class ReleaseFlagEnvironmentTests
     // change that turns the flag on.
     private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Release.Calendar.PhoneBoards"] = "owner 2026-10-21: «промежуточная раскладка на staging больше не уходит» — the phone calendar is built in slices and goes on at staging when its zones match the boards (#8201, C6)",
     };
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.

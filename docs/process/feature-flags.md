@@ -85,6 +85,7 @@ is added or removed, so read the files when the two differ.
 | `Release.Leasing.FindHall` | on | off; to production **after #8008 and on the owner's word** |
 | `Release.Notifications.ClassTermsChanged` | on — its mail goes to the sink or test mailboxes only (#8029) | off; **the owner reads the rendered letter on staging first, then says so** (#8129). It is a flag of its own because the edit that triggers it also comes from the flat form, which the wizard's flag does not cover |
 | `Release.Feed.ClassRow` | on (owner rule 2026-10-18, everything behind a flag is on at staging) | off — the row is built in slices (#7315), on the owner's word when they are done |
+| `Release.Calendar.PhoneBoards` | **off until its zones match the boards, then on** — the owner's 2026-10-21 word («промежуточная раскладка на staging больше не уходит») is the later rule and holds over the 2026-10-18 «on at staging» for this flag | off — the phone «Календар» by the boards (#8201, C6), built in slices; on at the owner's word |
 
 **A flag that sends mail is turned on at staging only after the mail cannot reach a real person.**
 `StudioLessOccurrence` starts sending reminders and closing letters (owner, 2026-10-18 14:20): staging must
