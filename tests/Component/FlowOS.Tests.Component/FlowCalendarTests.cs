@@ -1,4 +1,5 @@
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -246,6 +247,41 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         // #6495 — the day-panel row is CalendarDayRow now (own .cdr class), not FlowCard inside a
         // .fcal-panel-item wrapper.
         Assert.Single(cut.FindAll(".fcal-panel .cdr"));
+    }
+
+    // #8154 — the class row names its studio only on a day that MIXES studios. A one-class day is not mixed, whatever the eyebrow rule says (it needs 2+ rows to be constant, so a
+    // lone row used to keep its studio); two studios on one day are.
+    [Fact]
+    public async Task Month_ClassRowDayPanel_NamesNoStudio_OnADayOfOneClass()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+        var cut = RenderMonth([MakeItem("Wood class", StudioToday, instructorName: "Марія Бондар", studioName: "Простір Дихання")]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
+
+        var row = Assert.Single(cut.FindAll(".fcal-panel .cr"));
+        Assert.Contains("Марія Б.", row.TextContent);
+        Assert.DoesNotContain("Простір Дихання", row.TextContent);
+    }
+
+    [Fact]
+    public async Task Month_ClassRowDayPanel_NamesTheStudio_OnADayThatMixesStudios()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+        var cut = RenderMonth(
+        [
+            MakeItem("Wood class", StudioToday, instructorName: "Марія Бондар", studioName: "Простір Дихання"),
+            MakeItem("Fire class", StudioToday, instructorName: "Олена Коваль", studioName: "Студія Лотос"),
+        ]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
+
+        var rows = cut.FindAll(".fcal-panel .cr");
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, r => r.TextContent.Contains("Простір Дихання"));
+        Assert.Contains(rows, r => r.TextContent.Contains("Студія Лотос"));
     }
 
     // #6767 — an individual session's spine is a SHORT dash (the length is the type channel, §9: colour is never
