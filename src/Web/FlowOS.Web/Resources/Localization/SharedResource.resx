@@ -2901,4 +2901,19 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Organiser.Self" xml:space="preserve">
     <value>{0} · in person</value>
   </data>
+  <data name="Wizard.Who.LeaderSheet" xml:space="preserve">
+    <value>Who leads</value>
+  </data>
+  <data name="Wizard.Who.LeaderPick" xml:space="preserve">
+    <value>Choose who leads</value>
+  </data>
+  <data name="Wizard.Who.RoleTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Wizard.Who.RoleInstructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Wizard.Who.AddInstructor" xml:space="preserve">
+    <value>+ Add an instructor</value>
+  </data>
 </root>

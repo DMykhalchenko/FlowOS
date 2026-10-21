@@ -37,8 +37,11 @@ public sealed class EventWizardHostTests : FlowOSTestContext
     private static readonly IReadOnlyList<FlowOS.Web.Components.Shared.PickerOption<string>> TwoDisciplines =
         [new("hatha", "Хатха-йога"), new("vinyasa", "Віньяса")];
 
-    private Task PickTeacherAsync(IRenderedComponent<EventWizardHost> cut) =>
-        cut.InvokeAsync(() => cut.FindAll(".wzo-teacher .fep-result-btn")[0].Click());
+    private async Task PickTeacherAsync(IRenderedComponent<EventWizardHost> cut)
+    {
+        await cut.InvokeAsync(() => cut.Find(".wzl-row").Click());      // «Веде» is a row that opens the sheet «Хто веде» (#7431 S4)
+        await cut.InvokeAsync(() => cut.FindAll(".wzl-item")[0].Click());
+    }
 
     // On step 1: pick the single discipline chip (the final publish pass refuses with none).
     private Task PickDisciplineAsync(IRenderedComponent<EventWizardHost> cut) =>
@@ -94,6 +97,19 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Equal("Review", cut.Find("h1").TextContent);
         Assert.Equal(["Back", "Draft", "Create class"], KeyLabels());
         Assert.Equal("step", cut.FindAll(".wiz-seg")[4].GetAttribute("aria-current"));
+    }
+
+    // #7431 S4: the instructor the page just created through «+ Додати інструктора» becomes the leader, once, without a click in the sheet.
+    [Fact]
+    public async Task TheInstructorAddedFromTheSheet_BecomesTheLeader()
+    {
+        var added = new StudioInstructorDto(Guid.NewGuid(), "Новий Інструктор", null);
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, [added]).Add(x => x.InstructorToSelect, added.Id));
+        await NameItAsync(cut);
+
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+
+        Assert.Contains("Новий Інструктор", cut.Find(".wzl-row").TextContent);
     }
 
     [Fact]

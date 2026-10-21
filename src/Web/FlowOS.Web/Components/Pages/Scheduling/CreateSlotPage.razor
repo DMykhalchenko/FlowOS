@@ -64,7 +64,11 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    <EventWizardHost Halls="_halls" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" />
+    @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
+    {
+        <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
+    }
     @* #7317 E3 — «Зберегти» of a class that belongs to a series asks WHICH classes the edit is for. «Лише це» is the default (the safer reading) and so the primary key. *@
     @if (_scopeAsk is { } ask)
     {
@@ -783,6 +787,9 @@ else
     // #7170 — «Додати викладача» / «Додати простір» open a sheet over the form instead of navigating away
     // (#5606's v1 mechanism), so nothing typed is lost; the new entry is selected on success.
     private bool _addInstructorOpen;
+
+    // #7431 S4 — the instructor a wizard's «+ Додати інструктора» just created, handed to the wizard host so it becomes the leader.
+    private Guid? _wizardInstructorToSelect;
     private bool _addHallOpen;
 
     private async Task OnInstructorAdded(StudioInstructorDto created)
@@ -791,6 +798,7 @@ else
         if (_tenantId is not { } tenantId) return;
         await LoadInstructorsAsync(tenantId);
         _selectedInstructorId = created.Id.ToString();
+        _wizardInstructorToSelect = created.Id;
         await OnInstructorChanged();
     }
 
