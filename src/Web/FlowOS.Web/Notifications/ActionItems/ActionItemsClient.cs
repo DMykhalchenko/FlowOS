@@ -20,7 +20,8 @@ namespace FlowOS.Web.Notifications.ActionItems;
 
 // A row of «Потребує дії»: the item plus the name of the class it is about. The item stores a pointer, never the
 // subject's state (INV of #7349), so the name is read here, at display time.
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId);
+// `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null);
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
 // the badge of «Вхідні» counts through the same handler, so the number and the list cannot disagree (D24-Q14).

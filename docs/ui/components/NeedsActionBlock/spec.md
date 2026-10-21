@@ -45,6 +45,10 @@
 - The spaces read are every space the person owns or administers, taken from the account (`ISpaceAuthority.GetSpacesOfAsync`), not from the claim of the role they are acting in. The class names are read in one batch per module (Scheduling for the slot, Attendance for the occurrence's slot) and never one per row.
 - A student with one role sees the same block (D14-H5); the role caption in the feed rows below is a separate piece (slice 2).
 
+## The student's own unpaid booking (#8215 — owner 2026-10-21, registry item 13)
+
+A student's own booking that still awaits payment is a row of the block — «₴ · вт 10:00 · Mat Pilates» with the **sum in the pill** («350 ₴», board `ActualStudent`; the pill of every other row is its short verb) — and the block says «Потребує дії · N» for it instead of «✓ Нічого не чекає на вас» while the class below asks to be paid. The student has **no stored action item** for it (the payment item is the space's, D24-Q9a: a reminder to the student is a notification): the row is a **projection of the booking the feed already read** (`ActionItemRow.Pill`), there while the booking is unpaid and a class still to come, gone the moment it is paid — nothing to close. It opens the class (the pay step), as any row with a class does. Only while `Release.Feed.ClassRow` is on, like the line under the class.
+
 ## Opening a row (D14-G3, H6)
 
 A row whose subject leads to a class opens that class's detail in the existing sheet — from 768px that is the master-detail panel on the right, with the list left visible. What leads to a class: a `Slot` (the class itself), an `Occurrence`, a `Booking` («Оплата очікується»), and a `Payment` whose order was paid for a booking («Повернути» — the order's current subject, the booking it covers now). **A row whose subject leads to no class** — a payment for a membership or a shop order — **is not a control** and shows the verb with no class name. **A rental request** names a hall, not a class: the hall's name is its title and the row is not a control until it gets its own sheet.
