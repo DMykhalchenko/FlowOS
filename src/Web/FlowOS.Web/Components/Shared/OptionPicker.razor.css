@@ -138,6 +138,7 @@
 .op-sheet-opt--sel button { color: var(--take-ink); font-weight: 600; }
 
 /* SelectPhoneMulti: a picked row keeps the ink and goes heavier (700, a row not picked 500); the selection itself is the tick box, not a green name. */
+.op-sheet-list[aria-multiselectable="true"] { padding: 4px 0; }
 .op-sheet-opt--multi button { font-weight: 500; padding-left: 0; }   /* the tick box starts on the sheet's own left edge, under «Скасувати» (SelectPhoneMulti) */
 .op-sheet-opt--multi.op-sheet-opt--sel button { color: var(--sumi); font-weight: 700; }
 .op-sheet-opt--add button { color: var(--take-ink); }
