@@ -5235,4 +5235,10 @@
   <data name="ClassRow.MarkQueue" xml:space="preserve">
     <value>у черзі, {0}</value>
   </data>
+  <data name="Calendar.NewClass" xml:space="preserve">
+    <value>+ Заняття</value>
+  </data>
+  <data name="Calendar.GhostNew" xml:space="preserve">
+    <value>нове заняття</value>
+  </data>
 </root>

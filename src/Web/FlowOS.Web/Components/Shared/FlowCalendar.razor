@@ -57,6 +57,11 @@
             {
                 <button type="button" class="fcal-today" @onclick="GoToday">@Localizer["Calendar.Today"]</button>
             }
+            @if (CanCreateFromHeader)
+            {
+                @* DeskCalMonthCreate / DeskCalWeekCreate (owner 2026-10-21): «+ Заняття» beside «Сьогодні» opens the event form on today; from 768, the phone has its own way in. *@
+                <button type="button" class="fcal-create" @onclick="OpenCreateToday">@Localizer["Calendar.NewClass"]</button>
+            }
         </div>
         @* #8201 C2 (DeskCalMonth / DeskCalWeek, D13-A5): the FlowFilter row under the header — «Пошук» and «Дисципліна», the categories whose data the items carry
            today (Роль / Статус / Формат / Зал wait for #8163). From 768; a phone keeps the old controls until C6 (the FAB). *@
@@ -354,17 +359,19 @@
             </div>
             @* The head stays put; the hours scroll in their own container (board DeskCalWeek: the page does not scroll). It opens on the current hour in the current week, on its first line otherwise. *@
             <div class="fcal-wgrid-scroll" data-week="@(_weekDays.Count > 0 ? _weekDays[0].Date.ToString("yyyy-MM-dd") : "")" data-open-at="@WeekOpenAtHour">
-            <div class="fcal-wgrid-body" data-hours="@(WeekEndHour - WeekStartHour)">
+            <div class="fcal-wgrid-body" data-hours="@(WeekEndHour - WeekStartHour)" data-start="@WeekStartHour" data-create="@(CanCreateFromHeader ? "1" : "0")" data-new="@Localizer["Calendar.GhostNew"]">
                 <div class="fcal-wgrid-hours" aria-hidden="true">
                     @for (var h = WeekStartHour; h <= WeekEndHour; h++)
                     {
                         <span class="fcal-wgrid-hour" data-top="@(h - WeekStartHour)">@($"{h:00}:00")</span>
                     }
                 </div>
+                <span class="fcal-wghost" aria-hidden="true"></span>
                 @foreach (var col in _weekDays)
                 {
                     var column = col;
-                    <div class="fcal-wcol @(column.IsToday ? "fcal-wcol--today" : null)" role="list" aria-label="@column.Date.ToString("dddd d MMMM")">
+                    <div class="fcal-wcol @(column.IsToday ? "fcal-wcol--today" : null)" role="list" aria-label="@column.Date.ToString("dddd d MMMM")"
+                         data-date="@column.Date.ToString("yyyy-MM-dd")" data-from="@CreateFromHour(column.Date)">
                         @foreach (var block in WeekBlocks(column))
                         {
                             var b = block;
@@ -541,6 +548,33 @@
 
     // ── #8201 C4 — the week's time grid ───────────────────────────────────────────────────────────────────
     // The board draws 07:00–21:00; a class outside that range widens it (a 06:30 or a 22:00 never vanishes off the grid).
+    // «+ Заняття» (DeskCalMonthCreate / DeskCalWeekCreate): a creator who has somewhere to create. The click goes to the same event form the day panel's row used, with ?date=.
+    private bool CanCreateFromHeader => Role == CalendarRole.Creator && !RangeMode && !string.IsNullOrEmpty(CreateHref);
+
+    private void OpenCreateToday() => Nav.NavigateTo($"{CreateHref}?date={DateOnly.FromDateTime(StudioTime.Today):yyyy-MM-dd}");
+
+    // The first hour (from the grid's first line) of a day a class can still be started in: a past day offers none, today offers from the next hour (the domain refuses a start in the past), a later day all.
+    private string CreateFromHour(DateOnly day)
+    {
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        var from = day < today ? 999 : day > today ? 0 : Math.Max(0, StudioTime.ToDisplay(DateTimeOffset.UtcNow).Hour + 1 - WeekStartHour);
+        return from.ToString(CultureInfo.InvariantCulture);
+    }
+
+    // A click on an empty hour of the week (the module reports the day and the hour it was over): the form opens on that day and that hour.
+    [JSInvokable]
+    public Task CreateAt(string date, string time) => InvokeAsync(() =>
+    {
+        if (!CanCreateFromHeader
+            || !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            || !TimeOnly.TryParseExact(time, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
+            return;
+        var start = day.ToDateTime(at);
+        if (start < StudioTime.ToDisplay(DateTimeOffset.UtcNow).DateTime)
+            return;
+        Nav.NavigateTo($"{CreateHref}?date={day:yyyy-MM-dd}&time={at.ToString("HH:mm", CultureInfo.InvariantCulture)}");
+    });
+
     // Hours from the grid's first line to where the scroll opens: an hour before now in the current week, the first line otherwise.
     private string WeekOpenAtHour
     {
@@ -1308,7 +1342,7 @@
         {
             try
             {
-                await _swipeModule.InvokeVoidAsync("placeGrid", _shell);
+                await _swipeModule.InvokeVoidAsync("placeGrid", _shell, _self);
             }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
             {
