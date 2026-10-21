@@ -40,6 +40,17 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".na-title"));
     }
 
+    // Board ActualDone: the tick sits INSIDE the circle (one element, one icon) — not a bare icon beside the words.
+    [Fact]
+    public void NoRows_TheTickIsOneIconInsideTheCircle()
+    {
+        var cut = RenderBlock([]);
+
+        var circle = cut.Find(".na-empty .na-empty-ico");
+        Assert.Single(circle.QuerySelectorAll("svg"));
+        Assert.Single(cut.FindAll(".na-empty svg"));
+    }
+
     // Owner 2026-10-21: «✓ ✓ Нічого не чекає на вас» — the row draws its own check icon, so the Ukrainian string must not carry a second one.
     [Fact]
     public void NoRows_TheUkrainianLineCarriesNoTickOfItsOwn_TheIconIsTheOnlyOne()
@@ -50,7 +61,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         {
             var cut = RenderBlock([]);
 
-            Assert.Equal("Нічого не чекає на вас", cut.Find(".na-empty span").TextContent.Trim());
+            Assert.Equal("Нічого не чекає на вас", cut.Find(".na-empty > span:not(.na-empty-ico)").TextContent.Trim());
             Assert.DoesNotContain("✓", cut.Find(".na-empty").TextContent);
             Assert.Single(cut.FindAll(".na-empty svg, .na-empty .flow-icon, .na-empty [class*='icon']"));
         }
