@@ -129,14 +129,35 @@
                which value is selected. *@
             @* #7658 / D47-L1: from 640px the same trigger opens a POPOVER under the field instead of the sheet. The
                choice is made once, when it opens (OpenAsync); until then the trigger says «dialog», the phone's truth. *@
-            <div class="op-anchor" @ref="_anchorRef">
-                <button type="button" class="op-sheet-trigger" @ref="_triggerRef" disabled="@Disabled"
+            <div class="op-anchor @(Multiple ? "op-anchor--multi" : null)" @ref="_anchorRef">
+                @if (Multiple)
+                {
+                    @* #8179 / D47-L2 — the picked options are chips WITH × in the field itself; the chevron trigger stays the opener and
+                       is never nested in a chip (a button inside a button). «Очистити» sits beside them as soon as anything is picked. *@
+                    @foreach (var picked in PickedOptions)
+                    {
+                        var chosen = picked;
+                        <span class="op-picked">
+                            <span class="op-picked-label">@chosen.Label</span>
+                            <button type="button" class="op-picked-x" disabled="@Disabled"
+                                    aria-label="@Shared["Picker.Remove", chosen.Label]"
+                                    @onclick="() => RemovePickedAsync(chosen.Value)">
+                                <FlowIcon Name="close" Size="14" />
+                            </button>
+                        </span>
+                    }
+                    @if (Picked.Count > 0)
+                    {
+                        <button type="button" class="flow-btn-link op-clear" disabled="@Disabled" @onclick="ClearPickedAsync">@Shared["Common.Clear"]</button>
+                    }
+                }
+                <button type="button" class="op-sheet-trigger @(Multiple ? "op-sheet-trigger--multi" : null)" @ref="_triggerRef" disabled="@Disabled"
                         aria-haspopup="@(_popoverOpen || _desktopHint ? "listbox" : "dialog")"
                         aria-expanded="@(_sheetOpen || _popoverOpen ? "true" : "false")"
                         aria-controls="@(_popoverOpen ? _listId : null)"
                         @onclick="OpenAsync" @onkeydown="OnTriggerKeyDown">
-                    <span class="op-sheet-value @(HasValue ? "" : "op-sheet-value--empty")">
-                        @(SelectedOption?.Label ?? Placeholder)
+                    <span class="op-sheet-value @((Multiple ? Picked.Count > 0 : HasValue) ? "" : "op-sheet-value--empty")">
+                        @(Multiple ? (Picked.Count > 0 ? null : Placeholder) : SelectedOption?.Label ?? Placeholder)
                     </span>
                     <FlowIcon Name="chevron-down" Size="16" />
                 </button>
@@ -157,16 +178,16 @@
                                @oninput="OnPopQueryChanged"
                                @onkeydown="OnPopKeyDown"
                                @onkeydown:stopPropagation="true" />
-                        <ul class="op-pop-list" id="@_listId" role="listbox" aria-labelledby="@_labelId">
+                        <ul class="op-pop-list" id="@_listId" role="listbox" aria-labelledby="@_labelId" aria-multiselectable="@(Multiple ? "true" : null)">
                             @{ var rows = FilteredOptions.ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
                                 var idx = i;
                                 var opt = rows[i];
-                                var isSel = ValueEquals(opt.Value);
+                                var isSel = IsPicked(opt.Value);
                                 <li id="@RowId(idx)" class="op-pop-opt @(isSel ? "op-pop-opt--sel" : "") @(_cursor == idx ? "op-pop-opt--cur" : "")"
                                     role="option" aria-selected="@(isSel ? "true" : "false")"
-                                    @onclick="() => PickAndClosePopover(opt.Value)">
+                                    @onclick="() => PickInPopoverAsync(opt.Value)">
                                     @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
                                     {
                                         <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
@@ -195,6 +216,16 @@
                                 </li>
                             }
                         </ul>
+                        @if (Multiple)
+                        {
+                            <div class="op-pop-foot">
+                                <span>@Shared["Picker.Selected", Picked.Count]</span>
+                                @if (Picked.Count > 0)
+                                {
+                                    <button type="button" class="flow-btn-link op-clear" @onclick="ClearPickedAsync">@Shared["Common.Clear"]</button>
+                                }
+                            </div>
+                        }
                     </div>
                 }
             </div>
@@ -203,19 +234,27 @@
             @if (_sheetOpen)
             {
                 <FlowSheet CssClass="op-sheet" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
+                    @if (Multiple)
+                    {
+                        @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules). *@
+                        <div class="op-sheet-bar">
+                            <button type="button" class="flow-btn-link" @onclick="CloseSheetAsync">@Shared["Common.Cancel"]</button>
+                            <button type="button" class="flow-btn-link op-sheet-done" @onclick="ApplyDraftAsync">@Shared["Common.Done"]</button>
+                        </div>
+                    }
                     <div class="op-sheet-head">
                         <input class="op-sheet-search flow-input" type="search"
                                placeholder="@Shared["Common.Search"]"
                                value="@_query"
                                @oninput="OnQueryChanged" />
                     </div>
-                    <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId">
+                    <ul class="op-sheet-list" role="listbox" aria-labelledby="@_labelId" aria-multiselectable="@(Multiple ? "true" : null)">
                         @foreach (var o in FilteredOptions)
                         {
                             var opt = o;
-                            var isSel = ValueEquals(opt.Value);
+                            var isSel = Multiple ? _draft.Contains(opt.Value) : ValueEquals(opt.Value);
                             <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "")" role="option" aria-selected="@isSel">
-                                <button type="button" @onclick="() => PickAndClose(opt.Value)">
+                                <button type="button" @onclick="() => PickInSheetAsync(opt.Value)">
                                     @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
                                     {
                                         <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
@@ -259,6 +298,16 @@
     [Parameter] public bool? Clearable { get; set; }
     [Parameter] public EventCallback OnAddNew { get; set; }
     [Parameter] public string? AddNewLabel { get; set; }
+
+    /// <summary>#8179 / D47-L2 — opt-in multiple choice: <see cref="Values"/> / <see cref="ValuesChanged"/> are the pair, the
+    /// single-choice <see cref="Value"/> pair is not used. Always the Sheet mode (a popover on a desktop, the sheet on a phone):
+    /// chips in the field are the picked options, which Inline's radiogroup cannot say.</summary>
+    [Parameter] public bool Multiple { get; set; }
+    [Parameter] public IReadOnlyList<TValue>? Values { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<TValue>> ValuesChanged { get; set; }
+
+    /// <summary>The most options that can be picked; a pick past it does nothing. Null — no limit here (the domain has its own).</summary>
+    [Parameter] public int? MaxValues { get; set; }
 
     /// <summary>Optional real destination for the Static-mode empty-roster add action, so it renders
     /// as a genuine anchor (right-click/middle-click/no-JS) rather than only an onclick handler.
@@ -314,6 +363,7 @@
     {
         get
         {
+            if (Multiple) return PickerMode.Sheet;
             if (Mode != PickerMode.Auto) return Mode;
             if (_promoted) return Options.Count > InlineLimit ? PickerMode.Sheet : PickerMode.Inline;
             return Options.Count switch
@@ -347,6 +397,53 @@
     }
 
     private bool _sheetOpen;
+
+    // ── #8179 — multiple choice ──────────────────────────────────────────────────────────────────────────────
+    private IReadOnlyList<TValue> Picked => Values ?? [];
+    private List<TValue> _draft = [];      // the phone sheet's pending pick: nothing is applied before «Готово»
+
+    // In the order they were picked, not the list's: the chips read as the person built them.
+    private IEnumerable<PickerOption<TValue>> PickedOptions =>
+        Picked.Select(v => Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, v))).OfType<PickerOption<TValue>>();
+
+    private bool IsPicked(TValue candidate) =>
+        Multiple ? Picked.Contains(candidate, EqualityComparer<TValue>.Default) : ValueEquals(candidate);
+
+    // Adds a value unless the cap is reached; removes it when it is already there.
+    private List<TValue> Toggled(IEnumerable<TValue> current, TValue value)
+    {
+        var list = current.ToList();
+        if (list.RemoveAll(v => EqualityComparer<TValue>.Default.Equals(v, value)) > 0)
+            return list;
+        if (MaxValues is { } max && list.Count >= max)
+            return list;
+        list.Add(value);
+        return list;
+    }
+
+    private Task SetPickedAsync(IReadOnlyList<TValue> next) => Disabled ? Task.CompletedTask : ValuesChanged.InvokeAsync(next);
+
+    private Task RemovePickedAsync(TValue value) =>
+        SetPickedAsync(Picked.Where(v => !EqualityComparer<TValue>.Default.Equals(v, value)).ToList());
+
+    private Task ClearPickedAsync() => SetPickedAsync([]);
+
+    // Desktop: a pick is applied at once and the list stays open (D47-L2); a single choice picks and closes, as before.
+    private Task PickInPopoverAsync(TValue value) =>
+        Multiple ? SetPickedAsync(Toggled(Picked, value)) : PickAndClosePopover(value);
+
+    private Task PickInSheetAsync(TValue value)
+    {
+        if (!Multiple) return PickAndClose(value);
+        _draft = Toggled(_draft, value);
+        return Task.CompletedTask;
+    }
+
+    private async Task ApplyDraftAsync()
+    {
+        await SetPickedAsync(_draft.ToList());
+        await CloseSheetAsync();
+    }
 
     // ── #7658 — the desktop popover ──────────────────────────────────────────────────────────────────────────
     private bool _popoverOpen;
@@ -393,6 +490,7 @@
 
         if (!await IsDesktopAsync())
         {
+            _draft = Picked.ToList();
             _sheetOpen = true;
             return;
         }
@@ -408,7 +506,7 @@
     private int StartCursor()
     {
         var rows = FilteredOptions.ToList();
-        var selected = rows.FindIndex(o => ValueEquals(o.Value));
+        var selected = rows.FindIndex(o => IsPicked(o.Value));
         return selected >= 0 ? selected : (rows.Count > 0 ? 0 : (OnAddNew.HasDelegate ? 0 : -1));
     }
 
@@ -446,6 +544,9 @@
             case "Escape":
                 await ClosePopoverAsync(restoreFocus: true);
                 break;
+            case "Backspace" when Multiple && _query.Length == 0 && Picked.Count > 0:
+                await RemovePickedAsync(Picked[^1]);
+                break;
             case "Tab":
                 await ClosePopoverAsync(restoreFocus: false);
                 break;
@@ -456,7 +557,7 @@
     {
         var rows = FilteredOptions.ToList();
         if (_cursor >= 0 && _cursor < rows.Count)
-            await PickAndClosePopover(rows[_cursor].Value);
+            await PickInPopoverAsync(rows[_cursor].Value);
         else if (_cursor == rows.Count && OnAddNew.HasDelegate)
             await AddNewFromPopover();
     }
@@ -587,7 +688,7 @@
                 _self ??= DotNetObjectReference.Create(this);
                 await _popModule.InvokeVoidAsync(
                     "guardKeys", _searchRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
-                await _popModule.InvokeVoidAsync("place", _listId, _popRef, _triggerRef);
+                await _popModule.InvokeVoidAsync("place", _listId, _popRef, Multiple ? _anchorRef : _triggerRef);
                 await _popModule.InvokeVoidAsync("watchOutside", _listId, _anchorRef, _self);
                 _popoverWired = true;
                 await _searchRef.FocusAsync();
