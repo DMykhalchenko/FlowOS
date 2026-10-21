@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -25,13 +26,17 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
         Services.AddAuthorizationCore(FlowOSAuthorizationPolicies.Configure);
     }
 
+    // Board EventOrg: the row reads «<mark> Простір Дихання · my space ›» — the studio's own space is the current choice, its role on the right.
     [Fact]
-    public void ATenantHolderWhoIsAlsoATeacher_SeesTheRow_WithTheStudiosOwnSpaceSelected()
+    public void ATenantHolderWhoIsAlsoATeacher_SeesTheRow_WithTheStudiosOwnSpaceAndItsRole()
     {
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
 
-        Assert.Contains("Organiser", cut.Markup);                          // the row's label
-        Assert.Contains("Простір Дихання · my space", cut.Markup);        // the studio's own space is the current value
+        var row = cut.Find(".wzr-row");
+        Assert.Contains("Простір Дихання", row.TextContent);
+        Assert.Contains("my space", row.TextContent);
+        Assert.Single(row.QuerySelectorAll(".wza--space"));
+        Assert.Contains("Organiser", cut.Find(".wzr-label").TextContent);
     }
 
     [Theory]
@@ -41,8 +46,7 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     {
         var cut = RenderRow(role, tenant, studioName: "Студія", ownName: "Особа");
 
-        Assert.DoesNotContain("my space", cut.Markup);
-        Assert.DoesNotContain("in person", cut.Markup);
+        Assert.Empty(cut.FindAll(".wzr-row"));
     }
 
     [Fact]
@@ -50,18 +54,28 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     {
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Студія", ownName: "Особа", hidden: true);
 
-        Assert.DoesNotContain("my space", cut.Markup);
+        Assert.Empty(cut.FindAll(".wzr-row"));
     }
 
+    // Board EventOrg: the sheet lists the person first, then the studio's own space; the current one is ticked and the dock is «Назад · Обрати».
     [Fact]
-    public void BothVariants_AreOffered_WithTheNamesAndTheirRole()
+    public void TheSheet_ListsThePersonFirst_ThenTheOwnSpace_WithTheirRoles_AndTicksTheCurrentOne()
     {
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
 
-        cut.Find(".op-sheet-trigger").Click();   // a row that opens the sheet «Хто організовує», even with two variants (D21-O1)
+        cut.Find(".wzr-row").Click();
+        var items = cut.FindAll(".wzc-item");
 
-        Assert.Contains("Простір Дихання · my space", cut.Markup);
-        Assert.Contains("Марія Коваленко · in person", cut.Markup);
+        Assert.Equal(2, items.Count);
+        Assert.Contains("Марія Коваленко", items[0].TextContent);
+        Assert.Contains("in person", items[0].TextContent);
+        Assert.Single(items[0].QuerySelectorAll(".wza--person"));
+        Assert.Contains("Простір Дихання", items[1].TextContent);
+        Assert.Contains("my space", items[1].TextContent);
+        Assert.Single(items[1].QuerySelectorAll(".wza--space"));
+        Assert.Contains("✓", items[1].TextContent);
+        Assert.DoesNotContain("✓", items[0].TextContent);
+        Assert.Equal(["Back", "Choose"], Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label).ToArray());
     }
 
     // A failed or empty name read must not remove a choice the person has.
@@ -70,26 +84,42 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     {
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: null, ownName: null);
 
-        cut.Find(".op-sheet-trigger").Click();
-
-        Assert.Contains("Space · my space", cut.Markup);
-        Assert.Contains("Me · in person", cut.Markup);
+        Assert.Contains("Space", cut.Find(".wzr-row").TextContent);
+        cut.Find(".wzr-row").Click();
+        Assert.Contains("Me", cut.FindAll(".wzc-item")[0].TextContent);
     }
 
+    // A tap marks, «Обрати» decides: «Назад» and a tap alone leave the page where it is; «особисто» + «Обрати» goes to the venue-less form, carrying only the date.
     [Fact]
-    public void ChoosingTheStudiosOwnSpace_IsNothing_AndChoosingInPerson_GoesToTheVenuelessForm_CarryingOnlyTheDate()
+    public void OnlyTheChooseKeyMoves_AndInPersonGoesToTheVenuelessForm_CarryingOnlyTheDate()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/schedule/new?date=2026-10-12&type=class");
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
+        var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.Find(".op-sheet-trigger").Click();
-        cut.FindAll("button").Last(e => e.TextContent.Contains("Простір Дихання")).Click();
+        cut.Find(".wzr-row").Click();
+        cut.FindAll(".wzc-item")[0].Click();                      // marks «особисто»
         Assert.DoesNotContain("/practitioner/events/new", nav.Uri);
 
-        cut.Find(".op-sheet-trigger").Click();
-        cut.FindAll("button").Last(e => e.TextContent.Contains("Марія Коваленко")).Click();
+        cut.InvokeAsync(() => dock.Current!.Keys!.Last().OnClick.InvokeAsync());   // «Обрати»
         Assert.EndsWith("/practitioner/events/new?date=2026-10-12", nav.Uri);
+    }
+
+    [Fact]
+    public void Back_ClosesTheSheet_AndChangesNothing()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new?date=2026-10-12");
+        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.Find(".wzr-row").Click();
+        cut.FindAll(".wzc-item")[0].Click();
+        cut.InvokeAsync(() => dock.Current!.Keys!.First().OnClick.InvokeAsync());   // «Назад»
+
+        Assert.Empty(cut.FindAll(".wzc-item"));
+        Assert.DoesNotContain("/practitioner/events/new", nav.Uri);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderRow(
