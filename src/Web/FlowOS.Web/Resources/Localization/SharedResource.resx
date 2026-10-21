@@ -2823,9 +2823,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.FreeForNone" xml:space="preserve">
     <value>by arrangement</value>
   </data>
-  <data name="Wizard.Premises.FreeForHint" xml:space="preserve">
-    <value>These teachers rent the hall free of charge.</value>
-  </data>
   <data name="Wizard.Premises.Confirmation" xml:space="preserve">
     <value>Booking confirmation</value>
   </data>
@@ -2834,12 +2831,6 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Premises.ConfirmationManual" xml:space="preserve">
     <value>Manual</value>
-  </data>
-  <data name="Wizard.Premises.ConfirmationAutoHint" xml:space="preserve">
-    <value>A request that fits the hours and clashes with nothing is confirmed without you.</value>
-  </data>
-  <data name="Wizard.Premises.ConfirmationManualHint" xml:space="preserve">
-    <value>You answer every request.</value>
   </data>
   <data name="Wizard.Premises.FreeCancel" xml:space="preserve">
     <value>Free cancellation, hours before</value>

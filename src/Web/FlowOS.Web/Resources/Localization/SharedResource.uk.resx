@@ -2796,9 +2796,6 @@ Email: {Email}
   <data name="Wizard.Premises.FreeForNone" xml:space="preserve">
     <value>за погодженням</value>
   </data>
-  <data name="Wizard.Premises.FreeForHint" xml:space="preserve">
-    <value>Ці викладачі орендують зал безкоштовно.</value>
-  </data>
   <data name="Wizard.Premises.Confirmation" xml:space="preserve">
     <value>Підтвердження броні</value>
   </data>
@@ -2807,12 +2804,6 @@ Email: {Email}
   </data>
   <data name="Wizard.Premises.ConfirmationManual" xml:space="preserve">
     <value>Вручну</value>
-  </data>
-  <data name="Wizard.Premises.ConfirmationAutoHint" xml:space="preserve">
-    <value>Запит, що вміщується в години й нічому не заважає, підтверджується без вас.</value>
-  </data>
-  <data name="Wizard.Premises.ConfirmationManualHint" xml:space="preserve">
-    <value>Ви відповідаєте на кожен запит.</value>
   </data>
   <data name="Wizard.Premises.FreeCancel" xml:space="preserve">
     <value>Скасування без оплати, год</value>

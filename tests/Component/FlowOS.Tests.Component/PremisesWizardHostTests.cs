@@ -1105,17 +1105,16 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task StepFive_Confirmation_IsChosenHeld_AndExplainedUnderTheControl()
+    public async Task StepFive_Confirmation_IsChosenAndHeld_AndTheBoardDrawsNoExplanation()
     {
         var cut = RenderHallHost();
         await GoToHallStepFiveAsync(cut);
-        Assert.Contains("You answer every request.", cut.Markup);
+        Assert.Empty(cut.FindAll(".premises-confirm + .premises-step-hint"));   // NewSpace5 draws the segment alone
 
         await cut.InvokeAsync(() => cut.FindAll(".premises-confirm .seg-item")[0].Click());
-        Assert.Contains("is confirmed without you", cut.Markup);
-
         await PressAsync(cut, 0);
         await PressAsync(cut, 2);
+
         Assert.Equal("seg-item seg-on", cut.FindAll(".premises-confirm .seg-item")[0].GetAttribute("class")?.Replace("  ", " ").Trim());
     }
 

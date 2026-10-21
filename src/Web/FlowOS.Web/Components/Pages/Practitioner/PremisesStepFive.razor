@@ -83,7 +83,6 @@
                        ActiveIndex="@(Confirmation == ConfirmationMode.Auto ? 0 : 1)"
                        ActiveIndexChanged="index => ConfirmationChanged.InvokeAsync(index == 0 ? ConfirmationMode.Auto : ConfirmationMode.Manual)" />
     </div>
-    <p class="premises-step-hint">@(Confirmation == ConfirmationMode.Auto ? Shared["Wizard.Premises.ConfirmationAutoHint"].Value : Shared["Wizard.Premises.ConfirmationManualHint"].Value)</p>
 
     <FlowLineField Label="@Shared["Wizard.Premises.FreeCancel"].Value"
                    Name="premises-free-cancel"
