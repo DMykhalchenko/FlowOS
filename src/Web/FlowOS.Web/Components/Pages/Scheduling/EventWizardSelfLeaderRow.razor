@@ -1,0 +1,39 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IStringLocalizer<SharedResource> Shared
+@inject IPractitionerClient Practitioners
+
+@* #7431 — step 4's «Веде» for «особисто» (owner 2026-10-21, registry item 2): the person teaches her own class, there is nobody to choose, so the row is a FACT — «Веде · <ім'я>» —
+   with no arrow and no sheet. A studio's class keeps the pick row (EventWizardLeaderRow, board EventTeach). *@
+<p class="wzs-fact">@string.Format(Shared["Wizard.Who.SelfLeads"].Value, _name)</p>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string _name = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _name = Shared["EventMode.SelfFallback"].Value;
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+            return;
+
+        // The name is a courtesy for recognising oneself; a failed read keeps the fallback and the row stays a fact.
+        try
+        {
+            var own = (await Practitioners.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None))?.DisplayName;
+            if (!string.IsNullOrWhiteSpace(own))
+                _name = own.Trim();
+        }
+        catch (Exception)
+        {
+        }
+    }
+}

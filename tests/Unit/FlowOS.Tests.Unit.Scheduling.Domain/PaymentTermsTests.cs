@@ -17,7 +17,7 @@ public sealed class PaymentTermsTests
         new(DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2));
 
     private static ScheduleSlot ASlot(PaymentTerms? terms = null) =>
-        ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space, paymentTerms: terms);
+        ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space, priceKopecks: 35000, paymentTerms: terms);   // priced: an offer needs a price to take it from
 
     [Fact]
     public void ANewSlot_HasTheDefaultTerms_OnSiteAndNoTrial()
@@ -140,4 +140,39 @@ public sealed class PaymentTermsTests
 
         Assert.Equal(TrialOffer.OfPercent(33), terms.Trial());
     }
+
+    // Owner 2026-10-21 (registry item 11): the first-lesson offer is a discount on a price; a class without one has nothing to take it from.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    public void Create_WithATrialOfferAndNoPrice_IsRefused(long? price)
+    {
+        var terms = PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.OfPercent(50));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space, priceKopecks: price, paymentTerms: terms));
+
+        Assert.Equal("scheduling.discount_on_free_class", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithoutATrialOffer_OnAFreeClass_Passes()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space, priceKopecks: 0);
+
+        Assert.Equal(PaymentTerms.Default, slot.PaymentTerms);
+    }
+
+    [Fact]
+    public void SetPaymentTerms_TrialOffer_OnAnAnnouncedFreeClass_IsRefused()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space);
+        var terms = PaymentTerms.Create(PaymentTiming.OnSite, TrialOffer.Free);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetPaymentTerms(terms, hasBookings: false));
+
+        Assert.Equal("scheduling.discount_on_free_class", ex.Message);
+        Assert.Equal(PaymentTerms.Default, slot.PaymentTerms);
+    }
 }
+

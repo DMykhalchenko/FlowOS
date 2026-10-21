@@ -691,10 +691,24 @@ public sealed class EventWizardModelTests
     {
         var model = Valid();
         model.SetOrganiser(EventOrganiser.Self);
+        model.Price = 350m;
         model.PayTiming = PaymentTiming.Prepay;
         model.Trial = choice;
 
         Assert.Equal(new PaymentTerms(PaymentTiming.Prepay, kind, percent), model.TermsForSave());
+    }
+
+    // A free class takes no offer whatever the control last said, and a hidden «Своя» does not hold step 4 (owner 2026-10-21, item 11).
+    [Fact]
+    public void AFreeClass_SavesNoTrialOffer_AndAHiddenCustomDoesNotBlockStep4()
+    {
+        var model = Valid();
+        model.SetOrganiser(EventOrganiser.Self);
+        model.Price = 0m;
+        model.Trial = EventTrial.Custom;
+
+        Assert.Equal(TrialOfferKind.None, model.TermsForSave()!.Value.Trial().Kind);
+        Assert.DoesNotContain(WhoError.TrialPercentInvalid, model.ValidateWho());
     }
 
     [Fact]
@@ -702,6 +716,7 @@ public sealed class EventWizardModelTests
     {
         var model = Valid();
         model.SetOrganiser(EventOrganiser.Self);
+        model.Price = 350m;
         model.Trial = EventTrial.Custom;
 
         Assert.Contains(WhoError.TrialPercentInvalid, model.ValidateWho());   // nothing typed yet

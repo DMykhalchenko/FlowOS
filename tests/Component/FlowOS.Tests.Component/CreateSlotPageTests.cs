@@ -2266,6 +2266,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         EventWizardModel Terms(EventRepeat repeat = EventRepeat.Once)
         {
             var m = SelfModel(repeat: repeat);
+            m.Price = 350m;
             m.PayTiming = FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTiming.Prepay;
             m.Trial = EventTrial.Custom;
             m.CustomTrialPercent = 30;

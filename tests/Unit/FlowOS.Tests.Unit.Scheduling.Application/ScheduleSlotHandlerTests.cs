@@ -867,7 +867,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var halls = await SeededHallsAsync();
         var hallId = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0].Id;
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId, priceKopecks: 35000);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
@@ -875,7 +875,7 @@ public sealed class ScheduleSlotHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PaymentTerms: (newTerms, true)),
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PriceKopecks: 35000, PaymentTerms: (newTerms, true)),
                 CancellationToken.None));
 
         Assert.Equal("schedule.payment_terms_locked", ex.Message);
@@ -889,14 +889,14 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var halls = await SeededHallsAsync();
         var hallId = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0].Id;
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hallId, priceKopecks: 35000);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader());
 
         var newTerms = PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.OfPercent(50));
 
         await handler.HandleAsync(
-            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PaymentTerms: (newTerms, false)),
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Yin", HallId: hallId, PriceKopecks: 35000, PaymentTerms: (newTerms, false)),
             CancellationToken.None);
 
         var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);

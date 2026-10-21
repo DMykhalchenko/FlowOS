@@ -435,6 +435,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         // re-validated so a malformed TrialOffer is refused at creation, not stored.
         var resolvedTerms = paymentTerms ?? PaymentTerms.Default;
         resolvedTerms.EnsureValid();
+        EnsureDiscountMatchesPrice(priceKopecks, resolvedTerms);
 
         var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, resolvedOwner, resolvedOrganizer, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType, geoLocation, string.IsNullOrWhiteSpace(location) ? null : location.Trim(), byInvitation, format, link, resolvedTerms);
         slot.AddDomainEvent(new ScheduleCreated(
@@ -900,6 +901,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             || priceKopecks != PriceKopecks
             || normalizedDescription != Description;
 
+        if (!CreationPending)
+            EnsureDiscountMatchesPrice(priceKopecks, PaymentTerms);
+
         CaptureTermsBaseline();
 
         Title = normalizedTitle;
@@ -1168,6 +1172,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         if (terms == PaymentTerms)
             return;
 
+        // A DRAFT may carry terms before its price is typed; it is held to the rule when it is opened. A slot that is already announced is held to it now.
+        if (!CreationPending)
+            EnsureDiscountMatchesPrice(PriceKopecks, terms);
+
         if (hasBookings)
             throw new InvalidOperationException("schedule.payment_terms_locked");
 
@@ -1220,8 +1228,19 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity!.Value));
     }
 
+    // D21-P2 (owner 2026-10-21): the first-lesson offer is a discount on a PRICE. A class with none (no price, or 0) has nothing to take it from, so an offer on it — Free or a percent — is
+    // refused rather than stored and silently meaning nothing at booking.
+    private static void EnsureDiscountMatchesPrice(long? priceKopecks, PaymentTerms terms)
+    {
+        if (terms.TrialKind != TrialOfferKind.None && priceKopecks is null or 0)
+            throw new InvalidOperationException("scheduling.discount_on_free_class");
+    }
+
     private void EnsureCompleteToOpen(int? hallCapacity, DateTimeOffset nowUtc)
     {
+        if (CreationPending)
+            EnsureDiscountMatchesPrice(PriceKopecks, PaymentTerms);
+
         if (string.IsNullOrWhiteSpace(Title))
             throw new InvalidOperationException("schedule.slot_title_required");
 

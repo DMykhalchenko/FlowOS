@@ -32,6 +32,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         return Render<EventWizardWhoStep>(p => p
             .Add(x => x.Model, _model)
             .Add(x => x.Errors, errors)
+            .Add(x => x.PrepayAvailable, true)
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
     }
 
@@ -195,6 +196,7 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
     private IRenderedComponent<EventWizardWhoStep> RenderSelf(params WhoError[] errors)
     {
         _model.SetOrganiser(EventOrganiser.Self);
+        _model.Price = 350m;                              // the offer is a discount on a price; the block is drawn only for a priced class
         return RenderStep(false, errors);
     }
 
@@ -271,7 +273,47 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
             .Add(x => x.StudioTrialPolicy, true)
             .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
 
-        Assert.Empty(cut.FindAll(".wzo-fact"));
+        Assert.Empty(cut.FindAll(".wzo-fact"));           // the studio's trial fact is not drawn
+    }
+
+    // Owner 2026-10-21 (registry items 2, 10, 11).
+    [Fact]
+    public void ForAPersonalClass_TheLeaderIsAFact_NotAPickRow()
+    {
+        var cut = RenderSelf();
+
+        Assert.Contains("Leads", cut.Find(".wzs-fact").TextContent);
+        Assert.Empty(cut.FindAll(".wzr-row"));
+    }
+
+    [Fact]
+    public void WithoutAPaymentRail_PrepaymentIsLocked_AndSaysHow()
+    {
+        _model.SetOrganiser(EventOrganiser.Self);
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.PrepayAvailable, false)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        var prepay = Items(cut, 0)[0];
+        Assert.True(prepay.HasAttribute("disabled"));
+        Assert.Contains("Connect payments", prepay.TextContent);
+        prepay.Click();
+        Assert.Equal(Domain.PaymentTiming.OnSite, _model.PayTiming);
+    }
+
+    [Fact]
+    public void AFreeClass_DrawsNoFirstClassOffer()
+    {
+        _model.SetOrganiser(EventOrganiser.Self);
+        _model.Price = 0m;
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.PrepayAvailable, true)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+
+        Assert.Single(cut.FindAll(".seg"));               // when it is paid only
+        Assert.Empty(cut.FindAll(".wzo-disc"));
     }
 }
 

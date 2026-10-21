@@ -11607,3 +11607,18 @@ broken one (#4788).
   6. **A draft keeps no event type** (the draft door has none; it is a class), so an «Індивідуальне» request is typed when it is sent.
 - Impacted Docs: `docs/domain/aggregates.md` (SlotHostingRequest), `docs/ui/pages/admin/schedule/new/spec.md`.
 - Next Action: the wizard surfaces (the draft key on the request steps, «Надіслати студії», the draft's place in «Календар», board `MyRequestsCalendar`) come after the boards are merged; ratification at the daily slice.
+
+## DEC-374
+- Title: A first-class offer needs a price; «Передоплата» needs a payment rail; the personal class's «Веде» is a fact (#7431 slice 3 follow-up, board EventPayTerms)
+- Status: **Owner decision, 2026-10-21 17:00 (registry items 2, 10, 11)**
+- Priority: P2
+- Owner: Danylo
+- Related: #7431, DEC-250 (D21-P2/K2), DEC-373
+- Context: the wizard let a person set a first-lesson discount on a free class (it meant nothing at booking) and pick «Передоплата» without any way to take a payment (a student would be shown a prepayment that cannot be made); and the «Веде» row of a personal class was a pick row with nobody to pick.
+- Decision:
+  1. **A discount on a free class is refused by the domain** — `scheduling.discount_on_free_class` — at create, when terms are set on an announced slot and when an announced slot's price is edited to nothing. A draft may carry terms before its price is typed and is held to the rule when it is opened. The wizard does not draw the offer block for a class with no price, and a free class saves no offer whatever the control last said.
+  2. **«Передоплата» is unavailable, with the reason, while the person has no payment rail that can charge** — the variant is dimmed, captioned «Підключіть оплату ›»; it cannot be selected. A student never sees a prepayment that cannot be made.
+  3. **«Особисто» → «Веде · <ім'я>»**, a fact line without an arrow: there is nobody to choose from. A studio's class keeps the pick row (board EventTeach).
+- Impacted Docs: `docs/ui/pages/admin/schedule/new/spec.md`.
+- Next Action: «Підключіть оплату ›» is drawn as the hint of the dimmed variant; making it a link to the payments page waits for the board to show it as one.
+

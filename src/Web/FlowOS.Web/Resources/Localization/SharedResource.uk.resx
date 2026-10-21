@@ -2976,6 +2976,12 @@ Email: {Email}
   <data name="Wizard.Who.PayPrepay" xml:space="preserve">
     <value>Передоплата</value>
   </data>
+  <data name="Wizard.Who.PayConnect" xml:space="preserve">
+    <value>Підключіть оплату ›</value>
+  </data>
+  <data name="Wizard.Who.SelfLeads" xml:space="preserve">
+    <value>Веде · {0}</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>

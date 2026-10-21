@@ -3003,6 +3003,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.PayPrepay" xml:space="preserve">
     <value>Prepayment</value>
   </data>
+  <data name="Wizard.Who.PayConnect" xml:space="preserve">
+    <value>Connect payments ›</value>
+  </data>
+  <data name="Wizard.Who.SelfLeads" xml:space="preserve">
+    <value>Leads · {0}</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>On site</value>
   </data>
