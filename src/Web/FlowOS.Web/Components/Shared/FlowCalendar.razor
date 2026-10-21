@@ -21,9 +21,12 @@
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
     <div class="fcal-header">
         <span class="fcal-period">@PeriodLabel</span>
+        @* From 768px (DeskCalMonth / DeskCalWeek, owner 2026-10-21, #8201 C1) the header is the board's: the title in Cormorant on the left
+           with the round ‹ › and «Сьогодні», the segment on the right; below 768 the quiet period line and the edge arrows stay. *@
+        <span class="fcal-title" aria-live="polite">@DeskTitle</span>
         <div class="fcal-toolbar">
             <button type="button"
-                    class="fcal-nav-btn"
+                    class="fcal-nav-btn fcal-nav-btn--prev"
                     @onclick="PagePrev"
                     aria-label="@Localizer["Feed.NavBack"]">
                 <FlowIcon Name="chevron-left" Size="16" />
@@ -42,11 +45,15 @@
                 <span aria-hidden="true"></span>
             }
             <button type="button"
-                    class="fcal-nav-btn"
+                    class="fcal-nav-btn fcal-nav-btn--next"
                     @onclick="PageNext"
                     aria-label="@Localizer["Feed.NavForward"]">
                 <FlowIcon Name="chevron-right" Size="16" />
             </button>
+            @if (!RangeMode)
+            {
+                <button type="button" class="fcal-today" @onclick="GoToday">@Localizer["Calendar.Today"]</button>
+            }
         </div>
     </div>
 
@@ -636,6 +643,23 @@
         }
     }
 
+    // The board's title (≥768): a month reads «Жовтень 2026», a week «Жовтень · 12–18» (the month of its Monday and the days it spans).
+    private string DeskTitle
+    {
+        get
+        {
+            if (_mode == CalendarMode.Month)
+                return PeriodLabel;
+
+            var first = DateOnly.FromDateTime(StudioTime.ToDisplay(_weekStart).Date);
+            var last = first.AddDays(6);
+            var month = Capitalize(first.ToString("MMMM", CultureInfo.CurrentCulture));
+            return last.Month == first.Month
+                ? $"{month} · {first.Day}–{last.Day}"
+                : $"{month} {first.Day} – {Capitalize(last.ToString("MMMM", CultureInfo.CurrentCulture))} {last.Day}";
+        }
+    }
+
     private static string Capitalize(string value) =>
         string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], CultureInfo.CurrentCulture) + value[1..];
 
@@ -739,6 +763,25 @@
             _weekStart = StudioTime.StartOfDay(StudioTime.ToDisplay(_weekStart).Date.AddDays(7));
             _selectedWeekDay = null;
         }
+        await LoadAsync();
+    }
+
+    // «Сьогодні»: back to the window that holds today, whichever way the person has paged.
+    private async Task GoToday()
+    {
+        var today = StudioTime.Today;
+        if (_mode == CalendarMode.Month)
+        {
+            ClosePanel();
+            _year = today.Year;
+            _month = today.Month;
+        }
+        else
+        {
+            _weekStart = CurrentWeekStart();
+            _selectedWeekDay = null;
+        }
+
         await LoadAsync();
     }
 
