@@ -54,6 +54,10 @@ The pinned plate between the ring and the list — **present in every cell and s
 - **Composes:** `FlowSegmented` (the period scope, and — on a cell with sub-views — the sub-view axis, #6267), `FlowIcon` (the period key, «Прочитати все»).
 - **Composed by:** `FeedPage` (between the ring and the list, hoisted above the master-detail split, #3299).
 
+## As of S2b (#8171) — where the filter stands in
+
+`FilterStandsIn` (the feed sets it on every cell but the halls view): the period scope, the sub-view axis and the period key are **not drawn at any width** — their categories «Період» and «Вид» are the filter's (a fan on a phone, a row from 768, [`FlowFilter`](../FlowFilter/spec.md) → *S2b*). The plate keeps only «Прочитати все» (no board draws it) and is not drawn at all when there is nothing unread. Without the parameter (a surface with no filter) the plate is unchanged.
+
 ## Discrepancies / backlog
 
 - **Search is still a raw `<input>`, not `FlowLineField`** *(narrowed, canon-rot sweep #2460)* — **resolved-by-this-pass, #6140.** The **leading icon shipped** (`FlowFeedToolbar.razor:11` renders `<FlowIcon Name="search">`), so that half of the old bullet was already done; the field itself was still a raw `<input class="ftb-input">` (`:12`) rather than the ratified `FlowLineField` search variant. #6140 bundles the swap with the `ShowPast` switch's own layout change to the same plate — the collapse/expand interaction (tap icon → expand → ✓/✕) is kept as-is, only the markup/CSS of the expanded field itself changes. (#1886)

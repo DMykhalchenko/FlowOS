@@ -408,6 +408,10 @@ The teacher's own trust ledger — direction, direction by counterpart role, and
 
 The Host's «Розклад» (`studio`), on a phone, is the first cell to carry [`FlowFilter`](../../../components/FlowFilter/spec.md): the FAB, the fan and the category card, with only «Пошук» (the same `?q=`) and «Дисципліна» wired. The FAB is fixed-position and moves nothing pinned (#3332). A narrowing names itself in a line at the list's «зараз» end — `fd-filter-line`, the same place and the same rule as the period line (page-canon §6 → *A narrowing names itself*, #6388) — values left, «Скинути» right. A discipline that leaves no rows shows «За цими умовами нічого немає.» + «Скинути», distinct from the cell's own empty state; «Пошук» keeps its own «no results» text. «Скинути» clears the discipline and `?q=`, nothing else. The choice is held for the circuit and dropped on a ring switch, like `?q=`; the period and sub-view axes on the plate are untouched until S2. What S1 does not do is listed in the component spec → *S1 as built*.
 
+### S2b (#8171) — the filter on every cell, at every width
+
+Every feed cell carries the filter (but the halls view): a fan on a phone, a **row of pills above the list from 768** with a popover per category and «Скинути» ([`FlowFilter`](../../../components/FlowFilter/spec.md) → *S2b*; boards `FeedFan`, `FeedCard`, `Wide`, `DeskSpace`). The plate's period scope, sub-view axis and period key and the old period line are gone from the feed; the header search and «Прочитати все» stay until their boards.
+
 ## Item-open detail — master-detail / bottom-sheet (#2004, #2130)
 
 Mockup: `./item-open.mockup.html`. Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven flat list, no 3D, #2382).
