@@ -1312,7 +1312,8 @@
     .fcal-wev-head { display: flex; justify-content: space-between; gap: 6px; }
     .fcal-wev-head time { color: var(--sumi-2); font-variant-numeric: tabular-nums; }
     .fcal-wev-state { font-weight: 600; white-space: nowrap; }
-    .fcal-wev-state--warn { color: var(--rose-ink); }
+    .fcal-wev-state--warn,
+    .fcal-wev-state--mark { color: var(--rose-ink); }
     .fcal-wev-state--good { color: var(--take-ink); }
     .fcal-wev-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1494,4 +1495,75 @@
     .fcal-hours-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font: 400 13px/1.3 var(--sans); }
     .fcal-hours-rest { color: var(--sumi-2); }
     .fcal-hours-done { border: 0; background: transparent; color: var(--take-ink); font: 700 13px/1 var(--sans); cursor: pointer; }
+}
+
+/* #8201 C5 — «Список» (DeskCalList, values read off the board): the days from today, a row per class. From 768; below it the segment does not offer it. */
+.fcal-list { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell ::deep .fcal-seg--list .seg-item:first-child { display: none; }
+}
+
+@media (min-width: 768px) {
+    .fcal-list { display: block; margin-top: 6px; padding-right: 16px; }
+
+    .fcal-list-day { display: flex; flex-direction: column; }
+
+    .fcal-list-hdr {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 18px 0 0;
+        padding-bottom: 6px;
+        border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    }
+
+    .fcal-list-word { font: 700 14px/1.2 var(--sans); color: var(--sumi); }
+    .fcal-list-date { font: 400 13px/1.2 var(--sans); color: var(--sumi-2); }
+
+    .fcal-list-row {
+        display: grid;
+        grid-template-columns: 70px 16px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) 150px;
+        column-gap: 12px;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 52px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-bottom: 1px solid var(--line-1);
+        background: transparent;
+        color: var(--sumi);
+        font: 400 15px/1.3 var(--sans);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .fcal-list-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
+    .fcal-list-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .fcal-list-row .fcal-ev-dot { width: 8px; height: 8px; border-radius: 4px; }
+    .fcal-list-name { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+    .fcal-list-who,
+    .fcal-list-where { overflow: hidden; font-size: 14px; color: var(--sumi-2); white-space: nowrap; text-overflow: ellipsis; }
+    .fcal-list-state { text-align: right; font-size: 14px; color: var(--sumi-2); }
+
+    .fcal-list-state-text--mark {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--ouchre) 16%, transparent);
+        color: var(--ouchre-ink);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .fcal-shell--list .fcal-panel { display: none; }
+}
+
+/* The segment of three keeps its items on one line whatever the header's free space is (the «1fr» before it can shrink to nothing in a narrow column). */
+@media (min-width: 768px) {
+    .fcal-shell ::deep .fcal-seg--list { display: flex; flex-wrap: nowrap; min-width: max-content; white-space: nowrap; }
 }

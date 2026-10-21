@@ -220,7 +220,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
 
         // Тиждень is the segmented control's first item; open the class from the barrel.
-        await cut.FindAll(".seg-item").First().ClickAsync(new());
+        await cut.FindAll(".seg-item")[1].ClickAsync(new());
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week .fc-open").Count > 0);
         await cut.Find(".fcal-week .fc-open").ClickAsync(new());
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
