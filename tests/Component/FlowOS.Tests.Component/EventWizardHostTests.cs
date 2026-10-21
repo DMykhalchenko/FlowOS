@@ -112,6 +112,24 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Contains("Новий Інструктор", cut.Find(".wzl-row").TextContent);
     }
 
+    // Review of #8156: choosing the instructor by adding one must clear «оберіть, хто веде» the way a pick in the sheet does — «Далі» with no leader shows the error, the
+    // programmatic selection arrives, and the error must go.
+    [Fact]
+    public async Task TheInstructorAddedFromTheSheet_ClearsTheLeaderRequiredError()
+    {
+        var added = new StudioInstructorDto(Guid.NewGuid(), "Новий Інструктор", null);
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall));
+        await NameItAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+        await PressAsync(cut, Dock.Current!.Keys!.Count - 1);   // «Далі» with nobody leading
+        Assert.NotEmpty(cut.FindAll(".wzo-err"));
+
+        cut.Render(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, [added]).Add(x => x.InstructorToSelect, added.Id));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wzo-err")));
+        Assert.Contains("Новий Інструктор", cut.Find(".wzl-row").TextContent);
+    }
+
     [Fact]
     public async Task ATapOnASegment_JumpsToThatStep()
     {

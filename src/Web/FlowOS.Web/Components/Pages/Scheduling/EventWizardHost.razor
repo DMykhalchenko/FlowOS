@@ -133,6 +133,7 @@
         {
             _selectedFromPage = added;
             _model.InstructorId = added;
+            WhoChanged();   // the same re-validation a pick in the sheet gets: «оберіть, хто веде» must not stay under the name just chosen (review of #8156)
         }
 
         // Only default a hall onto a class that actually wants one (offline, in the studio): the halls can arrive after

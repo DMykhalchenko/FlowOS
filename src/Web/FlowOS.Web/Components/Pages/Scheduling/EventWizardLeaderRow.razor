@@ -37,12 +37,12 @@
             }
             else
             {
-                <ul class="wzl-list" role="listbox" aria-label="@Shared["Wizard.Who.LeaderSheet"].Value">
+                <ul class="wzl-list">
                     @foreach (var leader in Leaders)
                     {
                         var current = leader;
-                        <li role="option" aria-selected="@(current.Id == Selected?.Id ? "true" : "false")">
-                            <button type="button" class="wzl-item" @onclick="@(() => PickAsync(current))">
+                        <li>
+                            <button type="button" class="wzl-item" aria-current="@(current.Id == Selected?.Id ? "true" : null)" @onclick="@(() => PickAsync(current))">
                                 @Avatar(current)
                                 <span class="wzl-name">@current.DisplayName</span>
                                 <span class="wzl-role">@Role(current)</span>
