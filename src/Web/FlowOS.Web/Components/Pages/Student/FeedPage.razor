@@ -1990,16 +1990,18 @@
             ? NarrowingLines
             : _ => { };
 
+    // The filter's line first, the old period line after it: from 768 only the old one names the period (the filter's line is then the search and the disciplines, or nothing), and
+    // on a phone only the filter's line shows (S2b) — so the order is the same on both and the old line stays the last child it has always been.
     private RenderFragment NarrowingLines => __builder =>
     {
-        if (ShowsPeriodNarrowedLine)
-        {
-            PeriodNarrowedLine(__builder);
-        }
         if (ShowsFilterLine)
         {
             @* FlowFilter (#8115): the same line, at the same «зараз» end (page-canon §6 → A narrowing names itself, #6388). *@
-            <p class="fd-filter-line"><span>@FilterSummary</span><button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+            <p class="@(FilterSummaryWide.Length == 0 ? "fd-filter-line fd-filter-line--phone" : "fd-filter-line")"><span class="fd-filter-phone">@FilterSummary</span><span class="fd-filter-wide">@FilterSummaryWide</span><button type="button" class="fd-period-line-action" @onclick="ResetFilterAsync">@Localizer["Filter.Reset"]</button></p>
+        }
+        if (ShowsPeriodNarrowedLine)
+        {
+            PeriodNarrowedLine(__builder);
         }
     };
 
@@ -2058,13 +2060,17 @@
 
     private ClassRowAlertKind ClassAlertKindFor(IEventFeedItem item) => ClassAlertOf(item).Kind;
 
-    private bool ShowsFilter => _actorId is not null && !HallsShown && _cell?.Id == FeedGroupPolicy.StudioId;
+    // S2b (#8171): every feed cell carries the filter — a cell is never left without «Пошук», «Період» or «Вид». It draws on a phone; from 768 the old plate and axis still stand until the row of categories (the next slice).
+    private bool ShowsFilter => _actorId is not null && !HallsShown;
 
     // A choice that no row of the loaded window can honour (a sub-view whose rows carry no discipline) narrows nothing: it must not
     // empty a list whose category is not even drawn and so could not be undone from the FAB.
     private bool DisciplineNarrowed => ShowsFilter && _disciplines.Count > 0 && _items.Any(i => i.DisciplineKey is not null);
 
-    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
+    private bool ShowsFilterLine => ShowsFilter && (Searching || DisciplineNarrowed || PeriodNarrowed || ViewNarrowed) && _feedState == FeedState.Loaded && Visible.Count > 0;
+
+    // A sub-view other than the cell's first is a narrowing (the first, «Відкриті», is the default and is never written, D13-F5).
+    private bool ViewNarrowed => _cell is { HasSubViews: true } cell && _active is { } active && active != cell.SubViews![0];
 
     // Disciplines the loaded window actually carries, plus any chosen one the window no longer carries (so a choice never
     // vanishes from its own card). A category with fewer than two values is not drawn (spec → Categories).
@@ -2101,6 +2107,17 @@
             {
                 new("q", Localizer["Filter.Category.Search"].Value, "search", FilterCategoryKind.Search, [], Searching ? [_query.Trim()] : []),
             };
+            // Fan order bottom → top: Пошук, Період, Вид, … Дисципліна (spec → Decision 3; board FeedFan). The period leaves the fan while a search is applied, as its control left the plate.
+            if (HasTimelineAxis && !Searching)
+                categories.Add(new("period", Localizer["Filter.Category.Period"].Value, "clock", FilterCategoryKind.Single,
+                    [new("today", PeriodLabel(FeedPeriod.Today)), new("week", PeriodLabel(FeedPeriod.Week)), new("all", PeriodLabel(FeedPeriod.All))],
+                    ActivePeriod == FeedPeriod.All ? [] : [ActivePeriod == FeedPeriod.Today ? "today" : "week"],
+                    DefaultKey: "all", Help: Localizer["Filter.PeriodHelp"].Value));
+            if (SubViewTabs is { Count: > 1 } tabs)
+                categories.Add(new("view", Localizer["Filter.Category.View"].Value, "feed", FilterCategoryKind.Single,
+                    [.. tabs.Select(t => new FilterOption(t.Id, t.Label))],
+                    ViewNarrowed && _active?.ViewId is { } activeView ? [activeView] : [],
+                    DefaultKey: tabs[0].Id));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -2110,6 +2127,9 @@
     }
 
     private string FilterSummary => string.Join(" · ", FilterCategories.Where(c => c.IsNarrowed).Select(c => c.ValueText));
+
+    // From 768 the old period line and axis still name the period and the view, so the line there writes only what they do not: the search and the disciplines.
+    private string FilterSummaryWide => string.Join(" · ", FilterCategories.Where(c => c.IsNarrowed && c.Id is "q" or "discipline").Select(c => c.ValueText));
 
     private async Task OnFilterChangeAsync(FilterChange change)
     {
@@ -2125,14 +2145,26 @@
                 foreach (var key in change.Values)
                     _disciplines.Add(key);
                 break;
+            case "period":
+                await OnPeriodChanged(change.Values.FirstOrDefault() switch { "today" => FeedPeriod.Today, "week" => FeedPeriod.Week, _ => FeedPeriod.All });
+                break;
+            case "view":
+                // Nothing picked = the default (first) sub-view.
+                if (_cell is { HasSubViews: true } cell)
+                    await SelectViewAsync(change.Values.FirstOrDefault() ?? cell.SubViews![0].ViewId!);
+                break;
         }
     }
 
-    // «Скинути» clears every category including ?q= (D13-F5) and nothing else — the default view and period stay.
+    // «Скинути» returns every category to its default, ?q= included (D13-F5): no search, no discipline, the period «Усе» and the cell's first sub-view.
     private async Task ResetFilterAsync()
     {
         ClearSelection();
         _disciplines.Clear();
+        if (ActivePeriod != FeedPeriod.All)
+            await OnPeriodChanged(FeedPeriod.All);
+        if (ViewNarrowed && _cell is { } cell)
+            await SelectViewAsync(cell.SubViews![0].ViewId!);
         await ApplyQueryAsync(string.Empty);
     }
 

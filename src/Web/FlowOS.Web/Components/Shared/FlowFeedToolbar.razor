@@ -14,7 +14,7 @@
 @using FlowOS.Web.Feed
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="ftb">
+<div class="@(UnreadCount is > 0 ? "ftb" : "ftb ftb--bare")">
     @if (HasSubViews)
     {
         @* §6a-subview (#6267) — ONE axis at a time. The sub-view axis holds the centre; the period collapses

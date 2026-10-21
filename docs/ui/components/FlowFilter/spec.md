@@ -67,7 +67,7 @@ The summary line is the canonical text of page-canon §6 → *A narrowing names 
 - a default value is never written («Відкриті», «Усе»); a category left at its default does not appear and does not count;
 - the line is one row, ellipsised at its right with `+N` when it does not fit (the count of values hidden), «Скинути» always stays visible.
 
-**«Скинути»** clears every category **including `?q=`** and closes any open search; there is nothing to undo, so it needs no confirmation. It leaves the default view («Відкриті») and the default period as they are.
+**«Скинути»** clears every category **including `?q=`** and closes any open search; there is nothing to undo, so it needs no confirmation. It returns every category to its default — the period «Усе», the cell's first view («Відкриті») — which is what «a default is never a narrowing» means in practice (S2b).
 
 **Empty under a narrowing** — «За цими умовами нічого немає.» with the inline action «Скинути» (the same words and action as the line). It is not the cell's own empty state: a cell with no rows keeps its own text, so a person can tell *nothing exists* from *nothing matches*.
 
@@ -205,6 +205,10 @@ S1 put the filter on one surface and removed nothing, so the host's «Розкл
 **Slices:** **S2b** — the filter on every cell with «Пошук», «Період», «Вид» as the boards draw them (the fan on a phone, the row of categories from 768), **the period scope, the sub-view axis and the period key retired on the feed**; the header search and «Прочитати все» stay until their boards (above); the PR carries a `Board:` line with the boards named here, the staging screenshots at 390 and 1440 next to them in the same states, and a live pass of a host, a student and a teacher at 390 and 1440 (so no cell is left without search or period). **S2c** — «Формат», «Дисципліна», «Зал», «Статус» and the URL keys together, with the data gaps closed. The calendar's own panel is S4.
 
 **New texts:** none. Every word is existing wording or on a board («Період», «Вид», «Пошук», «Скинути»). *(An earlier draft of this section named a text for the muted «Період»; with no board for the state it is gone.)*
+
+## S2b as built (#8171) — the phone half of S2
+
+**Board:** `canvas/FeedFan.html`, `canvas/FeedCard.html`, `canvas/FeedSearch.html`, `canvas/FeedNarrowedDark.html`. On a phone **every feed cell** (host, teacher, student) carries the filter with the categories the S2 table gives it — «Пошук»; «Період» on a cell with a timeline axis (not while a search is applied); «Вид» on a cell with more than one sub-view; «Дисципліна» where the rows carry one — in the fan order of the board (`Пошук · Період · Усе · Вид · Відкриті · Дисципліна`). A single category with a default names its value at rest (`Період · Усе`); its card is the underlined segment sharing the card's width, the hint on the right «Усі», the help line under it (board `FeedCard`). The period scope, the sub-view axis and the period key leave the plate below 768 (CSS); a plate with nothing on it is not drawn there, and «Прочитати все» keeps its place (no board). The summary line names the period and the view as well; the old period line is hidden on a phone. **From 768 nothing changes:** the old plate, axis and period line stand, the filter's line writes only the search and the disciplines — until the row of categories (`Wide`, `NavDesk`, `DeskSpace`) replaces them in the next slice. **Not on a board, left as it was:** the «Заняття | Зали» switch of the host's «Розклад».
 
 ## Discrepancies / backlog
 
