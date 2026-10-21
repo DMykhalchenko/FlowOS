@@ -43,6 +43,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ConfirmSlotHostingRequestHandler>();
         services.AddScoped<DeclineSlotHostingRequestHandler>();
         services.AddScoped<GetHostingRequestForStudioHandler>();
+        services.AddScoped<GetMyHostingRequestsHandler>();
         services.AddScoped<CancelSlotHostingRequestHandler>();
         services.AddScoped<ExpireDueSlotHostingRequestsHandler>();
         services.AddScoped<SetSlotMeetingLinkHandler>();
