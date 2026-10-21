@@ -412,3 +412,7 @@
     color: var(--sumi-2);
     font-size: 0.8125rem;
 }
+
+/* The tick inside a filled box is paper on the green, not the row's own check ink (which would be green on green). */
+.op-sheet-opt button .op-check ::deep svg,
+.op-pop-opt .op-check ::deep svg { color: var(--paper); }
