@@ -1,5 +1,7 @@
 # FlowFeedToolbar — spec
 
+> **RETIRED by S2 of the filter (owner 2026-10-21, #8169):** the whole plate goes with the filter's S2b PR — the cell-by-cell list is in [`FlowFilter`](../FlowFilter/spec.md) → *S2*; this spec stays until that PR removes the component.
+>
 > **TARGET-SUPERSEDED by [`FlowFilter`](../FlowFilter/spec.md) (DEC-185 / DEC-200, spec-first #8114):** the period scope and the sub-view axis become the filter categories «Період» and «Вид», «Прочитати все» an assist row (D12-B5), and the plate then holds nothing. **What is below is the shipped behaviour and stays in force until slice S2 of #7313 builds those categories** — nothing here is removed by S0. See `component-canon.md` §6a-filter and `canon-changes.md` R19/R20.
 
 | field | value |

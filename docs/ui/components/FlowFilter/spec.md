@@ -157,6 +157,53 @@ These were the open points; the owner's answers (accepted by the recommendations
 - **Two filter glyphs on one screen** until S2: the period key on the plate (`filter`, #6382) and the FAB draw the same icon. S2 retires the key; nothing is changed here.
 - **The card title** uses `--serif` like every sheet title today; D13-R7's Cormorant lands with the typeface itself, not with this component.
 
+## S2 — what the filter replaces, cell by cell (#8169; owner 2026-10-21: «с появлением фильтра будут убраны старые»)
+
+S1 put the filter on one surface and removed nothing, so the host's «Розклад» now draws two funnels, the header search beside «Пошук» and the old sub-view axis. The owner's word of 2026-10-21 is that the old controls go **with** the filter, not after it. The look of the filter is approved on the mockups and is **not redrawn** here; this section is only the list of what is built where and what is removed where, written before the code (Zenbook's condition). Inventory: a read-only pass over `FeedGroupPolicy`, `FeedPage`, `FlowFeedToolbar`, `FlowHeaderSearch` on `main`, 2026-10-21.
+
+**Rules (decisions of this slice, each reversible):**
+
+1. **Decision: the filter is on EVERY feed cell — phone and from 768 — in the same PR that retires the plate and the header search on the feed.** A cell is never left without «Пошук» or «Період». From 768 the filter is the row of categories above the list with popovers (D13-A5, as above), not a FAB. — source: owner 2026-10-21; Zenbook's condition (a cell without search or period must not appear).
+2. **Decision: the plate (`FlowFeedToolbar`) is retired, whole.** The period scope, the sub-view axis and the 44px period key are one component and cannot go separately (the period collapses into the key only when the axis exists). The pinned stack loses the plate's 44px **on every cell at once**, so switching cells still moves nothing (#3332's invariant is about difference between cells, not about the height); the guards that measure the plate follow it — `FeedTopOccluderCssGuardTests`, `FeedWideOffsetTests`, `FlowSegmentedTouchTargetGuardTests`, `InkContrastGuardTests` (`.ftb-x`), the E2E `FeedBottomFadeGeometry`. — source: spec *Replaced* table; `FlowFeedToolbar.razor:30-44`.
+3. **Decision: «Період» is a category on every cell whose rows have a timeline axis** (`FeedDayMarkerRule.HasTimelineAxis` of the active sub-view's role, plus Discover and Favorites as today), kept **on the device, per cell** (`flowos-feed-period`, unchanged), default «Усе», the same predicate and direction as today. **While a search is applied «Період» is muted with its reason, not removed** (D47-L: an unavailable option is muted with its reason) — today the control leaves the plate under a search; the reason is the same («the search counts over the cell's whole window»). — source: `FlowFeedToolbar` behaviour (§6a); D47-L.
+4. **Decision: «Вид» is a category on every cell with more than one sub-view**, on `view=` as today; the default sub-view is not a narrowing. It replaces the sub-view axis. — source: spec *Persistence and URL*.
+5. **Decision: «Пошук» is on every cell** and writes the same `?q=` with the same predicate (`FeedFilter.MatchesText`: title, studio, instructor).
+6. **Decision: the header search is not mounted on a page that hosts the filter** (the feed, `/me/feed`); it stays on the pages that have no filter yet (the calendar until S4, the rest of the authenticated pages). **Nothing is lost:** the cross-feed search («Шукати в усіх стрічках →») moves into the «Пошук» card as that link, and its result list — today inside `FlowHeaderSearch` — is extracted as a sheet the link opens (the spec's S3 item is pulled into S2 for this reason only). — source: *S1 as built* (the header search was «still mounted until S3»); owner 2026-10-21.
+7. **Decision: «Прочитати все» becomes an assist row at the head of the list** on a cell whose unread count is above 0 (D12-B5), with the same action and the same count as the ring badge. — source: D12-B5; `FlowFeedToolbar` (#6257).
+
+**The list, by cell** (the plate's parts and the header search leave **every** row below; what each row GAINS in S2b, and what waits for S2c):
+
+| Facet · cell (sub-views) | S2b: the filter offers | S2c (needs data) |
+|---|---|---|
+| Student · «Актуальне» | Пошук · Період | Формат (`Format` is set on the student's rows) |
+| Student · «Навчання» | Пошук · Період (backward) | — |
+| Student · «Обране» (Підписки · Запити) | Вид · Період (follows only) · Пошук | — |
+| Student · «Досліджуйте» | Пошук · Період | Дисципліна (the key is not set on practitioner cards — to find) |
+| Teacher · «Актуальне» | Пошук · Період | Дисципліна · Формат |
+| Teacher · «Розклад» (Відкриті · Вільні · Усі) | Вид · Період · Пошук | Дисципліна · Формат (Відкриті); Формат · Статус (Усі) |
+| Teacher · «Учні» | Пошук | — |
+| Teacher · «Оплати» | Період (backward) · Пошук | Статус |
+| Teacher · «Бронювання» (Записи · Черга · Запити) | Вид · Період · Пошук | Статус |
+| Teacher · «Простори» (Оренда приміщень · Запити) | Вид · Період · Пошук | Статус |
+| Teacher · «Довіра» (Підсумок · Історія) | Вид · Пошук (Підсумок) / Період · Пошук (Історія) | — |
+| Host · «Актуальне» | Пошук · Період | Дисципліна · Формат |
+| Host · «Розклад» (Відкриті · Чернетки · Усі) | **Вид · Період · Пошук** (Пошук and Дисципліна already built in S1) | Дисципліна (data gap: the drafts and all rows have no key) · Формат · Статус; Зал (needs a hall id on the row) |
+| Host · «Оплати» | Період (backward) · Пошук | Статус |
+| Host · «Клієнти» (Активні · Усі) | Вид · Період (backward) · Пошук | — |
+| Host · «Бронювання» (Усі · Черга) | Вид · Період · Пошук | Статус |
+| Host · «Замовлення» (Pro) | Період (backward) · Пошук | Статус |
+| Host · «Абонементи» | Період · Пошук | Статус |
+| Host · «Повідомлення» | Період (backward) · Пошук | — |
+| Host · «Викладачі» | Пошук | Дисципліна (to find) |
+| Host · «Обране» | as the student's «Обране» | — |
+| Host · «Оренда» | Період (backward) · Пошук | Статус |
+
+**Data gaps found (S2c, not guessed):** the host's «Чернетки» and «Усі» rows (`SlotFeedItem`) carry no `DisciplineKey`; no row has a hall id (the hall is text inside `Location`), so «Зал» needs the id added to the projection; no row exposes a role, so «Роль» has no data anywhere; the «Формат» glyph is not registered in `FlowIcon` yet.
+
+**Slices:** **S2b** — the filter on every cell with «Пошук», «Період», «Вид», the row of categories from 768, «Прочитати все» as an assist row, the cross-feed result sheet, and **the plate and the header search retired on the feed**; the PR carries a live pass of a host, a student and a teacher at 390 and 1440 (so no cell is left without search or period). **S2c** — «Формат», «Дисципліна», «Зал», «Статус» and the URL keys together, with the data gaps closed. The calendar's own panel is S4.
+
+**New texts (key · screen · when):** «Не діє під пошуком» [agent's draft, for the owner] · the muted «Період» in the filter · while a search is applied. Everything else is existing wording («Період», «Вид», «Пошук», «Скинути», «Прочитати все», «Шукати в усіх стрічках →»).
+
 ## Discrepancies / backlog
 
 - `FilterRail.dc.html` (`../../redesign/project/`) is the older prototype — a back arrow in the card, «Скасовані», hard-coded colours, a non-glass FAB. **Do not copy it** (NEW-P6 §6, «Не переносити»).
