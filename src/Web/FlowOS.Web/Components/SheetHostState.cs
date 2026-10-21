@@ -17,6 +17,10 @@ public sealed class SheetHostState
     /// False until a <see cref="FlowSheetHost"/> is mounted; a FlowSheet then renders its own panel in place.
     public bool HasHost { get; private set; }
 
+    /// A PICKER sheet (a choice from a list, a time — D47) is modal and carries its own «Скасувати · Готово» in its head, so the page's dock is not shown while it is up (boards
+    /// SelectPhone / SelectPhoneMulti, PickerRules). An ACTION sheet keeps the dock and makes its keys the sheet's (RentRequest, HostingRequest) — that is ShellDockState.EnterOver.
+    public bool DockHidden => _entries.Any(e => e.HidesDock);
+
     public event Action? Changed;
 
     public void Attach()
@@ -49,4 +53,4 @@ public sealed class SheetHostState
     }
 }
 
-public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? LabelledBy, string? CssClass, Func<Task> OnClose, Func<Task>? OnOpened);
+public sealed record SheetEntry(Guid Id, RenderFragment Content, string Label, string? LabelledBy, string? CssClass, Func<Task> OnClose, Func<Task>? OnOpened, bool HidesDock = false);

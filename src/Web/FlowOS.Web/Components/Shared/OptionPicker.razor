@@ -235,7 +235,7 @@
             @* component-canon §4d (#6831): no × — it closes by swipe, Esc, scrim. *@
             @if (_sheetOpen)
             {
-                <FlowSheet CssClass="op-sheet" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
+                <FlowSheet CssClass="op-sheet" HidesDock="true" Label="@(Label ?? Placeholder ?? string.Empty)" OnClose="CloseSheetAsync">
                     @if (Multiple)
                     {
                         @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules). *@

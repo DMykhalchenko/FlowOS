@@ -24,6 +24,8 @@
 
 @* The paper fade hides while the sheet is up: the sheet reserves only the pill, so the fade's ramp would
    tint its last tile row. *@
+@if (!Sheets.DockHidden)
+{
 <div class="dock-fade @(MenuOpen ? "is-hidden" : "")" aria-hidden="true"></div>
 <nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
@@ -130,6 +132,7 @@
         }
     </div>
 </nav>
+}
 @if (MenuOpen)
 {
     <LauncherSheet OnClose="CloseMenu" />

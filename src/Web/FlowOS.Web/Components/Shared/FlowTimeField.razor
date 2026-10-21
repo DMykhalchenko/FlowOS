@@ -38,7 +38,7 @@
 
     @if (_open)
     {
-    <FlowSheet CssClass="ftf-sheet" Label="@(Label ?? EffectiveHourLabel)" OnClose="CloseAsync">
+    <FlowSheet CssClass="ftf-sheet" HidesDock="true" Label="@(Label ?? EffectiveHourLabel)" OnClose="CloseAsync">
         <div class="ftf-sheet-head">
             <div class="ftf-sheet-time" role="group">
                 <button type="button" class="ftf-half @(_step == Step.Hour ? "ftf-half--on" : "")"
