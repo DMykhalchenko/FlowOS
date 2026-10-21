@@ -173,6 +173,15 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
 
     private int _adds;
 
+    public Task<IReadOnlyList<ScheduleSlot>> ListHostingRequestDraftsAsync(PlatformActorId ownerActorId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
+            _store.Where(s => s.Status == ScheduleSlotStatus.Draft
+                && s.Organizer.Kind == SlotOrganizerKind.HostStudio
+                && s.Owner.Kind == SlotOwnerKind.Practitioner
+                && s.Owner.Id == ownerActorId.Value)
+            .OrderByDescending(s => s.UpdatedAt)
+            .ToList());
+
     public Task<int> CountOnlineByOwnerAsync(
         SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken, ScheduleSlotId? excludeSlotId = null)
         => Task.FromResult(_store.Count(s =>

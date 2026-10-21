@@ -259,6 +259,16 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<ScheduleSlot>> ListHostingRequestDraftsAsync(PlatformActorId ownerActorId, CancellationToken cancellationToken)
+        => await _db.ScheduleSlots
+            .Where(s => s.Status == ScheduleSlotStatus.Draft
+                && s.Organizer.Kind == SlotOrganizerKind.HostStudio
+                && s.Owner.Kind == SlotOwnerKind.Practitioner
+                && s.Owner.Id == ownerActorId.Value)
+            .OrderByDescending(s => s.UpdatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<int> CountOnlineByOwnerAsync(
         SlotOwner owner, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken, ScheduleSlotId? excludeSlotId = null)
         => _db.ScheduleSlots.CountAsync(s =>

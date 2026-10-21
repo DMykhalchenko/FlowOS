@@ -47,6 +47,9 @@ public interface IScheduleSlotRepository
     // the cell shows every booking of the class, and a cancelled class's bookings are what the teacher is
     // asked about. Cross-tenant by design — the owner/instructor match is the scope, never the tenant.
     Task<IReadOnlyList<ScheduleSlot>> GetOwnedOrLedInWindowAsync(PlatformActorId actorId, IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // DEC-373 / #8265 — the teacher's own drafts of a request to a foreign studio (owner the teacher, organiser a HostStudio, status Draft), newest saved first, WITH the ones
+    // that have no time yet — a window read cannot return those. A draft is tenant-less, so the actor alone is the scope: only its author's id ever matches.
+    Task<IReadOnlyList<ScheduleSlot>> ListHostingRequestDraftsAsync(PlatformActorId ownerActorId, CancellationToken cancellationToken);
     // Cross-tenant platform discovery: all BookingOpen slots in the window regardless of tenant.
     Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // All non-cancelled slots for the tenant in the given range (host day-view calendar).
