@@ -121,3 +121,20 @@ export function detach(el) {
         bound.delete(el);
     }
 }
+
+// #8201 C4 — the week grid of DeskCalWeek. A block's place is data (hours from the grid's first line, a share of the column), written to the element through the CSSOM — the
+// one way a style reaches a page whose CSP forbids the style attribute. 58px is the hour (the stylesheet's own constant).
+const HOUR = 58;
+
+export function placeGrid(root) {
+    if (!root) return;
+    const num = (el, name) => Number.parseFloat(el.dataset[name]);
+    for (const body of root.querySelectorAll('.fcal-wgrid-body[data-hours]'))
+        body.style.height = `${HOUR * num(body, 'hours')}px`;
+    for (const el of root.querySelectorAll('.fcal-wgrid [data-top]')) {
+        el.style.top = `${HOUR * num(el, 'top')}px`;
+        if (el.dataset.height !== undefined) el.style.height = `${HOUR * num(el, 'height')}px`;
+        if (el.dataset.left !== undefined) el.style.left = `${num(el, 'left')}%`;
+        if (el.dataset.width !== undefined) el.style.width = `${num(el, 'width')}%`;
+    }
+}

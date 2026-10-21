@@ -333,6 +333,54 @@
         @* #7280 — a week with no event still shows its seven days (name + date, empty), as a filled week does; a
            filled week keeps hiding its quiet days. *@
         var weekEmpty = _weekDays.All(d => d.Items.Count == 0);
+        @* #8201 C4 (DeskCalWeek): from 768 px the week is the board's time grid — hours down the side, a column per day, a block per class with its time, one state word and
+           its title; below 768 the list of cards below stays (C6 changes the phone). Both are in the markup, the stylesheet shows one. *@
+        <div class="fcal-wgrid">
+            <div class="fcal-wgrid-head">
+                <span class="fcal-wgrid-corner"></span>
+                @foreach (var hd in _weekDays)
+                {
+                    <span class="fcal-wgrid-day @(hd.IsToday ? "fcal-wgrid-day--today" : null) @(IsWeekend(hd.Date.DayOfWeek) ? "fcal-wgrid-day--weekend" : null)">
+                        <span class="fcal-wgrid-dayname">@hd.DayName</span> <span class="fcal-wgrid-daynum">@hd.DayNum</span>
+                    </span>
+                }
+            </div>
+            <div class="fcal-wgrid-body" data-hours="@(WeekEndHour - WeekStartHour)">
+                <div class="fcal-wgrid-hours" aria-hidden="true">
+                    @for (var h = WeekStartHour; h <= WeekEndHour; h++)
+                    {
+                        <span class="fcal-wgrid-hour" data-top="@(h - WeekStartHour)">@($"{h:00}:00")</span>
+                    }
+                </div>
+                @foreach (var col in _weekDays)
+                {
+                    var column = col;
+                    <div class="fcal-wcol @(column.IsToday ? "fcal-wcol--today" : null)" role="list" aria-label="@column.Date.ToString("dddd d MMMM")">
+                        @foreach (var block in WeekBlocks(column))
+                        {
+                            var b = block;
+                            <button type="button" role="listitem" class="fcal-wev fcal-wev--@b.Role @(b.Past ? "fcal-wev--past" : null)"
+                                    data-top="@b.Top.ToString("0.###", CultureInfo.InvariantCulture)" data-height="@b.Height.ToString("0.###", CultureInfo.InvariantCulture)"
+                                    data-left="@b.Left.ToString("0.##", CultureInfo.InvariantCulture)" data-width="@b.Width.ToString("0.##", CultureInfo.InvariantCulture)"
+                                    @onclick="() => SelectWeekDayAndOpen(column.Date, b.Item)">
+                                <span class="fcal-wev-head">
+                                    <time datetime="@b.Item.StartUtc.ToString("O")">@b.Time</time>
+                                    @if (b.State.Length > 0)
+                                    {
+                                        <span class="fcal-wev-state fcal-wev-state--@b.Tone">@b.State</span>
+                                    }
+                                </span>
+                                <span class="fcal-wev-title">@b.Item.Title</span>
+                            </button>
+                        }
+                        @if (column.IsToday && StudioTime.ToDisplay(DateTimeOffset.UtcNow) is var nowLocal && nowLocal.Hour >= WeekStartHour && nowLocal.Hour < WeekEndHour)
+                        {
+                            <span class="fcal-wnow" aria-hidden="true" data-top="@(((nowLocal.Hour - WeekStartHour) + nowLocal.Minute / 60.0).ToString("0.###", CultureInfo.InvariantCulture))"></span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
         <div class="fcal-week@(weekEmpty ? " fcal-week--empty" : "")">
             @foreach (var day in _weekDays.Where(d => weekEmpty || d.Items.Count > 0))
             {
@@ -480,6 +528,84 @@
         CalendarEventRole.Attending => "fcal-ev-dot--attending",
         _ => "fcal-ev-dot--none",
     };
+
+    // ── #8201 C4 — the week's time grid ───────────────────────────────────────────────────────────────────
+    // The board draws 07:00–21:00; a class outside that range widens it (a 06:30 or a 22:00 never vanishes off the grid).
+    private int WeekStartHour => Math.Min(7, _weekDays.SelectMany(d => d.Items).Select(i => StudioTime.ToDisplay(i.StartUtc).Hour).DefaultIfEmpty(7).Min());
+
+    private int WeekEndHour
+    {
+        get
+        {
+            // A class that runs past midnight ends on the grid's last line (24), not at hour 0 of the next day.
+            var latest = _weekDays.SelectMany(d => d.Items)
+                .Select(i => (Start: StudioTime.ToDisplay(i.StartUtc), End: StudioTime.ToDisplay(i.EndUtc)))
+                .Select(t => t.End.Date > t.Start.Date ? 24 : t.End.Hour + (t.End.Minute > 0 ? 1 : 0))
+                .DefaultIfEmpty(21).Max();
+            return Math.Max(21, latest);
+        }
+    }
+
+    private sealed record WeekBlock(TItem Item, double Top, double Height, double Left, double Width, string Time, string State, string Tone, string Role, bool Past);
+
+    // One block per class: placed by its start and length in studio time, a lane each when classes overlap (side by side, never one under the other), the state word the class
+    // row says (one function, ClassRowStateText), «відмітьте» for a class the viewer ran and has not closed, «перенос» for a class that moved (a news until it begins).
+    private IReadOnlyList<WeekBlock> WeekBlocks(WeekDay day)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var origin = WeekStartHour;
+        var gridEnd = WeekEndHour - origin;               // the grid's last line, in hours from its first
+        var ordered = day.Items.OrderBy(i => i.StartUtc).ThenBy(i => i.EndUtc).ToList();
+
+        // Lanes by CLUSTER: a class shares its width only with the classes it chains into by overlap — a lone class between two overlapping pairs is full width, not narrowed
+        // by a collision elsewhere in the day.
+        var laneOf = new Dictionary<Guid, int>();
+        var lanesOf = new Dictionary<Guid, int>();
+        var cluster = new List<TItem>();
+        var lanes = new List<DateTimeOffset>();           // when each lane of the cluster frees up
+        var clusterEnd = DateTimeOffset.MinValue;
+        void Close()
+        {
+            foreach (var member in cluster)
+                lanesOf[member.Id] = Math.Max(1, lanes.Count);
+            cluster.Clear();
+            lanes.Clear();
+        }
+
+        foreach (var item in ordered)
+        {
+            if (cluster.Count > 0 && item.StartUtc >= clusterEnd)
+                Close();
+
+            var lane = lanes.FindIndex(free => free <= item.StartUtc);
+            if (lane < 0) { lanes.Add(item.EndUtc); lane = lanes.Count - 1; }
+            else lanes[lane] = item.EndUtc;
+            laneOf[item.Id] = lane;
+            cluster.Add(item);
+            clusterEnd = cluster.Count == 1 ? item.EndUtc : (item.EndUtc > clusterEnd ? item.EndUtc : clusterEnd);
+        }
+
+        Close();
+
+        return [.. ordered.Select(item =>
+        {
+            var start = StudioTime.ToDisplay(item.StartUtc);
+            var top = (start.Hour - origin) + start.Minute / 60.0;
+            // A class that runs past the grid's last line (past midnight) is cut there, not drawn hanging below the column.
+            var height = Math.Max(0.5, Math.Min((item.EndUtc - item.StartUtc).TotalHours, Math.Max(0.5, gridEnd - top)));
+            var facts = ClassRowPolicy.For(item, now, hasExternalAlert: false);
+            var ended = item.EndUtc <= now;
+            var (state, tone) = facts.Alert == ClassRowAlertKind.Moved ? (Localizer["Calendar.WeekMoved"].Value, "warn")
+                : Role == CalendarRole.Creator && ended && !IsClosed(item) && !item.IsCancelled ? (Localizer["Calendar.WeekMark"].Value, "warn")
+                : (ClassRowStateText.For(facts, Localizer), facts.State is ClassRowStateKind.Paused or ClassRowStateKind.Cancelled ? "warn" : facts.State == ClassRowStateKind.Booked ? "good" : "plain");
+            var lanesInCluster = lanesOf[item.Id];
+            return new WeekBlock(item, top, height, 100.0 * laneOf[item.Id] / lanesInCluster, 100.0 / lanesInCluster,
+                start.ToString("HH:mm", CultureInfo.InvariantCulture), state, tone,
+                // A row with no role is not «teaching»: it gets the neutral block, as its dot does in the month.
+                item.CalendarRole switch { CalendarEventRole.Teaching => "teaching", CalendarEventRole.OwnSpace => "space", CalendarEventRole.Attending => "attending", _ => "none" },
+                ended);
+        })];
+    }
 
     private static string ClosedLineClass(TItem item) => IsClosed(item) ? " fcal-line--closed" : "";
 
@@ -1050,6 +1176,20 @@
         {
             _focusPanelOnRender = false;
             await _panelRef.FocusAsync();
+        }
+
+        // #8201 C4 — the week grid's blocks are placed by the module (data-top / data-height / data-left / data-width → the CSSOM): an inline style attribute is what the
+        // CSP forbids and InlineStyleCspGuardTests keeps out of every Razor file. Each render, because a re-render brings new blocks.
+        if (_mode == CalendarMode.Week && _swipeModule is not null)
+        {
+            try
+            {
+                await _swipeModule.InvokeVoidAsync("placeGrid", _shell);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+            {
+                // No script (a test host, a dropped circuit): the blocks are drawn, only not placed.
+            }
         }
 
         await SyncSheetCloseAsync();

@@ -1137,5 +1137,100 @@
 
     .fcal-roles-item { display: inline-flex; align-items: center; gap: 6px; }
 
+    /* The board's key draws 10px rounded squares (radius 3), the rows' dots are 7px circles — two shapes on one board (measured from DeskCalMonth's own styles). */
+    .fcal-roles .fcal-ev-dot { width: 10px; height: 10px; border-radius: 3px; }
+
     .fcal-filter-row:has(.fcal-roles) { display: flex; align-items: center; }
+}
+
+/* ── #8201 C4 — the week of DeskCalWeek, from 768 px: a time grid. Hours down the side, a column per day, a block per class with its time, one state word and its title.
+   Below 768 the list of cards stays (C6). ── */
+.fcal-wgrid { display: none; }
+
+@media (min-width: 768px) {
+    .fcal-shell--week .fcal-week { display: none; }
+
+    .fcal-wgrid { display: block; margin-top: var(--space-2); }
+
+    .fcal-wgrid-head,
+    .fcal-wgrid-body { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
+
+    .fcal-wgrid-head { border-bottom: 1px solid var(--line); }
+
+    .fcal-wgrid-day { padding: 0 0 8px 10px; font-size: 12px; font-weight: 600; color: var(--sumi-2); white-space: nowrap; }
+    .fcal-wgrid-daynum { font-size: 18px; font-weight: 700; color: var(--sumi); }
+    .fcal-wgrid-day--weekend .fcal-wgrid-dayname { color: var(--rose-ink); }
+    .fcal-wgrid-day--today .fcal-wgrid-daynum { color: var(--take-ink); }
+
+    .fcal-wgrid-body { position: relative; }
+
+    .fcal-wgrid-hours { position: relative; }
+
+    .fcal-wgrid-hour {
+        position: absolute;
+        right: 10px;
+        transform: translateY(-50%);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--sumi-3);
+    }
+
+    .fcal-wcol {
+        position: relative;
+        border-left: 1px solid var(--line-1);
+        background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(58px - 1px), var(--line-1) calc(58px - 1px), var(--line-1) 58px);
+    }
+
+    .fcal-wcol--today { background-color: color-mix(in srgb, var(--sumi) 7%, transparent); }
+
+    .fcal-wev {
+        position: absolute;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 4px 8px;
+        border: 0;
+        border-left: 3px solid var(--take);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--take) 22%, transparent);
+        color: var(--sumi);
+        font: 12px/1.25 var(--sans);
+        text-align: left;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    .fcal-wev:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+    .fcal-wev--space { border-left-color: var(--sumi-2); background: color-mix(in srgb, var(--sumi-2) 18%, transparent); }
+    .fcal-wev--none { border-left-color: var(--sumi-3); background: color-mix(in srgb, var(--sumi-3) 14%, transparent); }
+    .fcal-wev--attending { border: 1.5px solid var(--sumi-2); background: transparent; border-radius: 10px; }
+    .fcal-wev--past { opacity: .6; }
+
+    .fcal-wev-head { display: flex; justify-content: space-between; gap: 6px; }
+    .fcal-wev-head time { color: var(--sumi-2); font-variant-numeric: tabular-nums; }
+    .fcal-wev-state { font-weight: 600; white-space: nowrap; }
+    .fcal-wev-state--warn { color: var(--rose-ink); }
+    .fcal-wev-state--good { color: var(--take-ink); }
+    .fcal-wev-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .fcal-wnow {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--rose-ink);
+        pointer-events: none;
+    }
+
+    .fcal-wnow::before {
+        content: "";
+        position: absolute;
+        left: -5px;
+        top: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--rose-ink);
+    }
 }

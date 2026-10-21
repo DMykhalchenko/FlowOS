@@ -2305,6 +2305,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.RoleAttending" xml:space="preserve">
     <value>attending</value>
   </data>
+  <data name="Calendar.WeekMoved" xml:space="preserve">
+    <value>moved</value>
+  </data>
+  <data name="Calendar.WeekMark" xml:space="preserve">
+    <value>mark attendance</value>
+  </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Week</value>
   </data>
