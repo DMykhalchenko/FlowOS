@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Components;
 
@@ -28,7 +30,37 @@ public sealed class ShellDockState
     private int _issued;
     private (DockContext Context, int Token, bool CanSave)? _under;
 
-    public ShellDockState(NavigationManager nav) => _nav = nav;
+    private readonly ILogger<ShellDockState>? _logger;
+
+    // Outside Development (Staging, Production) an over-limit dock is logged, never thrown: a person must not lose a screen to a rule a developer should have met. Built with no environment
+    // (a unit test constructing it directly) it is strict, which is what makes every test that opens a surface a check of the limit.
+    private readonly bool _strict;
+
+    public ShellDockState(NavigationManager nav, ILogger<ShellDockState>? logger = null, IHostEnvironment? environment = null)
+    {
+        _nav = nav;
+        _logger = logger;
+        _strict = environment is null || environment.IsDevelopment();
+    }
+
+    // Owner, 2026-10-21: a contextual dock holds at most DockContext.MaxKeys keys — keys the pill cannot fit are pushed off its edges and cannot be pressed. The limit is held HERE, by the code,
+    // not by the CSS cutting keys silently; a surface that cannot yet meet it names itself in OverLimitWaiver with the task that will, and the architecture guard counts those.
+    private void EnforceKeyLimit(DockContext context)
+    {
+        if (context.KeyCount <= DockContext.MaxKeys)
+            return;
+
+        var labels = string.Join(" · ", (context.Keys ?? []).Select(k => k.Label));
+        if (context.OverLimitWaiver is { } waiver)
+        {
+            _logger?.LogWarning("Dock with {Count} keys (limit {Max}) entered under a waiver ({Waiver}): {Labels}", context.KeyCount, DockContext.MaxKeys, waiver, labels);
+            return;
+        }
+
+        _logger?.LogError("Dock with {Count} keys (limit {Max}) entered: {Labels}", context.KeyCount, DockContext.MaxKeys, labels);
+        if (_strict)
+            throw new InvalidOperationException($"dock.too_many_keys: {context.KeyCount} keys (limit {DockContext.MaxKeys}): {labels}");
+    }
 
     public DockContext? Current { get; private set; }
     public bool ContextActive => Current is not null;
@@ -41,6 +73,7 @@ public sealed class ShellDockState
     /// exit from a sibling that has since been superseded cannot clear a newer Enter().
     public int Enter(DockContext context)
     {
+        EnforceKeyLimit(context);
         var token = ++_issued;
         _token = token;
         _under = null;
@@ -57,6 +90,7 @@ public sealed class ShellDockState
     /// sheet still open) its Exit(token) drops the kept context, so the later exit of the sheet leaves the dock empty instead of resurrecting one nobody owns. ONE level only: a second EnterOver replaces what was kept, so a sheet opened over a sheet would lose the surface beneath both — no such surface exists yet.
     public int EnterOver(DockContext context)
     {
+        EnforceKeyLimit(context);
         (DockContext, int, bool)? under = Current is null ? null : (Current, _token, CanSave);
         var token = Enter(context);
         _under = under;

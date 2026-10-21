@@ -25,4 +25,14 @@ public sealed record DockContext(
     bool CloseEnabled = true,
     Action? OnGuide = null,
     string? GuideLabel = null,
-    IReadOnlyList<DockKey>? Keys = null);
+    IReadOnlyList<DockKey>? Keys = null,
+    // A KNOWN over-limit surface, named: «<surface> — #<issue>» (owner 2026-10-21, boards: a contextual dock holds at most three keys). The limit is the code's, not the CSS's — keys are
+    // never cut silently — so a surface that cannot yet meet it says so here, with the task that will, and the architecture guard counts these so the list only shrinks. Null = no waiver.
+    string? OverLimitWaiver = null)
+{
+    /// <summary>The most keys a contextual dock holds (owner, 2026-10-21; boards EventOwner, EventTeacher, RentRequest, HostingRequest, EditOverview).</summary>
+    public const int MaxKeys = 3;
+
+    /// <summary>How many keys this context puts in the dock: its <see cref="Keys"/> when it has them, otherwise the Close · [Guide] · Save triple — which is at most three by construction.</summary>
+    public int KeyCount => Keys?.Count ?? 1 + (OnGuide is null ? 0 : 1) + 1;
+}

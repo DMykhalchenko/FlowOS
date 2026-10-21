@@ -1379,6 +1379,11 @@
 
     // #7376 (D17-O2) — a PARTICIPANT's «Приєднатись» opens the short sheet first; the class's host and instructor keep the direct key,
     // labelled «Відкрити» (D17-O2), since the sheet is the participant's last look before going in.
+    // The set of keys here grows by conditions with no ceiling (a host's future class: Назад · Редагувати · Додати запис · Написати записаним · Дублювати · Скасувати, and more once it has
+    // begun); the boards hold at most three (EventOwner, EventOwnerStarted, EventTeacher, EventStudent). Re-doing the set by the boards is #7960's «EventDetail по доскам» (owner,
+    // 2026-10-21, 21e §2) — until then the dock says so instead of failing, and the architecture guard counts this waiver so it can only go away.
+    private const string DockKeyWaiver = "EventDetail — #7960 (the keys by the boards)";
+
     private DockKey JoinEntryKey(bool isHostStaff) => isHostStaff
         ? new DockKey(Localizer["Detail.Open"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), DockKeyKind.Primary, Enabled: !_busy)
         : new DockKey(Localizer["Detail.Join"].Value, "open_in_new", EventCallback.Factory.Create(this, OpenJoinStep), DockKeyKind.Primary, Enabled: !_busy);
@@ -1851,7 +1856,7 @@
 
             _dockToken = Dock.Enter(new DockContext(
                 OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-                OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+                OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, OverLimitWaiver: DockKeyWaiver));
             return;
         }
 
@@ -1886,7 +1891,7 @@
 
                 _dockToken = Dock.Enter(new DockContext(
                     OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-                    OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+                    OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, OverLimitWaiver: DockKeyWaiver));
                 return;
             }
 
@@ -2052,7 +2057,7 @@
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, OverLimitWaiver: DockKeyWaiver));
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using FlowOS.Web.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -175,4 +176,77 @@ public sealed class ShellDockStateTests : FlowOSTestContext
 
         Assert.Same(middle, dock.Current);
     }
+
+    // ── the limit of three keys (owner, 2026-10-21; boards EventOwner, EventTeacher, RentRequest, HostingRequest, EditOverview) ──
+
+    private static DockKey Key(string label) => new(label, "check", EventCallback.Empty);
+
+    private static DockContext WithKeys(int count, string? waiver = null) => new(
+        OnSave: EventCallback.Empty, SaveLabel: "Save", OnClose: () => { }, CloseLabel: "Close",
+        Keys: [.. Enumerable.Range(1, count).Select(i => Key($"K{i}"))], OverLimitWaiver: waiver);
+
+    [Fact]
+    public void ThreeKeysAreWelcome_FourAreRefused_InDevelopmentAndInTests()
+    {
+        var dock = NewDock();
+
+        dock.Enter(WithKeys(3));
+        Assert.True(dock.ContextActive);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(4)));
+        Assert.Contains("dock.too_many_keys", ex.Message);
+        Assert.Contains("K4", ex.Message);                         // it names the keys, so the defect is found by reading the failure
+    }
+
+    // The refusal comes BEFORE any state moves: the surface that was on screen keeps its dock, and the token it holds still ends it.
+    [Fact]
+    public void ARefusedDock_ChangesNothing()
+    {
+        var dock = NewDock();
+        var first = WithKeys(2);
+        var token = dock.Enter(first);
+
+        Assert.Throws<InvalidOperationException>(() => dock.Enter(WithKeys(6)));
+
+        Assert.Same(first, dock.Current);
+        dock.Exit(token);
+        Assert.False(dock.ContextActive);
+    }
+
+    [Fact]
+    public void TheCloseGuideSaveTriple_NeverExceedsTheLimit()
+    {
+        var triple = new DockContext(EventCallback.Empty, "Save", () => { }, "Close", OnGuide: () => { }, GuideLabel: "Guide");
+
+        Assert.Equal(DockContext.MaxKeys, triple.KeyCount);
+        NewDock().Enter(triple);
+    }
+
+    // A surface that cannot yet meet the limit names itself and the task that will: it is let through (and logged), so the screen works while the debt is visible.
+    [Fact]
+    public void AWaiverLetsAKnownSurfaceThrough_NamedWithItsTask()
+    {
+        var dock = NewDock();
+
+        dock.Enter(WithKeys(6, "EventDetail — #7960"));
+
+        Assert.Equal(6, dock.Current!.KeyCount);
+    }
+
+    // Outside Development a person must not lose a screen to a rule a developer should have met: it is logged and the dock is drawn.
+    [Fact]
+    public void InProduction_AnOverLimitDockIsLoggedNotThrown()
+    {
+        var production = Substitute.For<Microsoft.Extensions.Hosting.IHostEnvironment>();
+        production.EnvironmentName.Returns("Production");
+        var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<ShellDockState>>();
+        var dock = new ShellDockState(Services.GetRequiredService<NavigationManager>(), logger, production);
+
+        dock.Enter(WithKeys(5));
+
+        Assert.True(dock.ContextActive);
+        logger.Received().Log(
+            Microsoft.Extensions.Logging.LogLevel.Error, Arg.Any<Microsoft.Extensions.Logging.EventId>(), Arg.Any<object>(), null, Arg.Any<Func<object, Exception?, string>>());
+    }
 }
+
