@@ -2062,9 +2062,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             Repeat = repeat,
             Format = online ? EventFormat.Online : EventFormat.Offline,
             MeetingLink = online ? "https://meet.example.com/room" : string.Empty,
-            Address = online ? string.Empty : "  вул. Тестова, 1  ",
         };
         model.SetOrganiser(EventOrganiser.Self);
+        model.SetPlace(EventPlace.Elsewhere);                // an address of her own; a rented hall has its own tests below
+        model.Address = online ? string.Empty : "  вул. Тестова, 1  ";
         return model;
     }
 
@@ -2130,6 +2131,89 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
         Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessSeriesLocation);
         Assert.Equal(EventWizardModel.DefaultSeriesCount, _scheduleClient.LastVenuelessSeriesCount);
+    }
+
+    // A personal class in a RENTED hall: her draft with no studio, placed in the studio's hall, then opened under the studio — in that order, for that slot and hall.
+    [Fact]
+    public async Task EventWizardSelf_PublishInARentedHall_DraftsPlacesAndOpens_InThatOrder()
+    {
+        var (cut, host, actor) = RenderWizardAs();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(studio, hall);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "open"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftTenant);                               // the draft is hers, with no studio, until it is placed
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastDraftActor);
+        Assert.Equal(_scheduleClient.LastDraftId, _scheduleClient.Placed!.Value.Slot);
+        Assert.Equal(new TenantId(studio), _scheduleClient.Placed!.Value.Studio);
+        Assert.Equal(hall, _scheduleClient.Placed!.Value.Hall);
+        Assert.Equal(new TenantId(studio), _scheduleClient.Opened!.Value.Tenant);   // opened under the studio the slot now belongs to
+        Assert.False(_scheduleClient.VenuelessCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.EndsWith("/calendar", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The draft of a personal class in a rented hall places nothing: a draft is hers to finish, the rental is asked about when it is published.
+    [Fact]
+    public async Task EventWizardSelf_DraftInARentedHall_IsOnlyADraft()
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+    }
+
+    // The step lists the teacher's ACTIVE rentals of a NAMED hall, read by the page once the personal path is on; a lease for «every hall» has no hall to choose and is left out.
+    [Fact]
+    public void EventWizardSelf_ThePageReadsTheActiveNamedRentals_ForTheStep()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(studio, actor, hall, "Камерний зал", "Йога-лофт «Тиша»"));
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponent<EventWizardHost>().Instance.Rentals));
+        var rental = cut.FindComponent<EventWizardHost>().Instance.Rentals[0];
+        Assert.Equal((studio, hall, "Камерний зал", "Йога-лофт «Тиша»"), (rental.StudioTenantId, rental.HallId, rental.HallName, rental.StudioName));
+    }
+
+    [Fact]
+    public void EventWizardSelf_ALeaseForEveryHall_IsNotListed_ForThereIsNoHallToChoose()
+    {
+        var actor = Guid.NewGuid();
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(Guid.NewGuid(), actor, hallId: null, studioName: "Студія"));
+
+        var cut = RenderPage(actorId: actor);
+
+        Assert.Empty(cut.FindComponent<EventWizardHost>().Instance.Rentals);
+    }
+
+    // With the flag OFF the page reads no rentals at all: the personal path does not exist, and nothing is asked on its behalf.
+    [Fact]
+    public void EventWizardSelf_WithTheFlagOff_ThePageReadsNoRentals()
+    {
+        var actor = Guid.NewGuid();
+        WizardFlagOn();                                           // the wizard on, the personal path NOT
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(Guid.NewGuid(), actor, Guid.NewGuid(), "Зал", "Студія"));
+
+        var cut = RenderPage(actorId: actor);
+
+        Assert.Empty(cut.FindComponent<EventWizardHost>().Instance.Rentals);
     }
 
     // A session with no platform actor cannot own a personal class: the person is told, not left on a page that did nothing (review of #8193).
@@ -3035,6 +3119,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken)
         {
             DraftCalled = true;
+            RentedSequence.Add("draft");
             LastDraftTenant = tenantId;
             LastDraftActor = createdByActorId;
             LastDraftTitle = title;
@@ -3042,7 +3127,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastDraftFormat = format;
             LastDraftMeetingLink = meetingLink;
             LastDraftPriceKopecks = priceKopecks;
-            return Task.FromResult(Guid.NewGuid());
+            LastDraftId = Guid.NewGuid();
+            return Task.FromResult(LastDraftId.Value);
         }
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
@@ -3154,9 +3240,26 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>(slots);
         }
 
+        // #7431 / D21-O4 — the three calls a personal class in a rented hall makes, in order: the tenant-less draft, its placement in the studio's hall, its opening under the studio.
+        public Guid? LastDraftId { get; private set; }
+        public List<string> RentedSequence { get; } = [];
+        public (PlatformActorId Actor, Guid Slot, TenantId Studio, Guid Hall)? Placed { get; private set; }
+        public (TenantId Tenant, Guid Slot)? Opened { get; private set; }
+
+        public Task<ScheduleSlotDto> PlaceDraftInLeasedHallAsync(PlatformActorId actorId, Guid slotId, TenantId studioTenantId, Guid hallId, CancellationToken ct)
+        {
+            RentedSequence.Add("place");
+            Placed = (actorId, slotId, studioTenantId, hallId);
+            return Task.FromResult(new ScheduleSlotDto(slotId, "t", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "Draft", "Class"));
+        }
+
         public Task<ScheduleSlotDto> OpenSlotAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            RentedSequence.Add("open");
+            Opened = (tenantId, slotId);
+            return Task.FromResult(new ScheduleSlotDto(slotId, "t", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), 1, "BookingOpen", "Class"));
+        }
 
         // ── Edit (#2173) ────────────────────────────────────────────────
         public SlotEditDto? SlotForEdit { get; set; }
@@ -3580,7 +3683,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // #5571 — a single live, Active lease for exactly one (tenant, grantee) pair, covering `hallId` (null
     // = the whole studio, mirroring `LeasedHostGrant.HallId`'s own meaning). Every other actor authorises
     // nothing, proving the prediction does not default to "practitioner" just because SOME actor is asking.
-    private sealed class FixedHostLeaseClient(Guid tenantId, Guid grantedToActorId, Guid? hallId) : FlowOS.Web.Leasing.IHostLeaseClient
+    private sealed class FixedHostLeaseClient(Guid tenantId, Guid grantedToActorId, Guid? hallId, string? hallName = null, string? studioName = null) : FlowOS.Web.Leasing.IHostLeaseClient
     {
         public Task<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>> GetClassesAsync(FlowOS.Web.Leasing.HostLeaseDto lease, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.LeaseClassDto>>([]);
@@ -3592,7 +3695,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>> GetForGranteeAsync(PlatformActorId granteeActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Leasing.HostLeaseDto>>(granteeActorId.Value == grantedToActorId
                 ? [new FlowOS.Web.Leasing.HostLeaseDto(
-                    Guid.NewGuid(), tenantId, string.Empty, grantedToActorId, string.Empty, hallId, null,
+                    Guid.NewGuid(), tenantId, studioName ?? string.Empty, grantedToActorId, string.Empty, hallId, hallName,
                     DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30), 0,
                     "Active", DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(-1), null, null)]
                 : []);

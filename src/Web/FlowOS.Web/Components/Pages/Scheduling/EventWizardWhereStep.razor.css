@@ -7,3 +7,75 @@
 .wzd-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--sumi-3); }
 .wzd-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
 .wzd-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }
+
+/* Board EventWherePersonal / EventWherePersonalEmpty (D21-O4), measured at 390: a row is a 22px radio mark and two lines on a 12px gap, a 1px line at 13% of the ink under it; the
+   chosen one's name is 700 and its mark a 6px ring in the take green, a rental that does not cover the class is held at half strength and cannot be chosen. */
+.wzd-rent { display: flex; flex-direction: column; }
+
+.wzd-rent-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent);
+    background: none;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+}
+
+.wzd-rent-row--dim { opacity: .5; cursor: default; }
+
+.wzd-rent-mark {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 1px solid color-mix(in srgb, var(--sumi) 35%, transparent);
+    border-radius: 50%;
+}
+
+.wzd-rent-row--on .wzd-rent-mark { border: 6px solid var(--take); }
+
+.wzd-rent-text { display: flex; flex-direction: column; min-width: 0; }
+.wzd-rent-name { font-size: 16px; font-weight: 500; line-height: 20px; }
+.wzd-rent-row--on .wzd-rent-name { font-weight: 700; }
+.wzd-rent-meta { font-size: 12px; line-height: 15px; color: var(--sumi-2); }
+
+.wzd-rent-row:focus-visible, .wzd-rent-link:focus-visible, .wzd-rent-find:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+.wzd-rent-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 0;
+    border: 0;
+    background: none;
+    font: 600 15px var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.wzd-rent--none { padding: 16px 0; border-bottom: 1px solid color-mix(in srgb, var(--sumi) 13%, transparent); }
+.wzd-rent-title { margin: 0 0 4px; font: 600 20px/24px var(--serif); color: var(--sumi); }
+.wzd-rent-hint { margin: 0 0 12px; font-size: 14px; color: var(--sumi-2); }
+
+.wzd-rent-find {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--take) 22%, transparent);
+    font: 700 14px var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+

@@ -192,4 +192,24 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.Equal(expected, rows[^1].TextContent.Contains("first class free"));
         Assert.DoesNotContain("first class free", string.Concat(rows.Take(4).Select(r => r.TextContent)));
     }
+
+    // #7431 — a personal class in a RENTED hall names that hall on the review, not the studio's own halls list (which it does not have).
+    [Fact]
+    public void APersonalClassInARentedHall_NamesTheRentalOnTheWhereRow()
+    {
+        var model = Model();
+        model.SetOrganiser(EventOrganiser.Self);
+        var rental = new WizardRental(Guid.NewGuid(), Guid.NewGuid(), "Камерний зал", "Йога-лофт «Тиша»", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
+        model.SetRental(rental.StudioTenantId, rental.HallId);
+
+        var cut = Render<EventWizardReviewStep>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.Halls, Halls)
+            .Add(x => x.Rentals, [rental])
+            .Add(x => x.Instructors, Teachers)
+            .Add(x => x.Disciplines, Disciplines));
+
+        Assert.Contains("Камерний зал", Row(cut, 2));
+    }
 }
+

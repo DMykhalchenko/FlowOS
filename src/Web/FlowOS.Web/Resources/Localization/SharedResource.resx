@@ -2955,4 +2955,25 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Organiser.RoleOwnSpace" xml:space="preserve">
     <value>my space</value>
   </data>
+  <data name="Wizard.Where.Rented" xml:space="preserve">
+    <value>Rented hall</value>
+  </data>
+  <data name="Wizard.Where.RentalConfirmed" xml:space="preserve">
+    <value>rental confirmed</value>
+  </data>
+  <data name="Wizard.Where.RentalNotCovers" xml:space="preserve">
+    <value>does not cover {0}</value>
+  </data>
+  <data name="Wizard.Where.FindHallForTime" xml:space="preserve">
+    <value>Find a hall for this time</value>
+  </data>
+  <data name="Wizard.Where.RentalNone" xml:space="preserve">
+    <value>No rental for {0}</value>
+  </data>
+  <data name="Wizard.Where.RentalNoneHint" xml:space="preserve">
+    <value>Book a hall in a space or choose «Somewhere else».</value>
+  </data>
+  <data name="Wizard.Where.FindHall" xml:space="preserve">
+    <value>Find a hall</value>
+  </data>
 </root>

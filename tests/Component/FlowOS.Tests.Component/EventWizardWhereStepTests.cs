@@ -4,6 +4,7 @@ using Bunit;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -139,4 +140,109 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         Assert.Equal(string.Empty, _model.MeetingLink);
         Assert.Empty(cut.FindAll("input[name=wzd-link]"));
     }
+
+    // ── #7431 «особисто»: the place is a rented hall or somewhere else (board EventWherePersonal / EventWherePersonalEmpty, D21-O4) ──
+
+    private IRenderedComponent<EventWizardWhereStep> RenderSelf(params WizardRental[] rentals)
+    {
+        _model.SetOrganiser(EventOrganiser.Self);
+        return Render<EventWizardWhereStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Rentals, rentals)
+            .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+    }
+
+    private (DateTimeOffset Start, DateTimeOffset End) ClassWindow()
+    {
+        var clock = Services.GetRequiredService<StudioTime>();
+        return (clock.FromWallClock(_model.StartLocal), clock.FromWallClock(_model.EndLocal));
+    }
+
+    [Fact]
+    public void ForAPersonalClass_ThePlaceSegmentReadsRentedHallOrElsewhere()
+    {
+        var cut = RenderSelf();
+
+        var labels = SegItems(cut, 1).Select(i => i.TextContent.Trim()).ToArray();
+
+        Assert.Equal(["Rented hall", "Somewhere else"], labels);
+    }
+
+    // Board EventWherePersonalEmpty: no rental at all — «На <час заняття> оренди немає», the hint, and «Знайти зал» which goes to the hall search.
+    [Fact]
+    public void WithNoRental_TheStepSaysSo_AndOffersFindAHall()
+    {
+        var cut = RenderSelf();
+
+        Assert.Contains("No rental for", cut.Find(".wzd-rent-title").TextContent);
+        Assert.Contains("Book a hall", cut.Find(".wzd-rent-hint").TextContent);
+        Assert.Empty(cut.FindAll(".wzd-rent-row"));
+
+        cut.Find(".wzd-rent-find").Click();
+
+        Assert.EndsWith("/practitioner/find-hall", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+    }
+
+    // Board EventWherePersonal: a rental that covers the class is chosen; one that does not is held at half strength with its reason and cannot be chosen.
+    [Fact]
+    public void ARentalThatCoversIsChosen_AndOneThatDoesNotIsDimWithItsReason()
+    {
+        var (start, end) = ClassWindow();
+        var studio = Guid.NewGuid();
+        var covering = new WizardRental(studio, Guid.NewGuid(), "Камерний зал", "Йога-лофт «Тиша»", start.AddMinutes(-30), end.AddMinutes(30));
+        var short_ = new WizardRental(studio, Guid.NewGuid(), "Світлий зал", "Простір Дихання", start.AddHours(-2), start.AddMinutes(10));
+        var cut = RenderSelf(covering, short_);
+
+        var rows = cut.FindAll(".wzd-rent-row");
+        Assert.Equal(2, rows.Count);
+        Assert.Contains("rental confirmed", rows[0].TextContent);
+        Assert.Contains("does not cover", rows[1].TextContent);
+        Assert.True(rows[1].HasAttribute("disabled"));
+        Assert.Contains("wzd-rent-row--dim", rows[1].ClassName);
+
+        rows[1].Click();                                         // a dim row is disabled: nothing is chosen
+        Assert.Null(_model.RentalHallId);
+
+        cut.FindAll(".wzd-rent-row")[0].Click();                 // re-found: the first click re-rendered the list
+
+        Assert.Equal(covering.HallId, _model.RentalHallId);
+        Assert.Equal(studio, _model.RentalStudioId);
+        Assert.Equal("true", cut.FindAll(".wzd-rent-row")[0].GetAttribute("aria-checked"));
+        Assert.Equal(1, _changes);
+    }
+
+    [Fact]
+    public void AListWithNoRentalChosen_OffersTheHallSearchBelowIt()
+    {
+        var (start, end) = ClassWindow();
+        var cut = RenderSelf(new WizardRental(Guid.NewGuid(), Guid.NewGuid(), "Зал", "Студія", start, end));
+
+        cut.Find(".wzd-rent-link").Click();
+
+        Assert.EndsWith("/practitioner/find-hall", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+    }
+
+    // A rented hall is one class in one window: a personal series has no such choice and is held «Інше місце» (an address field), and the segment is not offered.
+    [Fact]
+    public void APersonalSeries_HasNoPlaceChoice_AndIsHeldElsewhere()
+    {
+        _model.Repeat = EventRepeat.Weekly;
+        var cut = RenderSelf();
+
+        Assert.Single(cut.FindAll(".seg"));                      // the format segment only
+        Assert.Equal(EventPlace.Elsewhere, _model.Place);
+        Assert.NotEmpty(cut.FindAll("input[name=wzd-address]"));
+        Assert.Empty(cut.FindAll(".wzd-rent"));
+    }
+
+    // The studio's own organiser is untouched: its hall picker, never the rentals.
+    [Fact]
+    public void ForTheStudio_ThePickerIsTheHallsOne_AndNoRentalIsListed()
+    {
+        var cut = RenderWithHalls();
+
+        Assert.Empty(cut.FindAll(".wzd-rent"));
+        Assert.Equal(2, SegItems(cut, 1).Count);
+    }
 }
+

@@ -40,7 +40,7 @@
     }
     else if (_step == 3)
     {
-        <EventWizardWhereStep Model="_model" Halls="Halls" Errors="_whereErrors" OnChanged="WhereChanged" />
+        <EventWizardWhereStep Model="_model" Halls="Halls" Rentals="Rentals" Errors="_whereErrors" OnChanged="WhereChanged" />
     }
     else if (_step == 4)
     {
@@ -48,7 +48,7 @@
     }
     else if (_step == 5)
     {
-        <EventWizardReviewStep Model="_model" Halls="Halls" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" />
+        <EventWizardReviewStep Model="_model" Halls="Halls" Rentals="Rentals" Instructors="Instructors" Disciplines="Disciplines" OnEdit="GoToAsync" StudioTrialPolicy="StudioTrialPolicy" />
     }
 </FlowWizardShell>
 
@@ -58,6 +58,9 @@
 
     // The studio's halls, loaded once by the create page and threaded to step 3's «У просторі» picker.
     [Parameter] public IReadOnlyList<HallDto> Halls { get; set; } = [];
+
+    // The teacher's rentals of other studios' halls (live leases for a named hall), read once by the page: step 3 lists them for «особисто» (board EventWherePersonal).
+    [Parameter] public IReadOnlyList<WizardRental> Rentals { get; set; } = [];
 
     // The studio's teachers/instructors, threaded to step 4's «Веде» picker — loaded once by the create page.
     [Parameter] public IReadOnlyList<StudioInstructorDto> Instructors { get; set; } = [];
@@ -143,7 +146,7 @@
         if (_isEdit && _model.HallId is { } heldHall && _model.HallCapacity is null)
             _model.HallCapacity = Halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity;
 
-        if (!_isEdit && !_hallDefaulted && Halls.Count > 0 && _model.HallId is null && _model.IsOffline && _model.Place == EventPlace.InStudio)
+        if (!_isEdit && !_hallDefaulted && Halls.Count > 0 && _model.HallId is null && !_model.IsSelf && _model.IsOffline && _model.Place == EventPlace.InStudio)
         {
             _model.SetHall(Halls[0].Id, Halls[0].Capacity);
             if (!_model.IsIndividual && _model.Seats == 1) // fill the room (#2825); not for «Індивідуальне» (one seat), nor over a set count
