@@ -29,6 +29,11 @@ public interface IWaitlistRepository
     // SlotId is globally unique, and the caller's slot set (the classes the teacher owns or leads) IS the
     // scope. Never pass ids the caller has not already scoped to the viewer.
     Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
+
+    // #8147 — the entries a PERSON is queued in, across studios: the student's own «у черзі». Only `Queued` ones. Cross-tenant by design, the way
+    // IBookingRepository.GetByClientAcrossTenantsAsync is: a ClientId is the person's per-studio CRM client, and the caller's clients — resolved from the
+    // actor, never typed in — ARE the scope. Never pass ids the caller has not already resolved from the viewer.
+    Task<IReadOnlyList<WaitlistEntry>> GetQueuedByClientsAcrossTenantsAsync(IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken);
     Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken);

@@ -43,6 +43,21 @@ public sealed class WaitlistRepository : IWaitlistRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    // Cross-tenant by design (see IWaitlistRepository): the caller's clients are the scope.
+    public async Task<IReadOnlyList<WaitlistEntry>> GetQueuedByClientsAcrossTenantsAsync(
+        IReadOnlyCollection<ClientId> clientIds, CancellationToken cancellationToken)
+    {
+        if (clientIds.Count == 0)
+            return [];
+
+        var ids = clientIds.Distinct().ToList();
+        return await _db.WaitlistEntries
+            .Where(e => ids.Contains(e.ClientId) && e.Status == WaitlistStatus.Queued)
+            .OrderBy(e => e.JoinedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     // Cross-tenant by design (see IWaitlistRepository): the slot set is the scope.
     public async Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(
         IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)

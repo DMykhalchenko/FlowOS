@@ -78,6 +78,8 @@ public sealed class GetSlotWaitlistQueryHandlerTests
             => throw new NotSupportedException();
         public Task<IReadOnlyList<WaitlistEntry>> GetBySlotIdsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken ct)
             => throw new NotSupportedException();
+        public Task<IReadOnlyList<WaitlistEntry>> GetQueuedByClientsAcrossTenantsAsync(IReadOnlyCollection<ClientId> clientIds, CancellationToken ct)
+            => throw new NotSupportedException();
         public Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
