@@ -932,6 +932,111 @@
     .fcal-shell ::deep .fcal-seg { grid-column: 6; }
 }
 
+/* ── C6 (#8201) — the phone calendar by the boards CalendarMonth / Calendar, behind Release.Calendar.PhoneBoards (.fcal-shell--phone). Values are the board's, read from its computed
+   styles at 390px: the title Cormorant 24px 600, the segment 14px 600 with the active one underlined, weekday names 11px 600, a date 14px 600 in a 28px disc (today = the take disc),
+   a row 46px tall, a dot 5px with 3px between, three kinds — green filled (teaching), grey filled (own space), a ring (attending). Only below 768; from 768 the desktop slices own the
+   calendar and the dots are not drawn. ── */
+.fcal-dots { display: none; }
+
+@media (max-width: 767.98px) {
+    .fcal-shell--phone .fcal-lines { display: none; }
+
+    .fcal-shell--phone .fcal-header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 16px 6px;
+        border-bottom: none;
+        margin-bottom: 0;
+        background: transparent;
+    }
+
+    .fcal-shell--phone .fcal-period {
+        align-self: center;
+        margin: 0;
+        font: 600 24px/1.1 var(--display);
+        letter-spacing: 0;
+        color: var(--sumi);
+        white-space: nowrap;
+        pointer-events: auto;
+    }
+
+    .fcal-shell--phone .fcal-toolbar { display: flex; margin-left: auto; }
+    .fcal-shell--phone .fcal-nav-btn,
+    .fcal-shell--phone .fcal-today { display: none; }
+
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item {
+        font: 600 14px var(--sans);
+        color: var(--sumi-2);
+    }
+
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
+    .fcal-shell--phone .fcal-toolbar ::deep .seg-line { display: block; }
+
+    /* The month is a block of numbers; the list of the days is under it (C6b), so the shell is no longer one screen tall. */
+    .fcal-shell--phone.fcal-shell--month {
+        height: auto;
+        min-height: 0;
+    }
+
+    .fcal-shell--phone .fcal-grid {
+        grid-auto-rows: 46px;
+        gap: 0;
+        padding: 0 16px;
+    }
+
+    .fcal-shell--phone .fcal-day-hdr {
+        padding: 6px 0 4px;
+        font: 600 11px/1.2 var(--sans);
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--sumi-2);
+    }
+
+    .fcal-shell--phone .fcal-day-hdr--weekend { color: var(--rose-ink); }
+
+    .fcal-shell--phone .fcal-cell {
+        min-height: 46px;
+        padding: 0;
+        gap: 3px;
+        border-radius: 0;
+    }
+
+    .fcal-shell--phone .fcal-cell-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        font: 600 14px/1 var(--sans);
+        color: var(--sumi);
+    }
+
+    .fcal-shell--phone .fcal-cell--other .fcal-cell-num { color: var(--sumi-3); }
+    .fcal-shell--phone .fcal-cell-num--today { background: var(--take); color: var(--paper); }
+
+    .fcal-shell--phone .fcal-dots {
+        display: flex;
+        justify-content: center;
+        gap: 3px;
+        min-height: 5px;
+    }
+
+    .fcal-shell--phone .fcal-dot {
+        flex: none;
+        box-sizing: border-box;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+    }
+
+    .fcal-shell--phone .fcal-dot--teaching { background: var(--take); }
+    .fcal-shell--phone .fcal-dot--ownspace { background: var(--sumi-2); }
+    .fcal-shell--phone .fcal-dot--attending { border: 1px solid var(--sumi-2); background: transparent; }
+}
+
+
 /* ── #8201 C2 — the FlowFilter row of DeskCalMonth / DeskCalWeek: under the header, from 768 px. Below it the calendar keeps its old controls until C6 (the FAB), so
    the filter's own FAB is not drawn here. ── */
 .fcal-filter-row { display: none; }
