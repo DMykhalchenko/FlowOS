@@ -128,4 +128,33 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Contains("na-row--static", row.ClassList);
         Assert.Empty(cut.FindAll("button.na-row"));
     }
+
+    // #7431 S6d — a hosting request names no class, yet its row IS a control: it opens the studio's sheet «Підтвердити / Відхилити». The verb is «Confirm».
+    [Fact]
+    public void AHostingRequestRow_IsAControl_AndSaysConfirm()
+    {
+        var requestId = Guid.NewGuid();
+        var row = new ActionItemRow(
+            new ActionItemDto(Guid.NewGuid(), ActionItemType.SlotHostingRequest, ActionItemSubjectKind.SlotHostingRequest, requestId, null, Now.AddHours(-1), Now.AddDays(2),
+                ActionItemStatus.Open, null, ForSpace: true, TenantId: Guid.NewGuid()),
+            "Вечірня віньяса", null, RequestId: requestId);
+        ActionItemRow? opened = null;
+
+        var cut = RenderBlock([row], EventCallback.Factory.Create<ActionItemRow>(this, r => opened = r));
+
+        var button = cut.Find("button.na-row");
+        Assert.Contains("Confirm", cut.Find(".na-pill").TextContent);
+        button.Click();
+        Assert.Equal(requestId, opened!.RequestId);
+    }
+
+    [Fact]
+    public void ARowWithNeitherAClassNorARequest_StaysStatic()
+    {
+        var cut = RenderBlock([Row(ActionItemType.HallRentalRequest, "Зал", startsAt: Now.AddDays(1))]);
+
+        Assert.Empty(cut.FindAll("button.na-row"));
+        Assert.Single(cut.FindAll(".na-row--static"));
+    }
 }
+

@@ -381,6 +381,38 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ff-row .ff-pill[data-category='role']"));
     }
 
+    // ── #8201 C6b — the phone calendar's classes by day (board CalendarMonth): the day word left, the date at the right edge, no « · » between them ──
+
+    [Fact]
+    public async Task PhoneByDayList_HeadsEachDayWithItsWordAndItsDate_AsTwoParts()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards));
+        var today = StudioToday;
+        // Only days of the month on screen are listed, so a run on the last days of a month drops the ones that fall into the next.
+        var offsets = new[] { 0, 1, 2 }.Where(d => today.AddDays(d).Month == today.Month).ToArray();
+        var items = offsets.Select(d => MakeItem($"Class {d}", today.AddDays(d))).ToArray();
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-byday").Count == items.Length);
+
+        var words = cut.FindAll(".fcal-byday-word").Select(w => w.TextContent.Trim()).ToArray();
+        Assert.Equal(Localize("Calendar.Today"), words[0]);
+        if (offsets.Length > 1)
+            Assert.Equal(Localize("Calendar.Tomorrow"), words[1]);
+        if (offsets.Length > 2)
+            Assert.True(char.IsUpper(words[2][0]), $"the third form names the weekday with a capital, got «{words[2]}»");
+        Assert.All(cut.FindAll(".fcal-byday-hdr"), h =>
+        {
+            Assert.DoesNotContain("·", h.TextContent);
+            Assert.False(string.IsNullOrWhiteSpace(h.QuerySelector(".fcal-byday-date")!.TextContent));
+        });
+    }
+
+    private string Localize(string key) =>
+        Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()[key].Value;
+
     // ── #8201 C3 — the month cell of DeskCalMonth: «● 18:30 Назва», three at most, «+N ще»; a role dot; the key of the dots ──
 
     private static TestCalItem OnTodayAt(string title, int hour, CalendarEventRole? role = null)

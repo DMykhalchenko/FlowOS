@@ -199,6 +199,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.SlotHosting.NotPending] = Names.General,
         [DomainErrorCodes.SlotHosting.WindowInPast] = Names.General,
         [DomainErrorCodes.SlotHosting.NotTheRequester] = Names.General,
+        [DomainErrorCodes.SlotHosting.StudioNotAskable] = Names.General,
 
         // Booking
         [DomainErrorCodes.Booking.ClassIsFull] = Names.General,

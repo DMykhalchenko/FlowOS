@@ -26,7 +26,7 @@
             @foreach (var row in Rows)
             {
                 <li>
-                    @if (row.SlotId is not null)
+                    @if (row.SlotId is not null || row.RequestId is not null)
                     {
                         <button type="button" class="na-row" data-action-type="@row.Item.Type" @onclick="() => OnOpen.InvokeAsync(row)">
                             @Inner(row)
@@ -70,6 +70,7 @@
         ActionItemType.TakeSeat => "spots",
         ActionItemType.PaymentAwaiting => "payment",
         ActionItemType.HallRentalRequest => "room",
+        ActionItemType.SlotHostingRequest => "schedule",
         ActionItemType.JoinOnline => "open_in_new",
         _ => "info",
     };
@@ -100,6 +101,7 @@
         ActionItemType.TakeSeat => Shared["Actual.Actions.Verb.TakeSeat"],
         ActionItemType.PaymentAwaiting => Shared["Actual.Actions.Verb.Payment"],
         ActionItemType.HallRentalRequest => Shared["Actual.Actions.Verb.Confirm"],
+        ActionItemType.SlotHostingRequest => Shared["Actual.Actions.Verb.Confirm"],
         ActionItemType.JoinOnline when item.ForSpace => Shared["Actual.Actions.Verb.Open"],
         ActionItemType.JoinOnline => Shared["Actual.Actions.Verb.Join"],
         _ => Shared["Actual.Actions.Verb.Open"],

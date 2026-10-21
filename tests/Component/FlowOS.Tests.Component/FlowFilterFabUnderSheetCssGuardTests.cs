@@ -21,6 +21,17 @@ public sealed class FlowFilterFabUnderSheetCssGuardTests
         Assert.Matches(@"body:has\(\.fmd-detail-open\)\s+\.ff-phone\s*\{\s*display:\s*none;", css);
     }
 
+    // The studio's request sheet (S6d) is not a FlowMasterDetail detail, so it carries its own rule — and its own class must still exist in the sheet.
+    [Fact]
+    public void WhileTheHostingRequestSheetIsOpen_ThePhonePartOfTheFilterIsNotDrawn()
+    {
+        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowFilter.razor.css");
+        var sheet = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "HostingRequestSheet.razor");
+
+        Assert.Contains("class=\"hrs\"", sheet);
+        Assert.Matches(@"body:has\(\.hrs\)\s+\.ff-phone\s*\{\s*display:\s*none;", css);
+    }
+
     private static string ReadCss(params string[] path)
     {
         var dir = AppContext.BaseDirectory;

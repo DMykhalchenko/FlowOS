@@ -28,7 +28,8 @@
         }
     </div>
 
-    @if (Model.IsOffline)
+    @* A request to a studio names no hall: the studio assigns it when it confirms (owner 2026-10-21, DEC-373), so an offline format has nothing more to ask here. *@
+    @if (Model.IsOffline && !Model.IsRequest)
     {
         @* A rented hall is one class in one window (D21-O4): a personal SERIES has no rental to sit in, so it is held «Інше місце» and the choice is not offered. *@
         @if (!Model.IsEditing && !(Model.IsSelf && Model.IsSeries))

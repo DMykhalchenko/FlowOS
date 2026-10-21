@@ -285,7 +285,8 @@
                 {
                     var mixes = FeedEyebrowPolicy.MixesStudios(day.Items.Cast<IEventFeedItem>());
                     <section class="fcal-byday" aria-label="@ByDayLabel(day.Date)">
-                        <h3 class="fcal-byday-hdr">@ByDayLabel(day.Date)</h3>
+                        @{ var (dayWord, dayDate) = ByDayParts(day.Date); }
+                        <h3 class="fcal-byday-hdr"><span class="fcal-byday-word">@dayWord</span><span class="fcal-byday-date">@dayDate</span></h3>
                         @foreach (var item in day.Items)
                         {
                             @DayRowOf(item, false, mixes)
@@ -1028,17 +1029,23 @@
         return _cells.Where(c => c.IsCurrentMonth && c.Items.Count > 0 && (!showsToday || c.Date >= today));
     }
 
-    // «Сьогодні · пн, 12 жовтня» · «Завтра · вт, 13 жовтня» · «Четвер · 15 жовтня» (the board's three forms; spec → by-day list).
-    private string ByDayLabel(DateOnly day)
+    // The board's header is two parts, the day word on the left and the date at the right edge: «Сьогодні» | «пн, 12 жовтня», «Завтра» | «вт, 13 жовтня», «Четвер» | «15 жовтня».
+    private (string Word, string Date) ByDayParts(DateOnly day)
     {
         var today = DateOnly.FromDateTime(StudioTime.Today);
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
         if (day == today)
-            return $"{Localizer["Calendar.Today"]} · {day.ToString("ddd, d MMMM", culture)}";
+            return (Localizer["Calendar.Today"].Value, day.ToString("ddd, d MMMM", culture));
         if (day == today.AddDays(1))
-            return $"{Localizer["Calendar.Tomorrow"]} · {day.ToString("ddd, d MMMM", culture)}";
+            return (Localizer["Calendar.Tomorrow"].Value, day.ToString("ddd, d MMMM", culture));
         var weekday = day.ToString("dddd", culture);
-        return $"{char.ToUpper(weekday[0], culture)}{weekday[1..]} · {day.ToString("d MMMM", culture)}";
+        return ($"{char.ToUpper(weekday[0], culture)}{weekday[1..]}", day.ToString("d MMMM", culture));
+    }
+
+    private string ByDayLabel(DateOnly day)
+    {
+        var (word, date) = ByDayParts(day);
+        return $"{word} · {date}";
     }
 
     // C6 (#8201): the phone calendar by the boards, built in slices behind Release.Calendar.PhoneBoards — dark until its zones match CalendarMonth / Calendar.

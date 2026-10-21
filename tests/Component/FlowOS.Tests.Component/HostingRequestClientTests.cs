@@ -90,4 +90,50 @@ public sealed class HostingRequestClientTests
 
         Assert.Equal(["Абрикос", "Яблуня"], result.Select(s => s.Name));
     }
+
+    // Review of #8232: the list is read when the wizard opens; the right to ask is asked AGAIN at send, before a draft is made. The services hold no scheduling handlers, so a
+    // send that got past the check would fail on resolving one — with another message; the right one proves the refusal came first.
+    [Fact]
+    public async Task Sending_ToAStudioThatIsNoLongerAskable_IsRefused_BeforeAnythingIsMade()
+    {
+        var studio = TenantId.New();
+        var client = ClientFor([Collaboration(studio.Value, "Студія «Рух»", status: "Ended")], [LinkedRosterEntry(studio)]);
+        var draft = new HostingRequestDraft("Запит", DateTimeOffset.UtcNow.AddDays(3), DateTimeOffset.UtcNow.AddDays(3).AddHours(1), 10, "Hatha", null, null, FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, null, null);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.SendRequestAsync(Teacher, studio.Value, draft, CancellationToken.None));
+
+        Assert.Equal("slot_hosting.studio_not_askable", ex.Message);
+    }
+
+    // #7431 S6d — the studio's side asks FIRST whether the person owns or administers THAT studio (the account's answer); anyone else reads «not found» and no handler is reached. The services
+    // hold no scheduling handlers, so a call that got past the check would fail on resolving one, with another message.
+    private static HostingRequestClient StudioClientFor(bool mayAnswer)
+    {
+        var authority = Substitute.For<FlowOS.BuildingBlocks.Application.Platform.ISpaceAuthority>();
+        authority.IsOwnerOrAdminAsync(Teacher, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(mayAnswer);
+        var services = new ServiceCollection();
+        services.AddSingleton(authority);
+        return new HostingRequestClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<HostingRequestClient>.Instance);
+    }
+
+    [Fact]
+    public async Task ASomeoneWhoDoesNotRunTheStudio_ReadsNotFound()
+    {
+        var found = await StudioClientFor(mayAnswer: false).GetForStudioAsync(Teacher, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Null(found);
+    }
+
+    [Fact]
+    public async Task ASomeoneWhoDoesNotRunTheStudio_CannotConfirmOrDecline()
+    {
+        var client = StudioClientFor(mayAnswer: false);
+
+        var confirm = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConfirmAsync(Teacher, Guid.NewGuid(), Guid.NewGuid(), null, CancellationToken.None));
+        var decline = await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeclineAsync(Teacher, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Equal("slot_hosting.not_found", confirm.Message);
+        Assert.Equal("slot_hosting.not_found", decline.Message);
+    }
 }
+

@@ -1,0 +1,161 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Online
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IHostingRequestClient Requests
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
+@inject StudioTime StudioTime
+
+@* #7431 S6d (board HostingRequest, D21-K1): the studio's answer to a teacher's request to hold a class with it. The sheet says who asks, what class (the time, the name, the seats), the hall the studio would give and
+   whether it is free, and that the settlement follows the studio's own rules; the dock is «Назад · Відхилити · Підтвердити». The hall is the STUDIO's to assign (owner 2026-10-20): the first hall that fits the seats and is
+   free is the one offered; an online class has none. A request that is no longer there (answered, withdrawn, expired) says so and offers only «Назад». *@
+<FlowSheet OnClose="CloseAsync" Label="@Shared["HostingRequest.Title"].Value">
+    <div class="hrs">
+        @if (_loading)
+        {
+            <p class="hrs-muted">@Shared["HostingRequest.Loading"]</p>
+        }
+        else if (_request is not { Status: SlotHostingStatus.Pending } request)
+        {
+            <p class="hrs-muted" role="status">@Shared["HostingRequest.Gone"]</p>
+        }
+        else
+        {
+            <p class="hrs-who"><span class="hrs-name">@(string.IsNullOrWhiteSpace(request.RequesterName) ? Shared["HostingRequest.UnnamedTeacher"].Value : request.RequesterName)</span> <span class="hrs-wants">@Shared["HostingRequest.Wants"]</span></p>
+            <dl class="hrs-facts">
+                <div class="hrs-row"><dt>@Shared["HostingRequest.When"]</dt><dd>@WhenText(request)</dd></div>
+                <div class="hrs-row"><dt>@Shared["HostingRequest.What"]</dt><dd>@request.Title</dd></div>
+                <div class="hrs-row"><dt>@Shared["HostingRequest.Seats"]</dt><dd>@request.Seats</dd></div>
+                @if (request.Format != ClassFormat.Online)
+                {
+                    <div class="hrs-row">
+                        <dt>@Shared["HostingRequest.Hall"]</dt>
+                        <dd>@HallText</dd>
+                    </div>
+                }
+                <div class="hrs-row"><dt>@Shared["HostingRequest.Payment"]</dt><dd>@Shared["HostingRequest.PaymentRules"]</dd></div>
+            </dl>
+            @if (_notice is not null)
+            {
+                <p class="hrs-notice" role="alert">@_notice</p>
+            }
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid RequestId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The studio answered (confirmed or declined): the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private HostingRequestForStudio? _request;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _request = await Requests.GetForStudioAsync(Actor, StudioTenantId, RequestId, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            _request = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    // The hall offered: the first that fits the seats and is free; with none, the first that fits (shown busy), and «Підтвердити» waits.
+    private HostingRequestHallOption? Offered =>
+        _request?.Halls.FirstOrDefault(h => h.Fits && h.IsFree) ?? _request?.Halls.FirstOrDefault(h => h.Fits);
+
+    private bool CanConfirm => _request is { Status: SlotHostingStatus.Pending } r && (r.Format == ClassFormat.Online || Offered is { IsFree: true });
+
+    private string HallText => Offered is { } hall
+        ? $"{hall.Name} · {(hall.IsFree ? Shared["HostingRequest.HallFree"].Value : Shared["HostingRequest.HallBusy"].Value)}"
+        : Shared["HostingRequest.NoHall"].Value;
+
+    private string WhenText(HostingRequestForStudio request)
+    {
+        var start = StudioTime.ToDisplay(request.StartUtc);
+        var end = StudioTime.ToDisplay(request.EndUtc);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        return $"{start.ToString("ddd, d MMM", culture)} · {start.ToString("HH:mm", culture)}–{end.ToString("HH:mm", culture)}";
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)) };
+        if (_request is { Status: SlotHostingStatus.Pending })
+        {
+            keys.Add(new DockKey(Shared["HostingRequest.Decline"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["Actual.Actions.Verb.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: !_busy && CanConfirm));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task ConfirmAsync() => await AnswerAsync(() => Requests.ConfirmAsync(Actor, StudioTenantId, RequestId, Offered?.Id.Value, CancellationToken.None));
+
+    private async Task DeclineAsync() => await AnswerAsync(() => Requests.DeclineAsync(Actor, StudioTenantId, RequestId, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await answer();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose()
+    {
+        Dock.Exit(_dockToken);
+    }
+}

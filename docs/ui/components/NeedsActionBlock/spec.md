@@ -62,3 +62,10 @@ The names are read in one batch per module, never one per row (Scheduling: slot 
 ## Composition
 
 **Composes:** `FlowIcon`. **Composed by:** `FeedPage`, on the «Актуальне» cell only.
+
+## A teacher's request to hold a class (#7431 S6d — board `HostingRequest`, D21-K1, DEC-373)
+
+The studio's «Потребує дії» carries a row «<час> <назва заняття> · Підтвердити» for each Pending request addressed to it (the item of type `SlotHostingRequest`). Unlike a hall-rental row it **is a control**: it opens the sheet **«<ім'я викладача> хоче провести заняття у вас»** — when, the class, the seats, the hall the studio would give with its state («вільний» / «зайнятий»; an online class has none) and «Розрахунок · за правилами студії» — with the dock **«Назад · Відхилити · Підтвердити»**. The hall is the studio's to assign (owner 2026-10-20): the first hall that fits the seats and is free is offered; with none free «Підтвердити» waits, with none that fits the sheet says so. Answering takes the row off the list at once (the item closes through the outbox a moment later and the live signal reads the list again). A request already answered, withdrawn or expired reads «цей запит уже не доступний» with «Назад» only. Only the account that owns or administers the studio can open or answer it.
+
+**нет доски:** the choice of a hall when several fit (the board draws one hall), a reason on «Відхилити» (the board has none; the domain keeps «declined»), and the panel on the right from 768 (D14-H6) — the sheet is used at every width for now.
+

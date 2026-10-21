@@ -3009,8 +3009,71 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Leads · {0}</value>
   </data>
+  <data name="Wizard.Organiser.RoleRequest" xml:space="preserve">
+    <value>by request</value>
+  </data>
+  <data name="Wizard.Event.FinishRequest" xml:space="preserve">
+    <value>Send to the studio</value>
+  </data>
+  <data name="Wizard.Review.OrganiserRequest" xml:space="preserve">
+    <value>Organiser · needs confirmation</value>
+  </data>
+  <data name="Wizard.Review.RequestValue" xml:space="preserve">
+    <value>{0} · request</value>
+  </data>
+  <data name="Wizard.Review.RequestHall" xml:space="preserve">
+    <value>{0} · the studio assigns the hall</value>
+  </data>
+  <data name="Wizard.Review.RequestNote" xml:space="preserve">
+    <value>The studio will see the request in «Needs action». The class appears in its schedule once it confirms.</value>
+  </data>
   <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
     <value>Prepayment — when payments are connected.</value>
+  </data>
+  <data name="HostingRequest.Title" xml:space="preserve">
+    <value>Class request</value>
+  </data>
+  <data name="HostingRequest.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="HostingRequest.Gone" xml:space="preserve">
+    <value>This request is no longer available: it was answered, withdrawn or has expired.</value>
+  </data>
+  <data name="HostingRequest.UnnamedTeacher" xml:space="preserve">
+    <value>A teacher</value>
+  </data>
+  <data name="HostingRequest.Wants" xml:space="preserve">
+    <value>wants to hold a class with you</value>
+  </data>
+  <data name="HostingRequest.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="HostingRequest.What" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="HostingRequest.Seats" xml:space="preserve">
+    <value>Seats</value>
+  </data>
+  <data name="HostingRequest.Hall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="HostingRequest.HallFree" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="HostingRequest.HallBusy" xml:space="preserve">
+    <value>busy</value>
+  </data>
+  <data name="HostingRequest.NoHall" xml:space="preserve">
+    <value>no hall holds this class</value>
+  </data>
+  <data name="HostingRequest.Payment" xml:space="preserve">
+    <value>Settlement</value>
+  </data>
+  <data name="HostingRequest.PaymentRules" xml:space="preserve">
+    <value>by the studio's rules</value>
+  </data>
+  <data name="HostingRequest.Decline" xml:space="preserve">
+    <value>Decline</value>
   </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>On site</value>
