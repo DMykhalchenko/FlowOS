@@ -36,6 +36,11 @@ internal static class FeedEyebrowPolicy
         return count >= 2 && !string.IsNullOrEmpty(first);
     }
 
+    // #8166 — the class row's question is not «is the eyebrow constant» (that needs two rows, so a lone row's studio is always named) but «do these rows come from more
+    // than one studio»: DEC-370 item 3 / the spec name the studio only in a set that MIXES studios. A class with no studio (a teacher's own) is not a studio.
+    public static bool MixesStudios(IEnumerable<IEventFeedItem> items)
+        => items.Select(i => i.StudioName).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().Count() > 1;
+
     // The guest marker is part of the rendered eyebrow, so a set that differs only in it is not constant.
     private static string Key(IEventFeedItem item)
         => item.IsGuestInstructor ? $"{item.StudioName} · guest" : item.StudioName;

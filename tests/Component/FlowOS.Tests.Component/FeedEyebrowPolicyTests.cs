@@ -1,3 +1,4 @@
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Xunit;
 
@@ -7,6 +8,31 @@ namespace FlowOS.Tests.Component;
 // FeedPage delegates to FeedEyebrowPolicy, without a browser.
 public sealed class FeedEyebrowPolicyTests
 {
+    private static FeedEventItemDto Row(string studio) =>
+        new(Guid.NewGuid(), "Class", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), studio, "Teacher");
+
+    // #8166 — the class row asks «do these rows come from more than one studio», not «is the eyebrow constant»: a lone row is never constant (it needs two), yet a set of one
+    // studio names none (DEC-370 item 3).
+    [Fact]
+    public void ALoneRow_AndASetOfOneStudio_DoNotMixStudios()
+    {
+        Assert.False(FeedEyebrowPolicy.MixesStudios([Row("Простір Дихання")]));
+        Assert.False(FeedEyebrowPolicy.MixesStudios([Row("Простір Дихання"), Row("Простір Дихання")]));
+        Assert.False(FeedEyebrowPolicy.MixesStudios([]));
+    }
+
+    [Fact]
+    public void TwoStudios_MixStudios()
+    {
+        Assert.True(FeedEyebrowPolicy.MixesStudios([Row("Простір Дихання"), Row("Студія Лотос")]));
+    }
+
+    [Fact]
+    public void AClassWithNoStudio_IsNotASecondStudio()
+    {
+        Assert.False(FeedEyebrowPolicy.MixesStudios([Row(""), Row("Простір Дихання"), Row("  ")]));
+    }
+
     [Fact]
     public void SixtyThreeRowsAllReadingTheSameWord_Collapse()
     {
