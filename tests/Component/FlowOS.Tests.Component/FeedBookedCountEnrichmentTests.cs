@@ -29,6 +29,20 @@ public sealed class FeedBookedCountEnrichmentTests
         Assert.Equal(8, ((StudentFeedItemDto)result[1]).CapacityBooked);
     }
 
+    // #8163 / C7 — the calendar's «Роль»: the facet an event was loaded through decides it, and a followed class the student has not booked has none.
+    [Fact]
+    public void TheCalendarRole_IsTheFacetsOwn_AndOnlyABookedClassIsAttended()
+    {
+        var booked = new FeedEventItemDto(Guid.NewGuid(), "Yoga", When, When.AddHours(1), "Studio", "Ira", BookingId: Guid.NewGuid());
+        var followed = new FeedEventItemDto(Guid.NewGuid(), "Pilates", When, When.AddHours(1), "Studio", "Ira");
+        IReadOnlyList<IEventFeedItem> items = [booked, followed];
+
+        Assert.Equal([CalendarEventRole.Teaching, CalendarEventRole.Teaching], DefaultActiveFeedStore.WithRole(items, FeedRole.Teacher).Select(i => i.CalendarRole));
+        Assert.Equal([CalendarEventRole.OwnSpace, CalendarEventRole.OwnSpace], DefaultActiveFeedStore.WithRole(items, FeedRole.Host).Select(i => i.CalendarRole));
+        Assert.Equal([CalendarEventRole.Attending, null], DefaultActiveFeedStore.WithRole(items, FeedRole.Student).Select(i => i.CalendarRole));
+        Assert.Equal([null, null], DefaultActiveFeedStore.WithRole(items, FeedRole.Slots).Select(i => i.CalendarRole));
+    }
+
     [Fact]
     public void StampsTheQueueCount_OnAFullClass_ZeroWhereNobodyWaits_AndNothingOnAClassWithRoom()
     {

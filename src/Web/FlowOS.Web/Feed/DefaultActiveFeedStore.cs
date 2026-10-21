@@ -224,7 +224,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // FeedRole.Student for that id's descriptor identity, but the bound loader may be Teacher/Host
             // commitments — the tag must reflect what's actually loading (#2321).
             var tag = group.Id == FeedGroupPolicy.ActualId ? actualFacet : group.Role;
-            foreach (var item in await SafeLoadAsync($"calendar:{tag}", () => loader(from, to)).ConfigureAwait(false))
+            foreach (var item in WithRole(await SafeLoadAsync($"calendar:{tag}", () => loader(from, to)).ConfigureAwait(false), tag))
                 if (seen.Add(item.Id))
                     all.Add(item);
         }
@@ -749,6 +749,19 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var ownOnly = commitments.Where(c => !trackedSlots.Contains(c.Id));
         return merged.Concat(ownOnly).DistinctBy(i => i.Id).ToList();
     }
+
+    // #8163 / C7 — the viewer's role on a calendar event comes from the facet it was loaded through: a teacher's schedule is taught, a host's is the space's, and in the student's «Актуальне»
+    // only a booked class is attended (a followed class the student has not booked has no role). Only the commitment DTO carries it; any other shape passes through unstamped.
+    internal static IEnumerable<IEventFeedItem> WithRole(IEnumerable<IEventFeedItem> items, FeedRole facet) =>
+        items.Select(i => i is FeedEventItemDto d && RoleOf(d, facet) is { } role ? d with { Role = role } : i);
+
+    private static CalendarEventRole? RoleOf(IEventFeedItem item, FeedRole facet) => facet switch
+    {
+        FeedRole.Teacher => CalendarEventRole.Teaching,
+        FeedRole.Host => CalendarEventRole.OwnSpace,
+        FeedRole.Student when item.BookingId.HasValue => CalendarEventRole.Attending,
+        _ => null,
+    };
 
     // #6962 — only the two tracked-slot DTOs carry a source; any other shape passes through as Own.
     internal static IEnumerable<IEventFeedItem> WithSource(IEnumerable<IEventFeedItem> items, CalendarEventSource source) =>
