@@ -617,6 +617,9 @@ a {
     inset: 0;
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
+    /* The page owns the whole height: with only an implicit `auto` row, the in-flow toast region (.fn-toasts) is a second auto track and takes a share of the free
+       space, so a page shorter than the window (a calendar that fits itself to its frame) got a .flow-main of ~2/3 of it (#8201 C2b, measured 619 of 900). */
+    grid-template-rows: minmax(0, 1fr) auto;
     padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
 }
 
@@ -1893,6 +1896,20 @@ a {
 .flow-content:has(.fcal-shell--month) > .cal-shell,
 .cal-shell:has(.fcal-shell--month) > .fmd {
     height: 100%;
+}
+
+/* #8201 C2b — the Week from 1024 is the same still frame with its own scrolling hours, so its chain gets the same height. */
+@media (min-width: 1024px) {
+    .flow-content:has(.fcal-shell--week) { overflow: hidden; }
+
+    .flow-content:has(.fcal-shell--week) > .cal-shell,
+    .cal-shell:has(.fcal-shell--week) > .fmd,
+    .cal-shell:has(.fcal-shell--week) > .fmd > .fmd-master {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .cal-shell:has(.fcal-shell--week) > .fmd > .fmd-master { overflow: hidden; }
 }
 
 @media (max-width: 879px) {
