@@ -5,7 +5,7 @@
 | **Type** | `CrmClientDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor` |
 | **Status** | **folded** → see [`FlowFeedItem`](../FlowFeedItem/spec.md) |
-| **Mockup** | [`./mockup.html`](./mockup.html) — the FlowPlate's grouped actions (#6434) |
+| **Board** | `canvas/StudentCard.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 
 CRM projection expanded (detail = same item expanded, §6).
 

@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (authenticated → `/dashboard`) |
 | **Archetype** | Public-Marketing — see [`../../archetypes.md`](../../archetypes.md) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/LandingPhoneHero.html`, `canvas/LandingPhoneTeacher.html`, `canvas/LandingPhoneFeatures.html`, `canvas/LandingPhoneDirections.html`, `canvas/LandingHero.html`, `canvas/LandingTeacher.html`, `canvas/LandingSpace.html`, `canvas/LandingStudent.html`, `canvas/LandingDirections.html`, `canvas/LandingFeatures.html`, `canvas/LandingTrust.html`, `canvas/CookieBanner.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-LANDING-001 |
 | **Status** | dissolved from blueprint → spec; current shipped structure documented below (#3976, copy v2 #4002) |
 

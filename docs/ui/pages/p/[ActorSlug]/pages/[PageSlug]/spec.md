@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (block-editor render, not the practitioner-profile hero) |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/ContentPage.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 (Content Hub) |
 | **Status** | scaffolded — spec pending → this pass |
 

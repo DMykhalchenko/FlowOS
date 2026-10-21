@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · **RentChargeDetail** |
 | **Vocabulary** | FeedItem (expanded) — **rent-charge** kind, `RentChargeFeedItem` |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/RentLedger.html`, `canvas/RentCancel.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | shipped (#4642); sheet grammar applied (#6726) — (#4642, following #4625's domain-only `RentCharge`/DEC-096) |
 
 The **expanded view of one rent receivable** — the drill-in of a rent row in the landlord's «Оплати» cell (`pages/me/feed`, host facet). Money the studio is **owed by a teacher it hosts**, sitting in the same list as money it has been paid and money a client owes it (§6b's family law: one list, not a second place to look).

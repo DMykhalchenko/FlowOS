@@ -1,5 +1,7 @@
 # FlowClientPicker — spec (folded)
 
+Board: `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `FlowClientPicker` |

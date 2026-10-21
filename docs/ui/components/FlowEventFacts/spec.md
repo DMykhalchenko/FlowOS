@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowEventFacts.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 (public event surfaces) · `../EventDetail/spec.md` (the order this component states once) |
 | **Vocabulary** | *(read-only display primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Detail.html`, `canvas/EventStudent.html`, `canvas/EventTeacher.html`, `canvas/EventDesk.html`, `canvas/EventFacets.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **ratified** (#6825, owner 2026-10-02) |
 
 The one fact group of a public event card: **«Початок» / «Тривалість» / «Записані»** — then, where the surface has them, **«Адреса»** and **«Ціна»** — as consecutive

@@ -7,7 +7,7 @@
 | **Layout** | `MainLayout` — explicit override of the folder's `PractitionerGateLayout` (`Practitioner/_Imports.razor`). Still required for the same reason as before #1890: `PractitionerGateLayout` redirects here (`/practitioner/settings/disciplines`) when its own hard gate is active — if this page inherited that layout, the layout's own gate check would redirect back to itself in a loop. |
 | **Auth** | auth (page's own `[Authorize]` + `AuthorizationPolicies.Practitioner` inherited from `Pages/Practitioner/_Imports.razor` — both apply) |
 | **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |
-| **Mockup** | *(none — pure redirect, nothing to mock; `mockup.html` in this folder documents the pre-#1890 full-render surface and is historical only)* |
+| **Board** | `canvas/TeachDisc.html`, `canvas/TeachDiscDetail.html`, `canvas/DiscTaxonomy.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | page-canon §5a (onboarding-gate = settings surface, not a separate wizard) |
 | **Status** | deep-link fallback (#1890) |
 

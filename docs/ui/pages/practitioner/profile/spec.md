@@ -7,7 +7,7 @@
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/TeachDisc.html`, `canvas/TeachDiscDetail.html`, `canvas/TeachDiscPublic.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001, page-canon §5a |
 | **Status** | scaffolded — spec pending → this pass |
 

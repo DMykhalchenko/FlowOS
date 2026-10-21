@@ -8,7 +8,7 @@
 | **Source** | [`src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor`](../../../../src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Time field (24h hour-grid → minute-grid sheet) · §1 (44px touch target) · §9 (one component, layout by form-factor) |
 | **Vocabulary** | *(field variant)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/TimePhone.html`, `canvas/DateTimeDesk.html`, `canvas/PickerRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **shipped** (#6827) — replaced the `HH` + `MM` pair of native `<select>`s shipped in #3421. Owner picked the shape on 2026-10-01 (option B of the research note on #6827). |
 
 A **time-only** field. A line + chevron trigger shows the time as `HH:MM`; tapping it opens a sheet where the

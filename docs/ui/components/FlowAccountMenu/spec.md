@@ -11,7 +11,7 @@
 | **Type** | `FlowAccountMenu` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowAccountMenu.razor` |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 · TRC-SHELL-001 |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/NavProfile.html`, `canvas/NavDeskItems.html`, `canvas/NavRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | built (#2609, extended #2611); narrowed to the account only by #7053; **a link to «Акаунт» since #7655** |
 
 The header's single account trigger — supersedes the flat logout/language/gear/theme row #2132 put in the top-bar, and (#2611) the display-only facet label `RoleFacetMenu` used to render alongside it (now **retired**, see [`RoleFacetMenu`](../RoleFacetMenu/spec.md)).

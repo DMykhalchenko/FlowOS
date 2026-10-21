@@ -7,7 +7,7 @@
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | **Redirect** → `/me/feed` (the ring's «Актуальне» scroll-back) |
-| **Mockup** | N/A — retired with the standalone page (was `./mockup.html`) |
+| **Board** | `canvas/Learning.html`, `canvas/Achievements.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | feed-spec §8 · component-canon §6a |
 | **Status** | folded into the feed-ring (#2903) |
 

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SocialLinks.razor` (+ `.razor.css`), `src/Web/FlowOS.Web/Settings/SocialLinkInput.cs`, `wwwroot/js/social-links.js` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 (line field), §3b/`FlowKeyRow` (key law), §1 (44px target) · [`../../page-canon.md`](../../page-canon.md) §5a/§5b (settings row-law) |
 | **Vocabulary** | Соцмережі · Посилання |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/PublicProfile.html`, `canvas/DeskPublic.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#7051, epic #6941) — **net-new**; no canon existed for it, so this file is the canon. Consumers: `PersonalInfoSettingsBody` and `StudioSettingsBody`, both swapped onto it by this change (the architecture dead-component guard, #2469, forbids a shared component with no call site, so «built, wired later» was not an option) |
 
 One component for **both** profiles' «Соцмережі», replacing two hand-rolled editors that had drifted apart (`PersonalInfoSettingsBody`: seven stacked `FlowLineField`s with a group hint; `StudioSettingsBody`: seven fields under a group head + intro). Both rendered the same seven rows through different markup and different error placement.

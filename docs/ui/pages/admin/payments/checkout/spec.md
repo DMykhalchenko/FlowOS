@@ -7,7 +7,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin (create-form) |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/Pay.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | page-canon §8 (Admin archetype) — no dedicated TRC for Payments |
 | **Status** | scaffolded — spec pending → this pass |
 

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowButton.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §3 — Buttons (NO fill) |
 | **Vocabulary** | *(primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) — **ratified exemplar** (smith, this session) |
+| **Board** | `canvas/StatesLight.html`, `canvas/StatesDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | ratified — the reference interaction language for every keyed surface (FlowPlate / FlowDock) |
 
 Native washi `<button>` (#839) — a plain button we fully own (no Radzen wrapper), so icon + label center directly. NO fill (canon §3).

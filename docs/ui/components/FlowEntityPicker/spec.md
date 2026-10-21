@@ -6,7 +6,7 @@
 | **Supersedes** | `FlowClientPicker` + `FlowProductPicker` + `FlowSlotPicker` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Fields & selection |
 | **Vocabulary** | *(field composite)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — **consolidation B (code-verified 3→1)** |
 
 One generic picker for **search/list → select an entity, hiding its GUID** — so admins never see or type a client/product/slot GUID (#853/#857/#864). Verified by reading the three: all share the same shape (source → results/list → pick → a `flow-picker-selected` chip with clear).

@@ -8,7 +8,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor` (+ `.razor.css`), `PickerOption.cs`, `PickerMode.cs` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §0a (the named "no fills" exception this control is), §2 (fields & selection) |
 | **Vocabulary** | Editor-Form *(primitive)* |
-| **Mockup** | `mockup.html` |
+| **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (TS-001, #5844 follow-up) |
 
 ## What it is

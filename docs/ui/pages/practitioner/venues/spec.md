@@ -9,7 +9,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — card list + bottom-sheet form; at desktop width the list reflows into a responsive grid (page-canon §8 "Tenant-Desktop for a self-contained list/record surface", #4970) — no master-detail, no invented detail pane |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/Halls.html`, `canvas/HallRules.html`, `canvas/HallEvening.html`, `canvas/HallDay.html`, `canvas/AmenEdit.html`, `canvas/AmenDetail.html`, `canvas/AmenCustom.html`, `canvas/AmenTaxonomy.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | none dedicated |
 | **Status** | scaffolded — spec pending → this pass |
 

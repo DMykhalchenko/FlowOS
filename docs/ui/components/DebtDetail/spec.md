@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · **DebtDetail** |
 | **Vocabulary** | FeedItem (expanded) — **debt** kind |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Payments.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | shipped (#3478); sheet grammar applied (#6726) — (#3478; design ruled by Tesseract in the team chat 2026-07-31 under the delegated ruling, parent epic #3411) |
 
 The **expanded view of one unsettled order** — the drill-in of a debt row in Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet).

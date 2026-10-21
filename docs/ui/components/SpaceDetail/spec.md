@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · **SpaceDetail** · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — unclaimed-slot kind |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SpacePublic.html`, `canvas/DeskSpacePublic.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — shipped (#2429, the second slice of #2416; canon written #2441) |
 
 The **expanded view of one unclaimed open slot** — the drill-in of Стрічка's «Простори» cell (`pages/me/feed`, teacher facet): classes a collaborating studio has scheduled with **no instructor assigned**, which this practitioner may claim. Before #2429 the group rendered hand-rolled `fd-sp-*` cards with an inline «Зайняти» button; folding it onto the standard row law made the claim a **dock action on an item-open sheet**.

@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states*. DEC-138 makes the audit log a **Support** read; the graded policies do not exist in code yet, so this page takes the same gate as its siblings and widens with them (*Decisions and open items*) |
 | **Archetype** | Tenant-Desktop — a report of flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../users/spec.md`](../users/spec.md)) |
+| **Board** | `canvas/PlatformAudit.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../users/spec.md`](../users/spec.md)) |
 | **Status** | spec-done — #5973 (parent #5961), the read side of ADR-0022 |
 
 ## Purpose

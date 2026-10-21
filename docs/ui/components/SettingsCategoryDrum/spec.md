@@ -1,5 +1,7 @@
 # SettingsCategoryDrum — spec (folded)
 
+Board: `canvas/Settings.html`, `canvas/DeskSettings.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `SettingsCategoryDrum` |

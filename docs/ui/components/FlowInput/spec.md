@@ -1,5 +1,7 @@
 # FlowInput — spec (folded)
 
+Board: `canvas/ValidationPhone.html`, `canvas/ValidationDesk.html`, `canvas/StatesLight.html`, `canvas/StatesDark.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `FlowInput` |

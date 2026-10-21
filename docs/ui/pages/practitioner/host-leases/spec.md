@@ -7,7 +7,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` |
 | **Archetype** | **Retired — this route is a redirect** (#5953). It was a cross-tenant list in the `/practitioner/*` family; the list is now the **«Оренда приміщень» feed cell** (`docs/ui/pages/me/feed/spec.md`). |
-| **Mockup** | `./mockup.html` (historical — the retired page) |
+| **Board** | `canvas/RentRequest.html`, `canvas/RentLedger.html`, `canvas/HallDay.html`, `canvas/Halls.html`, `canvas/ActualRent.html`, `canvas/RentLedgerDark.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | folded into a feed cell, #5953 (shipped as a page #4646) |
 
 ## FOLDED (#5953) — the list is a feed cell, the route is a redirect

@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · **CreditDetail** |
 | **Vocabulary** | FeedItem (expanded) — **credit** kind |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Payments.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — read-only shipped (#4904); «Записати повернення» next-move added (#5883, parent epic #4150) |
 
 The **expanded view of one over-settled order** — the drill-in of a credit row in Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet, no window — see feed spec → «Оплати», fourth kind).

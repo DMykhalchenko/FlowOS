@@ -8,7 +8,7 @@
 | **Vocabulary** | Settings *(drum-cell body — the «Telegram» category detail)* |
 | **Related page** | [`../../pages/admin/settings/telegram/spec.md`](../../pages/admin/settings/telegram/spec.md) (`/admin/settings/telegram` deep-link fallback host) |
 | **Primitives** | [`FlowLineField`](../FlowLineField/spec.md) · [`FlowButton`](../FlowButton/spec.md) · [`AssistRow`](../AssistRow/spec.md) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Integrations.html`, `canvas/MsgTelegram.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Issue** | #4529 (this spec — first component-level canon for this body; #4527/#4528 shipped the application/infrastructure it now calls). Parent #4504. |
 | **Status** | **shipped** (Status/Connect/Disconnect sections, #1890/#2193) + **new** (Announcement channels section, this issue) |
 

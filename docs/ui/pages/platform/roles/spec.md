@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — Admin and Owner only (DEC-138 §3: role management is an **Admin** action). Not a route attribute; see *Required states*. The **client re-checks the caller's role against the store on every call** — a revoked operator's open circuit still carries the role it connected with |
 | **Archetype** | Tenant-Desktop — a report of flat divided rows with an action per row. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md) |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../audit/spec.md`](../audit/spec.md)) |
+| **Board** | `canvas/PlatformRoles.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; siblings: [`../users/spec.md`](../users/spec.md), [`../audit/spec.md`](../audit/spec.md)) |
 | **Status** | spec-done — #5977 (parent #5964), DEC-138 |
 
 ## Purpose

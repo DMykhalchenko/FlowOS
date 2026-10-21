@@ -9,7 +9,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Public-Marketing (form) — see [`../ARCHETYPES.md`](../ARCHETYPES.md) |
-| **Mockup** | [`../../components/ConversionForm/mockup.html`](../../components/ConversionForm/mockup.html) — the component's, deliberately not a second one |
+| **Mockup** | the old `mockup.html` (removed, #8174 — see `board-index.md`) — the component's, deliberately not a second one |
 | **Эталон** | TRC-GROWTH-001 · TRC-SEO-001 |
 | **Status** | washi-done (#2635); this spec added by #3602 |
 

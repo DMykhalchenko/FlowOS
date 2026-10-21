@@ -8,7 +8,7 @@
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — a **gate form** (§4a), one decision per step |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Reflect.html`, `canvas/ReflectNo.html`, `canvas/ReflectPresence.html`, `canvas/ReflectDone.html`, `canvas/DeskReflect.html`, `canvas/ReflectDark.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | page-canon §8a "Closing form" |
 | **Status** | **shipped** (Danylo 2026-07-21, owner ruling B; route/gate refined after the general sign-off, newer+specific wins): route `/me/close` (redirect from `/me/reflection`); the presence gate is **skipped straight to trust when the host already recorded the participant present** (the host is the arbiter — no re-asking). The post-seal self-attest domain path (#3155, co-designed with #3142/#3088) shipped 2026-08-06. |
 

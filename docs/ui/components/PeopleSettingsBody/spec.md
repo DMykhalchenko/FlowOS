@@ -11,7 +11,7 @@
 | **Domain design** | [`docs/architecture/domain/people-read-model-blueprint.md`](../../../architecture/domain/people-read-model-blueprint.md) · DEC-162 (placement + rulings) · DEC-097 (chain vs edge) · DEC-153 (contact disclosure) |
 | **Retires** | `ClientRelationshipsSettingsBody` · `FollowersSettingsBody` · `TeacherChannelSettingsBody` — all three deleted (their specs with them); the consent control lives on as [`TeacherContactConsent`](../TeacherContactConsent/spec.md) |
 | **Primitives** | `AssistRow` · `FlowSegmented` · `FlowIcon` · `FlowAvatar` · `FlowEmptyState` / `FlowErrorState` · `FlowSkeleton` |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Access.html`, `canvas/AccessSheet.html`, `canvas/DeskSettings.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Issue** | #6950 (refined by #7056: student lens; #7154: teacher lens — filter key, badges, inline row actions) · parent epic #6941 · domain design #6949 · spec table #6942 |
 | **Status** | **all three lenses built (#6950)**; two Space items are deferred — see *Delivery order* step 3. |
 

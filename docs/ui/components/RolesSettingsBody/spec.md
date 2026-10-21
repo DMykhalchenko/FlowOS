@@ -1,5 +1,7 @@
 # RolesSettingsBody — spec (folded)
 
+Board: `canvas/Access.html`, `canvas/AccessSheet.html`, `canvas/DeskSettings.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 | field | value |
 |---|---|
 | **Type** | `RolesSettingsBody` |

@@ -13,7 +13,7 @@ Trace ID: TRC-004
 | **Layout** | PractitionerGateLayout (folder default, `Components/Pages/Practitioner/_Imports.razor`) |
 | **Auth** | `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/EventForm.html`, `canvas/EventWhen.html`, `canvas/EventWhere.html`, `canvas/EventWho.html`, `canvas/EventReview.html`, `canvas/EventOrg.html`, `canvas/EventTeach.html`, `canvas/EventPayTerms.html`, `canvas/EventWhereOut.html`, `canvas/EventWhereOnline.html`, `canvas/EventWhereQuota.html`, `canvas/DeskWizard.html`, `canvas/DeskWizPay.html`, `canvas/DeskWizReq.html`, `canvas/EventOrgReq.html`, `canvas/ImportSched.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | component-canon §4a |
 | **Status** | live (#6479); address suggestions + map picker added (#6506); header-as-name, Дата · Початок · Тривалість and the map trigger on the address line aligned with the studio form (#6650) |
 

@@ -7,7 +7,7 @@
 | **Layout** | `MainLayout` (explicit override) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface**: full-width ring (component-canon §6a) over the active category's inline body; no Save/Guide/Close dock — each row saves itself. |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Settings.html`, `canvas/Tariff.html`, `canvas/PayProviders.html`, `canvas/Integrations.html`, `canvas/Policies.html`, `canvas/SpaceOffOwner.html`, `canvas/DeskSettings.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-IA-NAV-001, page-canon §5a |
 | **Status** | live — matches the #2132 ratified design (corrected #2315; a prior pass of this spec described the pre-migration flat-drum/dock state as still current); **+clients category #4577; +followers category #4907** |
 

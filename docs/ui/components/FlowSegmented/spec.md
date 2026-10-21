@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Segment (moving line, not a filled pill) |
 | **Vocabulary** | *(field variant)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/EventWhen.html`, `canvas/PlanNew.html`, `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides to the active item (spring)** — **never a filled pill**. Active label text is `--take-ink` bold + minimal glow (component-canon §2, #6340). Optional centred vertical hairline divider.

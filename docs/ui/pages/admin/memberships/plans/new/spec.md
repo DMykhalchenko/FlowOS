@@ -7,7 +7,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin (create-form), §4a flat line-fields + action dock |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/PlanNew.html`, `canvas/PlanNewUnlim.html`, `canvas/ValidationDesk.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | page-canon §8 (Admin archetype); component-canon §4a (editing surface) |
 | **Status** | new (#3731) |
 

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowFeedTerminus.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6a · TRC-IA-NAV-001 |
 | **Vocabulary** | *(feed cap)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Actual.html`, `canvas/ActualDone.html`, `canvas/DeskActual.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 The «в календар» feed cap — the feed's **always-last element**: a downward jump to the calendar where history continues, **never infinite scroll**. Nothing renders below it. A **forward destination**, not a «← Back» (TRC-IA-NAV-001).

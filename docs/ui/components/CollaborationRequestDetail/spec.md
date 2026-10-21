@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · **CollaborationRequestDetail** |
 | **Vocabulary** | FeedItem (expanded) — **collaboration-request** kind, `CollaborationRequestFeedItem` |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SpacePropose.html`, `canvas/LeaderSheet.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-first (#5655, split out of #5609) |
 
 The **expanded view of one collaboration request this practitioner has sent to a studio and nobody has answered yet** — the drill-in of a row in the teacher facet's «Запити» cell (`pages/me/feed`). The mirror of `HostLeaseDetail` from the other side of the same question: there a studio offers its hall, here a practitioner asks for space.

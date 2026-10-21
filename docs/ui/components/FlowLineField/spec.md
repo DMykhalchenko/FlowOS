@@ -8,8 +8,8 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Fields & selection (line field) |
 | **Vocabulary** | *(field primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) + component-canon §4a (flat line-field form) — the old `controls-showcase` reference mockup is historical (superseded by the ratified §4a flat line-fields, smith 2026-07-07) |
+| **Board** | `canvas/ValidationPhone.html`, `canvas/ValidationDesk.html`, `canvas/StatesLight.html`, `canvas/StatesDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` + component-canon §4a (flat line-field form) — the old `controls-showcase` reference mockup is historical (superseded by the ratified §4a flat line-fields, smith 2026-07-07) |
 | **Status** | spec-done |
 
 Bottom-line text input with a **floating label** and a **live grow-underline** (TRC-UI-CONTROLS-001). **No box.** The base of the field family — Select / Checkbox / Segmented are its siblings under §2.

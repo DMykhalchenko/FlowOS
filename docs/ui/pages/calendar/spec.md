@@ -9,7 +9,7 @@
 | **Layout** | MainLayout (root `_Imports.razor`, no override) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — **SHELL-tier**: `FacetRoutes.Home` maps the Host facet here (`Host → /calendar`), and page-canon §4/§6 name Календар as "the desktop" — the second of the three OS-shell dock destinations (Стрічка · **Календар** · Профіль). Heavier canon obligations than an ordinary page: the month-grid rules of component-canon §5, the layout law of page-canon §2, and the dock destination binding of §1 all apply here. |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Calendar.html`, `canvas/CalendarMonth.html`, `canvas/RoleFilter.html`, `canvas/DeskCalWeek.html`, `canvas/DeskCalMonth.html`, `canvas/FeedFan.html`, `canvas/SwipeDays.html`, `canvas/SwipeMap.html`, `canvas/SwipeTeachers.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 · TRC-CALENDAR-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

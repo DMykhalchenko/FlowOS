@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Chips |
 | **Trace ID** | TRC-UI-DISCIPLINE-SELECTION-001 |
 | **Vocabulary** | *(field control)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/TeachDisc.html`, `canvas/TeachDiscPublic.html`, `canvas/TeachDiscDetail.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **superseded** — replaced by [`DisciplineMultiSelect`](../DisciplineMultiSelect/spec.md) (FlowOS#4104). Spec kept as a historical record; do not build new consumers against this component. **The chip-cloud presentation itself returned in #7150** as `DisciplineMultiSelect`'s `Cloud` mode (teacher/student settings only) — rebuilt inside that component, not by reviving this one. |
 
 Discipline category body: **line-field search + canon chips + error**. Extracted from `DisciplineGate` so the multi-category settings surface can host it inline (the host owns the drum + contextual dock).

@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 — light + dark, one law |
 | **Vocabulary** | *(chrome control)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Profile.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Light ↔ dark toggle — a bare icon button showing the **target** state's glyph (moon when light, sun when dark). Backed by JS (`flowosTheme.get`/`set`), which flips the `[data-theme]` token set (§9); no reload.

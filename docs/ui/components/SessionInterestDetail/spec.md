@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`CollaborationRequestDetail`](../CollaborationRequestDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) — a directed, unresolved ask between two actors, read from both sides of it |
 | **Vocabulary** | FeedItem (expanded) — **session-interest** kind, `SessionInterestFeedItem` |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/Demand.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | Both sides shipped (#6236 practitioner, #6237 student). The hand-off from an acknowledged request to a session is spec-first #6769 — «Створити сесію» / «Відкрити сесію» below. |
 
 The **expanded view of one `SessionInterestRequest`** — a student's signal to a practitioner, *"I'd like a session at this time"* (TRC-INTEREST-001) — read from **either side** of it. One aggregate, two viewers, the exact shape `HostLeaseDetail` already established for a lease read from landlord and grantee: **one sheet, a `Side` parameter, not two components** — §6b's family law gives a detail per item **kind**, and a session-interest signal is one kind whichever party is reading it.

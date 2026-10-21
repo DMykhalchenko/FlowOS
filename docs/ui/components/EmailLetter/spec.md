@@ -8,7 +8,7 @@
 | **Source** | [`src/Web/FlowOS.Web/Notifications/Letter/`](../../../../src/Web/FlowOS.Web/Notifications/Letter/) — `EmailLetterRenderer` (markup), `EmailLetterComposer` (policy), `EmailLetterMoodMap` (the 22 keys), `EmailLetterPalette` (the literal hex). Not a `.razor` surface — see *Production-markup rules* |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §14 — Transactional letter (foreign surface) |
 | **Vocabulary** | *(foreign surface — not Feed / Form / Settings, and not a system surface either; it renders outside the app)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/MailReceipt.html`, `canvas/MailRequired.html`, `canvas/MailReceiptDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | [`../FlowWordmark/brand/wordmark-mono.svg`](../FlowWordmark/brand/wordmark-mono.svg) — the mark, from which the letter's PNG is rendered |
 | **Blueprint** | [`../../blueprints/notifications-ux.md`](../../blueprints/notifications-ux.md) — the channel taxonomy this letter serves |
 | **Architecture** | [`../../../architecture/notification-architecture.md`](../../../architecture/notification-architecture.md) — owns the pipeline, the resolver and the template catalogue |

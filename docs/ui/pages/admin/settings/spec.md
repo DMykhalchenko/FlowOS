@@ -7,7 +7,7 @@
 | **Layout** | `AdminDisciplineGateLayout` (folder default from `Admin/_Imports.razor`) — but that layout has **zero chrome of its own**: it nests `@layout MainLayout` and either renders `@Body` unchanged or redirects to `/admin/settings/disciplines` if the tenant's discipline gate is active. So visually this page renders inside plain `MainLayout` chrome (top-bar + floating nav-dock); the gate is a redirect check, not a different shell. |
 | **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited from `Admin/_Imports.razor`) |
 | **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Settings.html`, `canvas/DeskSettings.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | TRC-SHELL-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

@@ -9,7 +9,7 @@
 | **Archetype** | none — the surface is a **flow-feed group**, not a page |
 | **Canon** | [`../me/feed/spec.md`](../me/feed/spec.md) → Feed model · page-canon §6a (the Стрічка ring) |
 | **Эталон** | TRC-FEED-PROJECTION-001 |
-| **Mockup** | [`mockup.html`](mockup.html) — **draws nothing**, deliberately: a redirect has no rendered surface. The Discover surface is drawn in [`../me/feed/mockup.html`](../me/feed/mockup.html). |
+| **Board** | `canvas/PractitionersPhone.html`, `canvas/Practitioners.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **retired as a page (#1986)** — Discover is a cell in the Стрічка ring. Spec rewritten 2026-07-11 (#2449), mockup rewritten 2026-08-05 (#3605). |
 
 ## What this route is

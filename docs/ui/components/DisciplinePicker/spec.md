@@ -5,7 +5,7 @@
 | **Type** | `DisciplinePicker` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/DisciplinePicker.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Chips (single) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/TeachDisc.html`, `canvas/DiscTaxonomy.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **retired (#2469)** — **deleted**: zero call sites anywhere in `src/`. The disciplines gates render their own chips; nothing ever rendered this. A component the app never mounts is dead code with more syntax. |
 
 > ⚠ **This component no longer exists.** The file was deleted in #2469 — dead UI code with a live spec is

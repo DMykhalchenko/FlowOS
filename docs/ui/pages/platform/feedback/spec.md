@@ -9,8 +9,8 @@
 | **Layout** | `MainLayout` |
 | **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see *Required states*. DEC-138 grades this (read: Support, change status: Operator); the graded roles are not in code yet (#5977), so this page enforces `PlatformAdmin` until they are |
 | **Archetype** | Tenant-Desktop — a work queue, flat divided rows. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a; sibling: [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
+| **Board** | `canvas/PlatformFeedback.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../conversion-leads/spec.md`](../conversion-leads/spec.md)) |
 | **Status** | spec-done |
 
 ## Purpose

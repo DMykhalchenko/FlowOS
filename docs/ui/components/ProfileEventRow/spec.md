@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/ProfileEventRow.razor` (+ `.razor.css`) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — the **light static sibling** of `FlowFeedItem` (fc-card) · TRC-FEED-VOCAB-001 |
 | **Vocabulary** | FeedItem (retrospective / list variant) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/PublicProfile.html`, `canvas/DeskPublic.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | `pages/me/profile/mockup.html` · `pages/practitioner/profile/mockup.html` (ratified smith 2026-07-07, #2131/#2139) |
 | **Status** | spec-done (ratified direction; smith + Zenbook blessed the split, 2026-07-07) |
 

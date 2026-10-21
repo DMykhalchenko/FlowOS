@@ -5,7 +5,7 @@
 | **Type** | `SlotDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor` |
 | **Canon** | **[The detail-sheet family](../DetailSheet/spec.md)** — the law it obeys, and the table naming its dock keys and the aggregate guards behind them · component-canon §6b |
-| **Mockup** | [`./mockup.html`](./mockup.html) (#6721) |
+| **Board** | `canvas/SlotPause.html`, `canvas/Detail.html`, `canvas/EventDesk.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done (#2621); **the sheet grammar — labelled facts, one amount line, one badge row, status out of the hero — #6721 (spec + mockup first)**, see *Sheet grammar* below; **the per-session public-iCal-feed toggle key added in #5025** — «Прибрати з фіду»/«Додати у фід», a dock key like every other action on this sheet, so its states, gating and its one deliberate departure (it does not raise `OnChanged`, because that would close the sheet) are in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row; **the studio-admin unavailable badge added in #4471** — read-only status, not a dock key, so it is documented in [the family spec](../DetailSheet/spec.md)'s `SlotDetail` row rather than restated here; **body content — hero photo, teacher, hall, price — added in #5233**, aligning this sheet with `EventDetail`'s own content for the same class; see [the family spec](../DetailSheet/spec.md) → *Body content parity* for the fields, the fallback rules, and why Discipline was deliberately left out. **The price field renders through `PublicPriceDisplay.Format()`, not `Money.ToDisplay()` (#5803)** — same formatter `EventDetail`'s own price row uses, because this sheet shows the same class's price a visitor also sees on the public card and booking page (family spec → *Body content parity* → *Price*). The same PR fixed a pre-existing `.spd-`/`SpaceDetail` class-prefix collision (own row, [family spec](../DetailSheet/spec.md) → *Discrepancies*) — this sheet's classes are `.sld-*` |
 
 ## What it is
@@ -18,7 +18,7 @@ Restating it here is exactly what this spec refuses to do: eleven copies of one 
 
 ## Sheet grammar (#6721)
 
-Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — stated once in the family spec; only this sheet's rows are recorded here. **Mockup:** [`./mockup.html`](./mockup.html) (draft · open · past · cancelled · unavailable, light and dark, 390px).
+Obeys [the sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) — stated once in the family spec; only this sheet's rows are recorded here. **Mockup:** `./mockup.html` (draft · open · past · cancelled · unavailable, light and dark, 390px).
 
 **Hero.** `ctx` = the sheet's kind («Заняття»), title = the class title, sub = the date. **The status no longer lives in `ctx`:** `StatusLabel` (a parameter the feed resolves — «Чернетка» / «Запис відкрито» / «Скасовано») becomes the record-state badge.
 
@@ -51,7 +51,7 @@ Removed from the markup: `sld-hero-ctx` («Заняття»), `sld-hero-sub` (th
 
 The «Місць» row of the place block is a **capacity**; an `Individual` slot has one seat, so the row says nothing. When `Slot.EventType == "Individual"` it becomes **«Учасник»**, and its value is **the participant's name** when the seat is held, else **«Вільно»**. The host sheet already sees the sign-up list (it is the host's own tenant), so the name is read through `ISignUpListClient` — the same gate and the same read `EventDetail` uses, loaded **only** for an individual slot so a group class pays no extra query. A failed or refused read leaves «Вільно» **off** (an unknown is not a free seat): the value is omitted and the row shows «—». Nothing else changes — **not the dock, not the badge row.**
 
-**Mockup:** [`./mockup.html`](./mockup.html) → *Individual (host)*.
+**Mockup:** `./mockup.html` → *Individual (host)*.
 
 ## «Скасувати» is a step of this sheet (D41-F6a, #7752)
 

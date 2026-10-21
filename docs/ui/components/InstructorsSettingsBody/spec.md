@@ -5,7 +5,7 @@
 | **Type** | `InstructorsSettingsBody` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/InstructorsSettingsBody.razor` |
 | **Status** | **live (#7061, epic #6941)** — replaces the single link-out `AssistRow` of #4764. |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Board** | `canvas/Leaders.html`, `canvas/LeaderSheet.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Canon** | `docs/ui/pages/settings/spec.md` (the «Викладачі» row, id `facilitators`) · page-canon §8 «Tenant-Desktop for a self-contained list/record surface» (#4970 — card grid; `InstructorsPage` is named in it) · page-canon §5b (layout law) · `docs/ui/pages/practitioner/instructors/spec.md` (the management route) · sibling: [`RoomsSettingsBody`](../RoomsSettingsBody/spec.md) (#7063) |
 
 The settings category «Викладачі» (`?active=facilitators`, Space section, Host). It shows **who teaches

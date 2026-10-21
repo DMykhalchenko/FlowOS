@@ -9,7 +9,7 @@ Trace ID: N/A (#6652)
 | **Layout** | PractitionerGateLayout (folder default) |
 | **Auth** | `AuthorizationPolicies.Practitioner` — actor-scoped, **no tenant guard** (a studio-less teacher must be able to use it) |
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |
-| **Mockup** | `./mockup.html` |
+| **Board** | `canvas/Invite.html`, `canvas/InviteOld.html`, `canvas/ShareEmbed.html`, `canvas/QrPoster.html`, `canvas/MapsButton.html` — via [`board-index.md`](../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | component-canon §4a; the Invited state mirrors `pages/admin/crm/new/spec.md` |
 | **Status** | scaffolded (#6652) |
 

@@ -8,7 +8,7 @@
 | **Source** | ~~`src/Web/FlowOS.Web/Components/Shared/FlowSelect.razor`~~ — deleted |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — superseded by `OptionPicker<TValue>` |
 | **Vocabulary** | *(field variant, retired)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) — historical only |
+| **Board** | `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.html`, `canvas/ScrollRules.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | **retired (TS-001, #5848)** — **deleted**: zero call sites anywhere in `src/`. `OptionPicker<TValue>` ([`../OptionPicker/spec.md`](../OptionPicker/spec.md)) replaced it as the canonical choice-control primitive; #5848 migrated the last of seven remaining call sites, at which point the `DeadComponentGuardTests` architecture guard caught the component as dead and this deletion followed. |
 
 > ⚠ **This component no longer exists.** The file was deleted in #5848 — dead UI code with a live spec is

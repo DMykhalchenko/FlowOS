@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowField.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Fields & selection |
 | **Vocabulary** | *(field wrapper)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Board** | `canvas/ValidationPhone.html`, `canvas/ValidationDesk.html`, `canvas/StatesLight.html`, `canvas/StatesDark.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
 Form-field **wrapper** (TRC-UI-FORMS-FIX-001 §1): `label → input → optional help` with consistent vertical rhythm. The label **wraps** the input (implicit association — tapping the label focuses it), so no `id`/`for` wiring. Structural — carries no control of its own; hosts a line-field / select / checkbox.

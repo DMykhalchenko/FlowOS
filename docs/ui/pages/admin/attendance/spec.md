@@ -1,5 +1,7 @@
 # Attendance (`/admin/attendance`) — page spec
 
+Board: `canvas/Attend.html`, `canvas/AttendDark.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
+
 > **D14 (DEC-211, owner 2026-10-12):** the mark flow is the sheet **«Хто прийшов»** (opened from «0 / N відмітити →» in the slot sheet and from the «Відмітити» action): rows with the «присутня» switch, the alert «250 ₴ не оплачено» + «Прийняти», «+ Прийшла без запису», dock «Назад · Усі прийшли · Готово». A walk-in creates a confirmed booking, the mark and, when needed, the on-the-spot payment in one action. **Not yet in code** (domain Tasks: `MarkAllPresent`, walk-in with booking and payment).
 
 | field | value |
