@@ -33,7 +33,7 @@ One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of 
 
 ### Slices (each one flagged, default-off where unfinished; each PR carries the board file and 390/1440 shots beside it)
 
-1. **C1 — header and segment** (≥768): the Cormorant title, the round arrows, «Сьогодні», the segment «Список · Тиждень · Місяць»; the tonal bar leaves.
+1. **C1 — header and segment** (≥768): the Cormorant title, the round arrows, «Сьогодні», the segment «Список · Тиждень · Місяць»; the tonal bar leaves. **Built (#8201 C1, #8205):** the title (month «Жовтень 2026», week «Жовтень · 12–18») in **Cormorant 24px** (D13-R7; the family is now self-hosted — `--display`, Cyrillic and Latin, the first step of F-36), the round «‹ ›», the pill «Сьогодні» and the segment on the right, from 768 px by CSS (below it the quiet period line and the edge arrows stay, as `CalendarMonth` draws no arrows). The segment has **two** items until C5 — **«Список» comes with C5**; a pill without a view behind it would be dead.
 2. **C2 — the filter row**: `FlowFilter` in the calendar with the categories that have data; «Фільтр подій» and «Завершені / Закриті» leave.
 3. **C3 — the month cell** (≥768): «● 18:30 Title» lines, max 3, «+N ще», today / past; the plates, the type-spines and the day panel leave.
 4. **C4 — the week grid** (≥768): the time grid with the state words.
