@@ -503,8 +503,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PlatformActorId actorId, TenantId? tenantId, FeedRole actualFacet)
         => actualFacet switch
         {
-            FeedRole.Host => async (from, to) => DropEnded(from, await SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)).ConfigureAwait(false)),
-            FeedRole.Teacher => async (from, to) => DropEnded(from, await SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false)),
+            // #8163 — the host's and the teacher's commitments are the same classes the schedule cells list, so the class row says the same for them: the booked count (and the queue) is
+            // filled here as it is in those cells, while `Release.Feed.ClassRow` is on. Without it the row of a class in «Актуальне» and in the calendar had no «5/12», no «Повно».
+            FeedRole.Host => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
+            FeedRole.Teacher => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
             _ => async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to).ConfigureAwait(false)),
         };
 
