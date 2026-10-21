@@ -1010,7 +1010,9 @@
                                 {
                                     <span class="ev-roster-badge ev-roster-badge--owes">@Localizer["Detail.WalkInPay.Owes"]</span>
                                 }
-                                @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host)
+                                @* The host's row has no buttons for ANOTHER viewer (the host's word is the host's), but the host themselves must be able to answer for their own part: an occurrence opened by the clock or
+                                       by the teacher lays it Pending, and a Pending part refuses the seal (#8237). *@
+                                @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && (row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host || IsOwnRow(row)))
                                 {
                                     <span class="ev-roster-actions">
                                         <button type="button" class="ev-roster-btn ev-roster-btn--present" disabled="@_conductBusy" @onclick="@(() => MarkPresentAsync(row))">@Localizer["Detail.RosterPresent"]</button>
@@ -3110,6 +3112,10 @@
         StateHasChanged();
     }
 
+    // The row is the viewer's own part: only then may a Pending HOST row be answered here, and by self-attestation (the participant's own word), not by the host ruling on a part.
+    private bool IsOwnRow(FlowOS.Web.Attendance.RosterRowDto row) =>
+        row.ActorId is { } rowActor && _actor is { } viewer && rowActor == viewer.Value;
+
     private async Task MarkPresentAsync(FlowOS.Web.Attendance.RosterRowDto row)
     {
         if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
@@ -3118,7 +3124,9 @@
         // contradicts the row the host just watched appear (same rule AddWalkInAsync follows below).
         _notice = null;
         StateHasChanged();
-        var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
+        var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host
+            ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, actorId, CancellationToken.None)
+            : row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
             ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
             : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
@@ -3133,7 +3141,9 @@
         _conductBusy = true;
         StateHasChanged();
         if (_actor is null) return;
-        var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId!.Value, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
+        var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host && row.ActorId is { } ownActor
+            ? await AttendanceClient.DeclineOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, ownActor, CancellationToken.None)
+            : await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId!.Value, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess && result.ErrorCode == "attendance.window_not_expired")
             _notice = Localizer["Detail.MarkAbsentTooEarly"];

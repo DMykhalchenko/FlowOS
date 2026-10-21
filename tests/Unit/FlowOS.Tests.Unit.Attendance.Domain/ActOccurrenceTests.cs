@@ -693,6 +693,23 @@ public sealed class ActOccurrenceTests
     // Pending, Seal() refused, and the whole trust chain behind it died — silently, on a screen nobody was
     // looking at. These pin the way out of that, and the guards that keep it honest.
 
+    // #8237 — the class the CLOCK opened lays the host's part Pending. The host answers for it with their own word, and then — nothing else Pending — the class seals. Before the roster
+    // offered that answer, this was the one state no one could leave: «Не всі учасники підтверджені» for every role.
+    [Fact]
+    public void AnOccurrenceOpenedByTheClock_Seals_OnceTheHostConfirmsTheirOwnPart()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => occ.Seal(host, AlwaysAssembled));
+        Assert.Equal("act.cannot_seal_with_pending_parts", refused.Message);
+
+        occ.ConfirmOwnPresence(host, DateTimeOffset.UtcNow);
+        occ.Seal(host, AlwaysAssembled);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+    }
+
     [Fact]
     public void ConfirmOwnPresence_ResolvesTheCallersOwnPendingPart()
     {

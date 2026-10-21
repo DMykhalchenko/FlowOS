@@ -1609,6 +1609,10 @@ public sealed class FeedPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.RosterActionResult> DeclineOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+            => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
