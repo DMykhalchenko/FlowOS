@@ -41,6 +41,10 @@ One component, `Components/Shared/FlowFilter.razor`; ≥768 it draws the row of 
 6. **C6 — the phone**: dots under the date, the by-day list of `FlowClassRow`, the header and the segment.
 7. **C7 — data** for the missing categories (#8163).
 
+### Requests and drafts of the author (board `MyRequestsCalendar`, data #8265, view #8266)
+
+`GetMyHostingRequestsHandler` is the one reader: the author's pending `SlotHostingRequest`s, their unsent drafts with a date, and their drafts without one — apart, each with `UpdatedAt` for «збережено <date>». The group «Без дати» is ordered by `UpdatedAt`, newest first (owner 2026-10-22). Which grid day an undated draft touches is the view's call. Only the author sees any of it: a draft has no tenant, so the reader keys on the actor alone.
+
 ### `нет доски` — said once, here and in the chat
 
 1. **Creating a class from the calendar on a desktop** — `DeskCalMonth` draws no create button (the old day panel carried «Додати подію»). Until a board says where it lives, the calendar has none on ≥768; the create entry stays where the boards put it (the rail's «Меню» / «Актуальне»).
