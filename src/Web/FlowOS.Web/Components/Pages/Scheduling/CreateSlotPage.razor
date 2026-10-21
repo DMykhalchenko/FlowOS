@@ -1271,12 +1271,13 @@ else
             var description = string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim();
             var actor = await GetActorIdAsync();
 
+            // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
             await ScheduleClient.CreateSlotDraftAsync(
-                _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
-                discipline: null, hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
+                wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
+                discipline: null, wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None);
 
-            Navigation.NavigateTo("/admin/schedule");
+            Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
         }
         catch (InvalidOperationException ex)
         {
@@ -1422,10 +1423,23 @@ else
                 else if (wizard.SeriesUntil is { } untilDate)
                     untilUtc = StudioTime.EndOfDayExclusive(untilDate.ToDateTime(TimeOnly.MinValue));
 
-                await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
-                    hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                    CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink);
+                if (wizard.IsSelf)
+                {
+                    if (actor is not { } teacher)
+                        return;
+
+                    await ScheduleClient.CreateVenuelessSeriesAsync(
+                        teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
+                        discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
+                        CancellationToken.None, format: format, meetingLink: meetingLink);
+                }
+                else
+                {
+                    await ScheduleClient.CreateSlotSeriesAsync(
+                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, frequency, untilUtc, occurrenceCount,
+                        hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink);
+                }
             }
             else
             {
@@ -1435,14 +1449,27 @@ else
                     EventType.Individual => ScheduleEventType.Individual,
                     _ => ScheduleEventType.Class,
                 };
-                await ScheduleClient.CreateSlotAsync(
-                    _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
-                    wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
-                    eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
-                    format: format, meetingLink: meetingLink);
+                if (wizard.IsSelf)
+                {
+                    if (actor is not { } teacher)
+                        return;
+
+                    await ScheduleClient.CreateVenuelessSlotAsync(
+                        teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
+                        online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
+                        eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink);
+                }
+                else
+                {
+                    await ScheduleClient.CreateSlotAsync(
+                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
+                        wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
+                        eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
+                        format: format, meetingLink: meetingLink);
+                }
             }
 
-            Navigation.NavigateTo("/admin/schedule");
+            Navigation.NavigateTo(wizard.IsSelf ? "/calendar" : "/admin/schedule");
         }
         catch (InvalidOperationException ex)
         {

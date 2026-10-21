@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -54,7 +55,11 @@ public sealed record CreateSlotSeriesCommand(
     string? MeetingLink = null,
     // DEC-250 (#7423) — the payment terms, resolved once and copied unchanged onto every occurrence of the
     // series (D21-P3: "a series copies the terms"). Null = the default.
-    PaymentTerms? PaymentTerms = null);
+    PaymentTerms? PaymentTerms = null,
+    // #7431 — the address of a venue-less in-person series (the event wizard's «особисто»): the display string every occurrence carries, as CreateScheduleSlotCommand's
+    // own Location does for a single class. Null keeps today's behaviour (the hall's name, or nothing). The point is optional and shared by the occurrences.
+    string? Location = null,
+    GeoCoordinates? GeoLocation = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -212,8 +217,9 @@ public sealed class CreateSlotSeriesHandler
                 // #3330 — every occurrence this handler mints shares a RecurrenceGroupId, so it is always
                 // Series; the aggregate's own guard would refuse any other value paired with one.
                 eventType: ScheduleEventType.Series,
-                location: hall?.Name,
+                location: command.Location ?? hall?.Name,
                 ownedBy: owner,
+                geoLocation: command.GeoLocation,
                 format: command.Format,
                 meetingLink: command.MeetingLink,
                 paymentTerms: command.PaymentTerms);
