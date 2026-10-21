@@ -135,7 +135,7 @@ public sealed class FeedPageClassesFoldTests : FlowOSTestContext
         var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}&view={FeedGroupPolicy.ViewAll}{q}");
 
         cut.WaitForAssertion(() => Assert.Contains("Відкритий клас", cut.Markup));
-        Assert.Equal(expected, cut.Offers("period") && cut.Find(".ff-pill[data-category='period']").ClassName.Contains("ff-lit"));
+        Assert.Equal(expected, cut.Offers("period") && cut.Find(".ff-pill[data-category='period']").ClassList.Contains("ff-lit"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url)
