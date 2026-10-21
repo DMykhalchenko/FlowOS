@@ -136,6 +136,10 @@
 }
 
 .op-sheet-opt--sel button { color: var(--take-ink); font-weight: 600; }
+
+/* SelectPhoneMulti: a picked row keeps the ink and goes heavier (700, a row not picked 500); the selection itself is the tick box, not a green name. */
+.op-sheet-opt--multi button { font-weight: 500; }
+.op-sheet-opt--multi.op-sheet-opt--sel button { color: var(--sumi); font-weight: 700; }
 .op-sheet-opt--add button { color: var(--take-ink); }
 
 /* #6727 — in the sheet the add row is the last line of the list, under a hairline: an action, set apart
@@ -394,7 +398,7 @@
 }
 
 /* SelectPhoneMulti: «Скасувати» · the title · «Готово» on one line, the role (Detail) under the name, «N обрано · Очистити» under the list. */
-.op-sheet-title { flex: 1; text-align: center; font: 600 1.0625rem/1.2 var(--serif); color: var(--sumi); }
+.op-sheet-title { flex: 1; text-align: center; font: 600 22px/1.2 var(--serif); color: var(--sumi); }
 
 .op-sheet-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
 
@@ -407,10 +411,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 0 0;
+    min-height: 52px;
+    padding: 0 18px;
     border-top: 1px solid var(--line-1);
     color: var(--sumi-2);
-    font-size: 0.8125rem;
+    font-size: 14px;
 }
 
 /* The tick inside a filled box is paper on the green, not the row's own check ink (which would be green on green). */

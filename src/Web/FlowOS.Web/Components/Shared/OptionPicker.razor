@@ -260,7 +260,7 @@
                         {
                             var opt = o;
                             var isSel = Multiple ? _draft.Contains(opt.Value) : ValueEquals(opt.Value);
-                            <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "")" role="option" aria-selected="@isSel">
+                            <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "") @(Multiple ? "op-sheet-opt--multi" : "")" role="option" aria-selected="@isSel">
                                 <button type="button" @onclick="() => PickInSheetAsync(opt.Value)">
                                     @if (Multiple)
                                     {

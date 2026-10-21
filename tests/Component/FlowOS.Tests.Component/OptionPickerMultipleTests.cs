@@ -176,6 +176,7 @@ public sealed class OptionPickerMultipleTests : FlowOSTestContext
         cut.FindAll(".op-sheet-opt button")[2].Click();
         Assert.Empty(_emitted);
         Assert.Contains("op-sheet-opt--sel", cut.FindAll(".op-sheet-opt")[2].GetAttribute("class"));
+        Assert.Contains("op-sheet-opt--multi", cut.FindAll(".op-sheet-opt")[2].GetAttribute("class"));   // the single-choice green name is not the multiple choice's selection
 
         cut.Find(".op-sheet-done").Click();
 
