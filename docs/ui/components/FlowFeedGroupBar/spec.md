@@ -1,5 +1,7 @@
 # FlowFeedGroupBar — spec
 
+> **Owner 2026-10-22 (P0 «Оболочка», 21c; boards Actual, Main, NavPhoneHost, NavDesk) — the strip is the SPACE'S, not the feed's.** «Актуальне» is its own place of the dock, not a cell of a ring: no strip, no dots, the screen is its title in the display serif (`.me-feed-title`). The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (`FlowFeedGroupBar` over those cells); every other cell is its own screen under its own title, reached from «Меню» (and, from 1024 px, the rail). **The position-indicator dots are retired** with the ring that needed them. A student's and a teacher's sections have no strip — they are items of «Меню». What follows describes the retired ring and is kept for the space's strip only where it still applies.
+
 | field | value |
 |---|---|
 | **Type** | `FlowFeedGroupBar` |

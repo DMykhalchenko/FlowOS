@@ -73,9 +73,18 @@
        narrows ONLY the list items below them, never the ring or the search — the original "ring stays
        full-width above the split" rule (page-canon §feed item-open). A child of the master would be
        squeezed to the master's width the moment a detail opens, which was the bug. *@
+    @* Owner 2026-10-22 (P0 «Оболочка», boards Main / NavPhoneHost / NavDesk / Actual): «Актуальне» is its own place of the dock, not a cell of a ring — no strip, no dots, the screen is its title in the
+       display serif. The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (the cells of ONE space); every other cell is its own screen under its own title. *@
     @if (_actorId is not null && _tabs.Count > 0)
     {
-        <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
+        @if (SpaceTabs.Count > 1 && SpaceTabs.Any(t => t.Id == _activeId))
+        {
+            <FlowFeedGroupBar Tabs="SpaceTabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
+        }
+        else
+        {
+            <h1 class="me-feed-title">@ScreenTitle</h1>
+        }
     }
     @* #7360 — «Заняття · Зали» (D16-R1, owner Q1/Q2): a separate two-option switch above the cell body, only in the space's «Розклад» and only for a space with at
        least one hall; «Зали» replaces the cell body, the three sub-views «Відкриті · Чернетки · Усі» stay untouched under «Заняття». *@
@@ -1698,6 +1707,15 @@
 
     private IReadOnlyList<FeedGroup> _groups = [];
     private IReadOnlyList<FlowFeedTab> _tabs = [];
+
+    // The cells of one space (boards Main / NavDesk): Оплати · Розклад · Абонементи, in that order, those the person's role opens.
+    private static readonly string[] SpaceTabIds = [FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.MembershipsId];
+
+    private IReadOnlyList<FlowFeedTab> SpaceTabs => [.. SpaceTabIds.Select(id => _tabs.FirstOrDefault(t => t.Id == id)).OfType<FlowFeedTab>()];
+
+    private string ScreenTitle => _activeId == FeedGroupPolicy.ActualId || _cell is null
+        ? Shared["Nav.Actual"].Value
+        : Localizer[_cell.LabelKey].Value;
     private string? _activeId;
     // The ring cell that is lit (_cell) and the group whose rows are on screen (_active). They are the same
     // group except on a cell with sub-views (§6a-subview, #6267), where _active is the chosen sub-view —

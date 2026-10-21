@@ -45,7 +45,6 @@
    neighbour's height to be FIXED. Otherwise one shrinking box silently dislocates every plate below it,
    and the symptom appears three surfaces away from its cause. */
 .me-shell ::deep .fr,
-.me-shell ::deep .fgb-dots,
 .me-shell ::deep .ftb {
     flex: 0 0 auto;
 }
@@ -96,24 +95,6 @@
        same declaration in both consumers, and a border cannot be faded at its ends. */
     padding-top: 5px;
     padding-bottom: 5px;
-}
-
-/* Position-indicator dots (#2904) belong to the ring, so they PIN WITH it (#2936): sticky right under
-   the ring band, opaque, and tight against it — not a loose row in normal flow that scrolls away while
-   the ring stays (which read as a gap opening between the ring and the search, and dots sliding off on
-   their own). The search plate (.ftb) pins just below this. */
-.me-shell ::deep .fgb-dots {
-    position: sticky;
-    top: 38px;
-    z-index: 1;
-    /* Same edge law as the ring above and the search below (§6a-edge, #2975): the three plates are one
-       pinned stack, so they must dissolve into the page tone identically or the stack shows a step
-       where one plate ends harder than its neighbour. */
-    background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
-    margin-top: 0;
-    padding-top: 4px;
-    /* #7218 — was 6px: the band is 13px now (4 + 7 + 2) and the plate below pins at top: 51 (38 + 13), still flush. */
-    padding-bottom: 2px;
 }
 
 /* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
@@ -659,3 +640,22 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     }
 }
 
+/* Boards Actual / Main: the screen's title in the display serif — the only thing above the first block of a cell that has no strip. */
+.me-feed-title {
+    margin: 0;
+    padding: 20px 16px 8px;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--sumi);
+}
+
+/* P0 «Оболочка»: the dots row is gone, so the search plate pins right under whatever sits above it — the space's strip (38px) or, on a cell with only a title, the top of the scrollport. */
+.me-shell ::deep .ftb {
+    top: 38px;
+}
+
+.me-shell:has(.me-feed-title) ::deep .ftb {
+    top: 0;
+}
