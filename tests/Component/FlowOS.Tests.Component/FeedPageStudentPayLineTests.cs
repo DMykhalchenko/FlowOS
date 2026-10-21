@@ -60,6 +60,17 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cr .cr-al"));
     }
 
+    // #8147: a class the person WAITS for is their own row in «Актуальне» — state «у черзі · N», no booking, no payment line.
+    [Fact]
+    public void AClassThePersonWaitsFor_ShowsInQueueAndThePlace_OnTheStudentsFeed()
+    {
+        var item = Item(BookingPaymentMark.None, dueKopecks: null, payBy: null) with { BookingId = null, QueuePlace = 2 };
+        var cut = RenderStudentFeed(item, classRowOn: true);
+
+        Assert.Equal("in queue · 2", cut.Find(".cr .cr-s").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".cr .cr-al"));
+    }
+
     [Fact]
     public void WithTheClassRowOff_ThereIsNoRowAndNoLine()
     {

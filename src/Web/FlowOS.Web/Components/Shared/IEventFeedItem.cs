@@ -87,6 +87,10 @@ public interface IEventFeedItem : IFeedItem
     // #8150 — what an AwaitingPayment booking still owes and by when (the order's «Оплатіть до»; null = no deadline), for the student's own row line. Only
     // StudentCommitmentFeedSource fills them; null on every other projection.
     long? PaymentDueKopecks => null;
+
+    // #8147 — the viewer's OWN place in the line for a class they wait for (1 = next), null = they do not wait for it. A person waiting has no booking, so this is what
+    // makes the row theirs: the class row says «у черзі · N». Not QueueCount — that is how many wait in all, for the host's «+N».
+    int? ViewerQueuePlace => null;
     DateTimeOffset? PayByUtc => null;
 
     // #4936 / DEC-105 — whether the row's instructor is a GUEST at StudioName rather than a resident:

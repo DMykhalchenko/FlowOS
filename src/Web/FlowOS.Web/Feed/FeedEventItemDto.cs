@@ -47,7 +47,9 @@ public sealed record FeedEventItemDto(
     int? QueueCount = null,
     // #8150 — see IEventFeedItem.PaymentDueKopecks / PayByUtc.
     long? DueKopecks = null,
-    DateTimeOffset? PayBy = null) : IEventFeedItem
+    DateTimeOffset? PayBy = null,
+    // #8147 — see IEventFeedItem.ViewerQueuePlace.
+    int? QueuePlace = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -68,4 +70,5 @@ public sealed record FeedEventItemDto(
     int? IEventFeedItem.QueueCount => QueueCount;
     long? IEventFeedItem.PaymentDueKopecks => DueKopecks;
     DateTimeOffset? IEventFeedItem.PayByUtc => PayBy;
+    int? IEventFeedItem.ViewerQueuePlace => QueuePlace;
 }

@@ -1146,6 +1146,7 @@ builder.Services.AddScoped<IMessengerAdminClient, MessengerAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentCommitmentFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.StudentQueuedFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TrustReflectionFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.ClientsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherCommitmentFeedSource>();

@@ -5145,6 +5145,9 @@
   <data name="ClassRow.StateBooked" xml:space="preserve">
     <value>записано</value>
   </data>
+  <data name="ClassRow.StateQueued" xml:space="preserve">
+    <value>у черзі · {0}</value>
+  </data>
   <data name="ClassRow.StateFull" xml:space="preserve">
     <value>Повно</value>
   </data>
