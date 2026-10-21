@@ -302,3 +302,93 @@
     border-bottom-color: var(--take);
 }
 
+
+/* ── #8179 multiple choice: the picked options are chips WITH × in the field, the chevron trigger fills the rest of the line ── */
+.op-anchor--multi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 12px;
+    border: 1.5px solid var(--line-1);
+    border-radius: 12px;
+    min-height: 48px;
+}
+
+.op-anchor--multi:has(.op-sheet-trigger[aria-expanded="true"]) { border-color: var(--take); }
+
+.op-anchor--multi .op-sheet-trigger {
+    flex: 1 1 96px;
+    width: auto;
+    border-bottom: none;
+}
+
+.op-picked {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 0 0 12px;
+    border: 1px solid var(--take);
+    border-radius: 999px;
+    background: var(--take-lo);
+    color: var(--take-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.op-picked-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.op-picked-x:focus-visible, .op-clear:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+
+.op-clear { min-height: 44px; }
+
+.op-pop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 12px;
+    border-top: 1px solid var(--line-1);
+    color: var(--sumi-2);
+    font-size: 0.8125rem;
+}
+
+.op-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+}
+
+.op-sheet-done { font-weight: 600; }
+
+/* The tick box on the left of a multiple-choice row: filled green with the check when picked, an empty square when not (SelectDesk). */
+.op-check {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--line-1);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--paper);
+}
+
+.op-check--on {
+    border-color: var(--take);
+    background: var(--take);
+}

@@ -1818,6 +1818,18 @@ Submitted: {SubmittedAt}</value>
   <data name="EventMode.SelfFallback" xml:space="preserve">
     <value>Me</value>
   </data>
+  <data name="Common.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Picker.Remove" xml:space="preserve">
+    <value>Remove: {0}</value>
+  </data>
+  <data name="Picker.Selected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
   <data name="Picker.SlotLabel" xml:space="preserve">
     <value>Event</value>
   </data>
