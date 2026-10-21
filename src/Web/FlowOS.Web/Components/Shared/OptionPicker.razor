@@ -133,7 +133,7 @@
                 @if (Multiple)
                 {
                     @* #8179 / D47-L2 — the picked options are chips WITH × in the field itself; the chevron trigger stays the opener and
-                       is never nested in a chip (a button inside a button). «Очистити» sits beside them as soon as anything is picked. *@
+                       is never nested in a chip (a button inside a button). «Очистити» is ONE, at the foot of the list (board SelectDesk). *@
                     @foreach (var picked in PickedOptions)
                     {
                         var chosen = picked;
@@ -145,10 +145,6 @@
                                 <FlowIcon Name="close" Size="14" />
                             </button>
                         </span>
-                    }
-                    @if (Picked.Count > 0)
-                    {
-                        <button type="button" class="flow-btn-link op-clear" disabled="@Disabled" @onclick="ClearPickedAsync">@Shared["Common.Clear"]</button>
                     }
                 }
                 <button type="button" class="op-sheet-trigger @(Multiple ? "op-sheet-trigger--multi" : null)" @ref="_triggerRef" disabled="@Disabled"
@@ -188,6 +184,12 @@
                                 <li id="@RowId(idx)" class="op-pop-opt @(isSel ? "op-pop-opt--sel" : "") @(_cursor == idx ? "op-pop-opt--cur" : "")"
                                     role="option" aria-selected="@(isSel ? "true" : "false")"
                                     @onclick="() => PickInPopoverAsync(opt.Value)">
+                                    @if (Multiple)
+                                    {
+                                        <span class="op-check @(isSel ? "op-check--on" : null)" aria-hidden="true">
+                                            @if (isSel) { <FlowIcon Name="check" Size="14" /> }
+                                        </span>
+                                    }
                                     @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
                                     {
                                         <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
@@ -197,7 +199,7 @@
                                         <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
                                     }
                                     <span>@opt.Label</span>
-                                    @if (isSel)
+                                    @if (isSel && !Multiple)
                                     {
                                         <FlowIcon Name="check" Size="16" />
                                     }
@@ -255,6 +257,12 @@
                             var isSel = Multiple ? _draft.Contains(opt.Value) : ValueEquals(opt.Value);
                             <li class="op-sheet-opt @(isSel ? "op-sheet-opt--sel" : "")" role="option" aria-selected="@isSel">
                                 <button type="button" @onclick="() => PickInSheetAsync(opt.Value)">
+                                    @if (Multiple)
+                                    {
+                                        <span class="op-check @(isSel ? "op-check--on" : null)" aria-hidden="true">
+                                            @if (isSel) { <FlowIcon Name="check" Size="14" /> }
+                                        </span>
+                                    }
                                     @if (!string.IsNullOrWhiteSpace(opt.AvatarUrl))
                                     {
                                         <img class="op-sheet-avatar" src="@opt.AvatarUrl" alt="" />
@@ -264,7 +272,7 @@
                                         <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
                                     }
                                     <span>@opt.Label</span>
-                                    @if (isSel)
+                                    @if (isSel && !Multiple)
                                     {
                                         <FlowIcon Name="check" Size="16" />
                                     }

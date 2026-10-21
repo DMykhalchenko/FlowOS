@@ -78,6 +78,8 @@ public sealed class OptionPickerMultipleTests : FlowOSTestContext
         Assert.Equal(["olena", "maria"], _emitted.Last());
         Assert.Equal(["Olena Koval", "Maria Bondar"], Chips(cut));   // in the order they were picked
         Assert.Equal("true", cut.FindAll(".op-pop-opt")[0].GetAttribute("aria-selected"));
+        Assert.Single(cut.FindAll(".op-pop-opt")[0].QuerySelectorAll(".op-check--on"));
+        Assert.Empty(cut.FindAll(".op-pop-opt")[0].QuerySelectorAll(":scope > svg"));   // the tick is the box on the left, no ✓ on the right
     }
 
     [Fact]
@@ -106,14 +108,15 @@ public sealed class OptionPickerMultipleTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Clear_AppearsOnlyOnceSomethingIsPicked_AndEmptiesTheList()
+    public void Clear_IsOne_AtTheFootOfTheList_AppearsOnceSomethingIsPicked_AndEmptiesTheList()
     {
         var cut = RenderPicker();
+        Open(cut);
         Assert.Empty(cut.FindAll(".op-clear"));
 
-        Open(cut);
         cut.FindAll(".op-pop-opt")[1].Click();
-        Assert.NotEmpty(cut.FindAll(".op-anchor > .op-clear"));
+        Assert.Single(cut.FindAll(".op-clear"));
+        Assert.Empty(cut.FindAll(".op-anchor > .op-clear"));   // not a second one beside the chips (SelectDesk draws one)
         Assert.Contains("1 selected", cut.Find(".op-pop-foot").TextContent);
 
         cut.Find(".op-pop-foot .op-clear").Click();
