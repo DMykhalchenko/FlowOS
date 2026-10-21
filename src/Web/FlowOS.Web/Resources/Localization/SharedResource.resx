@@ -2772,6 +2772,39 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.PriceInvalid" xml:space="preserve">
     <value>The price is a whole number of hryvnias, from 1 to 1,000,000.</value>
   </data>
+  <data name="Wizard.Premises.Hours" xml:space="preserve">
+    <value>Hours for rent</value>
+  </data>
+  <data name="Wizard.Premises.HoursDaily" xml:space="preserve">
+    <value>Daily 8–22</value>
+  </data>
+  <data name="Wizard.Premises.HoursWeekdays" xml:space="preserve">
+    <value>Weekdays 9–21</value>
+  </data>
+  <data name="Wizard.Premises.HoursCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Wizard.Premises.HoursOpen" xml:space="preserve">
+    <value>open</value>
+  </data>
+  <data name="Wizard.Premises.HoursClosed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="Wizard.Premises.HoursFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Wizard.Premises.HoursTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Wizard.Premises.HoursSpanInvalid" xml:space="preserve">
+    <value>{0}: «To» must be later than «From».</value>
+  </data>
+  <data name="Wizard.Premises.HoursNoDay" xml:space="preserve">
+    <value>Open at least one day — a hall with no hours is not rented.</value>
+  </data>
+  <data name="Wizard.Premises.NoEvening" xml:space="preserve">
+    <value>The hours end before the evening — there is no evening price.</value>
+  </data>
   <data name="Halls.Mode.Classes" xml:space="preserve">
     <value>Classes</value>
   </data>

@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.phk { display: flex; flex-direction: column; gap: 0.75rem; }
+.phk-days { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.phk-day {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, auto) 1fr 1fr;
+    align-items: end;
+    gap: 0.75rem;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.25rem;
+}
+
+.phk-open {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sumi-2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.phk-open--on { color: var(--take-ink); }
+.phk-open:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+.phk-name { font-weight: 600; text-transform: capitalize; }
+.phk-state { font-size: 0.8125rem; }
+.phk-day--bad { border-bottom-color: var(--ouchre-ink); }
+.phk-err { margin: 0; font-size: 0.8125rem; color: var(--ouchre-ink); }
