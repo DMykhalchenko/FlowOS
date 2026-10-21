@@ -36,7 +36,6 @@ src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/FlowCard.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor.css	6
 src/Web/FlowOS.Web/Components/Shared/FlowDock.razor.css	5
-src/Web/FlowOS.Web/Components/Shared/FlowFeedGroupBar.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowLanguageSwitcher.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor.css	9
 src/Web/FlowOS.Web/Components/Shared/FlowMasterDetail.razor.css	1

@@ -56,47 +56,15 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
         Assert.Equal("Розклад", cut.Find(".fr-active-label").TextContent);
     }
 
-    // #2904 — the position-indicator dots: one per resolved cell, so the side-fade doesn't read as
-    // «that's all» on a long ring. The anchor («Актуальне») dot and the active dot carry their own marks.
+    // Owner 2026-10-22 (P0 «Оболочка»): the ring has no position-indicator dots — the strip is the space's three text tabs.
     [Fact]
-    public void Dots_RenderOnePerTab_WithAnchorAndActiveMarked()
+    public void TheRing_DrawsNoPositionDots()
     {
         var cut = Render<FlowFeedGroupBar>(ps => ps
             .Add(p => p.Tabs, ThreeTabs)
-            .Add(p => p.ActiveId, "schedule")
-            .Add(p => p.AnchorId, "actual"));
+            .Add(p => p.ActiveId, "schedule"));
 
-        Assert.Equal(3, cut.FindAll(".fgb-dot").Count);          // one per cell — the density cue
-        Assert.Single(cut.FindAll(".fgb-dot--anchor"));          // «Актуальне» is the single anchor dot
-        Assert.Single(cut.FindAll(".fgb-dot--on"));              // the active cell's dot is filled
-
-        // The anchor dot and the active dot are DIFFERENT dots here (active = schedule, anchor = actual).
-        var anchor = cut.Find(".fgb-dot--anchor");
-        Assert.DoesNotContain("fgb-dot--on", anchor.GetAttribute("class"));
-    }
-
-    [Fact]
-    public void Dots_AnchorAndActive_AreTheSameDot_WhenActualIsActive()
-    {
-        var cut = Render<FlowFeedGroupBar>(ps => ps
-            .Add(p => p.Tabs, ThreeTabs)
-            .Add(p => p.ActiveId, "actual")
-            .Add(p => p.AnchorId, "actual"));
-
-        var anchor = cut.Find(".fgb-dot--anchor");
-        Assert.Contains("fgb-dot--on", anchor.GetAttribute("class")); // fully lit: anchor AND active
-    }
-
-    // A single-cell ring (a student before any follows, or a lone facet) needs no density cue — the dots
-    // row is suppressed rather than showing one lonely dot.
-    [Fact]
-    public void Dots_Suppressed_WhenSingleTab()
-    {
-        var cut = Render<FlowFeedGroupBar>(ps => ps
-            .Add(p => p.Tabs, new[] { new FlowFeedTab("actual", "Актуальне", 1) })
-            .Add(p => p.ActiveId, "actual")
-            .Add(p => p.AnchorId, "actual"));
-
+        Assert.NotEmpty(cut.FindAll(".fr-active-label"));     // the positive half: the ring IS on screen
         Assert.Empty(cut.FindAll(".fgb-dots"));
     }
 

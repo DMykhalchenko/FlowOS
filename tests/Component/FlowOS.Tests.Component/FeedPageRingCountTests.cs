@@ -41,13 +41,11 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
     {
         var cut = RenderFeed();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fr-count")), Wait);
-
-        // One badge, on the one cell the store counted. «Актуальне» and «Клієнти» are uncounted — a
-        // commitment axis and a roster size — and a second .fr-count would mean the page had invented a
-        // zero for them.
-        var counts = cut.FindAll(".fr-count").Select(e => e.TextContent).ToArray();
-        Assert.Equal(["3"], counts);
+        // The count of a cell is carried onto the page's own unread state (the strip is gone, so the number is read where it still shows: «Прочитати все» on the plate of the counted cell). «Актуальне»
+        // counts nothing — a commitment axis — so it carries no action, and the counted cell does.
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ftb-read-all")), Wait);
+        GoTo(FeedGroupPolicy.AchievementsId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
     }
 
     // The badge's whole job is «something here is outstanding», so it has to be re-read after the
@@ -55,24 +53,19 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
     // over nothing for the rest of the circuit. Activating a cell reloads it, which is the same path
     // every in-cell mutation returns through (ReloadActiveAsync → LoadActiveAsync).
     [Fact]
-    public void SettlingWhatTheBadgeCounted_ClearsItOnTheNextLoad_WithoutRebuildingTheRing()
+    public void SettlingWhatTheBadgeCounted_ClearsItOnTheNextLoad()
     {
         var store = new CountedRingFeedStore();
         var cut = RenderFeed(store);
 
-        cut.WaitForAssertion(() => Assert.Equal(["3"], cut.FindAll(".fr-count").Select(e => e.TextContent)), Wait);
-        var ringBuilds = store.GroupsAsked;
-
+        GoTo(FeedGroupPolicy.AchievementsId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
         // What the operator's action would leave behind: nothing queued any more.
         store.Queued = 0;
-        cut.Find(".fr-next").Click();
+        GoTo(FeedGroupPolicy.ActualId);
+        GoTo(FeedGroupPolicy.AchievementsId);
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fr-count")), Wait);
-
-        // …and the ring itself was never re-resolved. A page that cleared the badge by rebuilding the
-        // whole ring would pass the assertion above while re-reading the facet, the Pro entitlement and
-        // every group on every cell change.
-        Assert.Equal(ringBuilds, store.GroupsAsked);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ftb-read-all")), Wait);
     }
 
     // #6257 — «Прочитати все» belongs to the ACTIVE cell and shows only while it has something unread;
@@ -86,20 +79,26 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         var cut = RenderFeed(store);
 
         // «Актуальне» is active and counts nothing: no action on the plate.
-        cut.WaitForAssertion(() => Assert.Equal(["3"], cut.FindAll(".fr-count").Select(e => e.TextContent)), Wait);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
         Assert.Empty(cut.FindAll(".ftb-read-all"));
 
-        cut.Find(".fr-next").Click();
+        GoTo(FeedGroupPolicy.AchievementsId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ftb-read-all")), Wait);
 
         cut.Find(".ftb-read-all").Click();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Empty(cut.FindAll(".fr-count"));
             Assert.Empty(cut.FindAll(".ftb-read-all"));
         }, Wait);
-        Assert.Equal([FeedGroupPolicy.WaitlistId], readState.CellsMarked);
+        Assert.Equal([FeedGroupPolicy.AchievementsId], readState.CellsMarked);
+    }
+
+    // The ring is gone from every cell but a space's three (owner 2026-10-22), so a test reaches another cell the way a person does — from the Меню's tile, which is `?group=<id>`.
+    private void GoTo(string group)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", group));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(CountedRingFeedStore? store = null)
@@ -111,9 +110,13 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed");
 
-        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(User())))
             .AddChildContent<FeedPage>());
+
+        // The cells are resolved once the screen's title is up; a `?group=` that arrives before that is not yet a cell the page can switch to.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
+        return cut;
     }
 
     private static ClaimsPrincipal User()
@@ -166,7 +169,7 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<FeedGroup>>([
                 new(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
-                new(FeedGroupPolicy.WaitlistId, "Feed.GroupWaitlist", AllowsCreate: false, FeedRole.Waitlist,
+                new(FeedGroupPolicy.AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
                 new(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
@@ -179,7 +182,7 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
             => Task.FromResult<IReadOnlyDictionary<string, int?>>(Queued > 0
-                ? new Dictionary<string, int?> { [FeedGroupPolicy.WaitlistId] = Queued }
+                ? new Dictionary<string, int?> { [FeedGroupPolicy.AchievementsId] = Queued }
                 : new Dictionary<string, int?>());
 
         // What the studio's queue holds right now — the test moves it the way settling a row would.

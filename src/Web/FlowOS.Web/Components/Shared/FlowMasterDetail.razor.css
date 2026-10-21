@@ -87,7 +87,7 @@
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        background: var(--paper-2);
+        background: var(--sheet-grad);
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
         /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
@@ -140,7 +140,7 @@
            wide detail (the calendar EventDetail's «Заняття вже відбулося»/booking status, a client card's
            edit block) came to rest under the dock-fade tone (#3333). */
         padding-bottom: var(--dock-fade-h);
-        background: var(--paper-2);
+        background: var(--sheet-grad);
         /* The pane owns its own scroll (#3300): the shell clamps to viewport height + overflow:hidden
            when a detail is open, so a detail taller than the viewport (the client card's private note +
            edit block ran past the bottom) must scroll inside the pane, not be clipped. min-height:0 lets
