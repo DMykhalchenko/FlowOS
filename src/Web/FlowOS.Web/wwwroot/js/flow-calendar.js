@@ -137,4 +137,10 @@ export function placeGrid(root) {
         if (el.dataset.left !== undefined) el.style.left = `${num(el, 'left')}%`;
         if (el.dataset.width !== undefined) el.style.width = `${num(el, 'width')}%`;
     }
+    // The hours scroll in their own container; it opens at the current hour once per week shown, so a re-render does not throw the reader back.
+    for (const scroller of root.querySelectorAll('.fcal-wgrid-scroll[data-week]')) {
+        if (scroller.dataset.opened === scroller.dataset.week) continue;
+        scroller.dataset.opened = scroller.dataset.week;
+        scroller.scrollTop = HOUR * num(scroller, 'openAt');
+    }
 }

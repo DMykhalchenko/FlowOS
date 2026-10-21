@@ -332,6 +332,43 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task FormatFilter_OffersTheFormatsTheWindowCarries_AndNarrowsByThem()
+    {
+        var today = StudioToday;
+        TestCalItem[] items =
+        [
+            Class("Hall", today, "hatha"),
+            Class("Room", today, "hatha") with { FormatValue = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online },
+            Class("Both", today, "hatha") with { FormatValue = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid },
+        ];
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        Assert.Equal(3, LinesOnToday(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-row .ff-pill[data-category='format']").Click());
+        Assert.Equal(3, cut.FindAll(".ff-pop [role='checkbox']").Count);
+        await cut.InvokeAsync(() => cut.FindAll(".ff-pop [role='checkbox']")[0].Click());
+        Assert.Equal(1, LinesOnToday(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".ff-reset").Click());
+        Assert.Equal(3, LinesOnToday(cut));
+    }
+
+    [Fact]
+    public async Task FormatFilter_IsNotOffered_WhenTheWindowIsOneFormat()
+    {
+        var today = StudioToday;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([Class("A", today, "hatha"), Class("B", today, "vinyasa")])));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+
+        Assert.Empty(cut.FindAll(".ff-row .ff-pill[data-category='format']"));
+    }
+
+    [Fact]
     public async Task RoleFilter_IsNotOffered_WhenTheWindowCarriesOneRoleOnly()
     {
         var today = StudioToday;
@@ -1945,8 +1982,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         CalendarEventSource SourceValue = CalendarEventSource.Own,
         int? ClosedCount = null,
         string? DisciplineKeyValue = null,
-        CalendarEventRole? RoleValue = null) : IEventFeedItem
+        CalendarEventRole? RoleValue = null,
+        FlowOS.BuildingBlocks.Domain.Online.ClassFormat FormatValue = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson) : IEventFeedItem
     {
+        FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => FormatValue;
         string? IEventFeedItem.DisciplineKey => DisciplineKeyValue;
         CalendarEventRole? IEventFeedItem.CalendarRole => RoleValue;
         bool IEventFeedItem.IsIndividual => IndividualFlag;

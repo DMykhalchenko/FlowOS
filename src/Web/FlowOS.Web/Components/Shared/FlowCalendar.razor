@@ -5,6 +5,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<FlowCalendar<TItem>> Logger
@@ -350,6 +351,8 @@
                     </span>
                 }
             </div>
+            @* The head stays put; the hours scroll in their own container (board DeskCalWeek: the page does not scroll). It opens on the current hour in the current week, on its first line otherwise. *@
+            <div class="fcal-wgrid-scroll" data-week="@(_weekDays.Count > 0 ? _weekDays[0].Date.ToString("yyyy-MM-dd") : "")" data-open-at="@WeekOpenAtHour">
             <div class="fcal-wgrid-body" data-hours="@(WeekEndHour - WeekStartHour)">
                 <div class="fcal-wgrid-hours" aria-hidden="true">
                     @for (var h = WeekStartHour; h <= WeekEndHour; h++)
@@ -384,6 +387,7 @@
                         }
                     </div>
                 }
+            </div>
             </div>
         </div>
         <div class="fcal-week@(weekEmpty ? " fcal-week--empty" : "")">
@@ -536,6 +540,17 @@
 
     // ── #8201 C4 — the week's time grid ───────────────────────────────────────────────────────────────────
     // The board draws 07:00–21:00; a class outside that range widens it (a 06:30 or a 22:00 never vanishes off the grid).
+    // Hours from the grid's first line to where the scroll opens: an hour before now in the current week, the first line otherwise.
+    private string WeekOpenAtHour
+    {
+        get
+        {
+            var now = StudioTime.ToDisplay(DateTimeOffset.UtcNow);
+            var current = _weekDays.Any(d => d.IsToday);
+            return (current ? Math.Max(0, now.Hour - 1 - WeekStartHour) : 0).ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
     private int WeekStartHour => Math.Min(7, _weekDays.SelectMany(d => d.Items).Select(i => StudioTime.ToDisplay(i.StartUtc).Hour).DefaultIfEmpty(7).Min());
 
     private int WeekEndHour
@@ -654,10 +669,11 @@
     private string _query = string.Empty;
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _roles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _formats = new(StringComparer.OrdinalIgnoreCase);
 
     private bool ShowFilterRow => !RangeMode && _state == CalState.Loaded;
 
-    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _roles.Count > 0;
+    private bool Narrowed => _query.Length > 0 || _disciplines.Count > 0 || _roles.Count > 0 || _formats.Count > 0;
 
     private IReadOnlyList<FilterOption> DisciplineOptions
     {
@@ -689,6 +705,11 @@
             if (roleOptions.Count >= 2)
                 categories.Add(new("role", Localizer["Filter.Category.Role"].Value, "clients", FilterCategoryKind.Multi,
                     roleOptions, [.. roleOptions.Where(o => _roles.Contains(o.Key)).Select(o => o.Key)]));
+            // «Формат» (DeskCalWeek / DeskCalMonth): the wizard's three words, drawn when the window carries two or more of them — one format has nothing to narrow to.
+            var formatOptions = FormatOptions;
+            if (formatOptions.Count >= 2)
+                categories.Add(new("format", Shared["Wizard.Where.Format"].Value, "online", FilterCategoryKind.Multi,
+                    formatOptions, [.. formatOptions.Where(o => _formats.Contains(o.Key)).Select(o => o.Key)]));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -696,6 +717,17 @@
             return categories;
         }
     }
+
+    private IReadOnlyList<FilterOption> FormatOptions => [.. _loaded
+        .Select(i => i.ClassFormat)
+        .Distinct()
+        .Order()
+        .Select(f => new FilterOption(f.ToString().ToLowerInvariant(), Shared[f switch
+        {
+            FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online => "Wizard.Where.Online",
+            FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid => "Wizard.Where.Hybrid",
+            _ => "Wizard.Where.Offline",
+        }].Value))];
 
     private IReadOnlyList<FilterOption> RoleOptions => [.. _loaded
         .Select(i => i.CalendarRole)
@@ -730,6 +762,11 @@
                 foreach (var key in change.Values)
                     _roles.Add(key);
                 break;
+            case "format":
+                _formats.Clear();
+                foreach (var key in change.Values)
+                    _formats.Add(key);
+                break;
             case "discipline":
                 _disciplines.Clear();
                 foreach (var key in change.Values)
@@ -747,6 +784,7 @@
         _query = string.Empty;
         _disciplines.Clear();
         _roles.Clear();
+        _formats.Clear();
         Rebuild();
         return Task.CompletedTask;
     }
@@ -788,6 +826,7 @@
                 && !(_hideClosed && IsClosed(i))
                 && (_query.Length == 0 || FeedFilter.MatchesText(i, _query))
                 && (_disciplines.Count == 0 || FeedFilter.MatchesDisciplines(i, _disciplines))
+                && (_formats.Count == 0 || _formats.Contains(i.ClassFormat.ToString().ToLowerInvariant()))
                 && (_roles.Count == 0 || (i.CalendarRole is { } role && _roles.Contains(RoleKey(role)))))];
     }
 

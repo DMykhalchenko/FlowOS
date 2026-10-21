@@ -1261,3 +1261,24 @@
         background: var(--rose-ink);
     }
 }
+
+/* #8201 C2b — from 768 the old «Фільтр подій» tags «Завершені / Закриті» are gone (owner, 2026-10-21): the filter row above the grid is the one filter. What stays is the followed
+   teachers' / studios' chips — a persisted choice with no other way to undo it — and the block with them is drawn only when they exist. */
+@media (min-width: 768px) {
+    .fcal-chip--past,
+    .fcal-chip--closed { display: none; }
+
+    .fcal-filter:not(:has(.fcal-chip--teacher)) { display: none; }
+}
+
+/* #8201 C2b — from 1024 the page does not scroll: the header, the filter row and the day names are one still zone, and only the hours scroll, in their own container
+   (board DeskCalWeek). The chain .flow-content → .cal-shell → .fmd → .fmd-master hands its height down in app.css. */
+@media (min-width: 1024px) {
+    .fcal-shell--week { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+    .fcal-shell--week .fcal-header,
+    .fcal-shell--week .fcal-filter-row,
+    .fcal-shell--week .fcal-filter { flex: none; }
+    .fcal-shell--week .fcal-wgrid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
+    .fcal-shell--week .fcal-wgrid-head { flex: none; }
+    .fcal-shell--week .fcal-wgrid-scroll { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+}
