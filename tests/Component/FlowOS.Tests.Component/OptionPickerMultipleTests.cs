@@ -184,6 +184,36 @@ public sealed class OptionPickerMultipleTests : FlowOSTestContext
     }
 
     [Fact]
+    public void OnAPhone_TheSheetHasATitle_ACountAndOneClear_AndClearIsPartOfTheDraft()
+    {
+        var cut = RenderPicker(desktop: false, initial: new[] { "maria", "olena" });
+        Open(cut);
+
+        Assert.Equal("Free for", cut.Find(".op-sheet-title").TextContent.Trim());
+        Assert.Contains("2 selected", cut.Find(".op-sheet-foot").TextContent);
+
+        cut.Find(".op-sheet-foot .op-clear").Click();
+        Assert.Empty(_emitted);                                  // a draft: nothing applied before «Готово»
+        Assert.Contains("0 selected", cut.Find(".op-sheet-foot").TextContent);
+
+        cut.Find(".op-sheet-done").Click();
+        Assert.Empty(_emitted.Last());
+    }
+
+    [Fact]
+    public void ADetail_IsShownUnderTheName_OnThePhone()
+    {
+        Module(desktop: false);
+        var cut = Render<OptionPicker<string>>(p => p
+            .Add(x => x.Options, new List<PickerOption<string>> { new("a", "Valeria T.", Detail: "teacher"), new("b", "Ostap H.") })
+            .Add(x => x.Multiple, true)
+            .Add(x => x.Values, []));
+        Open(cut);
+
+        Assert.Equal("teacher", Assert.Single(cut.FindAll(".op-sheet-opt .op-detail")).TextContent.Trim());
+    }
+
+    [Fact]
     public void OnAPhone_CancelLeavesTheValueAsItWas()
     {
         var cut = RenderPicker(desktop: false, initial: new[] { "maria" });

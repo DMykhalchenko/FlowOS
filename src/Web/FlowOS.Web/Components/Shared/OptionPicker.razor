@@ -199,6 +199,10 @@
                                         <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
                                     }
                                     <span>@opt.Label</span>
+                                    @if (!string.IsNullOrWhiteSpace(opt.Detail))
+                                    {
+                                        <span class="op-detail">· @opt.Detail</span>
+                                    }
                                     @if (isSel && !Multiple)
                                     {
                                         <FlowIcon Name="check" Size="16" />
@@ -241,6 +245,7 @@
                         @* The phone's multiple choice is a DRAFT: «Готово» (top right) applies it, «Скасувати» and a swipe leave the value as it was (PickerRules). *@
                         <div class="op-sheet-bar">
                             <button type="button" class="flow-btn-link" @onclick="CloseSheetAsync">@Shared["Common.Cancel"]</button>
+                            <span class="op-sheet-title">@(Label ?? Placeholder)</span>
                             <button type="button" class="flow-btn-link op-sheet-done" @onclick="ApplyDraftAsync">@Shared["Common.Done"]</button>
                         </div>
                     }
@@ -271,7 +276,13 @@
                                     {
                                         <span class="flow-el-dot flow-el-@(opt.Color.ToLowerInvariant())"></span>
                                     }
-                                    <span>@opt.Label</span>
+                                    <span class="op-sheet-text">
+                                        <span>@opt.Label</span>
+                                        @if (!string.IsNullOrWhiteSpace(opt.Detail))
+                                        {
+                                            <span class="op-detail">@opt.Detail</span>
+                                        }
+                                    </span>
                                     @if (isSel && !Multiple)
                                     {
                                         <FlowIcon Name="check" Size="16" />
@@ -288,6 +299,16 @@
                             </li>
                         }
                     </ul>
+                    @if (Multiple)
+                    {
+                        <div class="op-sheet-foot">
+                            <span>@Shared["Picker.Selected", _draft.Count]</span>
+                            @if (_draft.Count > 0)
+                            {
+                                <button type="button" class="flow-btn-link op-clear" @onclick="() => _draft = []">@Shared["Common.Clear"]</button>
+                            }
+                        </div>
+                    }
                 </FlowSheet>
             }
             break;
