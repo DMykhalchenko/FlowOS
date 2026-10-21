@@ -710,6 +710,50 @@ public sealed class ActOccurrenceTests
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
     }
 
+    // #8237 / trust — the host's OWN answer must move trust exactly as an occurrence the host opened by hand would: the edges depend on who is Present and platform-rooted, never on whether
+    // the host's presence was anchored at the opening or attested afterwards. A clock-opened class whose host confirms themselves, with a teacher and a student marked, raises all three edges.
+    [Fact]
+    public void AClockOpenedClass_WhoseHostConfirmsThemselves_RaisesTheSameEdgesAsAHandOpenedOne()
+    {
+        static List<(TrustSubjectRef From, TrustSubjectRef To, ActRole Kind)> Edges(ActOccurrence occ) =>
+            [.. occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Select(e => (e.From, e.To, e.EdgeKind))];
+
+        var host = ASubject();
+        var teacher = ASubject();
+        var student = ASubject();
+
+        var byHand = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        byHand.RecordTeacherPresent(teacher, host);
+        byHand.RecordStudentPresent(student, host, CommitKind.Booked);
+        byHand.Seal(host, Mutual);
+
+        var byClock = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        byClock.RecordTeacherPresent(teacher, host);
+        byClock.RecordStudentPresent(student, host, CommitKind.Booked);
+        byClock.ConfirmOwnPresence(host, DateTimeOffset.UtcNow);
+        byClock.Seal(host, Mutual);
+
+        Assert.Equal(3, Edges(byHand).Count);
+        Assert.Equal(Edges(byHand).OrderBy(e => e.Kind).ThenBy(e => e.From.Opaque).ToList(), Edges(byClock).OrderBy(e => e.Kind).ThenBy(e => e.From.Opaque).ToList());
+    }
+
+    // The other half: a host who DECLINES their own part ("I was not there") makes no presence key, so the class seals without raising any edge — a recorded fact, never trust on a class the host
+    // says they missed (DEC-043).
+    [Fact]
+    public void AClockOpenedClass_WhoseHostDeclinesThemselves_SealsWithoutAnyTrustEdge()
+    {
+        var host = ASubject();
+        var student = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.DeclineOwnPresence(host, DateTimeOffset.UtcNow);
+
+        occ.Seal(host, Mutual);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+        Assert.Empty(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
+    }
+
     [Fact]
     public void ConfirmOwnPresence_ResolvesTheCallersOwnPendingPart()
     {
