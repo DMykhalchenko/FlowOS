@@ -3000,6 +3000,9 @@ Email: {Email}
   <data name="Wizard.Review.RequestNote" xml:space="preserve">
     <value>Студія побачить запит у «Потребує дії». Заняття зʼявиться в її розкладі після підтвердження.</value>
   </data>
+  <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
+    <value>Передоплата — коли підключена оплата.</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>На місці</value>
   </data>

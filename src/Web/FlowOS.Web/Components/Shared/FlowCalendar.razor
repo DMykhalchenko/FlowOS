@@ -63,6 +63,15 @@
         {
             <div class="fcal-filter-row">
                 <FlowFilter Categories="FilterCategories" OnChange="OnFilterChangeAsync" OnReset="ResetFilterAsync" />
+                @if (_loaded.Any(i => i.CalendarRole is not null))
+                {
+                    @* The key of the dots (board: «● викладаю · ■ мій простір · ○ відвідую»); drawn only when the rows carry a role. *@
+                    <div class="fcal-roles" aria-label="@Localizer["Calendar.RolesLegend"]">
+                        <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--teaching" aria-hidden="true"></span>@Localizer["Calendar.RoleTeaching"]</span>
+                        <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--space" aria-hidden="true"></span>@Localizer["Calendar.RoleOwnSpace"]</span>
+                        <span class="fcal-roles-item"><span class="fcal-ev-dot fcal-ev-dot--attending" aria-hidden="true"></span>@Localizer["Calendar.RoleAttending"]</span>
+                    </div>
+                }
             </div>
         }
     </div>
@@ -144,6 +153,24 @@
 
                     @if (c.Items.Count > 0)
                     {
+                        @* #8201 C3 (DeskCalMonth): from 768 px a cell lists its classes as the board does — «● 18:30 Назва», three at most, then «+N ще»; a phone keeps the spines
+                           below until C6. Both are in the markup, the stylesheet shows one. *@
+                        <div class="fcal-desk-rows">
+                            @foreach (var it in c.Items.Take(DeskRowsMax))
+                            {
+                                var row = it;
+                                <button type="button" class="fcal-ev @(row.EndUtc < DateTimeOffset.UtcNow ? "fcal-ev--past" : null)"
+                                        @onclick="() => SelectItem(row)" @onclick:stopPropagation="true">
+                                    <span class="fcal-ev-dot @RoleDotClass(row)" aria-hidden="true"></span>
+                                    <time class="fcal-ev-time" datetime="@row.StartUtc.ToString("O")">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm", CultureInfo.InvariantCulture)</time>
+                                    <span class="fcal-ev-title">@row.Title</span>
+                                </button>
+                            }
+                            @if (c.Items.Count > DeskRowsMax)
+                            {
+                                <span class="fcal-ev-more">@Localizer["Calendar.MoreRows", c.Items.Count - DeskRowsMax]</span>
+                            }
+                        </div>
                         @* Line count adapts to the client device via CSS breakpoint, not a C# check
                            (layout law, page-canon §2): render up to DesktopMaxLines here, then CSS
                            hides the tail beyond MobileMaxLines on narrow viewports. Two pre-computed
@@ -340,6 +367,7 @@
     // hardcoded count — mobile cells are too narrow for 5 legible lines at 70% width.
     private const int MobileMaxLines = 3;
     private const int DesktopMaxLines = 5;
+    private const int DeskRowsMax = 3;   // the board's cell: three rows, then «+N ще»
 
     // #7228 — with the title inside the indicator the cap is what the cell height holds, not a fixed 5.
     private const int TextNarrowMaxLines = 3;
@@ -442,6 +470,16 @@
     private bool ShowSourceChips => AllowSourceFilter && _loaded.Any(i => i.CalendarSource != CalendarEventSource.Own);
 
     private static bool IsWeekend(DayOfWeek day) => day is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    // The dot of a row says the viewer's role (C7, #8221): a filled green circle — teaching; a filled brown one — one's own space; a ring — attending. A row with no role
+    // (a followed class that is not booked) gets a neutral dot, never a role it does not have.
+    private static string RoleDotClass(TItem item) => item.CalendarRole switch
+    {
+        CalendarEventRole.Teaching => "fcal-ev-dot--teaching",
+        CalendarEventRole.OwnSpace => "fcal-ev-dot--space",
+        CalendarEventRole.Attending => "fcal-ev-dot--attending",
+        _ => "fcal-ev-dot--none",
+    };
 
     private static string ClosedLineClass(TItem item) => IsClosed(item) ? " fcal-line--closed" : "";
 

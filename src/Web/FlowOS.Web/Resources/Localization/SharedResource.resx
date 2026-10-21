@@ -3027,6 +3027,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Review.RequestNote" xml:space="preserve">
     <value>The studio will see the request in «Needs action». The class appears in its schedule once it confirms.</value>
   </data>
+  <data name="Wizard.Who.PayNoChannel" xml:space="preserve">
+    <value>Prepayment — when payments are connected.</value>
+  </data>
   <data name="Wizard.Who.PayOnSite" xml:space="preserve">
     <value>On site</value>
   </data>
