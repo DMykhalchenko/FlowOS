@@ -66,9 +66,8 @@
     private int _dockToken;
     private bool _entered;
 
-    // The dock is not a stack (Enter replaces, Exit clears): the wizard's own keys «Назад · Чернетка · Далі» are the context this sheet takes over, so it remembers them and puts them
-    // back when it closes — otherwise the wizard is left with no keys at all (found by the host tests, not on a screen).
-    private DockContext? _previous;
+    // The dock is not a stack (Enter replaces, Exit clears): the wizard's own keys «Назад · Чернетка · Далі» are what this sheet covers, so it enters OVER them and ShellDockState
+    // hands them back, under their own token, when the sheet exits — otherwise the wizard is left with no keys at all (found by the host tests, not on a screen).
 
     protected override void OnParametersSet()
     {
@@ -77,7 +76,6 @@
 
         _entered = true;
         _pending = SelectedId;
-        _previous = Dock.Current;
         RefreshDock();
     }
 
@@ -89,14 +87,17 @@
 
     private void RefreshDock()
     {
-        Dock.Exit(_dockToken);
         var keys = new List<DockKey>
         {
             DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)),
             new(Shared["Wizard.Choose.Confirm"].Value, "check", EventCallback.Factory.Create(this, ChooseAsync), DockKeyKind.Primary, Enabled: _pending is not null),
         };
 
-        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
@@ -112,7 +113,5 @@
     public void Dispose()
     {
         Dock.Exit(_dockToken);
-        if (_previous is not null)
-            Dock.Enter(_previous);
     }
 }

@@ -25,6 +25,8 @@ public sealed class ShellDockState
     // was itself then clobbered by the THEN-disposing sibling. Reproduced live: Основне → Соцмережі
     // loses Закрити/Зберегти and no later switch brings it back.
     private int _token;
+    private int _issued;
+    private (DockContext Context, int Token, bool CanSave)? _under;
 
     public ShellDockState(NavigationManager nav) => _nav = nav;
 
@@ -39,13 +41,35 @@ public sealed class ShellDockState
     /// exit from a sibling that has since been superseded cannot clear a newer Enter().
     public int Enter(DockContext context)
     {
-        var token = ++_token;
+        var token = ++_issued;
+        _token = token;
+        _under = null;
         Current = context;
         _originPath = CurrentPath();
         CanSave = false;
         GuideOpen = false;
         Changed?.Invoke();
         return token;
+    }
+
+    /// A surface that covers another one for a while (a sheet over a wizard) enters OVER it: the dock is not a stack, so the covered context is kept here and
+    /// handed back, with its own token and its «can save» state, when the covering surface exits. If the covered surface exits FIRST (the page is left with the
+    /// sheet still open) its Exit(token) drops the kept context, so the later exit of the sheet leaves the dock empty instead of resurrecting one nobody owns. ONE level only: a second EnterOver replaces what was kept, so a sheet opened over a sheet would lose the surface beneath both — no such surface exists yet.
+    public int EnterOver(DockContext context)
+    {
+        (DockContext, int, bool)? under = Current is null ? null : (Current, _token, CanSave);
+        var token = Enter(context);
+        _under = under;
+        return token;
+    }
+
+    /// Swaps the keys of the context <paramref name="token"/> owns without touching what it covers; a no-op when that token is no longer current.
+    public void Replace(int token, DockContext context)
+    {
+        if (Current is null || token != _token)
+            return;
+        Current = context;
+        Changed?.Invoke();
     }
 
     public void SetCanSave(bool canSave)
@@ -66,8 +90,27 @@ public sealed class ShellDockState
     /// caller superseded by a sibling's own Enter() is a silent no-op rather than a clobber (#5563).
     public void Exit(int token)
     {
-        if (Current is null || token != _token)
+        if (Current is null)
             return;
+        if (_under is { } under && token == under.Token)
+        {
+            _under = null;
+            return;
+        }
+
+        if (token != _token)
+            return;
+        if (_under is { } covered)
+        {
+            _under = null;
+            _token = covered.Token;
+            Current = covered.Context;
+            CanSave = covered.CanSave;
+            GuideOpen = false;
+            Changed?.Invoke();
+            return;
+        }
+
         ForceExit();
     }
 
@@ -85,6 +128,7 @@ public sealed class ShellDockState
 
     private void ForceExit()
     {
+        _under = null;
         Current = null;
         _originPath = null;
         CanSave = false;

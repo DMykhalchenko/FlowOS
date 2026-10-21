@@ -3,6 +3,7 @@ using Bunit;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Scheduling;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -114,6 +115,50 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         await cut.InvokeAsync(() => Dock.Current!.Keys!.First().OnClick.InvokeAsync());   // «Назад»
 
         Assert.Equal(before, KeyLabels());
+    }
+
+    // Review of #8180: the wizard's shell leaves the dock with the token it was given. A sheet that put the wizard's keys back with a fresh Enter() would
+    // issue a NEW token and turn that Exit into a silent no-op, so a page left after the sheet had been opened and closed kept a dock nobody owned.
+    [Fact]
+    public async Task AfterTheSheetHasBeenOpenedAndClosed_LeavingTheWizardClearsTheDock()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
+        await NameItAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+        await cut.InvokeAsync(() => cut.Find(".wzr-row").Click());
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.First().OnClick.InvokeAsync());   // «Назад» closes the sheet
+
+        await cut.InvokeAsync(() => ((IDisposable)cut.FindComponent<FlowWizardShell>().Instance).Dispose());
+
+        Assert.Null(Dock.Current);
+    }
+
+    [Fact]
+    public async Task Baseline_DisposingTheWizardAloneClearsTheDock()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
+        await NameItAsync(cut);
+        Assert.NotNull(Dock.Current);
+
+        await cut.InvokeAsync(() => ((IDisposable)cut.FindComponent<FlowWizardShell>().Instance).Dispose());
+
+        Assert.Null(Dock.Current);
+    }
+
+    // The sheet must not resurrect a dock the page has already left: closing it after the wizard's shell exited restores nothing.
+    [Fact]
+    public async Task ASheetDisposedAfterTheWizardIsGone_RestoresNoDock()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.Halls, OneHall).Add(x => x.Instructors, OneTeacher));
+        await NameItAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".wiz-seg")[3].Click());
+        await cut.InvokeAsync(() => cut.Find(".wzr-row").Click());
+        var sheet = cut.FindComponent<EventWizardChoiceSheet>();
+
+        await cut.InvokeAsync(() => ((IDisposable)cut.FindComponent<FlowWizardShell>().Instance).Dispose());
+        await cut.InvokeAsync(() => ((IDisposable)sheet.Instance).Dispose());
+
+        Assert.Null(Dock.Current);
     }
 
     // #7431 S4: the instructor the page just created through «+ Додати інструктора» becomes the leader, once, without a click in the sheet.

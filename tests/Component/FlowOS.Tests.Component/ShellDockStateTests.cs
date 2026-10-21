@@ -112,4 +112,67 @@ public sealed class ShellDockStateTests : FlowOSTestContext
 
         Assert.False(dock.ContextActive);
     }
+
+    // EnterOver / Replace: a surface that covers another one (the wizard's choice sheet over the wizard) keeps what it covers.
+    private ShellDockState NewDock() => new(Services.GetRequiredService<NavigationManager>());
+
+    [Fact]
+    public void ExitOfTheCoveringSurface_HandsBackTheCoveredOneWithItsCanSave()
+    {
+        var dock = NewDock();
+        var covered = Ctx();
+        var coveredToken = dock.Enter(covered);
+        dock.SetCanSave(true);
+
+        var overToken = dock.EnterOver(Ctx());
+        Assert.False(dock.CanSave);
+        dock.Exit(overToken);
+
+        Assert.Same(covered, dock.Current);
+        Assert.True(dock.CanSave);
+        dock.Exit(coveredToken);
+        Assert.False(dock.ContextActive);
+    }
+
+    [Fact]
+    public void APlainEnterWhileCovering_DropsTheKeptContext()
+    {
+        var dock = NewDock();
+        dock.Enter(Ctx());
+        var overToken = dock.EnterOver(Ctx());
+
+        var sibling = Ctx();
+        dock.Enter(sibling);
+        dock.Exit(overToken);
+
+        Assert.Same(sibling, dock.Current);
+    }
+
+    [Fact]
+    public void ReplaceWithAStaleToken_IsANoOp()
+    {
+        var dock = NewDock();
+        var first = Ctx();
+        var staleToken = dock.Enter(Ctx());
+        dock.Enter(first);
+
+        dock.Replace(staleToken, Ctx());
+
+        Assert.Same(first, dock.Current);
+    }
+
+    // One level only: a second EnterOver replaces what was kept, so the surface under both is not handed back by the upper exit.
+    [Fact]
+    public void ASecondEnterOver_KeepsOnlyOneLevelOfCoveredContext()
+    {
+        var dock = NewDock();
+        dock.Enter(Ctx());
+        var middle = Ctx();
+        dock.EnterOver(middle);
+        var topToken = dock.EnterOver(Ctx());
+
+        dock.Exit(topToken);
+
+        Assert.Same(middle, dock.Current);
+    }
 }
