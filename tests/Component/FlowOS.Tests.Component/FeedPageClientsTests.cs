@@ -130,9 +130,9 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         // A reload is what re-opened it: the query parameter is still in the URL. Switching the cell away
         // and back is the cheapest real gesture that reloads — the same reload an edit or a note performs.
-        var bar = cut.FindComponent<FlowFeedGroupBar>();
-        await cut.InvokeAsync(() => bar.Instance.OnActivate.InvokeAsync(FeedGroupPolicy.SlotsId));
-        await cut.InvokeAsync(() => bar.Instance.OnActivate.InvokeAsync(FeedGroupPolicy.ClientsId));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        await cut.InvokeAsync(() => nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.SlotsId}"));
+        await cut.InvokeAsync(() => nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.ClientsId}"));
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<ClientDetail>()));
     }

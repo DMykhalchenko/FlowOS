@@ -117,9 +117,10 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "back-arrow").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<OrderDetail>()));
 
-        var bar = cut.FindComponent<FlowFeedGroupBar>();
-        await cut.InvokeAsync(() => bar.Instance.OnActivate.InvokeAsync(FeedGroupPolicy.SlotsId));
-        await cut.InvokeAsync(() => bar.Instance.OnActivate.InvokeAsync(FeedGroupPolicy.OrdersId));
+        // Away and back the way a person does it now — the Меню's tile, `?group=<id>` — not through a ring that «Актуальне» no longer has (owner 2026-10-22).
+        var nav = Services.GetRequiredService<NavigationManager>();
+        await cut.InvokeAsync(() => nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.SlotsId}"));
+        await cut.InvokeAsync(() => nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.OrdersId}"));
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<OrderDetail>()));
     }
@@ -131,7 +132,7 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
     public void ItemLink_LandingWhereTheCellIsAbsent_IsSpent_AndDoesNotReloadTheRingAgain()
     {
         var cut = RenderFeed($"/me/feed?group={FeedGroupPolicy.OrdersId}&item={Guid.NewGuid()}", withOrdersCell: false, Order());
-        cut.WaitForState(() => _store.GroupResolutions > 0 && cut.FindAll(".fr").Count > 0);
+        cut.WaitForState(() => _store.GroupResolutions > 0 && cut.FindAll(".me-feed-title, .fr").Count > 0);
         var resolutions = _store.GroupResolutions;
 
         // A parent re-render: an ordinary parameter pass carrying the same URL.

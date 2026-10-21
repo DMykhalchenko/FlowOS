@@ -110,7 +110,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         // The ring's own "next" peek moves the active group — the same gesture a tab tap drives, and the
         // one the live report (#6198) used, without ever tapping EventDetail's own «Назад» first.
-        cut.Find(".fr-peek.fr-next").Click();
+        GoTo("test-second");
 
         cut.WaitForAssertion(() =>
         {
@@ -159,8 +159,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
-        Assert.NotEmpty(cut.FindAll(".fr"));         // ring rendered
-        Assert.Empty(cut.FindAll(".fmd .fr"));       // ...but NOT inside the master-detail
+        Assert.NotEmpty(cut.FindAll(".me-feed-title"));    // the screen's title rendered (the ring is gone from «Актуальне»)
+        Assert.Empty(cut.FindAll(".fmd .me-feed-title"));  // ...but NOT inside the master-detail
         Assert.Empty(cut.FindAll(".fmd .ftb"));      // search NOT inside the master-detail either
     }
 
@@ -232,7 +232,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.DoesNotContain("Discover Item", def.Markup);
         // Read now: since #6172 a MOUNTED feed follows a changed ?group= (the header search navigates to the
         // page it is already on), so after the navigation below `def` shows Discover too — correctly.
-        var defaultLabel = def.Find(".fr-active-label").TextContent;
+        var defaultLabel = def.Find(".me-feed-title").TextContent;
 
         // ?group=discover → Discover is pre-activated instead. A SupplyParameterFromQuery value is
         // supplied by navigating the NavigationManager, not via .Add (bUnit contract).
@@ -247,7 +247,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         // The ring's active cell must TRACK the active group, not stay pinned to the first tab. This
         // fails if FeedPage binds ActiveId as a literal string (missing @) — the twin of #2001: the two
         // renders would otherwise show the same active label.
-        Assert.NotEqual(defaultLabel, disc.Find(".fr-active-label").TextContent);
+        Assert.NotEqual(defaultLabel, disc.Find(".me-feed-title").TextContent);
     }
 
     // #2902 — «Актуальне» is the default active cell resolved BY ID, never by list position. The ring is
@@ -603,35 +603,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.False(cut.Offers("period"));
     }
 
-    // #6172 (review) — a ring switch drops the filter, so the URL must stop describing it: otherwise the
-    // header search keeps showing a query nobody is looking at, and «clear» navigates back to the old cell.
-    [Fact]
-    public void RingSwitch_AfterAFilteredArrival_RewritesTheUrlToTheCellOnScreen()
-    {
-        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
-        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
-        Services.AddSingleton<IStudentClient>(new NullStudentClient());
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo(nav.GetUriWithQueryParameters(new Dictionary<string, object?>
-        {
-            ["group"] = FeedGroupPolicy.DiscoverId,
-            ["q"] = "Discover",
-        }));
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<FeedPage>());
-        cut.WaitForAssertion(() => Assert.Contains("Discover Item", cut.Markup));
-
-        cut.Find("button.fr-next").Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("Actual Item", cut.Markup));
-        Assert.DoesNotContain("q=", nav.Uri);
-        Assert.Contains($"group={FeedGroupPolicy.ActualId}", nav.Uri);
-    }
-
     // #6172 — period-filtered-empty: a cell with ONLY past rows under a narrowed period must not read as
     // true-empty (page-canon §6a, #2500/#2724). Distinct message + an inline action that restores «Усе»,
     // reusing that segment's own label.
@@ -690,7 +661,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(_feedFocus.Invocations["centreNow"]));
 
-        cut.Find("button.fr-next").Click();
+        GoTo(FeedGroupPolicy.FavoritesId);
 
         cut.WaitForAssertion(() => Assert.Contains("Favorites Item", cut.Markup));
         cut.WaitForAssertion(() => Assert.Equal(2, _feedFocus.Invocations["centreNow"].Count));
@@ -1351,6 +1322,13 @@ public sealed class FeedPageTests : FlowOSTestContext
             new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
         ];
+    }
+
+    // The ring is gone from every cell but a space's three (owner 2026-10-22), so a test reaches another cell the way a person does — from the Меню's tile, which is `?group=<id>`.
+    private void GoTo(string group)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", group));
     }
 
     private sealed class TwoGroupFeedStore : IActiveFeedStore
